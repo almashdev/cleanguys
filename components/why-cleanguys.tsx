@@ -9,7 +9,7 @@ const features = [
   {
     icon: MapPin,
     title: "Serving GTA Since 2018",
-    description: "Over 7 years of trusted service across Toronto",
+    description: "Over 8 years of trusted service across Toronto",
   },
   {
     icon: Building2,
