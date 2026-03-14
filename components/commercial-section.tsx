@@ -95,7 +95,7 @@ export function CommercialSection({ expanded = false }: CommercialSectionProps) 
           <h3 className="font-heading text-2xl font-semibold text-foreground text-center mb-8">
             Trusted by Leading Businesses
           </h3>
-          <div className="flex flex-wrap justify-center items-center gap-x-12 gap-y-6">
+          <div className="flex flex-wrap justify-center items-center gap-x-6 sm:gap-x-10 md:gap-x-12 gap-y-4 sm:gap-y-6">
             {commercialClients.map((client) => (
               <span
                 key={client}

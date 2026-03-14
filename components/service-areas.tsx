@@ -18,7 +18,7 @@ export function ServiceAreas() {
             <Link
               key={location.slug}
               href={`/locations/${location.slug}`}
-              className="bg-background text-center py-4 px-6 rounded-lg text-lg font-medium text-foreground hover:bg-primary hover:text-primary-foreground transition-colors min-h-14 flex items-center justify-center"
+              className="bg-background text-center py-4 px-3 sm:px-6 rounded-lg text-base sm:text-lg font-medium text-foreground hover:bg-primary hover:text-primary-foreground transition-colors min-h-14 flex items-center justify-center"
             >
               {location.city}
             </Link>

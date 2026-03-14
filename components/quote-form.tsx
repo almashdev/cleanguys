@@ -283,7 +283,7 @@ export function QuoteForm({
 
           {/* Contact Info */}
           <div className="lg:col-span-1">
-            <div className="bg-secondary rounded-2xl p-8 sticky top-28">
+            <div className="bg-secondary rounded-2xl p-8 lg:sticky lg:top-28">
               <h3 className="font-heading text-2xl font-bold text-secondary-foreground mb-4">
                 Prefer to Call?
               </h3>
