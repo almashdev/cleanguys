@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react"
 import Link from "next/link"
+import Image from "next/image"
 import { usePathname } from "next/navigation"
 import { Menu, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -58,12 +59,17 @@ export function Navbar() {
           {/* Logo */}
           <Link
             href="/"
-            className="flex items-center gap-2"
+            className="flex items-center"
             onClick={handleLinkClick}
           >
-            <span className="font-heading text-2xl font-bold tracking-tight uppercase">
-              Clean<span className="text-primary">Guys</span>
-            </span>
+            <Image
+              src={isScrolled ? "/images/logo-black.png" : "/images/logo-white.png"}
+              alt="CleanGuys"
+              width={160}
+              height={48}
+              className="h-12 w-auto"
+              priority
+            />
           </Link>
 
           {/* Desktop Navigation */}
