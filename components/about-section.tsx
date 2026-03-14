@@ -1,7 +1,7 @@
 import Image from "next/image"
 
 const stats = [
-  { value: "7+", label: "Years in Business" },
+  { value: "8+", label: "Years in Business" },
   { value: "500+", label: "Properties Served" },
   { value: "6", label: "Services Offered" },
 ]

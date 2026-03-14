@@ -56,7 +56,7 @@ export function ReviewsSection() {
         {/* Review Links */}
         <div className="mt-12 flex flex-col sm:flex-row justify-center items-center gap-6">
           <a
-            href="https://www.google.com/search?q=cleanguys+toronto+reviews"
+            href="https://share.google/MNoKjlMScrmjVYKdS"
             target="_blank"
             rel="noopener noreferrer"
             className="flex items-center gap-2 text-lg font-medium text-primary hover:text-primary/80 transition-colors min-h-12"
@@ -66,7 +66,7 @@ export function ReviewsSection() {
           </a>
           <span className="hidden sm:block text-muted-foreground">|</span>
           <a
-            href="https://homestars.com/companies/cleanguys"
+            href="https://www.homestars.com/profile/2919076-the-clean-guys"
             target="_blank"
             rel="noopener noreferrer"
             className="flex items-center gap-2 text-lg font-medium text-primary hover:text-primary/80 transition-colors min-h-12"
