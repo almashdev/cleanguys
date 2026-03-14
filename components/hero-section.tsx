@@ -2,6 +2,7 @@ import Link from "next/link"
 import Image from "next/image"
 import { Button } from "@/components/ui/button"
 import { TrustBar } from "@/components/trust-bar"
+import { HouseIcon } from "@/components/logo"
 
 export function HeroSection() {
   return (
@@ -22,6 +23,9 @@ export function HeroSection() {
       {/* Content */}
       <div className="relative z-10 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-32 md:py-40">
         <div className="max-w-4xl">
+          {/* House Icon accent */}
+          <HouseIcon className="h-20 w-auto mb-6 opacity-90" variant="dark" />
+
           {/* Badge */}
           <div className="inline-block mb-6">
             <span className="bg-primary/20 text-primary-foreground border border-primary/30 px-4 py-2 rounded-full text-lg font-medium">
