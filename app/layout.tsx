@@ -62,6 +62,10 @@ export const metadata: Metadata = {
       "Professional exterior property services in Toronto and the GTA. Serving the GTA since 2018.",
     images: ["/images/hero-bg.jpg"],
   },
+  icons: {
+    icon: "/cleanguys black transparent.png",
+    apple: "/cleanguys black transparent.png",
+  },
   robots: {
     index: true,
     follow: true,

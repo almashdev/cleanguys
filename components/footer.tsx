@@ -22,7 +22,7 @@ export function Footer() {
           <div className="lg:col-span-1">
             <Link href="/" className="inline-block">
               <Image
-                src="/images/logo-white.png"
+                src="/cleanguys white transparent.png"
                 alt="CleanGuys"
                 width={160}
                 height={48}
