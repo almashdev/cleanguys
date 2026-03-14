@@ -48,7 +48,7 @@ export const metadata: Metadata = {
       "Professional exterior property services in Toronto and the GTA. Window cleaning, gutter cleaning, pressure washing, and more. Serving the GTA since 2018.",
     images: [
       {
-        url: "/og-image.jpg",
+        url: "/images/hero-bg.jpg",
         width: 1200,
         height: 630,
         alt: "CleanGuys - Exterior Property Services",
@@ -60,7 +60,7 @@ export const metadata: Metadata = {
     title: "CleanGuys | Exterior Property Services in Toronto & the GTA",
     description:
       "Professional exterior property services in Toronto and the GTA. Serving the GTA since 2018.",
-    images: ["/og-image.jpg"],
+    images: ["/images/hero-bg.jpg"],
   },
   robots: {
     index: true,
