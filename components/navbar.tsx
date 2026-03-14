@@ -58,7 +58,7 @@ export function Navbar() {
         <div className="flex h-20 items-center justify-between">
           {/* Logo */}
           <Link href="/" onClick={handleLinkClick} aria-label="CleanGuys home">
-            <Logo className="h-10 w-auto" variant="light" />
+            <Logo className="h-10 w-auto" variant={isScrolled ? "light" : "dark"} />
           </Link>
 
           {/* Desktop Navigation */}
