@@ -1,11 +1,5 @@
 import type { Metadata } from "next"
 import { HeroSection } from "@/components/hero-section"
-
-export const metadata: Metadata = {
-  alternates: {
-    canonical: "https://cleanguys.ca",
-  },
-}
 import { ServiceGrid } from "@/components/service-grid"
 import { WhyCleanGuys } from "@/components/why-cleanguys"
 import { CommercialSection } from "@/components/commercial-section"
@@ -13,6 +7,12 @@ import { AboutSection } from "@/components/about-section"
 import { ReviewsSection } from "@/components/reviews-section"
 import { ServiceAreas } from "@/components/service-areas"
 import { QuoteForm } from "@/components/quote-form"
+
+export const metadata: Metadata = {
+  alternates: {
+    canonical: "https://cleanguys.ca",
+  },
+}
 
 export default function HomePage() {
   return (
