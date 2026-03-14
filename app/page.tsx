@@ -1,4 +1,11 @@
+import type { Metadata } from "next"
 import { HeroSection } from "@/components/hero-section"
+
+export const metadata: Metadata = {
+  alternates: {
+    canonical: "https://cleanguys.ca",
+  },
+}
 import { ServiceGrid } from "@/components/service-grid"
 import { WhyCleanGuys } from "@/components/why-cleanguys"
 import { CommercialSection } from "@/components/commercial-section"
@@ -18,6 +25,59 @@ export default function HomePage() {
       <ReviewsSection />
       <ServiceAreas />
       <QuoteForm />
+
+      {/* FAQPage JSON-LD */}
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify({
+            "@context": "https://schema.org",
+            "@type": "FAQPage",
+            mainEntity: [
+              {
+                "@type": "Question",
+                name: "What areas does CleanGuys serve?",
+                acceptedAnswer: {
+                  "@type": "Answer",
+                  text: "CleanGuys serves Toronto and the Greater Toronto Area, including Mississauga, Brampton, Vaughan, Markham, Richmond Hill, Oakville, Etobicoke, Scarborough, and North York.",
+                },
+              },
+              {
+                "@type": "Question",
+                name: "What exterior property services does CleanGuys offer?",
+                acceptedAnswer: {
+                  "@type": "Answer",
+                  text: "CleanGuys offers window cleaning, gutter cleaning, pressure washing, driveway sealing, landscaping, and snow removal for both residential and commercial properties.",
+                },
+              },
+              {
+                "@type": "Question",
+                name: "Is CleanGuys insured?",
+                acceptedAnswer: {
+                  "@type": "Answer",
+                  text: "Yes, CleanGuys is fully insured for all residential and commercial exterior property services across the GTA.",
+                },
+              },
+              {
+                "@type": "Question",
+                name: "How do I get a free estimate from CleanGuys?",
+                acceptedAnswer: {
+                  "@type": "Answer",
+                  text: "Request a free estimate by filling out the online form at cleanguys.ca or by calling 647-575-3377. We respond within 1 business day.",
+                },
+              },
+              {
+                "@type": "Question",
+                name: "Does CleanGuys serve commercial properties?",
+                acceptedAnswer: {
+                  "@type": "Answer",
+                  text: "Yes, CleanGuys serves commercial clients including restaurants, retail locations, office buildings, and multi-unit properties throughout the GTA.",
+                },
+              },
+            ],
+          }),
+        }}
+      />
 
       {/* LocalBusiness JSON-LD */}
       <script

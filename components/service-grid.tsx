@@ -6,17 +6,18 @@ import { services } from "@/lib/services"
 interface ServiceGridProps {
   compact?: boolean
   showCTA?: boolean
+  headingAs?: "h1" | "h2"
 }
 
-export function ServiceGrid({ compact = false, showCTA = true }: ServiceGridProps) {
+export function ServiceGrid({ compact = false, showCTA = true, headingAs: Heading = "h2" }: ServiceGridProps) {
   return (
     <section id="services" className="py-20 md:py-28 bg-background">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         {/* Section Header */}
         <div className="text-center mb-16">
-          <h2 className="font-heading text-4xl md:text-5xl lg:text-6xl font-bold text-foreground mb-6">
+          <Heading className="font-heading text-4xl md:text-5xl lg:text-6xl font-bold text-foreground mb-6">
             Our Services
-          </h2>
+          </Heading>
           <p className="text-xl md:text-2xl text-muted-foreground max-w-3xl mx-auto">
             Professional exterior property care for homes and businesses
           </p>

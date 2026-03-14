@@ -1,4 +1,5 @@
 import { ShieldCheck, MapPin, Building2, Clock } from "lucide-react"
+import { HouseIcon } from "@/components/logo"
 
 const features = [
   {
@@ -29,6 +30,7 @@ export function WhyCleanGuys() {
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         {/* Section Header */}
         <div className="text-center mb-16">
+          <HouseIcon className="h-16 w-auto mx-auto mb-6" variant="teal" />
           <h2 className="font-heading text-4xl md:text-5xl lg:text-6xl font-bold text-secondary-foreground mb-6">
             Why CleanGuys
           </h2>
