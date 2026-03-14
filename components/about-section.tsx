@@ -2,8 +2,8 @@ import Image from "next/image"
 
 const stats = [
   { value: "8+", label: "Years in Business" },
-  { value: "500+", label: "Properties Served" },
-  { value: "6", label: "Services Offered" },
+  { value: "2,500+", label: "Properties Served" },
+  { value: "20+", label: "Crews Available" },
 ]
 
 interface AboutSectionProps {

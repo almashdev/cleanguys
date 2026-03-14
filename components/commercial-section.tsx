@@ -7,7 +7,7 @@ const commercialClients = [
   "Loblaws",
   "Green Press",
   "Domino's Pizza",
-  "Porterhouse",
+  "Porthouse",
   "Buffalo Wild Wings",
   "Walmart",
   "Subway",

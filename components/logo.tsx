@@ -15,10 +15,10 @@ export function Logo({ variant = "light", className }: LogoProps) {
     <Image
       src={src}
       alt="CleanGuys"
-      width={220}
-      height={80}
+      width={7392}
+      height={2772}
       className={className}
-      style={{ objectFit: "contain", height: "100%", width: "auto" }}
+      style={{ width: "auto" }}
       priority
     />
   )
@@ -40,10 +40,10 @@ export function HouseIcon({
     <Image
       src={src}
       alt="CleanGuys"
-      width={80}
-      height={80}
+      width={7392}
+      height={2772}
       className={className}
-      style={{ objectFit: "contain" }}
+      style={{ width: "auto" }}
     />
   )
 }

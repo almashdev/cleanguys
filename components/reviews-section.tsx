@@ -38,6 +38,25 @@ export function ReviewsSection() {
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         {/* Section Header */}
         <div className="text-center mb-16">
+          {/* Decorative hearts matching the logo heart */}
+          <div className="flex items-center justify-center gap-3 mb-6">
+            {[14, 20, 28, 20, 14].map((size, i) => (
+              <svg
+                key={i}
+                width={size}
+                height={size}
+                viewBox="0 0 100 100"
+                fill="none"
+                xmlns="http://www.w3.org/2000/svg"
+                style={{ opacity: i === 2 ? 1 : 0.5 }}
+              >
+                <path
+                  d="M50 90 C50 90 10 65 10 38 C10 22 22 14 34 22 C39 25 50 38 50 38 C50 38 61 25 66 22 C78 14 90 22 90 38 C90 65 50 90 50 90 Z"
+                  fill="#009B9B"
+                />
+              </svg>
+            ))}
+          </div>
           <h2 className="font-heading text-4xl md:text-5xl lg:text-6xl font-bold text-foreground mb-6">
             What Our Clients Say
           </h2>
