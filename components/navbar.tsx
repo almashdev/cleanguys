@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation"
 import { Menu, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
+import { Logo } from "@/components/logo"
 
 const navLinks = [
   { href: "/", label: "Home" },
@@ -56,14 +57,8 @@ export function Navbar() {
       <nav className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="flex h-20 items-center justify-between">
           {/* Logo */}
-          <Link
-            href="/"
-            className="flex items-center gap-2"
-            onClick={handleLinkClick}
-          >
-            <span className="font-heading text-2xl font-bold tracking-tight uppercase">
-              Clean<span className="text-primary">Guys</span>
-            </span>
+          <Link href="/" onClick={handleLinkClick} aria-label="CleanGuys home">
+            <Logo className="h-10 w-auto" variant="light" />
           </Link>
 
           {/* Desktop Navigation */}
