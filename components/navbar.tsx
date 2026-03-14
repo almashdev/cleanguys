@@ -63,7 +63,7 @@ export function Navbar() {
             onClick={handleLinkClick}
           >
             <Image
-              src={isScrolled ? "/images/logo-black.png" : "/images/logo-white.png"}
+              src={isScrolled ? "/cleanguys black transparent.png" : "/cleanguys white transparent.png"}
               alt="CleanGuys"
               width={160}
               height={48}
