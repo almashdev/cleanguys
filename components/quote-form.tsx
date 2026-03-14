@@ -293,7 +293,7 @@ export function QuoteForm({
               </p>
               <a
                 href="tel:647-575-3377"
-                className="flex items-center gap-4 bg-primary text-primary-foreground rounded-xl p-6 hover:bg-primary/90 transition-colors min-h-14"
+                className="flex w-full items-center justify-center gap-4 bg-primary text-primary-foreground rounded-xl p-6 hover:bg-primary/90 transition-colors min-h-14"
               >
                 <Phone className="h-7 w-7" />
                 <span className="text-2xl font-bold">647-575-3377</span>
