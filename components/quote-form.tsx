@@ -2,6 +2,7 @@
 
 import { useState } from "react"
 import { Phone } from "lucide-react"
+import { HouseIcon } from "@/components/logo"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -108,6 +109,7 @@ export function QuoteForm({
       <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
         {/* Section Header */}
         <div className="text-center mb-12">
+          <HouseIcon className="h-14 w-auto mx-auto mb-5" variant="teal" />
           <h2 className="font-heading text-4xl md:text-5xl lg:text-6xl font-bold text-foreground mb-6">
             Get Your Free Estimate
           </h2>
@@ -281,7 +283,7 @@ export function QuoteForm({
 
           {/* Contact Info */}
           <div className="lg:col-span-1">
-            <div className="bg-secondary rounded-2xl p-8 sticky top-28">
+            <div className="bg-secondary rounded-2xl p-8 lg:sticky lg:top-28">
               <h3 className="font-heading text-2xl font-bold text-secondary-foreground mb-4">
                 Prefer to Call?
               </h3>

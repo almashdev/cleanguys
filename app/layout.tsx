@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next"
 import { DM_Sans, Barlow_Condensed } from "next/font/google"
 import { Analytics } from "@vercel/analytics/next"
+import { SpeedInsights } from "@vercel/speed-insights/next"
 import "./globals.css"
 import { Navbar } from "@/components/navbar"
 import { Footer } from "@/components/footer"
@@ -35,9 +36,20 @@ export const metadata: Metadata = {
     "snow removal GTA",
     "CleanGuys",
   ],
+  applicationName: "CleanGuys",
   authors: [{ name: "CleanGuys" }],
   creator: "CleanGuys",
+  publisher: "CleanGuys",
+  category: "Home Services",
   metadataBase: new URL("https://cleanguys.ca"),
+  icons: {
+    icon: [
+      { url: "/icon.svg", type: "image/svg+xml" },
+      { url: "/icon-light-32x32.png", sizes: "32x32", media: "(prefers-color-scheme: light)" },
+      { url: "/icon-dark-32x32.png", sizes: "32x32", media: "(prefers-color-scheme: dark)" },
+    ],
+    apple: "/apple-icon.png",
+  },
   openGraph: {
     type: "website",
     locale: "en_CA",
@@ -76,7 +88,7 @@ export const metadata: Metadata = {
 }
 
 export const viewport: Viewport = {
-  themeColor: "#2E7D4F",
+  themeColor: "#009B9B",
   width: "device-width",
   initialScale: 1,
   maximumScale: 5,
@@ -94,6 +106,7 @@ export default function RootLayout({
         <main>{children}</main>
         <Footer />
         <Analytics />
+        <SpeedInsights />
       </body>
     </html>
   )
