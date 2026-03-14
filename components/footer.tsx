@@ -1,8 +1,8 @@
 import Link from "next/link"
-import Image from "next/image"
 import { Phone, Mail } from "lucide-react"
 import { services } from "@/lib/services"
 import { locations } from "@/lib/locations"
+import { Logo } from "@/components/logo"
 
 const navLinks = [
   { href: "/", label: "Home" },
@@ -20,14 +20,8 @@ export function Footer() {
         <div className="py-16 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-12">
           {/* Brand Column */}
           <div className="lg:col-span-1">
-            <Link href="/" className="inline-block">
-              <Image
-                src="/cleanguys white transparent.png"
-                alt="CleanGuys"
-                width={160}
-                height={48}
-                className="h-12 w-auto"
-              />
+            <Link href="/" aria-label="CleanGuys home">
+              <Logo className="h-9 w-auto" variant="dark" />
             </Link>
             <p className="mt-4 text-lg text-background/80 leading-relaxed">
               Exterior Property Services for Homes & Businesses

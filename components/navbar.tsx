@@ -2,11 +2,11 @@
 
 import { useState, useEffect } from "react"
 import Link from "next/link"
-import Image from "next/image"
 import { usePathname } from "next/navigation"
 import { Menu, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
+import { Logo } from "@/components/logo"
 
 const navLinks = [
   { href: "/", label: "Home" },
@@ -57,19 +57,8 @@ export function Navbar() {
       <nav className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="flex h-20 items-center justify-between">
           {/* Logo */}
-          <Link
-            href="/"
-            className="flex items-center"
-            onClick={handleLinkClick}
-          >
-            <Image
-              src={isScrolled ? "/cleanguys black transparent.png" : "/cleanguys white transparent.png"}
-              alt="CleanGuys"
-              width={160}
-              height={48}
-              className="h-12 w-auto"
-              priority
-            />
+          <Link href="/" onClick={handleLinkClick} aria-label="CleanGuys home">
+            <Logo className="h-10 w-auto" variant={isScrolled ? "light" : "dark"} />
           </Link>
 
           {/* Desktop Navigation */}
