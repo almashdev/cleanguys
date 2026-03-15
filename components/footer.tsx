@@ -1,5 +1,5 @@
 import Link from "next/link"
-import { Phone, Mail } from "lucide-react"
+import { Phone, Mail, MessageCircle } from "lucide-react"
 import { services } from "@/lib/services"
 import { locations } from "@/lib/locations"
 import { Logo } from "@/components/logo"
@@ -28,11 +28,20 @@ export function Footer() {
             </p>
             <div className="mt-6 space-y-3">
               <a
-                href="tel:647-575-3377"
+                href="tel:+16475753377"
                 className="flex items-center gap-3 text-lg hover:text-primary transition-colors min-h-12"
               >
                 <Phone className="h-5 w-5 flex-shrink-0" />
-                <span>647-575-3377</span>
+                <span>(647) 575-3377</span>
+              </a>
+              <a
+                href="https://wa.me/16475753377"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center gap-3 text-lg hover:text-primary transition-colors min-h-12"
+              >
+                <MessageCircle className="h-5 w-5 flex-shrink-0" />
+                <span>WhatsApp Us</span>
               </a>
               <a
                 href="mailto:info@cleanguys.ca"

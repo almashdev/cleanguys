@@ -27,7 +27,7 @@ export function ServiceAreas() {
 
         {/* Additional Note */}
         <p className="mt-10 text-center text-xl text-muted-foreground">
-          Don&apos;t see your area? Call us — we likely cover it.
+          Don&apos;t see your area? Call us. We likely cover it.
         </p>
       </div>
     </section>

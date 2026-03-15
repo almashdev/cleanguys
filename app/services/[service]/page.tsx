@@ -161,10 +161,10 @@ export default async function ServicePage({ params }: PageProps) {
                     Or call us directly:
                   </p>
                   <a
-                    href="tel:647-575-3377"
+                    href="tel:+16475753377"
                     className="text-2xl font-bold text-primary hover:text-primary/80 transition-colors"
                   >
-                    647-575-3377
+                    (647) 575-3377
                   </a>
                 </div>
               </div>
@@ -206,7 +206,7 @@ export default async function ServicePage({ params }: PageProps) {
             provider: {
               "@type": "LocalBusiness",
               name: "CleanGuys",
-              telephone: "647-575-3377",
+              telephone: "+1-647-575-3377",
               email: "info@cleanguys.ca",
             },
             areaServed: {
