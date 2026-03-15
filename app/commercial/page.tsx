@@ -50,7 +50,7 @@ export default function CommercialPage() {
               </h3>
               <p className="text-lg text-muted-foreground leading-relaxed">
                 We work around your business hours to minimize disruption. Early
-                mornings, evenings, or weekends — we accommodate your schedule.
+                mornings, evenings, or weekends. We accommodate your schedule.
               </p>
             </div>
 

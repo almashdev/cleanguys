@@ -62,7 +62,7 @@ export const services: Service[] = [
     fullDescription: [
       "Clogged gutters can cause serious damage to your home, from foundation issues to roof leaks and basement flooding. CleanGuys provides thorough gutter cleaning services to protect your property from water damage.",
       "Our team removes all leaves, debris, and buildup from your eavestroughs and ensures all downspouts are flowing freely. We inspect your gutter system during every visit and alert you to any potential issues before they become costly repairs.",
-      "We recommend gutter cleaning at least twice per year — in late spring and late fall — to keep your system working properly. CleanGuys makes it easy with reliable scheduling and professional results every time.",
+      "We recommend gutter cleaning at least twice per year, in late spring and late fall, to keep your system working properly. CleanGuys makes it easy with reliable scheduling and professional results every time.",
     ],
     includes: [
       "Complete eavestrough debris removal",
