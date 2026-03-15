@@ -63,7 +63,7 @@ export default function HomePage() {
                 name: "How do I get a free estimate from CleanGuys?",
                 acceptedAnswer: {
                   "@type": "Answer",
-                  text: "Request a free estimate by filling out the online form at cleanguys.ca or by calling 647-575-3377. We respond within 1 business day.",
+                  text: "Request a free estimate by filling out the online form at cleanguys.ca or by calling (647) 575-3377. We respond within 1 business day.",
                 },
               },
               {
@@ -90,7 +90,7 @@ export default function HomePage() {
             description:
               "Professional exterior property services in Toronto and the Greater Toronto Area. Window cleaning, gutter cleaning, pressure washing, driveway sealing, landscaping, and snow removal.",
             url: "https://cleanguys.ca",
-            telephone: "647-575-3377",
+            telephone: "+1-647-575-3377",
             email: "info@cleanguys.ca",
             address: {
               "@type": "PostalAddress",

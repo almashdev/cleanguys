@@ -1,7 +1,7 @@
 "use client"
 
 import { useState } from "react"
-import { Phone } from "lucide-react"
+import { Phone, MessageCircle } from "lucide-react"
 import { HouseIcon } from "@/components/logo"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -292,11 +292,20 @@ export function QuoteForm({
                 your project.
               </p>
               <a
-                href="tel:647-575-3377"
+                href="tel:+16475753377"
                 className="flex w-full items-center justify-center gap-4 bg-primary text-primary-foreground rounded-xl p-6 hover:bg-primary/90 transition-colors min-h-14"
               >
                 <Phone className="h-7 w-7" />
-                <span className="text-2xl font-bold whitespace-nowrap">647-575-3377</span>
+                <span className="text-2xl font-bold whitespace-nowrap">(647) 575-3377</span>
+              </a>
+              <a
+                href="https://wa.me/16475753377"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex w-full items-center justify-center gap-4 bg-secondary text-secondary-foreground rounded-xl p-5 hover:bg-secondary/80 transition-colors min-h-14 mt-3"
+              >
+                <MessageCircle className="h-6 w-6" />
+                <span className="text-xl font-semibold whitespace-nowrap">WhatsApp Us</span>
               </a>
             </div>
           </div>

@@ -45,8 +45,8 @@ export function AboutSection({ expanded = false }: AboutSectionProps) {
               </>
             )}
             <p className="text-xl text-muted-foreground leading-relaxed">
-              We handle everything outside — windows, gutters, driveways,
-              pressure washing, landscaping, and snow removal — so you don&apos;t
+              We handle everything outside: windows, gutters, driveways,
+              pressure washing, landscaping, and snow removal, so you don&apos;t
               have to.
             </p>
 

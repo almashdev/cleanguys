@@ -41,7 +41,7 @@ export function HeroSection() {
           {/* Subheadline */}
           <p className="mt-6 sm:mt-8 text-lg sm:text-xl md:text-2xl text-background/90 leading-relaxed max-w-3xl text-pretty">
             Window cleaning, gutter cleaning, pressure washing, driveway
-            sealing, landscaping, and snow removal — for homes and businesses
+            sealing, landscaping, and snow removal for homes and businesses
             across Toronto and the GTA.
           </p>
 
