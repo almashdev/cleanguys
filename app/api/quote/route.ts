@@ -57,7 +57,7 @@ This request was submitted via the CleanGuys website contact form.
     // Send email via Resend
     const { error } = await resend.emails.send({
       from: "CleanGuys Website <noreply@cleanguys.ca>",
-      to: ["info@cleanguys.ca"],
+      to: ["book@cleanguys.ca"],
       replyTo: body.email,
       subject: `New Quote Request: ${body.service} - ${body.name}`,
       text: emailContent,

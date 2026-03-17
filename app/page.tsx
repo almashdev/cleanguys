@@ -91,7 +91,7 @@ export default function HomePage() {
               "Professional exterior property services in Toronto and the Greater Toronto Area. Window cleaning, gutter cleaning, pressure washing, driveway sealing, landscaping, and snow removal.",
             url: "https://cleanguys.ca",
             telephone: "+1-647-575-3377",
-            email: "info@cleanguys.ca",
+            email: "book@cleanguys.ca",
             address: {
               "@type": "PostalAddress",
               addressLocality: "Toronto",
