@@ -130,7 +130,7 @@ export default async function LocationPage({ params }: PageProps) {
             description: location.metaDescription,
             url: `https://cleanguys.ca/locations/${location.slug}`,
             telephone: "+1-647-575-3377",
-            email: "info@cleanguys.ca",
+            email: "book@cleanguys.ca",
             address: {
               "@type": "PostalAddress",
               addressLocality: location.city,
