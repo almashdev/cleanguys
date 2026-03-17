@@ -207,7 +207,7 @@ export default async function ServicePage({ params }: PageProps) {
               "@type": "LocalBusiness",
               name: "CleanGuys",
               telephone: "+1-647-575-3377",
-              email: "info@cleanguys.ca",
+              email: "book@cleanguys.ca",
             },
             areaServed: {
               "@type": "GeoCircle",
