@@ -47,7 +47,7 @@ export default function HomePage() {
                 name: "What exterior property services does CleanGuys offer?",
                 acceptedAnswer: {
                   "@type": "Answer",
-                  text: "CleanGuys offers window cleaning, gutter cleaning, pressure washing, driveway sealing, landscaping, and snow removal for both residential and commercial properties.",
+                  text: "CleanGuys offers window cleaning, gutter cleaning, pressure washing, driveway sealing, landscaping, snow removal, and junk removal for both residential and commercial properties.",
                 },
               },
               {
@@ -88,7 +88,7 @@ export default function HomePage() {
             "@type": "LocalBusiness",
             name: "CleanGuys",
             description:
-              "Professional exterior property services in Toronto and the Greater Toronto Area. Window cleaning, gutter cleaning, pressure washing, driveway sealing, landscaping, and snow removal.",
+              "Professional exterior property services in Toronto and the Greater Toronto Area. Window cleaning, gutter cleaning, pressure washing, driveway sealing, landscaping, snow removal, and junk removal.",
             url: "https://cleanguys.ca",
             telephone: "+1-647-575-3377",
             email: "book@cleanguys.ca",

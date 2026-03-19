@@ -19,6 +19,7 @@ const commercialServices = [
   "Gutter Cleaning",
   "Snow Removal",
   "Landscaping",
+  "Junk Removal",
 ]
 
 interface CommercialSectionProps {
