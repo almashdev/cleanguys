@@ -25,7 +25,7 @@ export const metadata: Metadata = {
     template: "%s | CleanGuys",
   },
   description:
-    "Professional exterior property services in Toronto and the Greater Toronto Area. Window cleaning, gutter cleaning, pressure washing, driveway sealing, landscaping, and snow removal for homes and businesses. Serving the GTA since 2018.",
+    "Professional exterior property services in Toronto and the Greater Toronto Area. Window cleaning, gutter cleaning, pressure washing, driveway sealing, landscaping, snow removal, and junk removal for homes and businesses. Serving the GTA since 2018.",
   keywords: [
     "exterior property services",
     "window cleaning Toronto",
@@ -34,6 +34,7 @@ export const metadata: Metadata = {
     "driveway sealing",
     "landscaping Toronto",
     "snow removal GTA",
+    "junk removal Toronto",
     "CleanGuys",
   ],
   applicationName: "CleanGuys",
