@@ -5,6 +5,7 @@ import {
   CircleDot,
   TreePine,
   Snowflake,
+  Trash2,
   type LucideIcon,
 } from "lucide-react"
 
@@ -170,6 +171,31 @@ export const services: Service[] = [
       "Salt and ice melt application",
       "24/7 emergency response available",
       "Seasonal contracts available",
+    ],
+    forWho: "Both",
+  },
+  {
+    slug: "junk-removal",
+    name: "Junk Removal",
+    shortName: "Junk Removal",
+    description:
+      "Fast, affordable junk removal for homes and businesses. We haul away furniture, appliances, renovation debris, and more.",
+    icon: Trash2,
+    metaTitle: "Junk Removal in Toronto and the GTA | CleanGuys",
+    metaDescription:
+      "Professional junk removal services in Toronto and the GTA. We haul away furniture, appliances, renovation debris, and unwanted items fast. Get a free estimate today.",
+    heroImage: "/images/junk-removal.jpg",
+    fullDescription: [
+      "Clutter piling up? CleanGuys provides fast, reliable junk removal services throughout Toronto and the Greater Toronto Area. Our team handles everything from single-item pickups to full property cleanouts, making the process simple and stress-free.",
+      "We remove furniture, appliances, electronics, renovation debris, yard waste, and general household junk. Our crew does all the heavy lifting, and we responsibly dispose of items by donating, recycling, or properly discarding them wherever possible.",
+      "Whether you're decluttering your home, clearing out an estate, or cleaning up after a renovation, CleanGuys gets the job done quickly and affordably. No job is too big or too small — we show up, haul it away, and leave the space clean.",
+    ],
+    includes: [
+      "Furniture and appliance removal",
+      "Renovation and construction debris",
+      "Electronic waste disposal",
+      "Full property and estate cleanouts",
+      "Responsible recycling and donation drop-off",
     ],
     forWho: "Both",
   },
