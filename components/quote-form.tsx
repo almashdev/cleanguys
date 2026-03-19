@@ -22,6 +22,7 @@ const serviceOptions = [
   "Driveway Sealing",
   "Landscaping",
   "Snow Removal",
+  "Junk Removal",
   "Multiple Services",
   "Not Sure",
 ]
