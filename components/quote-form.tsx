@@ -67,20 +67,22 @@ export function QuoteForm({
     }
 
     try {
-      const response = await fetch("/api/quote", {
+      const response = await fetch("https://almash.ca/api/contact", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
           name: data.name,
-          phone: data.phone,
           email: data.email,
-          propertyType: data.propertyType,
-          service: data.service,
-          address: data.address,
-          message: data.message,
-          honeypot: data.honeypot,
+          phone: data.phone,
+          inquiry: data.message,
+          source: "cleanguys",
+          form_data: {
+            propertyType: data.propertyType,
+            service: data.service,
+            address: data.address,
+          },
         }),
       })
 
