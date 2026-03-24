@@ -138,6 +138,113 @@
   }
 }
 
+/* Blog prose styles */
+.blog-prose {
+  color: var(--foreground);
+  font-size: 1.125rem;
+  line-height: 1.75;
+}
+.blog-prose h1,
+.blog-prose h2,
+.blog-prose h3,
+.blog-prose h4,
+.blog-prose h5,
+.blog-prose h6 {
+  font-family: var(--font-heading);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  color: var(--foreground);
+  margin-top: 2em;
+  margin-bottom: 0.75em;
+  line-height: 1.2;
+}
+.blog-prose h1 { font-size: 2.25rem; }
+.blog-prose h2 { font-size: 1.875rem; }
+.blog-prose h3 { font-size: 1.5rem; }
+.blog-prose h4 { font-size: 1.25rem; }
+.blog-prose p {
+  margin-bottom: 1.5em;
+  color: oklch(0.35 0.005 260);
+}
+.dark .blog-prose p {
+  color: oklch(0.75 0.005 260);
+}
+.blog-prose a {
+  color: var(--primary);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  min-height: auto;
+  transition: color 0.15s;
+}
+.blog-prose a:hover { color: oklch(0.50 0.128 193); }
+.blog-prose ul,
+.blog-prose ol {
+  margin-bottom: 1.5em;
+  padding-left: 1.75em;
+}
+.blog-prose ul { list-style-type: disc; }
+.blog-prose ol { list-style-type: decimal; }
+.blog-prose li {
+  margin-bottom: 0.5em;
+  color: oklch(0.35 0.005 260);
+}
+.dark .blog-prose li {
+  color: oklch(0.75 0.005 260);
+}
+.blog-prose blockquote {
+  border-left: 4px solid var(--primary);
+  padding-left: 1.5em;
+  margin: 2em 0;
+  font-style: italic;
+  color: oklch(0.45 0.01 260);
+}
+.blog-prose img {
+  max-width: 100%;
+  border-radius: 0.75rem;
+  margin: 2em auto;
+  display: block;
+}
+.blog-prose hr {
+  border-color: var(--border);
+  margin: 2.5em 0;
+}
+.blog-prose table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: 1.5em;
+  font-size: 1rem;
+}
+.blog-prose th,
+.blog-prose td {
+  border: 1px solid var(--border);
+  padding: 0.75em 1em;
+  text-align: left;
+}
+.blog-prose th {
+  background: var(--secondary);
+  font-weight: 600;
+}
+.blog-prose pre {
+  background: var(--secondary);
+  border-radius: 0.5rem;
+  padding: 1.25em 1.5em;
+  overflow-x: auto;
+  margin-bottom: 1.5em;
+  font-size: 0.9rem;
+}
+.blog-prose code {
+  background: var(--secondary);
+  padding: 0.15em 0.4em;
+  border-radius: 0.25rem;
+  font-size: 0.9em;
+  font-family: var(--font-mono);
+}
+.blog-prose pre code {
+  background: transparent;
+  padding: 0;
+}
+
 /* Smooth scrolling for anchor links */
 html {
   scroll-behavior: smooth;
