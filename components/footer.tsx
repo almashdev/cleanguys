@@ -10,6 +10,7 @@ const navLinks = [
   { href: "/commercial", label: "Commercial" },
   { href: "/about", label: "About" },
   { href: "/quote", label: "Get a Quote" },
+  { href: "/blog", label: "Blog" },
 ]
 
 export function Footer() {
