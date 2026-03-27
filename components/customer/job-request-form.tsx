@@ -1,0 +1,136 @@
+'use client'
+
+import { useState } from 'react'
+import { useRouter } from 'next/navigation'
+
+const SERVICE_TYPES = [
+  { value: 'window_cleaning', label: 'Window Cleaning' },
+  { value: 'pressure_washing', label: 'Pressure Washing' },
+  { value: 'gutter_cleaning', label: 'Gutter Cleaning' },
+  { value: 'snow_removal', label: 'Snow Removal' },
+  { value: 'other', label: 'Other' },
+]
+
+interface Customer {
+  name: string | null
+  address: string | null
+  city: string | null
+}
+
+export default function JobRequestForm({
+  userEmail,
+  customer,
+}: {
+  userEmail: string
+  customer: Customer | null
+}) {
+  const router = useRouter()
+  const [serviceType, setServiceType] = useState('')
+  const [address, setAddress] = useState(customer?.address ?? '')
+  const [city, setCity] = useState(customer?.city ?? '')
+  const [preferredDate, setPreferredDate] = useState('')
+  const [notes, setNotes] = useState('')
+  const [submitting, setSubmitting] = useState(false)
+  const [error, setError] = useState('')
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!serviceType || !address) {
+      setError('Please fill in service type and address.')
+      return
+    }
+    setSubmitting(true)
+    setError('')
+
+    const res = await fetch('/api/customer/quotes', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        service_type: serviceType,
+        service_address: { line1: address, city, province: 'ON', postal_code: '' },
+        preferred_date: preferredDate || null,
+        notes,
+      }),
+    })
+
+    if (res.ok) {
+      router.push('/account?requested=true')
+    } else {
+      const data = await res.json()
+      setError(data.error ?? 'Something went wrong')
+    }
+    setSubmitting(false)
+  }
+
+  return (
+    <form onSubmit={handleSubmit} className="bg-white rounded-xl border p-6 space-y-5">
+      <div>
+        <label className="block text-sm font-medium text-gray-700 mb-1">Service Type</label>
+        <select
+          value={serviceType}
+          onChange={e => setServiceType(e.target.value)}
+          required
+          className="w-full border rounded-lg px-3 py-2 text-sm"
+        >
+          <option value="">Select a service...</option>
+          {SERVICE_TYPES.map(s => (
+            <option key={s.value} value={s.value}>{s.label}</option>
+          ))}
+        </select>
+      </div>
+
+      <div>
+        <label className="block text-sm font-medium text-gray-700 mb-1">Service Address</label>
+        <input
+          value={address}
+          onChange={e => setAddress(e.target.value)}
+          required
+          placeholder="123 Main St"
+          className="w-full border rounded-lg px-3 py-2 text-sm"
+        />
+      </div>
+
+      <div>
+        <label className="block text-sm font-medium text-gray-700 mb-1">City</label>
+        <input
+          value={city}
+          onChange={e => setCity(e.target.value)}
+          placeholder="Toronto"
+          className="w-full border rounded-lg px-3 py-2 text-sm"
+        />
+      </div>
+
+      <div>
+        <label className="block text-sm font-medium text-gray-700 mb-1">Preferred Date (optional)</label>
+        <input
+          type="date"
+          value={preferredDate}
+          onChange={e => setPreferredDate(e.target.value)}
+          min={new Date().toISOString().split('T')[0]}
+          className="w-full border rounded-lg px-3 py-2 text-sm"
+        />
+      </div>
+
+      <div>
+        <label className="block text-sm font-medium text-gray-700 mb-1">Notes (optional)</label>
+        <textarea
+          value={notes}
+          onChange={e => setNotes(e.target.value)}
+          rows={3}
+          placeholder="Any specific instructions or details..."
+          className="w-full border rounded-lg px-3 py-2 text-sm"
+        />
+      </div>
+
+      {error && <p className="text-sm text-red-600">{error}</p>}
+
+      <button
+        type="submit"
+        disabled={submitting}
+        className="w-full bg-blue-600 text-white rounded-lg py-2.5 text-sm font-medium hover:bg-blue-700 disabled:opacity-50"
+      >
+        {submitting ? 'Submitting...' : 'Submit Request'}
+      </button>
+    </form>
+  )
+}
