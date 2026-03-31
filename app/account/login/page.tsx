@@ -1,0 +1,65 @@
+'use client'
+
+import { useState } from 'react'
+import { createBrowserClient } from '@/lib/supabase/client'
+
+export default function AccountLoginPage() {
+  const [email, setEmail] = useState('')
+  const [sent, setSent] = useState(false)
+  const [error, setError] = useState('')
+  const [loading, setLoading] = useState(false)
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setLoading(true)
+    setError('')
+    const supabase = createBrowserClient()
+    const { error } = await supabase.auth.signInWithOtp({
+      email,
+      options: { emailRedirectTo: `${window.location.origin}/auth/callback` },
+    })
+    if (error) {
+      setError(error.message)
+    } else {
+      setSent(true)
+    }
+    setLoading(false)
+  }
+
+  return (
+    <div className="min-h-screen flex items-center justify-center bg-gray-50">
+      <div className="bg-white p-8 rounded-xl shadow-sm border w-full max-w-sm">
+        <h1 className="text-xl font-semibold mb-2">My Account</h1>
+        <p className="text-sm text-gray-500 mb-6">Sign in to track your jobs and invoices</p>
+        {sent ? (
+          <div className="text-center space-y-2">
+            <p className="text-sm font-medium text-green-700">Check your email!</p>
+            <p className="text-sm text-gray-500">Magic link sent to <strong>{email}</strong></p>
+          </div>
+        ) : (
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Email</label>
+              <input
+                type="email"
+                value={email}
+                onChange={e => setEmail(e.target.value)}
+                required
+                className="w-full border rounded-lg px-3 py-2 text-sm"
+                placeholder="you@example.com"
+              />
+            </div>
+            {error && <p className="text-sm text-red-600">{error}</p>}
+            <button
+              type="submit"
+              disabled={loading}
+              className="w-full bg-blue-600 text-white rounded-lg py-2 text-sm font-medium hover:bg-blue-700 disabled:opacity-50"
+            >
+              {loading ? 'Sending...' : 'Send Magic Link'}
+            </button>
+          </form>
+        )}
+      </div>
+    </div>
+  )
+}
