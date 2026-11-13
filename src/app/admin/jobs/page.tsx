@@ -95,8 +95,8 @@ export default async function AdminJobsPage({
                 </td>
                 <td className="px-4 py-3 capitalize">{job.service_type.replace('_', ' ')}</td>
                 <td className="px-4 py-3 text-gray-600">{job.customer_email}</td>
-                <td className="px-4 py-3 text-gray-600">{job.cleanguys_fleets?.name ?? '—'}</td>
-                <td className="px-4 py-3 text-gray-600">{job.scheduled_date ?? '—'}</td>
+                <td className="px-4 py-3 text-gray-600">{job.cleanguys_fleets?.name ?? 'Not set'}</td>
+                <td className="px-4 py-3 text-gray-600">{job.scheduled_date ?? 'Not set'}</td>
                 <td className="px-4 py-3">
                   <span className={`px-2 py-0.5 rounded-full text-xs font-medium capitalize ${STATUS_COLORS[job.status] ?? ''}`}>
                     {job.status.replace('_', ' ')}
@@ -107,7 +107,7 @@ export default async function AdminJobsPage({
                     ? `$${job.final_amount_cad}`
                     : job.quoted_amount_cad
                     ? `$${job.quoted_amount_cad}`
-                    : '—'}
+                    : 'Not set'}
                 </td>
               </tr>
             ))}

@@ -125,7 +125,7 @@ export default function FleetJobDetail({
           </div>
           <div>
             <p className="text-xs text-gray-500">Date</p>
-            <p>{(job.scheduled_date as string) ?? '—'} {(job.scheduled_time_start as string) ?? ''}</p>
+            <p>{(job.scheduled_date as string) ?? 'Not set'} {(job.scheduled_time_start as string) ?? ''}</p>
           </div>
           <div className="col-span-2">
             <p className="text-xs text-gray-500">Address</p>
@@ -139,7 +139,7 @@ export default function FleetJobDetail({
               Open in Maps →
             </a>
           </div>
-          {job.notes && (
+          {Boolean(job.notes) && (
             <div className="col-span-2">
               <p className="text-xs text-gray-500">Notes</p>
               <p>{job.notes as string}</p>
@@ -217,7 +217,7 @@ export default function FleetJobDetail({
             {timeList.map(t => (
               <div key={t.id} className="text-sm flex items-center justify-between">
                 <div>
-                  <p className="text-xs text-gray-500">Clock in: {t.clock_in ? new Date(t.clock_in).toLocaleTimeString() : '—'}</p>
+                  <p className="text-xs text-gray-500">Clock in: {t.clock_in ? new Date(t.clock_in).toLocaleTimeString() : 'Not set'}</p>
                   <p className="text-xs text-gray-500">Clock out: {t.clock_out ? new Date(t.clock_out).toLocaleTimeString() : 'Active'}</p>
                 </div>
                 {t.duration_mins && (

@@ -1,17 +1,23 @@
-import { cookies } from 'next/headers'
-import { redirect } from 'next/navigation'
+import type { Metadata } from 'next'
 import AdminSidebar from '@/components/admin/sidebar'
+import { StaffShell } from '@/features/staff/Shell'
+import { door } from '@/lib/db'
+import { requireAdmin } from '@/server/session'
 
+export const dynamic = 'force-dynamic'
+export const metadata: Metadata = { title: 'Admin | CleanGuys', robots: { index: false, follow: false } }
+
+// Admin pages: an Admin signed in through the hub with the second step. The existing job, quote, invoice, crew,
+// service, client and money screens sit inside the same frame as the staff portal.
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
-  const cookieStore = await cookies()
-  if (cookieStore.get('admin_auth')?.value !== '1') {
-    redirect('/admin/login')
-  }
-
+  const me = await requireAdmin('/admin')
+  const [who, alerts] = await Promise.all([door<{ name: string }>(me, 'staff_read', 'whoami'), door<{ unread: number }>(me, 'staff_read', 'alerts')])
   return (
-    <div className="flex min-h-screen bg-gray-50">
-      <AdminSidebar />
-      <main className="flex-1 p-6 overflow-auto">{children}</main>
-    </div>
+    <StaffShell me={me} name={who.name} unread={alerts.unread}>
+      <div className="flex gap-6">
+        <AdminSidebar />
+        <div className="min-w-0 flex-1">{children}</div>
+      </div>
+    </StaffShell>
   )
 }

@@ -33,7 +33,7 @@ export const services: Service[] = [
     icon: Sparkles,
     metaTitle: "Window Cleaning in Toronto and the GTA | CleanGuys",
     metaDescription:
-      "Professional window cleaning services in Toronto and the Greater Toronto Area. Crystal-clear, streak-free results for homes and businesses. Get a free estimate today.",
+      "Professional window cleaning in Toronto and the Greater Toronto Area. Crystal-clear, streak-free results for homes and businesses. Get a free estimate today.",
     heroImage: "/images/window-cleaning.jpg",
     fullDescription: [
       "CleanGuys delivers professional window cleaning services throughout Toronto and the Greater Toronto Area. Our experienced team uses industry-leading techniques and eco-friendly solutions to achieve crystal-clear, streak-free results on every job.",
@@ -183,12 +183,12 @@ export const services: Service[] = [
     icon: Trash2,
     metaTitle: "Junk Removal in Toronto and the GTA | CleanGuys",
     metaDescription:
-      "Professional junk removal services in Toronto and the GTA. We haul away furniture, appliances, renovation debris, and unwanted items fast. Get a free estimate today.",
+      "Professional junk removal in Toronto and the GTA. We haul away furniture, appliances, renovation debris and unwanted items fast. Get a free estimate today.",
     heroImage: "/images/junk-removal.jpg",
     fullDescription: [
       "Clutter piling up? CleanGuys provides fast, reliable junk removal services throughout Toronto and the Greater Toronto Area. Our team handles everything from single-item pickups to full property cleanouts, making the process simple and stress-free.",
       "We remove furniture, appliances, electronics, renovation debris, yard waste, and general household junk. Our crew does all the heavy lifting, and we responsibly dispose of items by donating, recycling, or properly discarding them wherever possible.",
-      "Whether you're decluttering your home, clearing out an estate, or cleaning up after a renovation, CleanGuys gets the job done quickly and affordably. No job is too big or too small — we show up, haul it away, and leave the space clean.",
+      "Whether you're decluttering your home, clearing out an estate, or cleaning up after a renovation, CleanGuys gets the job done quickly and affordably. No job is too big or too small: we show up, haul it away, and leave the space clean.",
     ],
     includes: [
       "Furniture and appliance removal",

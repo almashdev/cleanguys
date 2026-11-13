@@ -1,42 +1,23 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { createClient, createServiceClient } from '@/lib/supabase/server'
+import { createServiceClient } from '@/lib/supabase/server'
+import { crewOf, storePrivate } from '@/server/legacy-portal'
 
+// A crew adds a before or after photo to one of ITS jobs. The file type is read from the bytes, the key is made by
+// the server, and the file is private: pages show it through a short-lived signed link.
 export async function POST(request: NextRequest) {
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-
+  const crew = await crewOf()
+  if (!crew) return NextResponse.json({ error: 'This is for crews.' }, { status: 403 })
   const formData = await request.formData()
-  const file = formData.get('file') as File
-  const jobId = formData.get('job_id') as string
-  const fleetId = formData.get('fleet_id') as string
-  const photoType = formData.get('photo_type') as string
-
-  if (!file || !jobId || !fleetId || !photoType) {
-    return NextResponse.json({ error: 'Missing fields' }, { status: 400 })
-  }
-
-  const serviceClient = createServiceClient()
-  const ext = file.name.split('.').pop() ?? 'jpg'
-  const path = `${fleetId}/${jobId}/${photoType}-${Date.now()}.${ext}`
-
-  const { error: uploadError } = await serviceClient.storage
-    .from('cleanguys-job-photos')
-    .upload(path, file, { contentType: file.type, upsert: false })
-
-  if (uploadError) return NextResponse.json({ error: uploadError.message }, { status: 500 })
-
-  const { data: { publicUrl } } = serviceClient.storage
-    .from('cleanguys-job-photos')
-    .getPublicUrl(path)
-
-  const { data: photo, error } = await serviceClient
-    .from('cleanguys_job_photos')
-    .insert({ job_id: jobId, fleet_id: fleetId, photo_type: photoType, url: publicUrl })
-    .select()
-    .single()
-
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 })
-
+  const file = formData.get('file')
+  const jobId = String(formData.get('job_id') ?? '')
+  const photoType = String(formData.get('photo_type') ?? '')
+  if (!(file instanceof File) || !/^[0-9a-f-]{36}$/.test(jobId) || !['before', 'after'].includes(photoType)) return NextResponse.json({ error: 'Add a photo and say if it is before or after.' }, { status: 400 })
+  const db = createServiceClient()
+  const { data: job } = await db.from('cleanguys_jobs').select('id').eq('id', jobId).eq('fleet_id', crew.fleet.id).maybeSingle()
+  if (!job) return NextResponse.json({ error: 'That job is not assigned to your crew.' }, { status: 404 })
+  const saved = await storePrivate(file, `job-photos/${photoType}`)
+  if (!saved.ok) return NextResponse.json({ error: saved.message }, { status: 422 })
+  const { data: photo, error } = await db.from('cleanguys_job_photos').insert({ job_id: jobId, fleet_id: crew.fleet.id, photo_type: photoType, storage_key: saved.key }).select().single()
+  if (error) return NextResponse.json({ error: 'The photo could not be saved. Try again.' }, { status: 500 })
   return NextResponse.json({ photo })
 }

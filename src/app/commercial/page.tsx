@@ -1,27 +1,21 @@
 import type { Metadata } from "next"
+import { Crumbs } from "@/components/crumbs"
+import { pageMeta } from "@/lib/meta"
+import { PAGES } from "@/lib/pages"
+import { SITE } from "@/lib/site"
+import { facts, phoneDisplay } from "@/server/facts"
 import { CommercialSection } from "@/components/commercial-section"
 import { ReviewsSection } from "@/components/reviews-section"
 import { QuoteForm } from "@/components/quote-form"
 
-export const metadata: Metadata = {
-  title: "Commercial Exterior Property Services in Toronto & the GTA | CleanGuys",
-  description:
-    "Professional commercial exterior property services in Toronto and the GTA. Window cleaning, pressure washing, gutter cleaning, snow removal, and landscaping for businesses. Trusted by leading brands.",
-  openGraph: {
-    title: "Commercial Exterior Property Services | CleanGuys",
-    description:
-      "Professional commercial exterior property services in Toronto and the GTA. Trusted by leading brands like Loblaws, Walmart, and more.",
-    url: "https://cleanguys.ca/commercial",
-  },
-  alternates: {
-    canonical: "https://cleanguys.ca/commercial",
-  },
-}
+export const metadata: Metadata = pageMeta(SITE, PAGES.commercial)
 
-export default function CommercialPage() {
+export default async function CommercialPage() {
+  const f = await facts()
   return (
     <>
-      <div className="pt-20">
+      <div className="pt-24">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8"><Crumbs trail={[["Commercial"]]} path="/commercial" /></div>
         <CommercialSection expanded />
       </div>
 
@@ -99,8 +93,8 @@ export default function CommercialPage() {
         </div>
       </section>
 
-      <ReviewsSection />
-      <QuoteForm defaultPropertyType="commercial" />
+      <ReviewsSection googleUrl={f.reviews_google_url} homestarsUrl={f.reviews_homestars_url} />
+      <QuoteForm defaultPropertyType="commercial" phone={f.support_phone} phoneDisplay={phoneDisplay(f.support_phone)} />
     </>
   )
 }

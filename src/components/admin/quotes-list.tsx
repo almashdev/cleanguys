@@ -50,7 +50,7 @@ export default function AdminQuotesList({ quotes }: { quotes: Quote[] }) {
         scheduled_date: quote.preferred_date,
       }),
     })
-    window.location.href = '/admin/jobs'
+    window.location.assign('/admin/jobs')
   }
 
   return (
@@ -70,15 +70,15 @@ export default function AdminQuotesList({ quotes }: { quotes: Quote[] }) {
           {list.map(q => (
             <tr key={q.id}>
               <td className="px-4 py-3">
-                <p className="font-medium">{q.customer_name ?? '—'}</p>
+                <p className="font-medium">{q.customer_name ?? 'Not set'}</p>
                 <p className="text-xs text-gray-500">{q.customer_email}</p>
               </td>
               <td className="px-4 py-3 capitalize">{q.service_type?.replace(/_/g, ' ')}</td>
-              <td className="px-4 py-3 text-gray-600">{q.preferred_date ?? '—'}</td>
+              <td className="px-4 py-3 text-gray-600">{q.preferred_date ?? 'Not set'}</td>
               <td className="px-4 py-3">
                 <span className="capitalize text-xs bg-gray-100 px-2 py-0.5 rounded-full">{q.status}</span>
               </td>
-              <td className="px-4 py-3">{q.quoted_amount_cad ? `$${q.quoted_amount_cad}` : '—'}</td>
+              <td className="px-4 py-3">{q.quoted_amount_cad ? `$${q.quoted_amount_cad}` : 'Not set'}</td>
               <td className="px-4 py-3">
                 {editing === q.id ? (
                   <div className="flex items-center gap-2">

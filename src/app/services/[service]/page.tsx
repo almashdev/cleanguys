@@ -7,6 +7,14 @@ import { ServiceCard } from "@/components/service-card"
 import { ReviewsSection } from "@/components/reviews-section"
 import { services, getServiceBySlug, getOtherServices } from "@/lib/services"
 import { Check } from "lucide-react"
+import { service as serviceLd } from "@almash/kit/seo"
+import { Crumbs } from "@/components/crumbs"
+import { JsonLd } from "@/components/json-ld"
+import { QuoteForm } from "@/components/quote-form"
+import { locations } from "@/lib/locations"
+import { pageMeta } from "@/lib/meta"
+import { SITE } from "@/lib/site"
+import { facts, phoneDisplay } from "@/server/facts"
 
 interface PageProps {
   params: Promise<{ service: string }>
@@ -21,33 +29,8 @@ export async function generateStaticParams() {
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { service: serviceSlug } = await params
   const service = getServiceBySlug(serviceSlug)
-
-  if (!service) {
-    return {
-      title: "Service Not Found | CleanGuys",
-    }
-  }
-
-  return {
-    title: service.metaTitle,
-    description: service.metaDescription,
-    openGraph: {
-      title: service.metaTitle,
-      description: service.metaDescription,
-      url: `https://cleanguys.ca/services/${service.slug}`,
-      images: [
-        {
-          url: service.heroImage,
-          width: 1200,
-          height: 630,
-          alt: service.name,
-        },
-      ],
-    },
-    alternates: {
-      canonical: `https://cleanguys.ca/services/${service.slug}`,
-    },
-  }
+  if (!service) return pageMeta(SITE, { title: "Service not found", description: "That service page does not exist. See every CleanGuys service on the services page.", path: "/services", noindex: true })
+  return pageMeta(SITE, { title: service.metaTitle, description: service.metaDescription, path: `/services/${service.slug}`, image: service.heroImage, imageAlt: service.name })
 }
 
 export default async function ServicePage({ params }: PageProps) {
@@ -59,6 +42,7 @@ export default async function ServicePage({ params }: PageProps) {
   }
 
   const otherServices = getOtherServices(service.slug)
+  const f = await facts()
   const IconComponent = service.icon
 
   return (
@@ -79,6 +63,7 @@ export default async function ServicePage({ params }: PageProps) {
 
         <div className="relative z-10 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="max-w-4xl">
+            <div className="mb-6"><Crumbs trail={[["Services", "/services"], [service.name]]} path={`/services/${service.slug}`} tone="dark" /></div>
             <div className="flex items-center gap-4 mb-6">
               <div className="w-16 h-16 bg-primary/20 rounded-xl flex items-center justify-center">
                 <IconComponent className="h-8 w-8 text-primary-foreground" />
@@ -154,17 +139,14 @@ export default async function ServicePage({ params }: PageProps) {
                   size="lg"
                   className="w-full text-xl font-semibold py-6 min-h-14"
                 >
-                  <Link href="/quote">Get a Free Estimate</Link>
+                  <Link href="#quote">Get a Free Estimate</Link>
                 </Button>
                 <div className="mt-6 pt-6 border-t border-border">
                   <p className="text-lg text-muted-foreground mb-2">
                     Or call us directly:
                   </p>
-                  <a
-                    href="tel:+16475753377"
-                    className="text-2xl font-bold text-primary hover:text-primary/80 transition-colors"
-                  >
-                    (647) 575-3377
+                  <a href={`tel:${f.support_phone}`} className="text-2xl font-bold text-primary hover:text-primary/80 transition-colors">
+                    {phoneDisplay(f.support_phone)}
                   </a>
                 </div>
               </div>
@@ -191,67 +173,9 @@ export default async function ServicePage({ params }: PageProps) {
         </div>
       </section>
 
-      {/* Reviews */}
-      <ReviewsSection />
-
-      {/* Structured Data */}
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{
-          __html: JSON.stringify({
-            "@context": "https://schema.org",
-            "@type": "Service",
-            name: service.name,
-            description: service.metaDescription,
-            provider: {
-              "@type": "LocalBusiness",
-              name: "CleanGuys",
-              telephone: "+1-647-575-3377",
-              email: "book@cleanguys.ca",
-            },
-            areaServed: {
-              "@type": "GeoCircle",
-              geoMidpoint: {
-                "@type": "GeoCoordinates",
-                latitude: 43.6532,
-                longitude: -79.3832,
-              },
-              geoRadius: "50000",
-            },
-          }),
-        }}
-      />
-
-      {/* Breadcrumb Structured Data */}
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{
-          __html: JSON.stringify({
-            "@context": "https://schema.org",
-            "@type": "BreadcrumbList",
-            itemListElement: [
-              {
-                "@type": "ListItem",
-                position: 1,
-                name: "Home",
-                item: "https://cleanguys.ca",
-              },
-              {
-                "@type": "ListItem",
-                position: 2,
-                name: "Services",
-                item: "https://cleanguys.ca/services",
-              },
-              {
-                "@type": "ListItem",
-                position: 3,
-                name: service.name,
-                item: `https://cleanguys.ca/services/${service.slug}`,
-              },
-            ],
-          }),
-        }}
-      />
+      <ReviewsSection googleUrl={f.reviews_google_url} homestarsUrl={f.reviews_homestars_url} />
+      <QuoteForm defaultService={service.slug} phone={f.support_phone} phoneDisplay={phoneDisplay(f.support_phone)} />
+      <JsonLd nodes={[serviceLd(SITE, { name: service.name, path: `/services/${service.slug}`, description: service.metaDescription, serviceType: service.name, areaServed: locations.map((l) => l.city), image: service.heroImage })]} />
     </>
   )
 }

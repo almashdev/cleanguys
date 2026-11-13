@@ -1,48 +1,35 @@
 import type { Metadata, Viewport } from "next"
-import { DM_Sans, Barlow_Condensed } from "next/font/google"
-import { Analytics } from "@vercel/analytics/next"
-import { SpeedInsights } from "@vercel/speed-insights/next"
+import localFont from "next/font/local"
+import { headers } from "next/headers"
+import { organization, website } from "@almash/kit/seo"
 import "./globals.css"
 import { Navbar } from "@/components/navbar"
 import { Footer } from "@/components/footer"
+import { JsonLd } from "@/components/json-ld"
+import { Beacon } from "@/features/track/Beacon"
+import { CookieNotice } from "@/features/track/CookieNotice"
+import { pageMeta } from "@/lib/meta"
+import { PAGES } from "@/lib/pages"
+import { SITE, SITE_ORIGIN } from "@/lib/site"
+import { facts } from "@/server/facts"
 
-const dmSans = DM_Sans({
-  subsets: ["latin"],
-  variable: "--font-dm-sans",
-  display: "swap",
-})
-
-const barlowCondensed = Barlow_Condensed({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-  variable: "--font-barlow",
-  display: "swap",
+// Self-hosted fonts (src/fonts, SIL Open Font License): no request leaves this site for a font.
+const dmSans = localFont({ src: "../fonts/dm-sans-latin-wght-normal.woff2", weight: "100 1000", variable: "--font-dm-sans", display: "swap" })
+const barlowCondensed = localFont({
+  src: [
+    { path: "../fonts/barlow-condensed-latin-400-normal.woff2", weight: "400", style: "normal" },
+    { path: "../fonts/barlow-condensed-latin-500-normal.woff2", weight: "500", style: "normal" },
+    { path: "../fonts/barlow-condensed-latin-600-normal.woff2", weight: "600", style: "normal" },
+    { path: "../fonts/barlow-condensed-latin-700-normal.woff2", weight: "700", style: "normal" },
+  ],
+  variable: "--font-barlow", display: "swap",
 })
 
 export const metadata: Metadata = {
-  title: {
-    default: "CleanGuys | Exterior Property Services in Toronto & the GTA",
-    template: "%s | CleanGuys",
-  },
-  description:
-    "Professional exterior property services in Toronto and the Greater Toronto Area. Window cleaning, gutter cleaning, pressure washing, driveway sealing, landscaping, snow removal, and junk removal for homes and businesses. Serving the GTA since 2018.",
-  keywords: [
-    "exterior property services",
-    "window cleaning Toronto",
-    "gutter cleaning GTA",
-    "pressure washing Toronto",
-    "driveway sealing",
-    "landscaping Toronto",
-    "snow removal GTA",
-    "junk removal Toronto",
-    "CleanGuys",
-  ],
+  ...pageMeta(SITE, PAGES.home),
+  metadataBase: new URL(SITE_ORIGIN),
   applicationName: "CleanGuys",
-  authors: [{ name: "CleanGuys" }],
-  creator: "CleanGuys",
-  publisher: "CleanGuys",
   category: "Home Services",
-  metadataBase: new URL("https://cleanguys.ca"),
   icons: {
     icon: [
       { url: "/icon.svg", type: "image/svg+xml" },
@@ -51,67 +38,28 @@ export const metadata: Metadata = {
     ],
     apple: "/apple-icon.png",
   },
-  openGraph: {
-    type: "website",
-    locale: "en_CA",
-    url: "https://cleanguys.ca",
-    siteName: "CleanGuys",
-    title: "CleanGuys | Exterior Property Services in Toronto & the GTA",
-    description:
-      "Professional exterior property services in Toronto and the GTA. Window cleaning, gutter cleaning, pressure washing, and more. Serving the GTA since 2018.",
-    images: [
-      {
-        url: "/images/hero-bg.jpg",
-        width: 1200,
-        height: 630,
-        alt: "CleanGuys - Exterior Property Services",
-      },
-    ],
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "CleanGuys | Exterior Property Services in Toronto & the GTA",
-    description:
-      "Professional exterior property services in Toronto and the GTA. Serving the GTA since 2018.",
-    images: ["/images/hero-bg.jpg"],
-  },
-  icons: {
-    icon: "/cleanguys black transparent.png",
-    apple: "/cleanguys black transparent.png",
-  },
-  robots: {
-    index: true,
-    follow: true,
-    googleBot: {
-      index: true,
-      follow: true,
-      "max-video-preview": -1,
-      "max-image-preview": "large",
-      "max-snippet": -1,
-    },
-  },
 }
 
-export const viewport: Viewport = {
-  themeColor: "#009B9B",
-  width: "device-width",
-  initialScale: 1,
-  maximumScale: 5,
-}
+export const viewport: Viewport = { themeColor: "#009B9B", width: "device-width", initialScale: 1, maximumScale: 5 }
 
-export default function RootLayout({
-  children,
-}: Readonly<{
-  children: React.ReactNode
-}>) {
+export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  // every page is rendered per request: the proxy gives each response its own script nonce, which Next reads from the
+  // request (content-security-policy) and puts on its scripts. Cloudflare caches the public pages in front.
+  await headers()
+  const f = await facts()
   return (
-    <html lang="en" className={`${dmSans.variable} ${barlowCondensed.variable}`}>
+    <html lang="en-CA" className={`${dmSans.variable} ${barlowCondensed.variable}`}>
       <body className="font-sans antialiased">
+        <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-[100] focus:rounded focus:bg-background focus:px-3 focus:py-2">Skip to the content</a>
         <Navbar />
-        <main>{children}</main>
+        <main id="main">{children}</main>
         <Footer />
-        <Analytics />
-        <SpeedInsights />
+        {f.cookie_notice_on ? <CookieNotice /> : null}
+        <Beacon />
+        <JsonLd nodes={[
+          organization(SITE, { description: PAGES.home.description, email: f.support_email, phone: f.support_phone, foundingYear: f.founded_year, address: { city: "Toronto", region: "ON", country: "CA" } }),
+          website(SITE),
+        ]} />
       </body>
     </html>
   )

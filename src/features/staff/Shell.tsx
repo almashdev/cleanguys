@@ -1,0 +1,36 @@
+import Link from 'next/link';
+import type { Staff } from '@/server/session';
+
+// The one frame for the staff portal and the admin pages: the same menu for everyone, with the entries a role may use.
+const MENU: Array<{ href: string; label: string; roles?: string[] }> = [
+  { href: '/staff', label: 'Overview' },
+  { href: '/staff/todos', label: 'To do' },
+  { href: '/staff/leads', label: 'Leads', roles: ['admin', 'sales'] },
+  { href: '/staff/visitors', label: 'Visitors', roles: ['admin', 'sales'] },
+  { href: '/staff/alerts', label: 'Alerts' },
+  { href: '/admin', label: 'Jobs and money', roles: ['admin'] },
+  { href: '/admin/settings', label: 'Settings', roles: ['admin'] },
+  { href: '/admin/logs', label: 'Logs', roles: ['admin'] },
+  { href: '/admin/audit', label: 'Audit', roles: ['admin'] }
+];
+export function StaffShell({ me, name, unread, children }: { me: Staff; name: string; unread: number; children: React.ReactNode }) {
+  return (
+    <div className="min-h-screen bg-slate-50 pt-20 text-slate-900">
+      <div className="border-b border-slate-200 bg-white">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-1 gap-y-2 px-4 py-2">
+          <nav aria-label="Staff" className="flex flex-1 flex-wrap gap-1">
+            {MENU.filter((m) => !m.roles || m.roles.includes(me.role)).map((m) => (
+              <Link key={m.href} href={m.href} className="inline-flex min-h-11 items-center rounded-md px-3 text-sm font-semibold text-slate-800 hover:bg-slate-100">
+                {m.label}{m.href === '/staff/alerts' && unread > 0 ? <span className="ml-1.5 rounded-full bg-red-700 px-1.5 text-xs text-white" aria-label={`${unread} unread`}>{unread}</span> : null}
+              </Link>
+            ))}
+          </nav>
+          <p className="text-sm text-slate-700">{name} · {me.role}</p>
+          <form action="/sso/logout" method="post"><button type="submit" className="min-h-11 rounded-md border border-slate-300 bg-white px-3 text-sm font-semibold text-slate-800">Sign out</button></form>
+        </div>
+        {me.grace ? <p role="status" className="bg-amber-100 px-4 py-2 text-center text-sm text-amber-900">The sign-in service is not answering. You can keep working for now; money actions wait until it is back.</p> : null}
+      </div>
+      <div className="mx-auto max-w-7xl px-4 py-6">{children}</div>
+    </div>
+  );
+}

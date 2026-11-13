@@ -1,12 +1,10 @@
+import { requireAdminApi } from '@/lib/admin-auth'
 import { NextResponse } from 'next/server'
-import { cookies } from 'next/headers'
 import { createServiceClient } from '@/lib/supabase/server'
 
 export async function GET() {
-  const cookieStore = await cookies()
-  if (cookieStore.get('admin_auth')?.value !== '1') {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-  }
+  const denied = await requireAdminApi()
+  if (denied) return denied
   const supabase = createServiceClient()
   const { data, error } = await supabase
     .from('cleanguys_customers')
