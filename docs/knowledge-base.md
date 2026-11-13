@@ -57,13 +57,13 @@ Hub roles map in `src/server/session.ts` (`ROLE_MAP`). An unknown hub role is no
 
 ## Settings an Admin can change
 
-Business facts (name, phone, email, hours, mailing address), email sender and caps, lead timing (`quote_followup_minutes` 60, `lead_unassigned_alert_minutes` 10), limits (`visitor_write_per_hour` 10), visitor scoring, "from" prices switch, search gate (`place_quality_gate` on, `seo_min_facts` 8, `service_radius_km` 60, `seo_quote_median_min` 5), crew base position, IndexNow key, cookie notice, review links.
+Business facts (name, phone, email, hours, mailing address), email sender and caps, lead timing (`quote_followup_minutes` 60, `lead_unassigned_alert_minutes` 10), limits (`visitor_write_per_hour` 10), visitor scoring, "from" prices switch, search gate (`place_quality_gate` on, `seo_min_facts` 8, `service_radius_km` 60, `seo_quote_median_min` 5), crew base position, IndexNow key, cookie notice, review links. Prize games (section games): on, first game after 2 pages or 30 seconds, exit intent, one game a visit, code good 30 days, prize kept 14 days, a day after a claim before games return, plays per day 8, the games on, terms line. Prize chances: `/staff/games`.
 
 ## Tables, buckets, jobs and old-host features (for cutover)
 
 - Tables to copy at cutover B: the eleven `cleanguys_*` tables (fleets, customers, services, jobs, job_items, job_photos, time_entries, quotes, invoices, fleet_applications, messages) from the shared Almash project. New tables start empty.
 - Auth users: clients and crews in the shared project's Auth. They move to this business's own Auth at cutover B (same emails; email-code sign-in needs no password copy).
-- Buckets: `cleanguys-job-photos` and `cleanguys-fleet-assets` (public today). New uploads go to the private bucket `cleanguys-private`; old files are copied there at cutover and `storage_key` filled, then the public buckets are emptied.
+- Buckets: `cleanguys-job-photos` and `cleanguys-fleet-assets` (public today). New uploads go to the private bucket `cleanguys-private`; old files are copied there at cutover and `storage_key` filled, then the public buckets are emptied: `node scripts/move-public-photos.mjs` (then again with `--empty-public`), which reads each file's type from its bytes, stores it under a new key and clears the public link.
 - Scheduled jobs: the old daily job reminder (a cron on the old host) is gone from this repo; it returns on the minute tick in R2 with the job emails. Tick jobs today: outbox (1 min), waiting requests (1 min), site check (5 min), IndexNow (5 min), stats (hourly), purges (daily).
 - Old-host features dropped: analytics and speed insights packages (replaced by the first-party beacon), the cron file, the image optimizer (images are served as they are).
 - Outside dependencies still in use by the existing portals: the Almash email relay for the 12 job status emails (`src/lib/notify.ts`), until those emails move into the outbox in R2.
@@ -74,13 +74,14 @@ Business facts (name, phone, email, hours, mailing address), email sender and ca
 - Removed: four hard-coded testimonials and the 5.0 from 50 reviews rating markup. Neither could be traced to a source. The site links to the Google and HomeStars pages instead.
 - Still on the site, unverified: "2,500+ Properties Served", "20+ Crews Available", "Fully Insured", and the named retail clients on the commercial page. Confirm or change them.
 - Privacy and terms texts are first drafts and show as drafts in Admin until approved.
+- Prize game values are defaults to confirm: 5% (40), 10% (28), $25 (15), 15% (8), another go (5), $50 rare (4), off the first clean, 30 days. Change them in `/staff/games`.
 - Primary teal was darkened (buttons and links) to meet text contrast; the logo and emails keep the brand teal.
 
 ## Release log
 
 | Release | State | Commit | Notes |
 |---|---|---|---|
-| R1 | In progress: core shipped, see the row table | see `docs/releases/r1.md` | 106 rows done, 54 partly, 193 not yet of 353 |
+| R1 | In progress: core shipped, see the row table | see `docs/releases/r1.md` | 106 rows done, 54 partly, 193 not yet of 353; prize games (R2 rows, owner rule) and the old public photo move added |
 
 ## R1 row status
 

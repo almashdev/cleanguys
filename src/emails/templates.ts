@@ -14,6 +14,8 @@ export const CATALOGUE = defineTemplates({
   client_account_created: { category: 'transactional', subject: 'Welcome to CleanGuys' },
   client_continue_request: { category: 'transactional', subject: 'Finish your CleanGuys quote request' },
   client_request_received: { category: 'transactional', subject: 'We got your quote request' },
+  client_game_code: { category: 'transactional', subject: 'Your CleanGuys prize code' },
+  client_game_code_reminder: { category: 'marketing', subject: 'Your CleanGuys prize code ends soon' },
   staff_quote_request_new: { category: 'staff', subject: 'New quote request' },
   staff_request_waiting: { category: 'staff', subject: 'A request is waiting with no owner' },
   staff_site_alert: { category: 'staff', subject: 'CleanGuys site check is failing' },
@@ -64,6 +66,18 @@ export const TEMPLATES: Record<string, Template> = {
     return { kind: 'client', subject: `We got your quote request ${s(v.number)}`, preheader: out ? 'Saved. Your address is outside our area today.' : 'Your quote is on its way within one business day.', heading: 'We got your request',
       bodyHtml: p(hello(v)) + p(`Thanks for asking CleanGuys for a quote.`) + facts([['Request', s(v.number)], ['Service', s(v.service)], ...(s(v.area) ? [['Area', s(v.area)] as [string, string]] : [])]) + p(esc(next)) + button('See your request', url) + p('Have photos or details to add? Reply to this email and we will attach them to your request.'),
       bodyText: `${helloText(v)}\n\nThanks for asking CleanGuys for a quote.\n\nRequest: ${s(v.number)}\nService: ${s(v.service)}${s(v.area) ? `\nArea: ${s(v.area)}` : ''}\n\n${next}\n\nSee your request: ${url}\n\nHave photos or details to add? Reply to this email and we will attach them to your request.` };
+  },
+  client_game_code: (v, b) => {
+    const url = safeUrl(v.quote_url ?? '/quote', b);
+    return { kind: 'client', subject: 'Your CleanGuys prize code', preheader: `${s(v.prize)} your first clean. Good until ${s(v.expires)}.`, heading: `You won ${s(v.prize)}`,
+      bodyHtml: p(hello(v)) + p(`Here is your prize code. It takes ${esc(s(v.prize))} your first CleanGuys job.`) + facts([['Code', s(v.code)], ['Prize', s(v.prize)], ['Good until', s(v.expires)]]) + button('Get my quote', url) + p('Give the code when you ask for your quote, or quote it on the phone. One code per person, on your first job in our service area.'),
+      bodyText: `${helloText(v)}\n\nHere is your prize code. It takes ${s(v.prize)} your first CleanGuys job.\n\nCode: ${s(v.code)}\nPrize: ${s(v.prize)}\nGood until: ${s(v.expires)}\n\nGet my quote: ${url}\n\nGive the code when you ask for your quote, or quote it on the phone. One code per person, on your first job in our service area.` };
+  },
+  client_game_code_reminder: (v, b) => {
+    const url = safeUrl(v.quote_url ?? '/quote', b);
+    return { kind: 'client', subject: 'Your CleanGuys prize code ends soon', preheader: `Your ${s(v.prize)} code is good until ${s(v.expires)}.`, heading: 'Your prize code ends soon',
+      bodyHtml: p(hello(v)) + p(`Your code for ${esc(s(v.prize))} your first clean is good until ${esc(s(v.expires))}. Ask for your quote before then and we take it off.`) + facts([['Code', s(v.code)], ['Good until', s(v.expires)]]) + button('Use my code', url),
+      bodyText: `${helloText(v)}\n\nYour code for ${s(v.prize)} your first clean is good until ${s(v.expires)}. Ask for your quote before then and we take it off.\n\nCode: ${s(v.code)}\nGood until: ${s(v.expires)}\n\nUse my code: ${url}` };
   },
   staff_quote_request_new: (v, b) => {
     const url = safeUrl(v.url ?? '/staff/leads', b);

@@ -19,6 +19,8 @@ interface QuoteFormProps {
   defaultPropertyType?: "residential" | "commercial"
   defaultService?: string
   defaultCity?: string
+  /** a prize game code (from the code email link): put in the details for staff */
+  prizeCode?: string
   phone?: string
   phoneDisplay?: string
   standalone?: boolean
@@ -27,7 +29,7 @@ interface Result { ok: boolean; message: string; field?: string; number?: string
 
 const LABELS: Record<string, string> = { name: "your name", contact: "a phone number or an email address", service: "the service you need" }
 
-export function QuoteForm({ defaultPropertyType, defaultService, defaultCity, phone = "+16475753377", phoneDisplay = "(647) 575-3377" }: QuoteFormProps) {
+export function QuoteForm({ defaultPropertyType, defaultService, defaultCity, prizeCode, phone = "+16475753377", phoneDisplay = "(647) 575-3377" }: QuoteFormProps) {
   const [sending, setSending] = useState(false)
   const [done, setDone] = useState<Result | null>(null)
   const [problems, setProblems] = useState<string[]>([])
@@ -171,7 +173,7 @@ export function QuoteForm({ defaultPropertyType, defaultService, defaultCity, ph
 
               <div>
                 <Label htmlFor="message" className="text-lg font-medium mb-2 block">Details</Label>
-                <Textarea id="message" name="message" rows={4} maxLength={2000} className="text-lg" placeholder="Tell us about the property and what you need." />
+                <Textarea id="message" name="message" rows={4} maxLength={2000} className="text-lg" placeholder="Tell us about the property and what you need." defaultValue={prizeCode ? `Prize code ${prizeCode}` : undefined} />
               </div>
 
               <label className="flex items-start gap-3 text-base text-muted-foreground">

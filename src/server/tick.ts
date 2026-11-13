@@ -81,7 +81,8 @@ export const JOBS: readonly Job[] = [
   { name: 'indexnow', every: 5, run: indexNow },
   { name: 'seo_stats', every: 60, run: () => server('job_seo_stats') },
   { name: 'visitor_purge', dailyAt: '03:10', run: () => server('job_visitor_purge') },
-  { name: 'rate_purge', dailyAt: '03:20', run: () => server('job_rate_purge') }
+  { name: 'rate_purge', dailyAt: '03:20', run: () => server('job_rate_purge') },
+  { name: 'game_purge', dailyAt: '03:30', run: () => server('job_game_purge') }
 ];
 
 export async function runTick(now = new Date()) {

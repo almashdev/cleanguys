@@ -24,6 +24,10 @@ A To-do opens when a request arrives and is due within the hour. **Done** closes
 
 "Live now" shows who is on the site, the page they are on and a score: cold, warm or hot. "Why" explains the score in words. A hot visitor rings the bell once. "History" shows the last 30 days.
 
+## Prize games (Sales and Admin)
+
+Visitors play a short game on the site and win a discount on their first clean. To get the code they give a first name and an email, so every claim is also a lead with a To-do "Call the prize winner". Prize games lists every code, newest first, with the lead. When a client uses a code on a job, press Mark used: the reminder email stops. Admin also sees the prizes: change a prize's words, its weight (its chance is the weight out of the total of the prizes on) or switch it off, and use Preview the game to see it without recording anything. Timing (first game after 2 pages or 30 seconds, one a visit, code good 30 days) and the games on are in Settings, section games.
+
 ## Alerts
 
 The bell shows new requests, requests waiting with no owner, and hot visitors. You also get an email for the first two.
