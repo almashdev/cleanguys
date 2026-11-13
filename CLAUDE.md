@@ -1,3 +1,5 @@
+> **Claude Code project: start by reading docs/handoff/START_HERE.md and do everything in it. The owner may say only "go".**
+
 # CleanGuys (domain to confirm, OPEN_QUESTIONS.md 1)
 
 Exterior property maintenance for residential and commercial clients in the GTA. Clients request quotes, accept them, and get jobs done by crews.
