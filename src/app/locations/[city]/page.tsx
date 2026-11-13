@@ -10,7 +10,6 @@ import Link from "next/link"
 import { notFound } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { ServiceCard } from "@/components/service-card"
-import { TrustBar } from "@/components/trust-bar"
 import { locations, getLocationBySlug } from "@/lib/locations"
 import { services } from "@/lib/services"
 

@@ -11,8 +11,13 @@ select test.eq('no policy in app (the service role and the door are the only way
   (select count(*) from pg_policies where schemaname = 'app'), 0::bigint);
 -- the pinned list of policies on the imported portal tables; a new one must be added here on purpose
 select test.eq('public policies are the pinned list',
-  (select string_agg(tablename || ':' || policyname, ',' order by tablename, policyname) from pg_policies where schemaname = 'public'),
+  (select string_agg(tablename || ':' || policyname, ',' order by tablename, policyname) from pg_policies where schemaname = 'public' and policyname <> 'server_all'),
   'cleanguys_fleets:fleet_reads_own,cleanguys_fleets:fleet_updates_own,cleanguys_invoices:client_sees_own_invoices,cleanguys_job_photos:client_sees_photos,cleanguys_job_photos:fleet_adds_photos,cleanguys_job_photos:fleet_reads_photos,cleanguys_jobs:client_sees_own_jobs,cleanguys_jobs:fleet_sees_assigned_jobs,cleanguys_messages:client_sees_job_messages,cleanguys_messages:fleet_sees_job_messages,cleanguys_quotes:client_sees_own_quotes,cleanguys_services:anyone_reads_services,cleanguys_time_entries:fleet_time_entries');
+select test.eq('each portal table has one policy for the server role, and only for it',
+  (select count(*) || ':' || count(*) filter (where roles = '{service_role}') from pg_policies where schemaname = 'public' and policyname = 'server_all'), '12:12');
+select test.eq('the server role has no direct grant on any app table but the Search Console ones',
+  (select coalesce(string_agg(distinct table_name, ','), 'none') from information_schema.role_table_grants where table_schema = 'app' and grantee = 'service_role' and table_name not like 'gsc\_%'), 'none');
+select test.eq('the server role cannot bypass row-level security', (select rolbypassrls from pg_roles where rolname = 'service_role'), false);
 select test.eq('anon may read only the service list',
   (select string_agg(distinct table_name, ',') from information_schema.role_table_grants where table_schema = 'public' and grantee = 'anon'), 'cleanguys_services');
 select test.eq('no browser role may delete',
@@ -49,3 +54,11 @@ begin;
   select test.eq('a visitor cannot read jobs', test.visible('select 1 from public.cleanguys_jobs'), -1::bigint);
   select test.throws('a visitor cannot call the server entry', $$select public.server('site_facts')$$, 'permission denied');
 commit;
+begin;
+  set local role service_role;
+  select test.eq('the server role reads portal tables through its policy', test.visible('select 1 from public.cleanguys_jobs'), 2::bigint);
+  select test.eq('the server role cannot read an app table directly', test.visible('select 1 from app.lead'), -1::bigint);
+  select test.lives('the server role reaches app data through the server entry', $$select public.server('site_facts')$$);
+  select test.throws('the server role cannot truncate the audit log', 'truncate app.audit_log', 'permission denied');
+commit;
+select test.throws('nobody can truncate the audit log', 'truncate app.audit_log', 'cannot be changed');

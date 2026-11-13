@@ -1,5 +1,5 @@
 import 'server-only';
-import { FakeSender, resendSender, runOutbox, sesConfig, sesSender, type OutboxRow, type Senders } from '@almash/kit/email';
+import { FakeSender, isMessageCategory, resendSender, runOutbox, sesConfig, sesSender, type OutboxRow, type Senders } from '@almash/kit/email';
 import { tick, type Job } from '@almash/kit/platform';
 import { env } from '@/lib/env';
 import { server } from '@/lib/db';
@@ -9,15 +9,15 @@ import { facts } from './facts';
 // The minute tick: one endpoint the server's scheduler calls every minute. Each job says how often it runs; one
 // failing job never stops the next, and every run is logged (three failures in a row tell the Admins).
 interface Claimed {
-  rows: Array<{ id: string; to_address: string; subject: string; html: string; body_text: string; category: 'transactional' | 'marketing' | 'staff'; attempts: number; unsubscribe_url: string | null; template: string | null; vars: Record<string, unknown>; reply_to: string | null }>;
-  suppressed: string[]; ses_used_today: number; resend_used_today: number;
-  settings: { from_name: string; from_address: string; ses_enabled: boolean; ses_daily_cap: number; resend_daily_cap: number; quiet_from: number; quiet_until: number };
+  rows: Array<{ id: string; to_address: string; subject: string; html: string; body_text: string; category: string; attempts: number; unsubscribe_url: string | null; template: string | null; vars: Record<string, unknown>; reply_to: string | null }>;
+  suppressed: string[]; unsubscribed: string[]; ses_used_today: number; resend_used_today: number;
+  settings: { from_name: string; from_address: string; ses_enabled: boolean; transactional_fallback: boolean; ses_daily_cap: number; resend_daily_cap: number; quiet_from: number; quiet_until: number };
 }
 /** Sent mail in a local or test run (EMAIL_PROVIDER=fake): kept in memory so a test can read it, never on the network. */
 export const fakeMail = new FakeSender();
 
 function senders(): Senders {
-  if (env.emailProvider === 'fake') return { ses: fakeMail };
+  if (env.emailProvider === 'fake') return { ses: fakeMail, resend: fakeMail };
   const ses = sesConfig((k) => process.env[k]);
   return { ...(ses ? { ses: sesSender(ses) } : {}), ...(env.resendKey ? { resend: resendSender(env.resendKey) } : {}) };
 }
@@ -37,19 +37,20 @@ export async function sendOutbox(now = new Date()): Promise<{ sent: number; held
   const unrendered: string[] = [];
   for (const r of c.rows) {
     const m = r.template ? renderEmail(r.template, r.vars, brand, r.unsubscribe_url) : { subject: r.subject, html: r.html, text: r.body_text };
-    if (!m || !m.subject) { unrendered.push(r.id); continue; }
+    // a row with no template, or a category the routing does not know, is failed and never sent
+    if (!m || !m.subject || !isMessageCategory(r.category)) { unrendered.push(r.id); continue; }
     subjects.set(r.id, m.subject);
     rows.push({ id: r.id, to: r.to_address, subject: m.subject, html: m.html, text: m.text, category: r.category, attempts: r.attempts, unsubscribeUrl: r.unsubscribe_url ?? undefined, replyTo: r.reply_to ?? undefined });
   }
   const out = await runOutbox(rows, `${c.settings.from_name} <${c.settings.from_address}>`, senders(), {
     now: now.getTime(), suppressed: new Set(c.suppressed), sesUsedToday: c.ses_used_today, sesDailyCap: c.settings.ses_daily_cap, sesEnabled: c.settings.ses_enabled,
-    // the kit sends marketing through SES only (its Resend fallback is transactional only); R1 queues no marketing mail
-    sesMarketing: true, resendUsedToday: c.resend_used_today, resendDailyCap: c.settings.resend_daily_cap,
+    // routing by category (kit): client, account and staff mail through Amazon SES, marketing through Resend only
+    unsubscribed: new Set(c.unsubscribed), transactionalFallback: c.settings.transactional_fallback, resendUsedToday: c.resend_used_today, resendDailyCap: c.settings.resend_daily_cap,
     quiet: { from: c.settings.quiet_from, until: c.settings.quiet_until, offsetMinutes: torontoOffsetMinutes(now) }
   });
   await server('outbox_result', { outcomes: [
     ...out.map((o) => ({ id: o.id, status: o.status, subject: subjects.get(o.id), ...('provider' in o ? { provider: o.provider, message_id: o.messageId } : {}), ...('error' in o ? { error: o.error } : {}), ...('retryAt' in o ? { retry_at: o.retryAt } : {}) })),
-    ...unrendered.map((id) => ({ id, status: 'failed', error: 'no template' }))
+    ...unrendered.map((id) => ({ id, status: 'failed', error: 'no template or unknown category' }))
   ] });
   return { sent: out.filter((o) => o.status === 'sent').length, held: out.filter((o) => o.status === 'held' || o.status === 'retry').length, failed: out.filter((o) => o.status === 'failed').length + unrendered.length };
 }

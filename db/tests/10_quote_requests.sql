@@ -25,7 +25,7 @@ select test.ok('no city and no postal code: the area is unknown, not refused', p
 
 -- refusals in plain words
 select test.throws('a request needs a way to reach the person', $$select public.server('submit_quote_request', '{"service":"gutter-cleaning","name":"No Contact"}')$$, 'email address or a phone number');
-select test.throws('a request needs a known service', $$select public.server('submit_quote_request', '{"service":"car-rental","email":"x@example.test"}')$$, 'Choose a service');
+select test.throws('a request needs a known service', $$select public.server('submit_quote_request', '{"service":"boat-storage","email":"x@example.test"}')$$, 'Choose a service');
 select test.throws('a bad email is refused', $$select public.server('submit_quote_request', '{"service":"gutter-cleaning","email":"not-an-email"}')$$, 'does not look right');
 select test.throws('a past preferred date is refused', $$select public.server('submit_quote_request', '{"service":"gutter-cleaning","email":"x@example.test","preferred_date":"2020-01-01"}')$$, 'from today on');
 -- pressing send twice: one lead, two requests are still one person

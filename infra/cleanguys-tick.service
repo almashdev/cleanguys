@@ -1,0 +1,11 @@
+# The minute tick of CleanGuys: one signed call into the app container on the private network. The secret is read from
+# the server's env file, never from this repository.
+[Unit]
+Description=CleanGuys minute tick
+After=docker.service
+
+[Service]
+Type=oneshot
+EnvironmentFile=/opt/almash/env/cleanguys.env
+ExecStart=/usr/bin/docker exec cleanguys-web node -e "fetch('http://127.0.0.1:3000/api/jobs/tick',{method:'POST',headers:{authorization:'Bearer '+process.env.TICK_SECRET},signal:AbortSignal.timeout(50000)}).then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"
+TimeoutStartSec=55

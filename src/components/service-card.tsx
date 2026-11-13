@@ -5,9 +5,10 @@ import type { Service } from "@/lib/services"
 interface ServiceCardProps {
   service: Service
   compact?: boolean
+  headingLevel?: "h2" | "h3"
 }
 
-export function ServiceCard({ service, compact = false }: ServiceCardProps) {
+export function ServiceCard({ service, compact = false, headingLevel: Title = "h3" }: ServiceCardProps) {
   const IconComponent = service.icon
 
   if (compact) {
@@ -21,9 +22,9 @@ export function ServiceCard({ service, compact = false }: ServiceCardProps) {
             <IconComponent className="h-6 w-6 text-primary" />
           </div>
           <div>
-            <h3 className="font-heading text-xl font-semibold text-card-foreground group-hover:text-primary transition-colors">
+            <Title className="font-heading text-xl font-semibold text-card-foreground group-hover:text-primary transition-colors">
               {service.name}
-            </h3>
+            </Title>
           </div>
           <ArrowRight className="ml-auto h-5 w-5 text-muted-foreground group-hover:text-primary group-hover:translate-x-1 transition-all" />
         </div>
@@ -43,9 +44,9 @@ export function ServiceCard({ service, compact = false }: ServiceCardProps) {
         </div>
 
         {/* Content */}
-        <h3 className="font-heading text-2xl font-semibold text-card-foreground group-hover:text-primary transition-colors mb-4">
+        <Title className="font-heading text-2xl font-semibold text-card-foreground group-hover:text-primary transition-colors mb-4">
           {service.name}
-        </h3>
+        </Title>
         <p className="text-lg text-muted-foreground leading-relaxed mb-6 flex-grow">
           {service.description}
         </p>

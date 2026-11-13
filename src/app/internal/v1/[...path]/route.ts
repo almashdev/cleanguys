@@ -2,6 +2,7 @@ import { ApiFailure, createInternalHandler, decodeCursor, healthPayload, LEAD_ST
 import { HubKeys } from '@almash/kit/sso';
 import { env } from '@/lib/env';
 import { Refusal, server } from '@/lib/db';
+import type { ServerName } from '@/lib/db/types';
 import { SCHEMA_MARKER } from '@/lib/schema-marker';
 
 export const dynamic = 'force-dynamic';
@@ -13,7 +14,7 @@ const LEAD_ROLES = ['admin', 'sales'];
 
 type Row = Record<string, unknown>;
 /** A keyset list: ask for limit + 1 rows, hand back limit and the cursor of the last one. */
-function list(fn: string, cursorOf: (r: Row) => unknown, extra: (c: RouteContext) => Row = () => ({})): Route['handle'] {
+function list(fn: ServerName, cursorOf: (r: Row) => unknown, extra: (c: RouteContext) => Row = () => ({})): Route['handle'] {
   return async (c) => {
     const rows = await server<Row[]>(fn, { ...extra(c), limit: c.limit, cursor: decodeCursor(c.cursor) });
     const pg = page(rows, c.limit, cursorOf);

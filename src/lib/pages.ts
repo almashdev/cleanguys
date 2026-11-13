@@ -2,8 +2,8 @@
 // the unit test (unique, right length) all read the same list. Titles carry the brand suffix when rendered.
 export interface StaticPage { path: string; title: string; description: string; label: string; inSitemap?: boolean }
 export const PAGES = {
-  home: { path: '/', label: 'Home', title: 'Exterior Property Services in Toronto and the GTA', description: 'Window cleaning, gutter cleaning, pressure washing, driveway sealing, landscaping, snow removal and junk removal for homes and businesses across the GTA.' },
-  services: { path: '/services', label: 'Services', title: 'Exterior Property Services for Homes and Business', description: 'Every CleanGuys service in one place: windows, gutters, pressure washing, driveway sealing, landscaping, snow removal and junk removal across the GTA.' },
+  home: { path: '/', label: 'Home', title: 'Exterior Property Services in Toronto and GTA', description: 'Window cleaning, gutter cleaning, pressure washing, driveway sealing, landscaping, snow removal and junk removal for homes and businesses across the GTA.' },
+  services: { path: '/services', label: 'Services', title: 'Exterior Services for Homes and Businesses', description: 'Every CleanGuys service in one place: windows, gutters, pressure washing, driveway sealing, landscaping, snow removal and junk removal across the GTA.' },
   commercial: { path: '/commercial', label: 'Commercial', title: 'Commercial Exterior Property Services in the GTA', description: 'Exterior maintenance for businesses in Toronto and the GTA: windows, pressure washing, gutters, snow removal and landscaping on a schedule that suits you.' },
   about: { path: '/about', label: 'About', title: 'About CleanGuys, Serving the GTA Since 2018', description: 'CleanGuys has cared for the outside of homes and businesses across Toronto and the GTA since 2018. Meet the company and the values behind the work.' },
   quote: { path: '/quote', label: 'Get a quote', title: 'Get a Free Estimate for Your Property', description: 'Ask CleanGuys for a free estimate. Tell us the service, the property and your preferred date, and we reply with a quote within one business day.' },

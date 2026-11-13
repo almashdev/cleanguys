@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync, readdirSync } from 'node:fs';
-import { renderEmail, TEMPLATES } from './templates';
+import { CATALOGUE, renderEmail, TEMPLATES } from './templates';
 import { THEME, type Brand } from './theme';
 
 const brand: Brand = { name: 'CleanGuys', origin: 'https://cleanguys.ca', phone: '+15550100100', email: 'hello@example.test', legalName: '', address: '', tagline: '' };
@@ -31,6 +31,14 @@ describe('email templates', () => {
       }
     });
   }
+  it('every template declares the category the database uses for it', () => {
+    const local = readFileSync(new URL('../../db/migrations/0021_email_routing_local.sql', import.meta.url), 'utf8');
+    expect(local).toContain("set category = 'account' where code like 'account\\_%'");
+    const seeded = Object.fromEntries([...readFileSync(new URL('../../db/migrations/0010_notifications.sql', import.meta.url), 'utf8').matchAll(/^\s+\('([a-z_]+)', '(?:client|staff|account|crew)', '([a-z]+)',/gm)].map((m) => [m[1]!, m[1]!.startsWith('account_') ? 'account' : m[2]!]));
+    expect(Object.fromEntries(Object.entries(CATALOGUE).map(([k, v]) => [k, v.category]))).toEqual(seeded);
+    expect(Object.keys(CATALOGUE).sort()).toEqual(Object.keys(TEMPLATES).sort());
+    for (const t of Object.values(CATALOGUE)) expect(t.provider).toBe('ses');
+  });
   it('escapes what a person typed', () => {
     const m = renderEmail('client_request_received', { ...SAMPLE, first_name: '<script>alert(1)</script>' }, brand)!;
     expect(m.html).not.toContain('<script>');
