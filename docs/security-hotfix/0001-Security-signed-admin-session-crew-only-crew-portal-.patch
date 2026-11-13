@@ -1,0 +1,1332 @@
+From 8863b15268dbc781609d2bb170a8fdb920e11991 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 13 Nov 2026 01:45:10 -0500
+Subject: [PATCH 1/2] Security: signed admin session, crew-only crew portal,
+ private job photos
+
+Admin
+- The admin cookie was the fixed value "1", so anyone could set it by
+  hand. It is now "v1.<expiry>.<HMAC-SHA256>" signed with the existing
+  ADMIN_PASSWORD value (lib/admin-session.ts) and checked by the admin
+  layout and every /api/admin route. Cookie path is "/" so it reaches
+  /api/admin/* (it was scoped to /admin and never did).
+- Login compares in constant time and fails closed when ADMIN_EMAIL or
+  ADMIN_PASSWORD is unset (undefined used to equal undefined); simple
+  attempt limit.
+
+Crew and client portals
+- Crew pages and /api/fleet/* need the crew role: an active crew company
+  owned by the signed-in account (lib/crew-auth.ts, middleware and the
+  crew layout). Client accounts are sent to the client area.
+- /api/fleet/messages and /api/fleet/photos only work on a job assigned
+  to the caller's crew; the crew id comes from the session, not the form.
+  /api/fleet/jobs/[id] accepts only the crew's own status steps.
+- /api/customer/account only writes the caller's own profile fields (the
+  body could overwrite another client's record by email).
+- Protected pages moved into route groups so the sign-in pages sit
+  outside the guarded layouts, and middleware no longer redirects the
+  sign-in pages to themselves. URLs are unchanged.
+
+Photos and uploads
+- Job photos are shown through /api/job-photos/<id>: Admin, the job's
+  client or the assigned crew get a one-minute signed link; everyone
+  else gets 404. Migration 004 makes the bucket private.
+- Photo uploads: JPEG, PNG, WebP or HEIC only, 15 MB. Crew logos: JPEG,
+  PNG or WebP, 2 MB. No SVG.
+
+Other
+- /api/cron/job-reminders fails closed when CRON_SECRET is unset.
+- /api/quote deleted: no page calls it and it let anyone send email to
+  the business inbox.
+
+No new env var.
+
+Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01YMhTSmStG6DS7r3LoaZBec
+---
+ app/account/{ => (portal)}/history/page.tsx   |  0
+ app/account/{ => (portal)}/jobs/[id]/page.tsx |  5 +-
+ app/account/{ => (portal)}/layout.tsx         |  0
+ app/account/{ => (portal)}/page.tsx           |  0
+ app/account/{ => (portal)}/request/page.tsx   |  0
+ app/account/{ => (portal)}/settings/page.tsx  |  0
+ .../{ => (protected)}/customers/page.tsx      |  0
+ .../{ => (protected)}/financials/page.tsx     |  0
+ app/admin/{ => (protected)}/fleets/page.tsx   |  0
+ app/admin/{ => (protected)}/invoices/page.tsx |  0
+ .../{ => (protected)}/jobs/[id]/page.tsx      |  0
+ app/admin/{ => (protected)}/jobs/page.tsx     |  0
+ app/admin/{ => (protected)}/layout.tsx        |  3 +-
+ app/admin/{ => (protected)}/page.tsx          |  0
+ app/admin/{ => (protected)}/quotes/page.tsx   |  0
+ app/admin/{ => (protected)}/services/page.tsx |  0
+ app/api/admin/customers/route.ts              |  3 +-
+ app/api/admin/financials/route.ts             |  3 +-
+ app/api/admin/fleets/route.ts                 |  5 +-
+ app/api/admin/invoices/route.ts               |  7 +-
+ app/api/admin/jobs/[id]/route.ts              |  5 +-
+ app/api/admin/jobs/message/route.ts           |  3 +-
+ app/api/admin/jobs/route.ts                   |  5 +-
+ app/api/admin/login/route.ts                  | 50 +++++++++--
+ app/api/admin/logout/route.ts                 |  8 +-
+ app/api/admin/quotes/route.ts                 |  5 +-
+ app/api/admin/services/route.ts               |  7 +-
+ app/api/cron/job-reminders/route.ts           |  4 +-
+ app/api/customer/account/route.ts             |  8 +-
+ app/api/fleet/account/route.ts                | 36 +++++---
+ app/api/fleet/jobs/[id]/route.ts              | 23 +++---
+ app/api/fleet/messages/route.ts               | 34 ++++++--
+ app/api/fleet/photos/route.ts                 | 64 ++++++++++-----
+ app/api/job-photos/[id]/route.ts              | 64 +++++++++++++++
+ app/api/quote/route.ts                        | 82 -------------------
+ app/fleet/{ => (portal)}/account/page.tsx     |  0
+ app/fleet/{ => (portal)}/earnings/page.tsx    |  0
+ app/fleet/{ => (portal)}/jobs/[id]/page.tsx   |  0
+ app/fleet/{ => (portal)}/jobs/page.tsx        |  0
+ app/fleet/(portal)/layout.tsx                 | 36 ++++++++
+ app/fleet/{ => (portal)}/page.tsx             |  0
+ app/fleet/layout.tsx                          | 23 ------
+ components/admin/job-detail.tsx               |  3 +-
+ components/fleet/job-detail.tsx               |  4 +-
+ lib/admin-auth.ts                             |  5 +-
+ lib/admin-session.ts                          | 48 +++++++++++
+ lib/crew-auth.ts                              | 33 ++++++++
+ lib/job-photos.ts                             | 20 +++++
+ middleware.ts                                 | 17 +++-
+ .../migrations/004_private_job_photos.sql     |  8 ++
+ 50 files changed, 424 insertions(+), 197 deletions(-)
+ rename app/account/{ => (portal)}/history/page.tsx (100%)
+ rename app/account/{ => (portal)}/jobs/[id]/page.tsx (96%)
+ rename app/account/{ => (portal)}/layout.tsx (100%)
+ rename app/account/{ => (portal)}/page.tsx (100%)
+ rename app/account/{ => (portal)}/request/page.tsx (100%)
+ rename app/account/{ => (portal)}/settings/page.tsx (100%)
+ rename app/admin/{ => (protected)}/customers/page.tsx (100%)
+ rename app/admin/{ => (protected)}/financials/page.tsx (100%)
+ rename app/admin/{ => (protected)}/fleets/page.tsx (100%)
+ rename app/admin/{ => (protected)}/invoices/page.tsx (100%)
+ rename app/admin/{ => (protected)}/jobs/[id]/page.tsx (100%)
+ rename app/admin/{ => (protected)}/jobs/page.tsx (100%)
+ rename app/admin/{ => (protected)}/layout.tsx (80%)
+ rename app/admin/{ => (protected)}/page.tsx (100%)
+ rename app/admin/{ => (protected)}/quotes/page.tsx (100%)
+ rename app/admin/{ => (protected)}/services/page.tsx (100%)
+ create mode 100644 app/api/job-photos/[id]/route.ts
+ delete mode 100644 app/api/quote/route.ts
+ rename app/fleet/{ => (portal)}/account/page.tsx (100%)
+ rename app/fleet/{ => (portal)}/earnings/page.tsx (100%)
+ rename app/fleet/{ => (portal)}/jobs/[id]/page.tsx (100%)
+ rename app/fleet/{ => (portal)}/jobs/page.tsx (100%)
+ create mode 100644 app/fleet/(portal)/layout.tsx
+ rename app/fleet/{ => (portal)}/page.tsx (100%)
+ delete mode 100644 app/fleet/layout.tsx
+ create mode 100644 lib/admin-session.ts
+ create mode 100644 lib/crew-auth.ts
+ create mode 100644 lib/job-photos.ts
+ create mode 100644 supabase/migrations/004_private_job_photos.sql
+
+diff --git a/app/account/history/page.tsx b/app/account/(portal)/history/page.tsx
+similarity index 100%
+rename from app/account/history/page.tsx
+rename to app/account/(portal)/history/page.tsx
+diff --git a/app/account/jobs/[id]/page.tsx b/app/account/(portal)/jobs/[id]/page.tsx
+similarity index 96%
+rename from app/account/jobs/[id]/page.tsx
+rename to app/account/(portal)/jobs/[id]/page.tsx
+index 543ef1a..dcf46cf 100644
+--- a/app/account/jobs/[id]/page.tsx
++++ b/app/account/(portal)/jobs/[id]/page.tsx
+@@ -1,6 +1,7 @@
+ import { createClient } from '@/lib/supabase/server'
+ import { notFound } from 'next/navigation'
+ import Image from 'next/image'
++import { jobPhotoSrc } from '@/lib/job-photos'
+ 
+ const STATUS_STEPS = [
+   'requested', 'quoted', 'quote_accepted', 'scheduled', 'assigned',
+@@ -122,7 +123,7 @@ export default async function CustomerJobPage({ params }: { params: Promise<{ id
+               <div className="grid grid-cols-3 gap-2">
+                 {beforePhotos.map((p: { id: string; url: string }) => (
+                   <div key={p.id} className="relative aspect-square rounded-lg overflow-hidden bg-gray-100">
+-                    <Image src={p.url} alt="Before" fill className="object-cover" />
++                    <Image src={jobPhotoSrc(p)} alt="Before" fill className="object-cover" />
+                   </div>
+                 ))}
+               </div>
+@@ -134,7 +135,7 @@ export default async function CustomerJobPage({ params }: { params: Promise<{ id
+               <div className="grid grid-cols-3 gap-2">
+                 {afterPhotos.map((p: { id: string; url: string }) => (
+                   <div key={p.id} className="relative aspect-square rounded-lg overflow-hidden bg-gray-100">
+-                    <Image src={p.url} alt="After" fill className="object-cover" />
++                    <Image src={jobPhotoSrc(p)} alt="After" fill className="object-cover" />
+                   </div>
+                 ))}
+               </div>
+diff --git a/app/account/layout.tsx b/app/account/(portal)/layout.tsx
+similarity index 100%
+rename from app/account/layout.tsx
+rename to app/account/(portal)/layout.tsx
+diff --git a/app/account/page.tsx b/app/account/(portal)/page.tsx
+similarity index 100%
+rename from app/account/page.tsx
+rename to app/account/(portal)/page.tsx
+diff --git a/app/account/request/page.tsx b/app/account/(portal)/request/page.tsx
+similarity index 100%
+rename from app/account/request/page.tsx
+rename to app/account/(portal)/request/page.tsx
+diff --git a/app/account/settings/page.tsx b/app/account/(portal)/settings/page.tsx
+similarity index 100%
+rename from app/account/settings/page.tsx
+rename to app/account/(portal)/settings/page.tsx
+diff --git a/app/admin/customers/page.tsx b/app/admin/(protected)/customers/page.tsx
+similarity index 100%
+rename from app/admin/customers/page.tsx
+rename to app/admin/(protected)/customers/page.tsx
+diff --git a/app/admin/financials/page.tsx b/app/admin/(protected)/financials/page.tsx
+similarity index 100%
+rename from app/admin/financials/page.tsx
+rename to app/admin/(protected)/financials/page.tsx
+diff --git a/app/admin/fleets/page.tsx b/app/admin/(protected)/fleets/page.tsx
+similarity index 100%
+rename from app/admin/fleets/page.tsx
+rename to app/admin/(protected)/fleets/page.tsx
+diff --git a/app/admin/invoices/page.tsx b/app/admin/(protected)/invoices/page.tsx
+similarity index 100%
+rename from app/admin/invoices/page.tsx
+rename to app/admin/(protected)/invoices/page.tsx
+diff --git a/app/admin/jobs/[id]/page.tsx b/app/admin/(protected)/jobs/[id]/page.tsx
+similarity index 100%
+rename from app/admin/jobs/[id]/page.tsx
+rename to app/admin/(protected)/jobs/[id]/page.tsx
+diff --git a/app/admin/jobs/page.tsx b/app/admin/(protected)/jobs/page.tsx
+similarity index 100%
+rename from app/admin/jobs/page.tsx
+rename to app/admin/(protected)/jobs/page.tsx
+diff --git a/app/admin/layout.tsx b/app/admin/(protected)/layout.tsx
+similarity index 80%
+rename from app/admin/layout.tsx
+rename to app/admin/(protected)/layout.tsx
+index d381c1b..45dee01 100644
+--- a/app/admin/layout.tsx
++++ b/app/admin/(protected)/layout.tsx
+@@ -1,10 +1,11 @@
+ import { cookies } from 'next/headers'
+ import { redirect } from 'next/navigation'
+ import AdminSidebar from '@/components/admin/sidebar'
++import { isAdminSession } from '@/lib/admin-session'
+ 
+ export default async function AdminLayout({ children }: { children: React.ReactNode }) {
+   const cookieStore = await cookies()
+-  if (cookieStore.get('admin_auth')?.value !== '1') {
++  if (!isAdminSession(cookieStore.get('admin_auth')?.value)) {
+     redirect('/admin/login')
+   }
+ 
+diff --git a/app/admin/page.tsx b/app/admin/(protected)/page.tsx
+similarity index 100%
+rename from app/admin/page.tsx
+rename to app/admin/(protected)/page.tsx
+diff --git a/app/admin/quotes/page.tsx b/app/admin/(protected)/quotes/page.tsx
+similarity index 100%
+rename from app/admin/quotes/page.tsx
+rename to app/admin/(protected)/quotes/page.tsx
+diff --git a/app/admin/services/page.tsx b/app/admin/(protected)/services/page.tsx
+similarity index 100%
+rename from app/admin/services/page.tsx
+rename to app/admin/(protected)/services/page.tsx
+diff --git a/app/api/admin/customers/route.ts b/app/api/admin/customers/route.ts
+index 3493942..c39a3e9 100644
+--- a/app/api/admin/customers/route.ts
++++ b/app/api/admin/customers/route.ts
+@@ -1,10 +1,11 @@
+ import { NextResponse } from 'next/server'
+ import { cookies } from 'next/headers'
+ import { createServiceClient } from '@/lib/supabase/server'
++import { isAdminSession } from '@/lib/admin-session'
+ 
+ export async function GET() {
+   const cookieStore = await cookies()
+-  if (cookieStore.get('admin_auth')?.value !== '1') {
++  if (!isAdminSession(cookieStore.get('admin_auth')?.value)) {
+     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+   }
+   const supabase = createServiceClient()
+diff --git a/app/api/admin/financials/route.ts b/app/api/admin/financials/route.ts
+index 47eb595..8a83ab0 100644
+--- a/app/api/admin/financials/route.ts
++++ b/app/api/admin/financials/route.ts
+@@ -1,10 +1,11 @@
+ import { NextResponse } from 'next/server'
+ import { cookies } from 'next/headers'
+ import { createServiceClient } from '@/lib/supabase/server'
++import { isAdminSession } from '@/lib/admin-session'
+ 
+ export async function GET() {
+   const cookieStore = await cookies()
+-  if (cookieStore.get('admin_auth')?.value !== '1') {
++  if (!isAdminSession(cookieStore.get('admin_auth')?.value)) {
+     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+   }
+   const supabase = createServiceClient()
+diff --git a/app/api/admin/fleets/route.ts b/app/api/admin/fleets/route.ts
+index 207aab1..1a6f89d 100644
+--- a/app/api/admin/fleets/route.ts
++++ b/app/api/admin/fleets/route.ts
+@@ -2,10 +2,11 @@ import { NextRequest, NextResponse } from 'next/server'
+ import { cookies } from 'next/headers'
+ import { createServiceClient } from '@/lib/supabase/server'
+ import { notifyEmail } from '@/lib/notify'
++import { isAdminSession } from '@/lib/admin-session'
+ 
+ export async function GET() {
+   const cookieStore = await cookies()
+-  if (cookieStore.get('admin_auth')?.value !== '1') {
++  if (!isAdminSession(cookieStore.get('admin_auth')?.value)) {
+     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+   }
+   const supabase = createServiceClient()
+@@ -19,7 +20,7 @@ export async function GET() {
+ 
+ export async function PATCH(request: NextRequest) {
+   const cookieStore = await cookies()
+-  if (cookieStore.get('admin_auth')?.value !== '1') {
++  if (!isAdminSession(cookieStore.get('admin_auth')?.value)) {
+     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+   }
+   const supabase = createServiceClient()
+diff --git a/app/api/admin/invoices/route.ts b/app/api/admin/invoices/route.ts
+index dbcac85..d3c731e 100644
+--- a/app/api/admin/invoices/route.ts
++++ b/app/api/admin/invoices/route.ts
+@@ -2,10 +2,11 @@ import { NextRequest, NextResponse } from 'next/server'
+ import { cookies } from 'next/headers'
+ import { createServiceClient } from '@/lib/supabase/server'
+ import { notifyEmail } from '@/lib/notify'
++import { isAdminSession } from '@/lib/admin-session'
+ 
+ export async function GET() {
+   const cookieStore = await cookies()
+-  if (cookieStore.get('admin_auth')?.value !== '1') {
++  if (!isAdminSession(cookieStore.get('admin_auth')?.value)) {
+     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+   }
+   const supabase = createServiceClient()
+@@ -19,7 +20,7 @@ export async function GET() {
+ 
+ export async function POST(request: NextRequest) {
+   const cookieStore = await cookies()
+-  if (cookieStore.get('admin_auth')?.value !== '1') {
++  if (!isAdminSession(cookieStore.get('admin_auth')?.value)) {
+     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+   }
+   const supabase = createServiceClient()
+@@ -69,7 +70,7 @@ export async function POST(request: NextRequest) {
+ 
+ export async function PATCH(request: NextRequest) {
+   const cookieStore = await cookies()
+-  if (cookieStore.get('admin_auth')?.value !== '1') {
++  if (!isAdminSession(cookieStore.get('admin_auth')?.value)) {
+     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+   }
+   const supabase = createServiceClient()
+diff --git a/app/api/admin/jobs/[id]/route.ts b/app/api/admin/jobs/[id]/route.ts
+index 4089819..6b5b266 100644
+--- a/app/api/admin/jobs/[id]/route.ts
++++ b/app/api/admin/jobs/[id]/route.ts
+@@ -2,10 +2,11 @@ import { NextRequest, NextResponse } from 'next/server'
+ import { cookies } from 'next/headers'
+ import { createServiceClient } from '@/lib/supabase/server'
+ import { notifyEmail } from '@/lib/notify'
++import { isAdminSession } from '@/lib/admin-session'
+ 
+ export async function PATCH(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+   const cookieStore = await cookies()
+-  if (cookieStore.get('admin_auth')?.value !== '1') {
++  if (!isAdminSession(cookieStore.get('admin_auth')?.value)) {
+     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+   }
+   const { id } = await params
+@@ -42,7 +43,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
+ 
+ export async function GET(_: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+   const cookieStore = await cookies()
+-  if (cookieStore.get('admin_auth')?.value !== '1') {
++  if (!isAdminSession(cookieStore.get('admin_auth')?.value)) {
+     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+   }
+   const { id } = await params
+diff --git a/app/api/admin/jobs/message/route.ts b/app/api/admin/jobs/message/route.ts
+index d52e827..66c0896 100644
+--- a/app/api/admin/jobs/message/route.ts
++++ b/app/api/admin/jobs/message/route.ts
+@@ -1,10 +1,11 @@
+ import { NextRequest, NextResponse } from 'next/server'
+ import { cookies } from 'next/headers'
+ import { createServiceClient } from '@/lib/supabase/server'
++import { isAdminSession } from '@/lib/admin-session'
+ 
+ export async function POST(request: NextRequest) {
+   const cookieStore = await cookies()
+-  if (cookieStore.get('admin_auth')?.value !== '1') {
++  if (!isAdminSession(cookieStore.get('admin_auth')?.value)) {
+     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+   }
+   const { job_id, message } = await request.json()
+diff --git a/app/api/admin/jobs/route.ts b/app/api/admin/jobs/route.ts
+index 7bbe25e..7392806 100644
+--- a/app/api/admin/jobs/route.ts
++++ b/app/api/admin/jobs/route.ts
+@@ -2,10 +2,11 @@ import { NextRequest, NextResponse } from 'next/server'
+ import { cookies } from 'next/headers'
+ import { createServiceClient } from '@/lib/supabase/server'
+ import { notifyEmail } from '@/lib/notify'
++import { isAdminSession } from '@/lib/admin-session'
+ 
+ export async function GET() {
+   const cookieStore = await cookies()
+-  if (cookieStore.get('admin_auth')?.value !== '1') {
++  if (!isAdminSession(cookieStore.get('admin_auth')?.value)) {
+     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+   }
+   const supabase = createServiceClient()
+@@ -19,7 +20,7 @@ export async function GET() {
+ 
+ export async function POST(request: NextRequest) {
+   const cookieStore = await cookies()
+-  if (cookieStore.get('admin_auth')?.value !== '1') {
++  if (!isAdminSession(cookieStore.get('admin_auth')?.value)) {
+     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+   }
+   const supabase = createServiceClient()
+diff --git a/app/api/admin/login/route.ts b/app/api/admin/login/route.ts
+index 07a0b74..0159de1 100644
+--- a/app/api/admin/login/route.ts
++++ b/app/api/admin/login/route.ts
+@@ -1,20 +1,54 @@
+ import { NextRequest, NextResponse } from 'next/server'
++import { ADMIN_COOKIE, ADMIN_SESSION_SECONDS, createAdminSession, safeEqual } from '@/lib/admin-session'
++
++// Per-instance brake on password guessing: 10 tries per 15 minutes per address.
++const WINDOW_MS = 15 * 60 * 1000
++const MAX_TRIES = 10
++const tries = new Map<string, number[]>()
++
++function tooMany(ip: string): boolean {
++  const now = Date.now()
++  const mine = (tries.get(ip) ?? []).filter((t) => now - t < WINDOW_MS)
++  mine.push(now)
++  tries.set(ip, mine)
++  if (tries.size > 5000) tries.clear()
++  return mine.length > MAX_TRIES
++}
+ 
+ export async function POST(request: NextRequest) {
+-  const { email, password } = await request.json()
++  const ip =
++    request.headers.get('cf-connecting-ip') ||
++    request.headers.get('x-real-ip') ||
++    (request.headers.get('x-forwarded-for') ?? '').split(',')[0].trim() ||
++    'unknown'
++  if (tooMany(ip)) {
++    return NextResponse.json({ error: 'Too many attempts. Try again later.' }, { status: 429 })
++  }
++
++  let email: unknown
++  let password: unknown
++  try {
++    ;({ email, password } = await request.json())
++  } catch {
++    return NextResponse.json({ error: 'Invalid request' }, { status: 400 })
++  }
++
++  // safeEqual is false when either side is missing, so an unset env var can
++  // never match a missing field.
++  const emailOk = typeof email === 'string' && safeEqual(email.trim().toLowerCase(), process.env.ADMIN_EMAIL?.trim().toLowerCase())
++  const passwordOk = typeof password === 'string' && safeEqual(password, process.env.ADMIN_PASSWORD)
++  const session = createAdminSession()
+ 
+-  if (
+-    email !== process.env.ADMIN_EMAIL ||
+-    password !== process.env.ADMIN_PASSWORD
+-  ) {
++  if (!emailOk || !passwordOk || !session) {
+     return NextResponse.json({ error: 'Invalid credentials' }, { status: 401 })
+   }
+ 
+   const response = NextResponse.json({ ok: true })
+-  response.cookies.set('admin_auth', '1', {
++  // Path "/" so the cookie also reaches /api/admin/* (it was scoped to /admin).
++  response.cookies.set(ADMIN_COOKIE, session, {
+     httpOnly: true,
+-    maxAge: 60 * 60 * 24 * 7,
+-    path: '/admin',
++    maxAge: ADMIN_SESSION_SECONDS,
++    path: '/',
+     sameSite: 'lax',
+     secure: process.env.NODE_ENV === 'production',
+   })
+diff --git a/app/api/admin/logout/route.ts b/app/api/admin/logout/route.ts
+index f4ec6d8..8ab4a37 100644
+--- a/app/api/admin/logout/route.ts
++++ b/app/api/admin/logout/route.ts
+@@ -2,10 +2,8 @@ import { NextResponse } from 'next/server'
+ 
+ export async function POST() {
+   const response = NextResponse.json({ ok: true })
+-  response.cookies.set('admin_auth', '', {
+-    httpOnly: true,
+-    maxAge: 0,
+-    path: '/admin',
+-  })
++  // clear both the current cookie (path "/") and the old one (path "/admin")
++  response.headers.append('Set-Cookie', 'admin_auth=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax')
++  response.headers.append('Set-Cookie', 'admin_auth=; Path=/admin; Max-Age=0; HttpOnly; SameSite=Lax')
+   return response
+ }
+diff --git a/app/api/admin/quotes/route.ts b/app/api/admin/quotes/route.ts
+index 5359f24..5064083 100644
+--- a/app/api/admin/quotes/route.ts
++++ b/app/api/admin/quotes/route.ts
+@@ -2,10 +2,11 @@ import { NextRequest, NextResponse } from 'next/server'
+ import { cookies } from 'next/headers'
+ import { createServiceClient } from '@/lib/supabase/server'
+ import { notifyEmail } from '@/lib/notify'
++import { isAdminSession } from '@/lib/admin-session'
+ 
+ export async function GET() {
+   const cookieStore = await cookies()
+-  if (cookieStore.get('admin_auth')?.value !== '1') {
++  if (!isAdminSession(cookieStore.get('admin_auth')?.value)) {
+     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+   }
+   const supabase = createServiceClient()
+@@ -19,7 +20,7 @@ export async function GET() {
+ 
+ export async function PATCH(request: NextRequest) {
+   const cookieStore = await cookies()
+-  if (cookieStore.get('admin_auth')?.value !== '1') {
++  if (!isAdminSession(cookieStore.get('admin_auth')?.value)) {
+     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+   }
+   const supabase = createServiceClient()
+diff --git a/app/api/admin/services/route.ts b/app/api/admin/services/route.ts
+index abd264c..9e19c2b 100644
+--- a/app/api/admin/services/route.ts
++++ b/app/api/admin/services/route.ts
+@@ -1,10 +1,11 @@
+ import { NextRequest, NextResponse } from 'next/server'
+ import { cookies } from 'next/headers'
+ import { createServiceClient } from '@/lib/supabase/server'
++import { isAdminSession } from '@/lib/admin-session'
+ 
+ export async function GET() {
+   const cookieStore = await cookies()
+-  if (cookieStore.get('admin_auth')?.value !== '1') {
++  if (!isAdminSession(cookieStore.get('admin_auth')?.value)) {
+     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+   }
+   const supabase = createServiceClient()
+@@ -15,7 +16,7 @@ export async function GET() {
+ 
+ export async function POST(request: NextRequest) {
+   const cookieStore = await cookies()
+-  if (cookieStore.get('admin_auth')?.value !== '1') {
++  if (!isAdminSession(cookieStore.get('admin_auth')?.value)) {
+     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+   }
+   const supabase = createServiceClient()
+@@ -27,7 +28,7 @@ export async function POST(request: NextRequest) {
+ 
+ export async function PATCH(request: NextRequest) {
+   const cookieStore = await cookies()
+-  if (cookieStore.get('admin_auth')?.value !== '1') {
++  if (!isAdminSession(cookieStore.get('admin_auth')?.value)) {
+     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+   }
+   const supabase = createServiceClient()
+diff --git a/app/api/cron/job-reminders/route.ts b/app/api/cron/job-reminders/route.ts
+index e3c619b..d96ad4a 100644
+--- a/app/api/cron/job-reminders/route.ts
++++ b/app/api/cron/job-reminders/route.ts
+@@ -1,10 +1,12 @@
+ import { NextRequest, NextResponse } from 'next/server'
+ import { createServiceClient } from '@/lib/supabase/server'
+ import { notifyEmail } from '@/lib/notify'
++import { safeEqual } from '@/lib/admin-session'
+ 
+ export async function GET(request: NextRequest) {
+   const auth = request.headers.get('Authorization')
+-  if (auth !== `Bearer ${process.env.CRON_SECRET}`) {
++  // fails closed when CRON_SECRET is not set
++  if (!process.env.CRON_SECRET || !safeEqual(auth, `Bearer ${process.env.CRON_SECRET}`)) {
+     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+   }
+ 
+diff --git a/app/api/customer/account/route.ts b/app/api/customer/account/route.ts
+index 96452df..e219f89 100644
+--- a/app/api/customer/account/route.ts
++++ b/app/api/customer/account/route.ts
+@@ -7,12 +7,18 @@ export async function PATCH(request: NextRequest) {
+   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+ 
+   const body = await request.json()
++  // Only the client's own profile fields; the record is always the signed-in
++  // account's (the email and account id can never come from the request).
++  const profile: Record<string, string> = {}
++  for (const key of ['name', 'phone', 'address', 'city', 'company_name']) {
++    if (typeof body?.[key] === 'string') profile[key] = body[key].trim().slice(0, 300)
++  }
+   const serviceClient = createServiceClient()
+ 
+   const { data, error } = await serviceClient
+     .from('cleanguys_customers')
+     .upsert(
+-      { email: user.email!, auth_user_id: user.id, ...body },
++      { ...profile, email: user.email!, auth_user_id: user.id },
+       { onConflict: 'email' }
+     )
+     .select()
+diff --git a/app/api/fleet/account/route.ts b/app/api/fleet/account/route.ts
+index cf2cffe..14f1e8a 100644
+--- a/app/api/fleet/account/route.ts
++++ b/app/api/fleet/account/route.ts
+@@ -1,24 +1,40 @@
+ import { NextRequest, NextResponse } from 'next/server'
+-import { createClient, createServiceClient } from '@/lib/supabase/server'
++import { createServiceClient } from '@/lib/supabase/server'
++import { crewOnlyResponse, getCrew } from '@/lib/crew-auth'
++
++// Logos are public files: bitmap images only (SVG can carry scripts), 2 MB at most.
++const LOGO_TYPES: Record<string, string> = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' }
++
++function list(value: FormDataEntryValue | null): string[] {
++  try {
++    const parsed = JSON.parse(typeof value === 'string' ? value : '[]')
++    return Array.isArray(parsed) ? parsed.filter((v) => typeof v === 'string').slice(0, 50) : []
++  } catch {
++    return []
++  }
++}
+ 
+ export async function PATCH(request: NextRequest) {
+-  const supabase = await createClient()
+-  const { data: { user } } = await supabase.auth.getUser()
+-  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
++  const crew = await getCrew()
++  if (!crew) return crewOnlyResponse()
+ 
+   const formData = await request.formData()
+   const name = formData.get('name') as string
+   const phone = formData.get('phone') as string
+-  const services = JSON.parse(formData.get('services') as string ?? '[]')
+-  const serviceAreas = JSON.parse(formData.get('service_areas') as string ?? '[]')
+-  const logoFile = formData.get('logo') as File | null
++  const services = list(formData.get('services'))
++  const serviceAreas = list(formData.get('service_areas'))
++  const logoEntry = formData.get('logo')
++  const logoFile = logoEntry instanceof File && logoEntry.size > 0 ? logoEntry : null
++  if (logoFile && (!LOGO_TYPES[logoFile.type] || logoFile.size > 2 * 1024 * 1024)) {
++    return NextResponse.json({ error: 'Logo must be a JPEG, PNG or WebP under 2 MB' }, { status: 415 })
++  }
+ 
+   const serviceClient = createServiceClient()
+ 
+   let logoUrl: string | undefined
+   if (logoFile) {
+-    const ext = logoFile.name.split('.').pop() ?? 'jpg'
+-    const path = `${user.email}-logo.${ext}`
++    const ext = LOGO_TYPES[logoFile.type]
++    const path = `${crew.fleet.id}-logo.${ext}`
+     await serviceClient.storage
+       .from('cleanguys-fleet-assets')
+       .upload(path, logoFile, { contentType: logoFile.type, upsert: true })
+@@ -34,7 +50,7 @@ export async function PATCH(request: NextRequest) {
+   const { data, error } = await serviceClient
+     .from('cleanguys_fleets')
+     .update(update)
+-    .eq('owner_email', user.email!)
++    .eq('id', crew.fleet.id)
+     .select()
+     .single()
+ 
+diff --git a/app/api/fleet/jobs/[id]/route.ts b/app/api/fleet/jobs/[id]/route.ts
+index e26ee9b..b013f83 100644
+--- a/app/api/fleet/jobs/[id]/route.ts
++++ b/app/api/fleet/jobs/[id]/route.ts
+@@ -1,22 +1,20 @@
+ import { NextRequest, NextResponse } from 'next/server'
+-import { createClient, createServiceClient } from '@/lib/supabase/server'
++import { createServiceClient } from '@/lib/supabase/server'
++import { crewOnlyResponse, getCrew, UUID_RE } from '@/lib/crew-auth'
+ import { notifyEmail } from '@/lib/notify'
+ 
+ export async function PATCH(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+   const { id } = await params
+-  const supabase = await createClient()
+-  const { data: { user } } = await supabase.auth.getUser()
+-  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+-
+-  const { data: fleet } = await supabase
+-    .from('cleanguys_fleets')
+-    .select('id')
+-    .eq('owner_email', user.email!)
+-    .single()
+-
+-  if (!fleet) return NextResponse.json({ error: 'No fleet found' }, { status: 403 })
++  const crew = await getCrew()
++  if (!crew) return crewOnlyResponse()
++  const fleet = crew.fleet
++  if (!UUID_RE.test(id)) return NextResponse.json({ error: 'Job not found' }, { status: 404 })
+ 
+   const { status, gps } = await request.json()
++  // A crew can only move a job through its own steps
++  if (!['en_route', 'in_progress', 'completed'].includes(status)) {
++    return NextResponse.json({ error: 'Invalid status' }, { status: 400 })
++  }
+   const serviceClient = createServiceClient()
+ 
+   const { data: existing } = await serviceClient
+@@ -32,6 +30,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
+     .from('cleanguys_jobs')
+     .update({ status, updated_at: new Date().toISOString() })
+     .eq('id', id)
++    .eq('fleet_id', fleet.id)
+     .select()
+     .single()
+ 
+diff --git a/app/api/fleet/messages/route.ts b/app/api/fleet/messages/route.ts
+index 6ef5143..5132d97 100644
+--- a/app/api/fleet/messages/route.ts
++++ b/app/api/fleet/messages/route.ts
+@@ -1,20 +1,40 @@
+ import { NextRequest, NextResponse } from 'next/server'
+-import { createClient, createServiceClient } from '@/lib/supabase/server'
++import { createServiceClient } from '@/lib/supabase/server'
++import { crewOnlyResponse, getCrew, UUID_RE } from '@/lib/crew-auth'
+ 
+ export async function POST(request: NextRequest) {
+-  const supabase = await createClient()
+-  const { data: { user } } = await supabase.auth.getUser()
+-  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
++  const crew = await getCrew()
++  if (!crew) return crewOnlyResponse()
++
++  let body: { job_id?: unknown; message?: unknown }
++  try {
++    body = await request.json()
++  } catch {
++    return NextResponse.json({ error: 'Invalid request' }, { status: 400 })
++  }
++  const jobId = typeof body.job_id === 'string' ? body.job_id : ''
++  const message = typeof body.message === 'string' ? body.message.trim().slice(0, 4000) : ''
++  if (!UUID_RE.test(jobId) || !message) {
++    return NextResponse.json({ error: 'Missing fields' }, { status: 400 })
++  }
+ 
+-  const { job_id, message } = await request.json()
+   const serviceClient = createServiceClient()
+ 
++  // The job must be assigned to this crew
++  const { data: job } = await serviceClient
++    .from('cleanguys_jobs')
++    .select('id')
++    .eq('id', jobId)
++    .eq('fleet_id', crew.fleet.id)
++    .maybeSingle()
++  if (!job) return NextResponse.json({ error: 'Job not found' }, { status: 404 })
++
+   const { data, error } = await serviceClient
+     .from('cleanguys_messages')
+-    .insert({ job_id, sender_type: 'fleet', sender_email: user.email!, message })
++    .insert({ job_id: jobId, sender_type: 'fleet', sender_email: crew.email, message })
+     .select()
+     .single()
+ 
+-  if (error) return NextResponse.json({ error: error.message }, { status: 500 })
++  if (error) return NextResponse.json({ error: 'Could not send message' }, { status: 500 })
+   return NextResponse.json({ message: data })
+ }
+diff --git a/app/api/fleet/photos/route.ts b/app/api/fleet/photos/route.ts
+index b68a494..a5ed405 100644
+--- a/app/api/fleet/photos/route.ts
++++ b/app/api/fleet/photos/route.ts
+@@ -1,42 +1,66 @@
+ import { NextRequest, NextResponse } from 'next/server'
+-import { createClient, createServiceClient } from '@/lib/supabase/server'
++import { createServiceClient } from '@/lib/supabase/server'
++import { crewOnlyResponse, getCrew, UUID_RE } from '@/lib/crew-auth'
++import { JOB_PHOTO_BUCKET, jobPhotoSrc } from '@/lib/job-photos'
++
++// Photos only; SVG and HTML are refused because they can carry scripts.
++const TYPES: Record<string, string> = {
++  'image/jpeg': 'jpg',
++  'image/png': 'png',
++  'image/webp': 'webp',
++  'image/heic': 'heic',
++  'image/heif': 'heif',
++}
++const MAX_BYTES = 15 * 1024 * 1024
+ 
+ export async function POST(request: NextRequest) {
+-  const supabase = await createClient()
+-  const { data: { user } } = await supabase.auth.getUser()
+-  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
++  const crew = await getCrew()
++  if (!crew) return crewOnlyResponse()
+ 
+   const formData = await request.formData()
+-  const file = formData.get('file') as File
+-  const jobId = formData.get('job_id') as string
+-  const fleetId = formData.get('fleet_id') as string
+-  const photoType = formData.get('photo_type') as string
++  const file = formData.get('file')
++  const jobId = formData.get('job_id')
++  const photoType = formData.get('photo_type')
+ 
+-  if (!file || !jobId || !fleetId || !photoType) {
++  if (!(file instanceof File) || typeof jobId !== 'string' || typeof photoType !== 'string') {
+     return NextResponse.json({ error: 'Missing fields' }, { status: 400 })
+   }
++  if (!UUID_RE.test(jobId) || !['before', 'after'].includes(photoType)) {
++    return NextResponse.json({ error: 'Invalid fields' }, { status: 400 })
++  }
++  const ext = TYPES[file.type]
++  if (!ext) return NextResponse.json({ error: 'Only JPEG, PNG, WebP or HEIC photos are accepted' }, { status: 415 })
++  if (file.size === 0 || file.size > MAX_BYTES) {
++    return NextResponse.json({ error: 'Photo must be under 15 MB' }, { status: 413 })
++  }
+ 
+   const serviceClient = createServiceClient()
+-  const ext = file.name.split('.').pop() ?? 'jpg'
+-  const path = `${fleetId}/${jobId}/${photoType}-${Date.now()}.${ext}`
++  // The crew comes from the session (never from the form), and the job must be assigned to it
++  const fleetId = crew.fleet.id
++  const { data: job } = await serviceClient
++    .from('cleanguys_jobs')
++    .select('id')
++    .eq('id', jobId)
++    .eq('fleet_id', fleetId)
++    .maybeSingle()
++  if (!job) return NextResponse.json({ error: 'Job not found' }, { status: 404 })
++
++  const path = `${fleetId}/${jobId}/${photoType}-${Date.now()}-${crypto.randomUUID().slice(0, 8)}.${ext}`
+ 
+   const { error: uploadError } = await serviceClient.storage
+-    .from('cleanguys-job-photos')
++    .from(JOB_PHOTO_BUCKET)
+     .upload(path, file, { contentType: file.type, upsert: false })
+ 
+-  if (uploadError) return NextResponse.json({ error: uploadError.message }, { status: 500 })
+-
+-  const { data: { publicUrl } } = serviceClient.storage
+-    .from('cleanguys-job-photos')
+-    .getPublicUrl(path)
++  if (uploadError) return NextResponse.json({ error: 'Upload failed' }, { status: 500 })
+ 
+   const { data: photo, error } = await serviceClient
+     .from('cleanguys_job_photos')
+-    .insert({ job_id: jobId, fleet_id: fleetId, photo_type: photoType, url: publicUrl })
++    .insert({ job_id: jobId, fleet_id: fleetId, photo_type: photoType, url: `${JOB_PHOTO_BUCKET}/${path}` })
+     .select()
+     .single()
+ 
+-  if (error) return NextResponse.json({ error: error.message }, { status: 500 })
++  if (error) return NextResponse.json({ error: 'Could not save photo' }, { status: 500 })
+ 
+-  return NextResponse.json({ photo })
++  // the browser shows it through the authenticated route
++  return NextResponse.json({ photo: { ...photo, url: jobPhotoSrc(photo) } })
+ }
+diff --git a/app/api/job-photos/[id]/route.ts b/app/api/job-photos/[id]/route.ts
+new file mode 100644
+index 0000000..50c662a
+--- /dev/null
++++ b/app/api/job-photos/[id]/route.ts
+@@ -0,0 +1,64 @@
++import { NextRequest, NextResponse } from 'next/server'
++import { createClient, createServiceClient } from '@/lib/supabase/server'
++import { ADMIN_COOKIE, isAdminSession } from '@/lib/admin-session'
++import { UUID_RE } from '@/lib/crew-auth'
++import { JOB_PHOTO_BUCKET, jobPhotoPath } from '@/lib/job-photos'
++
++export const dynamic = 'force-dynamic'
++
++const notFound = () => new NextResponse('Not found', { status: 404, headers: { 'Cache-Control': 'no-store' } })
++
++// Shows one job photo to the people allowed to see it: Admin, the client the
++// job belongs to, or the crew the job is assigned to. Everyone else gets 404.
++export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
++  const { id } = await params
++  if (!UUID_RE.test(id)) return notFound()
++
++  const service = createServiceClient()
++  const { data: photo } = await service
++    .from('cleanguys_job_photos')
++    .select('id, url, job_id, fleet_id')
++    .eq('id', id)
++    .maybeSingle()
++  if (!photo) return notFound()
++
++  let allowed = isAdminSession(request.cookies.get(ADMIN_COOKIE)?.value)
++
++  if (!allowed) {
++    const supabase = await createClient()
++    const { data: { user } } = await supabase.auth.getUser()
++    if (!user?.email) return notFound()
++
++    const { data: job } = await service
++      .from('cleanguys_jobs')
++      .select('customer_email, fleet_id')
++      .eq('id', photo.job_id)
++      .maybeSingle()
++    if (!job) return notFound()
++
++    if (job.customer_email && job.customer_email.toLowerCase() === user.email.toLowerCase()) {
++      allowed = true
++    } else if (job.fleet_id) {
++      const { data: fleet } = await service
++        .from('cleanguys_fleets')
++        .select('id')
++        .eq('id', job.fleet_id)
++        .eq('owner_email', user.email)
++        .eq('status', 'active')
++        .maybeSingle()
++      allowed = Boolean(fleet)
++    }
++  }
++  if (!allowed) return notFound()
++
++  const path = jobPhotoPath(photo.url)
++  if (!path) return notFound()
++
++  const { data: signed, error } = await service.storage.from(JOB_PHOTO_BUCKET).createSignedUrl(path, 60)
++  if (error || !signed?.signedUrl) return notFound()
++
++  return NextResponse.redirect(signed.signedUrl, {
++    status: 302,
++    headers: { 'Cache-Control': 'private, no-store', 'Referrer-Policy': 'no-referrer' },
++  })
++}
+diff --git a/app/api/quote/route.ts b/app/api/quote/route.ts
+deleted file mode 100644
+index 064e3e4..0000000
+--- a/app/api/quote/route.ts
++++ /dev/null
+@@ -1,82 +0,0 @@
+-import { NextRequest, NextResponse } from "next/server"
+-
+-export const dynamic = "force-dynamic"
+-
+-interface QuoteRequest {
+-  name: string
+-  phone: string
+-  email: string
+-  propertyType: string
+-  service: string
+-  address?: string
+-  message?: string
+-  honeypot?: string
+-}
+-
+-export async function POST(request: NextRequest) {
+-  const { Resend } = await import("resend")
+-  const resend = new Resend(process.env.RESEND_API_KEY)
+-  try {
+-    const body: QuoteRequest = await request.json()
+-
+-    // Honeypot check - if filled, it's likely a bot
+-    if (body.honeypot) {
+-      return NextResponse.json({ success: true })
+-    }
+-
+-    // Validate required fields
+-    if (!body.name || !body.phone || !body.email || !body.propertyType || !body.service) {
+-      return NextResponse.json(
+-        { error: "Missing required fields" },
+-        { status: 400 }
+-      )
+-    }
+-
+-    // Format the email content
+-    const emailContent = `
+-New Quote Request from CleanGuys Website
+-
+-Contact Information:
+---------------------
+-Name: ${body.name}
+-Phone: ${body.phone}
+-Email: ${body.email}
+-
+-Property Details:
+------------------
+-Property Type: ${body.propertyType}
+-Service Needed: ${body.service}
+-${body.address ? `Address: ${body.address}` : "Address: Not provided"}
+-
+-${body.message ? `Additional Details:\n-----------------\n${body.message}` : ""}
+-
+----
+-This request was submitted via the CleanGuys website contact form.
+-    `.trim()
+-
+-    // Send email via Resend
+-    const { error } = await resend.emails.send({
+-      from: "CleanGuys <book@cleanguys.ca>",
+-      to: ["book@cleanguys.ca"],
+-      replyTo: body.email,
+-      subject: `New Quote Request: ${body.service} - ${body.name}`,
+-      text: emailContent,
+-    })
+-
+-    if (error) {
+-      console.error("Resend error:", error)
+-      return NextResponse.json(
+-        { error: "Failed to send email" },
+-        { status: 500 }
+-      )
+-    }
+-
+-    return NextResponse.json({ success: true })
+-  } catch (error) {
+-    console.error("Quote API error:", error)
+-    return NextResponse.json(
+-      { error: "Internal server error" },
+-      { status: 500 }
+-    )
+-  }
+-}
+diff --git a/app/fleet/account/page.tsx b/app/fleet/(portal)/account/page.tsx
+similarity index 100%
+rename from app/fleet/account/page.tsx
+rename to app/fleet/(portal)/account/page.tsx
+diff --git a/app/fleet/earnings/page.tsx b/app/fleet/(portal)/earnings/page.tsx
+similarity index 100%
+rename from app/fleet/earnings/page.tsx
+rename to app/fleet/(portal)/earnings/page.tsx
+diff --git a/app/fleet/jobs/[id]/page.tsx b/app/fleet/(portal)/jobs/[id]/page.tsx
+similarity index 100%
+rename from app/fleet/jobs/[id]/page.tsx
+rename to app/fleet/(portal)/jobs/[id]/page.tsx
+diff --git a/app/fleet/jobs/page.tsx b/app/fleet/(portal)/jobs/page.tsx
+similarity index 100%
+rename from app/fleet/jobs/page.tsx
+rename to app/fleet/(portal)/jobs/page.tsx
+diff --git a/app/fleet/(portal)/layout.tsx b/app/fleet/(portal)/layout.tsx
+new file mode 100644
+index 0000000..e13de41
+--- /dev/null
++++ b/app/fleet/(portal)/layout.tsx
+@@ -0,0 +1,36 @@
++import { createClient } from '@/lib/supabase/server'
++import { redirect } from 'next/navigation'
++import FleetSidebar from '@/components/fleet/sidebar'
++import { getCrew } from '@/lib/crew-auth'
++
++export default async function FleetLayout({ children }: { children: React.ReactNode }) {
++  const supabase = await createClient()
++  const { data: { user } } = await supabase.auth.getUser()
++
++  if (!user) redirect('/fleet/login')
++
++  // Crew pages need the crew role: an approved (active) crew company owned by
++  // this account. Any other signed-in account (a client, a pending crew) gets
++  // this notice and none of the pages below.
++  const crew = await getCrew()
++  if (!crew) {
++    return (
++      <div className="min-h-screen bg-gray-50 flex items-center justify-center p-6">
++        <div className="max-w-sm text-center">
++          <h1 className="text-lg font-semibold mb-2">Crew portal</h1>
++          <p className="text-sm text-gray-500 mb-4">
++            This account is not an approved crew account. If you applied as a crew, we will email you once you are approved.
++          </p>
++          <a href="/account" className="text-blue-600 hover:underline text-sm">Go to my client account</a>
++        </div>
++      </div>
++    )
++  }
++
++  return (
++    <div className="flex min-h-screen bg-gray-50">
++      <FleetSidebar fleetName={crew.fleet.name ?? 'Fleet'} />
++      <main className="flex-1 p-6 overflow-auto">{children}</main>
++    </div>
++  )
++}
+diff --git a/app/fleet/page.tsx b/app/fleet/(portal)/page.tsx
+similarity index 100%
+rename from app/fleet/page.tsx
+rename to app/fleet/(portal)/page.tsx
+diff --git a/app/fleet/layout.tsx b/app/fleet/layout.tsx
+deleted file mode 100644
+index 82c661e..0000000
+--- a/app/fleet/layout.tsx
++++ /dev/null
+@@ -1,23 +0,0 @@
+-import { createClient } from '@/lib/supabase/server'
+-import { redirect } from 'next/navigation'
+-import FleetSidebar from '@/components/fleet/sidebar'
+-
+-export default async function FleetLayout({ children }: { children: React.ReactNode }) {
+-  const supabase = await createClient()
+-  const { data: { user } } = await supabase.auth.getUser()
+-
+-  if (!user) redirect('/fleet/login')
+-
+-  const { data: fleet } = await supabase
+-    .from('cleanguys_fleets')
+-    .select('id, name, status')
+-    .eq('owner_email', user.email!)
+-    .single()
+-
+-  return (
+-    <div className="flex min-h-screen bg-gray-50">
+-      <FleetSidebar fleetName={fleet?.name ?? 'Fleet'} />
+-      <main className="flex-1 p-6 overflow-auto">{children}</main>
+-    </div>
+-  )
+-}
+diff --git a/components/admin/job-detail.tsx b/components/admin/job-detail.tsx
+index 6c04ce4..bb792ac 100644
+--- a/components/admin/job-detail.tsx
++++ b/components/admin/job-detail.tsx
+@@ -2,6 +2,7 @@
+ 
+ import { useState } from 'react'
+ import Image from 'next/image'
++import { jobPhotoSrc } from '@/lib/job-photos'
+ 
+ const STATUSES = [
+   'requested', 'quoted', 'quote_accepted', 'scheduled', 'assigned',
+@@ -187,7 +188,7 @@ export default function AdminJobDetail({
+                 {photos.map(p => (
+                   <div key={p.id} className="space-y-1">
+                     <div className="relative aspect-square rounded-lg overflow-hidden bg-gray-100">
+-                      <Image src={p.url} alt={p.photo_type} fill className="object-cover" />
++                      <Image src={jobPhotoSrc(p)} alt={p.photo_type} fill className="object-cover" />
+                     </div>
+                     <p className="text-xs text-gray-500 capitalize text-center">{p.photo_type}</p>
+                   </div>
+diff --git a/components/fleet/job-detail.tsx b/components/fleet/job-detail.tsx
+index ab55256..0c5ff73 100644
+--- a/components/fleet/job-detail.tsx
++++ b/components/fleet/job-detail.tsx
+@@ -2,6 +2,7 @@
+ 
+ import { useState, useRef } from 'react'
+ import Image from 'next/image'
++import { jobPhotoSrc } from '@/lib/job-photos'
+ 
+ interface Photo { id: string; url: string; photo_type: string; uploaded_at: string }
+ interface Message { id: string; sender_type: string; sender_email: string; message: string; created_at: string }
+@@ -71,7 +72,6 @@ export default function FleetJobDetail({
+     const formData = new FormData()
+     formData.append('file', file)
+     formData.append('job_id', job.id as string)
+-    formData.append('fleet_id', fleetId)
+     formData.append('photo_type', photoType)
+ 
+     const res = await fetch('/api/fleet/photos', { method: 'POST', body: formData })
+@@ -197,7 +197,7 @@ export default function FleetJobDetail({
+                 <div className="grid grid-cols-3 gap-2">
+                   {list.map(p => (
+                     <div key={p.id} className="relative aspect-square rounded-lg overflow-hidden bg-gray-100">
+-                      <Image src={p.url} alt={p.photo_type} fill className="object-cover" />
++                      <Image src={jobPhotoSrc(p)} alt={p.photo_type} fill className="object-cover" />
+                     </div>
+                   ))}
+                 </div>
+diff --git a/lib/admin-auth.ts b/lib/admin-auth.ts
+index 98aa6a2..4482e63 100644
+--- a/lib/admin-auth.ts
++++ b/lib/admin-auth.ts
+@@ -1,16 +1,17 @@
+ import { cookies } from 'next/headers'
+ import { NextRequest, NextResponse } from 'next/server'
++import { ADMIN_COOKIE, isAdminSession } from '@/lib/admin-session'
+ 
+ export async function requireAdminCookie() {
+   const cookieStore = await cookies()
+-  if (cookieStore.get('admin_auth')?.value !== '1') {
++  if (!isAdminSession(cookieStore.get(ADMIN_COOKIE)?.value)) {
+     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+   }
+   return null
+ }
+ 
+ export function requireAdminCookieFromRequest(request: NextRequest) {
+-  if (request.cookies.get('admin_auth')?.value !== '1') {
++  if (!isAdminSession(request.cookies.get(ADMIN_COOKIE)?.value)) {
+     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+   }
+   return null
+diff --git a/lib/admin-session.ts b/lib/admin-session.ts
+new file mode 100644
+index 0000000..b48de5b
+--- /dev/null
++++ b/lib/admin-session.ts
+@@ -0,0 +1,48 @@
++import { createHmac, timingSafeEqual } from 'crypto'
++
++/**
++ * Signed admin session.
++ *
++ * The admin cookie used to be the fixed value "1", which anyone could set by
++ * hand. It now holds "v1.<expiry ms>.<HMAC-SHA256 hex>", signed with the
++ * existing ADMIN_PASSWORD secret: it cannot be forged without the password,
++ * expires on its own, and changing the password signs everyone out.
++ *
++ * middleware.ts verifies the same format with Web Crypto (the Edge runtime
++ * has no Node crypto); keep the two in step.
++ */
++export const ADMIN_COOKIE = 'admin_auth'
++export const ADMIN_SESSION_SECONDS = 60 * 60 * 24 * 7 // 7 days
++
++const PREFIX = 'admin-session.v1.'
++
++function sign(expiry: string, secret: string): string {
++  return createHmac('sha256', secret).update(PREFIX + expiry).digest('hex')
++}
++
++/** Constant-time string compare; false when either side is missing or empty. */
++export function safeEqual(a: string | null | undefined, b: string | null | undefined): boolean {
++  if (typeof a !== 'string' || typeof b !== 'string' || !a || !b) return false
++  const ha = createHmac('sha256', 'cmp').update(a).digest()
++  const hb = createHmac('sha256', 'cmp').update(b).digest()
++  return timingSafeEqual(ha, hb)
++}
++
++export function createAdminSession(): string | null {
++  const secret = process.env.ADMIN_PASSWORD
++  if (!secret) return null
++  const expiry = String(Date.now() + ADMIN_SESSION_SECONDS * 1000)
++  return `v1.${expiry}.${sign(expiry, secret)}`
++}
++
++/** True only for an unexpired cookie signed with the current ADMIN_PASSWORD. */
++export function isAdminSession(token: string | undefined): boolean {
++  const secret = process.env.ADMIN_PASSWORD
++  if (!token || !secret) return false
++  const parts = token.split('.')
++  if (parts.length !== 3 || parts[0] !== 'v1') return false
++  const [, expiry, mac] = parts
++  if (!/^[0-9]{10,16}$/.test(expiry) || !/^[0-9a-f]{64}$/.test(mac)) return false
++  if (Number(expiry) <= Date.now()) return false
++  return safeEqual(mac, sign(expiry, secret))
++}
+diff --git a/lib/crew-auth.ts b/lib/crew-auth.ts
+new file mode 100644
+index 0000000..4762a45
+--- /dev/null
++++ b/lib/crew-auth.ts
+@@ -0,0 +1,33 @@
++import { NextResponse } from 'next/server'
++import { createClient } from '@/lib/supabase/server'
++
++export interface Crew {
++  email: string
++  fleet: { id: string; name: string; status: string }
++}
++
++/**
++ * The signed-in user's crew company, or null.
++ * "Crew role" means: signed in, and the owner of a crew company record whose
++ * status is "active" (approved in Admin). Client accounts have no such record.
++ */
++export async function getCrew(): Promise<Crew | null> {
++  const supabase = await createClient()
++  const { data: { user } } = await supabase.auth.getUser()
++  if (!user?.email) return null
++
++  const { data: fleet } = await supabase
++    .from('cleanguys_fleets')
++    .select('id, name, status')
++    .eq('owner_email', user.email)
++    .maybeSingle()
++
++  if (!fleet || fleet.status !== 'active') return null
++  return { email: user.email, fleet }
++}
++
++export function crewOnlyResponse() {
++  return NextResponse.json({ error: 'Crew account required' }, { status: 403 })
++}
++
++export const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+diff --git a/lib/job-photos.ts b/lib/job-photos.ts
+new file mode 100644
+index 0000000..74d4b22
+--- /dev/null
++++ b/lib/job-photos.ts
+@@ -0,0 +1,20 @@
++// Job photos (before and after pictures of client homes) are private.
++// New rows store "cleanguys-job-photos/<path>" in `url`; older rows hold the
++// bucket's public URL. Either way the page shows the photo through
++// /api/job-photos/<photo id>, which checks who is asking and then hands out a
++// one-minute signed link.
++export const JOB_PHOTO_BUCKET = 'cleanguys-job-photos'
++
++/** The storage path inside the bucket for a stored `url` value, or null. */
++export function jobPhotoPath(stored: string): string | null {
++  const marker = `${JOB_PHOTO_BUCKET}/`
++  const at = stored.indexOf(marker)
++  if (at === -1) return null
++  const path = decodeURIComponent(stored.slice(at + marker.length).split('?')[0])
++  if (!path || path.includes('..')) return null
++  return path
++}
++
++export function jobPhotoSrc(photo: { id: string }): string {
++  return `/api/job-photos/${photo.id}`
++}
+diff --git a/middleware.ts b/middleware.ts
+index 7831bc5..da27f2e 100644
+--- a/middleware.ts
++++ b/middleware.ts
+@@ -33,15 +33,26 @@ export async function middleware(request: NextRequest) {
+ 
+   const { data: { user } } = await supabase.auth.getUser()
+ 
+-  // Protect /fleet routes
+-  if (request.nextUrl.pathname.startsWith('/fleet')) {
++  // Protect /fleet routes (the sign-in page itself stays open, or nobody could sign in).
++  // The crew role is checked in app/fleet/(portal)/layout.tsx and in /api/fleet/*.
++  if (request.nextUrl.pathname.startsWith('/fleet') && request.nextUrl.pathname !== '/fleet/login') {
+     if (!user) {
+       return NextResponse.redirect(new URL('/fleet/login', request.url))
+     }
++    // Crew role: an approved (active) crew company owned by this account.
++    // Client accounts and pending crews are sent to the client area.
++    const { data: fleet } = await supabase
++      .from('cleanguys_fleets')
++      .select('id, status')
++      .eq('owner_email', user.email ?? '')
++      .maybeSingle()
++    if (!fleet || fleet.status !== 'active') {
++      return NextResponse.redirect(new URL('/account', request.url))
++    }
+   }
+ 
+   // Protect /account routes
+-  if (request.nextUrl.pathname.startsWith('/account')) {
++  if (request.nextUrl.pathname.startsWith('/account') && request.nextUrl.pathname !== '/account/login') {
+     if (!user) {
+       return NextResponse.redirect(new URL('/account/login', request.url))
+     }
+diff --git a/supabase/migrations/004_private_job_photos.sql b/supabase/migrations/004_private_job_photos.sql
+new file mode 100644
+index 0000000..47c21f9
+--- /dev/null
++++ b/supabase/migrations/004_private_job_photos.sql
+@@ -0,0 +1,8 @@
++-- Migration 004: job photos are private
++-- Before and after pictures of client homes were served from a public bucket
++-- by guessable public URL. The app now shows them through
++-- /api/job-photos/<id> (signed, one-minute links after an access check), so
++-- the bucket no longer needs to be public. Safe to run more than once.
++-- Run this AFTER the app change is live; older public links stop working.
++
++UPDATE storage.buckets SET public = false WHERE id = 'cleanguys-job-photos';
+-- 
+2.43.0
+

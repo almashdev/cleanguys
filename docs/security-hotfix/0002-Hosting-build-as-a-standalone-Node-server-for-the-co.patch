@@ -1,0 +1,472 @@
+From 2c0127c46d86f7ed16c98202accabcccb6e7a46e Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 13 Nov 2026 03:20:44 -0500
+Subject: [PATCH 2/2] Hosting: build as a standalone Node server for the
+ company server; remove Vercel pieces
+
+The site leaves Vercel for a container on the company server (Next
+standalone output behind the reverse proxy).
+
+- next.config: output "standalone".
+- infra/Dockerfile: copy of the shared app image (runs .next/standalone).
+- /healthz (container health) and /api/health (deploy check: ok, biz,
+  version; no secrets, no database call).
+- Removed the @vercel/* packages and their components from the layout;
+  lockfile refreshed.
+- vercel.json removed. Its one cron (daily 12:00 UTC, job reminders) is
+  now a job for the server's scheduler: GET /api/cron/job-reminders with
+  "Authorization: Bearer <CRON_SECRET>".
+- Middleware skips /healthz and /api/health.
+
+Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01YMhTSmStG6DS7r3LoaZBec
+---
+ app/api/cron/job-reminders/route.ts |  2 +
+ app/api/health/route.ts             | 15 +++++
+ app/healthz/route.ts                |  6 ++
+ app/layout.tsx                      |  4 --
+ infra/Dockerfile                    | 19 ++++++
+ middleware.ts                       |  2 +-
+ next.config.mjs                     |  3 +
+ package.json                        |  2 -
+ pnpm-lock.yaml                      | 96 -----------------------------
+ vercel.json                         |  8 ---
+ 10 files changed, 46 insertions(+), 111 deletions(-)
+ create mode 100644 app/api/health/route.ts
+ create mode 100644 app/healthz/route.ts
+ create mode 100644 infra/Dockerfile
+ delete mode 100644 vercel.json
+
+diff --git a/app/api/cron/job-reminders/route.ts b/app/api/cron/job-reminders/route.ts
+index d96ad4a..c7889a9 100644
+--- a/app/api/cron/job-reminders/route.ts
++++ b/app/api/cron/job-reminders/route.ts
+@@ -3,6 +3,8 @@ import { createServiceClient } from '@/lib/supabase/server'
+ import { notifyEmail } from '@/lib/notify'
+ import { safeEqual } from '@/lib/admin-session'
+ 
++// Called once a day (12:00 UTC) by the server's scheduler:
++//   GET /api/cron/job-reminders with "Authorization: Bearer <CRON_SECRET>".
+ export async function GET(request: NextRequest) {
+   const auth = request.headers.get('Authorization')
+   // fails closed when CRON_SECRET is not set
+diff --git a/app/api/health/route.ts b/app/api/health/route.ts
+new file mode 100644
+index 0000000..9ed18f0
+--- /dev/null
++++ b/app/api/health/route.ts
+@@ -0,0 +1,15 @@
++// Deploy check: which build is answering. No secrets, no database call.
++export const dynamic = 'force-dynamic'
++
++export function GET() {
++  return Response.json(
++    {
++      ok: true,
++      biz: process.env.ALMASH_BIZ ?? 'cleanguys',
++      version: process.env.APP_VERSION ?? 'dev',
++      schema: null,
++      db_schema: null,
++    },
++    { headers: { 'Cache-Control': 'no-store' } }
++  )
++}
+diff --git a/app/healthz/route.ts b/app/healthz/route.ts
+new file mode 100644
+index 0000000..d7be2bd
+--- /dev/null
++++ b/app/healthz/route.ts
+@@ -0,0 +1,6 @@
++// Container health check (infra/Dockerfile, the server's compose file).
++export const dynamic = 'force-dynamic'
++
++export function GET() {
++  return new Response('ok', { status: 200, headers: { 'Cache-Control': 'no-store' } })
++}
+diff --git a/app/layout.tsx b/app/layout.tsx
+index a7bbd18..48f14ec 100644
+--- a/app/layout.tsx
++++ b/app/layout.tsx
+@@ -1,7 +1,5 @@
+ import type { Metadata, Viewport } from "next"
+ import { DM_Sans, Barlow_Condensed } from "next/font/google"
+-import { Analytics } from "@vercel/analytics/next"
+-import { SpeedInsights } from "@vercel/speed-insights/next"
+ import "./globals.css"
+ import { Navbar } from "@/components/navbar"
+ import { Footer } from "@/components/footer"
+@@ -110,8 +108,6 @@ export default function RootLayout({
+         <Navbar />
+         <main>{children}</main>
+         <Footer />
+-        <Analytics />
+-        <SpeedInsights />
+       </body>
+     </html>
+   )
+diff --git a/infra/Dockerfile b/infra/Dockerfile
+new file mode 100644
+index 0000000..697ccf3
+--- /dev/null
++++ b/infra/Dockerfile
+@@ -0,0 +1,19 @@
++# The image of this site: a copy of the shared app image (infra/docker/app.Dockerfile in the platform repository).
++# Built on GitHub's runner from the check job's `next build` (output: 'standalone'); nothing is built here but the
++# final layer, and nothing is ever built on the server.
++#
++#   docker build -f infra/Dockerfile -t almash/<slug>-web:<commit> --build-arg VERSION=<commit> .
++#
++# The app answers GET /healthz (container health) and GET /api/health ({ok, biz, version, schema, db_schema}).
++FROM node:22-bookworm-slim
++ARG VERSION=dev
++ENV NODE_ENV=production PORT=3000 HOSTNAME=0.0.0.0 NEXT_TELEMETRY_DISABLED=1 APP_VERSION=${VERSION}
++WORKDIR /app
++# the standalone server, its static files and public/ (the Node entry, if any, is part of the standalone folder)
++COPY --chown=node:node .next/standalone ./
++COPY --chown=node:node .next/static ./.next/static
++COPY --chown=node:node public ./public
++RUN install -d -o node -g node /data/copies
++USER node
++EXPOSE 3000
++CMD ["node", "server.js"]
+diff --git a/middleware.ts b/middleware.ts
+index da27f2e..cc08bcd 100644
+--- a/middleware.ts
++++ b/middleware.ts
+@@ -63,6 +63,6 @@ export async function middleware(request: NextRequest) {
+ 
+ export const config = {
+   matcher: [
+-    '/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)',
++    '/((?!_next/static|_next/image|favicon.ico|healthz|api/health|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)',
+   ],
+ }
+diff --git a/next.config.mjs b/next.config.mjs
+index 30697ae..b17fd1d 100644
+--- a/next.config.mjs
++++ b/next.config.mjs
+@@ -1,5 +1,8 @@
+ /** @type {import('next').NextConfig} */
+ const nextConfig = {
++  // Self-contained Node server (.next/standalone) for the container on the
++  // company server (infra/Dockerfile). Not Vercel.
++  output: 'standalone',
+   typescript: {
+     ignoreBuildErrors: true,
+   },
+diff --git a/package.json b/package.json
+index e60407d..21f762a 100644
+--- a/package.json
++++ b/package.json
+@@ -39,8 +39,6 @@
+     "@radix-ui/react-tooltip": "1.2.8",
+     "@supabase/ssr": "^0.9.0",
+     "@supabase/supabase-js": "^2.100.1",
+-    "@vercel/analytics": "1.6.1",
+-    "@vercel/speed-insights": "^2.0.0",
+     "autoprefixer": "^10.4.20",
+     "class-variance-authority": "^0.7.1",
+     "clsx": "^2.1.1",
+diff --git a/pnpm-lock.yaml b/pnpm-lock.yaml
+index f0c40c5..27d868b 100644
+--- a/pnpm-lock.yaml
++++ b/pnpm-lock.yaml
+@@ -98,12 +98,6 @@ importers:
+       '@supabase/supabase-js':
+         specifier: ^2.100.1
+         version: 2.101.1
+-      '@vercel/analytics':
+-        specifier: 1.6.1
+-        version: 1.6.1(next@16.1.6(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(react@19.2.4)
+-      '@vercel/speed-insights':
+-        specifier: ^2.0.0
+-        version: 2.0.0(next@16.1.6(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(react@19.2.4)
+       autoprefixer:
+         specifier: ^10.4.20
+         version: 10.4.24(postcss@8.5.6)
+@@ -262,105 +256,89 @@ packages:
+     resolution: {integrity: sha512-excjX8DfsIcJ10x1Kzr4RcWe1edC9PquDRRPx3YVCvQv+U5p7Yin2s32ftzikXojb1PIFc/9Mt28/y+iRklkrw==}
+     cpu: [arm64]
+     os: [linux]
+-    libc: [glibc]
+ 
+   '@img/sharp-libvips-linux-arm@1.2.4':
+     resolution: {integrity: sha512-bFI7xcKFELdiNCVov8e44Ia4u2byA+l3XtsAj+Q8tfCwO6BQ8iDojYdvoPMqsKDkuoOo+X6HZA0s0q11ANMQ8A==}
+     cpu: [arm]
+     os: [linux]
+-    libc: [glibc]
+ 
+   '@img/sharp-libvips-linux-ppc64@1.2.4':
+     resolution: {integrity: sha512-FMuvGijLDYG6lW+b/UvyilUWu5Ayu+3r2d1S8notiGCIyYU/76eig1UfMmkZ7vwgOrzKzlQbFSuQfgm7GYUPpA==}
+     cpu: [ppc64]
+     os: [linux]
+-    libc: [glibc]
+ 
+   '@img/sharp-libvips-linux-riscv64@1.2.4':
+     resolution: {integrity: sha512-oVDbcR4zUC0ce82teubSm+x6ETixtKZBh/qbREIOcI3cULzDyb18Sr/Wcyx7NRQeQzOiHTNbZFF1UwPS2scyGA==}
+     cpu: [riscv64]
+     os: [linux]
+-    libc: [glibc]
+ 
+   '@img/sharp-libvips-linux-s390x@1.2.4':
+     resolution: {integrity: sha512-qmp9VrzgPgMoGZyPvrQHqk02uyjA0/QrTO26Tqk6l4ZV0MPWIW6LTkqOIov+J1yEu7MbFQaDpwdwJKhbJvuRxQ==}
+     cpu: [s390x]
+     os: [linux]
+-    libc: [glibc]
+ 
+   '@img/sharp-libvips-linux-x64@1.2.4':
+     resolution: {integrity: sha512-tJxiiLsmHc9Ax1bz3oaOYBURTXGIRDODBqhveVHonrHJ9/+k89qbLl0bcJns+e4t4rvaNBxaEZsFtSfAdquPrw==}
+     cpu: [x64]
+     os: [linux]
+-    libc: [glibc]
+ 
+   '@img/sharp-libvips-linuxmusl-arm64@1.2.4':
+     resolution: {integrity: sha512-FVQHuwx1IIuNow9QAbYUzJ+En8KcVm9Lk5+uGUQJHaZmMECZmOlix9HnH7n1TRkXMS0pGxIJokIVB9SuqZGGXw==}
+     cpu: [arm64]
+     os: [linux]
+-    libc: [musl]
+ 
+   '@img/sharp-libvips-linuxmusl-x64@1.2.4':
+     resolution: {integrity: sha512-+LpyBk7L44ZIXwz/VYfglaX/okxezESc6UxDSoyo2Ks6Jxc4Y7sGjpgU9s4PMgqgjj1gZCylTieNamqA1MF7Dg==}
+     cpu: [x64]
+     os: [linux]
+-    libc: [musl]
+ 
+   '@img/sharp-linux-arm64@0.34.5':
+     resolution: {integrity: sha512-bKQzaJRY/bkPOXyKx5EVup7qkaojECG6NLYswgktOZjaXecSAeCWiZwwiFf3/Y+O1HrauiE3FVsGxFg8c24rZg==}
+     engines: {node: ^18.17.0 || ^20.3.0 || >=21.0.0}
+     cpu: [arm64]
+     os: [linux]
+-    libc: [glibc]
+ 
+   '@img/sharp-linux-arm@0.34.5':
+     resolution: {integrity: sha512-9dLqsvwtg1uuXBGZKsxem9595+ujv0sJ6Vi8wcTANSFpwV/GONat5eCkzQo/1O6zRIkh0m/8+5BjrRr7jDUSZw==}
+     engines: {node: ^18.17.0 || ^20.3.0 || >=21.0.0}
+     cpu: [arm]
+     os: [linux]
+-    libc: [glibc]
+ 
+   '@img/sharp-linux-ppc64@0.34.5':
+     resolution: {integrity: sha512-7zznwNaqW6YtsfrGGDA6BRkISKAAE1Jo0QdpNYXNMHu2+0dTrPflTLNkpc8l7MUP5M16ZJcUvysVWWrMefZquA==}
+     engines: {node: ^18.17.0 || ^20.3.0 || >=21.0.0}
+     cpu: [ppc64]
+     os: [linux]
+-    libc: [glibc]
+ 
+   '@img/sharp-linux-riscv64@0.34.5':
+     resolution: {integrity: sha512-51gJuLPTKa7piYPaVs8GmByo7/U7/7TZOq+cnXJIHZKavIRHAP77e3N2HEl3dgiqdD/w0yUfiJnII77PuDDFdw==}
+     engines: {node: ^18.17.0 || ^20.3.0 || >=21.0.0}
+     cpu: [riscv64]
+     os: [linux]
+-    libc: [glibc]
+ 
+   '@img/sharp-linux-s390x@0.34.5':
+     resolution: {integrity: sha512-nQtCk0PdKfho3eC5MrbQoigJ2gd1CgddUMkabUj+rBevs8tZ2cULOx46E7oyX+04WGfABgIwmMC0VqieTiR4jg==}
+     engines: {node: ^18.17.0 || ^20.3.0 || >=21.0.0}
+     cpu: [s390x]
+     os: [linux]
+-    libc: [glibc]
+ 
+   '@img/sharp-linux-x64@0.34.5':
+     resolution: {integrity: sha512-MEzd8HPKxVxVenwAa+JRPwEC7QFjoPWuS5NZnBt6B3pu7EG2Ge0id1oLHZpPJdn3OQK+BQDiw9zStiHBTJQQQQ==}
+     engines: {node: ^18.17.0 || ^20.3.0 || >=21.0.0}
+     cpu: [x64]
+     os: [linux]
+-    libc: [glibc]
+ 
+   '@img/sharp-linuxmusl-arm64@0.34.5':
+     resolution: {integrity: sha512-fprJR6GtRsMt6Kyfq44IsChVZeGN97gTD331weR1ex1c1rypDEABN6Tm2xa1wE6lYb5DdEnk03NZPqA7Id21yg==}
+     engines: {node: ^18.17.0 || ^20.3.0 || >=21.0.0}
+     cpu: [arm64]
+     os: [linux]
+-    libc: [musl]
+ 
+   '@img/sharp-linuxmusl-x64@0.34.5':
+     resolution: {integrity: sha512-Jg8wNT1MUzIvhBFxViqrEhWDGzqymo3sV7z7ZsaWbZNDLXRJZoRGrjulp60YYtV4wfY8VIKcWidjojlLcWrd8Q==}
+     engines: {node: ^18.17.0 || ^20.3.0 || >=21.0.0}
+     cpu: [x64]
+     os: [linux]
+-    libc: [musl]
+ 
+   '@img/sharp-wasm32@0.34.5':
+     resolution: {integrity: sha512-OdWTEiVkY2PHwqkbBI8frFxQQFekHaSSkUIJkwzclWZe64O1X4UlUjqqqLaPbUpMOQk6FBu/HtlGXNblIs0huw==}
+@@ -421,28 +399,24 @@ packages:
+     engines: {node: '>= 10'}
+     cpu: [arm64]
+     os: [linux]
+-    libc: [glibc]
+ 
+   '@next/swc-linux-arm64-musl@16.1.6':
+     resolution: {integrity: sha512-S4J2v+8tT3NIO9u2q+S0G5KdvNDjXfAv06OhfOzNDaBn5rw84DGXWndOEB7d5/x852A20sW1M56vhC/tRVbccQ==}
+     engines: {node: '>= 10'}
+     cpu: [arm64]
+     os: [linux]
+-    libc: [musl]
+ 
+   '@next/swc-linux-x64-gnu@16.1.6':
+     resolution: {integrity: sha512-2eEBDkFlMMNQnkTyPBhQOAyn2qMxyG2eE7GPH2WIDGEpEILcBPI/jdSv4t6xupSP+ot/jkfrCShLAa7+ZUPcJQ==}
+     engines: {node: '>= 10'}
+     cpu: [x64]
+     os: [linux]
+-    libc: [glibc]
+ 
+   '@next/swc-linux-x64-musl@16.1.6':
+     resolution: {integrity: sha512-oicJwRlyOoZXVlxmIMaTq7f8pN9QNbdes0q2FXfRsPhfCi8n8JmOZJm5oo1pwDaFbnnD421rVU409M3evFbIqg==}
+     engines: {node: '>= 10'}
+     cpu: [x64]
+     os: [linux]
+-    libc: [musl]
+ 
+   '@next/swc-win32-arm64-msvc@16.1.6':
+     resolution: {integrity: sha512-gQmm8izDTPgs+DCWH22kcDmuUp7NyiJgEl18bcr8irXA5N2m2O+JQIr6f3ct42GOs9c0h8QF3L5SzIxcYAAXXw==}
+@@ -1195,28 +1169,24 @@ packages:
+     engines: {node: '>= 20'}
+     cpu: [arm64]
+     os: [linux]
+-    libc: [glibc]
+ 
+   '@tailwindcss/oxide-linux-arm64-musl@4.2.0':
+     resolution: {integrity: sha512-XKcSStleEVnbH6W/9DHzZv1YhjE4eSS6zOu2eRtYAIh7aV4o3vIBs+t/B15xlqoxt6ef/0uiqJVB6hkHjWD/0A==}
+     engines: {node: '>= 20'}
+     cpu: [arm64]
+     os: [linux]
+-    libc: [musl]
+ 
+   '@tailwindcss/oxide-linux-x64-gnu@4.2.0':
+     resolution: {integrity: sha512-/hlXCBqn9K6fi7eAM0RsobHwJYa5V/xzWspVTzxnX+Ft9v6n+30Pz8+RxCn7sQL/vRHHLS30iQPrHQunu6/vJA==}
+     engines: {node: '>= 20'}
+     cpu: [x64]
+     os: [linux]
+-    libc: [glibc]
+ 
+   '@tailwindcss/oxide-linux-x64-musl@4.2.0':
+     resolution: {integrity: sha512-lKUaygq4G7sWkhQbfdRRBkaq4LY39IriqBQ+Gk6l5nKq6Ay2M2ZZb1tlIyRNgZKS8cbErTwuYSor0IIULC0SHw==}
+     engines: {node: '>= 20'}
+     cpu: [x64]
+     os: [linux]
+-    libc: [musl]
+ 
+   '@tailwindcss/oxide-wasm32-wasi@4.2.0':
+     resolution: {integrity: sha512-xuDjhAsFdUuFP5W9Ze4k/o4AskUtI8bcAGU4puTYprr89QaYFmhYOPfP+d1pH+k9ets6RoE23BXZM1X1jJqoyw==}
+@@ -1290,58 +1260,6 @@ packages:
+   '@types/ws@8.18.1':
+     resolution: {integrity: sha512-ThVF6DCVhA8kUGy+aazFQ4kXQ7E1Ty7A3ypFOe0IcJV8O/M511G99AW24irKrW56Wt44yG9+ij8FaqoBGkuBXg==}
+ 
+-  '@vercel/analytics@1.6.1':
+-    resolution: {integrity: sha512-oH9He/bEM+6oKlv3chWuOOcp8Y6fo6/PSro8hEkgCW3pu9/OiCXiUpRUogDh3Fs3LH2sosDrx8CxeOLBEE+afg==}
+-    peerDependencies:
+-      '@remix-run/react': ^2
+-      '@sveltejs/kit': ^1 || ^2
+-      next: '>= 13'
+-      react: ^18 || ^19 || ^19.0.0-rc
+-      svelte: '>= 4'
+-      vue: ^3
+-      vue-router: ^4
+-    peerDependenciesMeta:
+-      '@remix-run/react':
+-        optional: true
+-      '@sveltejs/kit':
+-        optional: true
+-      next:
+-        optional: true
+-      react:
+-        optional: true
+-      svelte:
+-        optional: true
+-      vue:
+-        optional: true
+-      vue-router:
+-        optional: true
+-
+-  '@vercel/speed-insights@2.0.0':
+-    resolution: {integrity: sha512-jwkNcrTeafWxjmWq4AHBaptSqZiJkYU5adLC9QBSqeim0GcqDMgN5Ievh8OG1rJ6W3A4l1oiP7qr9CWxGuzu3w==}
+-    peerDependencies:
+-      '@sveltejs/kit': ^1 || ^2
+-      next: '>= 13'
+-      nuxt: '>= 3'
+-      react: ^18 || ^19 || ^19.0.0-rc
+-      svelte: '>= 4'
+-      vue: ^3
+-      vue-router: ^4
+-    peerDependenciesMeta:
+-      '@sveltejs/kit':
+-        optional: true
+-      next:
+-        optional: true
+-      nuxt:
+-        optional: true
+-      react:
+-        optional: true
+-      svelte:
+-        optional: true
+-      vue:
+-        optional: true
+-      vue-router:
+-        optional: true
+-
+   aria-hidden@1.2.6:
+     resolution: {integrity: sha512-ik3ZgC9dY/lYVVM++OISsaYDeg1tb0VtP5uL3ouh1koGOaUMDPpbFIei4JkFimWUFPn90sbMNMXQAIVOlnYKJA==}
+     engines: {node: '>=10'}
+@@ -1582,28 +1500,24 @@ packages:
+     engines: {node: '>= 12.0.0'}
+     cpu: [arm64]
+     os: [linux]
+-    libc: [glibc]
+ 
+   lightningcss-linux-arm64-musl@1.31.1:
+     resolution: {integrity: sha512-mVZ7Pg2zIbe3XlNbZJdjs86YViQFoJSpc41CbVmKBPiGmC4YrfeOyz65ms2qpAobVd7WQsbW4PdsSJEMymyIMg==}
+     engines: {node: '>= 12.0.0'}
+     cpu: [arm64]
+     os: [linux]
+-    libc: [musl]
+ 
+   lightningcss-linux-x64-gnu@1.31.1:
+     resolution: {integrity: sha512-xGlFWRMl+0KvUhgySdIaReQdB4FNudfUTARn7q0hh/V67PVGCs3ADFjw+6++kG1RNd0zdGRlEKa+T13/tQjPMA==}
+     engines: {node: '>= 12.0.0'}
+     cpu: [x64]
+     os: [linux]
+-    libc: [glibc]
+ 
+   lightningcss-linux-x64-musl@1.31.1:
+     resolution: {integrity: sha512-eowF8PrKHw9LpoZii5tdZwnBcYDxRw2rRCyvAXLi34iyeYfqCQNA9rmUM0ce62NlPhCvof1+9ivRaTY6pSKDaA==}
+     engines: {node: '>= 12.0.0'}
+     cpu: [x64]
+     os: [linux]
+-    libc: [musl]
+ 
+   lightningcss-win32-arm64-msvc@1.31.1:
+     resolution: {integrity: sha512-aJReEbSEQzx1uBlQizAOBSjcmr9dCdL3XuC/6HLXAxmtErsj2ICo5yYggg1qOODQMtnjNQv2UHb9NpOuFtYe4w==}
+@@ -2966,16 +2880,6 @@ snapshots:
+     dependencies:
+       '@types/node': 22.19.11
+ 
+-  '@vercel/analytics@1.6.1(next@16.1.6(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(react@19.2.4)':
+-    optionalDependencies:
+-      next: 16.1.6(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
+-      react: 19.2.4
+-
+-  '@vercel/speed-insights@2.0.0(next@16.1.6(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(react@19.2.4)':
+-    optionalDependencies:
+-      next: 16.1.6(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
+-      react: 19.2.4
+-
+   aria-hidden@1.2.6:
+     dependencies:
+       tslib: 2.8.1
+diff --git a/vercel.json b/vercel.json
+deleted file mode 100644
+index 3f8b9cc..0000000
+--- a/vercel.json
++++ /dev/null
+@@ -1,8 +0,0 @@
+-{
+-  "crons": [
+-    {
+-      "path": "/api/cron/job-reminders",
+-      "schedule": "0 12 * * *"
+-    }
+-  ]
+-}
+-- 
+2.43.0
+
