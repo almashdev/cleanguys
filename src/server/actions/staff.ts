@@ -1,12 +1,13 @@
 'use server';
 import { revalidatePath } from 'next/cache';
 import { door, showable, type DoorCall } from '@/lib/db';
+import type { DoorNames } from '@/lib/db/types';
 import { staff } from '@/server/session';
 
 // Every staff action goes through the door: the database checks the person, the second factor and the role, writes
 // the audit log and applies the rule. This file only passes the form along and shows the answer in plain words.
 export interface ActionState { ok: boolean; message: string }
-async function act(call: DoorCall, name: string, p: Record<string, unknown>, done: string, paths: string[]): Promise<ActionState> {
+async function act<C extends DoorCall>(call: C, name: DoorNames[C], p: Record<string, unknown>, done: string, paths: string[]): Promise<ActionState> {
   const s = await staff();
   if (!s) return { ok: false, message: 'Your session has ended. Sign in again.' };
   try { await door(s, call, name, p); } catch (e) { return { ok: false, message: showable(e) }; }

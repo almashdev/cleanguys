@@ -1,7 +1,8 @@
 import 'server-only';
 import postgres from 'postgres';
 import { friendlyDbError, refusalMessage } from '@almash/kit/db';
-import { env } from './env';
+import { env } from '../env';
+import type { DoorCall, DoorNames, ServerName } from './types';
 
 // The one module that talks to the database driver. The web app has exactly two entries into the database, both SQL
 // functions for the service role: public.server (what the site does by itself) and public.door (what a signed-in staff
@@ -28,19 +29,19 @@ function rethrow(e: unknown, context: Record<string, unknown>): never {
 }
 
 /** What the site does without a signed-in person: public reads, form sends, the minute tick, the hub API. */
-export async function server<T = Record<string, unknown>>(name: string, p: Record<string, unknown> = {}): Promise<T> {
+export async function server<T = Record<string, unknown>>(name: ServerName, p: Record<string, unknown> = {}): Promise<T> {
   try {
-    const rows = await sql().unsafe('select public.server($1, $2::jsonb) as r', [name, JSON.stringify(p)]);
+    const rows = await sql().unsafe('select public.server($1, $2::text::jsonb) as r', [name, JSON.stringify(p)]);
     return rows[0]?.r as T;
   } catch (e) { rethrow(e, { fn: name }); }
 }
 
 export interface DoorUser { id: string; aal: string }
-export type DoorCall = 'staff_read' | 'staff_do' | 'admin_read' | 'admin_do';
+export type { DoorCall };
 /** What a signed-in staff member does. The database checks the person, the second factor and the role. */
-export async function door<T = Record<string, unknown>>(user: DoorUser, call: DoorCall, name: string, p: Record<string, unknown> = {}): Promise<T> {
+export async function door<T = Record<string, unknown>, C extends DoorCall = DoorCall>(user: DoorUser, call: C, name: DoorNames[C], p: Record<string, unknown> = {}): Promise<T> {
   try {
-    const rows = await sql().unsafe('select public.door($1::uuid, $2, $3, $4, $5::jsonb) as r', [user.id, user.aal, call, name, JSON.stringify(p)]);
+    const rows = await sql().unsafe('select public.door($1::text::uuid, $2, $3, $4, $5::text::jsonb) as r', [user.id, user.aal, call, name, JSON.stringify(p)]);
     return rows[0]?.r as T;
   } catch (e) { rethrow(e, { fn: name, call }); }
 }

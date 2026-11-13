@@ -12,7 +12,7 @@ export function cleanHtml(html) {
     .replace(/\son[a-z]+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, '')
     .replace(/(href|src)\s*=\s*("|')\s*javascript:[^"']*\2/gi, '$1="#"')
     .replace(/<(\/?)h1\b/gi, '<$1h2')
-    .replace(/\s[—–]\s/g, ', ').replace(/[—–]/g, ', ');
+    .replace(/\s[\u2014\u2013]\s/g, ', ').replace(/[\u2014\u2013]/g, ', ');
 }
 const slugOf = (s) => String(s ?? '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 119);
 
@@ -29,7 +29,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     const slug = slugOf(p.slug || p.title);
     const body = cleanHtml(p.content_html);
     if (!slug || body.length < 20) continue;
-    await sql.unsafe('select public.server($1, $2::jsonb)', ['blog_upsert', JSON.stringify({ slug, title: String(p.title).replace(/[—–]/g, ','), excerpt: cleanHtml(p.excerpt ?? p.meta_description ?? '').replace(/<[^>]+>/g, '').slice(0, 300),
+    await sql.unsafe('select public.server($1, $2::text::jsonb)', ['blog_upsert', JSON.stringify({ slug, title: String(p.title).replace(/[\u2014\u2013]/g, ','), excerpt: cleanHtml(p.excerpt ?? p.meta_description ?? '').replace(/<[^>]+>/g, '').slice(0, 300),
       body_html: body, cover_url: p.featured_image_url ?? p.og_image ?? '', published_at: p.published_at, source_id: String(p.id ?? slug) })]);
     n++;
   }

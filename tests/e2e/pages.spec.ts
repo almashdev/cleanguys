@@ -1,0 +1,92 @@
+import { expect, test } from '@playwright/test';
+import { expectAccessible, signInAs } from './helpers';
+
+const PUBLIC = ['/', '/services', '/services/gutter-cleaning', '/locations/toronto', '/services/gutter-cleaning/oakville', '/commercial', '/about', '/quote', '/contact', '/faq', '/blog', '/careers', '/privacy', '/terms', '/sign-in'];
+
+test('every public page: one h1, readable at this width, no accessibility problem, security headers', async ({ page }) => {
+  test.setTimeout(180_000);
+  for (const path of PUBLIC) {
+    const res = await page.goto(path);
+    expect(res?.status(), path).toBe(200);
+    expect(res?.headers()['x-almash-schema'], path).toMatch(/^\d{4}$/);
+    expect(res?.headers()['content-security-policy'], path).toContain("script-src 'self' 'nonce-");
+    await expect(page.locator('h1'), path).toHaveCount(1);
+    await expectAccessible(page, path);
+  }
+});
+
+test('place pages: gated page is noindex, a synonym redirects in one hop, an unknown place is 404', async ({ page, request }) => {
+  await page.goto('/services/gutter-cleaning/oakville');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Gutter Cleaning in Oakville');
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
+  await expect(page.locator('link[rel="canonical"]')).toHaveCount(0);
+  await expect(page.getByText('Also searched as: Eavestrough cleaning')).toBeVisible();
+  const words = (await page.locator('main section').nth(1).innerText()).split(/\s+/).length;
+  expect(words).toBeGreaterThanOrEqual(250);
+  const syn = await request.get('/services/eavestrough-cleaning/oakville', { maxRedirects: 0 });
+  expect(syn.status()).toBe(308);
+  expect(syn.headers().location).toBe('/services/gutter-cleaning/oakville');
+  expect((await request.get('/services/gutter-cleaning/atlantis')).status()).toBe(404);
+  expect((await request.get('/services/boat-storage/oakville')).status()).toBe(404);
+  const sitemap = await (await request.get('/sitemap.xml')).text();
+  expect(sitemap).not.toContain('/services/gutter-cleaning/oakville');
+  expect(sitemap).toContain('/services/gutter-cleaning<');
+});
+
+test('careers shows only this business\'s roles and Apply opens the central application', async ({ page }) => {
+  await page.goto('/careers');
+  await expect(page.getByRole('heading', { name: 'Crew Member' })).toBeVisible();
+  await expect(page.getByText('Other Role')).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Apply for Crew Member' })).toHaveAttribute('href', 'https://almash.ca/careers/crew-member/apply');
+});
+
+test('the cookie notice: essential only by default, the choice is kept', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Essential only' }).click();
+  await expect(page.getByRole('region', { name: 'Cookie notice' })).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByRole('region', { name: 'Cookie notice' })).toHaveCount(0);
+});
+
+test('staff portal as every role: each page opens or is refused by role, with no accessibility problem', async ({ page }) => {
+  test.setTimeout(180_000);
+  const pages = { all: ['/staff', '/staff/todos', '/staff/alerts'], sales: ['/staff/leads', '/staff/visitors'], admin: ['/admin/settings', '/admin/logs', '/admin/audit'] };
+  for (const role of ['admin', 'sales', 'dispatch', 'finance'] as const) {
+    await page.context().clearCookies();
+    await signInAs(page, role);
+    for (const path of pages.all) { expect((await page.goto(path))?.status(), `${role} ${path}`).toBe(200); await expect(page.locator('h1')).toHaveCount(1); await expectAccessible(page, `${role} ${path}`); }
+    for (const path of pages.sales) {
+      await page.goto(path);
+      if (role === 'admin' || role === 'sales') { await expect(page.getByText('Your role does not include this.')).toHaveCount(0); await expectAccessible(page, `${role} ${path}`); }
+      else await expect(page.getByText('Your role does not include this.')).toBeVisible();
+    }
+    for (const path of pages.admin) {
+      await page.goto(path);
+      if (role === 'admin') { expect(new URL(page.url()).pathname).toBe(path); await expectAccessible(page, `${role} ${path}`); }
+      else expect(new URL(page.url()).pathname).toBe('/staff/no-access');
+    }
+  }
+});
+
+test('signed out: portals send you to sign-in, the old admin cookie opens nothing', async ({ page, context, request }) => {
+  await context.addCookies([{ name: 'admin_auth', value: '1', url: 'http://localhost:3103' }]);
+  await page.goto('/admin');
+  expect(new URL(page.url()).pathname).toBe('/sign-in');
+  await page.goto('/staff/leads');
+  expect(new URL(page.url()).pathname).toBe('/sign-in');
+  expect((await request.get('/api/admin/jobs', { headers: { cookie: 'admin_auth=1' } })).status()).toBe(401);
+  expect((await request.get('/internal/v1/health')).status()).toBe(401);
+  expect((await request.get('/internal/v1/health', { headers: { 'cf-ray': 'x' } })).status()).toBe(404);
+  expect((await request.post('/api/jobs/tick')).status()).toBe(404);
+});
+
+test('sign out revokes the session', async ({ page }) => {
+  await signInAs(page, 'sales');
+  const cookies = await page.context().cookies();
+  await page.getByRole('button', { name: 'Sign out' }).click();
+  await page.waitForURL('**/sign-in');
+  // the old cookie, put back, is dead
+  await page.context().addCookies(cookies);
+  await page.goto('/staff');
+  expect(new URL(page.url()).pathname).toBe('/sign-in');
+});

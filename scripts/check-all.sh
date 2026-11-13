@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+# The one combined check run of a release, the same steps and order as .github/workflows/ci.yml:
+#   text, lint, types, migration guard, unit, database suite, generated types, build, smoke, contract test, SEO audit,
+#   end to end at 375 and 1440 with axe, dependency audit.
+# Needs PostgreSQL binaries and Chrome. Ports: CLEANGUYS_LOCAL_PORT (database), PORT (web, default 3103).
+set -euo pipefail
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"; cd "$ROOT"
+PORT="${PORT:-3103}"; HUB_PORT="${FAKE_HUB_PORT:-3193}"
+step() { echo; echo "=== $1"; }
+PIDS=()
+cleanup() { for p in "${PIDS[@]:-}"; do [ -n "$p" ] && kill "$p" 2>/dev/null || true; done; }
+trap cleanup EXIT
+
+step "1 text check"; bash scripts/check-text.sh
+step "2 lint"; npx eslint --max-warnings=0 src tests scripts
+step "3 types"; npx tsc --noEmit
+step "4 migration guard"; node packages/kit/bin/check-migrations.mjs
+step "5 unit tests (schema marker, page metadata, emails, writing kit)"; npx vitest run
+step "6 database suite"; bash scripts/test-db.sh
+step "7 generated types are current"; node scripts/gen-types.mjs; git diff --exit-code -- src/lib/db/types.ts
+step "8 build"; npx next build
+step "9 start the build and the fake hub"
+CLEANGUYS_LOCAL_DB=cleanguys_e2e bash scripts/local-db.sh reset
+FAKE_HUB_PORT="$HUB_PORT" APP_URL="http://localhost:$PORT" node --experimental-strip-types --no-warnings tests/tools/fake-hub.mjs > /tmp/cleanguys-hub.log 2>&1 & PIDS+=($!)
+CLEANGUYS_LOCAL_DB=cleanguys_e2e HUB_INTERNAL_URL="http://127.0.0.1:$HUB_PORT" HUB_PUBLIC_URL="http://127.0.0.1:$HUB_PORT" CAREERS_FEED_URL="http://127.0.0.1:$HUB_PORT" bash scripts/serve-local.sh "$PORT" > /tmp/cleanguys-server.log 2>&1 & PIDS+=($!)
+for i in $(seq 1 60); do curl -fsS "http://127.0.0.1:$PORT/api/health" > /dev/null 2>&1 && break; sleep 1; done
+step "10 smoke (with one real tick)"; TICK_SECRET="${TICK_SECRET:-local-only-tick-secret-0123}" node scripts/smoke.mjs "http://127.0.0.1:$PORT"
+step "11 contract test"
+ACTORS="$(curl -fsS "http://127.0.0.1:$HUB_PORT/__actors")"
+ALMASH_CONTRACT_KEY_ID=ci ALMASH_CONTRACT_SECRET=ci-secret ALMASH_CONTRACT_OTHER_KEY_ID=hub-to-other ALMASH_CONTRACT_OTHER_SECRET=other-secret \
+  ALMASH_CONTRACT_ACTOR_MONEY="$(node -pe 'JSON.parse(process.argv[1]).money' "$ACTORS")" ALMASH_CONTRACT_ACTOR_NOMONEY="$(node -pe 'JSON.parse(process.argv[1]).noMoney' "$ACTORS")" \
+  node --experimental-strip-types --no-warnings packages/kit/bin/contract-test.mjs "http://127.0.0.1:$PORT" | grep -v '^ok' 
+step "12 SEO audit"
+node --experimental-strip-types --no-warnings packages/kit/bin/seo-audit.mjs "http://localhost:$PORT" --site-types=Organization,WebSite --noindex=/sign-in,/staff,/my-request,/unsubscribe --require=BreadcrumbList --must-disallow=/staff,/admin,/account,/fleet,/api/,/internal/ | tail -n 12
+step "13 end to end (375 and 1440, axe, every role)"
+CLEANGUYS_LOCAL_DB=cleanguys_e2e E2E_BASE="http://localhost:$PORT" FAKE_HUB_URL="http://127.0.0.1:$HUB_PORT" npx playwright test
+step "14 dependency audit"; npm audit --omit=dev --audit-level=high
+echo; echo "ALL CHECKS PASSED"

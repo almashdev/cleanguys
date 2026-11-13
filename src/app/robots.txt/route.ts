@@ -2,6 +2,7 @@ import { robotsTxt } from '@almash/kit/seo';
 import { env } from '@/lib/env';
 import { PRIVATE_PATHS } from '@/lib/site';
 
+export const dynamic = 'force-dynamic';
 // Private trees closed for everyone, the sitemap listed. Staging (any APP_ENV but production) is closed entirely.
 export function GET() {
   const closed = env.appEnv === 'staging';

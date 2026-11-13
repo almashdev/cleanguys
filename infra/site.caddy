@@ -1,0 +1,46 @@
+# Site file of one business (spec 2.1, D2). `almash deploy` renders this when the business's repository has no
+# infra/site.caddy of its own (cleanguys and cleanguys.ca filled in) and installs it as caddy/sites/<slug>.caddy.
+# A repository's own infra/site.caddy starts from a copy of this file.
+
+www.cleanguys.ca {
+	redir https://cleanguys.ca{uri} permanent
+}
+
+cleanguys.ca {
+	import almash_common
+	request_body {
+		max_size 20MB
+	}
+	import almash_app cleanguys-web:3000
+	log {
+		output stdout
+		format console
+	}
+}
+
+# api-begin: the slim Supabase set, no Kong (D2). Left out for a business with no Auth, REST or Storage.
+api.cleanguys.ca {
+	import almash_common
+	header Strict-Transport-Security "max-age=31536000"
+	request_body {
+		max_size 60MB
+	}
+	handle_path /auth/v1/* {
+		reverse_proxy cleanguys-auth:9999
+	}
+	handle_path /rest/v1/* {
+		reverse_proxy cleanguys-rest:3000
+	}
+	handle_path /storage/v1/* {
+		reverse_proxy cleanguys-storage:5000
+	}
+	handle {
+		respond 404
+	}
+	log {
+		output stdout
+		format console
+	}
+}
+# api-end
+
