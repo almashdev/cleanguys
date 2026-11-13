@@ -7,6 +7,7 @@ const MENU: Array<{ href: string; label: string; roles?: string[] }> = [
   { href: '/staff/todos', label: 'To do' },
   { href: '/staff/leads', label: 'Leads', roles: ['admin', 'sales'] },
   { href: '/staff/visitors', label: 'Visitors', roles: ['admin', 'sales'] },
+  { href: '/staff/games', label: 'Prize games', roles: ['admin', 'sales'] },
   { href: '/staff/alerts', label: 'Alerts' },
   { href: '/admin', label: 'Jobs and money', roles: ['admin'] },
   { href: '/admin/settings', label: 'Settings', roles: ['admin'] },

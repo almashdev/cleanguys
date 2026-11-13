@@ -32,3 +32,7 @@ export async function saveSetting(_: ActionState, f: FormData) {
   return act('admin_do', 'setting_set', { key: String(f.get('key') ?? ''), value }, 'Setting saved.', ['/admin/settings']);
 }
 export async function approveLegal(_: ActionState, f: FormData) { return act('admin_do', 'legal_approve', { slug: String(f.get('slug') ?? ''), version: Number(f.get('version') ?? 0) }, 'Approved.', ['/admin/settings']); }
+export async function useGameCode(_: ActionState, f: FormData) { return act('staff_do', 'game_code_use', { code: String(f.get('code') ?? '') }, 'Code marked as used.', ['/staff/games']); }
+export async function saveGamePrize(_: ActionState, f: FormData) {
+  return act('admin_do', 'game_prize_save', { key: String(f.get('key') ?? ''), label: String(f.get('label') ?? ''), weight: Number(f.get('weight') ?? 0), active: f.get('active') === 'true' }, 'Prize saved.', ['/staff/games']);
+}
