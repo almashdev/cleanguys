@@ -3,6 +3,7 @@ import { Phone, Mail, MessageCircle } from "lucide-react"
 import { services } from "@/lib/services"
 import { locations } from "@/lib/locations"
 import { Logo } from "@/components/logo"
+import { CookieSettingsLink } from "@/features/track/CookieNotice"
 
 const navLinks = [
   { href: "/", label: "Home" },
@@ -11,6 +12,9 @@ const navLinks = [
   { href: "/about", label: "About" },
   { href: "/quote", label: "Get a Quote" },
   { href: "/blog", label: "Blog" },
+  { href: "/faq", label: "FAQ" },
+  { href: "/contact", label: "Contact" },
+  { href: "/careers", label: "Careers" },
 ]
 
 export function Footer() {
@@ -129,6 +133,12 @@ export function Footer() {
             <p className="text-lg text-background/70">
               &copy; {new Date().getFullYear()} CleanGuys. All rights reserved.
             </p>
+          </div>
+          <div className="mt-6 flex flex-wrap justify-center gap-x-6 gap-y-2 text-base text-background/70 md:justify-end">
+            <Link href="/privacy" className="min-h-11 inline-flex items-center hover:text-primary">Privacy policy</Link>
+            <Link href="/terms" className="min-h-11 inline-flex items-center hover:text-primary">Terms of use</Link>
+            <CookieSettingsLink className="min-h-11 inline-flex items-center hover:text-primary" />
+            <Link href="/sign-in" rel="nofollow" className="min-h-11 inline-flex items-center hover:text-primary">Sign in</Link>
           </div>
         </div>
       </div>

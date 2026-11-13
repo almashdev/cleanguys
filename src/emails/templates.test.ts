@@ -1,0 +1,55 @@
+import { describe, expect, it } from 'vitest';
+import { readFileSync, readdirSync } from 'node:fs';
+import { renderEmail, TEMPLATES } from './templates';
+import { THEME, type Brand } from './theme';
+
+const brand: Brand = { name: 'CleanGuys', origin: 'https://cleanguys.ca', phone: '+15550100100', email: 'hello@example.test', legalName: '', address: '', tagline: '' };
+const SAMPLE = { first_name: 'Dana', number: 'CG-Q-1001', service: 'Gutter Cleaning', area: 'Oakville', link: 'https://cleanguys.ca/continue?t=abc', request_url: 'https://cleanguys.ca/my-request/x', url: '/staff/leads/1', title: 'New quote request: Gutter Cleaning in Oakville', job: 'outbox', detail: 'db', change: 'Your password was changed' };
+// the codes the database may queue: every one must render
+const catalogue = [...readFileSync(new URL('../../db/migrations/0010_notifications.sql', import.meta.url), 'utf8').matchAll(/^\s+\('([a-z_]+)', '(?:client|staff|account|crew)',/gm)].map((m) => m[1]!);
+
+describe('email templates', () => {
+  it('has a template for every catalogue code, and no template without a code', () => {
+    expect(catalogue.length).toBe(11);
+    expect(Object.keys(TEMPLATES).sort()).toEqual([...catalogue].sort());
+  });
+  for (const code of Object.keys(TEMPLATES)) {
+    it(`${code} renders in the CleanGuys theme only`, () => {
+      const m = renderEmail(code, SAMPLE, brand)!;
+      expect(m.subject.length).toBeGreaterThan(8);
+      expect(m.subject.length).toBeLessThan(79);
+      expect(m.html).toContain(THEME.teal);
+      expect(m.html).toContain('Clean<span');
+      expect(m.text.length).toBeGreaterThan(40);
+      // no other brand, no long dash, no unfilled slot
+      // (the kit's invisible content markers are comments, not something a reader sees)
+      for (const body of [m.subject, m.html.replace(/<!--.*?-->/g, ''), m.text]) {
+        expect(body).not.toMatch(/carma|zillions|almash|piggybank|tokenrocket|\bejar\b|\bajar\b/i);
+        expect(body).not.toMatch(/[\u2014\u2013]/);
+        expect(body).not.toMatch(/undefined|\[object|\{\{|NaN/);
+        expect(body).not.toMatch(/\b(vehicle|rental|renter)\b/i);
+      }
+    });
+  }
+  it('escapes what a person typed', () => {
+    const m = renderEmail('client_request_received', { ...SAMPLE, first_name: '<script>alert(1)</script>' }, brand)!;
+    expect(m.html).not.toContain('<script>');
+  });
+  it('a button never links off the site', () => {
+    const m = renderEmail('account_sign_in_link', { link: 'javascript:alert(1)' }, brand)!;
+    expect(m.html).not.toContain('javascript:');
+    const n = renderEmail('account_sign_in_link', { link: 'http://evil.example.test/x' }, brand)!;
+    expect(n.html).not.toContain('evil.example.test');
+  });
+  it('tells an out-of-area client so in plain words', () => {
+    expect(renderEmail('client_request_received', { ...SAMPLE, in_service_area: false }, brand)!.text).toContain('outside the area');
+  });
+  it('marketing mail carries the unsubscribe link and the mailing address', () => {
+    const m = renderEmail('client_request_received', SAMPLE, { ...brand, address: '1 Test Street, Toronto' }, 'https://cleanguys.ca/api/unsubscribe?t=x')!;
+    expect(m.html).toContain('Unsubscribe');
+    expect(m.html).toContain('1 Test Street');
+  });
+  it('every email source file is covered by this test', () => {
+    expect(readdirSync(new URL('.', import.meta.url)).filter((f) => f.endsWith('.ts') && !f.endsWith('.test.ts')).sort()).toEqual(['templates.ts', 'theme.ts']);
+  });
+});

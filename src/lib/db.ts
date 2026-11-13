@@ -1,0 +1,48 @@
+import 'server-only';
+import postgres from 'postgres';
+import { friendlyDbError, refusalMessage } from '@almash/kit/db';
+import { env } from './env';
+
+// The one module that talks to the database driver. The web app has exactly two entries into the database, both SQL
+// functions for the service role: public.server (what the site does by itself) and public.door (what a signed-in staff
+// member does). No table is read or written from here.
+type G = { __cgSql?: postgres.Sql };
+const g = globalThis as unknown as G;
+function sql(): postgres.Sql {
+  g.__cgSql ??= postgres(env.databaseUrl(), { max: 8, idle_timeout: 20, connect_timeout: 10, prepare: false, onnotice: () => {} });
+  return g.__cgSql;
+}
+
+/** A refusal the database wrote for people (errcode P0001 or a permission refusal): safe to show as written. */
+export class Refusal extends Error {
+  readonly code: string;
+  constructor(message: string, code: string) { super(message); this.name = 'Refusal'; this.code = code; }
+}
+const SHOWN = new Set(['P0001', '42501', '42883']);
+function rethrow(e: unknown, context: Record<string, unknown>): never {
+  const pe = e as { message?: string; code?: string };
+  if (pe.code && SHOWN.has(pe.code)) throw new Refusal(refusalMessage(pe.message ?? ''), pe.code);
+  const f = friendlyDbError(pe as { message?: unknown; code?: unknown }, context);
+  if (f !== e && f instanceof Error) throw new Refusal(f.message, 'friendly');
+  throw new Error(`database call failed (${pe.code ?? 'no code'})`);
+}
+
+/** What the site does without a signed-in person: public reads, form sends, the minute tick, the hub API. */
+export async function server<T = Record<string, unknown>>(name: string, p: Record<string, unknown> = {}): Promise<T> {
+  try {
+    const rows = await sql().unsafe('select public.server($1, $2::jsonb) as r', [name, JSON.stringify(p)]);
+    return rows[0]?.r as T;
+  } catch (e) { rethrow(e, { fn: name }); }
+}
+
+export interface DoorUser { id: string; aal: string }
+export type DoorCall = 'staff_read' | 'staff_do' | 'admin_read' | 'admin_do';
+/** What a signed-in staff member does. The database checks the person, the second factor and the role. */
+export async function door<T = Record<string, unknown>>(user: DoorUser, call: DoorCall, name: string, p: Record<string, unknown> = {}): Promise<T> {
+  try {
+    const rows = await sql().unsafe('select public.door($1::uuid, $2, $3, $4, $5::jsonb) as r', [user.id, user.aal, call, name, JSON.stringify(p)]);
+    return rows[0]?.r as T;
+  } catch (e) { rethrow(e, { fn: name, call }); }
+}
+
+export const showable = (e: unknown): string => (e instanceof Refusal ? e.message : refusalMessage(''));

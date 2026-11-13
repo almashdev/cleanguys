@@ -1,13 +1,11 @@
+import { requireAdminApi } from '@/lib/admin-auth'
 import { NextRequest, NextResponse } from 'next/server'
-import { cookies } from 'next/headers'
 import { createServiceClient } from '@/lib/supabase/server'
 import { notifyEmail } from '@/lib/notify'
 
 export async function PATCH(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const cookieStore = await cookies()
-  if (cookieStore.get('admin_auth')?.value !== '1') {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-  }
+  const denied = await requireAdminApi()
+  if (denied) return denied
   const { id } = await params
   const supabase = createServiceClient()
   const body = await request.json()
@@ -41,10 +39,8 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
 }
 
 export async function GET(_: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const cookieStore = await cookies()
-  if (cookieStore.get('admin_auth')?.value !== '1') {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-  }
+  const denied = await requireAdminApi()
+  if (denied) return denied
   const { id } = await params
   const supabase = createServiceClient()
   const { data, error } = await supabase

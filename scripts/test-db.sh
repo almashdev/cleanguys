@@ -8,6 +8,7 @@ bash "$ROOT/scripts/local-db.sh" reset
 URL="$(bash "$ROOT/scripts/local-db.sh" url)"
 run() { psql -X -q -v ON_ERROR_STOP=1 "$@"; }
 run "$URL" -f "$ROOT/packages/kit/src/sql/test-helpers.sql" >/dev/null
+run "$URL" -c "grant usage on schema test to anon, authenticated, service_role" -c "grant execute on all functions in schema test to anon, authenticated, service_role"
 echo "== tests"
 for f in "$ROOT"/db/tests/[0-9]*.sql; do
   echo "   $(basename "$f")"

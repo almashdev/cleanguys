@@ -130,7 +130,7 @@ export default function AdminFleetsList({
                     )}
                   </td>
                   <td className="px-4 py-3 text-gray-600">
-                    {f.rating ? `${f.rating} (${f.review_count})` : '—'}
+                    {f.rating ? `${f.rating} (${f.review_count})` : 'Not set'}
                   </td>
                   <td className="px-4 py-3">
                     {f.stripe_account_id ? (

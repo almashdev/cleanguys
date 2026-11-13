@@ -1,0 +1,39 @@
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import { PageShell } from '@/components/page-shell';
+import { server } from '@/lib/db';
+import { pageMeta } from '@/lib/meta';
+import { SITE } from '@/lib/site';
+
+export const dynamic = 'force-dynamic';
+export const metadata: Metadata = pageMeta(SITE, { title: 'Your quote request with CleanGuys', description: 'The status of your CleanGuys quote request. This page is private to the link in your confirmation email.', path: '/my-request', noindex: true });
+
+const STATUS: Record<string, { label: string; next: string }> = {
+  requested: { label: 'Received', next: 'We are preparing your quote. You will get it by email within one business day.' },
+  quoted: { label: 'Quote sent', next: 'Your quote is in your email. Reply to it with any question.' },
+  accepted: { label: 'Accepted', next: 'Thanks. We will confirm your date with you.' },
+  expired: { label: 'Expired', next: 'This quote has expired. Ask for a new one any time.' },
+  declined: { label: 'Closed', next: 'This request is closed. Ask for a new quote any time.' }
+};
+interface Mine { number: string; status: string; service: string; city: string | null; in_service_area: boolean | null; preferred_date: string | null; created_at: string; first_name: string }
+
+export default async function MyRequest({ params }: { params: Promise<{ token: string }> }) {
+  const { token } = await params;
+  if (!/^[0-9a-f-]{36}$/.test(token)) notFound();
+  const r = await server<Mine | null>('my_request', { token });
+  if (!r) notFound();
+  const s = STATUS[r.status] ?? STATUS.requested!;
+  return (
+    <PageShell title={`Request ${r.number}`} intro={r.first_name ? `Thanks, ${r.first_name}. Here is where your request stands.` : 'Here is where your request stands.'} trail={[['Your request']]} path="/my-request">
+      <dl className="grid gap-4 text-lg sm:grid-cols-2">
+        <div><dt className="text-muted-foreground">Status</dt><dd className="font-semibold text-foreground" data-testid="request-status">{s.label}</dd></div>
+        <div><dt className="text-muted-foreground">Service</dt><dd className="font-semibold text-foreground">{r.service}</dd></div>
+        {r.city ? <div><dt className="text-muted-foreground">City</dt><dd className="font-semibold text-foreground">{r.city}</dd></div> : null}
+        {r.preferred_date ? <div><dt className="text-muted-foreground">Preferred date</dt><dd className="font-semibold text-foreground">{r.preferred_date}</dd></div> : null}
+      </dl>
+      <p className="mt-8 text-lg text-foreground">{r.in_service_area === false && r.status === 'requested' ? 'Your address looks to be outside the area our crews cover today. We saved your request and will contact you if we can help.' : s.next}</p>
+      <p className="mt-6 text-lg"><Link href="/contact" className="text-primary underline">Contact CleanGuys</Link> if anything needs to change.</p>
+    </PageShell>
+  );
+}

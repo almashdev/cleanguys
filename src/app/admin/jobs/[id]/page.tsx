@@ -1,5 +1,6 @@
 import { createServiceClient } from '@/lib/supabase/server'
 import { notFound } from 'next/navigation'
+import { withSignedUrls } from '@/server/legacy-portal'
 import AdminJobDetail from '@/components/admin/job-detail'
 
 export default async function AdminJobPage({ params }: { params: Promise<{ id: string }> }) {
@@ -28,7 +29,7 @@ export default async function AdminJobPage({ params }: { params: Promise<{ id: s
     <AdminJobDetail
       job={job}
       fleets={fleets ?? []}
-      photos={photos ?? []}
+      photos={await withSignedUrls(photos)}
       messages={messages ?? []}
       timeEntries={timeEntries ?? []}
       items={items ?? []}

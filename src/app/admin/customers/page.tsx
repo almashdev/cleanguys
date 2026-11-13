@@ -35,10 +35,10 @@ export default async function AdminCustomersPage() {
               created_at: string
             }) => (
               <tr key={c.id} className="hover:bg-gray-50">
-                <td className="px-4 py-3 font-medium">{c.name ?? '—'}</td>
+                <td className="px-4 py-3 font-medium">{c.name ?? 'Not set'}</td>
                 <td className="px-4 py-3 text-gray-600">{c.email}</td>
-                <td className="px-4 py-3 text-gray-600">{c.phone ?? '—'}</td>
-                <td className="px-4 py-3 text-gray-600">{c.city ?? '—'}</td>
+                <td className="px-4 py-3 text-gray-600">{c.phone ?? 'Not set'}</td>
+                <td className="px-4 py-3 text-gray-600">{c.city ?? 'Not set'}</td>
                 <td className="px-4 py-3">
                   {c.is_commercial ? (
                     <span className="text-xs bg-purple-100 text-purple-700 px-2 py-0.5 rounded-full">

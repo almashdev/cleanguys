@@ -1,0 +1,92 @@
+import 'server-only';
+import { FakeSender, resendSender, runOutbox, sesConfig, sesSender, type OutboxRow, type Senders } from '@almash/kit/email';
+import { tick, type Job } from '@almash/kit/platform';
+import { env } from '@/lib/env';
+import { server } from '@/lib/db';
+import { renderEmail } from '@/emails/templates';
+import { facts } from './facts';
+
+// The minute tick: one endpoint the server's scheduler calls every minute. Each job says how often it runs; one
+// failing job never stops the next, and every run is logged (three failures in a row tell the Admins).
+interface Claimed {
+  rows: Array<{ id: string; to_address: string; subject: string; html: string; body_text: string; category: 'transactional' | 'marketing' | 'staff'; attempts: number; unsubscribe_url: string | null; template: string | null; vars: Record<string, unknown>; reply_to: string | null }>;
+  suppressed: string[]; ses_used_today: number; resend_used_today: number;
+  settings: { from_name: string; from_address: string; ses_enabled: boolean; ses_daily_cap: number; resend_daily_cap: number; quiet_from: number; quiet_until: number };
+}
+/** Sent mail in a local or test run (EMAIL_PROVIDER=fake): kept in memory so a test can read it, never on the network. */
+export const fakeMail = new FakeSender();
+
+function senders(): Senders {
+  if (env.emailProvider === 'fake') return { ses: fakeMail };
+  const ses = sesConfig((k) => process.env[k]);
+  return { ...(ses ? { ses: sesSender(ses) } : {}), ...(env.resendKey ? { resend: resendSender(env.resendKey) } : {}) };
+}
+const torontoOffsetMinutes = (now: Date): number => {
+  const local = new Date(now.toLocaleString('en-US', { timeZone: 'America/Toronto' }));
+  const utc = new Date(now.toLocaleString('en-US', { timeZone: 'UTC' }));
+  return Math.round((local.getTime() - utc.getTime()) / 60_000);
+};
+
+export async function sendOutbox(now = new Date()): Promise<{ sent: number; held: number; failed: number }> {
+  const c = await server<Claimed>('outbox_claim', { limit: 50 });
+  if (!c.rows.length) return { sent: 0, held: 0, failed: 0 };
+  const f = await facts();
+  const brand = { name: f.business_name, origin: env.siteOrigin, phone: f.support_phone, email: f.support_email, legalName: f.legal_name, address: f.mailing_address, tagline: f.tagline };
+  const subjects = new Map<string, string>();
+  const rows: OutboxRow[] = [];
+  const unrendered: string[] = [];
+  for (const r of c.rows) {
+    const m = r.template ? renderEmail(r.template, r.vars, brand, r.unsubscribe_url) : { subject: r.subject, html: r.html, text: r.body_text };
+    if (!m || !m.subject) { unrendered.push(r.id); continue; }
+    subjects.set(r.id, m.subject);
+    rows.push({ id: r.id, to: r.to_address, subject: m.subject, html: m.html, text: m.text, category: r.category, attempts: r.attempts, unsubscribeUrl: r.unsubscribe_url ?? undefined, replyTo: r.reply_to ?? undefined });
+  }
+  const out = await runOutbox(rows, `${c.settings.from_name} <${c.settings.from_address}>`, senders(), {
+    now: now.getTime(), suppressed: new Set(c.suppressed), sesUsedToday: c.ses_used_today, sesDailyCap: c.settings.ses_daily_cap, sesEnabled: c.settings.ses_enabled,
+    // the kit sends marketing through SES only (its Resend fallback is transactional only); R1 queues no marketing mail
+    sesMarketing: true, resendUsedToday: c.resend_used_today, resendDailyCap: c.settings.resend_daily_cap,
+    quiet: { from: c.settings.quiet_from, until: c.settings.quiet_until, offsetMinutes: torontoOffsetMinutes(now) }
+  });
+  await server('outbox_result', { outcomes: [
+    ...out.map((o) => ({ id: o.id, status: o.status, subject: subjects.get(o.id), ...('provider' in o ? { provider: o.provider, message_id: o.messageId } : {}), ...('error' in o ? { error: o.error } : {}), ...('retryAt' in o ? { retry_at: o.retryAt } : {}) })),
+    ...unrendered.map((id) => ({ id, status: 'failed', error: 'no template' }))
+  ] });
+  return { sent: out.filter((o) => o.status === 'sent').length, held: out.filter((o) => o.status === 'held' || o.status === 'retry').length, failed: out.filter((o) => o.status === 'failed').length + unrendered.length };
+}
+
+async function indexNow(): Promise<void> {
+  const q = await server<{ key: string; origin: string; urls: string[] }>('indexnow_claim');
+  if (!q.key || !q.urls.length) return;
+  const host = new URL(q.origin).host;
+  let ok = false, retry: string | null = null;
+  try {
+    const r = await fetch('https://api.indexnow.org/indexnow', { method: 'POST', headers: { 'content-type': 'application/json; charset=utf-8' }, signal: AbortSignal.timeout(8000),
+      body: JSON.stringify({ host, key: q.key, keyLocation: `${q.origin}/indexnow-key.txt`, urlList: q.urls }) });
+    ok = r.status === 200 || r.status === 202;
+    retry = r.headers.get('retry-after');
+  } catch { ok = false; }
+  await server('indexnow_result', { ok, retry_after: retry && /^\d+$/.test(retry) ? retry : '', urls: q.urls });
+}
+
+async function siteCheck(): Promise<void> {
+  const h = await server<{ db_schema: string }>('health');
+  await server('site_check_record', { ok: Boolean(h.db_schema), detail: h.db_schema ? '' : 'database' });
+}
+
+export const JOBS: readonly Job[] = [
+  { name: 'outbox', every: 1, run: () => sendOutbox() },
+  { name: 'request_waiting', every: 1, run: () => server('job_request_waiting') },
+  { name: 'site_check', every: 5, run: siteCheck },
+  { name: 'indexnow', every: 5, run: indexNow },
+  { name: 'seo_stats', every: 60, run: () => server('job_seo_stats') },
+  { name: 'visitor_purge', dailyAt: '03:10', run: () => server('job_visitor_purge') },
+  { name: 'rate_purge', dailyAt: '03:20', run: () => server('job_rate_purge') }
+];
+
+export async function runTick(now = new Date()) {
+  const results = await tick(JOBS, now, torontoOffsetMinutes(now));
+  // quiet minutes are not logged; a failure always is
+  const worth = results.filter((r) => !r.ok || r.name !== 'request_waiting');
+  if (worth.length) await server('job_log', { runs: worth }).catch(() => {});
+  return results;
+}

@@ -1,28 +1,22 @@
 import type { Metadata } from "next"
+import { Crumbs } from "@/components/crumbs"
+import { pageMeta } from "@/lib/meta"
+import { PAGES } from "@/lib/pages"
+import { SITE } from "@/lib/site"
+import { facts, phoneDisplay } from "@/server/facts"
 import { AboutSection } from "@/components/about-section"
 import { WhyCleanGuys } from "@/components/why-cleanguys"
 import { ReviewsSection } from "@/components/reviews-section"
 import { ServiceAreas } from "@/components/service-areas"
 
-export const metadata: Metadata = {
-  title: "About Us | CleanGuys",
-  description:
-    "Learn about CleanGuys, Toronto's trusted exterior property services company since 2018. Professional window cleaning, gutter cleaning, pressure washing, and more for homes and businesses.",
-  openGraph: {
-    title: "About CleanGuys | Exterior Property Services Since 2018",
-    description:
-      "Learn about CleanGuys, Toronto's trusted exterior property services company since 2018.",
-    url: "https://cleanguys.ca/about",
-  },
-  alternates: {
-    canonical: "https://cleanguys.ca/about",
-  },
-}
+export const metadata: Metadata = pageMeta(SITE, PAGES.about)
 
-export default function AboutPage() {
+export default async function AboutPage() {
+  const f = await facts()
   return (
     <>
-      <div className="pt-20">
+      <div className="pt-24">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8"><Crumbs trail={[["About"]]} path="/about" /></div>
         <AboutSection expanded />
       </div>
 
@@ -68,7 +62,7 @@ export default function AboutPage() {
       </section>
 
       <WhyCleanGuys />
-      <ReviewsSection />
+      <ReviewsSection googleUrl={f.reviews_google_url} homestarsUrl={f.reviews_homestars_url} />
       <ServiceAreas />
     </>
   )
