@@ -1,12 +1,10 @@
+import { requireAdminApi } from '@/lib/admin-auth'
 import { NextRequest, NextResponse } from 'next/server'
-import { cookies } from 'next/headers'
 import { createServiceClient } from '@/lib/supabase/server'
 
 export async function POST(request: NextRequest) {
-  const cookieStore = await cookies()
-  if (cookieStore.get('admin_auth')?.value !== '1') {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-  }
+  const denied = await requireAdminApi()
+  if (denied) return denied
   const { job_id, message } = await request.json()
   const supabase = createServiceClient()
 
@@ -15,7 +13,7 @@ export async function POST(request: NextRequest) {
     .insert({
       job_id,
       sender_type: 'admin',
-      sender_email: process.env.ADMIN_EMAIL!,
+      sender_email: 'staff',
       message,
     })
     .select()

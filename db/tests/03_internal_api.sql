@@ -1,0 +1,45 @@
+select test.suite('03 internal API');
+select public.server('submit_quote_request', '{"service":"window-cleaning","email":"api-lead@example.test","phone":"+15550100101","name":"Api Lead","city":"Markham"}');
+insert into public.cleanguys_customers (id, email, name, phone) values (test.id('cust:api'), 'api-client@example.test', 'Api Client', '(555) 010-0102');
+insert into public.cleanguys_jobs (id, job_number, customer_id, customer_email, service_address, service_type, status, quoted_amount_cad) values
+  (test.id('job:api'), 'CG-T-0001', test.id('cust:api'), 'api-client@example.test', '{"city":"Markham"}', 'Window Cleaning', 'scheduled', 249.50);
+insert into public.cleanguys_invoices (job_id, customer_email, amount_cad, status, paid_at) values (test.id('job:api'), 'api-client@example.test', 100.25, 'paid', now());
+
+create function pg_temp.keys(j jsonb) returns text language sql as $$ select string_agg(k, ',' order by k) from jsonb_object_keys(j) k $$;
+select test.eq('leads rows have the documented fields', pg_temp.keys(public.server('api_leads', '{}') -> 0),
+  'assignee_staff_id,created_at,currency,customer_id,has_email,has_phone,id,last_contact_at,name,next_step,source,status,url,value_cents');
+select test.eq('todos rows have the documented fields', pg_temp.keys(public.server('api_todos', '{"status":"open"}') -> 0),
+  'assignee_staff_id,closed_at,detail,due_at,id,kind,opened_at,priority,role,status,title,url');
+select test.eq('activity rows have the documented fields', pg_temp.keys(public.server('api_activity', '{}') -> 0),
+  'actor_label,actor_staff_id,at,id,object_id,object_kind,summary,url,verb');
+select test.eq('orders rows have the documented fields', pg_temp.keys(public.server('api_orders', '{}') -> 0),
+  'assignee_staff_id,balance_cents,currency,customer_id,customer_name,ends_at,id,kind,number,paid_cents,placed_at,starts_at,status,status_group,total_cents,url');
+select test.eq('the main work item is a job', public.server('api_orders', '{}') -> 0 ->> 'kind', 'job');
+select test.eq('job money is integer cents', (public.server('api_orders', '{}') -> 0 ->> 'total_cents'), '24950');
+select test.eq('scheduled is in the waiting group', public.server('api_orders', '{}') -> 0 ->> 'status_group', 'waiting');
+select test.eq('changes carries todos, alerts, activity and counts', pg_temp.keys(public.server('api_changes', '{}')), 'activity,alerts,counts,todos');
+select test.ok('counts include open leads, quotes open and jobs today', public.server('api_changes', '{}') -> 'counts' ?& array['open_leads', 'quotes_open', 'jobs_today', 'open_todos']);
+select test.ok('activity summaries carry no email address', not exists (select 1 from jsonb_array_elements(public.server('api_activity', '{}')) a where a ->> 'summary' ~ '@'));
+select test.eq('limit is respected (limit + 1 rows mark another page)', jsonb_array_length(public.server('api_leads', '{"limit": 1}')) <= 2, true);
+select test.eq('money summary adds paid invoices in cents', public.server('api_money_summary', '{}') ->> 'gross_cents', '10025');
+-- the shared phone line: who is this number?
+select test.eq('a client is found by phone in any format', public.server('api_customer_lookup', '{"phone":"+15550100102"}') ->> 'kind', 'client');
+select test.eq('the client''s open job is listed', public.server('api_customer_lookup', '{"phone":"+15550100102"}') -> 'items' -> 0 ->> 'kind', 'job');
+select test.eq('a lead is found by phone', public.server('api_customer_lookup', '{"phone":"+15550100101"}') ->> 'kind', 'lead');
+select test.eq('consent is reported for CleanGuys', public.server('api_customer_lookup', '{"phone":"+15550100101"}') -> 'consent' ->> 'email', 'granted');
+select test.ok('an unknown number is not found', public.server('api_customer_lookup', '{"phone":"+15550109999"}') is null or public.server('api_customer_lookup', '{"phone":"+15550109999"}') = 'null'::jsonb);
+-- staff sync and revoke
+select public.server('staff_sync', jsonb_build_object('staff_id', test.id('staff:hub'), 'email', 'hub-person@example.test', 'name', 'Hub Person', 'role', 'sales'));
+select test.eq('staff sync adds the person', (select role from app.staff where id = test.id('staff:hub')), 'sales');
+select test.throws('staff sync refuses an unknown role', format($$select public.server('staff_sync', '{"staff_id":"%s","email":"x@example.test","role":"wizard"}')$$, test.id('staff:x')), 'Unknown role');
+select public.server('staff_revoke', jsonb_build_object('sid', 'sid-1'));
+select test.eq('a revoked session reads as revoked', public.server('session_state', jsonb_build_object('sid', 'sid-1', 'staff_id', test.id('staff:hub'))) ->> 'revoked', 'true');
+select public.server('staff_sync', jsonb_build_object('staff_id', test.id('staff:hub'), 'email', 'hub-person@example.test', 'role', 'sales', 'status', 'ended'));
+select test.eq('an ended person is not active at once', public.server('session_state', jsonb_build_object('sid', 'sid-2', 'staff_id', test.id('staff:hub'))) ->> 'active', 'false');
+-- actions: once per idempotency key
+select public.server('staff_sync', jsonb_build_object('staff_id', test.id('staff:act'), 'email', 'act@example.test', 'name', 'Act Or', 'role', 'sales'));
+select test.eq('todo.close closes the To-do', public.server('api_action', jsonb_build_object('idempotency_key', 'k-1', 'staff_id', test.id('staff:act'), 'action', 'todo.close',
+  'target', jsonb_build_object('kind', 'todo', 'id', (select id from app.todo where done_at is null order by created_at limit 1)))) ->> 'status', 'done');
+select test.eq('the same key answers the same and does nothing more', public.server('api_action', jsonb_build_object('idempotency_key', 'k-1', 'staff_id', test.id('staff:act'), 'action', 'todo.close',
+  'target', jsonb_build_object('kind', 'todo', 'id', (select id from app.todo order by created_at limit 1)))) ->> 'status', 'done');
+select test.throws('an unknown action is refused', format($$select public.server('api_action', '{"idempotency_key":"k-2","staff_id":"%s","action":"order.delete","target":{"id":"%s"}}')$$, test.id('staff:act'), test.id('job:api')), 'not available');

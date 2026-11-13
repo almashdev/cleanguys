@@ -116,7 +116,7 @@ export default function AdminServicesList({ services }: { services: Service[] })
                 ) : (
                   <>
                     <td className="px-4 py-3 font-medium">{s.name}</td>
-                    <td className="px-4 py-3 text-gray-600">{s.base_price_cad ? `$${s.base_price_cad}` : '—'}</td>
+                    <td className="px-4 py-3 text-gray-600">{s.base_price_cad ? `$${s.base_price_cad}` : 'Not set'}</td>
                     <td className="px-4 py-3 text-gray-600 text-xs">{s.unit}</td>
                     <td className="px-4 py-3">
                       <span className={`text-xs px-2 py-0.5 rounded-full ${s.active ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-500'}`}>

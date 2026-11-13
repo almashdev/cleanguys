@@ -1,12 +1,10 @@
+import { requireAdminApi } from '@/lib/admin-auth'
 import { NextRequest, NextResponse } from 'next/server'
-import { cookies } from 'next/headers'
 import { createServiceClient } from '@/lib/supabase/server'
 
 export async function GET() {
-  const cookieStore = await cookies()
-  if (cookieStore.get('admin_auth')?.value !== '1') {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-  }
+  const denied = await requireAdminApi()
+  if (denied) return denied
   const supabase = createServiceClient()
   const { data, error } = await supabase.from('cleanguys_services').select('*').order('name')
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
@@ -14,10 +12,8 @@ export async function GET() {
 }
 
 export async function POST(request: NextRequest) {
-  const cookieStore = await cookies()
-  if (cookieStore.get('admin_auth')?.value !== '1') {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-  }
+  const denied = await requireAdminApi()
+  if (denied) return denied
   const supabase = createServiceClient()
   const body = await request.json()
   const { data, error } = await supabase.from('cleanguys_services').insert(body).select().single()
@@ -26,10 +22,8 @@ export async function POST(request: NextRequest) {
 }
 
 export async function PATCH(request: NextRequest) {
-  const cookieStore = await cookies()
-  if (cookieStore.get('admin_auth')?.value !== '1') {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-  }
+  const denied = await requireAdminApi()
+  if (denied) return denied
   const supabase = createServiceClient()
   const { id, ...rest } = await request.json()
   const { data, error } = await supabase.from('cleanguys_services').update(rest).eq('id', id).select().single()

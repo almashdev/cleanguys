@@ -52,7 +52,7 @@ export default function AdminInvoicesList({ invoices }: { invoices: Invoice[] })
           {list.map(inv => (
             <tr key={inv.id} className="hover:bg-gray-50">
               <td className="px-4 py-3">
-                <p className="font-medium">{inv.cleanguys_jobs?.job_number ?? '—'}</p>
+                <p className="font-medium">{inv.cleanguys_jobs?.job_number ?? 'Not set'}</p>
                 <p className="text-xs text-gray-500 capitalize">
                   {inv.cleanguys_jobs?.service_type?.replace(/_/g, ' ')}
                 </p>
@@ -64,7 +64,7 @@ export default function AdminInvoicesList({ invoices }: { invoices: Invoice[] })
                   {inv.status}
                 </span>
               </td>
-              <td className="px-4 py-3 text-gray-600">{inv.due_date ?? '—'}</td>
+              <td className="px-4 py-3 text-gray-600">{inv.due_date ?? 'Not set'}</td>
               <td className="px-4 py-3">
                 {inv.status !== 'paid' && (
                   <button

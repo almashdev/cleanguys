@@ -11,15 +11,16 @@ interface AboutSectionProps {
 }
 
 export function AboutSection({ expanded = false }: AboutSectionProps) {
+  const Heading = expanded ? "h1" : "h2"
   return (
     <section id="about" className="py-20 md:py-28 bg-secondary">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-16 items-center">
           {/* Text Content */}
           <div className={expanded ? "" : "order-1 lg:order-1"}>
-            <h2 className="font-heading text-4xl md:text-5xl lg:text-6xl font-bold text-secondary-foreground mb-8">
+            <Heading className="font-heading text-4xl md:text-5xl lg:text-6xl font-bold text-secondary-foreground mb-8">
               About CleanGuys
-            </h2>
+            </Heading>
             <p className="text-xl md:text-2xl text-muted-foreground leading-relaxed mb-6">
               CleanGuys was founded in 2018 with one goal: deliver reliable
               exterior property services that Toronto homeowners and businesses

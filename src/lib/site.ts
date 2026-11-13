@@ -1,0 +1,16 @@
+import { type SiteSeo } from '@almash/kit/seo';
+
+// The site as search engines and share cards see it. The origin comes from the environment so a local or staging
+// build names itself; everything else an Admin may change is a row in app.settings (see src/server/facts.ts).
+export const SITE_ORIGIN = (process.env.SITE_ORIGIN ?? 'https://cleanguys.ca').replace(/\/$/, '');
+export const SITE: SiteSeo = {
+  origin: SITE_ORIGIN,
+  name: 'CleanGuys',
+  titleSuffix: ' | CleanGuys',
+  locale: 'en-CA',
+  defaultImage: '/images/hero-bg.jpg',
+  logo: '/apple-icon.png'
+};
+export const BRAND = { teal: '#0EA5A0', tealDark: '#0B7F7B', ink: '#0F172A', paper: '#FFFFFF', mist: '#F1F5F9' } as const;
+/** Paths search engines must not index or crawl. One list for robots.txt, the headers and the audit. */
+export const PRIVATE_PATHS = ['/admin', '/staff', '/account', '/fleet', '/sign-in', '/sso', '/api/', '/internal/', '/auth/', '/my-request', '/unsubscribe'] as const;

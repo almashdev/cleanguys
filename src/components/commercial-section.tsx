@@ -27,15 +27,16 @@ interface CommercialSectionProps {
 }
 
 export function CommercialSection({ expanded = false }: CommercialSectionProps) {
+  const Heading = expanded ? "h1" : "h2"
   return (
     <section id="commercial" className="py-20 md:py-28 bg-background">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-16 items-center">
           {/* Text Content */}
           <div>
-            <h2 className="font-heading text-4xl md:text-5xl lg:text-6xl font-bold text-foreground mb-8">
+            <Heading className="font-heading text-4xl md:text-5xl lg:text-6xl font-bold text-foreground mb-8">
               Commercial Property Services
-            </h2>
+            </Heading>
             <p className="text-xl md:text-2xl text-muted-foreground leading-relaxed mb-8">
               CleanGuys serves commercial clients across the GTA, including
               restaurants, retail locations, office buildings, and multi-unit

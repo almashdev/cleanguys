@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient, createServiceClient } from '@/lib/supabase/server'
+import { storePrivate } from '@/server/legacy-portal'
 
 export async function PATCH(request: NextRequest) {
   const supabase = await createClient()
@@ -15,21 +16,12 @@ export async function PATCH(request: NextRequest) {
 
   const serviceClient = createServiceClient()
 
-  let logoUrl: string | undefined
-  if (logoFile) {
-    const ext = logoFile.name.split('.').pop() ?? 'jpg'
-    const path = `${user.email}-logo.${ext}`
-    await serviceClient.storage
-      .from('cleanguys-fleet-assets')
-      .upload(path, logoFile, { contentType: logoFile.type, upsert: true })
-    const { data: { publicUrl } } = serviceClient.storage
-      .from('cleanguys-fleet-assets')
-      .getPublicUrl(path)
-    logoUrl = publicUrl
+  const update: Record<string, unknown> = { name: String(name ?? '').slice(0, 120), phone: String(phone ?? '').slice(0, 40), services, service_areas: serviceAreas }
+  if (logoFile instanceof File && logoFile.size > 0) {
+    const saved = await storePrivate(logoFile, 'crew-logos')
+    if (!saved.ok) return NextResponse.json({ error: saved.message }, { status: 422 })
+    update.logo_key = saved.key
   }
-
-  const update: Record<string, unknown> = { name, phone, services, service_areas: serviceAreas }
-  if (logoUrl) update.logo_url = logoUrl
 
   const { data, error } = await serviceClient
     .from('cleanguys_fleets')

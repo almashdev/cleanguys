@@ -87,7 +87,7 @@ begin
     return jsonb_build_object('ok', false, 'reason', 'rate');
   end if;
   insert into app.visitor_session as vs (sid, vid, landing, device, referrer, utm, from_ad, consent)
-  values (v_sid, v_vid, left(p ->> 'landing', 300), left(p ->> 'device', 12), left(p ->> 'ref', 120), coalesce(p -> 'utm', '{}'::jsonb), p ->> 'ad' = '1', case when v_analytics then 'analytics' else 'essential' end)
+  values (v_sid, v_vid, left(p ->> 'landing', 300), left(p ->> 'device', 12), left(p ->> 'ref', 120), coalesce(p -> 'utm', '{}'::jsonb), coalesce(p ->> 'ad' = '1', false), case when v_analytics then 'analytics' else 'essential' end)
   on conflict (sid) do update set last_at = now(), ended_at = null, consent = excluded.consent;
   select level into v_prev from app.visitor_session where sid = v_sid;
   for e in select * from jsonb_array_elements(coalesce(p -> 'events', '[]'::jsonb)) loop

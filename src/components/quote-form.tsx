@@ -1,115 +1,88 @@
 "use client"
 
-import { useState } from "react"
+import { useRef, useState } from "react"
+import Link from "next/link"
 import { Phone, MessageCircle } from "lucide-react"
+import { emitTrack } from "@almash/kit/track/emit"
 import { HouseIcon } from "@/components/logo"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
+import { visitorIds } from "@/features/track/ids"
+import { QUOTE_SERVICES } from "@/lib/quote-options"
 
-const serviceOptions = [
-  "Window Cleaning",
-  "Gutter Cleaning",
-  "Pressure Washing",
-  "Driveway Sealing",
-  "Landscaping",
-  "Snow Removal",
-  "Junk Removal",
-  "Multiple Services",
-  "Not Sure",
-]
-
+// The one quote request form (home, /quote, service, city and place pages). It posts to this site's own
+// /api/quote-request, which saves a lead and a quote request. A form that cannot send lists what is missing beside
+// the button and keeps what was typed.
 interface QuoteFormProps {
   defaultPropertyType?: "residential" | "commercial"
+  defaultService?: string
+  defaultCity?: string
+  phone?: string
+  phoneDisplay?: string
   standalone?: boolean
 }
+interface Result { ok: boolean; message: string; field?: string; number?: string; token?: string; inServiceArea?: boolean | null }
 
-export function QuoteForm({
-  defaultPropertyType,
-  standalone = false,
-}: QuoteFormProps) {
-  const [isSubmitting, setIsSubmitting] = useState(false)
-  const [isSuccess, setIsSuccess] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-  const [propertyType, setPropertyType] = useState<string>(
-    defaultPropertyType || "residential"
-  )
+const LABELS: Record<string, string> = { name: "your name", contact: "a phone number or an email address", service: "the service you need" }
+
+export function QuoteForm({ defaultPropertyType, defaultService, defaultCity, phone = "+16475753377", phoneDisplay = "(647) 575-3377" }: QuoteFormProps) {
+  const [sending, setSending] = useState(false)
+  const [done, setDone] = useState<Result | null>(null)
+  const [problems, setProblems] = useState<string[]>([])
+  const started = useRef(false)
+
+  function onFirstInput() {
+    if (started.current) return
+    started.current = true
+    emitTrack({ k: "form_started", d: { topic: "quote" } })
+  }
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
-    setIsSubmitting(true)
-    setError(null)
-
-    const formData = new FormData(e.currentTarget)
-    const data = {
-      name: formData.get("name") as string,
-      phone: formData.get("phone") as string,
-      email: formData.get("email") as string,
-      propertyType: formData.get("propertyType") as string,
-      service: formData.get("service") as string,
-      address: formData.get("address") as string,
-      message: formData.get("message") as string,
-      honeypot: formData.get("website") as string,
-    }
-
-    // Honeypot check
-    if (data.honeypot) {
-      setIsSubmitting(false)
-      return
-    }
-
+    const f = new FormData(e.currentTarget)
+    const v = (k: string) => String(f.get(k) ?? "").trim()
+    const missing: string[] = []
+    if (v("name").length < 2) missing.push(LABELS.name)
+    if (!v("phone") && !v("email")) missing.push(LABELS.contact)
+    if (!v("service")) missing.push(LABELS.service)
+    if (missing.length) { setProblems(missing.map((m) => `Add ${m}.`)); emitTrack({ k: "friction", d: { topic: "quote" } }); return }
+    setProblems([])
+    setSending(true)
     try {
-      const response = await fetch("https://almash.ca/api/contact", {
+      const res = await fetch("/api/quote-request", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          name: data.name,
-          email: data.email,
-          phone: data.phone,
-          inquiry: data.message,
-          source: "cleanguys",
-          form_data: {
-            propertyType: data.propertyType,
-            service: data.service,
-            address: data.address,
-          },
+          name: v("name"), phone: v("phone"), email: v("email"), service: v("service"),
+          property_type: v("propertyType") === "commercial" ? "commercial" : v("homeType") || "house",
+          address: v("address"), city: v("city"), postal: v("postal"), preferred_date: v("preferredDate"), message: v("message"),
+          consent_marketing: f.get("offers") === "on", company_website: v("company_website"),
+          path: window.location.pathname, visitor: visitorIds().vid,
         }),
       })
-
-      if (!response.ok) {
-        throw new Error("Failed to submit form")
-      }
-
-      setIsSuccess(true)
+      const r = (await res.json()) as Result
+      if (r.ok) { setDone(r); emitTrack({ k: "step", d: { step: "sent", topic: "quote" } }) }
+      else setProblems([r.message])
     } catch {
-      setError("Something went wrong. Please try again or call us directly.")
+      setProblems(["Nothing was sent. Check your connection and try again, or call us."])
     } finally {
-      setIsSubmitting(false)
+      setSending(false)
     }
   }
 
-  if (isSuccess) {
+  if (done) {
     return (
       <section id="quote" className="py-20 md:py-28 bg-background">
         <div className="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
-          <div className="bg-primary/10 border border-primary/20 rounded-2xl p-12 text-center">
-            <h3 className="font-heading text-3xl md:text-4xl font-bold text-foreground mb-4">
-              Thanks for Your Request!
-            </h3>
-            <p className="text-xl text-muted-foreground">
-              We received your request and will be in touch within 1 business
-              day.
-            </p>
+          <div className="bg-primary/10 border border-primary/20 rounded-2xl p-12 text-center" role="status">
+            <h2 className="font-heading text-3xl md:text-4xl font-bold text-foreground mb-4">
+              {done.inServiceArea === false ? "Request saved" : "Thanks for your request"}
+            </h2>
+            <p className="text-xl text-muted-foreground" data-testid="quote-result">{done.message}</p>
+            {done.number ? <p className="mt-4 text-lg text-foreground">Your request number is <strong>{done.number}</strong>.</p> : null}
+            {done.token ? <p className="mt-4"><Link className="text-lg font-semibold text-primary underline" href={`/my-request/${done.token}`}>See your request</Link></p> : null}
           </div>
         </div>
       </section>
@@ -119,204 +92,117 @@ export function QuoteForm({
   return (
     <section id="quote" className="py-20 md:py-28 bg-background">
       <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
-        {/* Section Header */}
         <div className="text-center mb-12">
           <HouseIcon className="h-14 w-auto mx-auto mb-5" variant="teal" />
           <h2 className="font-heading text-4xl md:text-5xl lg:text-6xl font-bold text-foreground mb-6">
             Get Your Free Estimate
           </h2>
           <p className="text-xl md:text-2xl text-muted-foreground">
-            Fill out the form and we&apos;ll get back to you within 1 business
-            day.
+            Fill out the form and we will get back to you within 1 business day.
           </p>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-12">
-          {/* Form */}
           <div className="lg:col-span-2">
-            <form onSubmit={handleSubmit} className="space-y-6">
-              {/* Honeypot */}
+            <form onSubmit={handleSubmit} onInput={onFirstInput} className="space-y-6" noValidate>
               <div className="hidden" aria-hidden="true">
-                <label htmlFor="website">Website</label>
-                <input
-                  type="text"
-                  id="website"
-                  name="website"
-                  tabIndex={-1}
-                  autoComplete="off"
-                />
+                <label htmlFor="company_website">Company website</label>
+                <input type="text" id="company_website" name="company_website" tabIndex={-1} autoComplete="off" />
               </div>
 
-              {/* Name */}
               <div>
-                <Label htmlFor="name" className="text-lg font-medium mb-2 block">
-                  Full Name <span className="text-destructive">*</span>
-                </Label>
-                <Input
-                  type="text"
-                  id="name"
-                  name="name"
-                  required
-                  className="text-lg py-6"
-                  placeholder="Your full name"
-                />
+                <Label htmlFor="name" className="text-lg font-medium mb-2 block">Full name <span className="text-destructive">*</span></Label>
+                <Input type="text" id="name" name="name" autoComplete="name" className="text-lg py-6" placeholder="Your full name" />
               </div>
 
-              {/* Phone */}
-              <div>
-                <Label htmlFor="phone" className="text-lg font-medium mb-2 block">
-                  Phone Number <span className="text-destructive">*</span>
-                </Label>
-                <Input
-                  type="tel"
-                  id="phone"
-                  name="phone"
-                  required
-                  className="text-lg py-6"
-                  placeholder="(416) 555-0123"
-                />
+              <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
+                <div>
+                  <Label htmlFor="phone" className="text-lg font-medium mb-2 block">Phone number</Label>
+                  <Input type="tel" id="phone" name="phone" autoComplete="tel" className="text-lg py-6" placeholder="(416) 555-0123" />
+                </div>
+                <div>
+                  <Label htmlFor="email" className="text-lg font-medium mb-2 block">Email address</Label>
+                  <Input type="email" id="email" name="email" autoComplete="email" className="text-lg py-6" placeholder="you@example.com" />
+                </div>
               </div>
+              <p className="-mt-3 text-base text-muted-foreground">Give us a phone number, an email address, or both.</p>
 
-              {/* Email */}
-              <div>
-                <Label htmlFor="email" className="text-lg font-medium mb-2 block">
-                  Email Address <span className="text-destructive">*</span>
-                </Label>
-                <Input
-                  type="email"
-                  id="email"
-                  name="email"
-                  required
-                  className="text-lg py-6"
-                  placeholder="you@example.com"
-                />
-              </div>
-
-              {/* Property Type */}
-              <div>
-                <Label className="text-lg font-medium mb-4 block">
-                  Property Type <span className="text-destructive">*</span>
-                </Label>
+              <fieldset>
+                <legend className="text-lg font-medium mb-4 block">Property type</legend>
                 <div className="flex gap-6">
                   <label className="flex items-center gap-3 cursor-pointer min-h-12">
-                    <input
-                      type="radio"
-                      name="propertyType"
-                      value="residential"
-                      checked={propertyType === "residential"}
-                      onChange={(e) => setPropertyType(e.target.value)}
-                      className="w-6 h-6 text-primary"
-                    />
+                    <input type="radio" name="propertyType" value="residential" defaultChecked={defaultPropertyType !== "commercial"} className="w-6 h-6 text-primary" />
                     <span className="text-lg">Residential</span>
                   </label>
                   <label className="flex items-center gap-3 cursor-pointer min-h-12">
-                    <input
-                      type="radio"
-                      name="propertyType"
-                      value="commercial"
-                      checked={propertyType === "commercial"}
-                      onChange={(e) => setPropertyType(e.target.value)}
-                      className="w-6 h-6 text-primary"
-                    />
+                    <input type="radio" name="propertyType" value="commercial" defaultChecked={defaultPropertyType === "commercial"} className="w-6 h-6 text-primary" />
                     <span className="text-lg">Commercial</span>
                   </label>
                 </div>
-              </div>
+              </fieldset>
 
-              {/* Service */}
               <div>
-                <Label htmlFor="service" className="text-lg font-medium mb-2 block">
-                  Service Needed <span className="text-destructive">*</span>
-                </Label>
-                <Select name="service" required>
-                  <SelectTrigger className="text-lg py-6">
-                    <SelectValue placeholder="Select a service" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {serviceOptions.map((option) => (
-                      <SelectItem
-                        key={option}
-                        value={option.toLowerCase().replace(/ /g, "-")}
-                        className="text-lg py-3"
-                      >
-                        {option}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <Label htmlFor="service" className="text-lg font-medium mb-2 block">Service needed <span className="text-destructive">*</span></Label>
+                <select id="service" name="service" defaultValue={defaultService ?? ""} className="w-full rounded-md border border-input bg-background px-3 py-4 text-lg">
+                  <option value="">Select a service</option>
+                  {QUOTE_SERVICES.map((s) => <option key={s.slug} value={s.slug}>{s.name}</option>)}
+                </select>
               </div>
 
-              {/* Address */}
               <div>
-                <Label htmlFor="address" className="text-lg font-medium mb-2 block">
-                  Address / Service Location
-                </Label>
-                <Input
-                  type="text"
-                  id="address"
-                  name="address"
-                  className="text-lg py-6"
-                  placeholder="123 Main Street, Toronto, ON"
-                />
+                <Label htmlFor="address" className="text-lg font-medium mb-2 block">Street address</Label>
+                <Input type="text" id="address" name="address" autoComplete="address-line1" className="text-lg py-6" placeholder="123 Main Street" />
+              </div>
+              <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
+                <div>
+                  <Label htmlFor="city" className="text-lg font-medium mb-2 block">City</Label>
+                  <Input type="text" id="city" name="city" autoComplete="address-level2" defaultValue={defaultCity ?? ""} className="text-lg py-6" placeholder="Toronto" />
+                </div>
+                <div>
+                  <Label htmlFor="postal" className="text-lg font-medium mb-2 block">Postal code</Label>
+                  <Input type="text" id="postal" name="postal" autoComplete="postal-code" className="text-lg py-6" placeholder="M4C 1A1" />
+                </div>
               </div>
 
-              {/* Message */}
               <div>
-                <Label htmlFor="message" className="text-lg font-medium mb-2 block">
-                  Message / Additional Details
-                </Label>
-                <Textarea
-                  id="message"
-                  name="message"
-                  rows={4}
-                  className="text-lg"
-                  placeholder="Tell us more about your project..."
-                />
+                <Label htmlFor="preferredDate" className="text-lg font-medium mb-2 block">Preferred date</Label>
+                <Input type="date" id="preferredDate" name="preferredDate" className="text-lg py-6" />
               </div>
 
-              {/* Error */}
-              {error && (
-                <div className="bg-destructive/10 border border-destructive/20 text-destructive rounded-lg p-4 text-lg">
-                  {error}
+              <div>
+                <Label htmlFor="message" className="text-lg font-medium mb-2 block">Details</Label>
+                <Textarea id="message" name="message" rows={4} maxLength={2000} className="text-lg" placeholder="Tell us about the property and what you need." />
+              </div>
+
+              <label className="flex items-start gap-3 text-base text-muted-foreground">
+                <input type="checkbox" name="offers" className="mt-1 h-5 w-5" />
+                <span>Email me seasonal reminders and offers from CleanGuys. You can unsubscribe at any time.</span>
+              </label>
+
+              {problems.length > 0 && (
+                <div role="alert" className="bg-destructive/10 border border-destructive/20 text-destructive rounded-lg p-4 text-lg">
+                  <p className="font-semibold">{problems.length > 1 ? "A few things are missing:" : "One thing to fix:"}</p>
+                  <ul className="mt-1 list-disc pl-6">{problems.map((p) => <li key={p}>{p}</li>)}</ul>
                 </div>
               )}
 
-              {/* Submit */}
-              <Button
-                type="submit"
-                size="lg"
-                className="w-full text-xl font-semibold py-7 min-h-16"
-                disabled={isSubmitting}
-              >
-                {isSubmitting ? "Sending..." : "Send My Request"}
+              <Button type="submit" size="lg" className="w-full text-xl font-semibold py-7 min-h-16" disabled={sending}>
+                {sending ? "Sending your request" : "Send My Request"}
               </Button>
+              <p className="text-sm text-muted-foreground">We use your details to prepare your quote. See our <Link href="/privacy" className="underline">privacy policy</Link>.</p>
             </form>
           </div>
 
-          {/* Contact Info */}
           <div className="lg:col-span-1">
             <div className="bg-secondary rounded-2xl p-8 lg:sticky lg:top-28">
-              <h3 className="font-heading text-2xl font-bold text-secondary-foreground mb-4">
-                Prefer to Call?
-              </h3>
-              <p className="text-lg text-muted-foreground mb-6">
-                We&apos;re happy to help. Give us a call and we&apos;ll discuss
-                your project.
-              </p>
-              <a
-                href="tel:+16475753377"
-                className="flex w-full items-center justify-center gap-4 bg-primary text-primary-foreground rounded-xl p-6 hover:bg-primary/90 transition-colors min-h-14"
-              >
-                <Phone className="h-7 w-7" />
-                <span className="text-2xl font-bold whitespace-nowrap">(647) 575-3377</span>
+              <h3 className="font-heading text-2xl font-bold text-secondary-foreground mb-4">Prefer to Call?</h3>
+              <p className="text-lg text-muted-foreground mb-6">We are happy to help. Give us a call and we will talk through your project.</p>
+              <a href={`tel:${phone}`} className="flex w-full items-center justify-center gap-4 bg-primary text-primary-foreground rounded-xl p-6 hover:bg-primary/90 transition-colors min-h-14">
+                <Phone className="h-7 w-7" aria-hidden="true" />
+                <span className="text-2xl font-bold whitespace-nowrap">{phoneDisplay}</span>
               </a>
-              <a
-                href="https://wa.me/16475753377"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex w-full items-center justify-center gap-4 bg-secondary text-secondary-foreground rounded-xl p-5 hover:bg-secondary/80 transition-colors min-h-14 mt-3"
-              >
-                <MessageCircle className="h-6 w-6" />
+              <a href={`https://wa.me/${phone.replace(/\D/g, "")}`} target="_blank" rel="noopener noreferrer" className="flex w-full items-center justify-center gap-4 bg-secondary text-secondary-foreground rounded-xl p-5 hover:bg-secondary/80 transition-colors min-h-14 mt-3">
+                <MessageCircle className="h-6 w-6" aria-hidden="true" />
                 <span className="text-xl font-semibold whitespace-nowrap">WhatsApp Us</span>
               </a>
             </div>

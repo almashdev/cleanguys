@@ -38,7 +38,7 @@ export async function GET(request: NextRequest) {
         price_data: {
           currency: 'cad',
           product_data: {
-            name: `CleanGuys – ${String(job?.service_type ?? 'Service').replace(/_/g, ' ')}`,
+            name: `CleanGuys: ${String(job?.service_type ?? 'Service').replace(/_/g, ' ')}`,
           },
           unit_amount: amountCents,
         },

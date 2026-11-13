@@ -88,8 +88,7 @@ insert into app.settings (key, value, section, label, hint, is_public) values
   ('seo_family_cg1_index', 'true', 'search', 'Index service in place pages that pass the gate', null, false),
   ('indexnow_key', '""', 'search', 'IndexNow key', 'Empty: nothing is sent.', false),
   ('indexnow_daily_max', '10000', 'search', 'IndexNow URLs a day', null, false),
-  ('careers_feed_url', '"https://almash.ca/api/careers/roles?business=cleanguys"', 'careers', 'Open roles feed', 'The central careers feed this page reads.', false),
-  ('careers_apply_url', '"https://almash.ca/careers/apply"', 'careers', 'Central application address', 'Apply buttons open this with the role selected.', false),
+  ('careers_apply_url', '"https://almash.ca/careers"', 'careers', 'Central careers address', 'Apply buttons open this address with the role selected.', true),
   ('cookie_notice_on', 'true', 'privacy', 'Show the cookie notice', null, true),
   ('reviews_google_url', '""', 'reviews', 'Google reviews link', 'Empty hides the link.', true),
   ('reviews_homestars_url', '""', 'reviews', 'HomeStars link', 'Empty hides the link.', true);

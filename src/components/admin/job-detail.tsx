@@ -102,18 +102,18 @@ export default function AdminJobDetail({
               </div>
               <div>
                 <p className="text-gray-500 text-xs">Scheduled</p>
-                <p>{(job.scheduled_date as string) ?? '—'} {(job.scheduled_time_start as string) ?? ''}</p>
+                <p>{(job.scheduled_date as string) ?? 'Not set'} {(job.scheduled_time_start as string) ?? ''}</p>
               </div>
               <div>
                 <p className="text-gray-500 text-xs">Quoted</p>
-                <p>{job.quoted_amount_cad ? `$${job.quoted_amount_cad}` : '—'}</p>
+                <p>{job.quoted_amount_cad ? `$${job.quoted_amount_cad}` : 'Not set'}</p>
               </div>
               <div>
                 <p className="text-gray-500 text-xs">Final Amount</p>
-                <p>{job.final_amount_cad ? `$${job.final_amount_cad}` : '—'}</p>
+                <p>{job.final_amount_cad ? `$${job.final_amount_cad}` : 'Not set'}</p>
               </div>
             </div>
-            {job.notes && (
+            {Boolean(job.notes) && (
               <div>
                 <p className="text-gray-500 text-xs mb-1">Customer Notes</p>
                 <p className="text-sm">{job.notes as string}</p>
@@ -232,8 +232,8 @@ export default function AdminJobDetail({
               <div className="space-y-2 text-sm">
                 {timeEntries.map(t => (
                   <div key={t.id} className="text-xs text-gray-600">
-                    <p>In: {t.clock_in ? new Date(t.clock_in).toLocaleString() : '—'}</p>
-                    <p>Out: {t.clock_out ? new Date(t.clock_out).toLocaleString() : '—'}</p>
+                    <p>In: {t.clock_in ? new Date(t.clock_in).toLocaleString() : 'Not set'}</p>
+                    <p>Out: {t.clock_out ? new Date(t.clock_out).toLocaleString() : 'Not set'}</p>
                     {t.duration_mins && <p>{t.duration_mins} min</p>}
                   </div>
                 ))}

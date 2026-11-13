@@ -1,0 +1,78 @@
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import { ActionForm } from '@/features/staff/ActionForm';
+import { Card, Empty, PageTitle, Pill, when } from '@/features/staff/ui';
+import { door, Refusal } from '@/lib/db';
+import { addLeadNote, claimLead, setLeadStatus } from '@/server/actions/staff';
+import { requireStaff } from '@/server/session';
+
+interface Detail {
+  id: string; created_at: string; status: string; form: string; name: string | null; email: string | null; phone: string | null; city: string | null; postal: string | null; service: string | null;
+  owner_id: string | null; owner_name: string | null; in_service_area: boolean | null; message: string | null; next_step: string | null;
+  requests: Array<{ id: string; number: string; status: string; service: string; property_type: string; address: string | null; city: string | null; postal: string | null; in_service_area: boolean | null; preferred_date: string | null; notes: string | null; created_at: string }>;
+  notes: Array<{ id: string; body: string; at: string; by: string | null }>;
+  todos: Array<{ id: string; title: string; due_at: string | null; done_at: string | null }>;
+  history: Array<{ from: string | null; to: string; at: string; by: string | null }>;
+  visits: Array<{ at: string; kind: string; path: string }>;
+}
+const NEXT: Record<string, string[]> = { new: ['contacted', 'qualified', 'quoted', 'lost', 'spam'], contacted: ['qualified', 'quoted', 'won', 'lost'], qualified: ['quoted', 'won', 'lost'], quoted: ['won', 'lost'], lost: ['contacted'], spam: ['new'], won: [] };
+
+export default async function LeadPage({ params }: { params: Promise<{ id: string }> }) {
+  const me = await requireStaff('/staff/leads');
+  const { id } = await params;
+  if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
+  let l: Detail | null = null;
+  try { l = await door<Detail | null>(me, 'staff_read', 'lead', { id }); } catch (e) { if (e instanceof Refusal) return <Empty>{e.message}</Empty>; throw e; }
+  if (!l) notFound();
+  const next = NEXT[l.status] ?? [];
+  return (
+    <>
+      <p className="mb-2 text-sm"><Link href="/staff/leads" className="text-teal-800 underline">Leads</Link> / {l.name ?? 'Lead'}</p>
+      <PageTitle title={l.name ?? 'No name given'} sub={`${l.form === 'quote' ? 'Quote request' : 'Message'} received ${when(l.created_at)}`} />
+      <div className="grid gap-6 lg:grid-cols-3">
+        <div className="space-y-6 lg:col-span-2">
+          <Card title="Next step" action={<Pill value={l.status} />}>
+            {l.owner_id ? <p className="mb-3 text-sm text-slate-700">Owner: {l.owner_name}</p> : <div className="mb-4"><ActionForm action={claimLead} label="Take this lead" hidden={{ id: l.id }} /></div>}
+            {next.length ? (
+              <ActionForm action={setLeadStatus} label="Save status" hidden={{ id: l.id }}>
+                <label className="text-sm font-semibold">Move to<select name="status" className="mt-1 block min-h-11 rounded-md border border-slate-300 bg-white px-2">{next.map((s) => <option key={s} value={s}>{s}</option>)}</select></label>
+                <label className="text-sm font-semibold">Next step (optional)<input name="next_step" maxLength={200} defaultValue={l.next_step ?? ''} className="mt-1 block min-h-11 w-64 max-w-full rounded-md border border-slate-300 px-2" /></label>
+              </ActionForm>
+            ) : <p className="text-sm text-slate-700">This lead is closed as {l.status}.</p>}
+          </Card>
+          <Card title="Contact">
+            <dl className="grid gap-3 text-sm sm:grid-cols-2">
+              <div><dt className="text-slate-700">Phone</dt><dd className="font-semibold">{l.phone ? <a className="underline" href={`tel:${l.phone}`}>{l.phone}</a> : 'Not given'}</dd></div>
+              <div><dt className="text-slate-700">Email</dt><dd className="font-semibold">{l.email ? <a className="underline" href={`mailto:${l.email}`}>{l.email}</a> : 'Not given'}</dd></div>
+              <div><dt className="text-slate-700">City</dt><dd className="font-semibold">{[l.city, l.postal].filter(Boolean).join(', ') || 'Not given'}</dd></div>
+              <div><dt className="text-slate-700">Service area</dt><dd className="font-semibold">{l.in_service_area === true ? 'Inside' : l.in_service_area === false ? 'Outside the service area' : 'Not known yet'}</dd></div>
+            </dl>
+            {l.message ? <p className="mt-4 whitespace-pre-wrap rounded-lg bg-slate-50 p-3 text-sm">{l.message}</p> : null}
+          </Card>
+          {l.requests.map((r) => (
+            <Card key={r.id} title={`Quote request ${r.number}`} action={<Pill value={r.status} />}>
+              <dl className="grid gap-3 text-sm sm:grid-cols-2">
+                <div><dt className="text-slate-700">Service</dt><dd className="font-semibold">{r.service}</dd></div>
+                <div><dt className="text-slate-700">Property</dt><dd className="font-semibold">{r.property_type}</dd></div>
+                <div><dt className="text-slate-700">Address</dt><dd className="font-semibold">{[r.address, r.city, r.postal].filter(Boolean).join(', ') || 'Not given'}</dd></div>
+                <div><dt className="text-slate-700">Preferred date</dt><dd className="font-semibold">{r.preferred_date ?? 'Not given'}</dd></div>
+              </dl>
+              {r.notes ? <p className="mt-4 whitespace-pre-wrap rounded-lg bg-slate-50 p-3 text-sm">{r.notes}</p> : null}
+            </Card>
+          ))}
+          <Card title="Notes">
+            <ActionForm action={addLeadNote} label="Save note" hidden={{ id: l.id }}>
+              <label className="w-full text-sm font-semibold">Add a note<textarea name="body" rows={2} maxLength={2000} className="mt-1 block w-full rounded-md border border-slate-300 p-2" /></label>
+            </ActionForm>
+            <ul className="mt-4 divide-y divide-slate-100">{l.notes.map((n) => <li key={n.id} className="py-2 text-sm"><p className="whitespace-pre-wrap">{n.body}</p><p className="text-xs text-slate-700">{n.by ?? 'Staff'} · {when(n.at)}</p></li>)}</ul>
+          </Card>
+        </div>
+        <div className="space-y-6">
+          <Card title="To do">{l.todos.length ? <ul className="space-y-2 text-sm">{l.todos.map((t) => <li key={t.id}>{t.done_at ? 'Done: ' : ''}{t.title}{!t.done_at && t.due_at ? ` · due ${when(t.due_at)}` : ''}</li>)}</ul> : <Empty>No To-dos for this lead.</Empty>}</Card>
+          <Card title="History">{l.history.length ? <ul className="space-y-2 text-sm">{l.history.map((h, i) => <li key={i}>{h.from ?? 'start'} to {h.to} · {h.by ?? 'system'} · {when(h.at)}</li>)}</ul> : <Empty>No status change yet.</Empty>}</Card>
+          <Card title="On the site">{l.visits.length ? <ul className="space-y-1 text-sm">{l.visits.slice(0, 15).map((v, i) => <li key={i}><span className="text-slate-700">{when(v.at)}</span> {v.kind.replace(/_/g, ' ')} {v.path}</li>)}</ul> : <Empty>No visit is linked to this lead.</Empty>}</Card>
+        </div>
+      </div>
+    </>
+  );
+}
