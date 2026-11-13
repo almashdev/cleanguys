@@ -36,7 +36,7 @@ export default function AdminSidebar() {
   }
 
   return (
-    <aside className="w-56 bg-white border-r flex flex-col min-h-screen">
+    <aside className="w-full md:w-56 shrink-0 bg-white border md:border-r rounded-xl md:rounded-none flex flex-col md:min-h-screen">
       <div className="p-4 border-b">
         <span className="font-bold text-sm">CleanGuys Admin</span>
       </div>

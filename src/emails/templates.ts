@@ -1,7 +1,25 @@
 // Every email CleanGuys sends, by catalogue code (app.notification_catalogue). Each returns its parts; the theme lays
 // them out. Variables come from the database row; anything a person typed is escaped.
 // from CarmaCars emails/src/emails: renter_* became client_*, booking request became quote request.
+import { defineTemplates } from '@almash/kit/email';
 import { button, esc, facts, layout, p, safeUrl, type Brand, type Part } from './theme';
+
+// Every template declares its category: the category picks the provider (client, account and staff mail through
+// Amazon SES; marketing through Resend only). The same categories are in app.notification_catalogue; a test holds
+// the two lists equal.
+export const CATALOGUE = defineTemplates({
+  account_password_reset: { category: 'account', subject: 'Reset your CleanGuys password' },
+  account_sign_in_link: { category: 'account', subject: 'Your CleanGuys sign-in link' },
+  account_security_notice: { category: 'account', subject: 'A change to your CleanGuys account' },
+  client_account_created: { category: 'transactional', subject: 'Welcome to CleanGuys' },
+  client_continue_request: { category: 'transactional', subject: 'Finish your CleanGuys quote request' },
+  client_request_received: { category: 'transactional', subject: 'We got your quote request' },
+  staff_quote_request_new: { category: 'staff', subject: 'New quote request' },
+  staff_request_waiting: { category: 'staff', subject: 'A request is waiting with no owner' },
+  staff_site_alert: { category: 'staff', subject: 'CleanGuys site check is failing' },
+  staff_site_recovered: { category: 'staff', subject: 'CleanGuys site is back' },
+  staff_job_failed: { category: 'staff', subject: 'Scheduled task failed' }
+});
 
 type Vars = Record<string, unknown>;
 const s = (v: unknown, fallback = ''): string => (typeof v === 'string' && v.trim() ? v.trim() : typeof v === 'number' ? String(v) : fallback);

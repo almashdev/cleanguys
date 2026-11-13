@@ -17,10 +17,12 @@ export async function proxy(req: NextRequest) {
 
   if (unusedFrameworkPath(path)) return new NextResponse('Not found', { status: 404, headers: base });
   // the hub reaches /internal/ on the private network only: anything that came through the public proxy gets 404
-  if (path.startsWith('/internal/') && (req.headers.has('x-forwarded-for') || req.headers.has('cf-ray') || req.headers.has('cf-connecting-ip'))) {
+  if (path.startsWith('/internal/') && (req.headers.has('cf-ray') || req.headers.has('cf-connecting-ip') || req.headers.has('x-almash-edge'))) {
     return new NextResponse('Not found', { status: 404, headers: base });
   }
-  if (crossSiteWriteRefused(req.method, req.url, req.headers.get('origin'), req.headers.get('sec-fetch-site'))) return crossSiteRefusal(base);
+  // the public host as the visitor's browser sees it (Caddy passes it on); the server's own listen address is not it
+  const publicHost = req.headers.get('x-forwarded-host') ?? req.headers.get('host') ?? req.nextUrl.host;
+  if (crossSiteWriteRefused(req.method, `https://${publicHost}${path}`, req.headers.get('origin'), req.headers.get('sec-fetch-site'))) return crossSiteRefusal(base);
   const s = shield(req.method, req.url, req.headers.get('user-agent'));
   if (s.kind !== 'pass') return shieldResponse(s, base);
 

@@ -28,6 +28,7 @@ interface CommercialSectionProps {
 
 export function CommercialSection({ expanded = false }: CommercialSectionProps) {
   const Heading = expanded ? "h1" : "h2"
+  const Sub = expanded ? "h2" : "h3"
   return (
     <section id="commercial" className="py-20 md:py-28 bg-background">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
@@ -57,9 +58,9 @@ export function CommercialSection({ expanded = false }: CommercialSectionProps) 
 
             {/* Services List */}
             <div className="mb-8">
-              <h3 className="font-heading text-xl font-semibold text-foreground mb-4">
+              <Sub className="font-heading text-xl font-semibold text-foreground mb-4">
                 Services for Commercial:
-              </h3>
+              </Sub>
               <div className="flex flex-wrap gap-3">
                 {commercialServices.map((service) => (
                   <span
@@ -94,9 +95,9 @@ export function CommercialSection({ expanded = false }: CommercialSectionProps) 
 
         {/* Client Logos */}
         <div className="mt-16 pt-16 border-t border-border">
-          <h3 className="font-heading text-2xl font-semibold text-foreground text-center mb-8">
+          <Sub className="font-heading text-2xl font-semibold text-foreground text-center mb-8">
             Trusted by Leading Businesses
-          </h3>
+          </Sub>
           <div className="flex flex-wrap justify-center items-center gap-x-6 sm:gap-x-10 md:gap-x-12 gap-y-4 sm:gap-y-6">
             {commercialClients.map((client) => (
               <span

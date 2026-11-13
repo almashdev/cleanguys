@@ -15,13 +15,13 @@
   --card-foreground: oklch(0 0 0);
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0 0 0);
-  --primary: oklch(0.617 0.128 193);
+  --primary: oklch(0.52 0.11 193);
   --primary-foreground: oklch(1 0 0);
   --secondary: oklch(0.96 0.012 193);
   --secondary-foreground: oklch(0 0 0);
   --muted: oklch(0.96 0.012 193);
   --muted-foreground: oklch(0.45 0.01 260);
-  --accent: oklch(0.617 0.128 193);
+  --accent: oklch(0.52 0.11 193);
   --accent-foreground: oklch(1 0 0);
   --destructive: oklch(0.577 0.245 27.325);
   --destructive-foreground: oklch(1 0 0);

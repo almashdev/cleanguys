@@ -17,10 +17,15 @@ select test.eq('unsubscribe works by token', public.server('unsubscribe', jsonb_
 select test.eq('the address is suppressed', (select reason from app.email_suppression where address = 'mk@example.test'), 'unsubscribe');
 select test.eq('consent is withdrawn for CleanGuys only', (select brand_id || ':' || status from app.contact_consent where email = 'mk@example.test' order by at desc limit 1), 'cleanguys:withdrawn');
 select test.eq('waiting marketing mail is dropped', (select status from app.notification_outbox where template = 'client_test_offer'), 'suppressed');
+select test.ok('an unsubscribed person still gets transactional mail', (select app.notify('client_request_received', 'mk@example.test', '{}', 'k:unsub')) is not null);
+select test.ok('and gets no more marketing', (select app.notify('client_test_offer', 'mk@example.test', '{"n":2}')) is null);
+select test.eq('account emails carry the account category', (select category from app.notification_outbox where template = 'account_sign_in_link' limit 1), 'account');
+select test.throws('a marketing row can never be marked as sent by Amazon SES', $$update app.notification_outbox set provider = 'ses', status = 'sent' where template = 'client_test_offer'$$, 'marketing_not_ses');
 select test.eq('a wrong token does nothing', public.server('unsubscribe', '{"token":"not-a-token"}') ->> 'ok', 'false');
 -- the tick: claim, then write back
 create temp table cl as select public.server('outbox_claim', '{"limit": 200}') as j;
-select test.ok('due rows are claimed with their template and settings', (select jsonb_array_length(j -> 'rows') >= 2 and j -> 'settings' ? 'from_address' from cl));
+select test.ok('due rows are claimed with their template and settings', (select jsonb_array_length(j -> 'rows') >= 2 and j -> 'settings' ? 'from_address' and j -> 'settings' ? 'transactional_fallback' from cl));
+select test.ok('the tick is handed the bounced and the unsubscribed lists apart', (select j ? 'suppressed' and j -> 'unsubscribed' @> '["mk@example.test"]'::jsonb and not j -> 'suppressed' @> '["mk@example.test"]'::jsonb from cl));
 select test.eq('claimed rows are held so a second run does not send them again', jsonb_array_length(public.server('outbox_claim', '{"limit": 200}') -> 'rows'), 0);
 select public.server('outbox_result', jsonb_build_object('outcomes', jsonb_build_array(
   jsonb_build_object('id', (select j -> 'rows' -> 0 ->> 'id' from cl), 'status', 'sent', 'provider', 'ses', 'message_id', 'm-1'),

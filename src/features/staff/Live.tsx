@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation';
 
 // Lists and detail pages update without a reload: the screen asks for the versions of the topics it shows and
 // refreshes when one changed. It pauses in a hidden tab.
-export function Live({ topics, everyMs = 1500 }: { topics: string[]; everyMs?: number }) {
+export function Live({ topics, everyMs = 800 }: { topics: string[]; everyMs?: number }) {
   const router = useRouter();
   const seen = useRef<string>('');
   useEffect(() => {

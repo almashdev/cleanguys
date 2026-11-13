@@ -1,0 +1,76 @@
+# .github/workflows/ci.yml for an Almash business repository (spec section 8): ONE workflow, two jobs, no scheduled runs.
+# Replace cleanguys (the business slug, e.g. zillions). Secrets live in the GitHub environment `production`, readable only by
+# the deploy job. The check job needs none: it runs against a throwaway Postgres with test data.
+name: ci
+on:
+  pull_request:
+  push:
+    branches: [main]
+    tags: ['r*']
+  workflow_dispatch:
+    inputs:
+      action: { description: deploy, rollback or switch, type: choice, options: [deploy, rollback, switch], default: deploy }
+      break_glass: { description: Local admin sign-in, type: choice, options: [keep, 'on', 'off'], default: keep }
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.event_name == 'workflow_dispatch' && 'deploy-cleanguys' || format('ci-{0}', github.ref) }}
+  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}
+env:
+  NEXT_TELEMETRY_DISABLED: '1'
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: gitleaks/gitleaks-action@v2
+        env: { GITHUB_TOKEN: '${{ secrets.GITHUB_TOKEN }}' }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      # The kit is vendored in packages/kit, so every step of the kit's check job runs from this repository's one
+      # script, in the same order: text, lint, types, migration guard, unit, database suite on a throwaway Postgres,
+      # generated types, build, smoke with one tick, contract test, SEO audit, end to end at 375 and 1440 with axe
+      # and hub sign-in against the kit's fake hub, dependency audit.
+      - name: Combined check run
+        run: |
+          sudo systemctl stop postgresql || true
+          export PATH="$(ls -d /usr/lib/postgresql/*/bin | tail -n 1):$PATH"
+          bash scripts/check-all.sh
+      - uses: actions/upload-artifact@v4
+        with: { name: standalone, path: .next/standalone, include-hidden-files: true, retention-days: 3 }
+      - if: failure()
+        run: tail -n 80 /tmp/cleanguys-server.log || true
+
+  deploy:
+    needs: check
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/r')
+    runs-on: ubuntu-24.04
+    environment: production
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: standalone, path: .next/standalone }
+      - name: Static files and public folder beside the server
+        run: |
+          mkdir -p .next/static
+          cp -r .next/standalone/.next/static/. .next/static/
+      - name: SSH key
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "${{ secrets.DEPLOY_SSH_KEY }}" > ~/.ssh/id; chmod 600 ~/.ssh/id
+          ssh-keyscan -H "${{ vars.DEPLOY_HOST }}" >> ~/.ssh/known_hosts
+      # the deploy user's key can only run `almash deploy|migrate|rollback cleanguys` (forced command), nothing else
+      - name: Deploy, rollback or switch
+        run: |
+          ACTION="${{ inputs.action || 'deploy' }}"
+          if [ "$ACTION" = rollback ]; then ssh -i ~/.ssh/id "deploy-cleanguys@${{ vars.DEPLOY_HOST }}" almash rollback cleanguys; exit 0; fi
+          docker build -f infra/Dockerfile --build-arg VERSION=${{ github.sha }} -t almash-cleanguys:${{ github.sha }} .
+          docker save almash-cleanguys:${{ github.sha }} | zstd -T0 | ssh -i ~/.ssh/id "deploy-cleanguys@${{ vars.DEPLOY_HOST }}" "almash deploy cleanguys ${{ github.sha }}"
+      - name: Verify live
+        run: |
+          curl -fsS "https://${{ vars.PUBLIC_HOST }}/api/health" | tee health.json
+          node -e 'const h=require("./health.json");if(h.version!=="${{ github.sha }}".slice(0,7)&&h.version!=="${{ github.sha }}")process.exit(1);if(h.schema!==h.db_schema)process.exit(1)'

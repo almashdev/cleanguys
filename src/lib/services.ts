@@ -111,7 +111,7 @@ export const services: Service[] = [
       "Professional asphalt driveway sealing and sealcoating in Toronto and the GTA. Protect your driveway from cracks and weather damage. Free estimates.",
     heroImage: "/images/driveway-sealing.jpg",
     fullDescription: [
-      "Your asphalt driveway is constantly exposed to harsh Canadian weather, UV rays, and vehicle traffic. Without proper protection, it will crack, fade, and deteriorate prematurely. CleanGuys driveway sealing services extend the life of your asphalt and keep it looking great.",
+      "Your asphalt driveway is constantly exposed to harsh Canadian weather, UV rays, and daily traffic. Without proper protection, it will crack, fade, and deteriorate prematurely. CleanGuys driveway sealing services extend the life of your asphalt and keep it looking great.",
       "Our professional sealcoating process starts with thorough cleaning and crack repair, followed by application of premium-grade sealer. This protective layer shields your driveway from water penetration, freeze-thaw damage, oil stains, and UV degradation.",
       "We recommend sealing your driveway every 2-3 years for optimal protection. CleanGuys uses only commercial-grade sealers and proper application techniques to ensure long-lasting results that protect your investment.",
     ],

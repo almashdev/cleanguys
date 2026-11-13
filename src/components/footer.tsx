@@ -60,9 +60,9 @@ export function Footer() {
 
           {/* Navigation Column */}
           <div>
-            <h3 className="font-heading text-xl font-semibold mb-6 uppercase tracking-wide">
+            <h2 className="font-heading text-xl font-semibold mb-6 uppercase tracking-wide">
               Navigation
-            </h3>
+            </h2>
             <ul className="space-y-3">
               {navLinks.map((link) => (
                 <li key={link.href}>
@@ -79,9 +79,9 @@ export function Footer() {
 
           {/* Services Column */}
           <div>
-            <h3 className="font-heading text-xl font-semibold mb-6 uppercase tracking-wide">
+            <h2 className="font-heading text-xl font-semibold mb-6 uppercase tracking-wide">
               Services
-            </h3>
+            </h2>
             <ul className="space-y-3">
               {services.map((service) => (
                 <li key={service.slug}>
@@ -98,9 +98,9 @@ export function Footer() {
 
           {/* Locations Column */}
           <div>
-            <h3 className="font-heading text-xl font-semibold mb-6 uppercase tracking-wide">
+            <h2 className="font-heading text-xl font-semibold mb-6 uppercase tracking-wide">
               Service Areas
-            </h3>
+            </h2>
             <ul className="space-y-3">
               {locations.slice(0, 6).map((location) => (
                 <li key={location.slug}>
@@ -115,7 +115,7 @@ export function Footer() {
               <li>
                 <Link
                   href="/#service-areas"
-                  className="text-lg text-primary hover:text-primary/80 transition-colors min-h-12 inline-flex items-center"
+                  className="text-lg text-background underline hover:text-background/80 transition-colors min-h-12 inline-flex items-center"
                 >
                   View All Areas
                 </Link>

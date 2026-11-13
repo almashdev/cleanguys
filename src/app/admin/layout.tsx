@@ -14,7 +14,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const [who, alerts] = await Promise.all([door<{ name: string }>(me, 'staff_read', 'whoami'), door<{ unread: number }>(me, 'staff_read', 'alerts')])
   return (
     <StaffShell me={me} name={who.name} unread={alerts.unread}>
-      <div className="flex gap-6">
+      <div className="flex flex-col gap-6 md:flex-row">
         <AdminSidebar />
         <div className="min-w-0 flex-1">{children}</div>
       </div>

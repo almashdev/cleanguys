@@ -10,6 +10,7 @@ interface ServiceGridProps {
 }
 
 export function ServiceGrid({ compact = false, showCTA = true, headingAs: Heading = "h2" }: ServiceGridProps) {
+  const CtaHeading = Heading === "h1" ? "h2" : "h3"
   return (
     <section id="services" className="py-20 md:py-28 bg-background">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
@@ -32,16 +33,16 @@ export function ServiceGrid({ compact = false, showCTA = true, headingAs: Headin
           }`}
         >
           {services.map((service) => (
-            <ServiceCard key={service.slug} service={service} compact={compact} />
+            <ServiceCard key={service.slug} service={service} compact={compact} headingLevel={Heading === "h1" ? "h2" : "h3"} />
           ))}
         </div>
 
         {/* CTA Banner */}
         {showCTA && (
           <div className="mt-16 bg-primary rounded-2xl p-8 md:p-12 text-center">
-            <h3 className="font-heading text-2xl md:text-3xl font-bold text-primary-foreground mb-4">
+            <CtaHeading className="font-heading text-2xl md:text-3xl font-bold text-primary-foreground mb-4">
               Need multiple services? We can handle it all in one visit.
-            </h3>
+            </CtaHeading>
             <Button
               asChild
               size="lg"

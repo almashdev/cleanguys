@@ -5,7 +5,7 @@ select test.eq('with no local data the page is not indexable (gate on)', pg_temp
 select test.eq('a synonym answers a redirect to its group in one hop', pg_temp.pg('eavestrough-cleaning', 'oakville') ->> 'to', '/services/gutter-cleaning/oakville');
 select test.eq('the group page lists what it is also searched as', pg_temp.pg('gutter-cleaning', 'oakville') -> 'also_searched' ->> 0, 'Eavestrough cleaning');
 select test.eq('an unknown place is gone', pg_temp.pg('gutter-cleaning', 'atlantis') ->> 'status', 'gone');
-select test.eq('an unknown term is gone', pg_temp.pg('car-rental', 'oakville') ->> 'status', 'gone');
+select test.eq('an unknown term is gone', pg_temp.pg('boat-storage', 'oakville') ->> 'status', 'gone');
 update app.service_area set active = false where slug = 'brock';
 select test.eq('a switched-off place is gone', pg_temp.pg('gutter-cleaning', 'brock') ->> 'status', 'gone');
 insert into app.seo_term (slug, label, service_slug, canonical_slug) values ('eaves-cleaning', 'Eaves cleaning', 'gutter-cleaning', 'eavestrough-cleaning');
@@ -26,11 +26,19 @@ select test.eq('two facts are still below the gate', pg_temp.pg('gutter-cleaning
 -- the gate opens only with 8 facts including the operating facts (inside the radius, a crew date)
 update app.settings set value = '43.65' where key = 'crew_base_lat';
 update app.settings set value = '-79.38' where key = 'crew_base_lng';
-update app.service_area set lat = 43.45, lng = -79.68, facts_source = 'test fixture', facts_updated_at = now(),
-  facts = '{"f1":{"label":"Fact one","value":1},"f2":{"label":"Fact two","value":2},"f3":{"label":"Fact three","value":3},"f4":{"label":"Fact four","value":4}}' where slug = 'oakville';
+-- the place's own facts come from the shared place set (null there until loaded from a named source)
+select test.eq('all 25 served municipalities point at the shared Ontario place set', (select count(*) from app.service_area where kind = 'municipality' and place_slug is not null), 25::bigint);
+select test.eq('the shared set holds the 444 Ontario municipalities', (select count(*) from app.place), 444::bigint);
+select test.eq('with no population or coordinates loaded, no place page can be indexed', (select count(*) from app.place where population is not null or lat is not null), 0::bigint);
+update app.place set population = 12345, lat = 43.45, lng = -79.68 where slug = 'oakville';   -- test fixture, not a real figure
+update app.service_area set facts_source = 'test fixture', facts_updated_at = now(),
+  facts = '{"f1":{"label":"Fact one","value":1},"f2":{"label":"Fact two","value":2},"f3":{"label":"Fact three","value":3}}' where slug = 'oakville';
 select test.eq('7 facts and no crew date: still not indexable', pg_temp.pg('gutter-cleaning', 'oakville') ->> 'fact_count' || ':' || (pg_temp.pg('gutter-cleaning', 'oakville') ->> 'indexable'), '7:false');
 update app.seo_place_stats set next_crew_date = current_date + 3, updated_at = now() where service_slug = 'gutter-cleaning' and area_slug = 'oakville';
-select test.eq('8 facts with distance and crew date: indexable', pg_temp.pg('gutter-cleaning', 'oakville') ->> 'fact_count' || ':' || (pg_temp.pg('gutter-cleaning', 'oakville') ->> 'indexable'), '8:true');
+select test.eq('8 facts with population, distance and crew date: indexable', pg_temp.pg('gutter-cleaning', 'oakville') ->> 'fact_count' || ':' || (pg_temp.pg('gutter-cleaning', 'oakville') ->> 'indexable'), '8:true');
+update app.place set population = null where slug = 'oakville';
+select test.eq('without the place population the page is not indexable, whatever else it has', pg_temp.pg('gutter-cleaning', 'oakville') ->> 'indexable', 'false');
+update app.place set population = 12345 where slug = 'oakville';
 select test.ok('the distance is computed from the crew base (about 32 km)', (select (f ->> 'value')::numeric between 28 and 36 from jsonb_array_elements(pg_temp.pg('gutter-cleaning', 'oakville') -> 'facts') f where f ->> 'key' = 'distance_km'));
 select test.eq('the sitemap now lists exactly that page', public.server('seo_sitemap') -> 0 ->> 'path', '/services/gutter-cleaning/oakville');
 select test.eq('only one page is listed', jsonb_array_length(public.server('seo_sitemap')), 1);
