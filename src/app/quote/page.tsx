@@ -8,7 +8,10 @@ import { QuoteForm } from "@/components/quote-form"
 
 export const metadata: Metadata = pageMeta(SITE, PAGES.quote)
 
-export default function QuotePage() {
+// ?code= from a prize game email: the code goes in the details, so staff see it on the request
+export default async function QuotePage({ searchParams }: { searchParams: Promise<{ code?: string }> }) {
+  const { code } = await searchParams
+  const prize = typeof code === "string" && /^CG[A-Za-z0-9]{6}$/.test(code) ? code : undefined
   return (
     <>
       {/* Hero */}
@@ -31,7 +34,7 @@ export default function QuotePage() {
       <TrustBar />
 
       {/* Quote Form */}
-      <QuoteForm />
+      <QuoteForm prizeCode={prize} />
     </>
   )
 }

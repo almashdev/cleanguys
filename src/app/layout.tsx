@@ -8,6 +8,7 @@ import { Footer } from "@/components/footer"
 import { JsonLd } from "@/components/json-ld"
 import { Beacon } from "@/features/track/Beacon"
 import { CookieNotice } from "@/features/track/CookieNotice"
+import { GameGate } from "@/features/games/GameGate"
 import { pageMeta } from "@/lib/meta"
 import { PAGES } from "@/lib/pages"
 import { SITE, SITE_ORIGIN } from "@/lib/site"
@@ -56,6 +57,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
         <Footer />
         {f.cookie_notice_on ? <CookieNotice /> : null}
         <Beacon />
+        <GameGate />
         <JsonLd nodes={[
           organization(SITE, { description: PAGES.home.description, email: f.support_email, phone: f.support_phone, foundingYear: f.founded_year, address: { city: "Toronto", region: "ON", country: "CA" } }),
           website(SITE),

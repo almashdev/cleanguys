@@ -1,0 +1,243 @@
+/* CleanGuys: the tokens and the few controls the games use, scoped to the card so nothing else on the site changes. */
+.ccg { --white: #fff; --black: #0f1f1f; --red-600: #007A7A; --red-700: #006666; --grey-700: #4a5656;
+  --font-display: var(--font-barlow), system-ui, sans-serif; --font-text: var(--font-dm-sans), system-ui, sans-serif;
+  --fs-2xs: 0.75rem; --fs-xs: 0.8125rem; --fs-sm: 0.875rem; --fs-body: 1rem; }
+.ccg .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 18px; border-radius: 10px;
+  border: 2px solid transparent; font-weight: 700; font-size: var(--fs-sm); cursor: pointer; text-decoration: none; }
+.ccg .btn--primary { background: var(--red-600); color: #fff; }
+.ccg .btn--primary:hover { background: var(--red-700); }
+.ccg .btn--ghost { background: transparent; color: var(--black); border-color: currentColor; }
+.ccg .btn--sm { min-height: 40px; padding: 0 12px; }
+.ccg .btn:disabled { opacity: 0.6; cursor: default; }
+.ccg .input { width: 100%; padding: 8px 12px; border: 1px solid #9aa7a7; border-radius: 8px; background: #fff; color: var(--black); }
+.ccg .link { color: var(--red-700); text-decoration: underline; }
+.ccg .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+/* Discount games (migration 0069): the card and the five games. Loaded with the game only, after a trigger. Fixed in
+   place, so nothing on the page moves (no layout shift). A slide-in card on a computer (bottom left, the chat is on the
+   right), a bottom sheet on a phone (never full screen). */
+.ccg { position: fixed; left: 16px; bottom: 16px; z-index: 61; width: 380px; max-width: calc(100vw - 32px); max-height: calc(100dvh - 32px); overflow-y: auto;
+  background: var(--white); color: var(--black); border-radius: 18px; box-shadow: 0 16px 48px rgb(0 0 0 / 0.28); font-family: var(--font-text); overscroll-behavior: contain; }
+.ccg-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding: 16px 16px 12px; background: var(--black); color: var(--white);
+  border-radius: 18px 18px 0 0; position: sticky; top: 0; z-index: 1; }
+.ccg-kicker { margin: 0; font-size: var(--fs-2xs); letter-spacing: 0.08em; text-transform: uppercase; color: #7FE0E0; font-weight: 700; }
+.ccg-title { margin: 2px 0 0; font-family: var(--font-display); font-size: 1.375rem; line-height: 1.15; font-weight: 800; outline: none; }
+.ccg-x { min-width: 44px; min-height: 44px; margin: -8px -8px 0 0; border: 0; background: transparent; color: var(--white); font-size: 30px; line-height: 1; cursor: pointer; border-radius: 10px; }
+.ccg-x:focus-visible, .ccg button:focus-visible, .ccg a:focus-visible { outline: 3px solid var(--red-600); outline-offset: 2px; }
+.ccg-body { padding: 14px 16px 16px; display: grid; gap: 12px; }
+.ccg-pitch { margin: 0; font-size: var(--fs-body); line-height: 1.45; }
+.ccg-play { width: 100%; min-height: 50px; font-weight: 700; }
+.ccg-fine { margin: 0; font-size: var(--fs-2xs); line-height: 1.45; color: var(--grey-700, #555); }
+.ccg-prize { margin: 0; font-size: var(--fs-body); }
+.ccg-prize strong { color: var(--red-600); font-size: 1.25rem; }
+.ccg-form { display: grid; gap: 8px; }
+.ccg-field { display: grid; gap: 4px; font-size: var(--fs-sm); font-weight: 600; }
+.ccg-field em { font-weight: 400; font-style: normal; color: var(--grey-700, #555); }
+.ccg-field .input { min-height: 46px; font-size: 16px; }
+.ccg-check { font-size: var(--fs-2xs); line-height: 1.4; }
+.ccg-err { margin: -2px 0 2px; color: var(--red-700, #b42318); font-size: var(--fs-xs); }
+.ccg-done { display: grid; gap: 12px; }
+.ccg-codebox { margin: 0; padding: 16px; text-align: center; border: 2px dashed var(--red-600); border-radius: 12px; background: #effafa; }
+.ccg-codebox strong { font-family: var(--font-display); font-size: 1.75rem; letter-spacing: 0.06em; user-select: all; }
+.ccg-row { display: flex; gap: 8px; flex-wrap: wrap; }
+.ccg-row > * { flex: 1 1 140px; }
+.ccg-stage { min-height: 300px; display: grid; gap: 12px; justify-items: center; align-content: start; }
+.ccg-live { margin: 0; min-height: 1.4em; text-align: center; font-weight: 700; font-size: var(--fs-body); }
+.ccg-live b { color: var(--red-600); }
+
+/* 0081: the small slide-in on the first page of a phone visit from a search engine (covers almost nothing, never blocks) */
+.ccg--slim { display: flex; align-items: center; gap: 10px; width: auto; max-width: 420px; padding: 8px 8px 8px 16px; overflow: visible; border-radius: 14px;
+  background: var(--black); color: var(--white); }
+.ccg-slim__text { margin: 0; flex: 1 1 auto; font-size: var(--fs-sm); line-height: 1.3; }
+.ccg-slim__text span { color: #d6d6d6; }
+.ccg-slim__go { flex: 0 0 auto; min-height: 44px; }
+.ccg-x--dark { margin: 0; }
+/* the wheel */
+.ccg-wheel { position: relative; width: min(280px, 100%); aspect-ratio: 1; }
+.ccg-wheel svg { width: 100%; height: 100%; display: block; }
+.ccg-wheel__disc { transform-origin: 50% 50%; will-change: transform; }
+.ccg-wheel__pin { position: absolute; left: 50%; top: -6px; transform: translateX(-50%); width: 0; height: 0; border-left: 14px solid transparent; border-right: 14px solid transparent;
+  border-top: 26px solid var(--red-600); filter: drop-shadow(0 2px 2px rgb(0 0 0 / 0.35)); z-index: 1; }
+
+/* the scratch card */
+.ccg-scratch { position: relative; width: min(300px, 100%); aspect-ratio: 2 / 1; border-radius: 14px; overflow: hidden; background: var(--red-600); color: var(--white);
+  display: grid; place-items: center; text-align: center; touch-action: none; user-select: none; }
+.ccg-scratch__prize { font-family: var(--font-display); font-size: 2.4rem; font-weight: 800; line-height: 1; }
+.ccg-scratch__prize small { display: block; font-size: 0.9rem; font-weight: 600; margin-top: 6px; }
+.ccg-scratch canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: crosshair; transition: opacity 400ms ease; }
+.ccg-scratch canvas.is-gone { opacity: 0; pointer-events: none; }
+
+/* blackjack */
+.ccg-table { width: 100%; background: #0f5132; color: var(--white); border-radius: 14px; padding: 12px; display: grid; gap: 10px; }
+.ccg-hand { display: grid; gap: 6px; }
+.ccg-hand__label { font-size: var(--fs-xs); font-weight: 700; letter-spacing: 0.04em; }
+.ccg-cards { display: flex; gap: 6px; min-height: 64px; flex-wrap: wrap; }
+.ccg-card { width: 44px; height: 62px; border-radius: 6px; background: var(--white); color: var(--black); display: grid; place-items: center; font-weight: 800; font-size: 1.05rem;
+  box-shadow: 0 2px 4px rgb(0 0 0 / 0.3); }
+.ccg-card.is-red { color: var(--red-600); }
+.ccg-card.is-down { background: repeating-linear-gradient(45deg, var(--red-600) 0 6px, #007A7A 6px 12px); color: transparent; }
+@media (prefers-reduced-motion: no-preference) { .ccg-card { animation: ccg-deal 220ms ease-out; } }
+@keyframes ccg-deal { from { transform: translateY(-14px) rotate(-6deg); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* the cups */
+.ccg-cups { position: relative; width: 100%; max-width: 300px; height: 150px; }
+.ccg-cup { position: absolute; bottom: 10px; width: 30%; height: 110px; border: 0; padding: 0; background: none; cursor: pointer; transition: transform 380ms cubic-bezier(.5,0,.3,1); }
+.ccg-cup:disabled { cursor: default; }
+.ccg-cup__shape { position: absolute; inset: 0; background: linear-gradient(180deg, #00B3B3, #006E6E); clip-path: polygon(18% 0, 82% 0, 100% 100%, 0 100%); border-radius: 6px;
+  transition: transform 300ms ease; box-shadow: inset 0 -10px 0 rgb(0 0 0 / 0.18); }
+.ccg-cup.is-up .ccg-cup__shape { transform: translateY(-70px); }
+.ccg-ball { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); width: 30px; height: 30px; border-radius: 50%; background: var(--black); color: var(--white);
+  display: grid; place-items: center; font-size: 0.6rem; font-weight: 800; }
+.ccg-cup__prize { position: absolute; left: 50%; bottom: 36px; transform: translateX(-50%); white-space: nowrap; font-weight: 800; color: var(--red-600); font-size: 1.1rem; }
+
+/* plinko */
+.ccg-plinko { width: min(300px, 100%); }
+.ccg-plinko svg { width: 100%; height: auto; display: block; }
+.ccg-plinko__disc { transition: transform 210ms cubic-bezier(.4,0,.6,1); }
+
+/* the card pack (0081): a CleanGuys foil pack, five cards, the prize last */
+.ccg-pack { position: relative; width: min(300px, 100%); height: 250px; display: grid; place-items: center; }
+.ccg-pack__sealed { position: relative; width: 168px; height: 236px; border-radius: 12px; overflow: hidden; touch-action: none;
+  background: linear-gradient(135deg, #006666 0%, #009B9B 30%, #1a1a1a 55%, #009B9B 80%, #5FD3D3 100%); box-shadow: 0 10px 24px rgb(0 0 0 / 0.35), inset 0 0 0 2px rgb(255 255 255 / 0.25); }
+.ccg-pack__strip { position: absolute; left: 0; right: 0; top: 0; height: 44px; border: 0; padding: 0; cursor: grab; touch-action: none;
+  background: repeating-linear-gradient(90deg, #f2f2f2 0 6px, #cfcfcf 6px 12px); }
+.ccg-pack__strip:focus-visible { outline: 3px solid #fff; outline-offset: -5px; }
+.ccg-pack__tear { position: absolute; left: 0; bottom: 0; height: 4px; width: calc(var(--torn, 0) * 100%); background: #000; }
+.ccg-pack__strip::after { content: ''; position: absolute; left: 6px; right: 6px; bottom: 8px; border-top: 2px dashed #555; }
+.ccg-pack__face { position: absolute; inset: 44px 0 0; display: grid; align-content: center; justify-items: center; gap: 6px; color: #fff; text-align: center; }
+.ccg-pack__brand { font-family: var(--font-display); font-weight: 800; font-size: 1.6rem; letter-spacing: 0.02em; }
+.ccg-pack__brand img { width: 9rem; height: auto; display: block; }
+.ccg-pack__sub { font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: 0.12em; font-weight: 700; }
+.ccg-pack__count { font-size: var(--fs-2xs); opacity: 0.85; }
+.ccg-pack__fan { list-style: none; margin: 0; padding: 0; position: relative; width: 100%; height: 100%; perspective: 900px; }
+.ccg-pcard { --x: calc((var(--i) - (var(--n) - 1) / 2) * 40px); --r: calc((var(--i) - (var(--n) - 1) / 2) * 7deg);
+  position: absolute; left: 50%; top: 40px; width: 104px; height: 148px; margin-left: -52px; z-index: var(--i);
+  transform: translateX(var(--x)) rotate(var(--r)); }
+.ccg-pcard.is-prize.is-up { z-index: 10; transform: translateY(-14px) scale(1.12); }
+.ccg-pcard__back, .ccg-pcard__front { position: absolute; inset: 0; border-radius: 10px; backface-visibility: hidden; display: grid; place-items: center; text-align: center;
+  box-shadow: 0 6px 14px rgb(0 0 0 / 0.3); }
+.ccg-pcard__back { background: repeating-linear-gradient(45deg, #009B9B 0 8px, #007A7A 8px 16px); color: #fff; font-family: var(--font-display); font-weight: 800; font-size: 1.4rem; border: 3px solid #fff; }
+.ccg-pcard__front { transform: rotateY(180deg); background: #fff; color: #000; border: 3px solid #000; align-content: center; gap: 6px; padding: 8px; }
+.ccg-pcard.is-up .ccg-pcard__back { transform: rotateY(-180deg); }
+.ccg-pcard.is-up .ccg-pcard__front { transform: rotateY(0deg); }
+.ccg-pcard__art { width: 70px; height: 54px; border-radius: 6px; background: linear-gradient(160deg, hsl(var(--h) 70% 55%), hsl(calc(var(--h) + 40) 70% 30%)); position: relative; }
+.ccg-pcard__art::after { content: ''; position: absolute; left: 10px; right: 10px; bottom: 9px; height: 14px; border-radius: 7px 7px 3px 3px; background: #111; }
+.ccg-pcard__title { font-size: 0.72rem; font-weight: 700; line-height: 1.2; }
+.ccg-pcard__win { font-family: var(--font-display); font-weight: 800; font-size: 1.7rem; color: var(--red-600); line-height: 1; }
+.ccg-pcard.is-prize .ccg-pcard__front { border-color: var(--red-600); }
+.ccg-pcard.is-holo .ccg-pcard__front, .ccg-holo { background: linear-gradient(115deg, #d6f5f5 0%, #c9f1ff 20%, #fff7c2 40%, #d9ffd6 60%, #e5d4ff 80%, #d6f5f5 100%);
+  background-size: 300% 300%; border-color: #000; }
+@media (prefers-reduced-motion: no-preference) {
+  .ccg-pcard, .ccg-pcard__back, .ccg-pcard__front { transition: transform 420ms cubic-bezier(.2,.8,.2,1); }
+  .ccg-pack__fan .ccg-pcard { animation: ccg-fan 380ms cubic-bezier(.2,.8,.2,1) backwards; animation-delay: calc(var(--i) * 40ms); }
+  .ccg-pcard.is-holo .ccg-pcard__front, .ccg-holo { animation: ccg-shine 2.4s linear infinite; }
+}
+@keyframes ccg-fan { from { transform: translateY(40px) scale(0.8); opacity: 0; } }
+@keyframes ccg-shine { to { background-position: 300% 0; } }
+
+/* a rare prize: confetti over the card (never with reduced motion) and a holographic prize line */
+.ccg-confetti { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 2; border-radius: inherit; }
+.ccg-confetti i { position: absolute; top: -12px; left: var(--x); width: 8px; height: 12px; background: var(--c); border-radius: 2px; opacity: 0;
+  animation: ccg-fall 1.8s cubic-bezier(.25,.6,.4,1) var(--d) forwards; }
+@keyframes ccg-fall { 0% { opacity: 1; transform: translateY(0) rotate(0); } 100% { opacity: 0; transform: translateY(420px) rotate(var(--rot)); } }
+.ccg-prize.ccg-holo { padding: 10px 12px; border-radius: 12px; border: 2px solid #000; }
+.ccg-rare { margin: 0; font-size: var(--fs-xs); font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--red-600); }
+
+
+/* 0100: the coin flip */
+.ccg-coin { position: relative; width: 132px; height: 132px; margin-top: 24px; transform-style: preserve-3d; transition: transform 600ms ease-out; }
+.ccg-coin.is-tails { transform: rotateY(180deg); }
+.ccg-coin__face { position: absolute; inset: 0; border-radius: 50%; display: grid; place-content: center; text-align: center; backface-visibility: hidden;
+  font-family: var(--font-display); font-weight: 800; font-size: 2.4rem; line-height: 1; border: 6px solid #007A7A; box-shadow: inset 0 0 0 3px rgb(255 255 255 / 0.5), 0 8px 18px rgb(0 0 0 / 0.3); }
+.ccg-coin__face small { display: block; font-size: 0.8rem; font-weight: 700; margin-top: 4px; letter-spacing: 0.06em; text-transform: uppercase; }
+.ccg-coin__heads { background: radial-gradient(circle at 35% 30%, #7FE0E0, #009B9B 60%, #006666); color: #fff; }
+.ccg-coin__tails { background: radial-gradient(circle at 35% 30%, #4a4a4a, #111 70%); color: #fff; transform: rotateY(180deg); }
+.ccg-coin.is-spinning { animation: ccg-flip 1.7s cubic-bezier(.3,.1,.3,1); }
+@keyframes ccg-flip { 0% { transform: translateY(0) rotateY(0); } 50% { transform: translateY(-70px) rotateY(1440deg); } 100% { transform: translateY(0) rotateY(2520deg); } }
+
+/* 0100: the dice */
+.ccg-dice { display: flex; gap: 22px; margin-top: 40px; }
+.ccg-die { width: 76px; height: 76px; border-radius: 14px; background: #fff; border: 3px solid #000; display: grid; grid-template-columns: repeat(3, 1fr); padding: 9px; gap: 3px;
+  box-shadow: 0 6px 14px rgb(0 0 0 / 0.25); }
+.ccg-die i { border-radius: 50%; }
+.ccg-die i.is-on { background: var(--red-600); }
+.ccg-die.is-rolling { animation: ccg-tumble 330ms linear infinite; }
+.ccg-die.is-rolling + .ccg-die.is-rolling { animation-duration: 290ms; animation-direction: reverse; }
+@keyframes ccg-tumble { 0% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-18px) rotate(180deg); } 100% { transform: translateY(0) rotate(360deg); } }
+
+/* 0100: the slot machine */
+.ccg-slots { position: relative; display: flex; gap: 6px; padding: 10px; margin-top: 18px; border-radius: 16px; background: linear-gradient(180deg, #009B9B, #006666);
+  box-shadow: 0 10px 22px rgb(0 0 0 / 0.3), inset 0 0 0 3px #000; }
+.ccg-reel { width: 82px; height: 132px; overflow: hidden; border-radius: 8px; background: #fff; box-shadow: inset 0 10px 12px -8px rgb(0 0 0 / 0.5), inset 0 -10px 12px -8px rgb(0 0 0 / 0.5); }
+.ccg-reel__strip { list-style: none; margin: 0; padding: 0; transition-property: transform; transition-timing-function: cubic-bezier(.15,.7,.25,1.04); }
+.ccg-reel__strip li { height: 44px; display: grid; place-items: center; font-family: var(--font-display); font-weight: 800; font-size: 1.15rem; color: #000; }
+.ccg-reel__strip li.is-big { color: var(--red-600); }
+/* 0171: a longer word (the replay prize, "REPLAY") a little smaller so it fits the reel, the card and the box */
+.ccg-reel__strip li[data-long] { font-size: 0.8rem; }
+.ccg-pcard__win[data-long] { font-size: 1.05rem; }
+.ccg-box.is-open .ccg-box__base b[data-long] { font-size: 0.8rem; }
+.ccg-slots__line { position: absolute; left: 6px; right: 6px; top: 50%; height: 46px; margin-top: -23px; border: 2px solid #000; border-radius: 6px; pointer-events: none; }
+
+/* 0100: the prize drop (a capsule machine) */
+.ccg-drop { position: relative; width: 170px; height: 250px; margin-top: 4px; }
+.ccg-drop__globe { position: absolute; left: 10px; top: 0; width: 150px; height: 120px; border-radius: 50% 50% 12px 12px; background: rgb(230 240 255 / 0.6);
+  border: 4px solid #000; overflow: hidden; }
+.ccg-drop__globe i { position: absolute; width: 32px; height: 32px; border-radius: 50%; left: calc(8px + var(--k) * 17px); bottom: calc(4px + (var(--k) * 23px) % 40px);
+  background: linear-gradient(180deg, #009B9B 50%, #fff 50%); border: 2px solid #000; }
+.ccg-drop__body { position: absolute; left: 22px; top: 112px; width: 126px; height: 110px; background: #009B9B; border: 4px solid #000; border-radius: 6px 6px 14px 14px; }
+.ccg-drop__handle { position: absolute; left: 14px; top: 18px; width: 38px; height: 38px; border-radius: 50%; background: #fff; border: 4px solid #000; transition: transform 800ms ease-in-out; }
+.ccg-drop__handle::after { content: ''; position: absolute; left: 50%; top: 2px; bottom: 2px; width: 7px; margin-left: -3.5px; background: #000; border-radius: 3px; }
+.ccg-drop.is-turning .ccg-drop__handle, .ccg-drop.is-dropped .ccg-drop__handle, .ccg-drop.is-open .ccg-drop__handle { transform: rotate(360deg); }
+.ccg-drop__chute { position: absolute; right: 12px; bottom: 10px; width: 46px; height: 42px; background: #000; border-radius: 8px; }
+.ccg-drop__capsule { position: absolute; left: 50%; top: 150px; width: 56px; height: 56px; margin-left: -28px; opacity: 0; display: grid; place-items: center; }
+.ccg-drop__top, .ccg-drop__bottom { position: absolute; left: 0; right: 0; height: 28px; border: 3px solid #000; transition: transform 500ms ease-out; }
+.ccg-drop__top { top: 0; border-radius: 28px 28px 0 0; background: var(--red-600); }
+.ccg-drop__bottom { bottom: 0; border-radius: 0 0 28px 28px; background: #fff; }
+.ccg-drop__prize { position: relative; z-index: 1; font-family: var(--font-display); font-weight: 800; font-size: 1.05rem; color: var(--red-600); background: #fff; padding: 0 4px; border-radius: 4px; }
+.ccg-drop.is-dropped .ccg-drop__capsule, .ccg-drop.is-open .ccg-drop__capsule { opacity: 1; top: 194px; }
+.ccg-drop.is-open .ccg-drop__top { transform: translateY(-22px) rotate(-18deg); }
+.ccg-drop.is-open .ccg-drop__bottom { transform: translateY(14px); }
+@media (prefers-reduced-motion: no-preference) { .ccg-drop.is-dropped .ccg-drop__capsule { animation: ccg-capsule 1100ms cubic-bezier(.3,.8,.4,1); } }
+@keyframes ccg-capsule { 0% { top: 150px; opacity: 1; } 55% { top: 200px; } 75% { top: 182px; } 100% { top: 194px; } }
+
+/* 0100: the mystery boxes */
+.ccg-boxes { display: flex; gap: 12px; margin-top: 48px; }
+.ccg-box { position: relative; width: 88px; height: 96px; border: 0; padding: 0; background: none; cursor: pointer; }
+.ccg-box:disabled { cursor: default; }
+.ccg-box__base { position: absolute; left: 4px; right: 4px; bottom: 0; height: 66px; display: grid; place-items: center; background: var(--red-600); color: #fff; border: 3px solid #000;
+  border-radius: 4px 4px 8px 8px; font-family: var(--font-display); font-weight: 800; font-size: 1.6rem;
+  background-image: linear-gradient(90deg, transparent 42%, #000 42%, #000 58%, transparent 58%); }
+.ccg-box__lid { position: absolute; left: 0; right: 0; top: 18px; height: 20px; background: #000; border-radius: 4px; transition: transform 450ms cubic-bezier(.2,.8,.2,1); }
+.ccg-box.is-open .ccg-box__lid { transform: translateY(-26px) rotate(-14deg); }
+.ccg-box.is-open .ccg-box__base { background: #fff; color: var(--red-600); font-size: 1.15rem; }
+.ccg-box:not(:disabled):hover .ccg-box__lid { transform: translateY(-4px); }
+@media (prefers-reduced-motion: no-preference) { .ccg-box.is-shaking { animation: ccg-shake 180ms linear infinite; } }
+@keyframes ccg-shake { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-5deg); } 75% { transform: rotate(5deg); } }
+
+/* 0100: a prize already won in this browser, as a small badge (never a new win) */
+.ccg--saved { display: flex; align-items: center; gap: 8px; width: auto; max-width: 360px; padding: 6px 6px 6px 14px; border-radius: 999px; background: var(--black); color: var(--white);
+  overflow: visible; }
+.ccg-saved__text { margin: 0; font-size: var(--fs-sm); font-weight: 700; }
+.ccg-saved__go { min-height: 44px; flex: 0 0 auto; }
+/* 0176: two actions (Get my code and Play again): the saved badge with Play again, and the prize popping up again by
+   itself. Small and at the bottom on every screen (never a card over the page): the words and the close button on top,
+   the two buttons below. The full card opens only from a button. */
+.ccg--two { display: grid; grid-template-columns: 1fr auto; grid-template-areas: 'text x' 'acts acts'; align-items: center; gap: 6px 8px; width: 360px;
+  max-width: calc(100vw - 32px); padding: 10px 10px 12px 16px; overflow: visible; border-radius: 14px; background: var(--black); color: var(--white); }
+.ccg--two .ccg-two__text { grid-area: text; margin: 0; font-size: var(--fs-sm); line-height: 1.3; font-weight: 700; }
+.ccg--two .ccg-two__text span { display: block; font-weight: 400; color: #d6d6d6; }
+.ccg--two .ccg-x { grid-area: x; margin: 0; }
+.ccg-two__acts { grid-area: acts; display: flex; gap: 8px; }
+.ccg-two__acts .btn { flex: 1 1 0; min-height: 44px; }
+.ccg--two .btn--ghost { --btn-fg: var(--white); --btn-bd: rgb(255 255 255 / 0.7); }
+.ccg--two .btn--ghost:hover { --btn-bg: var(--white); --btn-fg: var(--black); }
+
+@media (max-width: 599px) {
+  .ccg--slim, .ccg--saved, .ccg--two { left: 12px; right: 84px; bottom: 16px; width: auto; max-width: none; border-radius: 14px; padding-bottom: 8px; }
+  .ccg-two__acts .btn { padding-left: 0.5rem; padding-right: 0.5rem; }
+  .ccg:not(.ccg--slim):not(.ccg--saved):not(.ccg--two) { left: 0; right: 0; bottom: 0; width: 100%; max-width: none; max-height: 85dvh; border-radius: 18px 18px 0 0; padding-bottom: env(safe-area-inset-bottom); }
+  .ccg-stage { min-height: 260px; }
+  .ccg-wheel { width: min(240px, 100%); }
+}
+@media (prefers-reduced-motion: no-preference) { .ccg { animation: ccg-in 260ms cubic-bezier(.2,.8,.2,1); } }
+@media (prefers-reduced-motion: reduce) { .ccg-cup, .ccg-cup__shape, .ccg-plinko__disc, .ccg-scratch canvas, .ccg-coin, .ccg-reel__strip, .ccg-drop__handle, .ccg-drop__top, .ccg-drop__bottom, .ccg-box__lid { transition: none !important; } }
+@keyframes ccg-in { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
