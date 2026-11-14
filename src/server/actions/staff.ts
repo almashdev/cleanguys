@@ -3,6 +3,9 @@ import { revalidatePath } from 'next/cache';
 import { door, showable, type DoorCall } from '@/lib/db';
 import type { DoorNames } from '@/lib/db/types';
 import { staff } from '@/server/session';
+import { redirect } from 'next/navigation';
+import { requestHubCall } from '@almash/kit/comms';
+import { env } from '@/lib/env';
 
 // Every staff action goes through the door: the database checks the person, the second factor and the role, writes
 // the audit log and applies the rule. This file only passes the form along and shows the answer in plain words.
@@ -35,4 +38,19 @@ export async function approveLegal(_: ActionState, f: FormData) { return act('ad
 export async function useGameCode(_: ActionState, f: FormData) { return act('staff_do', 'game_code_use', { code: String(f.get('code') ?? '') }, 'Code marked as used.', ['/staff/games']); }
 export async function saveGamePrize(_: ActionState, f: FormData) {
   return act('admin_do', 'game_prize_save', { key: String(f.get('key') ?? ''), label: String(f.get('label') ?? ''), weight: Number(f.get('weight') ?? 0), active: f.get('active') === 'true' }, 'Prize saved.', ['/staff/games']);
+}
+
+/** Call on the shared line (r44 port, kit 0.1.4): the call is placed in the Almash hub's browser phone from the shared
+ *  number, never the staff member's own. The number is read on the server (Sales: only a lead they own). */
+export async function callLead(_: ActionState, f: FormData): Promise<ActionState> {
+  const s = await staff();
+  if (!s) return { ok: false, message: 'Your session has ended. Sign in again.' };
+  let t: { phone: string; name: string | null; about: { kind: string; id: string } };
+  try { t = await door(s, 'staff_read', 'lead_call', { id: id(f) }) as typeof t; } catch (e) { return { ok: false, message: showable(e) }; }
+  let base: string | null = null;
+  try { base = env.hubInternalUrl(); } catch { base = null; }
+  const k = env.toHub;
+  const r = await requestHubCall(base && k.keyId && k.secret ? { base, keyId: k.keyId, secret: k.secret } : null, { to: t.phone, staffId: s.id, about: t.about, name: t.name });
+  if (!r.ok) return { ok: false, message: r.message };
+  redirect(r.url);
 }

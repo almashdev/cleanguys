@@ -45,6 +45,21 @@ Features the existing repo has (see `EXISTING.md`) that no inventory row covers.
 | Older quote route (Resend direct, nothing saved) | `/api/quote` | Exists: upgrade | R1 | Remove; one quote path into leads. |
 | Blog posts | `/blog` reads almash.ca | Exists: upgrade | R1 | Import posts once; serve from this app. |
 
+## Release 44 port (reference platform releases 43 and 44, 2026-11-13)
+
+| Piece | From | CleanGuys change | Status |
+|---|---|---|---|
+| Calls in the browser on the shared line | `2790_r44_browser_calls` | The hub places every call (kit 0.1.4); Call on a lead asks the hub; no `tel:` link | Done (R1.1, 0025) |
+| Sales reads only their own leads | `2790` | Own leads plus the open pool; take only for themselves; hub list the same | Done (R1.1, 0025) |
+| Payment capture asks the processor first | `s/portal/payment.ts` | Kit `captureChecked` for deposits and card holds | R2 (payments) |
+| Which cars are free | `2792` | Which crews and time slots are free for a date, with the reason and the next free slot | R3 (scheduling) |
+| Missing check-in and check-out list | `2815` | Jobs finished without their before and after photos, for dispatch | R3 (field work) |
+| Booking totals follow every line change; a hand-set total | `2810` | Quote and job lines | R2 (quotes to jobs) |
+| Owner statements: cancellations only for what was kept, first period, partial-month notice | `2781`, `2783` | Partner and crew statements | R4 |
+| AI auto-reply waits when staff reply | `2814`, r43 | With AI answers | R5 |
+| Phone menu stays closable | `GroupNav.tsx` | The staff nav does not cover the page | Not needed |
+| Hiring defaults, welcome, staff terms by country | `2791`, `2820` | Central in the hub (crew hiring R6 follows the hub) | Not here (hub) |
+
 ## R1. Quote-request MVP on the new platform
 
 - **Branded email theme** (CLAUDE.md, "Email branding"): every email in this business's own brand from the first send.
