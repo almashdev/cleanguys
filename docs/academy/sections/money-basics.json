@@ -1,0 +1,95 @@
+{
+  "slug": "money-basics",
+  "title": "Money basics",
+  "blurb": "Invoices, payments, fees and crew payouts.",
+  "lessons": [
+    {
+      "title": "Getting paid",
+      "scenes": [
+        {
+          "caption": "A completed job is invoiced. The customer pays with Pay Now in their account, and the invoice then shows paid.",
+          "points": [
+            "Outstanding is what is still owed"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Paying crews",
+      "scenes": [
+        {
+          "caption": "Crews are paid through Stripe. A crew must connect Stripe in their account before they can be paid."
+        },
+        {
+          "caption": "Each job line in a crew's earnings shows the gross, the platform fee and their net payout.",
+          "points": [
+            "The fee is a setting per crew",
+            "Financials shows fees and payouts this month"
+          ]
+        }
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "prompt": "How does a customer pay an invoice?",
+      "options": [
+        "Pay Now in their account",
+        "Cash to the office",
+        "A bank transfer to a staff member"
+      ],
+      "answer": 0,
+      "explain": "Payment goes through the secure checkout from the account."
+    },
+    {
+      "prompt": "A crew says they were not paid. What do you check first?",
+      "options": [
+        "Their rating",
+        "That Stripe shows as connected for the crew",
+        "Their logo"
+      ],
+      "answer": 1,
+      "explain": "Payouts need a connected Stripe account."
+    },
+    {
+      "prompt": "What is the net payout on a job?",
+      "options": [
+        "The gross plus tax",
+        "The quote amount",
+        "The gross less the platform fee"
+      ],
+      "answer": 2,
+      "explain": "Earnings show gross, fee and net payout per job."
+    },
+    {
+      "prompt": "Where does an Admin see the money owed to CleanGuys?",
+      "options": [
+        "Outstanding, on Financials",
+        "Logs",
+        "Audit"
+      ],
+      "answer": 0,
+      "explain": "Financials shows revenue, outstanding, fees and payouts."
+    },
+    {
+      "prompt": "The sign-in service is not answering. Can you take a money action?",
+      "options": [
+        "Yes, as usual",
+        "No, it waits until sign-in is back",
+        "Only refunds"
+      ],
+      "answer": 1,
+      "explain": "Money actions need the second step, so they wait."
+    },
+    {
+      "prompt": "Where is the platform fee for a crew kept?",
+      "options": [
+        "In a spreadsheet",
+        "In the crew's email",
+        "As a setting for that crew, never in code"
+      ],
+      "answer": 2,
+      "explain": "Fees are settings so an Admin can change them with a record."
+    }
+  ]
+}

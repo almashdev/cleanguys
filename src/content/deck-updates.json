@@ -14,6 +14,20 @@
     ]
   },
   {
+    "id": "r1-2",
+    "title": "R1.2: guides, academy and investor deck written; phones and sturdier pages",
+    "date": "2026-11-14",
+    "summary": "CleanGuys now has full staff, Admin, customer and crew guides, a training academy for every staff role, and its first investor deck.",
+    "points": [
+      "Guide has real chapters for every portal: staff, Admin, customers and crews. Each ends with an If something goes wrong table.",
+      "Academy: one path for each role (Sales, Dispatch, Finance, Admin), 7 sections and 40 quiz questions in all.",
+      "On a phone (375 and 320 px wide) the menu wraps and each label stays inside its button; the prize game's panel stays on the screen.",
+      "If a page fails after an update, it reloads once by itself.",
+      "Investor deck: 13 slides. Every figure names its file (services, city pages, the default platform fee); anything the repository does not hold says \"to confirm\".",
+      "Every date and time is written with the kit clock, so the server and the browser write the same text (the job and crew time entries, the customer history, the Admin lists)."
+    ]
+  },
+  {
     "id": "r1-1",
     "title": "R1.1: follow-ups from the reference platform's release 44",
     "date": "2026-11-13",

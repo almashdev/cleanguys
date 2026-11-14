@@ -1,9 +1,65 @@
 ---
 title: CleanGuys admin guide
-blurb: Jobs, money, settings and logs.
+blurb: Jobs, quotes, invoices, crews, services, money, settings and logs.
 audience: admin
 sort: 2
 ---
-## Getting started {#getting-started}
+## Getting started as an Admin {#getting-started}
 > kind: start
-This guide is being written. Its chapters will show here.
+> blurb: The Admin pages and where they sit.
+
+An Admin has every staff page plus **Jobs and money**, **Settings**, **Logs**, **Audit**, **Academy setup** and **Investor deck**. **Jobs and money** opens the Admin side menu: **Dashboard**, **Jobs**, **Quotes**, **Customers**, **Fleets**, **Invoices**, **Financials** and **Services**.
+
+1. Start each day on **Dashboard**: **Jobs Needing Attention**, **Upcoming Jobs**, **Active Jobs**, **Pending Requests**, **Completed Today** and **Revenue This Month**.
+2. Then check **To do** and **Alerts** like every staff member.
+
+## Run a job {#jobs}
+> blurb: Assign a crew, follow the status, message, close.
+
+1. Open **Jobs**. Filter by status. Each row shows the job number, service, customer, crew, date, status and amount.
+2. Open a job. **Job Details** shows the service, the customer, the address, the date, the quote and the final amount.
+3. Under **Admin Controls**, set the **Status** and choose the crew in **Assign Fleet**. Add **Internal Notes** the customer never sees.
+4. Press **Save Changes**.
+5. Read **Photos** (before and after), **Line Items**, **Time Entries** and **Messages**. Write to the crew and the customer in **Messages**.
+
+> Watch out: A crew must upload a before photo before marking a job started, and an after photo before marking it completed.
+
+## Quotes, invoices and customers {#quotes-invoices}
+> blurb: Price the request, bill the job, find the customer.
+
+1. **Quotes** lists every quote with the customer, the service, the preferred date, the status and the amount.
+2. **Invoices** lists every invoice with its job, customer, amount, status and due date. The customer pays with **Pay Now** in their account.
+3. **Customers** lists every customer with their contact details, city, type and the day they joined.
+
+## Crews and services {#fleets-services}
+> blurb: Who does the work and what we sell.
+
+1. **Fleets** lists each crew company: its plan, status, fee, rating and whether Stripe is connected, plus pending applications.
+2. **Services** is the catalogue. Press **New Service** to add one; press **Edit** to change a name, base price, unit or description, then **Save**. A service that is not active is not offered.
+3. **Financials** shows **Total Revenue (All Time)**, **Outstanding**, **Platform Fees (This Month)**, **Fleet Payouts (This Month)** and **Recent Payments**.
+
+## Settings, logs and audit {#settings}
+> blurb: Values without a deploy, and what the site did by itself.
+
+1. **Settings** groups every value an Admin may change: the business details, email, leads and follow-up, limits, visitors, services and prices, search pages, careers, privacy and reviews. Change a value and press **Save**. Changes apply at once and are recorded in the audit log.
+2. **Logs** shows what the site did by itself, newest first: **Emails**, **Scheduled tasks**, **Site checks**, **Page errors** and **Bug reports**.
+3. **Audit** shows who did what. Entries cannot be changed or removed.
+
+## The academy and the investor deck {#academy}
+> blurb: Training for every role, and the deck for investors.
+
+1. **Academy setup** sets the pass mark (80% by default) and the gate, and shows everyone's **Progress**. When the gate is on, a new person opens only the academy and the guide until they pass their path.
+2. Edit a lesson or a question there and press **Save lesson** or **Save question**. The section shows **Edited here** and later updates keep your edit.
+3. **Investor deck** shows the slides and the **Investor updates** written from each release note.
+
+## If something goes wrong {#trouble}
+> kind: reference
+
+| What you see | What to do |
+| --- | --- |
+| A job has no crew on **Dashboard** | Open it and choose one in **Assign Fleet**, then **Save Changes** |
+| A crew cannot mark a job started | They need a before photo first; ask them to upload it |
+| A customer says **Pay Now** fails | Check **Logs**, then **Page errors**; ask them to try again in a few minutes |
+| A crew is not paid | Check **Fleets**: Stripe must show as connected |
+| A setting does not seem to apply | Check **Audit** for the change and its time; public pages refresh within a minute |
+| **Page errors** shows a new error | Read it, then report it with the page and the time |
