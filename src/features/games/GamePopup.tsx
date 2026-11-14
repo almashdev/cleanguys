@@ -11,7 +11,7 @@ import { forgetSaved, memory, remember, rememberAgain, rememberClaim, rememberSe
 // from a search engine it starts as a small slide-in that opens into the card when tapped. The database has already
 // drawn the prize; the game only shows it. Then the visitor enters a first name, an email and (optional) a mobile
 // number to get the code, which is also emailed. In the request-to-book form (context "booking") the same card opens
-// from the inline offer, the fields come filled from the form (a signed-in renter's code goes to their account's
+// from the inline offer, the fields come filled from the form (a signed-in client's code goes to their account's
 // email), and the code goes on that booking request. Each game is its own small file, fetched in idle time. 0171: a
 // prize won earlier and not claimed opens this card again by itself ("Your 5% off is still waiting"); the replay prize
 // ("another go") has no claim form but a "Play again" button: the server starts a second play (another game, a prize

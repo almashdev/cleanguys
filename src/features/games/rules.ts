@@ -141,7 +141,7 @@ export function ineligible(a: { cfg: GameCfg | null; mem: GameMemory; signedIn: 
   return null;
 }
 
-/** Why the request-to-book form may not offer the game (null: it may). Anyone who has not claimed, signed-in renters
+/** Why the quote request form may not offer the game (null: it may). Anyone who has not claimed, signed-in clients
  *  included; never staff (the server says so). A visitor the site leaves alone because they are known or signed in
  *  is welcome here; only a claim stops it (0172: until the wait after it ends). */
 export function bookingIneligible(a: { cfg: GameCfg | null; mem: GameMemory; path: string; staff?: boolean; promoApplied?: boolean; now?: number }): string | null {
@@ -389,7 +389,7 @@ export function claimProblems(v: { first: string; email: string; phone: string }
 /** A prize of the table (Settings, Discount games): a percentage, an amount or free days, its own minimum length and
  *  cap; or (0171) replay: another go, a second game drawn from the other prizes. */
 export interface PrizeRow { key: string; percent_bps?: number; amount_cents?: number; free_days?: number; min_days?: number; max_cents?: number; replay?: boolean; weight: number }
-/** What one prize takes off the average booking (net rental charge, billable days), as the database applies it: never
+/** What one prize takes off the average job (net clean charge), as the database applies it: never
  *  on a shorter booking than its minimum, never above its cap (or the games' cap for a percentage or free days). */
 export function prizeCost(p: PrizeRow, basis: { charge_cents: number; days: number }, defaultCap: number | null): number {
   const { charge_cents: c, days } = basis;

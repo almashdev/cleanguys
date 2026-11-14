@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation';
 import { ActionForm } from '@/features/staff/ActionForm';
 import { Card, Empty, PageTitle, Pill, when } from '@/features/staff/ui';
 import { door, Refusal } from '@/lib/db';
-import { addLeadNote, claimLead, setLeadStatus } from '@/server/actions/staff';
+import { addLeadNote, callLead, claimLead, setLeadStatus } from '@/server/actions/staff';
 import { requireStaff } from '@/server/session';
 
 interface Detail {
@@ -33,6 +33,7 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
         <div className="space-y-6 lg:col-span-2">
           <Card title="Next step" action={<Pill value={l.status} />}>
             {l.owner_id ? <p className="mb-3 text-sm text-slate-700">Owner: {l.owner_name}</p> : <div className="mb-4"><ActionForm action={claimLead} label="Take this lead" hidden={{ id: l.id }} /></div>}
+            {l.phone && l.owner_id ? <div className="mb-4"><ActionForm action={callLead} label="Call on the shared line" hidden={{ id: l.id }} /></div> : null}
             {next.length ? (
               <ActionForm action={setLeadStatus} label="Save status" hidden={{ id: l.id }}>
                 <label className="text-sm font-semibold">Move to<select name="status" className="mt-1 block min-h-11 rounded-md border border-slate-300 bg-white px-2">{next.map((s) => <option key={s} value={s}>{s}</option>)}</select></label>
@@ -42,7 +43,7 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
           </Card>
           <Card title="Contact">
             <dl className="grid gap-3 text-sm sm:grid-cols-2">
-              <div><dt className="text-slate-700">Phone</dt><dd className="font-semibold">{l.phone ? <a className="underline" href={`tel:${l.phone}`}>{l.phone}</a> : 'Not given'}</dd></div>
+              <div><dt className="text-slate-700">Phone</dt><dd className="font-semibold">{l.phone ?? 'Not given'}</dd></div>
               <div><dt className="text-slate-700">Email</dt><dd className="font-semibold">{l.email ? <a className="underline" href={`mailto:${l.email}`}>{l.email}</a> : 'Not given'}</dd></div>
               <div><dt className="text-slate-700">City</dt><dd className="font-semibold">{[l.city, l.postal].filter(Boolean).join(', ') || 'Not given'}</dd></div>
               <div><dt className="text-slate-700">Service area</dt><dd className="font-semibold">{l.in_service_area === true ? 'Inside' : l.in_service_area === false ? 'Outside the service area' : 'Not known yet'}</dd></div>
