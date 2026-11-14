@@ -4,9 +4,9 @@ import { friendlyDbError, refusalMessage } from '@almash/kit/db';
 import { env } from '../env';
 import type { DoorCall, DoorNames, ServerName } from './types';
 
-// The one module that talks to the database driver. The web app has exactly two entries into the database, both SQL
-// functions for the service role: public.server (what the site does by itself) and public.door (what a signed-in staff
-// member does). No table is read or written from here.
+// The one module that talks to the database driver. The web app has exactly three entries into the database, all SQL
+// functions for the service role: public.server (what the site does by itself), public.door (what a signed-in staff
+// member does) and public.learn (guides and the academy). No table is read or written from here.
 type G = { __cgSql?: postgres.Sql };
 const g = globalThis as unknown as G;
 function sql(): postgres.Sql {
@@ -26,6 +26,15 @@ function rethrow(e: unknown, context: Record<string, unknown>): never {
   const f = friendlyDbError(pe as { message?: unknown; code?: unknown }, context);
   if (f !== e && f instanceof Error) throw new Refusal(f.message, 'friendly');
   throw new Error(`database call failed (${pe.code ?? 'no code'})`);
+}
+
+/** Guides and the academy (kit learn): the third entry, public.learn, with an app.learn_* name and its arguments. The
+ *  staff id in the arguments always comes from the signed-in session (src/features/learn). */
+export async function learnEntry<T = unknown>(name: string, p: Record<string, unknown> = {}): Promise<T> {
+  try {
+    const rows = await sql().unsafe('select public.learn($1, $2::text::jsonb) as r', [name, JSON.stringify(p)]);
+    return rows[0]?.r as T;
+  } catch (e) { rethrow(e, { fn: name }); }
 }
 
 /** What the site does without a signed-in person: public reads, form sends, the minute tick, the hub API. */
