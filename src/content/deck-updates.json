@@ -1,0 +1,28 @@
+[
+  {
+    "id": "r1",
+    "title": "R1: quote-request MVP on the new platform (in progress)",
+    "date": "2026-11-13",
+    "summary": "State: the core of R1 is built and passes the full local check run. R1 is not finished: of its 353 inventory rows, 106 are done, 54 partly and 193 not yet (row by row in docs/knowledge-base.md). Nothing is deployed: GitHub and the server are not connected yet.",
+    "points": [
+      "Existing site kept, moved to the new layout. Every page, component, image and copy of the old site, now under src/, building with type errors as failures. Client portal, crew portal and admin...",
+      "Security fixes from the audit. The admin cookie anyone could set is gone: Admin pages and every /api/admin/* route need an Admin signed in through the hub. The crew portal is for crews only. A...",
+      "One quote path into our own leads. The quote form (home, quote, service, city and place pages) and the new contact form save a lead and a quote request, check the service area, open a follow-up...",
+      "Staff portal (/staff): Overview, To do, Leads (open pool, take it, status flow, notes, history, visit trail), Visitors (live and history with a score and reasons), Alerts. Pages update by...",
+      "Roles got: Admin everything; Sales: Leads, Visitors and Prize games as Admin has them (prize table Admin only); Dispatch and Finance: Overview, To do, Alerts.",
+      "Hub contract. Staff sign in through the hub (two-step required, single-use token, session revoked at once on sign-out, suspension or hub revoke). Internal API v1 with 20 endpoints, including the..."
+    ]
+  },
+  {
+    "id": "r1-1",
+    "title": "R1.1: follow-ups from the reference platform's release 44",
+    "date": "2026-11-13",
+    "summary": "Built and checked locally on 2026-11-13. Not deployed (no server, no GitHub connection yet). Change record: docs/changes/0025_r44_port.md.",
+    "points": [
+      "Call on the shared line on a lead opens the call in the Almash hub: it goes out from the shared number and you greet with your own name. Your own phone number is never used.",
+      "Sales: you see the leads you own and the open pool to take. A lead someone else owns stays theirs.",
+      "Admin sees every lead. The hub shows a Sales person only their own leads and the open pool.",
+      "Kit 0.1.4: calls are placed by the hub only; this site holds no phone keys. A failed card capture asks the payment provider before anything is marked failed (used when payments arrive in R2)."
+    ]
+  }
+]
