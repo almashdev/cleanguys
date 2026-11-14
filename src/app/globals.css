@@ -264,3 +264,18 @@ button, a, input, select, textarea {
 input[type="radio"], input[type="checkbox"] {
   min-height: auto;
 }
+
+/* Phone net (ported from CarmaCars Release 46). At 375 and 320 px: every dialog, drawer, sheet, popover and panel (the
+   prize game, the shadcn dialogs) stays inside the screen and its safe area, a long word or link wraps instead of running
+   past the sides, the portal's top row wraps and each label stays inside its own button. */
+dialog, [role="dialog"], [data-slot="dialog-content"], [data-slot="sheet-content"], [data-slot="drawer-content"], [data-slot="popover-content"], .ccg {
+  max-width: calc(100vw - 1rem - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
+}
+@media (max-width: 47.99rem) {
+  dialog, [role="dialog"], [data-slot="dialog-content"], [data-slot="sheet-content"], [data-slot="drawer-content"], [data-slot="popover-content"], .ccg { overflow-wrap: anywhere; }
+  :is(dialog, [role="dialog"], .ccg) :is(h1, h2, h3, p, li, label, legend, dd, dt) { min-width: 0; }
+  .ccg { left: max(8px, env(safe-area-inset-left, 0px)); right: max(8px, env(safe-area-inset-right, 0px)); bottom: max(8px, env(safe-area-inset-bottom, 0px)); width: auto; }
+  nav[aria-label="Staff"] a { flex: 1 0 auto; justify-content: center; text-align: center; white-space: normal; overflow-wrap: anywhere; }
+  .staff-frame { padding-left: max(1rem, env(safe-area-inset-left, 0px)); padding-right: max(1rem, env(safe-area-inset-right, 0px)); }
+  .staff-frame :is(td, th, dd, p, li) { overflow-wrap: anywhere; }
+}

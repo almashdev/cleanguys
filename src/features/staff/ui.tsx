@@ -1,7 +1,9 @@
 import Link from 'next/link';
+import { dayClockTo } from '@/lib/clock';
 
 // Small portal parts shared by every staff and admin page.
-export const when = (iso: string | null | undefined): string => (iso ? new Date(iso).toLocaleString('en-CA', { timeZone: 'America/Toronto', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '');
+// the kit clock: the same text on the server and in the browser (CarmaCars r46)
+export const when = (iso: string | null | undefined): string => (iso ? dayClockTo(iso) : '');
 const TONES: Record<string, string> = {
   new: 'bg-amber-100 text-amber-900', contacted: 'bg-sky-100 text-sky-900', qualified: 'bg-sky-100 text-sky-900', quoted: 'bg-indigo-100 text-indigo-900', won: 'bg-emerald-100 text-emerald-900',
   lost: 'bg-slate-200 text-slate-800', spam: 'bg-slate-200 text-slate-800', hot: 'bg-red-100 text-red-900', warm: 'bg-amber-100 text-amber-900', cold: 'bg-slate-200 text-slate-800',

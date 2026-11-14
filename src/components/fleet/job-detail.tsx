@@ -1,4 +1,5 @@
 'use client'
+import { clockTo } from '@/lib/clock'
 
 import { useState, useRef } from 'react'
 import Image from 'next/image'
@@ -217,8 +218,8 @@ export default function FleetJobDetail({
             {timeList.map(t => (
               <div key={t.id} className="text-sm flex items-center justify-between">
                 <div>
-                  <p className="text-xs text-gray-500">Clock in: {t.clock_in ? new Date(t.clock_in).toLocaleTimeString() : 'Not set'}</p>
-                  <p className="text-xs text-gray-500">Clock out: {t.clock_out ? new Date(t.clock_out).toLocaleTimeString() : 'Active'}</p>
+                  <p className="text-xs text-gray-500">Clock in: {t.clock_in ? clockTo(t.clock_in) : 'Not set'}</p>
+                  <p className="text-xs text-gray-500">Clock out: {t.clock_out ? clockTo(t.clock_out) : 'Active'}</p>
                 </div>
                 {t.duration_mins && (
                   <span className="text-xs bg-green-100 text-green-700 px-2 py-0.5 rounded-full">

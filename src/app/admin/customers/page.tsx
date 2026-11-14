@@ -1,3 +1,4 @@
+import { dateTo } from '@/lib/clock'
 import { createServiceClient } from '@/lib/supabase/server'
 import Link from 'next/link'
 
@@ -49,7 +50,7 @@ export default async function AdminCustomersPage() {
                   )}
                 </td>
                 <td className="px-4 py-3 text-gray-600 text-xs">
-                  {new Date(c.created_at).toLocaleDateString()}
+                  {dateTo(c.created_at)}
                 </td>
               </tr>
             ))}

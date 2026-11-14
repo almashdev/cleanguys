@@ -74,7 +74,7 @@ export function CommercialSection({ expanded = false }: CommercialSectionProps) 
             </div>
 
             {/* CTA */}
-            <Button asChild size="lg" className="text-xl font-semibold px-8 py-6 min-h-14">
+            <Button asChild size="lg" className="h-auto max-w-full whitespace-normal text-center text-xl font-semibold px-8 py-6 min-h-14">
               <Link href={expanded ? "/quote?type=commercial" : "#quote"}>
                 Request a Commercial Quote
               </Link>

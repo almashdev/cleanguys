@@ -1,0 +1,102 @@
+{
+  "slug": "portal-basics",
+  "title": "The staff portal",
+  "blurb": "Sign in, Overview, To do and Alerts.",
+  "lessons": [
+    {
+      "title": "Sign in and Overview",
+      "scenes": [
+        {
+          "caption": "You sign in through the Almash hub with your password and authenticator code. The portal brings you back to Overview.",
+          "points": [
+            "Overview updates by itself",
+            "Your menu shows only what your role uses"
+          ]
+        },
+        {
+          "caption": "Overview counts what needs you: requests today, leads with no owner, open and overdue To-dos, jobs today.",
+          "points": [
+            "Next up lists what to do first"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "To do and Alerts",
+      "scenes": [
+        {
+          "caption": "A To-do opens by itself when a request arrives and closes by itself when it is handled.",
+          "points": [
+            "Done: it is finished",
+            "Tomorrow: it comes back the next day"
+          ]
+        },
+        {
+          "caption": "Alerts tell you about new requests, waiting leads and hot visitors. Mark all as read once you have seen them."
+        }
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "prompt": "Where do you sign in to the CleanGuys staff portal?",
+      "options": [
+        "On the customer account page",
+        "Through the Almash hub",
+        "In the crew portal"
+      ],
+      "answer": 1,
+      "explain": "Staff sign in once at the hub, with the second step."
+    },
+    {
+      "prompt": "A To-do cannot be finished today. What do you press?",
+      "options": [
+        "Done",
+        "Nothing, delete it",
+        "Tomorrow"
+      ],
+      "answer": 2,
+      "explain": "Tomorrow brings it back the next day; Done is only for finished work."
+    },
+    {
+      "prompt": "Which To-dos come first?",
+      "options": [
+        "Overdue ones",
+        "The newest ones",
+        "The shortest ones"
+      ],
+      "answer": 0,
+      "explain": "Overdue To-dos are counted on Overview and are worked first."
+    },
+    {
+      "prompt": "How does a To-do usually close?",
+      "options": [
+        "Only when an Admin closes it",
+        "By itself, when the request is handled",
+        "After 30 days"
+      ],
+      "answer": 1,
+      "explain": "Follow-ups close by themselves once their cause is handled."
+    },
+    {
+      "prompt": "The page says the sign-in service is not answering. What waits?",
+      "options": [
+        "Reading leads",
+        "Notes",
+        "Money actions"
+      ],
+      "answer": 2,
+      "explain": "You can keep working; money actions wait until it is back."
+    },
+    {
+      "prompt": "Where do you read about a new request the moment it arrives?",
+      "options": [
+        "Alerts",
+        "Audit",
+        "Logs"
+      ],
+      "answer": 0,
+      "explain": "Alerts tell you about new requests, waiting leads and hot visitors."
+    }
+  ]
+}

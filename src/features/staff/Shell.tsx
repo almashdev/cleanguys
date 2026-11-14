@@ -22,7 +22,7 @@ export function StaffShell({ me, name, unread, children }: { me: Staff; name: st
   return (
     <div className="min-h-screen bg-slate-50 pt-20 text-slate-900">
       <div className="border-b border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-1 gap-y-2 px-4 py-2">
+        <div className="staff-frame mx-auto flex max-w-7xl flex-wrap items-center gap-x-1 gap-y-2 px-4 py-2">
           <nav aria-label="Staff" className="flex flex-1 flex-wrap gap-1">
             {MENU.filter((m) => !m.roles || m.roles.includes(me.role)).map((m) => (
               <Link key={m.href} href={m.href} className="inline-flex min-h-11 items-center rounded-md px-3 text-sm font-semibold text-slate-800 hover:bg-slate-100">
@@ -35,7 +35,7 @@ export function StaffShell({ me, name, unread, children }: { me: Staff; name: st
         </div>
         {me.grace ? <p role="status" className="bg-amber-100 px-4 py-2 text-center text-sm text-amber-900">The sign-in service is not answering. You can keep working for now; money actions wait until it is back.</p> : null}
       </div>
-      <div className="mx-auto max-w-7xl px-4 py-6">{children}</div>
+      <div className="staff-frame mx-auto max-w-7xl px-4 py-6">{children}</div>
     </div>
   );
 }

@@ -1,0 +1,95 @@
+{
+  "slug": "leads-to-quotes",
+  "title": "From lead to quote",
+  "blurb": "Take it, call it, note it, move it.",
+  "lessons": [
+    {
+      "title": "Take and call",
+      "scenes": [
+        {
+          "caption": "Every form lands in Leads, newest first. Take this lead makes it yours; a lead someone else owns stays theirs."
+        },
+        {
+          "caption": "Call on the shared line, then write what was agreed in Notes and press Save note.",
+          "points": [
+            "Facts only",
+            "The next step and its date"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Move it along",
+      "scenes": [
+        {
+          "caption": "Choose the status under Move to and press Save status: new, contacted, quoted, won or lost."
+        },
+        {
+          "caption": "Prize game claims are leads too. Open the lead to call them, and press Mark used when the code is used."
+        }
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "prompt": "What does Take this lead do?",
+      "options": [
+        "Makes the lead yours",
+        "Sends a quote",
+        "Closes the lead"
+      ],
+      "answer": 0,
+      "explain": "Taking a lead stops two people answering the same person."
+    },
+    {
+      "prompt": "You sent a quote. Which status fits?",
+      "options": [
+        "Contacted",
+        "Quoted",
+        "Won"
+      ],
+      "answer": 1,
+      "explain": "Quoted means they have a quote from us."
+    },
+    {
+      "prompt": "Where do you write what a customer agreed on the phone?",
+      "options": [
+        "In a chat with a colleague",
+        "Nowhere",
+        "Notes on the lead, then Save note"
+      ],
+      "answer": 2,
+      "explain": "Notes keep the story for the next person."
+    },
+    {
+      "prompt": "A prize code was used on a job. What do you press?",
+      "options": [
+        "Mark used",
+        "Preview the game",
+        "Save"
+      ],
+      "answer": 0,
+      "explain": "Mark used stops the code being used twice."
+    },
+    {
+      "prompt": "A lead is owned by a colleague. May you take it over?",
+      "options": [
+        "Yes, any time",
+        "No, it stays theirs",
+        "Yes, if it is new"
+      ],
+      "answer": 1,
+      "explain": "A lead someone else owns stays theirs; ask them or an Admin."
+    },
+    {
+      "prompt": "Call on the shared line is not shown on a lead. Why?",
+      "options": [
+        "The customer is outside the area",
+        "It is a prize lead",
+        "Nobody owns it yet or it has no phone"
+      ],
+      "answer": 2,
+      "explain": "Take the lead first; a lead without a phone cannot be called."
+    }
+  ]
+}

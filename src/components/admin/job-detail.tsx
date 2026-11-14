@@ -1,4 +1,5 @@
 'use client'
+import { dayClockTo } from '@/lib/clock'
 
 import { useState } from 'react'
 import Image from 'next/image'
@@ -232,8 +233,8 @@ export default function AdminJobDetail({
               <div className="space-y-2 text-sm">
                 {timeEntries.map(t => (
                   <div key={t.id} className="text-xs text-gray-600">
-                    <p>In: {t.clock_in ? new Date(t.clock_in).toLocaleString() : 'Not set'}</p>
-                    <p>Out: {t.clock_out ? new Date(t.clock_out).toLocaleString() : 'Not set'}</p>
+                    <p>In: {t.clock_in ? dayClockTo(t.clock_in) : 'Not set'}</p>
+                    <p>Out: {t.clock_out ? dayClockTo(t.clock_out) : 'Not set'}</p>
                     {t.duration_mins && <p>{t.duration_mins} min</p>}
                   </div>
                 ))}

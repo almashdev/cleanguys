@@ -1,0 +1,96 @@
+{
+  "slug": "admin-tools",
+  "title": "Admin tools",
+  "blurb": "Settings, logs, audit and the academy.",
+  "lessons": [
+    {
+      "title": "Settings and records",
+      "scenes": [
+        {
+          "caption": "Settings change at once and are recorded in the audit log. Audit entries cannot be changed or removed.",
+          "points": [
+            "Settings: values without a deploy",
+            "Audit: who did what"
+          ]
+        },
+        {
+          "caption": "Logs shows what the site did by itself: emails, scheduled tasks, site checks, page errors and bug reports."
+        }
+      ]
+    },
+    {
+      "title": "The academy",
+      "scenes": [
+        {
+          "caption": "Academy setup sets the pass mark (80% by default) and the gate. Admins are never gated.",
+          "points": [
+            "Progress shows each person",
+            "Edited here keeps your change"
+          ]
+        }
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "prompt": "Where do you see who changed a setting?",
+      "options": [
+        "Logs",
+        "Overview",
+        "Audit"
+      ],
+      "answer": 2,
+      "explain": "Every sensitive change is in the audit log with the person who made it."
+    },
+    {
+      "prompt": "Can an audit entry be removed?",
+      "options": [
+        "No",
+        "Yes, by an Admin",
+        "Yes, after 30 days"
+      ],
+      "answer": 0,
+      "explain": "Entries cannot be changed or removed."
+    },
+    {
+      "prompt": "Where do you check whether an email went out?",
+      "options": [
+        "Audit",
+        "Logs, Emails",
+        "Visitors"
+      ],
+      "answer": 1,
+      "explain": "Logs lists every queued email and its status."
+    },
+    {
+      "prompt": "The gate is on. What can a new staff member open?",
+      "options": [
+        "Everything",
+        "Only Overview",
+        "The academy and the guide"
+      ],
+      "answer": 2,
+      "explain": "The rest opens once they pass their path."
+    },
+    {
+      "prompt": "What is the default pass mark?",
+      "options": [
+        "80%",
+        "60%",
+        "100%"
+      ],
+      "answer": 0,
+      "explain": "An Admin may set it from 50% to 100%."
+    },
+    {
+      "prompt": "Where would you look for a page that crashed for customers?",
+      "options": [
+        "Settings",
+        "Logs, Page errors",
+        "Prize games"
+      ],
+      "answer": 1,
+      "explain": "Page errors lists what browsers reported."
+    }
+  ]
+}

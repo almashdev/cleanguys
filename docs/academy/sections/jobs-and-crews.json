@@ -1,0 +1,98 @@
+{
+  "slug": "jobs-and-crews",
+  "title": "Jobs and crews",
+  "blurb": "A job's steps, the crew and the photos.",
+  "lessons": [
+    {
+      "title": "A job's steps",
+      "scenes": [
+        {
+          "caption": "A job moves from requested to quoted, quote accepted, scheduled and assigned, then on the way, in progress, completed, invoiced and paid.",
+          "points": [
+            "The customer sees each step in their account"
+          ]
+        },
+        {
+          "caption": "An Admin assigns a crew company to the job (Assign Fleet) and saves it."
+        }
+      ]
+    },
+    {
+      "title": "Photos and time",
+      "scenes": [
+        {
+          "caption": "The crew uploads a before photo before marking the job started, and an after photo before marking it completed.",
+          "points": [
+            "No photo, no status change",
+            "The customer sees both photos"
+          ]
+        },
+        {
+          "caption": "Crews record time on the job, and messages about the job stay on the job."
+        }
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "prompt": "What must a crew do before marking a job started?",
+      "options": [
+        "Send an invoice",
+        "Call the office",
+        "Upload a before photo"
+      ],
+      "answer": 2,
+      "explain": "The portal refuses Mark Started without a before photo."
+    },
+    {
+      "prompt": "What must a crew do before marking a job completed?",
+      "options": [
+        "Upload an after photo",
+        "Collect cash",
+        "Clock out only"
+      ],
+      "answer": 0,
+      "explain": "The after photo proves the work and the customer sees it."
+    },
+    {
+      "prompt": "Which step comes right after completed?",
+      "options": [
+        "Quoted",
+        "Invoiced",
+        "On the way"
+      ],
+      "answer": 1,
+      "explain": "A completed job is invoiced, then paid."
+    },
+    {
+      "prompt": "Who assigns a crew company to a job?",
+      "options": [
+        "The customer",
+        "Any crew that sees it",
+        "An Admin, with Assign Fleet"
+      ],
+      "answer": 2,
+      "explain": "Only an Admin assigns the crew."
+    },
+    {
+      "prompt": "Where should a message about a job be written?",
+      "options": [
+        "In the job's Messages",
+        "In a private text",
+        "In a personal email"
+      ],
+      "answer": 0,
+      "explain": "Messages on the job keep everyone on the same page."
+    },
+    {
+      "prompt": "What does On the way mean for the customer?",
+      "options": [
+        "The job is paid",
+        "The crew pressed Mark En Route",
+        "The quote was sent"
+      ],
+      "answer": 1,
+      "explain": "The crew marks the trip; the customer sees it in their account."
+    }
+  ]
+}

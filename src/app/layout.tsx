@@ -9,6 +9,7 @@ import { JsonLd } from "@/components/json-ld"
 import { Beacon } from "@/features/track/Beacon"
 import { CookieNotice } from "@/features/track/CookieNotice"
 import { GameGate } from "@/features/games/GameGate"
+import { StaleGuard } from "@/lib/client-error/StaleGuard"
 import { pageMeta } from "@/lib/meta"
 import { PAGES } from "@/lib/pages"
 import { SITE, SITE_ORIGIN } from "@/lib/site"
@@ -41,7 +42,7 @@ export const metadata: Metadata = {
   },
 }
 
-export const viewport: Viewport = { themeColor: "#009B9B", width: "device-width", initialScale: 1, maximumScale: 5 }
+export const viewport: Viewport = { themeColor: "#009B9B", width: "device-width", initialScale: 1, maximumScale: 5, viewportFit: "cover" }
 
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   // every page is rendered per request: the proxy gives each response its own script nonce, which Next reads from the
@@ -51,6 +52,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   return (
     <html lang="en-CA" className={`${dmSans.variable} ${barlowCondensed.variable}`}>
       <body className="font-sans antialiased">
+        <StaleGuard />
         <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-[100] focus:rounded focus:bg-background focus:px-3 focus:py-2">Skip to the content</a>
         <Navbar />
         <main id="main">{children}</main>

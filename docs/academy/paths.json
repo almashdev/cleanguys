@@ -1,17 +1,60 @@
 {
   "paths": [
     {
-      "code": "all_staff",
-      "title": "Everyone",
-      "blurb": "",
+      "code": "sales",
+      "title": "Sales",
+      "blurb": "Turn every request into a quote and a booked job.",
       "roles": [
-        "admin",
-        "sales",
-        "dispatch",
+        "sales"
+      ],
+      "sections": [
+        "portal-basics",
+        "shared-line-and-consent",
+        "services-and-area",
+        "leads-to-quotes"
+      ]
+    },
+    {
+      "code": "dispatch",
+      "title": "Dispatch",
+      "blurb": "Keep every job on time, with the right crew and the right photos.",
+      "roles": [
+        "dispatch"
+      ],
+      "sections": [
+        "portal-basics",
+        "shared-line-and-consent",
+        "services-and-area",
+        "jobs-and-crews"
+      ]
+    },
+    {
+      "code": "finance",
+      "title": "Finance",
+      "blurb": "Invoices, payments and crew payouts.",
+      "roles": [
         "finance"
       ],
       "sections": [
-        "getting-started"
+        "portal-basics",
+        "shared-line-and-consent",
+        "jobs-and-crews",
+        "money-basics"
+      ]
+    },
+    {
+      "code": "admin",
+      "title": "Admin",
+      "blurb": "Run CleanGuys: leads, jobs, money and the settings behind them.",
+      "roles": [
+        "admin"
+      ],
+      "sections": [
+        "portal-basics",
+        "leads-to-quotes",
+        "jobs-and-crews",
+        "money-basics",
+        "admin-tools"
       ]
     }
   ]

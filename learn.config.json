@@ -18,7 +18,9 @@
   "ui": [
     "src"
   ],
-  "ignoreLabels": [],
+  "ignoreLabels": [
+    "Pay Now"
+  ],
   "sql": {
     "staffTable": "app.staff",
     "staffActive": "s.active",

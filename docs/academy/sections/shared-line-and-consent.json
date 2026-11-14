@@ -1,0 +1,86 @@
+{
+  "slug": "shared-line-and-consent",
+  "title": "The phone line and consent",
+  "blurb": "One shared line, your own name, and who may get offers.",
+  "lessons": [
+    {
+      "title": "The shared line",
+      "scenes": [
+        {
+          "caption": "CleanGuys shares one phone number with the other Almash businesses. Calls ring everyone and open in the Almash hub.",
+          "points": [
+            "Greet with your own name",
+            "Never use your own phone number"
+          ]
+        },
+        {
+          "caption": "Call on the shared line on a lead places the call from the hub, from the shared number."
+        }
+      ]
+    },
+    {
+      "title": "Consent",
+      "scenes": [
+        {
+          "caption": "Seasonal reminders and offers go only to people who ticked the box on the quote form. Consent for CleanGuys never covers another business.",
+          "points": [
+            "STOP stops marketing texts from every business",
+            "Texts about an open job still go"
+          ]
+        }
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "prompt": "How do you greet a caller on the shared line?",
+      "options": [
+        "With \"CleanGuys, how can I help?\"",
+        "With the owner's name",
+        "With your own name"
+      ],
+      "answer": 2,
+      "explain": "The line serves several businesses, so staff greet with their own name only."
+    },
+    {
+      "prompt": "Which number does the customer see when you press Call on the shared line?",
+      "options": [
+        "The shared number",
+        "Your mobile",
+        "The crew's number"
+      ],
+      "answer": 0,
+      "explain": "Calls go out from the shared number; your own number is never used."
+    },
+    {
+      "prompt": "A customer did not tick the reminders box. May you send them a seasonal offer?",
+      "options": [
+        "Yes, once",
+        "No",
+        "Yes, if they booked before"
+      ],
+      "answer": 1,
+      "explain": "Marketing needs their own consent."
+    },
+    {
+      "prompt": "A number sent STOP. What still reaches it?",
+      "options": [
+        "Seasonal offers",
+        "Offers from another business",
+        "Texts about their open job"
+      ],
+      "answer": 2,
+      "explain": "STOP covers marketing from every business; texts about open work still go."
+    },
+    {
+      "prompt": "Does consent given to another Almash business cover CleanGuys?",
+      "options": [
+        "No, consent is per business",
+        "Yes",
+        "Only for email"
+      ],
+      "answer": 0,
+      "explain": "One business's consent never covers another."
+    }
+  ]
+}

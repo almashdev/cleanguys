@@ -16,6 +16,6 @@ export default async function StaffLayout({ children }: { children: React.ReactN
   // the academy gate (off unless an Admin turns it on): until their path is passed, only the academy and the guide open
   const path = (await headers()).get('x-path') ?? '/staff';
   if (!gateAllows(path, LEARN) && (await learn.gate(me.id).catch(() => null))?.blocked) redirect(LEARN.academy);
-  const [who, alerts] = await Promise.all([door<{ name: string }>(me, 'staff_read', 'whoami'), door<{ unread: number }>(me, 'staff_read', 'alerts')]);
+  const [who, alerts] = await Promise.all([door<{ name: string }>(me, 'staff_read', 'whoami'), door<{ unread: number }>(me, 'staff_read', 'alerts').catch(() => ({ unread: 0 }))]);
   return <StaffShell me={me} name={who.name} unread={alerts.unread}><Live topics={['leads', 'todos', 'alerts', 'visitors', 'activity']} />{children}</StaffShell>;
 }
