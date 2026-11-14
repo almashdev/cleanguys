@@ -43,9 +43,10 @@ const routes: Record<string, Route> = {
   'GET /todos': { handle: list('api_todos', byCreated('opened_at'), (c) => ({ status: q(c, 'status'), assignee: q(c, 'assignee'), role: q(c, 'role') })) },
   'GET /alerts': { handle: list('api_alerts', byCreated('raised_at'), (c) => ({ open: q(c, 'open') })) },
   'GET /activity': { handle: list('api_activity', (r) => [r.id]) },
-  'GET /leads': { handle: list('api_leads', byCreated(), (c) => ({ status: q(c, 'status'), assignee: q(c, 'assignee') })) },
+  // r44 port (0025): a Sales actor reads their own leads and the open pool, never another person's
+  'GET /leads': { handle: list('api_leads', byCreated(), (c) => ({ status: q(c, 'status'), assignee: q(c, 'assignee'), ...(c.actor?.role === 'sales' ? { only_owner: c.actor.staff_id } : {}) })) },
   'GET /leads/:id': { actor: true, roles: LEAD_ROLES, handle: async (c) => {
-    const lead = await server<Row | null>('api_lead', { id: c.params.id });
+    const lead = await server<Row | null>('api_lead', { id: c.params.id, ...(c.actor?.role === 'sales' ? { only_owner: c.actor.staff_id } : {}) });
     if (!lead) throw new ApiFailure(404, 'not_found', 'That lead was not found.');
     return { data: lead };
   } },
