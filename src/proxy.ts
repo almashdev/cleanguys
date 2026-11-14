@@ -31,6 +31,7 @@ export async function proxy(req: NextRequest) {
   const csp = cspHeader(nonce, { turnstile: true, stripe: path.startsWith('/account') || path.startsWith('/fleet'), connectOrigins: supabaseOrigin, imgOrigins: supabaseOrigin, upgrade: https });
   const headers = new Headers(req.headers);
   headers.set('x-nonce', nonce);
+  headers.set('x-path', path); // the page asked for, set here (never taken from the request) for the academy gate in the staff layout
   headers.set('content-security-policy', csp);
   let res = NextResponse.next({ request: { headers } });
 

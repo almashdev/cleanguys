@@ -32,6 +32,12 @@
       "@almash/kit/ui/*.css": [
         "./packages/kit/src/ui/*.css"
       ],
+      "@almash/kit/learn/ui": [
+        "./packages/kit/src/learn/ui.tsx"
+      ],
+      "@almash/kit/learn/*.css": [
+        "./packages/kit/src/learn/*.css"
+      ],
       "@almash/kit/*": [
         "./packages/kit/src/*/index.ts"
       ]

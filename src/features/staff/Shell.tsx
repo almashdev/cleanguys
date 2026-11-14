@@ -9,10 +9,14 @@ const MENU: Array<{ href: string; label: string; roles?: string[] }> = [
   { href: '/staff/visitors', label: 'Visitors', roles: ['admin', 'sales'] },
   { href: '/staff/games', label: 'Prize games', roles: ['admin', 'sales'] },
   { href: '/staff/alerts', label: 'Alerts' },
+  { href: '/staff/guide', label: 'Guide' },
+  { href: '/staff/academy', label: 'Academy' },
   { href: '/admin', label: 'Jobs and money', roles: ['admin'] },
   { href: '/admin/settings', label: 'Settings', roles: ['admin'] },
   { href: '/admin/logs', label: 'Logs', roles: ['admin'] },
-  { href: '/admin/audit', label: 'Audit', roles: ['admin'] }
+  { href: '/admin/audit', label: 'Audit', roles: ['admin'] },
+  { href: '/admin/academy', label: 'Academy setup', roles: ['admin'] },
+  { href: '/admin/deck', label: 'Investor deck', roles: ['admin'] }
 ];
 export function StaffShell({ me, name, unread, children }: { me: Staff; name: string; unread: number; children: React.ReactNode }) {
   return (
