@@ -11,11 +11,17 @@ interface Activity { id: number; at: string; summary: string; url: string | null
 
 export default async function StaffHome() {
   const me = await requireStaff('/staff');
-  const [o, todos, activity] = await Promise.all([door<Overview>(me, 'staff_read', 'overview'), door<Todo[]>(me, 'staff_read', 'todos'), door<Activity[]>(me, 'staff_read', 'activity')]);
+  // each section has its own fallback: one read that fails (the database busy) leaves the rest of the page (CarmaCars r46)
+  const none = () => null;
+  const [oR, todosR, activityR] = await Promise.all([door<Overview>(me, 'staff_read', 'overview').catch(none), door<Todo[]>(me, 'staff_read', 'todos').catch(none), door<Activity[]>(me, 'staff_read', 'activity').catch(none)]);
+  const o: Overview = oR ?? { open_leads: 0, unassigned_leads: 0, quotes_open: 0, jobs_today: 0, open_todos: 0, my_todos: 0, overdue_todos: 0, requests_today: 0, visitors_now: 0, emails_failed: 0 };
+  const todos = todosR ?? [], activity = activityR ?? [];
+  const missed = [oR ? '' : 'the counts', todosR ? '' : 'Next up', activityR ? '' : 'the latest activity'].filter(Boolean);
   const sales = me.role === 'admin' || me.role === 'sales';
   return (
     <>
       <PageTitle title="Overview" sub="What needs you now. This page updates by itself." />
+      {missed.length ? <p role="status" className="mb-4 rounded-md bg-amber-100 px-4 py-2 text-sm text-amber-900">Not loaded this time: {missed.join(', ')}. The page tries again in a moment.</p> : null}
       <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
         <Tile label="Requests today" value={o.requests_today} href={sales ? '/staff/leads' : undefined} />
         <Tile label="Leads with no owner" value={o.unassigned_leads} href={sales ? '/staff/leads?who=unassigned' : undefined} />

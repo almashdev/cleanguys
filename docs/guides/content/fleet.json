@@ -1,0 +1,43 @@
+{
+  "portal": "fleet",
+  "title": "Crew portal guide",
+  "blurb": "For crew companies: your jobs, photos, time, messages and earnings.",
+  "audience": [
+    "public"
+  ],
+  "sort": 13,
+  "sections": [
+    {
+      "slug": "getting-started",
+      "kind": "start",
+      "title": "Getting started",
+      "blurb": "Sign in and set up payouts.",
+      "body_md": "1. Open the Fleet Portal, type your **Email** and press **Send Magic Link**. Open the link we email you.\n2. **Dashboard** shows **Earnings This Month**, today's jobs, your plan and **Upcoming Jobs**.\n3. Open **Account** and fill in your **Profile**: business name, phone, **Services Offered** and **Service Areas**. Press **Save Changes**.\n4. Press **Connect Stripe** to receive payouts. Until it shows **Stripe Connected**, your earnings cannot be paid.",
+      "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">Open the Fleet Portal, type your <b class=\"gd-ui\">Email</b> and press <b class=\"gd-ui\">Send Magic Link</b>. Open the link we email you.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\"><b class=\"gd-ui\">Dashboard</b> shows <b class=\"gd-ui\">Earnings This Month</b>, today&#39;s jobs, your plan and <b class=\"gd-ui\">Upcoming Jobs</b>.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">3</span><div class=\"gd-t\">Open <b class=\"gd-ui\">Account</b> and fill in your <b class=\"gd-ui\">Profile</b>: business name, phone, <b class=\"gd-ui\">Services Offered</b> and <b class=\"gd-ui\">Service Areas</b>. Press <b class=\"gd-ui\">Save Changes</b>.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">4</span><div class=\"gd-t\">Press <b class=\"gd-ui\">Connect Stripe</b> to receive payouts. Until it shows <b class=\"gd-ui\">Stripe Connected</b>, your earnings cannot be paid.</div></li></ol></div>"
+    },
+    {
+      "slug": "jobs",
+      "kind": "chapter",
+      "title": "Do a job",
+      "blurb": "On the way, started, completed, with photos.",
+      "body_md": "1. Open **Jobs** and open the job. **Job Details** shows the service, date, address and notes.\n2. Press **Mark En Route** when you leave.\n3. Upload a before photo, then press **Mark Started**.\n4. Upload an after photo when you finish, then press **Mark Completed**.\n5. Use **Messages** to write to the CleanGuys team about the job.\n\n> Watch out: Without a before photo the job cannot be marked started, and without an after photo it cannot be marked completed.",
+      "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">Open <b class=\"gd-ui\">Jobs</b> and open the job. <b class=\"gd-ui\">Job Details</b> shows the service, date, address and notes.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">Press <b class=\"gd-ui\">Mark En Route</b> when you leave.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">3</span><div class=\"gd-t\">Upload a before photo, then press <b class=\"gd-ui\">Mark Started</b>.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">4</span><div class=\"gd-t\">Upload an after photo when you finish, then press <b class=\"gd-ui\">Mark Completed</b>.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">5</span><div class=\"gd-t\">Use <b class=\"gd-ui\">Messages</b> to write to the CleanGuys team about the job.</div></li></ol></div><aside class=\"gd-box gd-box--warn\"><span class=\"gd-lbl\">Watch out</span><div>Without a before photo the job cannot be marked started, and without an after photo it cannot be marked completed.</div></aside>"
+    },
+    {
+      "slug": "earnings",
+      "kind": "chapter",
+      "title": "Your earnings",
+      "blurb": "What each job paid you.",
+      "body_md": "1. Open **Earnings**: **Total Earnings**, **This Month** and one line per completed job.\n2. Each line shows the **Gross**, the platform **Fee** and your **Net Payout**.",
+      "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">Open <b class=\"gd-ui\">Earnings</b>: <b class=\"gd-ui\">Total Earnings</b>, <b class=\"gd-ui\">This Month</b> and one line per completed job.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">Each line shows the <b class=\"gd-ui\">Gross</b>, the platform <b class=\"gd-ui\">Fee</b> and your <b class=\"gd-ui\">Net Payout</b>.</div></li></ol></div>"
+    },
+    {
+      "slug": "trouble",
+      "kind": "reference",
+      "title": "If something goes wrong",
+      "blurb": "",
+      "body_md": "| What you see | What to do |\n| --- | --- |\n| \"Payouts not set up\" | Open **Account** and press **Connect Stripe** |\n| **Mark Started** does nothing | Upload a before photo first |\n| **Mark Completed** does nothing | Upload an after photo first |\n| A job is missing from **Jobs** | It is not assigned to you yet; message the CleanGuys team |\n| No magic link arrives | Check spam, then press **Send Magic Link** again |",
+      "html": "<div class=\"gd-tablewrap\"><table class=\"gd-table\"><thead><tr><th scope=\"col\">What you see</th><th scope=\"col\">What to do</th></tr></thead><tbody><tr><td>&quot;Payouts not set up&quot;</td><td>Open <b class=\"gd-ui\">Account</b> and press <b class=\"gd-ui\">Connect Stripe</b></td></tr><tr><td><b class=\"gd-ui\">Mark Started</b> does nothing</td><td>Upload a before photo first</td></tr><tr><td><b class=\"gd-ui\">Mark Completed</b> does nothing</td><td>Upload an after photo first</td></tr><tr><td>A job is missing from <b class=\"gd-ui\">Jobs</b></td><td>It is not assigned to you yet; message the CleanGuys team</td></tr><tr><td>No magic link arrives</td><td>Check spam, then press <b class=\"gd-ui\">Send Magic Link</b> again</td></tr></tbody></table></div>"
+    }
+  ]
+}

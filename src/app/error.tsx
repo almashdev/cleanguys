@@ -1,11 +1,21 @@
 'use client';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
+import { recoverInBrowser } from '@/lib/client-error/recover';
 
 // The error page says whose problem it is (ours) and what to do; the error itself is reported by path and message only.
+// A page of an older deploy or a busy server reloads once by itself and is not reported (CarmaCars Release 46).
 export default function ErrorPage({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
+  const [reloading] = useState(() => recoverInBrowser(error));
   useEffect(() => {
+    if (reloading) return;
     void fetch('/api/client-error', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ path: location.pathname, message: error.message.slice(0, 200), digest: error.digest }), keepalive: true }).catch(() => {});
-  }, [error]);
+  }, [error, reloading]);
+  if (reloading) return (
+    <section className="mx-auto max-w-3xl px-4 pt-40 pb-24 text-center" role="status">
+      <h1 className="font-heading text-4xl font-bold text-foreground md:text-5xl">Loading the latest version</h1>
+      <p className="mt-6 text-xl text-muted-foreground">One moment, the page reloads by itself.</p>
+    </section>
+  );
   return (
     <section className="mx-auto max-w-3xl px-4 pt-40 pb-24 text-center">
       <h1 className="font-heading text-4xl font-bold text-foreground md:text-5xl">Something went wrong on our side</h1>

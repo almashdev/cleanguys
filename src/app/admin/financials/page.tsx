@@ -1,3 +1,4 @@
+import { dateTo } from '@/lib/clock'
 import { createServiceClient } from '@/lib/supabase/server'
 
 export default async function AdminFinancialsPage() {
@@ -50,7 +51,7 @@ export default async function AdminFinancialsPage() {
         <div className="space-y-2">
           {(paidInvoices ?? []).slice(-20).reverse().map((inv: { amount_cad: number; paid_at: string | null }, i: number) => (
             <div key={i} className="flex items-center justify-between text-sm py-1 border-b last:border-0">
-              <span className="text-gray-600">{inv.paid_at ? new Date(inv.paid_at).toLocaleDateString() : 'Not set'}</span>
+              <span className="text-gray-600">{inv.paid_at ? dateTo(inv.paid_at) : 'Not set'}</span>
               <span className="font-medium">${inv.amount_cad?.toFixed(2)}</span>
             </div>
           ))}

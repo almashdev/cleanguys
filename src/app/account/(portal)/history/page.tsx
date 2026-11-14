@@ -1,3 +1,4 @@
+import { dateTo } from '@/lib/clock'
 import { createClient } from '@/lib/supabase/server'
 import Link from 'next/link'
 
@@ -85,7 +86,7 @@ export default async function CustomerHistoryPage() {
                 job_id: string
               }) => (
                 <tr key={inv.id} className="hover:bg-gray-50">
-                  <td className="px-4 py-3 text-gray-600">{new Date(inv.created_at).toLocaleDateString()}</td>
+                  <td className="px-4 py-3 text-gray-600">{dateTo(inv.created_at)}</td>
                   <td className="px-4 py-3 text-right font-medium">${inv.amount_cad?.toFixed(2)}</td>
                   <td className="px-4 py-3">
                     <span className={`text-xs px-2 py-0.5 rounded-full capitalize ${

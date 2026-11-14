@@ -1,7 +1,7 @@
 {
   "portal": "admin",
   "title": "CleanGuys admin guide",
-  "blurb": "Jobs, money, settings and logs.",
+  "blurb": "Jobs, quotes, invoices, crews, services, money, settings and logs.",
   "audience": [
     "admin"
   ],
@@ -10,10 +10,58 @@
     {
       "slug": "getting-started",
       "kind": "start",
-      "title": "Getting started",
+      "title": "Getting started as an Admin",
+      "blurb": "The Admin pages and where they sit.",
+      "body_md": "An Admin has every staff page plus **Jobs and money**, **Settings**, **Logs**, **Audit**, **Academy setup** and **Investor deck**. **Jobs and money** opens the Admin side menu: **Dashboard**, **Jobs**, **Quotes**, **Customers**, **Fleets**, **Invoices**, **Financials** and **Services**.\n\n1. Start each day on **Dashboard**: **Jobs Needing Attention**, **Upcoming Jobs**, **Active Jobs**, **Pending Requests**, **Completed Today** and **Revenue This Month**.\n2. Then check **To do** and **Alerts** like every staff member.",
+      "html": "<p class=\"gd-p\">An Admin has every staff page plus <b class=\"gd-ui\">Jobs and money</b>, <b class=\"gd-ui\">Settings</b>, <b class=\"gd-ui\">Logs</b>, <b class=\"gd-ui\">Audit</b>, <b class=\"gd-ui\">Academy setup</b> and <b class=\"gd-ui\">Investor deck</b>. <b class=\"gd-ui\">Jobs and money</b> opens the Admin side menu: <b class=\"gd-ui\">Dashboard</b>, <b class=\"gd-ui\">Jobs</b>, <b class=\"gd-ui\">Quotes</b>, <b class=\"gd-ui\">Customers</b>, <b class=\"gd-ui\">Fleets</b>, <b class=\"gd-ui\">Invoices</b>, <b class=\"gd-ui\">Financials</b> and <b class=\"gd-ui\">Services</b>.</p><div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">Start each day on <b class=\"gd-ui\">Dashboard</b>: <b class=\"gd-ui\">Jobs Needing Attention</b>, <b class=\"gd-ui\">Upcoming Jobs</b>, <b class=\"gd-ui\">Active Jobs</b>, <b class=\"gd-ui\">Pending Requests</b>, <b class=\"gd-ui\">Completed Today</b> and <b class=\"gd-ui\">Revenue This Month</b>.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">Then check <b class=\"gd-ui\">To do</b> and <b class=\"gd-ui\">Alerts</b> like every staff member.</div></li></ol></div>"
+    },
+    {
+      "slug": "jobs",
+      "kind": "chapter",
+      "title": "Run a job",
+      "blurb": "Assign a crew, follow the status, message, close.",
+      "body_md": "1. Open **Jobs**. Filter by status. Each row shows the job number, service, customer, crew, date, status and amount.\n2. Open a job. **Job Details** shows the service, the customer, the address, the date, the quote and the final amount.\n3. Under **Admin Controls**, set the **Status** and choose the crew in **Assign Fleet**. Add **Internal Notes** the customer never sees.\n4. Press **Save Changes**.\n5. Read **Photos** (before and after), **Line Items**, **Time Entries** and **Messages**. Write to the crew and the customer in **Messages**.\n\n> Watch out: A crew must upload a before photo before marking a job started, and an after photo before marking it completed.",
+      "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">Open <b class=\"gd-ui\">Jobs</b>. Filter by status. Each row shows the job number, service, customer, crew, date, status and amount.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">Open a job. <b class=\"gd-ui\">Job Details</b> shows the service, the customer, the address, the date, the quote and the final amount.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">3</span><div class=\"gd-t\">Under <b class=\"gd-ui\">Admin Controls</b>, set the <b class=\"gd-ui\">Status</b> and choose the crew in <b class=\"gd-ui\">Assign Fleet</b>. Add <b class=\"gd-ui\">Internal Notes</b> the customer never sees.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">4</span><div class=\"gd-t\">Press <b class=\"gd-ui\">Save Changes</b>.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">5</span><div class=\"gd-t\">Read <b class=\"gd-ui\">Photos</b> (before and after), <b class=\"gd-ui\">Line Items</b>, <b class=\"gd-ui\">Time Entries</b> and <b class=\"gd-ui\">Messages</b>. Write to the crew and the customer in <b class=\"gd-ui\">Messages</b>.</div></li></ol></div><aside class=\"gd-box gd-box--warn\"><span class=\"gd-lbl\">Watch out</span><div>A crew must upload a before photo before marking a job started, and an after photo before marking it completed.</div></aside>"
+    },
+    {
+      "slug": "quotes-invoices",
+      "kind": "chapter",
+      "title": "Quotes, invoices and customers",
+      "blurb": "Price the request, bill the job, find the customer.",
+      "body_md": "1. **Quotes** lists every quote with the customer, the service, the preferred date, the status and the amount.\n2. **Invoices** lists every invoice with its job, customer, amount, status and due date. The customer pays with **Pay Now** in their account.\n3. **Customers** lists every customer with their contact details, city, type and the day they joined.",
+      "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\"><b class=\"gd-ui\">Quotes</b> lists every quote with the customer, the service, the preferred date, the status and the amount.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\"><b class=\"gd-ui\">Invoices</b> lists every invoice with its job, customer, amount, status and due date. The customer pays with <b class=\"gd-ui\">Pay Now</b> in their account.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">3</span><div class=\"gd-t\"><b class=\"gd-ui\">Customers</b> lists every customer with their contact details, city, type and the day they joined.</div></li></ol></div>"
+    },
+    {
+      "slug": "fleets-services",
+      "kind": "chapter",
+      "title": "Crews and services",
+      "blurb": "Who does the work and what we sell.",
+      "body_md": "1. **Fleets** lists each crew company: its plan, status, fee, rating and whether Stripe is connected, plus pending applications.\n2. **Services** is the catalogue. Press **New Service** to add one; press **Edit** to change a name, base price, unit or description, then **Save**. A service that is not active is not offered.\n3. **Financials** shows **Total Revenue (All Time)**, **Outstanding**, **Platform Fees (This Month)**, **Fleet Payouts (This Month)** and **Recent Payments**.",
+      "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\"><b class=\"gd-ui\">Fleets</b> lists each crew company: its plan, status, fee, rating and whether Stripe is connected, plus pending applications.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\"><b class=\"gd-ui\">Services</b> is the catalogue. Press <b class=\"gd-ui\">New Service</b> to add one; press <b class=\"gd-ui\">Edit</b> to change a name, base price, unit or description, then <b class=\"gd-ui\">Save</b>. A service that is not active is not offered.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">3</span><div class=\"gd-t\"><b class=\"gd-ui\">Financials</b> shows <b class=\"gd-ui\">Total Revenue (All Time)</b>, <b class=\"gd-ui\">Outstanding</b>, <b class=\"gd-ui\">Platform Fees (This Month)</b>, <b class=\"gd-ui\">Fleet Payouts (This Month)</b> and <b class=\"gd-ui\">Recent Payments</b>.</div></li></ol></div>"
+    },
+    {
+      "slug": "settings",
+      "kind": "chapter",
+      "title": "Settings, logs and audit",
+      "blurb": "Values without a deploy, and what the site did by itself.",
+      "body_md": "1. **Settings** groups every value an Admin may change: the business details, email, leads and follow-up, limits, visitors, services and prices, search pages, careers, privacy and reviews. Change a value and press **Save**. Changes apply at once and are recorded in the audit log.\n2. **Logs** shows what the site did by itself, newest first: **Emails**, **Scheduled tasks**, **Site checks**, **Page errors** and **Bug reports**.\n3. **Audit** shows who did what. Entries cannot be changed or removed.",
+      "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\"><b class=\"gd-ui\">Settings</b> groups every value an Admin may change: the business details, email, leads and follow-up, limits, visitors, services and prices, search pages, careers, privacy and reviews. Change a value and press <b class=\"gd-ui\">Save</b>. Changes apply at once and are recorded in the audit log.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\"><b class=\"gd-ui\">Logs</b> shows what the site did by itself, newest first: <b class=\"gd-ui\">Emails</b>, <b class=\"gd-ui\">Scheduled tasks</b>, <b class=\"gd-ui\">Site checks</b>, <b class=\"gd-ui\">Page errors</b> and <b class=\"gd-ui\">Bug reports</b>.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">3</span><div class=\"gd-t\"><b class=\"gd-ui\">Audit</b> shows who did what. Entries cannot be changed or removed.</div></li></ol></div>"
+    },
+    {
+      "slug": "academy",
+      "kind": "chapter",
+      "title": "The academy and the investor deck",
+      "blurb": "Training for every role, and the deck for investors.",
+      "body_md": "1. **Academy setup** sets the pass mark (80% by default) and the gate, and shows everyone's **Progress**. When the gate is on, a new person opens only the academy and the guide until they pass their path.\n2. Edit a lesson or a question there and press **Save lesson** or **Save question**. The section shows **Edited here** and later updates keep your edit.\n3. **Investor deck** shows the slides and the **Investor updates** written from each release note.",
+      "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\"><b class=\"gd-ui\">Academy setup</b> sets the pass mark (80% by default) and the gate, and shows everyone&#39;s <b class=\"gd-ui\">Progress</b>. When the gate is on, a new person opens only the academy and the guide until they pass their path.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">Edit a lesson or a question there and press <b class=\"gd-ui\">Save lesson</b> or <b class=\"gd-ui\">Save question</b>. The section shows <b class=\"gd-ui\">Edited here</b> and later updates keep your edit.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">3</span><div class=\"gd-t\"><b class=\"gd-ui\">Investor deck</b> shows the slides and the <b class=\"gd-ui\">Investor updates</b> written from each release note.</div></li></ol></div>"
+    },
+    {
+      "slug": "trouble",
+      "kind": "reference",
+      "title": "If something goes wrong",
       "blurb": "",
-      "body_md": "This guide is being written. Its chapters will show here.",
-      "html": "<p class=\"gd-p\">This guide is being written. Its chapters will show here.</p>"
+      "body_md": "| What you see | What to do |\n| --- | --- |\n| A job has no crew on **Dashboard** | Open it and choose one in **Assign Fleet**, then **Save Changes** |\n| A crew cannot mark a job started | They need a before photo first; ask them to upload it |\n| A customer says **Pay Now** fails | Check **Logs**, then **Page errors**; ask them to try again in a few minutes |\n| A crew is not paid | Check **Fleets**: Stripe must show as connected |\n| A setting does not seem to apply | Check **Audit** for the change and its time; public pages refresh within a minute |\n| **Page errors** shows a new error | Read it, then report it with the page and the time |",
+      "html": "<div class=\"gd-tablewrap\"><table class=\"gd-table\"><thead><tr><th scope=\"col\">What you see</th><th scope=\"col\">What to do</th></tr></thead><tbody><tr><td>A job has no crew on <b class=\"gd-ui\">Dashboard</b></td><td>Open it and choose one in <b class=\"gd-ui\">Assign Fleet</b>, then <b class=\"gd-ui\">Save Changes</b></td></tr><tr><td>A crew cannot mark a job started</td><td>They need a before photo first; ask them to upload it</td></tr><tr><td>A customer says <b class=\"gd-ui\">Pay Now</b> fails</td><td>Check <b class=\"gd-ui\">Logs</b>, then <b class=\"gd-ui\">Page errors</b>; ask them to try again in a few minutes</td></tr><tr><td>A crew is not paid</td><td>Check <b class=\"gd-ui\">Fleets</b>: Stripe must show as connected</td></tr><tr><td>A setting does not seem to apply</td><td>Check <b class=\"gd-ui\">Audit</b> for the change and its time; public pages refresh within a minute</td></tr><tr><td><b class=\"gd-ui\">Page errors</b> shows a new error</td><td>Read it, then report it with the page and the time</td></tr></tbody></table></div>"
     }
   ]
 }

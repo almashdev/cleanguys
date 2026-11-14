@@ -1,0 +1,82 @@
+{
+  "slug": "services-and-area",
+  "title": "What we do and where",
+  "blurb": "The services on the site and the area we serve.",
+  "lessons": [
+    {
+      "title": "Our services",
+      "scenes": [
+        {
+          "caption": "The site offers seven services: window cleaning, gutter cleaning, pressure washing, driveway sealing, landscaping, snow removal and junk removal.",
+          "points": [
+            "Homes and businesses",
+            "Prices come from the quote, never from memory"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Our area",
+      "scenes": [
+        {
+          "caption": "The site has pages for ten cities: Toronto, Mississauga, Brampton, Vaughan, Markham, Richmond Hill, Oakville, Etobicoke, Scarborough and North York."
+        },
+        {
+          "caption": "Each lead shows Service area: inside, outside or not known yet. Outside still gets a polite answer."
+        }
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "prompt": "Which of these is a CleanGuys service on the site?",
+      "options": [
+        "Car detailing",
+        "Pool repair",
+        "Gutter cleaning"
+      ],
+      "answer": 2,
+      "explain": "The seven services are windows, gutters, pressure washing, driveway sealing, landscaping, snow removal and junk removal."
+    },
+    {
+      "prompt": "A customer asks the price of a gutter clean on the phone. What do you do?",
+      "options": [
+        "Take the details and send a quote",
+        "Guess a price",
+        "Quote last year's price from memory"
+      ],
+      "answer": 0,
+      "explain": "Prices come from the quote; we never invent one."
+    },
+    {
+      "prompt": "A lead shows Outside the service area. What do you do?",
+      "options": [
+        "Ignore it",
+        "Answer politely that we do not serve that address yet",
+        "Book it anyway"
+      ],
+      "answer": 1,
+      "explain": "Every request gets an answer."
+    },
+    {
+      "prompt": "Which city has its own page on the site?",
+      "options": [
+        "Ottawa",
+        "Montreal",
+        "Oakville"
+      ],
+      "answer": 2,
+      "explain": "The ten city pages are all in the Greater Toronto Area."
+    },
+    {
+      "prompt": "Who can the services be for?",
+      "options": [
+        "Homes and businesses",
+        "Only homes",
+        "Only businesses"
+      ],
+      "answer": 0,
+      "explain": "The quote form asks for a residential or commercial property."
+    }
+  ]
+}

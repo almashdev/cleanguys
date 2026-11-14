@@ -91,7 +91,8 @@ export default async function CustomerJobPage({ params }: { params: Promise<{ id
 
       {/* Invoice & payment */}
       {invoice && (
-        <div className="bg-white rounded-xl border p-4">
+        // never translated by the browser: amounts and the pay link stay as written (CarmaCars r46)
+        <div className="bg-white rounded-xl border p-4" translate="no">
           <div className="flex items-center justify-between">
             <div>
               <h2 className="font-medium text-sm">Invoice</h2>

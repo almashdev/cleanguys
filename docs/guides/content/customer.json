@@ -1,19 +1,43 @@
 {
   "portal": "customer",
   "title": "Customer guide",
-  "blurb": "Ask for a quote, book a clean and follow your request.",
+  "blurb": "Ask for a quote, follow your request, book and pay for a clean.",
   "audience": [
     "public"
   ],
   "sort": 12,
   "sections": [
     {
-      "slug": "getting-started",
+      "slug": "quote",
       "kind": "start",
-      "title": "Getting started",
+      "title": "Get a quote",
+      "blurb": "Tell us about the property; we reply within one business day.",
+      "body_md": "1. Open Get a quote.\n2. Fill in your **Full name** and a **Phone number** or an **Email address** (or both).\n3. Choose the **Property type** and the **Service needed**.\n4. Write the **Street address**, the **City** and the **Postal code**, and a **Preferred date** if you have one.\n5. Tell us what you need under **Details**.\n6. Press **Send My Request**. You see your request number and a link to **See your request**.\n\n> Tip: The seasonal reminders box is optional. Leaving it empty never stops us answering you.",
+      "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">Open Get a quote.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">Fill in your <b class=\"gd-ui\">Full name</b> and a <b class=\"gd-ui\">Phone number</b> or an <b class=\"gd-ui\">Email address</b> (or both).</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">3</span><div class=\"gd-t\">Choose the <b class=\"gd-ui\">Property type</b> and the <b class=\"gd-ui\">Service needed</b>.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">4</span><div class=\"gd-t\">Write the <b class=\"gd-ui\">Street address</b>, the <b class=\"gd-ui\">City</b> and the <b class=\"gd-ui\">Postal code</b>, and a <b class=\"gd-ui\">Preferred date</b> if you have one.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">5</span><div class=\"gd-t\">Tell us what you need under <b class=\"gd-ui\">Details</b>.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">6</span><div class=\"gd-t\">Press <b class=\"gd-ui\">Send My Request</b>. You see your request number and a link to <b class=\"gd-ui\">See your request</b>.</div></li></ol></div><aside class=\"gd-box\"><span class=\"gd-lbl\">Tip</span><div>The seasonal reminders box is optional. Leaving it empty never stops us answering you.</div></aside>"
+    },
+    {
+      "slug": "my-request",
+      "kind": "chapter",
+      "title": "Follow your request",
+      "blurb": "The private page in your confirmation email.",
+      "body_md": "The link in your confirmation email opens a page only you can see.\n\n| Status | What it means |\n| --- | --- |\n| Received | We are preparing your quote. You get it by email within one business day |\n| Quote sent | Your quote is in your email. Reply to it with any question |\n| Accepted | Thanks. We confirm your date with you |\n| Expired | Ask for a new quote any time |\n| Closed | Ask for a new quote any time |",
+      "html": "<p class=\"gd-p\">The link in your confirmation email opens a page only you can see.</p><div class=\"gd-tablewrap\"><table class=\"gd-table\"><thead><tr><th scope=\"col\">Status</th><th scope=\"col\">What it means</th></tr></thead><tbody><tr><td>Received</td><td>We are preparing your quote. You get it by email within one business day</td></tr><tr><td>Quote sent</td><td>Your quote is in your email. Reply to it with any question</td></tr><tr><td>Accepted</td><td>Thanks. We confirm your date with you</td></tr><tr><td>Expired</td><td>Ask for a new quote any time</td></tr><tr><td>Closed</td><td>Ask for a new quote any time</td></tr></tbody></table></div>"
+    },
+    {
+      "slug": "account",
+      "kind": "chapter",
+      "title": "Your account",
+      "blurb": "Sign in with a link by email; follow your jobs and pay.",
+      "body_md": "1. Open My Account and type your **Email**.\n2. Press **Send Magic Link** and open the link in the email we send.\n3. **Dashboard** shows your active and upcoming jobs.\n4. **Request Job** books another clean: choose the **Service Type**, write the **Service Address** and press **Submit Request**.\n5. Open a job to see its progress, its photos before and after, and messages from us.\n6. When the job is invoiced, press **Pay Now**. It shows paid when the payment goes through.\n7. **History** lists past jobs and invoices. **Settings** keeps your name, phone and address; press **Save Changes**.",
+      "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">Open My Account and type your <b class=\"gd-ui\">Email</b>.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">Press <b class=\"gd-ui\">Send Magic Link</b> and open the link in the email we send.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">3</span><div class=\"gd-t\"><b class=\"gd-ui\">Dashboard</b> shows your active and upcoming jobs.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">4</span><div class=\"gd-t\"><b class=\"gd-ui\">Request Job</b> books another clean: choose the <b class=\"gd-ui\">Service Type</b>, write the <b class=\"gd-ui\">Service Address</b> and press <b class=\"gd-ui\">Submit Request</b>.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">5</span><div class=\"gd-t\">Open a job to see its progress, its photos before and after, and messages from us.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">6</span><div class=\"gd-t\">When the job is invoiced, press <b class=\"gd-ui\">Pay Now</b>. It shows paid when the payment goes through.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">7</span><div class=\"gd-t\"><b class=\"gd-ui\">History</b> lists past jobs and invoices. <b class=\"gd-ui\">Settings</b> keeps your name, phone and address; press <b class=\"gd-ui\">Save Changes</b>.</div></li></ol></div>"
+    },
+    {
+      "slug": "trouble",
+      "kind": "reference",
+      "title": "If something goes wrong",
       "blurb": "",
-      "body_md": "This guide is being written. Its chapters will show here.",
-      "html": "<p class=\"gd-p\">This guide is being written. Its chapters will show here.</p>"
+      "body_md": "| What you see | What to do |\n| --- | --- |\n| The form says one thing to fix | Fix the field it names; what you typed is kept |\n| \"Nothing was sent\" | Check your connection and press **Send My Request** again, or call us |\n| No magic link in your inbox | Check spam, then press **Send Magic Link** again |\n| **Pay Now** does not open | Wait a minute and try again; your invoice stays open until it is paid |\n| You need to change a date | Reply to your quote email or call us |",
+      "html": "<div class=\"gd-tablewrap\"><table class=\"gd-table\"><thead><tr><th scope=\"col\">What you see</th><th scope=\"col\">What to do</th></tr></thead><tbody><tr><td>The form says one thing to fix</td><td>Fix the field it names; what you typed is kept</td></tr><tr><td>&quot;Nothing was sent&quot;</td><td>Check your connection and press <b class=\"gd-ui\">Send My Request</b> again, or call us</td></tr><tr><td>No magic link in your inbox</td><td>Check spam, then press <b class=\"gd-ui\">Send Magic Link</b> again</td></tr><tr><td><b class=\"gd-ui\">Pay Now</b> does not open</td><td>Wait a minute and try again; your invoice stays open until it is paid</td></tr><tr><td>You need to change a date</td><td>Reply to your quote email or call us</td></tr></tbody></table></div>"
     }
   ]
 }
