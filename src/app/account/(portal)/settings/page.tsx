@@ -1,4 +1,5 @@
-import { ClientForm, field, labelCls } from '@/features/client/ClientForm';
+import { ClientForm } from '@/features/client/ClientForm';
+import { field, labelCls } from '@/features/client/fields';
 import type { Account } from '@/features/client/labels';
 import { server } from '@/lib/db';
 import { deleteAccount, saveProfile } from '@/server/actions/client';

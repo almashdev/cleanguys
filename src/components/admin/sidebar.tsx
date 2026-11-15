@@ -13,6 +13,7 @@ import {
   DollarSign,
   LogOut,
   ClipboardList,
+  Globe,
 } from 'lucide-react'
 
 const navItems = [
@@ -20,7 +21,9 @@ const navItems = [
   { href: '/admin/jobs', label: 'Jobs', icon: Briefcase },
   { href: '/admin/quotes', label: 'Quotes', icon: ClipboardList },
   { href: '/admin/customers', label: 'Customers', icon: Users },
-  { href: '/admin/fleets', label: 'Fleets', icon: Truck },
+  { href: '/staff/subcontractors', label: 'Subcontractors', icon: Truck },
+  { href: '/admin/sites', label: 'Partner sites', icon: Globe },
+  { href: '/admin/fleets', label: 'Old crew list', icon: Truck },
   { href: '/admin/invoices', label: 'Invoices', icon: Receipt },
   { href: '/admin/financials', label: 'Financials', icon: DollarSign },
   { href: '/admin/services', label: 'Services', icon: Wrench },
