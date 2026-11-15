@@ -1,42 +1,82 @@
 ---
-title: Crew portal guide
-blurb: For crew companies: your jobs, photos, time, messages and earnings.
+title: Subcontractor guide
+blurb: For subcontractor companies: set up your account, take job offers, run the job day, get paid, and run your own booking site.
 audience: public
 sort: 13
 ---
 ## Getting started {#getting-started}
 > kind: start
-> blurb: Sign in and set up payouts.
+> blurb: Apply, sign in, and finish the five set-up steps.
 
-1. Open the Fleet Portal, type your **Email** and press **Send Magic Link**. Open the link we email you.
-2. **Dashboard** shows **Earnings This Month**, today's jobs, your plan and **Upcoming Jobs**.
-3. Open **Account** and fill in your **Profile**: business name, phone, **Services Offered** and **Service Areas**. Press **Save Changes**.
-4. Press **Connect Stripe** to receive payouts. Until it shows **Stripe Connected**, your earnings cannot be paid.
+1. Apply on the public page **Become a subcontractor**: your company, your name, the services you do and the areas you work in. Press **Send my application**.
+2. Dispatch answers within two business days by email. Once you are approved, open the subcontractor portal, type your **Email address** and press **Email me a sign-in link**.
+3. Open the link in the email and press **Sign in**. The link works once, for 15 minutes. Your sign-in then lasts 30 days on that device.
+4. **Home** shows the steps left. Press **Continue setting up** and finish all five on the **Account** page.
 
-## Do a job {#jobs}
-> blurb: On the way, started, completed, with photos.
+| Step | What to do |
+| --- | --- |
+| Business details | Your legal business name, contact person, phone and business address. Press **Save the details**. |
+| Services and areas | Tick what you do and the cities you work in, on the same form. Offers match these. |
+| Insurance proof | A photo or PDF of your liability insurance certificate and the date it expires. Press **Upload the insurance proof**. |
+| WSIB proof | Your WSIB clearance certificate and the date it expires. Press **Upload the WSIB proof**. |
+| Payout account | Press **Set up your payout account**. You enter your bank details on the payment provider's own secure page, never on our site. |
+| Subcontractor agreement | Press **Read and sign the agreement**, read it, type your name and sign. |
 
-1. Open **Jobs** and open the job. **Job Details** shows the service, date, address and notes.
-2. Press **Mark En Route** when you leave.
-3. Upload a before photo, then press **Mark Started**.
-4. Upload an after photo when you finish, then press **Mark Completed**.
-5. Use **Messages** to write to the CleanGuys team about the job.
+> Tip: Dispatch check each document within one business day. When every step is done your company becomes active by itself and offers start.
 
-> Watch out: Without a before photo the job cannot be marked started, and without an after photo it cannot be marked completed.
+## Take a job offer {#offers}
+> blurb: First come, or offered to you only.
+
+1. New offers arrive by email and in the open offers on **Home**. Each shows the service, the date, the area, your payout and how long it stays open.
+2. Open the offer. Before you accept you see the area and the checklist, not the full address.
+3. Press **Accept the job** to take it, or **Decline** with a short reason.
+4. Some offers go to every matching company: the first to accept takes the job. If someone was faster, the portal says so. Others are offered to your company only; please answer those quickly.
+
+> Watch out: Offers stop while your company is paused, for example when your insurance or WSIB proof has expired.
+
+## Run the job day {#jobs}
+> blurb: On the way, started, done, with the checklist and photos.
+
+1. **Today** on **Home** lists today's jobs; **Jobs** shows your whole schedule. Open the job for the address, the client's first name, a **Call** link and the notes.
+2. Press **On my way** when you leave. The client is told by email and text.
+3. Take before photos of every work area: **Add a before photo**. Then press **Start the job**.
+4. Tick each line of the checklist as you go and press **Save the checklist**.
+5. Take after photos: **Add an after photo**. Then press **Job done**. The client is told, and your payout goes to Finance.
+
+> Watch out: **Job done** needs at least one before photo, one after photo and every checklist line ticked.
+
+## Tell Dispatch about a problem {#problems}
+> blurb: No access, weather, damage, extra work.
+
+1. On the job, under **Tell Dispatch about a problem**, choose what it is about, write what happened and press **Send to Dispatch**.
+2. Dispatch answer on the job page and by email. Extra work the client asks for on the day is quoted by CleanGuys first; never take payment from a client yourself.
 
 ## Your earnings {#earnings}
-> blurb: What each job paid you.
+> blurb: Payouts per job, approved and sent to your bank.
 
-1. Open **Earnings**: **Total Earnings**, **This Month** and one line per completed job.
-2. Each line shows the **Gross**, the platform **Fee** and your **Net Payout**.
+1. Open **Earnings**: what is on its way and what was sent, one line per job.
+2. A finished job's payout waits for approval. Once approved it is sent to your payout account after the hold days; you get an email when it is approved and when it is sent.
+3. A payout waits while a problem or a serious quality concern on that job is open.
+
+## Your own booking site {#site}
+> blurb: A site in your name, your colours and your prices.
+
+1. Open **My site** once your company is active. Fill in the name clients know you by, a site name, your colour, the email clients write to, and your starting price for each service you want to sell. Press **Save the site**.
+2. A service shows "not open for partner sites" until CleanGuys sets its minimum price. Your price cannot be below the minimum.
+3. Press **Put the site live**. It works at your free address, or at your own domain once you add the DNS record shown on the page.
+4. Requests from your site arrive in the requests list on the same page, and by email. Open one, write the lines and prices, and press **Send the quote**. The client gets it by email in your name and books, signs and pays on your site.
+5. A booked job is yours at once and shows in **Jobs**. Your payout is the price before tax less the platform fee.
+
+> Tip: Your clients see only your name, logo and colour, in every email and page.
 
 ## If something goes wrong {#trouble}
 > kind: reference
 
 | What you see | What to do |
 | --- | --- |
-| "Payouts not set up" | Open **Account** and press **Connect Stripe** |
-| **Mark Started** does nothing | Upload a before photo first |
-| **Mark Completed** does nothing | Upload an after photo first |
-| A job is missing from **Jobs** | It is not assigned to you yet; message the CleanGuys team |
-| No magic link arrives | Check spam, then press **Send Magic Link** again |
+| No sign-in email | Check spam, then press **Email me a sign-in link** again. Use the email on your application. |
+| "This sign-in link has been used or has expired" | Ask for a new link. Each one works once, for 15 minutes. |
+| "Another company took this job first" | Nothing to do: watch for the next offer. |
+| **Job done** is refused | Add a before and an after photo and tick every checklist line. |
+| Offers stopped | Read the notice on **Home**: usually a document expired. Upload the new one on **Account**. |
+| A price on **My site** is refused | It is below the minimum for that service. |

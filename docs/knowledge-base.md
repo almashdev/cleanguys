@@ -32,7 +32,8 @@ The existing client portal, crew portal and admin job screens still read `public
 | Sales | Almash hub, two-step | Overview, To do, Leads, Visitors, Alerts |
 | Dispatch | Almash hub, two-step | Overview, To do, Alerts (jobs arrive in R3) |
 | Finance | Almash hub, two-step | Overview, To do, Alerts (money arrives in R4) |
-| Crew | Email code (existing Auth) | `/fleet`: own jobs, photos, clock, earnings |
+| Subcontractor company | One-use email link, session cookie (`app.sub_session`) | `/subcontractor`: onboarding, offers, job day, earnings, its own partner site |
+| Crew (old portal, until cutover) | Email code (existing Auth) | `/fleet`: own jobs, photos, clock, earnings |
 | Client | Password or email code (existing Auth) | `/account`: own jobs, requests, invoices |
 
 Hub roles map in `src/server/session.ts` (`ROLE_MAP`). An unknown hub role is no access.
@@ -51,6 +52,8 @@ Hub roles map in `src/server/session.ts` (`ROLE_MAP`). An unknown hub role is no
 | Emails | `src/emails/theme.ts`, `src/emails/templates.ts` (with `URGENT_TEXT`); catalogue in migrations 0010, 0024, 0029, 0032, 0033 |
 | Quotes and booking (R2) | Staff `src/app/staff/quotes`, client `/q/<link>`, `/sign/<link>`, `/pay/<link>`, `/invoice/<link>`; actions `src/server/actions/client.ts`; SQL 0032 to 0034 |
 | Jobs and money (R2) | Staff `src/app/staff/jobs`, `payments`, `approvals`, `promos`; kit payments `src/integrations/payments`, kit esign `src/integrations/esign` (signed copies in the private bucket) |
+| Subcontractors (R3.1) | Public `/become-a-subcontractor`; portal `src/app/subcontractor`, actions `src/server/actions/sub.ts`, session `src/server/sub.ts`; staff `src/app/staff/subcontractors`, `/staff/payouts`, job card `src/features/subs/JobSubs.tsx`, actions `src/server/actions/subs-staff.ts`; SQL 0037 |
+| Partner sites (R3.1) | Host routing in `src/proxy.ts` (`/wl/*` pages), `src/server/partner.ts`, chrome `src/features/partner`, `/internal/tls-allowed`, `/admin/sites`; partner emails skinned in `src/emails/templates.ts` (`partnerSkin`) and grouped by sender in `src/server/tick.ts`; SQL 0038 |
 | Client account | `src/app/account/(portal)/*`, signed-in email from `src/server/client.ts`, every read through `public.server` (`client_account`, `client_job`) |
 | Minute tick | `src/server/tick.ts`, `POST /api/jobs/tick`, timer in `infra/` |
 | Beacon and cookie notice | `src/features/track` |
@@ -60,7 +63,7 @@ Hub roles map in `src/server/session.ts` (`ROLE_MAP`). An unknown hub role is no
 
 ## Settings an Admin can change
 
-Business facts (name, phone, email, hours, mailing address), email sender and caps, lead timing (`quote_followup_minutes` 60, `lead_unassigned_alert_minutes` 10), limits (`visitor_write_per_hour` 10), visitor scoring, "from" prices switch, search gate (`place_quality_gate` on, `seo_min_facts` 8, `service_radius_km` 60, `seo_quote_median_min` 5), crew base position, IndexNow key, cookie notice, review links. Prize games (section games): on, first game after 2 pages or 30 seconds, exit intent, one game a visit, code good 30 days, prize kept 14 days, a day after a claim before games return, plays per day 8, the games on, terms line. Prize chances: `/staff/games`. R2 money (sections quotes, payments): `tax_rate_bp` 1300, `quote_valid_days` 14, `quote_reminder_days` 3, `quote_rush_pct` 25, `quote_min_days_ahead` 2, `deposit_min_total_cents` 50000, `deposit_pct` 25, `refund_finance_limit_cents` 25000, `invoice_due_days` 14, `cancel_free_hours` 48, `cancel_late_hours` 24, `cancel_mid_fee_pct` 25, `cancel_late_fee_pct` 50, `added_hour_cents` 7500, `balance_chase_days` [1, 7, 14], `texts_urgent_on`, `digest_hour` 7. Manual payment limits per role in `app.manual_payment_limit` (Finance $5,000, Admin $50,000). Promo codes `/staff/promos`.
+Business facts (name, phone, email, hours, mailing address), email sender and caps, lead timing (`quote_followup_minutes` 60, `lead_unassigned_alert_minutes` 10), limits (`visitor_write_per_hour` 10), visitor scoring, "from" prices switch, search gate (`place_quality_gate` on, `seo_min_facts` 8, `service_radius_km` 60, `seo_quote_median_min` 5), crew base position, IndexNow key, cookie notice, review links. Prize games (section games): on, first game after 2 pages or 30 seconds, exit intent, one game a visit, code good 30 days, prize kept 14 days, a day after a claim before games return, plays per day 8, the games on, terms line. Prize chances: `/staff/games`. R2 money (sections quotes, payments): `tax_rate_bp` 1300, `quote_valid_days` 14, `quote_reminder_days` 3, `quote_rush_pct` 25, `quote_min_days_ahead` 2, `deposit_min_total_cents` 50000, `deposit_pct` 25, `refund_finance_limit_cents` 25000, `invoice_due_days` 14, `cancel_free_hours` 48, `cancel_late_hours` 24, `cancel_mid_fee_pct` 25, `cancel_late_fee_pct` 50, `added_hour_cents` 7500, `balance_chase_days` [1, 7, 14], `texts_urgent_on`, `digest_hour` 7. Subcontractors (section subcontractors): `sub_margin_pct` 30, `sub_offer_hours` 24, `sub_payout_hold_days` 3, `sub_payout_finance_limit_cents` 150000, `sub_doc_warn_days` 30, `sub_flags_pause` 3, `sub_low_rating` 2, `sub_login_minutes` 15, `sub_session_days` 30, `sub_checklists`. Partner sites (section partner_sites): `wl_on`, `wl_platform_fee_pct` 10, `wl_root_domain`, `wl_email_from_address`; minimum prices per service in `/admin/sites`. Manual payment limits per role in `app.manual_payment_limit` (Finance $5,000, Admin $50,000). Promo codes `/staff/promos`.
 
 ## Tables, buckets, jobs and old-host features (for cutover)
 
@@ -77,6 +80,7 @@ Business facts (name, phone, email, hours, mailing address), email sender and ca
 - Still on the site, unverified: "2,500+ Properties Served", "20+ Crews Available", "Fully Insured", and the named retail clients on the commercial page. Confirm or change them.
 - Privacy and terms texts are first drafts and show as drafts in Admin until approved.
 - Prize game values are defaults to confirm: 5% (40), 10% (28), $25 (15), 15% (8), another go (5), $50 rare (4), off the first clean, 30 days. Change them in `/staff/games`.
+- R3.1 defaults to confirm: the 30 percent margin, the 10 percent partner fee, payouts 3 days after approval, the $1,500 Finance payout limit, the checklists. Partner card payments run on the CleanGuys processor account (the card statement shows its name).
 - R2 business rules set by default, to confirm: the deposit (25 percent from $500), the cancellation tiers, the Finance refund limit, the added hour price, deletion refused while a job is booked or an invoice open (paid records kept with the email only).
 - Primary teal was darkened (buttons and links) to meet text contrast; the logo and emails keep the brand teal.
 
@@ -85,6 +89,7 @@ Business facts (name, phone, email, hours, mailing address), email sender and ca
 | Release | State | Commit | Notes |
 |---|---|---|---|
 | R1 | In progress: core shipped, see the row table | see `docs/releases/r1.md` | 106 rows done, 54 partly, 193 not yet of 353; prize games (R2 rows, owner rule) and the old public photo move added |
+| R3.1 | Built, checked locally, not deployed | see `docs/releases/r3-1.md` | Subcontractors (apply, onboard, offers, job day, payouts, ratings, flags) and partner sites (white label); migrations 0037 to 0039 |
 | R2 | Built, checked locally, not deployed | see `docs/releases/r2.md` | Quotes to booked jobs, kit payments and e-signature, refunds with approvals, changes, cancellations, balance chase, urgent texts, digest, the client account on the server; migrations 0030 to 0036 |
 
 ## R1 row status

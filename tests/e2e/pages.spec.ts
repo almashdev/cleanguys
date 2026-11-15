@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { expectAccessible, signInAs } from './helpers';
 
-const PUBLIC = ['/', '/services', '/services/gutter-cleaning', '/locations/toronto', '/services/gutter-cleaning/oakville', '/commercial', '/about', '/quote', '/contact', '/faq', '/guide', '/blog', '/careers', '/privacy', '/terms', '/sign-in'];
+const PUBLIC = ['/', '/services', '/services/gutter-cleaning', '/locations/toronto', '/services/gutter-cleaning/oakville', '/commercial', '/about', '/quote', '/contact', '/faq', '/guide', '/blog', '/careers', '/privacy', '/terms', '/sign-in', '/become-a-subcontractor', '/subcontractor/sign-in'];
 
 test('every public page: one h1, readable at this width, no accessibility problem, security headers', async ({ page }) => {
   test.setTimeout(180_000);
@@ -50,7 +50,7 @@ test('the cookie notice: essential only by default, the choice is kept', async (
 
 test('staff portal as every role: each page opens or is refused by role, with no accessibility problem', async ({ page }) => {
   test.setTimeout(180_000);
-  const pages = { all: ['/staff', '/staff/todos', '/staff/alerts', '/staff/guide', '/staff/academy', '/staff/jobs'], sales: ['/staff/leads', '/staff/visitors', '/staff/games', '/staff/quotes'], finance: ['/staff/payments', '/staff/approvals'], admin: ['/admin/settings', '/admin/logs', '/admin/audit', '/admin/academy', '/admin/deck', '/staff/promos'] };
+  const pages = { all: ['/staff', '/staff/todos', '/staff/alerts', '/staff/guide', '/staff/academy', '/staff/jobs', '/staff/subcontractors'], sales: ['/staff/leads', '/staff/visitors', '/staff/games', '/staff/quotes'], finance: ['/staff/payments', '/staff/approvals', '/staff/payouts'], admin: ['/admin/settings', '/admin/logs', '/admin/audit', '/admin/academy', '/admin/deck', '/staff/promos', '/admin/sites'] };
   for (const role of ['admin', 'sales', 'dispatch', 'finance'] as const) {
     await page.context().clearCookies();
     await signInAs(page, role);

@@ -34,9 +34,21 @@ An Admin has every staff page plus **Jobs and money**, **Settings**, **Logs**, *
 ## Crews and services {#fleets-services}
 > blurb: Who does the work and what we sell.
 
-1. **Fleets** lists each crew company: its plan, status, fee, rating and whether Stripe is connected, plus pending applications.
+1. **Subcontractors** is where the companies that do our jobs are approved, onboarded, paused and rated (see the staff guide). **Old crew list** keeps the crew list of the old site until it moves over.
 2. **Services** is the catalogue. Press **New Service** to add one; press **Edit** to change a name, base price, unit or description, then **Save**. A service that is not active is not offered.
 3. **Financials** shows **Total Revenue (All Time)**, **Outstanding**, **Platform Fees (This Month)**, **Fleet Payouts (This Month)** and **Recent Payments**.
+
+## Partner sites {#partner-sites}
+> blurb: Subcontractors' own branded sites, minimum prices and the platform fee.
+
+An active subcontractor can turn on its own booking site, in its name, logo and colour, at a free address or its own domain. Its clients book it at its prices; CleanGuys collects the payment, keeps the platform fee and pays the company. Nothing on the site or in its emails names CleanGuys.
+
+1. In **Settings**, section partner sites: the platform fee (percent of the price before tax), the partner root domain (a neutral domain for free addresses) and the sender address for partner emails. A site goes live only once the root domain or its own domain and the sender address are set.
+2. Open **Partner sites**. Under minimum prices, set the lowest price before tax each service may be sold at, and press **Save**. A service with no minimum cannot be sold on partner sites. A To-do reminds you when a company asks for one.
+3. Each site shows its address, status, requests, jobs and the fees kept. Give one site its own fee, or press **Pause the site** with a reason; the company is told. **Unpause (back to draft)** lets the company put it live again.
+4. Partner jobs show on **Jobs** like any other, marked as the company's own: they get no offer round and no scheduling To-do. Payouts are approved on **Payouts** as usual.
+
+> Watch out: card statements show the payment processor account's name. The partner sites use the CleanGuys processor account until each company takes payments on its own.
 
 ## Money rules and codes {#money-rules}
 > blurb: The settings behind quotes, deposits, refunds and cancellations.
