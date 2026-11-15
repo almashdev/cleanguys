@@ -29,7 +29,32 @@ export const CATALOGUE = defineTemplates({
   client_job_completed: { category: 'transactional', subject: 'Your CleanGuys job is done' },
   client_invoice_ready: { category: 'transactional', subject: 'Your CleanGuys invoice' },
   client_invoice_paid: { category: 'transactional', subject: 'Payment received, thank you' },
-  crew_company_approved: { category: 'transactional', subject: 'Your crew company is approved on CleanGuys' }
+  crew_company_approved: { category: 'transactional', subject: 'Your crew company is approved on CleanGuys' },
+  client_quote_reminder: { category: 'transactional', subject: 'Your CleanGuys quote ends soon' },
+  client_quote_expired: { category: 'transactional', subject: 'Your CleanGuys quote has ended' },
+  client_quote_withdrawn: { category: 'transactional', subject: 'Your CleanGuys quote was withdrawn' },
+  client_agreement_signed: { category: 'transactional', subject: 'Your CleanGuys service agreement is signed' },
+  client_booking_confirmed: { category: 'transactional', subject: 'You are booked with CleanGuys' },
+  client_payment_receipt: { category: 'transactional', subject: 'Your CleanGuys receipt' },
+  client_payment_failed: { category: 'transactional', subject: 'Your card did not go through' },
+  client_refund_issued: { category: 'transactional', subject: 'Your CleanGuys refund is on its way' },
+  client_extra_charge: { category: 'transactional', subject: 'A charge was added to your CleanGuys job' },
+  client_change_received: { category: 'transactional', subject: 'We got your change request' },
+  client_change_approved: { category: 'transactional', subject: 'Your change is approved' },
+  client_change_declined: { category: 'transactional', subject: 'About your change request' },
+  client_job_cancelled: { category: 'transactional', subject: 'Your CleanGuys job is cancelled' },
+  client_job_cancelled_by_us: { category: 'transactional', subject: 'We had to cancel your CleanGuys job' },
+  client_balance_overdue: { category: 'transactional', subject: 'Your CleanGuys invoice is past due' },
+  client_balance_final: { category: 'transactional', subject: 'Second reminder: your CleanGuys invoice' },
+  staff_quote_accepted: { category: 'staff', subject: 'A quote was accepted' },
+  staff_quote_declined: { category: 'staff', subject: 'A quote was declined' },
+  staff_quote_expired: { category: 'staff', subject: 'A quote expired' },
+  staff_payment_received: { category: 'staff', subject: 'A payment came in' },
+  staff_payment_failed: { category: 'staff', subject: 'A card did not go through' },
+  staff_approval_needed: { category: 'staff', subject: 'A refund waits for approval' },
+  staff_change_request: { category: 'staff', subject: 'A client asks for a change' },
+  staff_cancellation_received: { category: 'staff', subject: 'A client cancelled a job' },
+  staff_digest_morning: { category: 'staff', subject: 'Your CleanGuys morning digest' }
 });
 
 type Vars = Record<string, unknown>;
@@ -110,10 +135,10 @@ export const TEMPLATES: Record<string, Template> = {
     bodyHtml: facts([['Task', s(v.job, 'task')], ['Failed', 'Three times in a row']]) + p('Open the logs to see the last runs.') + button('Open the logs', safeUrl(v.url ?? '/admin/logs', b)),
     bodyText: `Task: ${s(v.job, 'task')}\nFailed: three times in a row\n\nOpen the logs to see the last runs:\n${safeUrl(v.url ?? '/admin/logs', b)}` }),
   client_quote_ready: (v, b) => {
-    const rows: Array<[string, string]> = [['Service', s(v.service, 'Exterior cleaning')], ['Price', s(v.amount)], ...(s(v.valid_until) ? [['Good until', s(v.valid_until)] as [string, string]] : [])];
+    const rows: Array<[string, string]> = [...(s(v.number) ? [['Quote', s(v.number)] as [string, string]] : []), ['Service', s(v.service, 'Exterior cleaning')], ['Total with HST', s(v.amount)], ...(s(v.deposit) ? [['Deposit to book', s(v.deposit)] as [string, string]] : []), ...(s(v.valid_until) ? [['Good until', s(v.valid_until)] as [string, string]] : [])];
     return { kind: 'client', subject: 'Your CleanGuys quote is ready', preheader: `${s(v.amount)} for ${s(v.service, 'your job')}. Book it from your account.`, heading: 'Your quote is ready',
-      bodyHtml: p(hello(v)) + p('Thanks for waiting. Here is your quote.') + facts(rows) + button('See and book your quote', safeUrl('/account', b)) + p('Questions about the price or the date? Reply to this email and we will help.'),
-      bodyText: `${helloText(v)}\n\nThanks for waiting. Here is your quote.\n${rows.map(([k, x]) => `${k}: ${x}`).join('\n')}\n\nSee and book it: ${b.origin}/account\n\nQuestions about the price or the date? Reply to this email and we will help.` };
+      bodyHtml: p(hello(v)) + p('Thanks for waiting. Here is your quote.') + facts(rows) + button('See and book your quote', safeUrl(v.quote_url ?? '/account', b)) + p('Pick your date, sign online and you are booked. Questions about the price or the date? Reply to this email and we will help.'),
+      bodyText: `${helloText(v)}\n\nThanks for waiting. Here is your quote.\n${rows.map(([k, x]) => `${k}: ${x}`).join('\n')}\n\nSee and book it: ${safeUrl(v.quote_url ?? '/account', b)}\n\nPick your date, sign online and you are booked. Questions about the price or the date? Reply to this email and we will help.` };
   },
   client_job_scheduled: (v, b) => {
     const rows: Array<[string, string]> = [['Job', s(v.job_number)], ['Service', s(v.service, 'Exterior cleaning')], ['Date', s(v.date, 'We will confirm the date')], ...(s(v.window) ? [['Arrival window', s(v.window)] as [string, string]] : [])];
@@ -134,10 +159,10 @@ export const TEMPLATES: Record<string, Template> = {
     bodyHtml: p(hello(v)) + p(`Job ${esc(s(v.job_number))} is finished. The before and after photos are in your account.`) + button('See the photos', safeUrl('/account/jobs', b)) + p('How did we do? Reply with a line or two: every review helps a neighbour choose. If anything was missed, reply and we will make it right.'),
     bodyText: `${helloText(v)}\n\nJob ${s(v.job_number)} is finished. The before and after photos are in your account:\n${b.origin}/account/jobs\n\nHow did we do? Reply with a line or two: every review helps a neighbour choose. If anything was missed, reply and we will make it right.` }),
   client_invoice_ready: (v, b) => {
-    const rows: Array<[string, string]> = [['Amount', s(v.amount)], ...(s(v.job_number) ? [['Job', s(v.job_number)] as [string, string]] : []), ...(s(v.due) ? [['Due', s(v.due)] as [string, string]] : [])];
+    const rows: Array<[string, string]> = [...(s(v.number) ? [['Invoice', s(v.number)] as [string, string]] : []), ['Amount', s(v.amount)], ...(s(v.job_number) ? [['Job', s(v.job_number)] as [string, string]] : []), ...(s(v.due) ? [['Due', s(v.due)] as [string, string]] : [])];
     return { kind: 'client', subject: 'Your CleanGuys invoice', preheader: `${s(v.amount)}${s(v.due) ? `, due ${s(v.due)}` : ''}. Pay it from your account.`, heading: 'Your invoice',
-      bodyHtml: p(hello(v)) + p('Thanks for choosing CleanGuys. Here is your invoice.') + facts(rows) + button('Pay your invoice', safeUrl('/account/history', b)) + p('Questions about it? Reply to this email.'),
-      bodyText: `${helloText(v)}\n\nThanks for choosing CleanGuys. Here is your invoice.\n${rows.map(([k, x]) => `${k}: ${x}`).join('\n')}\n\nPay it: ${b.origin}/account/history\n\nQuestions about it? Reply to this email.` };
+      bodyHtml: p(hello(v)) + p('Thanks for choosing CleanGuys. Here is your invoice.') + facts(rows) + button('Pay your invoice', safeUrl(v.pay_url ?? '/account/history', b)) + p('Questions about it? Reply to this email.'),
+      bodyText: `${helloText(v)}\n\nThanks for choosing CleanGuys. Here is your invoice.\n${rows.map(([k, x]) => `${k}: ${x}`).join('\n')}\n\nPay it: ${safeUrl(v.pay_url ?? '/account/history', b)}\n\nQuestions about it? Reply to this email.` };
   },
   crew_company_approved: (v, b) => ({ kind: 'client', subject: 'Your crew company is approved on CleanGuys', preheader: 'Sign in to see the jobs offered to your crew.', heading: 'Welcome to the CleanGuys crews',
     bodyHtml: p(`Hi${s(v.name) ? ` ${esc(s(v.name))}` : ''},`) + p('Your crew company is approved. Jobs in your area are offered to you in the crew portal, with the address, the work and your payout.') + button('Open the crew portal', safeUrl('/fleet', b)),
@@ -145,6 +170,105 @@ export const TEMPLATES: Record<string, Template> = {
   client_invoice_paid: (v, b) => ({ kind: 'client', subject: 'Payment received, thank you', preheader: `${s(v.amount)} received${s(v.job_number) ? ` for job ${s(v.job_number)}` : ''}.`, heading: 'Payment received',
     bodyHtml: p(hello(v)) + p('Thank you. We received your payment.') + facts([['Amount', s(v.amount)], ...(s(v.job_number) ? [['Job', s(v.job_number)] as [string, string]] : []), ['Paid', s(v.paid_on, 'Today')]]) + button('See your invoices', safeUrl('/account/history', b)),
     bodyText: `${helloText(v)}\n\nThank you. We received your payment of ${s(v.amount)}${s(v.job_number) ? ` for job ${s(v.job_number)}` : ''}.\n${b.origin}/account/history` }),
+};
+
+// R2 (0032, 0033): quotes, bookings, payments, changes and the digest. One shape for most of them: a greeting,
+// a few lines, the facts, a button. Text and HTML say the same thing.
+type Row = [string, string];
+const rowsOf = (list: Array<[string, unknown]>): Row[] => list.filter(([, x]) => s(x)).map(([k, x]) => [k, s(x)]);
+function simple(o: { kind: Part['kind']; subject: string; preheader: string; heading: string; v: Vars; b: Brand; lines: string[]; rows?: Row[]; cta?: [string, unknown]; after?: string[]; greet?: boolean }): Part {
+  const url = o.cta ? safeUrl(o.cta[1], o.b) : '';
+  const greet = o.greet === false ? [] : [hello(o.v)];
+  const greetText = o.greet === false ? [] : [helloText(o.v)];
+  return { kind: o.kind, subject: o.subject, preheader: o.preheader, heading: o.heading,
+    bodyHtml: [...greet, ...o.lines.map(esc)].map(p).join('') + (o.rows?.length ? facts(o.rows) : '') + (o.cta ? button(o.cta[0], url) : '') + (o.after ?? []).map((x) => p(esc(x))).join(''),
+    bodyText: [...greetText, ...o.lines, ...(o.rows?.length ? [o.rows.map(([k, x]) => `${k}: ${x}`).join('\n')] : []), ...(o.cta ? [`${o.cta[0]}: ${url}`] : []), ...(o.after ?? [])].join('\n\n') };
+}
+const changeWhat = (v: Vars) => (s(v.kind) === 'add_hours' ? `${s(v.hours, 'More')} added hours` : `a new date${s(v.date) ? `, ${s(v.date)}` : ''}`);
+const DIGEST: Record<string, Array<[string, string]>> = {
+  admin: [['todos', 'Open To-dos'], ['new_leads', 'New leads'], ['quotes_ending', 'Quotes ending in 2 days'], ['unscheduled', 'Jobs to schedule'], ['jobs_today', 'Jobs today'], ['refunds', 'Refunds to approve'], ['overdue', 'Invoices past due']],
+  sales: [['todos', 'Your open To-dos'], ['new_leads', 'New leads'], ['quotes_open', 'Quotes waiting for a yes'], ['quotes_ending', 'Quotes ending in 2 days']],
+  dispatch: [['todos', 'Your open To-dos'], ['unscheduled', 'Jobs to schedule'], ['jobs_today', 'Jobs today'], ['changes', 'Change requests waiting']],
+  finance: [['todos', 'Your open To-dos'], ['refunds', 'Refunds to approve'], ['overdue', 'Invoices past due']]
+};
+
+Object.assign(TEMPLATES, {
+  client_quote_reminder: (v, b) => simple({ kind: 'client', v, b, subject: 'Your CleanGuys quote ends soon', preheader: `Your quote ${s(v.number)} is open until ${s(v.valid_until)}.`, heading: 'Your quote ends soon',
+    lines: [`Your quote for ${s(v.service, 'your job')} is open until ${s(v.valid_until, 'soon')}. Book it before then to keep the price and your spot in our calendar.`],
+    rows: rowsOf([['Quote', v.number], ['Total with HST', v.amount]]), cta: ['See and book your quote', v.quote_url ?? '/account'], after: ['Want to change something first? Reply to this email and we will adjust it.'] }),
+  client_quote_expired: (v, b) => simple({ kind: 'client', v, b, subject: 'Your CleanGuys quote has ended', preheader: 'Still interested? We can send a fresh quote today.', heading: 'Your quote has ended',
+    lines: [`Your quote ${s(v.number)} for ${s(v.service, 'your job')} has passed its date, so we closed it.`, 'Still want the work done? Reply to this email or ask again online and we will send a fresh quote, usually the same day.'],
+    cta: ['Ask for a new quote', '/quote'] }),
+  client_quote_withdrawn: (v, b) => simple({ kind: 'client', v, b, subject: 'Your CleanGuys quote was withdrawn', preheader: `Quote ${s(v.number)} is no longer open.`, heading: 'Your quote was withdrawn',
+    lines: [`We withdrew quote ${s(v.number)} for ${s(v.service, 'your job')}.${s(v.reason) ? ` ${s(v.reason)}` : ''}`, 'A member of our team will be in touch with the next step. Questions? Reply to this email.'] }),
+  client_agreement_signed: (v, b) => simple({ kind: 'client', v, b, subject: 'Your CleanGuys service agreement is signed', preheader: s(v.deposit) ? `One step left: pay the ${s(v.deposit)} deposit.` : 'Thank you. Your job is booked.', heading: 'Agreement signed',
+    lines: [`Thank you for signing the service agreement for quote ${s(v.number)}. A copy is in your account.`, ...(s(v.deposit) ? [`One step left: pay the ${s(v.deposit)} deposit and your job is booked.`] : ['Your job is booked. We email you when your crew and arrival window are set.'])],
+    cta: s(v.deposit) ? ['Pay the deposit', v.quote_url] : ['See your quote', v.quote_url ?? '/account'] }),
+  client_booking_confirmed: (v, b) => simple({ kind: 'client', v, b, subject: 'You are booked with CleanGuys', preheader: `Job ${s(v.job_number)} is booked. We confirm your crew next.`, heading: 'You are booked',
+    lines: ['Thank you for choosing CleanGuys. Your job is booked and our dispatch team is lining up your crew.'],
+    rows: rowsOf([['Job', v.job_number], ['Service', v.service], ['Date asked', v.date], ['Total with HST', v.total], ['Deposit paid', v.deposit]]),
+    cta: ['See your job', '/account'], after: ['You get an email with your crew and arrival window before the day. Need to change something? You can ask from your account.'] }),
+  client_payment_receipt: (v, b) => simple({ kind: 'client', v, b, subject: 'Your CleanGuys receipt', preheader: `${s(v.amount)} received. Thank you.`, heading: 'Payment received',
+    lines: ['Thank you. Here is your receipt.'], rows: rowsOf([['Amount', v.amount], ['For', v.what], ['Reference', v.reference], ['Job', v.job_number], ['Card', v.card]]), cta: ['See your account', '/account'] }),
+  client_payment_failed: (v, b) => simple({ kind: 'client', v, b, subject: 'Your card did not go through', preheader: 'Nothing was charged. Try again with the link inside.', heading: 'Your card did not go through',
+    lines: [`Your payment of ${s(v.amount)} for ${s(v.reference)} did not go through, so nothing was charged.`, 'Try again with the same card or another one. If your bank asks you to confirm, approve it in your banking app first.'],
+    cta: ['Try again', v.pay_url ?? '/account'], after: ['Stuck? Reply to this email and we will sort it out with you.'] }),
+  client_refund_issued: (v, b) => simple({ kind: 'client', v, b, subject: 'Your CleanGuys refund is on its way', preheader: `${s(v.amount)} is on its way back to your card.`, heading: 'Your refund is on its way',
+    lines: [`We sent ${s(v.amount)} back to your card${s(v.card) ? ` ending in ${s(v.card)}` : ''}. Banks usually show it within 5 to 10 business days.`], rows: rowsOf([['Amount', v.amount], ['Reference', v.reference]]) }),
+  client_extra_charge: (v, b) => simple({ kind: 'client', v, b, subject: 'A charge was added to your CleanGuys job', preheader: `${s(v.label)}: ${s(v.amount)} with HST.`, heading: 'A charge was added',
+    lines: [`As agreed, we added this to job ${s(v.job_number)}.`, v.later === true || v.later === 'true' ? 'It is included in your final invoice.' : 'Your invoice for it follows by email.'],
+    rows: rowsOf([['For', v.label], ['Amount with HST', v.amount]]), cta: ['See your job', '/account'], after: ['Something not right? Reply to this email and we will look at it right away.'] }),
+  client_change_received: (v, b) => simple({ kind: 'client', v, b, subject: 'We got your change request', preheader: `You asked for ${changeWhat(v)} on job ${s(v.job_number)}.`, heading: 'We got your request',
+    lines: [`You asked for ${changeWhat(v)} on job ${s(v.job_number)}. Our dispatch team answers within one business day, usually sooner.`], cta: ['See your job', '/account'] }),
+  client_change_approved: (v, b) => simple({ kind: 'client', v, b, subject: 'Your change is approved', preheader: `Job ${s(v.job_number)}: ${changeWhat(v)} is approved.`, heading: 'Your change is approved',
+    lines: [`Good news: ${changeWhat(v)} on job ${s(v.job_number)} is approved.`, ...(s(v.amount) ? [`The added time is ${s(v.amount)} with HST, on your final invoice.`] : []), ...(s(v.answer) ? [s(v.answer)] : [])], cta: ['See your job', '/account'] }),
+  client_change_declined: (v, b) => simple({ kind: 'client', v, b, subject: 'About your change request', preheader: `We could not make that change on job ${s(v.job_number)}.`, heading: 'About your change request',
+    lines: [`We could not approve ${changeWhat(v)} on job ${s(v.job_number)}.`, ...(s(v.answer) ? [s(v.answer)] : []), 'Your booking stays as it was. Reply to this email and we will find something that works.'], cta: ['See your job', '/account'] }),
+  client_job_cancelled: (v, b) => simple({ kind: 'client', v, b, subject: 'Your CleanGuys job is cancelled', preheader: `Job ${s(v.job_number)} is cancelled.`, heading: 'Your job is cancelled',
+    lines: [`Job ${s(v.job_number)} for ${s(v.service, 'your service')} is cancelled.`, s(v.refund) ? `We are sending ${s(v.refund)} back to your card. You get an email when it is on its way.` : 'There is nothing to refund on this job.',
+      ...(s(v.fee) ? [`As set out in your service agreement, ${s(v.fee)} of your deposit is kept for the late cancellation.`] : [])],
+    cta: ['Book another date', '/quote'], after: ['We hope to see you again soon.'] }),
+  client_job_cancelled_by_us: (v, b) => simple({ kind: 'client', v, b, subject: 'We had to cancel your CleanGuys job', preheader: `Job ${s(v.job_number)} is cancelled. Everything you paid comes back.`, heading: 'We had to cancel your job',
+    lines: [`We are sorry: we had to cancel job ${s(v.job_number)} for ${s(v.service, 'your service')}.`, ...(s(v.reason) ? [s(v.reason)] : []), s(v.refund) ? `Everything you paid, ${s(v.refund)}, comes back to your card.` : 'Nothing was charged.'],
+    after: ['Reply to this email and we will book you on the next free date first.'] }),
+  client_balance_overdue: (v, b) => simple({ kind: 'client', v, b, subject: 'Your CleanGuys invoice is past due', preheader: `Invoice ${s(v.number)}, ${s(v.amount)}, was due ${s(v.due)}.`, heading: 'A friendly reminder',
+    lines: [`Invoice ${s(v.number)} for job ${s(v.job_number)} was due on ${s(v.due)}. If you have paid in the last day or two, thank you, and please ignore this.`],
+    rows: rowsOf([['Invoice', v.number], ['Amount', v.amount], ['Due', v.due]]), cta: ['Pay your invoice', v.pay_url ?? '/account'] }),
+  client_balance_final: (v, b) => simple({ kind: 'client', v, b, subject: 'Second reminder: your CleanGuys invoice', preheader: `Invoice ${s(v.number)} is still open.`, heading: 'Your invoice is still open',
+    lines: [`Invoice ${s(v.number)} for ${s(v.amount)} is still open. Please pay it this week, or reply to this email if something is holding it up and we will help.`],
+    rows: rowsOf([['Invoice', v.number], ['Amount', v.amount], ['Due', v.due]]), cta: ['Pay your invoice', v.pay_url ?? '/account'] }),
+  staff_quote_accepted: (v, b) => simple({ kind: 'staff', v, b, greet: false, subject: s(v.title, 'A quote was accepted'), preheader: 'Schedule the job: it is on the Dispatch list.', heading: 'A quote was accepted',
+    lines: [v.booked_by_staff === true || v.booked_by_staff === 'true' ? 'Booked by staff without the client signature.' : 'The client signed online and paid any deposit.'],
+    rows: rowsOf([['Quote', v.number], ['Job', v.job_number], ['Total', v.total]]), cta: ['Open the job', v.url ?? '/staff/jobs'] }),
+  staff_quote_declined: (v, b) => simple({ kind: 'staff', v, b, greet: false, subject: s(v.title, 'A quote was declined'), preheader: 'Call the client: a To-do is open.', heading: 'A quote was declined',
+    lines: ['The client declined the quote. A follow-up To-do is open.'], rows: rowsOf([['Quote', v.number], ['Total', v.total], ['Reason', v.reason || 'None given']]), cta: ['Open the quote', v.url ?? '/staff/quotes'] }),
+  staff_quote_expired: (v, b) => simple({ kind: 'staff', v, b, greet: false, subject: s(v.title, 'A quote expired'), preheader: 'The lead is back with Sales.', heading: 'A quote expired',
+    lines: ['The quote passed its date unanswered. The lead is back with Sales, with a To-do to call.'], rows: rowsOf([['Quote', v.number], ['Total', v.total]]), cta: ['Open the lead', v.url ?? '/staff/leads'] }),
+  staff_payment_received: (v, b) => simple({ kind: 'staff', v, b, greet: false, subject: s(v.title, 'A payment came in'), preheader: `${s(v.amount)} on ${s(v.number)}.`, heading: 'A payment came in',
+    lines: ['A deposit was paid online.'], rows: rowsOf([['Quote', v.number], ['Amount', v.amount]]), cta: ['Open it', v.url ?? '/staff/payments'] }),
+  staff_payment_failed: (v, b) => simple({ kind: 'staff', v, b, greet: false, subject: s(v.title, 'A card did not go through'), preheader: 'The client was emailed a link to try again.', heading: 'A card did not go through',
+    lines: ['The client was emailed, and texted where we have a number, with a link to try again.'], rows: rowsOf([['Reference', v.reference], ['Amount', v.amount]]), cta: ['Open payments', v.url ?? '/staff/payments'] }),
+  staff_approval_needed: (v, b) => simple({ kind: 'staff', v, b, greet: false, subject: s(v.title, 'A refund waits for approval'), preheader: `${s(v.amount)} on ${s(v.job_number)}.`, heading: 'A refund waits for you',
+    lines: ['Approve or decline it on the Approvals page. The person who asked for a refund never approves it.'], rows: rowsOf([['Job', v.job_number], ['Amount', v.amount], ['Reason', v.reason]]), cta: ['Open Approvals', v.url ?? '/staff/approvals'] }),
+  staff_change_request: (v, b) => simple({ kind: 'staff', v, b, greet: false, subject: s(v.title, 'A client asks for a change'), preheader: `${changeWhat(v)} on ${s(v.job_number)}.`, heading: 'A client asks for a change',
+    lines: [`The client asks for ${changeWhat(v)}. Answer it on the job.`], rows: rowsOf([['Job', v.job_number], ['Note', v.note]]), cta: ['Open the job', v.url ?? '/staff/jobs'] }),
+  staff_cancellation_received: (v, b) => simple({ kind: 'staff', v, b, greet: false, subject: s(v.title, 'A client cancelled a job'), preheader: `Job ${s(v.job_number)} is cancelled.`, heading: 'A client cancelled a job',
+    lines: ['Any refund owed is on the Approvals page for Finance.'], rows: rowsOf([['Job', v.job_number], ['Fee kept', v.fee], ['Refund owed', v.refund]]), cta: ['Open the job', v.url ?? '/staff/jobs'] }),
+  staff_digest_morning: (v, b) => {
+    const list = DIGEST[s(v.role)] ?? DIGEST.admin!;
+    return simple({ kind: 'staff', v, b, subject: 'Your CleanGuys morning digest', preheader: `${s(v.todos, '0')} open To-dos today.`, heading: `Good morning${s(v.first_name) ? `, ${s(v.first_name)}` : ''}`, greet: false,
+      lines: [`Here is where things stand on ${s(v.date, 'today')}.`], rows: list.map(([k, label]) => [label, s(v[k], '0')] as Row), cta: ['Open the staff portal', '/staff'] });
+  }
+} satisfies Record<string, Template>);
+
+/** The short text sent as well for an urgent notice (email is always sent too). Signed with no business name, the
+ *  shared line's rule; the link says where it goes. */
+export const URGENT_TEXT: Record<string, (v: Vars, origin: string) => string> = {
+  client_payment_failed: (v, o) => `Your card payment of ${s(v.amount)} did not go through, so nothing was charged. Try again here: ${safeUrl(v.pay_url ?? '/account', { origin: o } as Brand)}`,
+  client_job_en_route: (v) => `Your crew for job ${s(v.job_number)} is on the way now. Please leave the gate unlocked.`,
+  client_job_completed: (v, o) => `Job ${s(v.job_number)} is done. Your before and after photos are in your account: ${o}/account`,
+  client_job_cancelled_by_us: (v) => `We are sorry: we had to cancel job ${s(v.job_number)}. Everything you paid comes back to your card. Details are in your email.`,
+  client_balance_final: (v, o) => `Reminder: invoice ${s(v.number)} for ${s(v.amount)} is still open. Pay here: ${safeUrl(v.pay_url ?? '/account', { origin: o } as Brand)}`
 };
 
 export function renderEmail(code: string, vars: Vars, brand: Brand, unsubscribeUrl?: string | null): { subject: string; html: string; text: string } | null {
