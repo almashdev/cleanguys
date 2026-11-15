@@ -27,8 +27,8 @@ An Admin has every staff page plus **Jobs and money**, **Settings**, **Logs**, *
 ## Quotes, invoices and customers {#quotes-invoices}
 > blurb: Price the request, bill the job, find the customer.
 
-1. **Quotes** lists every quote with the customer, the service, the preferred date, the status and the amount.
-2. **Invoices** lists every invoice with its job, customer, amount, status and due date. The customer pays with **Pay Now** in their account.
+1. Quotes are built and sent in the staff portal under **Quotes**: lines, HST, rush, codes, a hand-set price and the deposit. See the staff guide.
+2. **Invoices** lists every invoice with its job, customer, amount, status and due date. Each invoice email carries its own pay link; a payment by e-transfer or cash is recorded on the job with **Record the payment**, never by changing the invoice's status.
 3. **Customers** lists every customer with their contact details, city, type and the day they joined.
 
 ## Crews and services {#fleets-services}
@@ -37,6 +37,21 @@ An Admin has every staff page plus **Jobs and money**, **Settings**, **Logs**, *
 1. **Fleets** lists each crew company: its plan, status, fee, rating and whether Stripe is connected, plus pending applications.
 2. **Services** is the catalogue. Press **New Service** to add one; press **Edit** to change a name, base price, unit or description, then **Save**. A service that is not active is not offered.
 3. **Financials** shows **Total Revenue (All Time)**, **Outstanding**, **Platform Fees (This Month)**, **Fleet Payouts (This Month)** and **Recent Payments**.
+
+## Money rules and codes {#money-rules}
+> blurb: The settings behind quotes, deposits, refunds and cancellations.
+
+1. **Settings** holds every money rule: the HST rate, how long a quote stays open and when its reminder goes, the rush surcharge, the total from which a deposit is asked and its percent, the Finance refund limit, the days to pay an invoice, the cancellation tiers and the price of an added hour.
+2. A refund above the Finance limit waits on **Approvals**. Approve it there; a refund you asked for yourself waits for another Admin.
+3. **Promo codes** makes seasonal codes: a percent or dollars off, between two dates, with a limit of uses. Press **Save the code**. A code counts as used when its quote is booked. Prize game codes work on quotes too.
+4. Every morning each staff member gets a digest with the counts for their role. The hour is a setting.
+
+| Cancellation by the client | What is kept |
+| --- | --- |
+| More than 48 hours before | Nothing: the deposit comes back |
+| Between 48 and 24 hours | 25 percent of the total, from the deposit only |
+| Less than 24 hours | 50 percent of the total, from the deposit only |
+| Cancelled by CleanGuys | Nothing: everything paid comes back |
 
 ## Settings, logs and audit {#settings}
 > blurb: Values without a deploy, and what the site did by itself.
@@ -59,7 +74,7 @@ An Admin has every staff page plus **Jobs and money**, **Settings**, **Logs**, *
 | --- | --- |
 | A job has no crew on **Dashboard** | Open it and choose one in **Assign Fleet**, then **Save Changes** |
 | A crew cannot mark a job started | They need a before photo first; ask them to upload it |
-| A customer says **Pay Now** fails | Check **Logs**, then **Page errors**; ask them to try again in a few minutes |
+| A client says their card fails | They get a link to try again by email and text; check **Payments** for the reason |
 | A crew is not paid | Check **Fleets**: Stripe must show as connected |
 | A setting does not seem to apply | Check **Audit** for the change and its time; public pages refresh within a minute |
 | **Page errors** shows a new error | Read it, then report it with the page and the time |

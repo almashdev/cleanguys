@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { ActionForm } from '@/features/staff/ActionForm';
 import { Card, Empty, PageTitle, Pill, when } from '@/features/staff/ui';
-import { door } from '@/lib/db';
+import { door, Refusal } from '@/lib/db';
 import { dollars } from '@/lib/money';
 import { decideRefund } from '@/server/actions/staff';
 import { requireStaff } from '@/server/session';
@@ -12,7 +12,8 @@ interface Ask { id: string; job_id: string; job_number: string; amount_cents: nu
 // cancellation (Finance sends them within the limit).
 export default async function Approvals() {
   const me = await requireStaff('/staff/approvals');
-  const rows = await door<Ask[]>(me, 'staff_read', 'approvals');
+  let rows: Ask[];
+  try { rows = await door<Ask[]>(me, 'staff_read', 'approvals'); } catch (e) { if (e instanceof Refusal) return <Empty>{e.message}</Empty>; throw e; }
   const waiting = rows.filter((r) => r.status === 'waiting');
   return (
     <>

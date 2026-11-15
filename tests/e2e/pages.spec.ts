@@ -50,7 +50,7 @@ test('the cookie notice: essential only by default, the choice is kept', async (
 
 test('staff portal as every role: each page opens or is refused by role, with no accessibility problem', async ({ page }) => {
   test.setTimeout(180_000);
-  const pages = { all: ['/staff', '/staff/todos', '/staff/alerts', '/staff/guide', '/staff/academy'], sales: ['/staff/leads', '/staff/visitors', '/staff/games'], admin: ['/admin/settings', '/admin/logs', '/admin/audit', '/admin/academy', '/admin/deck'] };
+  const pages = { all: ['/staff', '/staff/todos', '/staff/alerts', '/staff/guide', '/staff/academy', '/staff/jobs'], sales: ['/staff/leads', '/staff/visitors', '/staff/games', '/staff/quotes'], finance: ['/staff/payments', '/staff/approvals'], admin: ['/admin/settings', '/admin/logs', '/admin/audit', '/admin/academy', '/admin/deck', '/staff/promos'] };
   for (const role of ['admin', 'sales', 'dispatch', 'finance'] as const) {
     await page.context().clearCookies();
     await signInAs(page, role);
@@ -58,6 +58,11 @@ test('staff portal as every role: each page opens or is refused by role, with no
     for (const path of pages.sales) {
       await page.goto(path);
       if (role === 'admin' || role === 'sales') { await expect(page.getByText('Your role does not include this.')).toHaveCount(0); await expectAccessible(page, `${role} ${path}`); }
+      else await expect(page.getByText('Your role does not include this.')).toBeVisible();
+    }
+    for (const path of pages.finance) {
+      await page.goto(path);
+      if (role === 'admin' || role === 'finance') { await expect(page.getByText('Your role does not include this.')).toHaveCount(0); await expectAccessible(page, `${role} ${path}`); }
       else await expect(page.getByText('Your role does not include this.')).toBeVisible();
     }
     for (const path of pages.admin) {
