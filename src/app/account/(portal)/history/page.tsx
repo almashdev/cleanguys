@@ -1,120 +1,29 @@
-import { dateTo } from '@/lib/clock'
-import { createClient } from '@/lib/supabase/server'
-import Link from 'next/link'
+import Link from 'next/link';
+import { card, INVOICE_STATUS, JOB_STATUS, QUOTE_STATUS } from '@/features/client/labels';
+import { server } from '@/lib/db';
+import { dateTo } from '@/lib/clock';
+import { dollars, longDay } from '@/lib/money';
+import { clientEmail } from '@/server/client';
+import type { Account } from '@/features/client/labels';
 
-export default async function CustomerHistoryPage() {
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-
-  const [{ data: jobs }, { data: invoices }] = await Promise.all([
-    supabase.from('cleanguys_jobs').select('*')
-      .eq('customer_email', user!.email!)
-      .in('status', ['completed', 'invoiced', 'paid', 'cancelled'])
-      .order('scheduled_date', { ascending: false }),
-    supabase.from('cleanguys_invoices').select('*')
-      .eq('customer_email', user!.email!)
-      .order('created_at', { ascending: false }),
-  ])
-
+const DONE = new Set(['completed', 'invoiced', 'paid', 'cancelled']);
+export default async function History({ searchParams }: { searchParams: Promise<{ paid?: string }> }) {
+  const email = (await clientEmail())!;
+  const [a, sp] = await Promise.all([server<Account>('client_account', { email }), searchParams]);
+  const jobs = a.jobs.filter((j) => DONE.has(j.status));
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       <h1 className="text-xl font-semibold">History</h1>
-
-      <div>
-        <h2 className="font-medium text-sm text-gray-700 mb-3">Past Jobs</h2>
-        <div className="space-y-2">
-          {(jobs ?? []).map((job: {
-            id: string
-            job_number: string
-            service_type: string
-            status: string
-            scheduled_date: string | null
-            final_amount_cad: number | null
-            quoted_amount_cad: number | null
-          }) => (
-            <Link
-              key={job.id}
-              href={`/account/jobs/${job.id}`}
-              className="block bg-white rounded-xl border p-4 hover:border-blue-300 transition-colors"
-            >
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="font-medium text-sm">{job.job_number ?? job.id.slice(0, 8)}</p>
-                  <p className="text-xs text-gray-500 capitalize">{job.service_type.replace(/_/g, ' ')} · {job.scheduled_date ?? 'Not set'}</p>
-                </div>
-                <div className="text-right">
-                  <p className="text-sm font-medium">
-                    {job.final_amount_cad ? `$${job.final_amount_cad}` : job.quoted_amount_cad ? `$${job.quoted_amount_cad}` : 'Not set'}
-                  </p>
-                  <span className={`text-xs px-2 py-0.5 rounded-full capitalize ${
-                    job.status === 'paid' ? 'bg-green-100 text-green-700' :
-                    job.status === 'completed' ? 'bg-emerald-100 text-emerald-700' :
-                    job.status === 'cancelled' ? 'bg-red-100 text-red-700' :
-                    'bg-gray-100 text-gray-600'
-                  }`}>
-                    {job.status}
-                  </span>
-                </div>
-              </div>
-            </Link>
-          ))}
-          {!jobs?.length && <p className="text-sm text-gray-500">No past jobs</p>}
-        </div>
-      </div>
-
-      <div>
-        <h2 className="font-medium text-sm text-gray-700 mb-3">Invoices</h2>
-        <div className="bg-white rounded-xl border overflow-hidden">
-          <table className="w-full text-sm">
-            <thead className="bg-gray-50 border-b">
-              <tr>
-                <th className="text-left px-4 py-3 text-xs font-medium text-gray-500">Date</th>
-                <th className="text-right px-4 py-3 text-xs font-medium text-gray-500">Amount</th>
-                <th className="text-left px-4 py-3 text-xs font-medium text-gray-500">Status</th>
-                <th className="text-left px-4 py-3 text-xs font-medium text-gray-500">Due</th>
-                <th />
-              </tr>
-            </thead>
-            <tbody className="divide-y">
-              {(invoices ?? []).map((inv: {
-                id: string
-                amount_cad: number
-                status: string
-                due_date: string | null
-                paid_at: string | null
-                created_at: string
-                job_id: string
-              }) => (
-                <tr key={inv.id} className="hover:bg-gray-50">
-                  <td className="px-4 py-3 text-gray-600">{dateTo(inv.created_at)}</td>
-                  <td className="px-4 py-3 text-right font-medium">${inv.amount_cad?.toFixed(2)}</td>
-                  <td className="px-4 py-3">
-                    <span className={`text-xs px-2 py-0.5 rounded-full capitalize ${
-                      inv.status === 'paid' ? 'bg-green-100 text-green-700' : 'bg-yellow-100 text-yellow-700'
-                    }`}>
-                      {inv.status}
-                    </span>
-                  </td>
-                  <td className="px-4 py-3 text-gray-600">{inv.due_date ?? 'Not set'}</td>
-                  <td className="px-4 py-3">
-                    {inv.status !== 'paid' && (
-                      <a
-                        href={`/api/checkout/job?invoice_id=${inv.id}`}
-                        className="text-xs text-blue-600 hover:underline"
-                      >
-                        Pay →
-                      </a>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          {!invoices?.length && (
-            <div className="text-center py-8 text-gray-500 text-sm">No invoices</div>
-          )}
-        </div>
-      </div>
+      {sp.paid ? <p role="status" className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-900">Thank you. Your payment is received.</p> : null}
+      <section aria-labelledby="past"><h2 id="past" className="mb-2 text-sm font-semibold text-gray-800">Past jobs</h2>
+        {jobs.length ? <div className="space-y-2">{jobs.map((j) => <Link key={j.id} href={`/account/jobs/${j.id}`} className={`${card} flex items-center justify-between hover:border-teal-600`}><span><span className="font-medium">{j.service}</span><span className="block text-xs text-gray-600">Job {j.job_number}{j.date ? ` · ${longDay(j.date)}` : ''}</span></span><span className="text-sm">{dollars(j.total_cents)} · {JOB_STATUS[j.status] ?? j.status}</span></Link>)}</div> : <p className="text-sm text-gray-700">No past job yet.</p>}
+      </section>
+      <section aria-labelledby="inv"><h2 id="inv" className="mb-2 text-sm font-semibold text-gray-800">Invoices</h2>
+        {a.invoices.length ? <div className="space-y-2">{a.invoices.map((i) => <Link key={i.number} href={`/invoice/${i.token}`} className={`${card} flex items-center justify-between hover:border-teal-600`}><span><span className="font-medium">Invoice {i.number}</span><span className="block text-xs text-gray-600">{i.paid_at ? `paid ${dateTo(i.paid_at)}` : i.due_date ? `due ${longDay(i.due_date)}` : ''}</span></span><span className="text-sm">{dollars(i.amount_cents)} · {INVOICE_STATUS[i.status] ?? i.status}</span></Link>)}</div> : <p className="text-sm text-gray-700">No invoice yet.</p>}
+      </section>
+      <section aria-labelledby="oldq"><h2 id="oldq" className="mb-2 text-sm font-semibold text-gray-800">Quotes</h2>
+        {a.quotes.length ? <ul className="space-y-1 text-sm">{a.quotes.map((q) => <li key={q.number}><Link href={`/q/${q.token}`} className="text-teal-800 underline">Quote {q.number}</Link> · {q.service} · {dollars(q.total_cents)} · {QUOTE_STATUS[q.status] ?? q.status}</li>)}</ul> : <p className="text-sm text-gray-700">No quote yet.</p>}
+      </section>
     </div>
-  )
+  );
 }

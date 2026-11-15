@@ -18,5 +18,5 @@ export INTERNAL_KEY_ID="${INTERNAL_KEY_ID:-ci}" INTERNAL_KEY_SECRET="${INTERNAL_
 export HUB_KEY_ID="${HUB_KEY_ID:-cleanguys-to-hub-local}" HUB_KEY_SECRET="${HUB_KEY_SECRET:-local-only-hub-secret}"
 export TICK_SECRET="${TICK_SECRET:-local-only-tick-secret-0123}" RATE_SALT="${RATE_SALT:-local-salt}"
 export CAREERS_FEED_URL="${CAREERS_FEED_URL:-http://127.0.0.1:3193}"
-export EMAIL_PROVIDER=fake INSECURE_COOKIES=1 ALLOW_HEADLESS=1
+export EMAIL_PROVIDER=fake PAYMENTS_PROVIDER=fake INSECURE_COOKIES=1 ALLOW_HEADLESS=1
 exec node "$ROOT/.next/standalone/server.js"

@@ -1,0 +1,34 @@
+import Link from 'next/link';
+import { ActionForm } from '@/features/staff/ActionForm';
+import { Card, Empty, PageTitle, Pill, when } from '@/features/staff/ui';
+import { door } from '@/lib/db';
+import { dollars } from '@/lib/money';
+import { decideRefund } from '@/server/actions/staff';
+import { requireStaff } from '@/server/session';
+
+interface Ask { id: string; job_id: string; job_number: string; amount_cents: number; reason: string; status: string; asked_by: string; mine: boolean; decided_by: string | null; created_at: string; error: string | null }
+
+// Refunds that wait: above the Finance limit (an Admin approves, never the one who asked) and refunds owed after a
+// cancellation (Finance sends them within the limit).
+export default async function Approvals() {
+  const me = await requireStaff('/staff/approvals');
+  const rows = await door<Ask[]>(me, 'staff_read', 'approvals');
+  const waiting = rows.filter((r) => r.status === 'waiting');
+  return (
+    <>
+      <PageTitle title="Approvals" sub="Nobody approves a refund they asked for. The client is emailed when the refund is sent." />
+      <Card title={`${waiting.length} waiting`}>
+        {rows.length === 0 ? <Empty>Nothing waits for approval.</Empty> : (
+          <ul className="divide-y divide-slate-100">{rows.map((a) => (
+            <li key={a.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+              <div><p className="font-semibold">{dollars(a.amount_cents)} on <Link className="underline" href={`/staff/jobs/${a.job_id}`}>{a.job_number}</Link></p>
+                <p className="text-sm text-slate-700">{a.reason} · asked by {a.asked_by} · {when(a.created_at)}{a.decided_by ? ` · decided by ${a.decided_by}` : ''}{a.error ? ` · ${a.error}` : ''}</p></div>
+              {a.status === 'waiting' && !a.mine ? (
+                <ActionForm action={decideRefund} label="Save" hidden={{ id: a.id }}><label className="text-sm font-semibold">Decision<select name="answer" className="mt-1 block min-h-11 rounded-md border border-slate-300 bg-white px-2"><option value="approve">Approve and send</option><option value="decline">Decline</option></select></label></ActionForm>
+              ) : <Pill value={a.mine && a.status === 'waiting' ? 'waits for another person' : a.status} />}
+            </li>))}</ul>
+        )}
+      </Card>
+    </>
+  );
+}

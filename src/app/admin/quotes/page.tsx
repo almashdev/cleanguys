@@ -1,17 +1,4 @@
-import { createServiceClient } from '@/lib/supabase/server'
-import AdminQuotesList from '@/components/admin/quotes-list'
+import { redirect } from 'next/navigation';
 
-export default async function AdminQuotesPage() {
-  const supabase = createServiceClient()
-  const { data: quotes } = await supabase
-    .from('cleanguys_quotes')
-    .select('*')
-    .order('created_at', { ascending: false })
-
-  return (
-    <div className="space-y-4">
-      <h1 className="text-xl font-semibold">Quotes</h1>
-      <AdminQuotesList quotes={quotes ?? []} />
-    </div>
-  )
-}
+// Quotes are built and sent in the staff portal now (lines, HST, deposit, signature): one place for every role.
+export default function AdminQuotesPage() { redirect('/staff/quotes'); }

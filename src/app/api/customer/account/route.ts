@@ -1,23 +1,12 @@
-import { NextRequest, NextResponse } from 'next/server'
-import { createClient, createServiceClient } from '@/lib/supabase/server'
+import { NextRequest, NextResponse } from 'next/server';
+import { server, showable } from '@/lib/db';
+import { clientEmail } from '@/server/client';
 
+// The client's own details, saved through the server with the signed-in email (the database checks the rest).
 export async function PATCH(request: NextRequest) {
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-
-  const body = await request.json()
-  const serviceClient = createServiceClient()
-
-  const { data, error } = await serviceClient
-    .from('cleanguys_customers')
-    .upsert(
-      { email: user.email!, auth_user_id: user.id, ...body },
-      { onConflict: 'email' }
-    )
-    .select()
-    .single()
-
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 })
-  return NextResponse.json(data)
+  const email = await clientEmail();
+  if (!email) return NextResponse.json({ error: 'Sign in again to continue.' }, { status: 401 });
+  const b = (await request.json().catch(() => ({}))) as Record<string, string>;
+  try { return NextResponse.json(await server('client_profile_save', { email, name: b.name ?? '', phone: b.phone ?? '', address: b.address ?? '', city: b.city ?? '' })); }
+  catch (e) { return NextResponse.json({ error: showable(e) }, { status: 400 }); }
 }

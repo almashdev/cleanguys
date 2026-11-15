@@ -1,33 +1,46 @@
-import { createClient } from '@/lib/supabase/server'
-import CustomerDashboardClient from '@/components/customer/dashboard-client'
+import Link from 'next/link';
+import { card, INVOICE_STATUS, JOB_STATUS, QUOTE_STATUS } from '@/features/client/labels';
+import { server } from '@/lib/db';
+import { dateTo } from '@/lib/clock';
+import { dollars, longDay } from '@/lib/money';
+import { clientEmail } from '@/server/client';
+import type { Account } from '@/features/client/labels';
 
-const STATUS_STEPS = [
-  'requested', 'quoted', 'quote_accepted', 'scheduled', 'assigned',
-  'en_route', 'in_progress', 'completed',
-]
+const DONE = new Set(['completed', 'invoiced', 'paid', 'cancelled']);
 
-export default async function AccountDashboard() {
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-
-  const [{ data: activeJobs }, { data: upcomingJobs }] = await Promise.all([
-    supabase.from('cleanguys_jobs').select('*')
-      .eq('customer_email', user!.email!)
-      .in('status', ['requested', 'quoted', 'quote_accepted', 'scheduled', 'assigned', 'en_route', 'in_progress'])
-      .order('scheduled_date'),
-    supabase.from('cleanguys_jobs').select('*')
-      .eq('customer_email', user!.email!)
-      .in('status', ['scheduled', 'assigned'])
-      .gt('scheduled_date', new Date().toISOString().split('T')[0])
-      .order('scheduled_date')
-      .limit(5),
-  ])
-
+export default async function AccountHome({ searchParams }: { searchParams: Promise<{ requested?: string }> }) {
+  const email = (await clientEmail())!;
+  const [a, sp] = await Promise.all([server<Account>('client_account', { email }), searchParams]);
+  const first = (a.customer?.name ?? '').split(' ')[0];
+  const quotes = a.quotes.filter((q) => q.open);
+  const jobs = a.jobs.filter((j) => !DONE.has(j.status));
+  const toPay = a.invoices.filter((i) => i.status !== 'paid' && i.status !== 'void');
   return (
-    <CustomerDashboardClient
-      activeJobs={activeJobs ?? []}
-      upcomingJobs={upcomingJobs ?? []}
-      statusSteps={STATUS_STEPS}
-    />
-  )
+    <div className="space-y-8">
+      <h1 className="text-xl font-semibold">{first ? `Hi ${first}` : 'Your account'}</h1>
+      {sp.requested ? <p role="status" className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-900">Thanks. We got your request and will send your quote by email within one business day.</p> : null}
+      {toPay.length ? (
+        <section aria-labelledby="pay"><h2 id="pay" className="mb-2 text-sm font-semibold text-gray-800">To pay</h2>
+          <div className="space-y-2">{toPay.map((i) => <Link key={i.number} href={`/invoice/${i.token}`} className={`${card} flex items-center justify-between hover:border-teal-600`}><span><span className="font-medium">Invoice {i.number}</span><span className="block text-xs text-gray-600">{i.job_number ? `Job ${i.job_number} · ` : ''}{i.due_date ? `due ${longDay(i.due_date)}` : ''}</span></span><span className="text-sm font-semibold">{dollars(i.amount_cents)} · {INVOICE_STATUS[i.status] ?? i.status}</span></Link>)}</div></section>
+      ) : null}
+      <section aria-labelledby="quotes"><h2 id="quotes" className="mb-2 text-sm font-semibold text-gray-800">Quotes</h2>
+        {quotes.length || a.requests.length ? <div className="space-y-2">
+          {quotes.map((q) => <Link key={q.number} href={`/q/${q.token}`} className={`${card} flex items-center justify-between hover:border-teal-600`}><span><span className="font-medium">{q.service}</span><span className="block text-xs text-gray-600">Quote {q.number}{q.expires_at ? ` · open until ${dateTo(q.expires_at)}` : ''}</span></span><span className="text-sm font-semibold">{dollars(q.total_cents)} · {QUOTE_STATUS[q.status]}</span></Link>)}
+          {a.requests.map((r) => <div key={r.number} className={card}><span className="font-medium">{r.service}</span><span className="block text-xs text-gray-600">Request {r.number} · we are preparing your quote</span></div>)}
+        </div> : <p className="text-sm text-gray-700">No open quote. <Link href="/account/request" className="text-teal-800 underline">Ask for a quote</Link> in under a minute.</p>}
+      </section>
+      <section aria-labelledby="jobs"><h2 id="jobs" className="mb-2 text-sm font-semibold text-gray-800">Your jobs</h2>
+        {jobs.length ? <div className="space-y-2">{jobs.map((j) => <Link key={j.id} href={`/account/jobs/${j.id}`} className={`${card} flex items-center justify-between hover:border-teal-600`}><span><span className="font-medium">{j.service}</span><span className="block text-xs text-gray-600">Job {j.job_number} · {j.date ? longDay(j.date) : j.preferred_date ? `asked for ${longDay(j.preferred_date)}` : 'date to be confirmed'}</span></span><span className="text-sm font-semibold">{JOB_STATUS[j.status] ?? j.status}</span></Link>)}</div>
+          : <p className="text-sm text-gray-700">No job booked right now. Past jobs are in <Link href="/account/history" className="text-teal-800 underline">History</Link>.</p>}
+      </section>
+      {a.documents.length ? (
+        <section aria-labelledby="docs"><h2 id="docs" className="mb-2 text-sm font-semibold text-gray-800">Documents</h2>
+          <ul className="space-y-1 text-sm">{a.documents.map((d) => <li key={d.id}><a href={`/account/documents/${d.id}`} className="text-teal-800 underline">Signed service agreement, {d.subject.replace('quote:', 'quote ')}</a> <span className="text-gray-600">{dateTo(d.created_at)}</span></li>)}</ul></section>
+      ) : null}
+      {a.updates.length ? (
+        <section aria-labelledby="updates"><h2 id="updates" className="mb-2 text-sm font-semibold text-gray-800">Updates</h2>
+          <ul className="space-y-1 text-sm">{a.updates.slice(0, 10).map((u, i) => <li key={i}><span className="text-gray-600">{dateTo(u.at)}</span> {u.label}{u.number ? ` · ${u.number}` : ''}</li>)}</ul></section>
+      ) : null}
+    </div>
+  );
 }

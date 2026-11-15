@@ -1,6 +1,8 @@
 import { requireAdminApi } from '@/lib/admin-auth'
 import { NextRequest, NextResponse } from 'next/server'
 import { createServiceClient } from '@/lib/supabase/server'
+import { door, showable } from '@/lib/db'
+import { staff } from '@/server/session'
 
 export async function GET() {
   const denied = await requireAdminApi()
@@ -17,44 +19,11 @@ export async function GET() {
 export async function POST(request: NextRequest) {
   const denied = await requireAdminApi()
   if (denied) return denied
-  const supabase = createServiceClient()
+  const s = await staff()
   const { job_id } = await request.json()
-
-  const { data: job } = await supabase
-    .from('cleanguys_jobs')
-    .select('customer_email, final_amount_cad, quoted_amount_cad, job_number')
-    .eq('id', job_id)
-    .single()
-
-  if (!job) return NextResponse.json({ error: 'Job not found' }, { status: 404 })
-
-  const amount = job.final_amount_cad ?? job.quoted_amount_cad
-  if (!amount) return NextResponse.json({ error: 'No amount set on job' }, { status: 400 })
-
-  const dueDate = new Date()
-  dueDate.setDate(dueDate.getDate() + 14)
-
-  const { data: invoice, error } = await supabase
-    .from('cleanguys_invoices')
-    .insert({
-      job_id,
-      customer_email: job.customer_email,
-      amount_cad: amount,
-      status: 'sent',
-      due_date: dueDate.toISOString().split('T')[0],
-    })
-    .select()
-    .single()
-
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 })
-
-  await supabase
-    .from('cleanguys_jobs')
-    .update({ status: 'invoiced', updated_at: new Date().toISOString() })
-    .eq('id', job_id)
-
-
-  return NextResponse.json(invoice)
+  // the one rule for an invoice: the balance of the job (quote, extra charges, less what was paid), emailed with its pay link
+  try { return NextResponse.json(await door(s!, 'staff_do', 'invoice_make', { job_id })) }
+  catch (e) { return NextResponse.json({ error: showable(e) }, { status: 400 }) }
 }
 
 export async function PATCH(request: NextRequest) {
@@ -62,10 +31,13 @@ export async function PATCH(request: NextRequest) {
   if (denied) return denied
   const supabase = createServiceClient()
   const { id, status } = await request.json()
+  // a payment is recorded in the ledger (with how it was paid, and a receipt to the client), never by a status flip
+  if (status === 'paid') return NextResponse.json({ error: 'Record the payment on the job in the staff portal (Jobs, Record the payment), so it is in the ledger and the client gets a receipt.' }, { status: 400 })
+  if (status !== 'void' && status !== 'sent') return NextResponse.json({ error: 'An invoice can be cancelled (void) or sent again.' }, { status: 400 })
 
   const { data, error } = await supabase
     .from('cleanguys_invoices')
-    .update({ status, paid_at: status === 'paid' ? new Date().toISOString() : null })
+    .update({ status })
     .eq('id', id)
     .select()
     .single()

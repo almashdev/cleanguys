@@ -6,6 +6,8 @@ import { staff } from '@/server/session';
 import { redirect } from 'next/navigation';
 import { requestHubCall } from '@almash/kit/comms';
 import { env } from '@/lib/env';
+import { server } from '@/lib/db';
+import { payments } from '@/integrations/payments';
 
 // Every staff action goes through the door: the database checks the person, the second factor and the role, writes
 // the audit log and applies the rule. This file only passes the form along and shows the answer in plain words.
@@ -53,4 +55,76 @@ export async function callLead(_: ActionState, f: FormData): Promise<ActionState
   const r = await requestHubCall(base && k.keyId && k.secret ? { base, keyId: k.keyId, secret: k.secret } : null, { to: t.phone, staffId: s.id, about: t.about, name: t.name });
   if (!r.ok) return { ok: false, message: r.message };
   redirect(r.url);
+}
+
+// ------------------------------------------------------------------ R2: quotes, jobs, money
+const str = (f: FormData, k: string) => String(f.get(k) ?? '');
+/** The quote's lines from the builder form: label_N, kind_N, quantity_N, unit_N for each row shown. */
+function linesOf(f: FormData): Array<Record<string, string>> {
+  const out: Array<Record<string, string>> = [];
+  for (let i = 0; i < 30; i++) {
+    const label = str(f, `label_${i}`).trim();
+    if (!label && !str(f, `unit_${i}`).trim()) continue;
+    out.push({ label, kind: str(f, `kind_${i}`) || 'service', quantity: str(f, `quantity_${i}`) || '1', unit: str(f, `unit_${i}`), service_slug: str(f, `service_${i}`) });
+  }
+  return out;
+}
+const quotePaths = (f: FormData) => ['/staff/quotes', `/staff/quotes/${id(f)}`];
+export async function draftQuote(_: ActionState, f: FormData): Promise<ActionState> {
+  const s = await staff();
+  if (!s) return { ok: false, message: 'Your session has ended. Sign in again.' };
+  let q: { id: string };
+  try { q = await door<{ id: string }>(s, 'staff_do', 'quote_draft', { request_id: str(f, 'request_id') }); } catch (e) { return { ok: false, message: showable(e) }; }
+  redirect(`/staff/quotes/${q.id}`);
+}
+export async function saveQuote(_: ActionState, f: FormData) {
+  return act('staff_do', 'quote_save', { id: id(f), lines: linesOf(f), rush: f.get('rush') === 'on', code: str(f, 'code'), total: str(f, 'total'), note: str(f, 'note') }, 'Saved. The totals are worked out again.', quotePaths(f));
+}
+export async function sendQuote(_: ActionState, f: FormData) { return act('staff_do', 'quote_send', { id: id(f) }, 'Sent. The client has the quote by email.', quotePaths(f)); }
+export async function withdrawQuote(_: ActionState, f: FormData) { return act('staff_do', 'quote_withdraw', { id: id(f), reason: str(f, 'reason') }, 'Withdrawn. The client was told.', quotePaths(f)); }
+export async function reopenQuote(_: ActionState, f: FormData) { return act('staff_do', 'quote_reopen', { id: id(f) }, 'Reopened as a draft.', quotePaths(f)); }
+export async function bookQuoteNow(_: ActionState, f: FormData) { return act('staff_do', 'quote_book_now', { id: id(f), reason: str(f, 'reason'), date: str(f, 'date') }, 'Booked. The job is on the Dispatch list.', [...quotePaths(f), '/staff/jobs']); }
+
+const jobPaths = (f: FormData) => ['/staff/jobs', `/staff/jobs/${str(f, 'job_id') || id(f)}`, '/staff/approvals', '/staff/payments'];
+export async function scheduleJob(_: ActionState, f: FormData) { return act('staff_do', 'job_schedule', { id: str(f, 'job_id'), fleet_id: str(f, 'fleet_id'), date: str(f, 'date'), start: str(f, 'start'), end: str(f, 'end') }, 'Scheduled. The client has the crew and the date by email.', jobPaths(f)); }
+export async function makeInvoice(_: ActionState, f: FormData) { return act('staff_do', 'invoice_make', { job_id: str(f, 'job_id') }, 'Invoice made and emailed to the client.', jobPaths(f)); }
+export async function addCharge(_: ActionState, f: FormData) { return act('staff_do', 'job_charge_add', { job_id: str(f, 'job_id'), label: str(f, 'label'), amount: str(f, 'amount'), kind: 'extra' }, 'Charge added and the client told.', jobPaths(f)); }
+export async function answerChange(_: ActionState, f: FormData) { return act('staff_do', 'job_change_decide', { id: id(f), approve: str(f, 'answer') === 'approve', answer: str(f, 'note') }, 'Answered. The client was emailed.', jobPaths(f)); }
+export async function cancelJobStaff(_: ActionState, f: FormData) { return act('staff_do', 'job_cancel', { id: str(f, 'job_id'), reason: str(f, 'reason') }, 'Cancelled. The client was told and any refund is on Approvals.', jobPaths(f)); }
+
+async function money<C extends DoorCall>(call: C, name: DoorNames[C], p: Record<string, unknown>, done: string, paths: string[]): Promise<ActionState> {
+  const s = await staff();
+  if (!s) return { ok: false, message: 'Your session has ended. Sign in again.' };
+  if (s.grace) return { ok: false, message: 'Money actions wait until the sign-in service answers again.' };
+  let r: Record<string, unknown>;
+  try { r = await door<Record<string, unknown>>(s, call, name, p); } catch (e) { return { ok: false, message: showable(e) }; }
+  for (const path of paths) revalidatePath(path);
+  if (r.ready !== true) return { ok: true, message: r.declined ? 'Declined.' : done.replace('{waiting}', 'It waits for an Admin who did not ask for it.') };
+  // ready: the refund goes to the processor now; the webhook records it in the ledger as well
+  let ok = false, error = '';
+  try {
+    const out = await payments().adapter.refund({ paymentIntentId: (r.intent_id as string) ?? null, chargeId: (r.charge_id as string) ?? null, amountCents: Number(r.amount_cents), idempotencyKey: String(r.key), metadata: { reference: String(r.reference ?? ''), refund_ask_id: String(r.ask_id) } });
+    ok = out.status === 'succeeded' || out.status === 'pending';
+    error = out.failureReason ?? '';
+    await server('refund_result', { id: r.ask_id, ok, error, ...(ok ? { refund: { refund_id: out.id, intent_id: r.intent_id, charge_id: r.charge_id, amount: out.amountCents, status: out.status } } : {}) });
+  } catch (e) {
+    error = e instanceof Error ? e.message.slice(0, 200) : 'the processor did not answer';
+    await server('refund_result', { id: r.ask_id, ok: false, error }).catch(() => undefined);
+  }
+  for (const path of paths) revalidatePath(path);
+  return ok ? { ok: true, message: 'Refund sent. The client gets an email.' } : { ok: false, message: `The refund did not go through: ${error || 'try again'}.` };
+}
+export async function askRefund(_: ActionState, f: FormData) {
+  return money('staff_do', 'refund_ask', { job_id: str(f, 'job_id'), payment_id: str(f, 'payment_id'), amount: str(f, 'amount'), reason: str(f, 'reason') }, 'Refund asked. {waiting}', jobPaths(f));
+}
+export async function decideRefund(_: ActionState, f: FormData) {
+  return money('staff_do', 'refund_decide', { id: id(f), approve: str(f, 'answer') === 'approve' }, 'Saved.', ['/staff/approvals', '/staff/jobs']);
+}
+export async function recordPayment(_: ActionState, f: FormData) {
+  const s = await staff();
+  if (s?.grace) return { ok: false, message: 'Money actions wait until the sign-in service answers again.' };
+  return act('staff_do', 'payment_manual', { job_id: str(f, 'job_id'), amount: str(f, 'amount'), method: str(f, 'method'), note: str(f, 'note') }, 'Payment recorded and a receipt emailed.', jobPaths(f));
+}
+export async function savePromo(_: ActionState, f: FormData) {
+  return act('admin_do', 'promo_save', { code: str(f, 'code'), label: str(f, 'label'), percent: str(f, 'percent'), amount: str(f, 'amount'), starts_on: str(f, 'starts_on'), ends_on: str(f, 'ends_on'), max_uses: str(f, 'max_uses'), active: f.get('active') !== 'off' }, 'Code saved.', ['/staff/promos']);
 }

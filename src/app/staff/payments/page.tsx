@@ -1,0 +1,25 @@
+import Link from 'next/link';
+import { Card, Empty, PageTitle, Pill, when } from '@/features/staff/ui';
+import { door } from '@/lib/db';
+import { dollars, longDay } from '@/lib/money';
+import { requireStaff } from '@/server/session';
+
+interface Data {
+  payments: Array<{ id: string; reference: string; kind: string; method: string; status: string; amount_cents: number; refunded_cents: number; card: string | null; error: string | null; created_at: string; job_id: string | null }>;
+  unlinked: Array<{ intent_id: string; amount_cents: number; status: string; description: string | null; seen_at: string }>;
+  overdue: Array<{ number: string; job_id: string; amount_cents: number; due_date: string; reminders: number }>;
+}
+export default async function Payments() {
+  const me = await requireStaff('/staff/payments');
+  const d = await door<Data>(me, 'staff_read', 'payments');
+  return (
+    <>
+      <PageTitle title="Payments" sub="Every deposit, invoice payment and payment by hand, newest first. Past-due invoices are chased by email, then text, then a To-do." />
+      <div className="space-y-6">
+        <Card title="Invoices past due">{d.overdue.length ? <ul className="space-y-1 text-sm">{d.overdue.map((i) => <li key={i.number}><Link className="underline" href={`/staff/jobs/${i.job_id}`}>{i.number}</Link> · {dollars(i.amount_cents)} · due {longDay(i.due_date)} · {i.reminders} reminder{i.reminders === 1 ? '' : 's'}</li>)}</ul> : <Empty>No invoice is past due.</Empty>}</Card>
+        <Card title="Payments">{d.payments.length ? <ul className="divide-y divide-slate-100 text-sm">{d.payments.map((p) => <li key={p.id} className="py-2">{when(p.created_at)} · {dollars(p.amount_cents)} · {p.kind === 'manual' ? p.method : p.card ?? 'card'} · <Pill value={p.status} />{p.refunded_cents ? ` · refunded ${dollars(p.refunded_cents)}` : ''}{p.error ? ` · ${p.error}` : ''} · {p.job_id ? <Link className="underline" href={`/staff/jobs/${p.job_id}`}>{p.reference}</Link> : p.reference}</li>)}</ul> : <Empty>No payment yet.</Empty>}</Card>
+        <Card title="At the processor, not on a job">{d.unlinked.length ? <ul className="space-y-1 text-sm">{d.unlinked.map((u) => <li key={u.intent_id}>{when(u.seen_at)} · {dollars(u.amount_cents)} · {u.status} · {u.description ?? 'No description'}</li>)}</ul> : <Empty>Every processor payment is on a job.</Empty>}</Card>
+      </div>
+    </>
+  );
+}
