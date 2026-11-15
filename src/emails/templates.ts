@@ -20,7 +20,16 @@ export const CATALOGUE = defineTemplates({
   staff_request_waiting: { category: 'staff', subject: 'A request is waiting with no owner' },
   staff_site_alert: { category: 'staff', subject: 'CleanGuys site check is failing' },
   staff_site_recovered: { category: 'staff', subject: 'CleanGuys site is back' },
-  staff_job_failed: { category: 'staff', subject: 'Scheduled task failed' }
+  staff_job_failed: { category: 'staff', subject: 'Scheduled task failed' },
+  client_quote_ready: { category: 'transactional', subject: 'Your CleanGuys quote is ready' },
+  client_job_scheduled: { category: 'transactional', subject: 'Your CleanGuys job is booked' },
+  client_job_reminder: { category: 'transactional', subject: 'Your CleanGuys crew comes tomorrow' },
+  client_job_en_route: { category: 'transactional', subject: 'Your CleanGuys crew is on the way' },
+  client_job_started: { category: 'transactional', subject: 'Your CleanGuys crew has started' },
+  client_job_completed: { category: 'transactional', subject: 'Your CleanGuys job is done' },
+  client_invoice_ready: { category: 'transactional', subject: 'Your CleanGuys invoice' },
+  client_invoice_paid: { category: 'transactional', subject: 'Payment received, thank you' },
+  crew_company_approved: { category: 'transactional', subject: 'Your crew company is approved on CleanGuys' }
 });
 
 type Vars = Record<string, unknown>;
@@ -99,7 +108,43 @@ export const TEMPLATES: Record<string, Template> = {
     bodyText: `The site check passes again. Nothing more to do.\n${safeUrl(v.url ?? '/admin/logs', b)}` }),
   staff_job_failed: (v, b) => ({ kind: 'staff', subject: `Scheduled task failed: ${s(v.job, 'task')}`, preheader: 'It failed three times in a row.', heading: 'A scheduled task keeps failing',
     bodyHtml: facts([['Task', s(v.job, 'task')], ['Failed', 'Three times in a row']]) + p('Open the logs to see the last runs.') + button('Open the logs', safeUrl(v.url ?? '/admin/logs', b)),
-    bodyText: `Task: ${s(v.job, 'task')}\nFailed: three times in a row\n\nOpen the logs to see the last runs:\n${safeUrl(v.url ?? '/admin/logs', b)}` })
+    bodyText: `Task: ${s(v.job, 'task')}\nFailed: three times in a row\n\nOpen the logs to see the last runs:\n${safeUrl(v.url ?? '/admin/logs', b)}` }),
+  client_quote_ready: (v, b) => {
+    const rows: Array<[string, string]> = [['Service', s(v.service, 'Exterior cleaning')], ['Price', s(v.amount)], ...(s(v.valid_until) ? [['Good until', s(v.valid_until)] as [string, string]] : [])];
+    return { kind: 'client', subject: 'Your CleanGuys quote is ready', preheader: `${s(v.amount)} for ${s(v.service, 'your job')}. Book it from your account.`, heading: 'Your quote is ready',
+      bodyHtml: p(hello(v)) + p('Thanks for waiting. Here is your quote.') + facts(rows) + button('See and book your quote', safeUrl('/account', b)) + p('Questions about the price or the date? Reply to this email and we will help.'),
+      bodyText: `${helloText(v)}\n\nThanks for waiting. Here is your quote.\n${rows.map(([k, x]) => `${k}: ${x}`).join('\n')}\n\nSee and book it: ${b.origin}/account\n\nQuestions about the price or the date? Reply to this email and we will help.` };
+  },
+  client_job_scheduled: (v, b) => {
+    const rows: Array<[string, string]> = [['Job', s(v.job_number)], ['Service', s(v.service, 'Exterior cleaning')], ['Date', s(v.date, 'We will confirm the date')], ...(s(v.window) ? [['Arrival window', s(v.window)] as [string, string]] : [])];
+    return { kind: 'client', subject: 'Your CleanGuys job is booked', preheader: s(v.date) ? `Your crew comes on ${s(v.date)}.` : 'A crew is assigned to your job.', heading: 'Your job is booked',
+      bodyHtml: p(hello(v)) + p('A CleanGuys crew is assigned to your job.') + facts(rows) + p('Please leave gates unlocked and move cars, furniture and planters away from the areas we clean.') + button('See your job', safeUrl('/account/jobs', b)),
+      bodyText: `${helloText(v)}\n\nA CleanGuys crew is assigned to your job.\n${rows.map(([k, x]) => `${k}: ${x}`).join('\n')}\n\nPlease leave gates unlocked and move cars, furniture and planters away from the areas we clean.\n${b.origin}/account/jobs` };
+  },
+  client_job_reminder: (v, b) => ({ kind: 'client', subject: 'Your CleanGuys crew comes tomorrow', preheader: `${s(v.date, 'Tomorrow')}${s(v.window) ? `, ${s(v.window)}` : ''}.`, heading: 'See you tomorrow',
+    bodyHtml: p(hello(v)) + p(`Your CleanGuys crew comes tomorrow, ${esc(s(v.date))}${s(v.window) ? `, between ${esc(s(v.window))}` : ''}.`) + p('Please leave gates unlocked and clear the areas we clean. You do not need to be home.') + button('See your job', safeUrl('/account/jobs', b)) + p('Need to change the date? Reply to this email today.'),
+    bodyText: `${helloText(v)}\n\nYour CleanGuys crew comes tomorrow, ${s(v.date)}${s(v.window) ? `, between ${s(v.window)}` : ''}.\n\nPlease leave gates unlocked and clear the areas we clean. You do not need to be home.\n${b.origin}/account/jobs\n\nNeed to change the date? Reply to this email today.` }),
+  client_job_en_route: (v, b) => ({ kind: 'client', subject: 'Your CleanGuys crew is on the way', preheader: `Job ${s(v.job_number)}: the crew is heading to you now.`, heading: 'Your crew is on the way',
+    bodyHtml: p(hello(v)) + p(`The crew for job ${esc(s(v.job_number))} is on the way to you now.`) + button('Follow your job', safeUrl('/account/jobs', b)),
+    bodyText: `${helloText(v)}\n\nThe crew for job ${s(v.job_number)} is on the way to you now.\n${b.origin}/account/jobs` }),
+  client_job_started: (v, b) => ({ kind: 'client', subject: 'Your CleanGuys crew has started', preheader: `Job ${s(v.job_number)} is under way.`, heading: 'Work has started',
+    bodyHtml: p(hello(v)) + p(`The crew has arrived and started job ${esc(s(v.job_number))}. We will email you when it is done, with the photos.`) + button('Follow your job', safeUrl('/account/jobs', b)),
+    bodyText: `${helloText(v)}\n\nThe crew has arrived and started job ${s(v.job_number)}. We will email you when it is done, with the photos.\n${b.origin}/account/jobs` }),
+  client_job_completed: (v, b) => ({ kind: 'client', subject: 'Your CleanGuys job is done', preheader: `Job ${s(v.job_number)} is finished. Tell us how we did.`, heading: 'All done',
+    bodyHtml: p(hello(v)) + p(`Job ${esc(s(v.job_number))} is finished. The before and after photos are in your account.`) + button('See the photos', safeUrl('/account/jobs', b)) + p('How did we do? Reply with a line or two: every review helps a neighbour choose. If anything was missed, reply and we will make it right.'),
+    bodyText: `${helloText(v)}\n\nJob ${s(v.job_number)} is finished. The before and after photos are in your account:\n${b.origin}/account/jobs\n\nHow did we do? Reply with a line or two: every review helps a neighbour choose. If anything was missed, reply and we will make it right.` }),
+  client_invoice_ready: (v, b) => {
+    const rows: Array<[string, string]> = [['Amount', s(v.amount)], ...(s(v.job_number) ? [['Job', s(v.job_number)] as [string, string]] : []), ...(s(v.due) ? [['Due', s(v.due)] as [string, string]] : [])];
+    return { kind: 'client', subject: 'Your CleanGuys invoice', preheader: `${s(v.amount)}${s(v.due) ? `, due ${s(v.due)}` : ''}. Pay it from your account.`, heading: 'Your invoice',
+      bodyHtml: p(hello(v)) + p('Thanks for choosing CleanGuys. Here is your invoice.') + facts(rows) + button('Pay your invoice', safeUrl('/account/history', b)) + p('Questions about it? Reply to this email.'),
+      bodyText: `${helloText(v)}\n\nThanks for choosing CleanGuys. Here is your invoice.\n${rows.map(([k, x]) => `${k}: ${x}`).join('\n')}\n\nPay it: ${b.origin}/account/history\n\nQuestions about it? Reply to this email.` };
+  },
+  crew_company_approved: (v, b) => ({ kind: 'client', subject: 'Your crew company is approved on CleanGuys', preheader: 'Sign in to see the jobs offered to your crew.', heading: 'Welcome to the CleanGuys crews',
+    bodyHtml: p(`Hi${s(v.name) ? ` ${esc(s(v.name))}` : ''},`) + p('Your crew company is approved. Jobs in your area are offered to you in the crew portal, with the address, the work and your payout.') + button('Open the crew portal', safeUrl('/fleet', b)),
+    bodyText: `Hi${s(v.name) ? ` ${s(v.name)}` : ''},\n\nYour crew company is approved. Jobs in your area are offered to you in the crew portal, with the address, the work and your payout.\n${b.origin}/fleet` }),
+  client_invoice_paid: (v, b) => ({ kind: 'client', subject: 'Payment received, thank you', preheader: `${s(v.amount)} received${s(v.job_number) ? ` for job ${s(v.job_number)}` : ''}.`, heading: 'Payment received',
+    bodyHtml: p(hello(v)) + p('Thank you. We received your payment.') + facts([['Amount', s(v.amount)], ...(s(v.job_number) ? [['Job', s(v.job_number)] as [string, string]] : []), ['Paid', s(v.paid_on, 'Today')]]) + button('See your invoices', safeUrl('/account/history', b)),
+    bodyText: `${helloText(v)}\n\nThank you. We received your payment of ${s(v.amount)}${s(v.job_number) ? ` for job ${s(v.job_number)}` : ''}.\n${b.origin}/account/history` }),
 };
 
 export function renderEmail(code: string, vars: Vars, brand: Brand, unsubscribeUrl?: string | null): { subject: string; html: string; text: string } | null {

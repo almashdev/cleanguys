@@ -1,7 +1,6 @@
 import { requireAdminApi } from '@/lib/admin-auth'
 import { NextRequest, NextResponse } from 'next/server'
 import { createServiceClient } from '@/lib/supabase/server'
-import { notifyEmail } from '@/lib/notify'
 
 export async function GET() {
   const denied = await requireAdminApi()
@@ -35,6 +34,5 @@ export async function POST(request: NextRequest) {
 
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
 
-  await notifyEmail('job_request_received', data.customer_email, { job_number: jobNumber })
   return NextResponse.json(data)
 }

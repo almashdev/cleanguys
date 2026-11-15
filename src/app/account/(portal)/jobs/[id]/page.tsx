@@ -74,7 +74,7 @@ export default async function CustomerJobPage({ params }: { params: Promise<{ id
           </div>
           <div>
             <p className="text-xs text-gray-500">Scheduled</p>
-            <p>{job.scheduled_date ?? 'TBD'} {job.scheduled_time_start ?? ''}</p>
+            <p>{job.scheduled_date ?? 'Date to be confirmed'} {job.scheduled_time_start ?? ''}</p>
           </div>
           <div className="col-span-2">
             <p className="text-xs text-gray-500">Address</p>

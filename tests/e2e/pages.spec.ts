@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { expectAccessible, signInAs } from './helpers';
 
-const PUBLIC = ['/', '/services', '/services/gutter-cleaning', '/locations/toronto', '/services/gutter-cleaning/oakville', '/commercial', '/about', '/quote', '/contact', '/faq', '/blog', '/careers', '/privacy', '/terms', '/sign-in'];
+const PUBLIC = ['/', '/services', '/services/gutter-cleaning', '/locations/toronto', '/services/gutter-cleaning/oakville', '/commercial', '/about', '/quote', '/contact', '/faq', '/guide', '/blog', '/careers', '/privacy', '/terms', '/sign-in'];
 
 test('every public page: one h1, readable at this width, no accessibility problem, security headers', async ({ page }) => {
   test.setTimeout(180_000);
