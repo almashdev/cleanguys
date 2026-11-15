@@ -1,0 +1,26 @@
+'use client';
+import { ClientForm } from '@/features/client/ClientForm';
+import { field, labelCls } from '@/features/client/fields';
+import { applySub } from '@/server/actions/sub';
+
+// The public application: the company, the person, what it does and where. What was typed stays on a refusal.
+export function ApplyForm({ services, areas }: { services: Array<{ slug: string; name: string }>; areas: Array<{ slug: string; name: string }> }) {
+  return (
+    <ClientForm action={applySub} label="Send my application" testId="sub-apply">
+      <div className="grid gap-4 sm:grid-cols-2">
+        <label className={labelCls}>Company name<input name="company" required maxLength={120} autoComplete="organization" className={field} /></label>
+        <label className={labelCls}>Your name<input name="contact" required maxLength={120} autoComplete="name" className={field} /></label>
+        <label className={labelCls}>Email<input name="email" type="email" required autoComplete="email" className={field} /></label>
+        <label className={labelCls}>Phone<input name="phone" type="tel" required autoComplete="tel" className={field} /></label>
+        <label className={labelCls}>Years in business<input name="years" inputMode="numeric" maxLength={2} className={field} /></label>
+        <label className={labelCls}>People on your crew<input name="crew_size" inputMode="numeric" maxLength={3} className={field} /></label>
+      </div>
+      <fieldset><legend className={labelCls}>Services you do</legend>
+        <div className="mt-2 grid gap-1 sm:grid-cols-3">{services.map((s) => <label key={s.slug} className="flex min-h-11 items-center gap-2 text-base text-foreground"><input type="checkbox" name="services" value={s.slug} className="h-5 w-5" />{s.name}</label>)}</div></fieldset>
+      <fieldset><legend className={labelCls}>Areas you work in</legend>
+        <div className="mt-2 grid gap-1 sm:grid-cols-3">{areas.map((a) => <label key={a.slug} className="flex min-h-11 items-center gap-2 text-base text-foreground"><input type="checkbox" name="areas" value={a.slug} className="h-5 w-5" />{a.name}</label>)}</div></fieldset>
+      <label className={labelCls}>Tell us about your company (optional)<textarea name="about" maxLength={1000} rows={4} className={`${field} py-2`} /></label>
+      <div aria-hidden="true" className="hidden"><label>Website<input name="company_website" tabIndex={-1} autoComplete="off" /></label></div>
+    </ClientForm>
+  );
+}

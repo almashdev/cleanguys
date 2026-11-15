@@ -7,13 +7,17 @@ import { renderEmail, URGENT_TEXT } from '@/emails/templates';
 import { runPdfJobs, signedCopyHandler } from '@almash/kit/esign';
 import { documents, esignDb } from '@/integrations/esign';
 import { hubPost } from './session';
+import { runPayouts } from '@almash/kit/payments';
+import { payDb, payments, paymentsReady } from '@/integrations/payments';
 import { facts } from './facts';
 
 // The minute tick: one endpoint the server's scheduler calls every minute. Each job says how often it runs; one
 // failing job never stops the next, and every run is logged (three failures in a row tell the Admins).
 interface Claimed {
-  rows: Array<{ id: string; to_address: string; subject: string; html: string; body_text: string; category: string; attempts: number; unsubscribe_url: string | null; template: string | null; vars: Record<string, unknown>; reply_to: string | null }>;
+  rows: Array<{ id: string; to_address: string; subject: string; html: string; body_text: string; category: string; attempts: number; unsubscribe_url: string | null; template: string | null; vars: Record<string, unknown>; reply_to: string | null; site_id: string | null }>;
   suppressed: string[]; unsubscribed: string[]; ses_used_today: number; resend_used_today: number;
+  /** partner sites of the claimed rows (0038): name, colour, origin, reply address */
+  sites?: Record<string, { name: string; color: string; origin: string; email: string; phone: string; legal_name: string; address: string }>; wl_from?: string;
   settings: { from_name: string; from_address: string; ses_enabled: boolean; transactional_fallback: boolean; ses_daily_cap: number; resend_daily_cap: number; quiet_from: number; quiet_until: number };
 }
 /** Sent mail in a local or test run (EMAIL_PROVIDER=fake): kept in memory so a test can read it, never on the network. */
@@ -29,6 +33,15 @@ const torontoOffsetMinutes = (now: Date): number => {
   const utc = new Date(now.toLocaleString('en-US', { timeZone: 'UTC' }));
   return Math.round((local.getTime() - utc.getTime()) / 60_000);
 };
+/** A partner client's email: every link in it opens the partner's own site (the same path), never the platform's. */
+export function partnerVars(vars: Record<string, unknown>, origin: string): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(vars ?? {})) {
+    if (typeof v === 'string' && /^https?:\/\//.test(v)) { try { const u = new URL(v); out[k] = origin + u.pathname + u.search; continue; } catch { /* kept as it was */ } }
+    out[k] = v;
+  }
+  return out;
+}
 
 export async function sendOutbox(now = new Date()): Promise<{ sent: number; held: number; failed: number }> {
   const c = await server<Claimed>('outbox_claim', { limit: 50 });
@@ -36,24 +49,38 @@ export async function sendOutbox(now = new Date()): Promise<{ sent: number; held
   const f = await facts();
   const brand = { name: f.business_name, origin: env.siteOrigin, phone: f.support_phone, email: f.support_email, legalName: f.legal_name, address: f.mailing_address, tagline: f.tagline };
   const subjects = new Map<string, string>();
-  const rows: OutboxRow[] = [];
-  const unrendered: string[] = [];
+  // one send per sender: CleanGuys' own mail, and each partner site's mail from its own name with its reply address
+  const groups = new Map<string, { from: string; rows: OutboxRow[] }>([['', { from: `${c.settings.from_name} <${c.settings.from_address}>`, rows: [] }]]);
+  const unrendered: Array<{ id: string; error: string }> = [];
   for (const r of c.rows) {
-    const m = r.template ? renderEmail(r.template, r.vars, brand, r.unsubscribe_url) : { subject: r.subject, html: r.html, text: r.body_text };
+    const site = r.site_id ? c.sites?.[r.site_id] : undefined;
+    if (r.site_id && (!site || !c.wl_from)) { unrendered.push({ id: r.id, error: 'partner sender not set' }); continue; }
+    const b = site ? { name: site.name, origin: site.origin, phone: site.phone, email: site.email, legalName: site.legal_name, address: site.address, tagline: '', partner: { color: site.color } } : brand;
+    const m = r.template ? renderEmail(r.template, site ? partnerVars(r.vars, site.origin) : r.vars, b, r.unsubscribe_url) : { subject: r.subject, html: r.html, text: r.body_text };
     // a row with no template, or a category the routing does not know, is failed and never sent
-    if (!m || !m.subject || !isMessageCategory(r.category)) { unrendered.push(r.id); continue; }
+    if (!m || !m.subject || !isMessageCategory(r.category)) { unrendered.push({ id: r.id, error: 'no template or unknown category' }); continue; }
     subjects.set(r.id, m.subject);
-    rows.push({ id: r.id, to: r.to_address, subject: m.subject, html: m.html, text: m.text, category: r.category, attempts: r.attempts, unsubscribeUrl: r.unsubscribe_url ?? undefined, replyTo: r.reply_to ?? undefined });
+    const key = site ? r.site_id! : '';
+    if (!groups.has(key)) groups.set(key, { from: `${site!.name.replace(/[<>"]/g, '')} <${c.wl_from}>`, rows: [] });
+    groups.get(key)!.rows.push({ id: r.id, to: r.to_address, subject: m.subject, html: m.html, text: m.text, category: r.category, attempts: r.attempts, unsubscribeUrl: r.unsubscribe_url ?? undefined,
+      replyTo: site ? site.email : r.reply_to ?? undefined });
   }
-  const out = await runOutbox(rows, `${c.settings.from_name} <${c.settings.from_address}>`, senders(), {
-    now: now.getTime(), suppressed: new Set(c.suppressed), sesUsedToday: c.ses_used_today, sesDailyCap: c.settings.ses_daily_cap, sesEnabled: c.settings.ses_enabled,
-    // routing by category (kit): client, account and staff mail through Amazon SES, marketing through Resend only
-    unsubscribed: new Set(c.unsubscribed), transactionalFallback: c.settings.transactional_fallback, resendUsedToday: c.resend_used_today, resendDailyCap: c.settings.resend_daily_cap,
-    quiet: { from: c.settings.quiet_from, until: c.settings.quiet_until, offsetMinutes: torontoOffsetMinutes(now) }
-  });
+  const out: Awaited<ReturnType<typeof runOutbox>> = [];
+  let sesUsed = c.ses_used_today, resendUsed = c.resend_used_today;
+  for (const g of groups.values()) {
+    if (!g.rows.length) continue;
+    const res = await runOutbox(g.rows, g.from, senders(), {
+      now: now.getTime(), suppressed: new Set(c.suppressed), sesUsedToday: sesUsed, sesDailyCap: c.settings.ses_daily_cap, sesEnabled: c.settings.ses_enabled,
+      // routing by category (kit): client, account and staff mail through Amazon SES, marketing through Resend only
+      unsubscribed: new Set(c.unsubscribed), transactionalFallback: c.settings.transactional_fallback, resendUsedToday: resendUsed, resendDailyCap: c.settings.resend_daily_cap,
+      quiet: { from: c.settings.quiet_from, until: c.settings.quiet_until, offsetMinutes: torontoOffsetMinutes(now) }
+    });
+    for (const o of res) if (o.status === 'sent') { if (o.provider === 'ses') sesUsed++; else resendUsed++; }
+    out.push(...res);
+  }
   await server('outbox_result', { outcomes: [
     ...out.map((o) => ({ id: o.id, status: o.status, subject: subjects.get(o.id), ...('provider' in o ? { provider: o.provider, message_id: o.messageId } : {}), ...('error' in o ? { error: o.error } : {}), ...('retryAt' in o ? { retry_at: o.retryAt } : {}) })),
-    ...unrendered.map((id) => ({ id, status: 'failed', error: 'no template or unknown category' }))
+    ...unrendered.map((u) => ({ id: u.id, status: 'failed', error: u.error }))
   ] });
   return { sent: out.filter((o) => o.status === 'sent').length, held: out.filter((o) => o.status === 'held' || o.status === 'retry').length, failed: out.filter((o) => o.status === 'failed').length + unrendered.length };
 }
@@ -113,7 +140,10 @@ export const JOBS: readonly Job[] = [
   { name: 'seo_stats', every: 60, run: () => server('job_seo_stats') },
   { name: 'visitor_purge', dailyAt: '03:10', run: () => server('job_visitor_purge') },
   { name: 'rate_purge', dailyAt: '03:20', run: () => server('job_rate_purge') },
-  { name: 'game_purge', dailyAt: '03:30', run: () => server('job_game_purge') }
+  { name: 'game_purge', dailyAt: '03:30', run: () => server('job_game_purge') },
+  // subcontractors (0037): offers that ran out, documents near or past expiry; approved payouts after their hold
+  { name: 'sub_watch', every: 5, run: () => server('job_sub_watch') },
+  { name: 'payouts', every: 60, run: async () => { if (paymentsReady()) await runPayouts(payments().adapter, payDb); } }
 ];
 
 export async function runTick(now = new Date()) {

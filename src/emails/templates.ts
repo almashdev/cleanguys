@@ -2,7 +2,7 @@
 // them out. Variables come from the database row; anything a person typed is escaped.
 // from CarmaCars emails/src/emails: renter_* became client_*, booking request became quote request.
 import { defineTemplates } from '@almash/kit/email';
-import { button, esc, facts, layout, p, safeUrl, type Brand, type Part } from './theme';
+import { button, esc, facts, layout, p, safeUrl, THEME, type Brand, type Part } from './theme';
 
 // Every template declares its category: the category picks the provider (client, account and staff mail through
 // Amazon SES; marketing through Resend only). The same categories are in app.notification_catalogue; a test holds
@@ -29,7 +29,7 @@ export const CATALOGUE = defineTemplates({
   client_job_completed: { category: 'transactional', subject: 'Your CleanGuys job is done' },
   client_invoice_ready: { category: 'transactional', subject: 'Your CleanGuys invoice' },
   client_invoice_paid: { category: 'transactional', subject: 'Payment received, thank you' },
-  crew_company_approved: { category: 'transactional', subject: 'Your crew company is approved on CleanGuys' },
+  crew_company_approved: { category: 'transactional', subject: 'Your company is active on CleanGuys' },
   client_quote_reminder: { category: 'transactional', subject: 'Your CleanGuys quote ends soon' },
   client_quote_expired: { category: 'transactional', subject: 'Your CleanGuys quote has ended' },
   client_quote_withdrawn: { category: 'transactional', subject: 'Your CleanGuys quote was withdrawn' },
@@ -54,7 +54,36 @@ export const CATALOGUE = defineTemplates({
   staff_approval_needed: { category: 'staff', subject: 'A refund waits for approval' },
   staff_change_request: { category: 'staff', subject: 'A client asks for a change' },
   staff_cancellation_received: { category: 'staff', subject: 'A client cancelled a job' },
-  staff_digest_morning: { category: 'staff', subject: 'Your CleanGuys morning digest' }
+  staff_digest_morning: { category: 'staff', subject: 'Your CleanGuys morning digest' },
+  subcontractor_application_received: { category: 'transactional', subject: 'We got your CleanGuys subcontractor application' },
+  subcontractor_onboarding: { category: 'transactional', subject: 'You are approved: set up your CleanGuys account' },
+  subcontractor_application_declined: { category: 'transactional', subject: 'About your CleanGuys subcontractor application' },
+  subcontractor_document_approved: { category: 'transactional', subject: 'Your document is approved' },
+  subcontractor_document_rejected: { category: 'transactional', subject: 'Your document needs another look' },
+  subcontractor_document_due: { category: 'transactional', subject: 'Your document expires soon' },
+  subcontractor_agreement_signed: { category: 'transactional', subject: 'Your CleanGuys subcontractor agreement is signed' },
+  subcontractor_paused: { category: 'transactional', subject: 'Your CleanGuys job offers are paused' },
+  subcontractor_resumed: { category: 'transactional', subject: 'Your CleanGuys job offers are back on' },
+  subcontractor_job_offer: { category: 'transactional', subject: 'A new job offer' },
+  subcontractor_job_assigned: { category: 'transactional', subject: 'A job is offered to you' },
+  subcontractor_job_confirmed: { category: 'transactional', subject: 'The job is yours' },
+  subcontractor_job_removed: { category: 'transactional', subject: 'A job was taken back' },
+  subcontractor_issue_answered: { category: 'transactional', subject: 'Dispatch answered your report' },
+  subcontractor_quality_flag: { category: 'transactional', subject: 'A quality concern on your CleanGuys work' },
+  subcontractor_payout_approved: { category: 'transactional', subject: 'Payout approved' },
+  subcontractor_payout_sent: { category: 'transactional', subject: 'Payout sent' },
+  subcontractor_site_live: { category: 'transactional', subject: 'Your partner site is live' },
+  subcontractor_site_paused: { category: 'transactional', subject: 'Your partner site was paused' },
+  subcontractor_new_lead: { category: 'transactional', subject: 'New request from your site' },
+  subcontractor_site_booking: { category: 'transactional', subject: 'Booked from your site' },
+  staff_subcontractor_application: { category: 'staff', subject: 'New subcontractor application' },
+  staff_subcontractor_document: { category: 'staff', subject: 'A subcontractor document' },
+  staff_offer_accepted: { category: 'staff', subject: 'A subcontractor took a job' },
+  staff_offer_unfilled: { category: 'staff', subject: 'No subcontractor took a job' },
+  staff_job_issue: { category: 'staff', subject: 'A subcontractor reports a problem' },
+  staff_job_done: { category: 'staff', subject: 'A subcontractor finished a job' },
+  staff_payout_approval: { category: 'staff', subject: 'A payout to approve' },
+  staff_quality_flag: { category: 'staff', subject: 'A quality flag' }
 });
 
 type Vars = Record<string, unknown>;
@@ -98,8 +127,8 @@ export const TEMPLATES: Record<string, Template> = {
       ? 'Your address looks to be outside the area our crews cover today. We saved your request and will contact you if we can help.'
       : 'A member of our team reviews every request. You will get your quote by email within one business day, often the same day.';
     return { kind: 'client', subject: `We got your quote request ${s(v.number)}`, preheader: out ? 'Saved. Your address is outside our area today.' : 'Your quote is on its way within one business day.', heading: 'We got your request',
-      bodyHtml: p(hello(v)) + p(`Thanks for asking CleanGuys for a quote.`) + facts([['Request', s(v.number)], ['Service', s(v.service)], ...(s(v.area) ? [['Area', s(v.area)] as [string, string]] : [])]) + p(esc(next)) + button('See your request', url) + p('Have photos or details to add? Reply to this email and we will attach them to your request.'),
-      bodyText: `${helloText(v)}\n\nThanks for asking CleanGuys for a quote.\n\nRequest: ${s(v.number)}\nService: ${s(v.service)}${s(v.area) ? `\nArea: ${s(v.area)}` : ''}\n\n${next}\n\nSee your request: ${url}\n\nHave photos or details to add? Reply to this email and we will attach them to your request.` };
+      bodyHtml: p(hello(v)) + p(`Thanks for asking CleanGuys for a quote.`) + facts([['Request', s(v.number)], ['Service', s(v.service)], ...(s(v.area) ? [['Area', s(v.area)] as [string, string]] : [])]) + p(esc(next)) + (s(v.request_url) ? button('See your request', url) : '') + p('Have photos or details to add? Reply to this email and we will attach them to your request.'),
+      bodyText: `${helloText(v)}\n\nThanks for asking CleanGuys for a quote.\n\nRequest: ${s(v.number)}\nService: ${s(v.service)}${s(v.area) ? `\nArea: ${s(v.area)}` : ''}\n\n${next}${s(v.request_url) ? `\n\nSee your request: ${url}` : ''}\n\nHave photos or details to add? Reply to this email and we will attach them to your request.` };
   },
   client_game_code: (v, b) => {
     const url = safeUrl(v.quote_url ?? '/quote', b);
@@ -164,9 +193,9 @@ export const TEMPLATES: Record<string, Template> = {
       bodyHtml: p(hello(v)) + p('Thanks for choosing CleanGuys. Here is your invoice.') + facts(rows) + button('Pay your invoice', safeUrl(v.pay_url ?? '/account/history', b)) + p('Questions about it? Reply to this email.'),
       bodyText: `${helloText(v)}\n\nThanks for choosing CleanGuys. Here is your invoice.\n${rows.map(([k, x]) => `${k}: ${x}`).join('\n')}\n\nPay it: ${safeUrl(v.pay_url ?? '/account/history', b)}\n\nQuestions about it? Reply to this email.` };
   },
-  crew_company_approved: (v, b) => ({ kind: 'client', subject: 'Your crew company is approved on CleanGuys', preheader: 'Sign in to see the jobs offered to your crew.', heading: 'Welcome to the CleanGuys crews',
-    bodyHtml: p(`Hi${s(v.name) ? ` ${esc(s(v.name))}` : ''},`) + p('Your crew company is approved. Jobs in your area are offered to you in the crew portal, with the address, the work and your payout.') + button('Open the crew portal', safeUrl('/fleet', b)),
-    bodyText: `Hi${s(v.name) ? ` ${s(v.name)}` : ''},\n\nYour crew company is approved. Jobs in your area are offered to you in the crew portal, with the address, the work and your payout.\n${b.origin}/fleet` }),
+  crew_company_approved: (v, b) => ({ kind: 'client', subject: 'Your company is active on CleanGuys', preheader: 'Job offers in your area now reach you in the subcontractor portal.', heading: 'Welcome to the CleanGuys subcontractors',
+    bodyHtml: p(hello(v)) + p(`${esc(s(v.name, 'Your company'))} is active. Jobs for your services in your areas are offered to you in the subcontractor portal, with the date, the area and your payout. Accept the ones you want.`) + button('Open the subcontractor portal', safeUrl(v.url ?? '/subcontractor', b)),
+    bodyText: `${helloText(v)}\n\n${s(v.name, 'Your company')} is active. Jobs for your services in your areas are offered to you in the subcontractor portal, with the date, the area and your payout. Accept the ones you want.\n${safeUrl(v.url ?? '/subcontractor', b)}` }),
   client_invoice_paid: (v, b) => ({ kind: 'client', subject: 'Payment received, thank you', preheader: `${s(v.amount)} received${s(v.job_number) ? ` for job ${s(v.job_number)}` : ''}.`, heading: 'Payment received',
     bodyHtml: p(hello(v)) + p('Thank you. We received your payment.') + facts([['Amount', s(v.amount)], ...(s(v.job_number) ? [['Job', s(v.job_number)] as [string, string]] : []), ['Paid', s(v.paid_on, 'Today')]]) + button('See your invoices', safeUrl('/account/history', b)),
     bodyText: `${helloText(v)}\n\nThank you. We received your payment of ${s(v.amount)}${s(v.job_number) ? ` for job ${s(v.job_number)}` : ''}.\n${b.origin}/account/history` }),
@@ -261,6 +290,76 @@ Object.assign(TEMPLATES, {
   }
 } satisfies Record<string, Template>);
 
+// Subcontractors (0037) and partner sites (0038): every step of a company's work with CleanGuys, in CleanGuys' look.
+// The same moment also lands in the portal's bell; the button opens the portal page it is about.
+const sub = (o: { v: Vars; b: Brand; subject: string; preheader: string; heading: string; lines: string[]; rows?: Row[]; cta?: string; after?: string[] }): Part =>
+  simple({ kind: 'client', v: o.v, b: o.b, subject: o.subject, preheader: o.preheader, heading: o.heading, lines: o.lines, rows: o.rows, cta: [o.cta ?? 'Open the subcontractor portal', o.v.url ?? '/subcontractor'], after: o.after });
+const docKind = (v: Vars) => s(v.kind, 'insurance');
+Object.assign(TEMPLATES, {
+  subcontractor_application_received: (v, b) => simple({ kind: 'client', v, b, subject: 'We got your CleanGuys subcontractor application', preheader: 'Dispatch reviews it within two business days.', heading: 'Thanks for applying',
+    lines: [`Thanks for applying to take jobs with CleanGuys as ${s(v.company, 'a subcontractor')}.`, 'Our dispatch team reviews every application within two business days. When you are approved you get an email to set up your account: business details, insurance and WSIB proof, payouts and the agreement.'],
+    after: ['Questions in the meantime? Reply to this email.'] }),
+  subcontractor_onboarding: (v, b) => sub({ v, b, subject: 'You are approved: set up your CleanGuys account', preheader: 'Five short steps and job offers start.', heading: 'Your application is approved',
+    lines: [`Welcome. ${s(v.company, 'Your company')} is approved to work with CleanGuys. Sign in with this email address and finish five steps:`, 'Your business details. Your services and areas. Insurance and WSIB proof with their expiry dates. Your payout account. The subcontractor agreement, signed online.', 'When every step is done your company is active and job offers start.'],
+    cta: 'Set up your account' }),
+  subcontractor_application_declined: (v, b) => simple({ kind: 'client', v, b, subject: 'About your CleanGuys subcontractor application', preheader: 'We cannot take your application forward right now.', heading: 'About your application',
+    lines: [`Thank you for applying as ${s(v.company, 'a subcontractor')}. We cannot take your application forward right now.`, ...(s(v.reason) ? [s(v.reason)] : []), 'Things change through the seasons. You are welcome to apply again later.'] }),
+  subcontractor_document_approved: (v, b) => sub({ v, b, subject: `Your ${docKind(v)} proof is approved`, preheader: `Approved until ${s(v.expires_on, 'its expiry date')}.`, heading: 'Document approved',
+    lines: [`Your ${docKind(v)} proof is approved and counts until ${s(v.expires_on, 'its expiry date')}. We remind you before it expires.`] }),
+  subcontractor_document_rejected: (v, b) => sub({ v, b, subject: `Your ${docKind(v)} proof needs another look`, preheader: 'Upload a new copy in the portal.', heading: 'Document needs another look',
+    lines: [`We could not approve the ${docKind(v)} proof you uploaded.`, ...(s(v.note) ? [`What to fix: ${s(v.note)}`] : []), 'Upload a new copy on your onboarding page.'], cta: 'Upload a new copy' }),
+  subcontractor_document_due: (v, b) => sub({ v, b, subject: `Your ${docKind(v)} proof expires on ${s(v.expires_on, 'soon')}`, preheader: 'Upload the new one to keep your offers coming.', heading: 'A document expires soon',
+    lines: [`Your ${docKind(v)} proof expires on ${s(v.expires_on, 'soon')}. Upload the renewed one before then: on the expiry day offers pause until a current copy is approved.`], cta: 'Upload the new one' }),
+  subcontractor_agreement_signed: (v, b) => sub({ v, b, subject: 'Your CleanGuys subcontractor agreement is signed', preheader: 'A signed copy is kept for you.', heading: 'Agreement signed',
+    lines: ['Thank you for signing the subcontractor agreement. A signed copy is kept with your account.'] }),
+  subcontractor_paused: (v, b) => sub({ v, b, subject: 'Your CleanGuys job offers are paused', preheader: 'See why and what brings them back.', heading: 'Offers are paused',
+    lines: [s(v.reason) === 'documents' ? 'Your insurance or WSIB proof has expired, so new job offers are paused. Upload the current copy and offers come back as soon as it is approved.'
+      : s(v.reason) === 'quality' ? 'Several quality concerns are open on your company, so new job offers are paused while Dispatch reviews them with you.'
+      : `New job offers are paused.${s(v.reason) ? ` ${s(v.reason)}` : ''}`, 'Jobs you already accepted stay yours unless Dispatch tell you otherwise.'], after: ['Questions? Reply to this email.'] }),
+  subcontractor_resumed: (v, b) => sub({ v, b, subject: 'Your CleanGuys job offers are back on', preheader: 'New offers reach you again.', heading: 'Offers are back on',
+    lines: ['Your company is active again. New job offers reach you in the portal and by email.'] }),
+  subcontractor_job_offer: (v, b) => sub({ v, b, subject: `Job offer: ${s(v.service, 'a job')} on ${s(v.date, 'a date soon')}`, preheader: `${s(v.payout)} payout. First to accept takes it.`, heading: 'A new job offer',
+    lines: ['A job matching your services and areas is open. The first company to accept takes it.'], rows: rowsOf([['Service', v.service], ['Date', v.date], ['Area', v.area], ['Your payout', v.payout], ['Open until', v.expires]]), cta: 'See the offer' }),
+  subcontractor_job_assigned: (v, b) => sub({ v, b, subject: `Job ${s(v.job_number)} is offered to you`, preheader: `${s(v.service)} on ${s(v.date)}. Please answer soon.`, heading: 'A job offered to you',
+    lines: ['Dispatch picked your company for this job. Accept or decline it in the portal so we can tell the client.'], rows: rowsOf([['Job', v.job_number], ['Service', v.service], ['Date', v.date], ['Area', v.area], ['Your payout', v.payout], ['Open until', v.expires]]), cta: 'Answer the offer' }),
+  subcontractor_job_confirmed: (v, b) => sub({ v, b, subject: `Job ${s(v.job_number)} is yours`, preheader: `${s(v.service)} on ${s(v.date)}.`, heading: 'The job is yours',
+    lines: ['You accepted this job. The address, the work and the checklist are in the portal. The client is told their job is booked.'], rows: rowsOf([['Job', v.job_number], ['Service', v.service], ['Date', v.date], ['Your payout', v.payout]]), cta: 'Open the job' }),
+  subcontractor_job_removed: (v, b) => sub({ v, b, subject: `Job ${s(v.job_number)} was taken back`, preheader: 'You do not need to go to this job.', heading: 'A job was taken back',
+    lines: [`Dispatch took job ${s(v.job_number)}${s(v.date) ? ` on ${s(v.date)}` : ''} back from your company. You do not need to go.`, ...(s(v.reason) ? [`Why: ${s(v.reason)}`] : [])] }),
+  subcontractor_issue_answered: (v, b) => sub({ v, b, subject: `Dispatch answered your report on job ${s(v.job_number)}`, preheader: s(v.answer).slice(0, 90), heading: 'Dispatch answered',
+    lines: [`About job ${s(v.job_number)}:`, s(v.answer)], cta: 'Open the job' }),
+  subcontractor_quality_flag: (v, b) => sub({ v, b, subject: 'A quality concern on your CleanGuys work', preheader: `${s(v.kind, 'Quality')}${s(v.job_number) ? ` on job ${s(v.job_number)}` : ''}.`, heading: 'A quality concern',
+    lines: [`Dispatch recorded a concern${s(v.job_number) ? ` on job ${s(v.job_number)}` : ''}: ${s(v.kind, 'quality')}.`, s(v.note), 'Reply to this email if you see it differently. Several open concerns pause new offers until they are closed.'] }),
+  subcontractor_payout_approved: (v, b) => sub({ v, b, subject: `Payout approved: ${s(v.amount)} for job ${s(v.job_number)}`, preheader: `It is sent on ${s(v.date, 'the payout date')}.`, heading: 'Payout approved',
+    lines: [`Your payout for job ${s(v.job_number)} is approved. It is sent to your payout account on ${s(v.date, 'the payout date')}.`], rows: rowsOf([['Job', v.job_number], ['Amount', v.amount]]), cta: 'See your earnings' }),
+  subcontractor_payout_sent: (v, b) => sub({ v, b, subject: `Payout sent: ${s(v.amount)} for job ${s(v.job_number)}`, preheader: 'Banks usually show it in 2 business days.', heading: 'Payout sent',
+    lines: [`We sent ${s(v.amount)} for job ${s(v.job_number)} to your payout account. Banks usually show it within 2 business days.`], cta: 'See your earnings' }),
+  subcontractor_site_live: (v, b) => sub({ v, b, subject: 'Your partner site is live', preheader: s(v.site_url), heading: 'Your site is live',
+    lines: [`${s(v.brand, 'Your site')} is live at ${s(v.site_url)}. Requests from it go straight to your portal; your clients get every email in your name and colour.`], cta: 'Manage your site' }),
+  subcontractor_site_paused: (v, b) => sub({ v, b, subject: 'Your partner site was paused', preheader: s(v.reason).slice(0, 90), heading: 'Your site was paused',
+    lines: ['Your partner site is paused and takes no new requests for now.', ...(s(v.reason) ? [`Why: ${s(v.reason)}`] : []), 'Bookings you already have stay yours.'], after: ['Questions? Reply to this email.'] }),
+  subcontractor_new_lead: (v, b) => sub({ v, b, subject: `New request from your site: ${s(v.service, 'a job')}`, preheader: `${s(v.number)}${s(v.city) ? `, ${s(v.city)}` : ''}. Quote it in your portal.`, heading: 'A new request from your site',
+    lines: ['A client asked for a quote on your site. Send the quote from your portal; the client gets it in your name.'], rows: rowsOf([['Request', v.number], ['Service', v.service], ['City', v.city]]), cta: 'Quote it now' }),
+  subcontractor_site_booking: (v, b) => sub({ v, b, subject: `Booked from your site: job ${s(v.job_number)}`, preheader: `${s(v.service)} on ${s(v.date)}.`, heading: 'A booking from your site',
+    lines: ['A client accepted your quote. The job is yours for the date they chose.'], rows: rowsOf([['Job', v.job_number], ['Service', v.service], ['Date', v.date], ['Total with HST', v.total]]), cta: 'Open the job' }),
+  staff_subcontractor_application: (v, b) => simple({ kind: 'staff', v, b, greet: false, subject: s(v.title, 'New subcontractor application'), preheader: `${s(v.company)}: ${s(v.services)}.`, heading: 'A new subcontractor application',
+    lines: ['Approve it to let the company onboard, or decline it with a reason.'], rows: rowsOf([['Company', v.company], ['Services', v.services]]), cta: ['Open the application', v.url ?? '/staff/subcontractors'] }),
+  staff_subcontractor_document: (v, b) => simple({ kind: 'staff', v, b, greet: false, subject: s(v.title, 'A subcontractor document'), preheader: s(v.company), heading: 'A subcontractor document',
+    lines: ['Check the file and its expiry date, then approve it or say what to fix.'], rows: rowsOf([['Company', v.company], ['Document', v.kind]]), cta: ['Open the company', v.url ?? '/staff/subcontractors'] }),
+  staff_offer_accepted: (v, b) => simple({ kind: 'staff', v, b, greet: false, subject: s(v.title, 'A subcontractor took a job'), preheader: s(v.job_number), heading: 'A job was taken',
+    lines: ['The client is told the job is booked.'], rows: rowsOf([['Job', v.job_number], ['Company', v.company]]), cta: ['Open the job', v.url ?? '/staff/jobs'] }),
+  staff_offer_unfilled: (v, b) => simple({ kind: 'staff', v, b, greet: false, subject: s(v.title, 'No subcontractor took a job'), preheader: 'Offer it again or assign a company.', heading: 'A job has no company',
+    lines: ['Every offer was declined or ran out. Offer it again with another payout, or assign a company by hand.'], rows: rowsOf([['Job', v.job_number]]), cta: ['Open the job', v.url ?? '/staff/jobs'] }),
+  staff_job_issue: (v, b) => simple({ kind: 'staff', v, b, greet: false, subject: s(v.title, 'A subcontractor reports a problem'), preheader: s(v.kind), heading: 'A problem on a job',
+    lines: [s(v.body)], rows: rowsOf([['Job', v.job_number], ['Company', v.company], ['About', v.kind]]), cta: ['Answer it', v.url ?? '/staff/jobs'] }),
+  staff_job_done: (v, b) => simple({ kind: 'staff', v, b, greet: false, subject: s(v.title, 'A subcontractor finished a job'), preheader: s(v.job_number), heading: 'A job is done',
+    lines: ['Check the before and after photos and rate the work.'], rows: rowsOf([['Job', v.job_number], ['Company', v.company]]), cta: ['Open the job', v.url ?? '/staff/jobs'] }),
+  staff_payout_approval: (v, b) => simple({ kind: 'staff', v, b, greet: false, subject: s(v.title, 'A payout to approve'), preheader: `${s(v.amount)} for ${s(v.job_number)}.`, heading: 'A payout to approve',
+    lines: ['Approve it once the job is checked. Finance approve up to their limit; an Admin approves above it.'], rows: rowsOf([['Company', v.company], ['Job', v.job_number], ['Payout', v.amount]]), cta: ['Open payouts', v.url ?? '/staff/payouts'] }),
+  staff_quality_flag: (v, b) => simple({ kind: 'staff', v, b, greet: false, subject: s(v.title, 'A quality flag'), preheader: s(v.company), heading: 'A quality flag',
+    lines: [s(v.note)], rows: rowsOf([['Company', v.company], ['About', v.kind]]), cta: ['Open the company', v.url ?? '/staff/subcontractors'] })
+} satisfies Record<string, Template>);
+
 /** The short text sent as well for an urgent notice (email is always sent too). Signed with no business name, the
  *  shared line's rule; the link says where it goes. */
 export const URGENT_TEXT: Record<string, (v: Vars, origin: string) => string> = {
@@ -268,11 +367,30 @@ export const URGENT_TEXT: Record<string, (v: Vars, origin: string) => string> = 
   client_job_en_route: (v) => `Your crew for job ${s(v.job_number)} is on the way now. Please leave the gate unlocked.`,
   client_job_completed: (v, o) => `Job ${s(v.job_number)} is done. Your before and after photos are in your account: ${o}/account`,
   client_job_cancelled_by_us: (v) => `We are sorry: we had to cancel job ${s(v.job_number)}. Everything you paid comes back to your card. Details are in your email.`,
+  subcontractor_job_assigned: (v, o) => `Job ${s(v.job_number)}, ${s(v.service)} on ${s(v.date)}, is offered to your company. Answer here: ${safeUrl(v.url ?? '/subcontractor', { origin: o } as Brand)}`,
+  subcontractor_job_removed: (v) => `Job ${s(v.job_number)}${s(v.date) ? ` on ${s(v.date)}` : ''} was taken back from your company. You do not need to go. Details are in your email.`,
   client_balance_final: (v, o) => `Reminder: invoice ${s(v.number)} for ${s(v.amount)} is still open. Pay here: ${safeUrl(v.pay_url ?? '/account', { origin: o } as Brand)}`
 };
 
 export function renderEmail(code: string, vars: Vars, brand: Brand, unsubscribeUrl?: string | null): { subject: string; html: string; text: string } | null {
   const t = TEMPLATES[code];
   if (!t) return null;
-  return layout({ ...t(vars ?? {}, brand), unsubscribeUrl }, brand);
+  const m = layout({ ...t(vars ?? {}, brand), unsubscribeUrl }, brand);
+  return brand.partner ? partnerSkin(m, brand, brand.partner.color) : m;
+}
+
+/** A partner site's client email: the same words and layout in the company's name and colour. The CleanGuys word
+ *  mark becomes the company's name and every mention of CleanGuys becomes it too (the templates name the business
+ *  that sends them). */
+export function partnerSkin(m: { subject: string; html: string; text: string }, brand: Brand, color: string): { subject: string; html: string; text: string } {
+  const name = brand.name;
+  // partner clients have no account on the platform: a button or a sentence that points at one is left out
+  const acct = `${brand.origin}/account`.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const noAccount = (x: string) => x.replace(/[^.>\n]*\byour account\b[^.<\n]*\.\s?/gi, '');
+  const swap = (x: string) => noAccount(x.replace(/CleanGuys/g, name).replace(/Clean Guys/gi, name).replace(new RegExp(`^.*${acct}.*$`, 'gm'), '')).replace(/\n{3,}/g, '\n\n');
+  const html = noAccount(m.html.replace(new RegExp(`<table role="presentation" cellpadding="0" cellspacing="0" style="margin:8px 0 24px;"><tr><td[^>]*><a href="${acct}[^"]*"[^>]*>[^<]*</a></td></tr></table>`, 'g'), ''))
+    .replace(/Clean<span style="color:[^"]*;">Guys<\/span>/, esc(name))
+    .replaceAll(THEME.teal, color)
+    .replace(/text-transform:uppercase;/, '');
+  return { subject: swap(m.subject), html: html.replace(/CleanGuys/g, esc(name)).replace(/Clean Guys/gi, esc(name)), text: swap(m.text) };
 }

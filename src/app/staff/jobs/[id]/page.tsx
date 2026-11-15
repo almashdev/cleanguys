@@ -6,11 +6,12 @@ import { door, Refusal } from '@/lib/db';
 import { dollars, longDay } from '@/lib/money';
 import { addCharge, answerChange, askRefund, cancelJobStaff, makeInvoice, recordPayment, scheduleJob } from '@/server/actions/staff';
 import { requireStaff } from '@/server/session';
+import { JobSubs } from '@/features/subs/JobSubs';
 
 interface Pay { id: string; reference: string; kind: string; method: string; status: string; amount_cents: number; captured_cents: number; refunded_cents: number; card: string | null; error: string | null; note: string | null; created_at: string }
 interface Job {
   id: string; job_number: string; status: string; service: string; address: { line1?: string; city?: string; postal?: string } | null; date: string | null; preferred_date: string | null; notes: string | null;
-  cancelled_by: string | null; cancel_reason: string | null; start: string | null; end: string | null; fleet_id: string | null; crews: Array<{ id: string; name: string }>; client: { name: string | null; email: string; phone: string | null } | null; crew: string | null;
+  cancelled_by: string | null; cancel_reason: string | null; start: string | null; end: string | null; fleet_id: string | null; site: boolean; crews: Array<{ id: string; name: string }>; client: { name: string | null; email: string; phone: string | null } | null; crew: string | null;
   quote: { id: string; number: string; signed_at: string | null; deposit_cents: number; deposit_paid_at: string | null; booked_by: string | null; book_reason: string | null } | null;
   lines: Array<{ label: string; quantity: number; total_cents: number }>;
   changes: Array<{ id: string; kind: string; new_date: string | null; hours: number | null; note: string | null; status: string; answer: string | null; created_at: string }>;
@@ -55,6 +56,7 @@ export default async function JobPage({ params }: { params: Promise<{ id: string
             {j.cancel_reason ? <p className="mt-3 text-sm">Cancelled by {j.cancelled_by}: {j.cancel_reason}</p> : null}
             <ul className="mt-3 space-y-1 text-sm">{j.lines.map((l, i) => <li key={i} className="flex justify-between"><span>{l.label}</span><span>{dollars(l.total_cents)}</span></li>)}</ul>
           </Card>
+          <JobSubs me={me} job={{ id: j.id, status: j.status, fleet_id: j.fleet_id, crew: j.crew, site: j.site }} />
           <Card title="Change requests">
             {j.changes.length === 0 ? <Empty>The client has not asked for a change.</Empty> : (
               <ul className="space-y-4">{j.changes.map((c) => (
