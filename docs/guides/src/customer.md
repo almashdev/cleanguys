@@ -1,6 +1,6 @@
 ---
 title: Customer guide
-blurb: Ask for a quote, follow your request, book and pay for a clean.
+blurb: Ask for a quote, book it online, sign, pay and manage your job.
 audience: public
 sort: 12
 ---
@@ -26,20 +26,46 @@ The link in your confirmation email opens a page only you can see.
 | --- | --- |
 | Received | We are preparing your quote. You get it by email within one business day |
 | Quote sent | Your quote is in your email. Reply to it with any question |
-| Accepted | Thanks. We confirm your date with you |
+| Accepted | You are booked. We confirm the crew and the date by email |
 | Expired | Ask for a new quote any time |
 | Closed | Ask for a new quote any time |
 
+## Book your quote online {#book}
+> blurb: Pick a date, sign the agreement, pay any deposit.
+
+Your quote comes by email with a button to see and book it. The page is private to you.
+
+1. Check the work and the price. Every line, the HST and the total are on the page. Have a promo or prize code? Open **Have a promo or prize code?** and press **Apply code**.
+2. Choose the date you would like us to come and tick the box to accept the service terms.
+3. Press **Continue to the agreement**. Read the service agreement, type your full name and tick the box to sign electronically, then press **Sign the agreement**.
+4. On larger jobs, pay the deposit by card. It counts toward your total. The rest is invoiced when the job is done.
+5. You are booked. We email you the crew and the arrival window, and a reminder the evening before.
+
+> Tip: Not for you? Open **Not for you?** and press **Decline this quote**. A line on what would make it work helps us.
+
+| Cancel the job | What we keep |
+| --- | --- |
+| More than 48 hours before | Nothing: your deposit comes back |
+| Between 48 and 24 hours before | 25 percent of the total, from your deposit only |
+| Less than 24 hours before | 50 percent of the total, from your deposit only |
+
+## Pay an invoice {#invoice}
+> blurb: Every invoice email has its own pay link.
+
+1. Open the invoice email and press **Pay your invoice**. The page shows every line, what is paid and what is left.
+2. Press the pay button and pay by card. Your receipt comes by email.
+3. Prefer e-transfer or a cheque? Reply to the invoice email and we send the details.
+
 ## Your account {#account}
-> blurb: Sign in with a link by email; follow your jobs and pay.
+> blurb: Sign in with a link by email; follow your quotes, jobs and invoices.
 
 1. Open My Account and type your **Email**.
 2. Press **Send Magic Link** and open the link in the email we send.
-3. **Dashboard** shows your active and upcoming jobs.
-4. **Request Job** books another clean: choose the **Service Type**, write the **Service Address** and press **Submit Request**.
-5. Open a job to see its progress, its photos before and after, and messages from us.
-6. When the job is invoiced, press **Pay Now**. It shows paid when the payment goes through.
-7. **History** lists past jobs and invoices. **Settings** keeps your name, phone and address; press **Save Changes**.
+3. Your account shows what is **To pay**, your open **Quotes**, **Your jobs**, your signed agreements and the latest updates we sent you.
+4. **Ask for a quote** asks for another service: choose the **Service Type**, write the **Service Address** and press **Submit Request**.
+5. Open a job to see its progress, its photos before and after and messages from us. From there you can **Move the date (same price)**, **Add hours to the job** or **Cancel the job**.
+6. **History** lists past jobs, invoices and quotes.
+7. **Settings** keeps your name, mobile phone and address; press **Save**. We text only when it is urgent. **Delete my account** removes your details once nothing is booked or owed.
 
 ## If something goes wrong {#trouble}
 > kind: reference
@@ -49,5 +75,6 @@ The link in your confirmation email opens a page only you can see.
 | The form says one thing to fix | Fix the field it names; what you typed is kept |
 | "Nothing was sent" | Check your connection and press **Send My Request** again, or call us |
 | No magic link in your inbox | Check spam, then press **Send Magic Link** again |
-| **Pay Now** does not open | Wait a minute and try again; your invoice stays open until it is paid |
+| Your card did not go through | Nothing was charged; use the link in the email or text to try again |
+| The quote says it is not open | It passed its date; reply to the quote email and we send a fresh one |
 | You need to change a date | Reply to your quote email or call us |

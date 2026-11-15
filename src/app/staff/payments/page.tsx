@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { Card, Empty, PageTitle, Pill, when } from '@/features/staff/ui';
-import { door } from '@/lib/db';
+import { door, Refusal } from '@/lib/db';
 import { dollars, longDay } from '@/lib/money';
 import { requireStaff } from '@/server/session';
 
@@ -11,7 +11,8 @@ interface Data {
 }
 export default async function Payments() {
   const me = await requireStaff('/staff/payments');
-  const d = await door<Data>(me, 'staff_read', 'payments');
+  let d: Data;
+  try { d = await door<Data>(me, 'staff_read', 'payments'); } catch (e) { if (e instanceof Refusal) return <Empty>{e.message}</Empty>; throw e; }
   return (
     <>
       <PageTitle title="Payments" sub="Every deposit, invoice payment and payment by hand, newest first. Past-due invoices are chased by email, then text, then a To-do." />
