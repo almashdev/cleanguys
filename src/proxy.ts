@@ -6,14 +6,39 @@ import { PRIVATE_PATHS } from '@/lib/site';
 
 // Runs before every page and route: the cross-site write guard, the bot shield, a nonce content security policy and
 // the other security headers, noindex on private pages, and the schema marker on every response.
-const shield = createShield({ portalSegments: [...DEFAULT_PORTAL_SEGMENTS, 'fleet', 'my-request', 'unsubscribe', 'q', 'sign', 'pay', 'invoice'], queryViewPattern: /^\/(services|locations|blog)(\/|$)/ }).shield;
+const shield = createShield({ portalSegments: [...DEFAULT_PORTAL_SEGMENTS, 'fleet', 'subcontractor', 'my-request', 'unsubscribe', 'q', 'sign', 'pay', 'invoice'], queryViewPattern: /^\/(services|locations|blog)(\/|$)/ }).shield;
 const isPrivate = (path: string) => PRIVATE_PATHS.some((p) => (p.endsWith('/') ? path.startsWith(p) : path === p || path.startsWith(`${p}/`)));
 const https = process.env.INSECURE_COOKIES !== '1';
+
+// Partner sites (0038): any host that is not CleanGuys' own is a partner site candidate. Its public pages are served
+// from /wl (the database decides which live site the host is); the private client pages (/q, /sign, /pay, /invoice)
+// work on it in the partner's brand; everything else on a partner host is missing. /wl is never reached directly.
+const OWN_HOSTS = (() => {
+  const h = new URL(process.env.SITE_ORIGIN ?? 'https://cleanguys.ca').host.toLowerCase();
+  return new Set([h, `www.${h}`, 'localhost', '127.0.0.1']);
+})();
+const hostOnly = (h: string) => h.toLowerCase().replace(/:\d+$/, '');
+export function isPartnerHost(host: string): boolean {
+  const h = hostOnly(host);
+  return !OWN_HOSTS.has(h) && !OWN_HOSTS.has(host.toLowerCase()) && h.includes('.') && /^[a-z0-9.-]+$/.test(h);
+}
+/** Where a path on a partner host is served from, or null when it passes through as it is. */
+export function partnerPath(path: string): string | null {
+  if (/^\/(q|sign|pay|invoice)\/[^/]+$/.test(path) || path.startsWith('/api/') || path.startsWith('/internal/') || path === '/healthz' || path.startsWith('/_next/')) return null;
+  // a path already served from /wl (the rewritten request can pass through the proxy again) stays where it is
+  if (path === '/wl' || path.startsWith('/wl/')) return null;
+  if (path === '/') return '/wl';
+  if (path === '/quote' || path === '/privacy' || path === '/robots.txt' || path === '/sitemap.xml' || /^\/services\/[a-z0-9-]{2,60}$/.test(path)) return `/wl${path}`;
+  return '/wl/missing';
+}
 
 export async function proxy(req: NextRequest) {
   const path = req.nextUrl.pathname;
   const base: Record<string, string> = { 'x-almash-schema': SCHEMA_MARKER, ...securityHeaders() };
   if (!https) delete base['Strict-Transport-Security'];
+  const host = req.headers.get('x-forwarded-host') ?? req.headers.get('host') ?? req.nextUrl.host;
+  const partner = isPartnerHost(host);
+  if (!partner && (path === '/wl' || path.startsWith('/wl/'))) return new NextResponse('Not found', { status: 404, headers: base });
 
   if (unusedFrameworkPath(path)) return new NextResponse('Not found', { status: 404, headers: base });
   // the hub reaches /internal/ on the private network only: anything that came through the public proxy gets 404
@@ -30,13 +55,16 @@ export async function proxy(req: NextRequest) {
   const supabaseOrigin = process.env.NEXT_PUBLIC_SUPABASE_URL ? [new URL(process.env.NEXT_PUBLIC_SUPABASE_URL).origin] : [];
   const csp = cspHeader(nonce, { turnstile: true, stripe: path.startsWith('/pay/') || path.startsWith('/account') || path.startsWith('/fleet'), connectOrigins: supabaseOrigin, imgOrigins: supabaseOrigin, upgrade: https });
   const headers = new Headers(req.headers);
+  headers.delete('x-wl-host');
+  if (partner) headers.set('x-wl-host', hostOnly(host));
   headers.set('x-nonce', nonce);
   headers.set('x-path', path); // the page asked for, set here (never taken from the request) for the academy gate in the staff layout
   headers.set('content-security-policy', csp);
-  let res = NextResponse.next({ request: { headers } });
+  const to = partner ? partnerPath(path) : null;
+  let res = to ? NextResponse.rewrite(new URL(to + req.nextUrl.search, req.url), { request: { headers } }) : NextResponse.next({ request: { headers } });
 
   // The existing client and crew portals keep their Supabase session fresh here (they move to the door in R2 and R3).
-  if ((path.startsWith('/account') || path.startsWith('/fleet')) && process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) {
+  if (!partner && (path.startsWith('/account') || path.startsWith('/fleet')) && process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) {
     const supabase = createServerClient(process.env.NEXT_PUBLIC_SUPABASE_URL, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY, {
       cookies: {
         getAll: () => req.cookies.getAll(),
@@ -54,8 +82,8 @@ export async function proxy(req: NextRequest) {
 
   for (const [k, v] of Object.entries(base)) res.headers.set(k, v);
   res.headers.set('content-security-policy', csp);
-  if (isPrivate(path)) res.headers.set('x-robots-tag', 'noindex, nofollow');
+  if (isPrivate(path) || (partner && to === '/wl/missing')) res.headers.set('x-robots-tag', 'noindex, nofollow');
   return res;
 }
 
-export const config = { matcher: ['/((?!_next/static|favicon.ico|images/|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|txt|xml)$).*)', '/robots.txt', '/sitemap.xml', '/llms.txt'] };
+export const config = { matcher: ['/((?!_next/static|images/|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|txt|xml)$).*)', '/robots.txt', '/sitemap.xml', '/llms.txt'] };

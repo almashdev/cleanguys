@@ -16,6 +16,7 @@ const navLinks = [
   { href: "/guide", label: "Client guide" },
   { href: "/contact", label: "Contact" },
   { href: "/careers", label: "Careers" },
+  { href: "/become-a-subcontractor", label: "Become a subcontractor" },
 ]
 
 export function Footer() {

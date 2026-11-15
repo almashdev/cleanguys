@@ -2,16 +2,20 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { PageShell } from '@/components/page-shell';
-import { ClientForm, field, labelCls } from '@/features/client/ClientForm';
+import { ClientForm } from '@/features/client/ClientForm';
+import { field, labelCls } from '@/features/client/fields';
 import { server } from '@/lib/db';
 import { dateTo } from '@/lib/clock';
 import { pageMeta } from '@/lib/meta';
 import { dollars, longDay } from '@/lib/money';
-import { SITE } from '@/lib/site';
 import { acceptQuote, applyCode, declineQuote, payDeposit } from '@/server/actions/client';
+import { brandName, pageBrand, privateSeo } from '@/server/partner';
 
 export const dynamic = 'force-dynamic';
-export const metadata: Metadata = pageMeta(SITE, { title: 'Your CleanGuys quote', description: 'Your CleanGuys quote: the work, the price with HST, and booking online in three steps. This page is private to the link in your email.', path: '/q', noindex: true });
+export async function generateMetadata(): Promise<Metadata> {
+  const name = await brandName();
+  return pageMeta(await privateSeo(), { title: `Your ${name} quote`, description: `Your ${name} quote: the work, the price with HST, and booking online in three steps. This page is private to the link in your email.`, path: '/q', noindex: true });
+}
 
 interface Line { label: string; quantity: number; unit_cents: number; total_cents: number; kind: string }
 interface View {
@@ -26,6 +30,7 @@ interface View {
 export default async function QuotePage({ params, searchParams }: { params: Promise<{ token: string }>; searchParams: Promise<{ signed?: string }> }) {
   const [{ token }, sp] = await Promise.all([params, searchParams]);
   if (!/^[0-9a-f-]{36}$/.test(token)) notFound();
+  const b = await pageBrand('quote', token);
   const q = await server<View | null>('quote_view', { token });
   if (!q) notFound();
   const first = (q.name ?? '').split(' ')[0];
@@ -39,7 +44,7 @@ export default async function QuotePage({ params, searchParams }: { params: Prom
   ];
   const step = q.status === 'accepted' ? 4 : q.signed_at ? 3 : 1;
   return (
-    <PageShell title={`Quote ${q.number}`} intro={first ? `Thanks, ${first}. Here is your quote for ${q.service.toLowerCase()}.` : `Here is your quote for ${q.service.toLowerCase()}.`} trail={[['Your quote']]} path="/q">
+    <PageShell title={`Quote ${q.number}`} intro={first ? `Thanks, ${first}. Here is your quote for ${q.service.toLowerCase()}.` : `Here is your quote for ${q.service.toLowerCase()}.`} trail={[['Your quote']]} path="/q" seo={b.seo}>
       <div className="space-y-10">
         <section aria-labelledby="price" className="rounded-xl border border-border bg-card p-6">
           <h2 id="price" className="font-heading text-2xl font-bold text-foreground">The work and the price</h2>
@@ -57,7 +62,7 @@ export default async function QuotePage({ params, searchParams }: { params: Prom
           <section role="status" data-testid="quote-booked" className="rounded-xl border border-emerald-300 bg-emerald-50 p-6 text-emerald-950">
             <h2 className="font-heading text-2xl font-bold">You are booked</h2>
             <p className="mt-2">Job {q.job_number} is booked{q.chosen_date ? ` for ${longDay(q.chosen_date)}` : ''}. We email you the crew and the arrival window before the day.</p>
-            <p className="mt-2">Follow it, ask for changes and pay the balance in <Link href="/account" className="font-semibold underline">your account</Link>.</p>
+            {b.partner ? <p className="mt-2">Every update comes by email. For a change, reply to any of our emails.</p> : <p className="mt-2">Follow it, ask for changes and pay the balance in <Link href="/account" className="font-semibold underline">your account</Link>.</p>}
           </section>
         ) : q.status === 'declined' ? (
           <section role="status" className="rounded-xl border border-border bg-card p-6"><h2 className="font-heading text-2xl font-bold">This quote is closed</h2><p className="mt-2 text-foreground">You declined it. Changed your mind? <Link href="/quote" className="text-primary underline">Ask for a new quote</Link> any time.</p></section>
@@ -75,7 +80,7 @@ export default async function QuotePage({ params, searchParams }: { params: Prom
                 <ClientForm action={acceptQuote} label="Continue to the agreement" hidden={{ token }} testId="accept-form">
                   <label className={labelCls}>The date you would like us to come<input type="date" name="date" required min={q.min_date} defaultValue={q.chosen_date ?? (q.preferred_date && q.preferred_date >= q.min_date ? q.preferred_date : '')} className={field} /></label>
                   <p className="text-sm text-muted-foreground">We confirm the crew and the arrival window by email. Weather can move a date; we then offer the next free day at the same price.</p>
-                  <label className="flex items-start gap-3 text-base text-foreground"><input type="checkbox" name="terms" className="mt-1 h-5 w-5" /><span>I accept the <Link href="/terms" className="text-primary underline">service terms</Link>, including the cancellation terms: free up to {q.cancel.free_hours} hours before, {q.cancel.mid_pct}% of the total kept from the deposit between {q.cancel.free_hours} and {q.cancel.late_hours} hours, {q.cancel.late_pct}% under {q.cancel.late_hours} hours.</span></label>
+                  <label className="flex items-start gap-3 text-base text-foreground"><input type="checkbox" name="terms" className="mt-1 h-5 w-5" /><span>I accept the {b.partner ? 'service terms in the agreement I sign next' : <Link href="/terms" className="text-primary underline">service terms</Link>}, including the cancellation terms: free up to {q.cancel.free_hours} hours before, {q.cancel.mid_pct}% of the total kept from the deposit between {q.cancel.free_hours} and {q.cancel.late_hours} hours, {q.cancel.late_pct}% under {q.cancel.late_hours} hours.</span></label>
                 </ClientForm>
               </div>
             ) : q.needs_deposit ? (
@@ -101,7 +106,7 @@ export default async function QuotePage({ params, searchParams }: { params: Prom
           <section aria-labelledby="updates"><h2 id="updates" className="font-heading text-xl font-bold text-foreground">Updates</h2>
             <ul className="mt-3 space-y-1 text-foreground">{q.updates.map((u, i) => <li key={i}><span className="text-muted-foreground">{dateTo(u.at)}</span> {u.label}</li>)}</ul></section>
         ) : null}
-        <p className="text-foreground">Questions about the price or the date? <Link href="/contact" className="text-primary underline">Contact CleanGuys</Link> or reply to the quote email.</p>
+        <p className="text-foreground">Questions about the price or the date? {b.partner ? (b.site?.email ? <a href={`mailto:${b.site.email}`} className="text-primary underline">Write to {b.name}</a> : `Write to ${b.name}`) : <Link href="/contact" className="text-primary underline">Contact CleanGuys</Link>} or reply to the quote email.</p>
       </div>
     </PageShell>
   );

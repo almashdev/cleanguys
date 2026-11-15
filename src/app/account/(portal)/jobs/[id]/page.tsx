@@ -1,7 +1,8 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { ClientForm, field, labelCls } from '@/features/client/ClientForm';
+import { ClientForm } from '@/features/client/ClientForm';
+import { field, labelCls } from '@/features/client/fields';
 import { card, INVOICE_STATUS, JOB_STATUS, JOB_STEPS } from '@/features/client/labels';
 import { server } from '@/lib/db';
 import { dateTo } from '@/lib/clock';

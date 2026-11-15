@@ -45,5 +45,14 @@ if (process.env.TICK_SECRET) {
   const t = await get('/api/jobs/tick', { method: 'POST', headers: { authorization: `Bearer ${process.env.TICK_SECRET}` } });
   check('the tick runs with the secret', t.status === 200, String(t.status));
 }
+{
+  // partner sites: a host that is no live site shows nothing, CleanGuys' own pages never open on it, no certificate for it
+  const other = { headers: { 'x-forwarded-host': 'nobody.partners.example.test' } };
+  check('an unknown partner host answers 404', (await get('/', other)).status === 404);
+  check('the staff portal is not on a partner host', (await get('/staff', other)).status === 404);
+  check('health still answers on any host', (await get('/api/health', other)).status === 200);
+  check('/wl is never reached directly', (await get('/wl')).status === 404);
+  check('no certificate for an unknown host', (await get('/internal/tls-allowed?domain=nobody.partners.example.test')).status === 404);
+}
 if (problems.length) { console.log(`\nSMOKE FAILED: ${problems.length}`); process.exit(1); }
 console.log('\nSMOKE PASSED');
