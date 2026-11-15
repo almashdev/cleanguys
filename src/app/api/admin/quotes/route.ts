@@ -1,7 +1,6 @@
 import { requireAdminApi } from '@/lib/admin-auth'
 import { NextRequest, NextResponse } from 'next/server'
 import { createServiceClient } from '@/lib/supabase/server'
-import { notifyEmail } from '@/lib/notify'
 
 export async function GET() {
   const denied = await requireAdminApi()
@@ -30,10 +29,6 @@ export async function PATCH(request: NextRequest) {
 
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
 
-  await notifyEmail('job_quoted', data.customer_email, {
-    quoted_amount_cad,
-    valid_until,
-  })
 
   return NextResponse.json(data)
 }

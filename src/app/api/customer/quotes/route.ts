@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient, createServiceClient } from '@/lib/supabase/server'
-import { notifyEmail } from '@/lib/notify'
 
 export async function POST(request: NextRequest) {
   const supabase = await createClient()
@@ -33,10 +32,6 @@ export async function POST(request: NextRequest) {
 
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
 
-  await notifyEmail('job_request_received', user.email!, {
-    service_type: body.service_type,
-    preferred_date: body.preferred_date,
-  })
 
   return NextResponse.json(quote)
 }

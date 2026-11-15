@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient, createServiceClient } from '@/lib/supabase/server'
-import { notifyEmail } from '@/lib/notify'
 
 export async function PATCH(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
@@ -83,14 +82,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     }
   }
 
-  // Email notifications
-  if (status === 'en_route') {
-    await notifyEmail('job_en_route', existing.customer_email, { job_number: existing.job_number })
-  } else if (status === 'in_progress') {
-    await notifyEmail('job_started', existing.customer_email, { job_number: existing.job_number })
-  } else if (status === 'completed') {
-    await notifyEmail('job_completed', existing.customer_email, { job_number: existing.job_number })
-  }
+  // the client's on the way, started and done emails are queued by the database (0029 job notices)
 
   return NextResponse.json({ job, timeEntry })
 }

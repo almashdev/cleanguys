@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import Stripe from 'stripe'
 import { createServiceClient } from '@/lib/supabase/server'
-import { notifyEmail } from '@/lib/notify'
 
 export async function POST(request: NextRequest) {
   const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!)
@@ -33,9 +32,6 @@ export async function POST(request: NextRequest) {
           .update({ status: 'paid', updated_at: new Date().toISOString() })
           .eq('id', invoice.job_id)
 
-        await notifyEmail('job_invoice_paid', invoice.customer_email, {
-          amount_cad: invoice.amount_cad,
-        })
       }
       break
     }
