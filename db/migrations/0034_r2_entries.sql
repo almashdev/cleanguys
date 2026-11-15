@@ -30,6 +30,7 @@ select pg_temp.patch_fn('app.door(uuid, text, text, text, jsonb)'::regprocedure,
     when 'staff_do:quote_book_now' then perform app.require_role('sales'); return app.quote_book_now(p);
     when 'staff_read:jobs' then perform app.require_role('dispatch', 'finance', 'sales'); return app.jobs_list(p);
     when 'staff_read:job' then perform app.require_role('dispatch', 'finance', 'sales'); return app.job_get(p);
+    when 'staff_do:job_schedule' then perform app.require_role('dispatch'); return app.job_schedule(p);
     when 'staff_do:invoice_make' then perform app.require_role('dispatch', 'finance'); return app.invoice_make(p);
     when 'staff_do:job_charge_add' then perform app.require_role('dispatch', 'finance'); return app.job_charge_add(p);
     when 'staff_do:job_change_decide' then perform app.require_role('dispatch'); return app.job_change_decide(p);
@@ -86,6 +87,10 @@ select pg_temp.patch_fn('public.server(text, jsonb)'::regprocedure, $old$    whe
     when 'kit_pdf_job_claim' then return app.pdf_job_claim(coalesce((p ->> 'p_limit')::integer, 5));
     when 'kit_pdf_job_done' then perform app.pdf_job_done((p ->> 'p_id')::uuid, (p ->> 'p_document')::uuid); return '{}'::jsonb;
     when 'kit_pdf_job_failed' then return to_jsonb(app.pdf_job_failed((p ->> 'p_id')::uuid, p ->> 'p_error'));$new$);
+
+-- the lead page shows each request's quote (its status and a link), so Sales build it from there
+select pg_temp.patch_fn('app.lead_get(jsonb)'::regprocedure, $old$'photos', q.photo_keys, 'created_at', q.created_at)$old$,
+  $new$'photos', q.photo_keys, 'created_at', q.created_at, 'quote', (select jsonb_build_object('id', x.id, 'status', x.status, 'total_cents', x.total_cents) from public.cleanguys_quotes x where x.quote_request_id = q.id))$new$);
 
 -- every function made since 0016 stays off the browser roles and the service role (the three entries only)
 do $$

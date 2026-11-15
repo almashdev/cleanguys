@@ -6,7 +6,7 @@ import { PRIVATE_PATHS } from '@/lib/site';
 
 // Runs before every page and route: the cross-site write guard, the bot shield, a nonce content security policy and
 // the other security headers, noindex on private pages, and the schema marker on every response.
-const shield = createShield({ portalSegments: [...DEFAULT_PORTAL_SEGMENTS, 'fleet', 'my-request', 'unsubscribe'], queryViewPattern: /^\/(services|locations|blog)(\/|$)/ }).shield;
+const shield = createShield({ portalSegments: [...DEFAULT_PORTAL_SEGMENTS, 'fleet', 'my-request', 'unsubscribe', 'q', 'sign', 'pay', 'invoice'], queryViewPattern: /^\/(services|locations|blog)(\/|$)/ }).shield;
 const isPrivate = (path: string) => PRIVATE_PATHS.some((p) => (p.endsWith('/') ? path.startsWith(p) : path === p || path.startsWith(`${p}/`)));
 const https = process.env.INSECURE_COOKIES !== '1';
 
@@ -28,7 +28,7 @@ export async function proxy(req: NextRequest) {
 
   const nonce = newNonce();
   const supabaseOrigin = process.env.NEXT_PUBLIC_SUPABASE_URL ? [new URL(process.env.NEXT_PUBLIC_SUPABASE_URL).origin] : [];
-  const csp = cspHeader(nonce, { turnstile: true, stripe: path.startsWith('/account') || path.startsWith('/fleet'), connectOrigins: supabaseOrigin, imgOrigins: supabaseOrigin, upgrade: https });
+  const csp = cspHeader(nonce, { turnstile: true, stripe: path.startsWith('/pay/') || path.startsWith('/account') || path.startsWith('/fleet'), connectOrigins: supabaseOrigin, imgOrigins: supabaseOrigin, upgrade: https });
   const headers = new Headers(req.headers);
   headers.set('x-nonce', nonce);
   headers.set('x-path', path); // the page asked for, set here (never taken from the request) for the academy gate in the staff layout

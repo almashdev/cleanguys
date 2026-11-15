@@ -18,6 +18,9 @@ export async function signInAs(page: Page, role: 'admin' | 'sales' | 'dispatch' 
 
 /** No serious or critical accessibility problem, and no sideways scroll. */
 export async function expectAccessible(page: Page, where: string) {
+  // the pointer is moved off the page first: a link caught mid hover-fade is not what a reader sees
+  await page.mouse.move(0, 0);
+  await page.waitForTimeout(250);
   const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
   const bad = results.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical').flatMap((v) => v.nodes.map((n) => `${v.id}: ${n.target.join(' ')}`));
   expect(bad, `accessibility on ${where}`).toEqual([]);

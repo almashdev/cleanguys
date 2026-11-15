@@ -3,13 +3,14 @@ import { notFound } from 'next/navigation';
 import { ActionForm } from '@/features/staff/ActionForm';
 import { Card, Empty, PageTitle, Pill, when } from '@/features/staff/ui';
 import { door, Refusal } from '@/lib/db';
-import { addLeadNote, callLead, claimLead, setLeadStatus } from '@/server/actions/staff';
+import { addLeadNote, callLead, claimLead, draftQuote, setLeadStatus } from '@/server/actions/staff';
+import { dollars } from '@/lib/money';
 import { requireStaff } from '@/server/session';
 
 interface Detail {
   id: string; created_at: string; status: string; form: string; name: string | null; email: string | null; phone: string | null; city: string | null; postal: string | null; service: string | null;
   owner_id: string | null; owner_name: string | null; in_service_area: boolean | null; message: string | null; next_step: string | null;
-  requests: Array<{ id: string; number: string; status: string; service: string; property_type: string; address: string | null; city: string | null; postal: string | null; in_service_area: boolean | null; preferred_date: string | null; notes: string | null; created_at: string }>;
+  requests: Array<{ id: string; number: string; status: string; service: string; property_type: string; address: string | null; city: string | null; postal: string | null; in_service_area: boolean | null; preferred_date: string | null; notes: string | null; created_at: string; quote: { id: string; status: string; total_cents: number } | null }>;
   notes: Array<{ id: string; body: string; at: string; by: string | null }>;
   todos: Array<{ id: string; title: string; due_at: string | null; done_at: string | null }>;
   history: Array<{ from: string | null; to: string; at: string; by: string | null }>;
@@ -30,7 +31,7 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
       <p className="mb-2 text-sm"><Link href="/staff/leads" className="text-teal-800 underline">Leads</Link> / {l.name ?? 'Lead'}</p>
       <PageTitle title={l.name ?? 'No name given'} sub={`${l.form === 'quote' ? 'Quote request' : 'Message'} received ${when(l.created_at)}`} />
       <div className="grid gap-6 lg:grid-cols-3">
-        <div className="space-y-6 lg:col-span-2">
+        <div className="min-w-0 space-y-6 lg:col-span-2">
           <Card title="Next step" action={<Pill value={l.status} />}>
             {l.owner_id ? <p className="mb-3 text-sm text-slate-700">Owner: {l.owner_name}</p> : <div className="mb-4"><ActionForm action={claimLead} label="Take this lead" hidden={{ id: l.id }} /></div>}
             {l.phone && l.owner_id ? <div className="mb-4"><ActionForm action={callLead} label="Call on the shared line" hidden={{ id: l.id }} /></div> : null}
@@ -59,6 +60,8 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
                 <div><dt className="text-slate-700">Preferred date</dt><dd className="font-semibold">{r.preferred_date ?? 'Not given'}</dd></div>
               </dl>
               {r.notes ? <p className="mt-4 whitespace-pre-wrap rounded-lg bg-slate-50 p-3 text-sm">{r.notes}</p> : null}
+              <div className="mt-4">{r.quote ? <p className="text-sm">Quote: <Link href={`/staff/quotes/${r.quote.id}`} className="font-semibold underline">{r.quote.status === 'pending' ? 'draft' : r.quote.status}{r.quote.total_cents ? `, ${dollars(r.quote.total_cents)}` : ''}</Link></p>
+                : <ActionForm action={draftQuote} label="Build the quote" hidden={{ request_id: r.id }} />}</div>
             </Card>
           ))}
           <Card title="Notes">
@@ -68,7 +71,7 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
             <ul className="mt-4 divide-y divide-slate-100">{l.notes.map((n) => <li key={n.id} className="py-2 text-sm"><p className="whitespace-pre-wrap">{n.body}</p><p className="text-xs text-slate-700">{n.by ?? 'Staff'} · {when(n.at)}</p></li>)}</ul>
           </Card>
         </div>
-        <div className="space-y-6">
+        <div className="min-w-0 space-y-6">
           <Card title="To do">{l.todos.length ? <ul className="space-y-2 text-sm">{l.todos.map((t) => <li key={t.id}>{t.done_at ? 'Done: ' : ''}{t.title}{!t.done_at && t.due_at ? ` · due ${when(t.due_at)}` : ''}</li>)}</ul> : <Empty>No To-dos for this lead.</Empty>}</Card>
           <Card title="History">{l.history.length ? <ul className="space-y-2 text-sm">{l.history.map((h, i) => <li key={i}>{h.from ?? 'start'} to {h.to} · {h.by ?? 'system'} · {when(h.at)}</li>)}</ul> : <Empty>No status change yet.</Empty>}</Card>
           <Card title="On the site">{l.visits.length ? <ul className="space-y-1 text-sm">{l.visits.slice(0, 15).map((v, i) => <li key={i}><span className="text-slate-700">{when(v.at)}</span> {v.kind.replace(/_/g, ' ')} {v.path}</li>)}</ul> : <Empty>No visit is linked to this lead.</Empty>}</Card>

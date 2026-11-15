@@ -620,7 +620,7 @@ create function app.client_account(p jsonb) returns jsonb language sql stable se
     'jobs', (select coalesce(jsonb_agg(jsonb_build_object('id', j.id, 'job_number', j.job_number, 'status', j.status, 'service', initcap(replace(j.service_type, '_', ' ')),
         'date', j.scheduled_date, 'preferred_date', j.preferred_date, 'total_cents', round(coalesce(j.final_amount_cad, j.quoted_amount_cad, 0) * 100)::integer) order by j.created_at desc), '[]'::jsonb)
         from public.cleanguys_jobs j, me where lower(j.customer_email) = me.e),
-    'invoices', (select coalesce(jsonb_agg(jsonb_build_object('number', i.number, 'status', i.status, 'token', i.view_token, 'amount_cents', round(i.amount_cad * 100)::integer, 'due_date', i.due_date,
+    'invoices', (select coalesce(jsonb_agg(jsonb_build_object('id', i.id, 'number', i.number, 'status', i.status, 'token', i.view_token, 'amount_cents', round(i.amount_cad * 100)::integer, 'due_date', i.due_date,
         'paid_at', i.paid_at, 'job_number', (select job_number from public.cleanguys_jobs where id = i.job_id)) order by i.created_at desc), '[]'::jsonb)
         from public.cleanguys_invoices i, me where lower(i.customer_email) = me.e),
     'documents', (select coalesce(jsonb_agg(jsonb_build_object('id', d.id, 'kind', d.kind, 'subject', d.subject, 'created_at', d.created_at) order by d.created_at desc), '[]'::jsonb)
@@ -634,6 +634,7 @@ create function app.client_job(p jsonb) returns jsonb language sql stable securi
     'lines', (select coalesce(jsonb_agg(jsonb_build_object('label', x.description, 'quantity', x.quantity, 'total_cents', round(x.total_cad * 100)::integer)), '[]'::jsonb) from public.cleanguys_job_items x where x.job_id = j.id),
     'photos', (select coalesce(jsonb_agg(jsonb_build_object('id', ph.id, 'type', ph.photo_type, 'url', ph.url, 'storage_key', ph.storage_key, 'at', ph.uploaded_at) order by ph.uploaded_at), '[]'::jsonb) from public.cleanguys_job_photos ph where ph.job_id = j.id),
     'changes', (select coalesce(jsonb_agg(jsonb_build_object('kind', c.kind, 'new_date', c.new_date, 'hours', c.hours, 'status', c.status, 'answer', c.answer, 'created_at', c.created_at) order by c.created_at desc), '[]'::jsonb) from app.job_change c where c.job_id = j.id),
+    'messages', (select coalesce(jsonb_agg(jsonb_build_object('id', m.id, 'from', m.sender_type, 'body', m.message, 'at', m.created_at) order by m.created_at), '[]'::jsonb) from public.cleanguys_messages m where m.job_id = j.id),
     'money', app.job_money(j.id) - 'refunds', 'cancel', app.cancel_terms(j.id), 'added_hour_cents', app.setting_int('added_hour_cents', 7500),
     'can_change', j.status in ('quote_accepted', 'scheduled', 'assigned'), 'updates', app.client_updates(j.customer_email, j.job_number))
   from public.cleanguys_jobs j where j.id = (app.client_job_of(p ->> 'email', (p ->> 'id')::uuid)).id $$;
@@ -700,9 +701,31 @@ create function app.job_get(p jsonb) returns jsonb language sql stable security 
     'lines', (select coalesce(jsonb_agg(jsonb_build_object('label', x.description, 'quantity', x.quantity, 'total_cents', round(x.total_cad * 100)::integer)), '[]'::jsonb) from public.cleanguys_job_items x where x.job_id = j.id),
     'changes', (select coalesce(jsonb_agg(jsonb_build_object('id', c.id, 'kind', c.kind, 'new_date', c.new_date, 'hours', c.hours, 'note', c.note, 'status', c.status, 'answer', c.answer, 'created_at', c.created_at) order by c.created_at desc), '[]'::jsonb) from app.job_change c where c.job_id = j.id),
     'todos', (select coalesce(jsonb_agg(jsonb_build_object('id', t.id, 'title', t.title, 'done_at', t.done_at) order by t.created_at desc), '[]'::jsonb) from app.todo t where t.job_id = j.id),
+    'start', j.scheduled_time_start, 'end', j.scheduled_time_end, 'fleet_id', j.fleet_id,
+    'crews', (select coalesce(jsonb_agg(jsonb_build_object('id', f.id, 'name', f.name) order by f.is_cleanguys desc, f.name), '[]'::jsonb) from public.cleanguys_fleets f where f.status = 'active'),
     'money', app.job_money(j.id), 'cancel', app.cancel_terms(j.id), 'refund_limit_cents', app.setting_int('refund_finance_limit_cents', 25000),
     'manual_limit_cents', (select max_cents from app.manual_payment_limit where role = current_setting('app.staff_role', true)))
   from public.cleanguys_jobs j where j.id = (p ->> 'id')::uuid $$;
+
+-- Dispatch set the crew, the date and the arrival window (the client's booked email and the evening-before reminder
+-- follow from 0029; the scheduling To-do closes itself). Full scheduling with free slots comes with crews in R3.
+create function app.job_schedule(p jsonb) returns jsonb language plpgsql security definer set search_path = '' as $$
+declare j public.cleanguys_jobs; v_date date; v_start time; v_end time;
+begin
+  select * into j from public.cleanguys_jobs where id = (p ->> 'id')::uuid for update;
+  if not found then raise exception 'That job was not found.' using errcode = 'P0001'; end if;
+  if j.status not in ('requested', 'quote_accepted', 'scheduled', 'assigned') then raise exception 'This job is % and cannot be scheduled again.', replace(j.status, '_', ' ') using errcode = 'P0001'; end if;
+  if coalesce(p ->> 'date', '') ~ '^\d{4}-\d{2}-\d{2}$' then v_date := (p ->> 'date')::date; end if;
+  if v_date is null or v_date < (now() at time zone 'America/Toronto')::date then raise exception 'Choose a date from today on.' using errcode = 'P0001'; end if;
+  if not exists (select 1 from public.cleanguys_fleets where id = (p ->> 'fleet_id')::uuid and status = 'active') then raise exception 'Choose an active crew.' using errcode = 'P0001'; end if;
+  begin v_start := nullif(p ->> 'start', '')::time; v_end := nullif(p ->> 'end', '')::time; exception when others then raise exception 'Write the arrival window as times, like 09:00 and 11:00.' using errcode = 'P0001'; end;
+  if v_start is not null and v_end is not null and v_end <= v_start then raise exception 'The window must end after it starts.' using errcode = 'P0001'; end if;
+  update public.cleanguys_jobs set fleet_id = (p ->> 'fleet_id')::uuid, scheduled_date = v_date, scheduled_time_start = v_start, scheduled_time_end = v_end,
+    status = case when status in ('requested', 'quote_accepted') then 'scheduled' else status end, updated_at = now() where id = j.id;
+  insert into app.activity (kind, summary, url) values ('job', 'Job ' || j.job_number || ' scheduled for ' || to_char(v_date, 'FMMonth FMDD'), '/staff/jobs/' || j.id);
+  perform app.live_bump(array['jobs', 'activity']);
+  return jsonb_build_object('ok', true);
+end $$;
 
 create function app.payments_list(p jsonb) returns jsonb language sql stable security definer set search_path = '' as $$
   select jsonb_build_object(
