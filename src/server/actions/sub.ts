@@ -7,7 +7,10 @@ import { verifyTurnstile } from '@almash/kit/security';
 import { env } from '@/lib/env';
 import { server, showable } from '@/lib/db';
 import { esignDb } from '@/integrations/esign';
-import { payDb, payments } from '@/integrations/payments';
+import { payDb, payments, paymentsReady } from '@/integrations/payments';
+import { domainEventFromFacts } from '@/integrations/subscriptions/stripe';
+import { subscriptions } from '@/integrations/subscriptions';
+import { domainPointsAtSite } from '@/server/domain';
 import { clientIp, rateKey } from '@/server/request';
 import { headers } from 'next/headers';
 import { clearSubCookie, newToken, setSubCookie, storeFile, subCall, subSession, tokenHash } from '@/server/sub';
@@ -147,7 +150,7 @@ export async function saveSite(_: SubState, f: FormData): Promise<SubState> {
   const prices = f.getAll('price_service').map((s, i) => ({ service: String(s), from: String(f.getAll('price_from')[i] ?? '') }));
   let r: { missing?: string[] };
   try {
-    r = await subCall<{ missing?: string[] }>('wl_site_save', { brand_name: str(f, 'brand_name', 60), slug: str(f, 'slug', 40).toLowerCase(), custom_domain: str(f, 'custom_domain', 200), tagline: str(f, 'tagline', 120), about: str(f, 'about', 1500),
+    r = await subCall<{ missing?: string[] }>('wl_site_save', { brand_name: str(f, 'brand_name', 60), slug: str(f, 'slug', 40).toLowerCase(), tagline: str(f, 'tagline', 120), about: str(f, 'about', 1500),
     color, phone: str(f, 'phone', 40), email: str(f, 'email', 200), logo_key: logo, prices });
   } catch (e) { if (isRedirect(e)) throw e; return { ok: false, message: showable(e) }; }
   revalidatePath('/subcontractor/site');
@@ -156,6 +159,50 @@ export async function saveSite(_: SubState, f: FormData): Promise<SubState> {
 export async function publishSite(_: SubState, f: FormData): Promise<SubState> {
   const live = str(f, 'live') === 'yes';
   return run('wl_site_publish', { live }, live ? 'Your site is live.' : 'Your site is offline. Saved as a draft.', ['/subcontractor/site']);
+}
+// ------------------------------------------------------------------ the own domain (0040): written, proven by DNS, then paid monthly
+export async function setDomain(_: SubState, f: FormData): Promise<SubState> {
+  return run('wl_domain_set', { domain: str(f, 'domain', 200) }, str(f, 'domain', 200) ? 'Saved. Add the DNS record below, then check it.' : 'Your own domain is removed from the site.', ['/subcontractor/site']);
+}
+export async function checkDomain(): Promise<SubState> {
+  let ctx: { domain: string | null; slug: string };
+  try {
+    ctx = await subCall<{ domain: string | null; slug: string }>('wl_domain_context', {});
+    const site = await subCall<{ root: string | null }>('wl_site_get');
+    if (!ctx.domain || !site.root) return { ok: false, message: 'Write your domain first.' };
+    if (!(await domainPointsAtSite(ctx.domain, `${ctx.slug}.${site.root}`))) return { ok: false, message: `We do not see the record yet. Add it at your domain provider, wait a few minutes (it can take longer), then check again.` };
+    await subCall('wl_domain_verified', { domain: ctx.domain });
+  } catch (e) { if (isRedirect(e)) throw e; return { ok: false, message: showable(e) }; }
+  revalidatePath('/subcontractor/site');
+  return { ok: true, message: 'Your domain points at your site. You can subscribe now.' };
+}
+export async function subscribeDomain(): Promise<SubState> {
+  let url: string;
+  try {
+    if (!paymentsReady()) return { ok: false, message: 'Card payments are not open yet. Try again soon.' };
+    const ctx = await subCall<{ fleet_id: string; company: string; email: string; domain: string; customer_id: string | null; price_cents: number }>('wl_domain_context', { for: 'subscribe' });
+    let customer = ctx.customer_id;
+    if (!customer) {
+      customer = (await payments().adapter.createCustomer({ email: ctx.email, name: ctx.company, partyId: ctx.fleet_id, idempotencyKey: `domain-customer:${ctx.fleet_id}` })).id;
+      await subCall('wl_domain_customer_set', { fleet_id: ctx.fleet_id, customer_id: customer });
+    }
+    const back = `${env.siteOrigin}/subcontractor/site`;
+    const c = await subscriptions().checkout({ customerId: customer, domain: ctx.domain, amountCents: ctx.price_cents, fleetId: ctx.fleet_id, successUrl: `${back}?domain=paid`, cancelUrl: `${back}?domain=cancelled` });
+    // the fake provider takes payment at once; Stripe tells us by its webhook when the client has paid
+    if (c.instant) await server('wl_domain_event', domainEventFromFacts(c.instant, ctx.fleet_id, false));
+    url = c.url;
+  } catch (e) { if (isRedirect(e)) throw e; return { ok: false, message: showable(e) }; }
+  redirect(url);
+}
+export async function cancelDomain(): Promise<SubState> {
+  try {
+    const ctx = await subCall<{ fleet_id: string; sub_id: string | null; status: string | null }>('wl_domain_context', {});
+    if (!ctx.sub_id || !['active', 'past_due'].includes(ctx.status ?? '')) return { ok: false, message: 'There is no monthly payment to cancel.' };
+    const facts = await subscriptions().cancel(ctx.sub_id, ctx.status === 'active');
+    await server('wl_domain_event', domainEventFromFacts(facts, ctx.fleet_id, facts.status === 'canceled'));
+  } catch (e) { if (isRedirect(e)) throw e; return { ok: false, message: showable(e) }; }
+  revalidatePath('/subcontractor/site');
+  return { ok: true, message: 'Cancelled. Your own domain stays on to the end of the month you paid for.' };
 }
 export async function sendPartnerQuote(_: SubState, f: FormData): Promise<SubState> {
   const id = str(f, 'id', 40);

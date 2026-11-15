@@ -27,10 +27,10 @@ select test.throws('a service off the company''s profile cannot be priced', $$se
 select test.lives('a valid site saves', $$select pg_temp.sv('wl_site_save', (select p from site_input))$$);
 
 -- going live
-select test.throws('no partner root and no own domain: not live yet', $$select pg_temp.sv('wl_site_publish', '{"live":true}')$$, 'free addresses are not open');
+select test.eq('the free address root is the platform''s own domain by default', app.setting_text('wl_root_domain'), 'cleanguys.ca');
+update app.settings set value = '""' where key = 'wl_root_domain';
+select test.throws('no address root: not live yet', $$select pg_temp.sv('wl_site_publish', '{"live":true}')$$, 'Free site addresses are not open');
 update app.settings set value = '"partners.test"' where key = 'wl_root_domain';
-select test.throws('no sender address: not live yet', $$select pg_temp.sv('wl_site_publish', '{"live":true}')$$, 'email sender');
-update app.settings set value = '"no-reply@partners.test"' where key = 'wl_email_from_address';
 select pg_temp.sv('wl_site_publish', '{"live":true}');
 select test.eq('live, the company told', (select status from app.sub_site where fleet_id = test.id('fleet:acme')) || ':' || (select count(*) from app.notification_outbox where template = 'subcontractor_site_live'), 'live:1');
 select test.eq('the host serves the site', public.server('wl_site_public', '{"host":"acme.partners.test"}') ->> 'brand_name', 'Acme Exterior');
@@ -86,8 +86,8 @@ select test.eq('texts to a partner client: on the way only', (select string_agg(
 update app.notification_outbox set status = 'sent' where status = 'queued' and site_id is distinct from test.id('fleet:acme');
 update app.notification_outbox set send_after = now() - interval '1 minute' where status = 'queued';
 create temp table claim as select app.outbox_claim(200) as r;
-select test.eq('the claim carries the site''s brand for its rows', (select r #>> array['sites', test.id('fleet:acme')::text, 'name'] from claim) || ':' || (select r #>> array['sites', test.id('fleet:acme')::text, 'email'] from claim) || ':' || (select r ->> 'wl_from' from claim),
-  'Acme Exterior:hello@acme.example.test:no-reply@partners.test');
+select test.eq('the claim carries the site''s brand for its rows', (select r #>> array['sites', test.id('fleet:acme')::text, 'name'] from claim) || ':' || (select r #>> array['sites', test.id('fleet:acme')::text, 'email'] from claim) || ':' || (select r #>> array['sites', test.id('fleet:acme')::text, 'from'] from claim),
+  'Acme Exterior:hello@acme.example.test:no-reply@acme.partners.test');
 
 -- the Admin pauses a site; a site's own fee
 select test.throws('a pause needs a reason', format($$select pg_temp.d('wa', 'admin_do', 'wl_site', '{"fleet_id":"%s","status":"paused"}')$$, test.id('fleet:acme')), 'Write the reason');

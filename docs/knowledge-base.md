@@ -53,7 +53,7 @@ Hub roles map in `src/server/session.ts` (`ROLE_MAP`). An unknown hub role is no
 | Quotes and booking (R2) | Staff `src/app/staff/quotes`, client `/q/<link>`, `/sign/<link>`, `/pay/<link>`, `/invoice/<link>`; actions `src/server/actions/client.ts`; SQL 0032 to 0034 |
 | Jobs and money (R2) | Staff `src/app/staff/jobs`, `payments`, `approvals`, `promos`; kit payments `src/integrations/payments`, kit esign `src/integrations/esign` (signed copies in the private bucket) |
 | Subcontractors (R3.1) | Public `/become-a-subcontractor`; portal `src/app/subcontractor`, actions `src/server/actions/sub.ts`, session `src/server/sub.ts`; staff `src/app/staff/subcontractors`, `/staff/payouts`, job card `src/features/subs/JobSubs.tsx`, actions `src/server/actions/subs-staff.ts`; SQL 0037 |
-| Partner sites (R3.1) | Host routing in `src/proxy.ts` (`/wl/*` pages), `src/server/partner.ts`, chrome `src/features/partner`, `/internal/tls-allowed`, `/admin/sites`; partner emails skinned in `src/emails/templates.ts` (`partnerSkin`) and grouped by sender in `src/server/tick.ts`; SQL 0038 |
+| Partner sites (R3.1) | Host routing in `src/proxy.ts` (`/wl/*` pages), `src/server/partner.ts`, chrome `src/features/partner`, `/internal/tls-allowed`, `/admin/sites`; free `<name>.cleanguys.ca` for every site and a paid monthly own-domain add-on (0040: `src/integrations/subscriptions`, `src/server/domain*.ts`, `app.wl_domain_*`, tick job `wl_domains`); partner emails skinned in `src/emails/templates.ts` (`partnerSkin`) and grouped by sender in `src/server/tick.ts`; SQL 0038 |
 | Client account | `src/app/account/(portal)/*`, signed-in email from `src/server/client.ts`, every read through `public.server` (`client_account`, `client_job`) |
 | Minute tick | `src/server/tick.ts`, `POST /api/jobs/tick`, timer in `infra/` |
 | Beacon and cookie notice | `src/features/track` |
@@ -80,7 +80,7 @@ Business facts (name, phone, email, hours, mailing address), email sender and ca
 - Still on the site, unverified: "2,500+ Properties Served", "20+ Crews Available", "Fully Insured", and the named retail clients on the commercial page. Confirm or change them.
 - Privacy and terms texts are first drafts and show as drafts in Admin until approved.
 - Prize game values are defaults to confirm: 5% (40), 10% (28), $25 (15), 15% (8), another go (5), $50 rare (4), off the first clean, 30 days. Change them in `/staff/games`.
-- R3.1 defaults to confirm: the 30 percent margin, the 10 percent partner fee, payouts 3 days after approval, the $1,500 Finance payout limit, the checklists. Partner card payments run on the CleanGuys processor account (the card statement shows its name).
+- R3.1 defaults to confirm: the 30 percent margin, the 10 percent partner fee, the own-domain add-on at $15 a month with 7 days of grace (settings `wl_domain_price_cents`, `wl_domain_grace_days`; the subscription code lives in the app, not the vendored kit, until it is moved to the platform kit), payouts 3 days after approval, the $1,500 Finance payout limit, the checklists. Partner card payments run on the CleanGuys processor account (the card statement shows its name).
 - R2 business rules set by default, to confirm: the deposit (25 percent from $500), the cancellation tiers, the Finance refund limit, the added hour price, deletion refused while a job is booked or an invoice open (paid records kept with the email only).
 - Primary teal was darkened (buttons and links) to meet text contrast; the logo and emails keep the brand teal.
 
@@ -89,7 +89,7 @@ Business facts (name, phone, email, hours, mailing address), email sender and ca
 | Release | State | Commit | Notes |
 |---|---|---|---|
 | R1 | In progress: core shipped, see the row table | see `docs/releases/r1.md` | 106 rows done, 54 partly, 193 not yet of 353; prize games (R2 rows, owner rule) and the old public photo move added |
-| R3.1 | Built, checked locally, not deployed | see `docs/releases/r3-1.md` | Subcontractors (apply, onboard, offers, job day, payouts, ratings, flags) and partner sites (white label); migrations 0037 to 0039 |
+| R3.1 | Built, checked locally, not deployed | see `docs/releases/r3-1.md` | Subcontractors (apply, onboard, offers, job day, payouts, ratings, flags) and partner sites (white label); migrations 0037 to 0041 (0040 own domains) |
 | R2 | Built, checked locally, not deployed | see `docs/releases/r2.md` | Quotes to booked jobs, kit payments and e-signature, refunds with approvals, changes, cancellations, balance chase, urgent texts, digest, the client account on the server; migrations 0030 to 0036 |
 
 ## R1 row status

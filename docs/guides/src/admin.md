@@ -41,12 +41,13 @@ An Admin has every staff page plus **Jobs and money**, **Settings**, **Logs**, *
 ## Partner sites {#partner-sites}
 > blurb: Subcontractors' own branded sites, minimum prices and the platform fee.
 
-An active subcontractor can turn on its own booking site, in its name, logo and colour, at a free address or its own domain. Its clients book it at its prices; CleanGuys collects the payment, keeps the platform fee and pays the company. Nothing on the site or in its emails names CleanGuys.
+An active subcontractor can turn on its own booking site, in its name, logo and colour, at a free address under our own domain (name.cleanguys.ca, nothing to buy), or at a domain of its own for a monthly fee. Its clients book it at its prices; CleanGuys collects the payment, keeps the platform fee and pays the company. Nothing on the site or in its emails names CleanGuys except the free address itself.
 
-1. In **Settings**, section partner sites: the platform fee (percent of the price before tax), the partner root domain (a neutral domain for free addresses) and the sender address for partner emails. A site goes live only once the root domain or its own domain and the sender address are set.
+1. In **Settings**, section partner sites: the platform fee (percent of the price before tax), the address root (cleanguys.ca), the own domain price per month and the grace days after a failed payment. Each site sends its emails from no-reply@name.cleanguys.ca in the company's name.
 2. Open **Partner sites**. Under minimum prices, set the lowest price before tax each service may be sold at, and press **Save**. A service with no minimum cannot be sold on partner sites. A To-do reminds you when a company asks for one.
 3. Each site shows its address, status, requests, jobs and the fees kept. Give one site its own fee, or press **Pause the site** with a reason; the company is told. **Unpause (back to draft)** lets the company put it live again.
-4. Partner jobs show on **Jobs** like any other, marked as the company's own: they get no offer round and no scheduling To-do. Payouts are approved on **Payouts** as usual.
+4. A site with an own domain shows its subscription under its address: on, payment failed with the grace date, cancelled, or ended. A domain serves only while it is paid; after the grace, or after a cancelled month, the site is back on its free address and the company is told. Nothing for you to do.
+5. Partner jobs show on **Jobs** like any other, marked as the company's own: they get no offer round and no scheduling To-do. Payouts are approved on **Payouts** as usual.
 
 > Watch out: card statements show the payment processor account's name. The partner sites use the CleanGuys processor account until each company takes payments on its own.
 
