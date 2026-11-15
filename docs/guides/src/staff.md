@@ -1,6 +1,6 @@
 ---
 title: CleanGuys staff guide
-blurb: Your Overview, To-dos, alerts and, for Sales, leads, visitors and prize games.
+blurb: Your Overview, To-dos and alerts; quotes for Sales; jobs for Dispatch; payments and refunds for Finance.
 audience: staff
 sort: 1
 ---
@@ -10,7 +10,7 @@ sort: 1
 
 1. Open the CleanGuys staff portal. It sends you to the Almash hub to sign in with your password and your authenticator code, then brings you back.
 2. You land on **Overview**: what needs you now. It updates by itself.
-3. The menu shows what your role uses. Everyone has **To do**, **Alerts**, **Guide** and **Academy**. Sales and Admins also have **Leads**, **Visitors** and **Prize games**. Admins also have **Jobs and money**, **Settings**, **Logs**, **Audit**, **Academy setup** and **Investor deck**.
+3. The menu shows what your role uses. Everyone has **To do**, **Alerts**, **Guide** and **Academy**. Sales and Admins also have **Leads**, **Quotes**, **Visitors** and **Prize games**. Sales, Dispatch and Finance have **Jobs**. Finance has **Payments** and **Approvals**. Admins also have **Promo codes**, **Jobs and money**, **Settings**, **Logs**, **Audit**, **Academy setup** and **Investor deck**.
 4. Press **Sign out** when you finish on a shared computer.
 
 | Tile on Overview | What it counts |
@@ -66,6 +66,47 @@ Every form on the site lands in **Leads**, newest first.
 
 > Watch out: A lead outside the service area still gets a polite answer. Say we do not serve that address yet.
 
+## Build and send a quote (Sales) {#quotes}
+> blurb: One quote per request: lines, HST, rush, a code; sent with an end date.
+
+1. Open the lead and take it. Under the quote request, press **Build the quote**. The draft starts with the service and its from price.
+2. Write each line of work with its quantity and **Price each ($)**. Mark extras as **Add-on**. Empty rows are ignored.
+3. Tick **Rush** for a job inside the week (the surcharge is a setting). Add a **Promo or prize code** if the client has one, or set a **Hand-set price before tax** to replace the total of the lines.
+4. Press **Save the quote**. The totals, the HST and the deposit (on larger jobs) are worked out for you.
+5. Press **Send to the client**. They get the quote by email with a private link to book it.
+6. The client picks a date, signs the service agreement online and pays any deposit. The job then appears in **Jobs** for Dispatch, and you get an alert.
+
+| Quote | What it means |
+| --- | --- |
+| draft | Not sent yet, or changed after it was sent: press **Send the changed quote** |
+| sent | With the client until its end date; one reminder goes three days before |
+| accepted | Signed (and the deposit paid): it is a job |
+| declined | The client said no; a To-do asks you to call |
+| expired | Ended unanswered; the lead is back with you with a To-do |
+
+> Tip: The client said yes on the phone? Use **Book it now** with a short reason, such as agreed on the phone. Your name and the reason stay on the quote.
+
+> Watch out: **Withdraw** tells the client the quote is off. Use **Reopen as a draft** to price an expired, declined or withdrawn quote again.
+
+## Schedule and run jobs (Dispatch) {#jobs}
+> blurb: The Dispatch list, the crew and the date, the client's change requests.
+
+1. Open **Jobs**. **To schedule** lists accepted quotes with no crew or date yet, each with a To-do.
+2. Open a job. Choose the **Crew**, the **Date** and the arrival window, then press **Schedule the job**. The client gets the crew and the window by email, a reminder the evening before, and the To-do closes itself.
+3. Under **Change requests**, answer a new date or added hours: choose Approve or Decline and press **Send the answer**. A decline needs a short note the client reads. An approved new date moves the job; approved hours are added to the bill at the hourly price.
+4. Extra work agreed on the day? Write it and its price under the money panel and press **Add the charge**. The client is emailed.
+5. When the job is done, press the invoice button: it bills what is left to pay, by email with a pay link.
+6. Need to cancel? Write the reason the client reads and press **Cancel the job**. Everything they paid goes to Finance to refund.
+
+## Payments and refunds (Finance) {#money}
+> blurb: Deposits, invoices, payments by hand, refunds within your limit.
+
+1. **Payments** lists every card payment and payment by hand, newest first, the invoices past due, and any payment at the processor that is not on a job.
+2. A client paid by e-transfer, cash or cheque? Open the job, write the amount, choose how, and press **Record the payment**. The invoice closes when it is covered and the client gets a receipt. Your role has a limit per payment.
+3. To refund a card payment, open the job, choose the payment, write the amount and why, and press **Refund**. Up to the Finance limit it goes at once; above it, it waits on **Approvals** for an Admin.
+4. **Approvals** lists refunds that wait. You never approve one you asked for. Refunds owed after a cancellation wait here too: send them within your limit.
+5. Invoices past due are chased by themselves: an email the day after, an email and a text a week later, then a To-do for you to call.
+
 ## Watch visitors (Sales) {#visitors}
 > blurb: Who is on the site and how ready they look.
 
@@ -96,3 +137,7 @@ Every form on the site lands in **Leads**, newest first.
 | A save shows a red message | Read it: it says what was refused. Fix it and press the button again |
 | A To-do keeps coming back | Its cause is still open. Finish the lead or job it belongs to |
 | A page shows an error after an update | It reloads once by itself; if it stays, reload the page |
+| A quote will not send | It needs a price: save at least one line with a price first |
+| The client cannot pick a date | The earliest date is a setting (two days ahead); book sooner with **Book it now** |
+| A refund shows failed | Read the reason on the job; the card may be closed. Give it back by e-transfer and record it |
+| A job is not on **To schedule** | It has a crew and a date already: look under **Open** |

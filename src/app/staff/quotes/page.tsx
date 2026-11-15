@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { Card, Empty, PageTitle, Pill, when } from '@/features/staff/ui';
-import { door } from '@/lib/db';
+import { door, Refusal } from '@/lib/db';
 import { dollars } from '@/lib/money';
 import { requireStaff } from '@/server/session';
 
@@ -11,7 +11,8 @@ export default async function Quotes({ searchParams }: { searchParams: Promise<{
   const me = await requireStaff('/staff/quotes');
   const asked = (await searchParams).status;
   const status = FILTERS.some(([k]) => k === asked) ? asked! : 'open';
-  const rows = await door<Row[]>(me, 'staff_read', 'quotes', { status });
+  let rows: Row[];
+  try { rows = await door<Row[]>(me, 'staff_read', 'quotes', { status }); } catch (e) { if (e instanceof Refusal) return <Empty>{e.message}</Empty>; throw e; }
   return (
     <>
       <PageTitle title="Quotes" sub="Build a quote from a lead's request. Sent quotes expire on their own, with one reminder to the client first." />

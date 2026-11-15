@@ -30,6 +30,14 @@ check('a cross-site form post is refused', (await get('/api/contact', { method: 
   const www = await get('/api/contact', { method: 'POST', headers: { 'x-forwarded-host': 'cleanguys.example.test', origin: 'https://other.example.test', 'content-type': 'application/json' }, body: '{}' });
   check('another site posting under the public host name is refused', www.status === 403, String(www.status));
 }
+// R2: the private client pages answer 404 to a link that is not one, and are never indexed; the webhook fails closed
+for (const path of ['/q/00000000-0000-0000-0000-000000000000', '/invoice/00000000-0000-0000-0000-000000000000', '/pay/not-a-link', '/sign/not-a-link']) {
+  const r = await get(path);
+  check(`${path.split('/')[1]} with an unknown link answers 404`, r.status === 404, String(r.status));
+  check(`${path.split('/')[1]} is noindex`, /noindex/.test(r.headers.get('x-robots-tag') ?? ''));
+}
+check('the payment webhook refuses an unsigned event', (await get('/api/webhooks/stripe', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{"id":"evt_x","type":"payment_intent.succeeded"}' })).status === 400);
+check('the account sends a visitor to sign in', [302, 307].includes((await get('/account', { redirect: 'manual' })).status));
 check('/internal is 404 for a request that came through the public proxy', (await get('/internal/v1/health', { headers: { 'cf-connecting-ip': '203.0.113.9' } })).status === 404);
 check('/internal refuses an unsigned request', (await get('/internal/v1/health')).status === 401);
 check('the image optimizer path is closed', (await get('/_next/image?url=%2Fx.png&w=64&q=75')).status === 404);

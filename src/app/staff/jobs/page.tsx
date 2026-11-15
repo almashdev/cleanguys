@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { Card, Empty, PageTitle, Pill } from '@/features/staff/ui';
-import { door } from '@/lib/db';
+import { door, Refusal } from '@/lib/db';
 import { dollars, longDay } from '@/lib/money';
 import { requireStaff } from '@/server/session';
 
@@ -12,7 +12,8 @@ export default async function Jobs({ searchParams }: { searchParams: Promise<{ f
   const me = await requireStaff('/staff/jobs');
   const asked = (await searchParams).filter;
   const filter = FILTERS.some(([k]) => k === asked) ? asked! : 'unscheduled';
-  const rows = await door<Row[]>(me, 'staff_read', 'jobs', { filter });
+  let rows: Row[];
+  try { rows = await door<Row[]>(me, 'staff_read', 'jobs', { filter }); } catch (e) { if (e instanceof Refusal) return <Empty>{e.message}</Empty>; throw e; }
   return (
     <>
       <PageTitle title="Jobs" sub="A quote the client accepts lands here to schedule, with a To-do for Dispatch. The client's change requests show on each job." />

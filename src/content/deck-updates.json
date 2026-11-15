@@ -1,5 +1,19 @@
 [
   {
+    "id": "r2",
+    "title": "R2: quotes to booked jobs, payments and the client's account",
+    "date": "2026-11-15",
+    "summary": "CleanGuys now turns a quote into a booked, paid job online: the client picks a date, signs the service agreement and pays the deposit without a phone call, and every payment, refund and change is in one ledger.",
+    "points": [
+      "Every quote has its own private page: the lines, HST and total, a promo or prize code, then book it in two or three steps (a date, the service agreement signed online, the deposit on larger jobs).",
+      "Every invoice has its own pay page; cards go straight to the payment provider.",
+      "In the account: what is to pay, open quotes, jobs with photos and messages, signed agreements, the updates we sent; move the date at the same price, add hours, cancel with the terms shown first;...",
+      "Emails for each moment in the CleanGuys look (quote reminder and end, agreement signed, booked, receipt, card not through, refund, added charge, change answered, cancelled, invoice reminders), and...",
+      "Sales: Quotes and the quote builder from the lead (lines, add-ons, rush, codes, a hand-set price, the deposit worked out), send, withdraw, reopen, Book it now with a reason. An expired quote...",
+      "Dispatch: Jobs, the Dispatch list with To schedule first; set the crew, the date and the window; answer change requests; add extra charges; invoice the balance; cancel with the refund sent to Finance."
+    ]
+  },
+  {
     "id": "r1",
     "title": "R1: quote-request MVP on the new platform (in progress)",
     "date": "2026-11-13",
@@ -11,6 +25,19 @@
       "Staff portal (/staff): Overview, To do, Leads (open pool, take it, status flow, notes, history, visit trail), Visitors (live and history with a score and reasons), Alerts. Pages update by...",
       "Roles got: Admin everything; Sales: Leads, Visitors and Prize games as Admin has them (prize table Admin only); Dispatch and Finance: Overview, To do, Alerts.",
       "Hub contract. Staff sign in through the hub (two-step required, single-use token, session revoked at once on sign-out, suspension or hub revoke). Internal API v1 with 20 endpoints, including the..."
+    ]
+  },
+  {
+    "id": "r1-3",
+    "title": "Release 1.3: every job step emails the client, the client guide page, kit 0.1.7",
+    "date": "2026-11-15",
+    "summary": "Built 2026-11-15. Schema marker 0029. Change record: docs/changes/0029_job_notices.md.",
+    "points": [
+      "Every step of a quote and a job is emailed in the CleanGuys look: request received, quote ready, job booked, a reminder the evening before, crew on the way, work started, job done with the review...",
+      "Crew companies are emailed when they are approved.",
+      "The client guide is a public page at /guide; a job without a date says \"Date to be confirmed\".",
+      "Client reminder hour in Settings, Email (18:00 by default).",
+      "No crawler is restricted; the Search Console and Bing verification slot; pages survive browser translation (kit 0.1.7)."
     ]
   },
   {
