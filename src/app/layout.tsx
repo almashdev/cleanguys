@@ -14,6 +14,8 @@ import { pageMeta } from "@/lib/meta"
 import { PAGES } from "@/lib/pages"
 import { SITE, SITE_ORIGIN } from "@/lib/site"
 import { facts } from "@/server/facts"
+import { DomGuard } from '@/lib/client-error/DomGuard'
+import { searchVerification } from '@almash/kit/seo'
 
 // Self-hosted fonts (src/fonts, SIL Open Font License): no request leaves this site for a font.
 const dmSans = localFont({ src: "../fonts/dm-sans-latin-wght-normal.woff2", weight: "100 1000", variable: "--font-dm-sans", display: "swap" })
@@ -29,7 +31,7 @@ const barlowCondensed = localFont({
 
 export const metadata: Metadata = {
   ...pageMeta(SITE, PAGES.home),
-  metadataBase: new URL(SITE_ORIGIN),
+  metadataBase: new URL(SITE_ORIGIN), verification: searchVerification(process.env),
   applicationName: "CleanGuys",
   category: "Home Services",
   icons: {
@@ -51,6 +53,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   const f = await facts()
   return (
     <html lang="en-CA" className={`${dmSans.variable} ${barlowCondensed.variable}`}>
+      <head><DomGuard /></head>
       <body className="font-sans antialiased">
         <StaleGuard />
         <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-[100] focus:rounded focus:bg-background focus:px-3 focus:py-2">Skip to the content</a>

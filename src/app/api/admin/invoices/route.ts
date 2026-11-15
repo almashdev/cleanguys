@@ -1,7 +1,6 @@
 import { requireAdminApi } from '@/lib/admin-auth'
 import { NextRequest, NextResponse } from 'next/server'
 import { createServiceClient } from '@/lib/supabase/server'
-import { notifyEmail } from '@/lib/notify'
 
 export async function GET() {
   const denied = await requireAdminApi()
@@ -54,11 +53,6 @@ export async function POST(request: NextRequest) {
     .update({ status: 'invoiced', updated_at: new Date().toISOString() })
     .eq('id', job_id)
 
-  await notifyEmail('job_invoiced', job.customer_email, {
-    job_number: job.job_number,
-    amount_cad: amount,
-    due_date: dueDate.toISOString().split('T')[0],
-  })
 
   return NextResponse.json(invoice)
 }

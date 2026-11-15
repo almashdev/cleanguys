@@ -1,5 +1,5 @@
 select test.suite('12 notifications');
-select test.eq('the catalogue holds the 13 emails (11 of R1, 2 prize game)', (select count(*) from app.notification_catalogue), 13::bigint);
+select test.eq('the catalogue holds the 22 emails (11 of R1, 2 prize game, 9 job notices)', (select count(*) from app.notification_catalogue), 22::bigint);
 select test.ok('a queued message waits in the outbox with its template', (select app.notify('account_sign_in_link', 'Kim@Example.test', '{"link":"https://cleanguys.ca/continue?t=abc"}')) is not null);
 select test.ok('the same message inside the repeat window is not queued twice', (select app.notify('account_sign_in_link', 'kim@example.test', '{"link":"https://cleanguys.ca/continue?t=abc"}')) is null);
 select test.ok('one message per moment by its key', (select app.notify('client_request_received', 'kim@example.test', '{}', 'k:1')) is not null and (select app.notify('client_request_received', 'kim@example.test', '{}', 'k:1')) is null);
