@@ -4,7 +4,7 @@ export type ServerName = 'health' | 'site_facts' | 'catalogue' | 'seo_page' | 's
 /** What public.door accepts, by call. */
 export interface DoorNames {
   staff_read: 'whoami' | 'overview' | 'todos' | 'alerts' | 'activity' | 'leads' | 'lead' | 'visitors' | 'game_claims' | 'lead_call' | 'quotes' | 'quote' | 'quote_for_request' | 'jobs' | 'job' | 'approvals' | 'payments';
-  staff_do: 'lead_claim' | 'lead_status' | 'lead_note' | 'quote_request_status' | 'todo_close' | 'todo_snooze' | 'alert_read' | 'bug_report' | 'game_code_use' | 'quote_draft' | 'quote_save' | 'quote_send' | 'quote_withdraw' | 'quote_reopen' | 'quote_book_now' | 'invoice_make' | 'job_charge_add' | 'job_change_decide' | 'job_cancel' | 'payment_manual' | 'refund_ask' | 'refund_decide';
+  staff_do: 'lead_claim' | 'lead_status' | 'lead_note' | 'quote_request_status' | 'todo_close' | 'todo_snooze' | 'alert_read' | 'bug_report' | 'game_code_use' | 'quote_draft' | 'quote_save' | 'quote_send' | 'quote_withdraw' | 'quote_reopen' | 'quote_book_now' | 'job_schedule' | 'invoice_make' | 'job_charge_add' | 'job_change_decide' | 'job_cancel' | 'payment_manual' | 'refund_ask' | 'refund_decide';
   admin_read: 'settings' | 'audit' | 'staff' | 'logs' | 'legal' | 'game_prizes' | 'promos';
   admin_do: 'setting_set' | 'lead_assign' | 'todo_assign' | 'legal_approve' | 'service_save' | 'game_prize_save' | 'promo_save';
 }

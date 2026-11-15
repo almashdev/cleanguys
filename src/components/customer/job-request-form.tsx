@@ -4,11 +4,15 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 
 const SERVICE_TYPES = [
-  { value: 'window_cleaning', label: 'Window Cleaning' },
-  { value: 'pressure_washing', label: 'Pressure Washing' },
-  { value: 'gutter_cleaning', label: 'Gutter Cleaning' },
-  { value: 'snow_removal', label: 'Snow Removal' },
-  { value: 'other', label: 'Other' },
+  { value: 'window-cleaning', label: 'Window Cleaning' },
+  { value: 'gutter-cleaning', label: 'Gutter Cleaning' },
+  { value: 'pressure-washing', label: 'Pressure Washing' },
+  { value: 'driveway-sealing', label: 'Driveway Sealing' },
+  { value: 'landscaping', label: 'Landscaping' },
+  { value: 'leaf-cleanup', label: 'Leaf Cleanup' },
+  { value: 'spring-cleanup', label: 'Spring Cleanup' },
+  { value: 'snow-removal', label: 'Snow Removal' },
+  { value: 'junk-removal', label: 'Junk Removal' },
 ]
 
 interface Customer {

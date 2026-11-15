@@ -17,5 +17,5 @@ export default async function StaffLayout({ children }: { children: React.ReactN
   const path = (await headers()).get('x-path') ?? '/staff';
   if (!gateAllows(path, LEARN) && (await learn.gate(me.id).catch(() => null))?.blocked) redirect(LEARN.academy);
   const [who, alerts] = await Promise.all([door<{ name: string }>(me, 'staff_read', 'whoami'), door<{ unread: number }>(me, 'staff_read', 'alerts').catch(() => ({ unread: 0 }))]);
-  return <StaffShell me={me} name={who.name} unread={alerts.unread}><Live topics={['leads', 'todos', 'alerts', 'visitors', 'activity']} />{children}</StaffShell>;
+  return <StaffShell me={me} name={who.name} unread={alerts.unread}><Live topics={['leads', 'todos', 'alerts', 'visitors', 'activity', 'quotes', 'jobs', 'approvals']} />{children}</StaffShell>;
 }

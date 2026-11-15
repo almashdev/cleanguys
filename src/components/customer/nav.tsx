@@ -6,7 +6,7 @@ import { createBrowserClient } from '@/lib/supabase/client'
 
 const navItems = [
   { href: '/account', label: 'Dashboard' },
-  { href: '/account/request', label: 'Request Job' },
+  { href: '/account/request', label: 'Ask for a quote' },
   { href: '/account/history', label: 'History' },
   { href: '/account/settings', label: 'Settings' },
 ]

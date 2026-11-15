@@ -3,7 +3,10 @@ import { FakeSender, isMessageCategory, resendSender, runOutbox, sesConfig, sesS
 import { tick, type Job } from '@almash/kit/platform';
 import { env } from '@/lib/env';
 import { server } from '@/lib/db';
-import { renderEmail } from '@/emails/templates';
+import { renderEmail, URGENT_TEXT } from '@/emails/templates';
+import { runPdfJobs, signedCopyHandler } from '@almash/kit/esign';
+import { documents, esignDb } from '@/integrations/esign';
+import { hubPost } from './session';
 import { facts } from './facts';
 
 // The minute tick: one endpoint the server's scheduler calls every minute. Each job says how often it runs; one
@@ -74,7 +77,35 @@ async function siteCheck(): Promise<void> {
   await server('site_check_record', { ok: Boolean(h.db_schema), detail: h.db_schema ? '' : 'database' });
 }
 
+/** Urgent client texts (a failed card, crew on the way, job done, a job we cancelled, the second invoice reminder) go
+ *  out on the shared line through the hub, which keeps quiet hours and STOP for every business. Without the hub's
+ *  text gateway they wait, and after a day they are dropped (the email always went). */
+export async function sendTexts(): Promise<{ sent: number }> {
+  const due = await server<Array<{ id: string; to_phone: string; template: string; vars: Record<string, unknown> }>>('text_claim', {});
+  if (!due.length) return { sent: 0 };
+  const outcomes: Array<{ id: string; status: string; error?: string }> = [];
+  for (const t of due) {
+    const body = URGENT_TEXT[t.template]?.(t.vars ?? {}, env.siteOrigin);
+    if (!body) { outcomes.push({ id: t.id, status: 'failed', error: 'no text for this notice' }); continue; }
+    try {
+      const r = (await hubPost('/internal/v1/comms/text', { to: t.to_phone, body, kind: 'transactional', idempotency_key: `cleanguys:${t.id}` })) as { data?: { id?: string; refused?: string } } | null;
+      if (r?.data?.id) outcomes.push({ id: t.id, status: 'sent' });
+      else outcomes.push({ id: t.id, status: r?.data?.refused && r.data.refused !== 'quiet_hours' ? 'failed' : 'retry', error: r?.data?.refused ?? 'no answer' });
+    } catch (e) { outcomes.push({ id: t.id, status: 'retry', error: e instanceof Error ? e.message.slice(0, 120) : 'hub not reached' }); }
+  }
+  await server('text_result', { outcomes });
+  return { sent: outcomes.filter((o) => o.status === 'sent').length };
+}
+
+/** Signed service agreements: the PDF copy with its certificate, made after the signature so nobody waits for it. */
+const pdfJobs = () => runPdfJobs(esignDb, { signed_copy: signedCopyHandler(esignDb, documents(), { verifyUrl: `${env.siteOrigin}/terms` }) });
+
 export const JOBS: readonly Job[] = [
+  { name: 'texts', every: 1, run: () => sendTexts() },
+  { name: 'pdf_jobs', every: 1, run: pdfJobs },
+  { name: 'quote_followups', every: 60, run: () => server('job_quote_followups') },
+  { name: 'staff_digest', every: 30, run: () => server('job_staff_digest') },
+  { name: 'balance_chase', dailyAt: '10:05', run: () => server('job_balance_chase') },
   { name: 'outbox', every: 1, run: () => sendOutbox() },
   { name: 'request_waiting', every: 1, run: () => server('job_request_waiting') },
   { name: 'site_check', every: 5, run: siteCheck },
@@ -88,7 +119,7 @@ export const JOBS: readonly Job[] = [
 export async function runTick(now = new Date()) {
   const results = await tick(JOBS, now, torontoOffsetMinutes(now));
   // quiet minutes are not logged; a failure always is
-  const worth = results.filter((r) => !r.ok || r.name !== 'request_waiting');
+  const worth = results.filter((r) => !r.ok || !['request_waiting', 'texts', 'pdf_jobs'].includes(r.name));
   if (worth.length) await server('job_log', { runs: worth }).catch(() => {});
   return results;
 }

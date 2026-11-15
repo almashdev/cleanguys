@@ -1,0 +1,62 @@
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import { headers } from 'next/headers';
+import { notFound } from 'next/navigation';
+import { isLinkToken, linkTokenHash, payLinkFacts } from '@almash/kit/payments';
+import { PageShell } from '@/components/page-shell';
+import { StripeCard } from '@/features/pay/StripeCard';
+import { TestCard } from '@/features/pay/TestCard';
+import { payDb, payments } from '@/integrations/payments';
+import { server } from '@/lib/db';
+import { pageMeta } from '@/lib/meta';
+import { dollars } from '@/lib/money';
+import { SITE } from '@/lib/site';
+import { settlePayment } from '@/server/actions/client';
+
+export const dynamic = 'force-dynamic';
+export const metadata: Metadata = pageMeta(SITE, { title: 'Pay CleanGuys securely', description: 'Pay your CleanGuys deposit or invoice by card. Your card details go straight to our payment provider; CleanGuys never sees them.', path: '/pay', noindex: true });
+
+interface View { reference: string; reason: string | null; amount_cents: number; status: string; what: 'deposit' | 'invoice' | null; service: string; job_number: string | null; back: string | null }
+
+// The card page. The pay link is the key: it lasts two hours and shows no contact details.
+export default async function PayPage({ params, searchParams }: { params: Promise<{ token: string }>; searchParams: Promise<{ back?: string }> }) {
+  const [{ token }, sp] = await Promise.all([params, searchParams]);
+  if (!isLinkToken(token)) notFound();
+  let f = await payLinkFacts(payDb, token);
+  if (!f) notFound();
+  // back from the bank's own check (3-D Secure): read the payment again
+  if (sp.back && f.status === 'open') { await settlePayment(token); f = (await payLinkFacts(payDb, token)) ?? f; }
+  const v = await server<View | null>('pay_view', { token_sha256: await linkTokenHash(token) });
+  if (!v) notFound();
+  let setup: ReturnType<typeof payments> | null = null;
+  try { setup = payments(); } catch { setup = null; }
+  const total = dollars(v.amount_cents);
+  const intent = setup && f.status === 'open' && f.intent_id && setup.mode !== 'fake' ? await setup.adapter.retrieveIntent(f.intent_id).catch(() => null) : null;
+  const nonce = (await headers()).get('x-nonce') ?? undefined;
+  const pk = process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY ?? '';
+  const back = v.back ?? '/account';
+  return (
+    <PageShell title={f.status === 'paid' ? 'Thank you, it is paid' : v.what === 'deposit' ? 'Pay your deposit' : 'Pay your invoice'} intro={`${v.reason ?? v.reference}: ${total}`} trail={[['Payment']]} path="/pay">
+      {f.status === 'paid' ? (
+        <div role="status" data-testid="paid" className="rounded-xl border border-emerald-300 bg-emerald-50 p-6 text-emerald-950">
+          <p className="font-semibold">Paid: {total}. Your receipt is on its way by email.</p>
+          <p className="mt-2">{v.what === 'deposit' ? 'Your job is booked. We email you the crew and the arrival window before the day.' : 'Thank you for choosing CleanGuys.'}</p>
+          <Link href={back} className="mt-4 inline-flex min-h-12 items-center rounded-md bg-primary px-6 font-semibold text-primary-foreground">{v.what === 'deposit' ? 'See your booking' : 'See your invoice'}</Link>
+        </div>
+      ) : f.status !== 'open' ? (
+        <div role="status" className="rounded-xl border border-border bg-card p-6"><p className="text-foreground">This payment link is no longer open. Start again from your {v.what === 'deposit' ? 'quote' : 'invoice'}.</p>
+          <Link href={back} className="mt-4 inline-flex min-h-12 items-center rounded-md bg-primary px-6 font-semibold text-primary-foreground">Go back</Link></div>
+      ) : (
+        <div className="rounded-xl border border-border bg-card p-6">
+          <h2 className="font-heading text-xl font-bold text-foreground">Card</h2>
+          <div className="mt-4">
+            {setup?.mode === 'fake' ? <TestCard link={token} total={total} />
+              : pk && intent?.clientSecret ? <StripeCard publishableKey={pk} clientSecret={intent.clientSecret} link={token} total={total} nonce={nonce} />
+              : <p role="alert" className="font-semibold text-red-800">Card payments are switched off for a moment. Reply to your {v.what === 'deposit' ? 'quote' : 'invoice'} email and we will send another way to pay, such as e-transfer.</p>}
+          </div>
+          <p className="mt-4 text-sm text-muted-foreground">Your card details go straight to our payment provider. CleanGuys never sees or stores the card number.</p>
+        </div>
+      )}
+    </PageShell>
+  );
+}

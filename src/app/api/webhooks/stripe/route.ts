@@ -1,79 +1,32 @@
-import { NextRequest, NextResponse } from 'next/server'
-import Stripe from 'stripe'
-import { createServiceClient } from '@/lib/supabase/server'
+import { paymentEventCalls, readWebhook, settlePayLink } from '@almash/kit/payments';
+import type { ServerName } from '@/lib/db/types';
+import { payDb, payments } from '@/integrations/payments';
+import { server } from '@/lib/db';
+import { createServiceClient } from '@/lib/supabase/server';
 
-export async function POST(request: NextRequest) {
-  const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!)
-  const body = await request.text()
-  const sig = request.headers.get('stripe-signature')
-
-  let event: Stripe.Event
-  try {
-    event = stripe.webhooks.constructEvent(body, sig!, process.env.STRIPE_WEBHOOK_SECRET!)
-  } catch (err) {
-    return NextResponse.json({ error: 'Webhook signature invalid' }, { status: 400 })
+// The payment provider's webhook. The signature is checked on the raw body and anything else is refused (fails
+// closed); an event is applied once. A paid link settles here too, so a client who closed the tab is still booked
+// and their invoice still paid. Crew company plan changes (the existing crew subscription) are kept as they were.
+export const dynamic = 'force-dynamic';
+export async function POST(req: Request) {
+  let setup;
+  try { setup = payments(); } catch { return Response.json({ error: 'not configured' }, { status: 503 }); }
+  if (!setup.webhookSecret) return Response.json({ error: 'not configured' }, { status: 503 });
+  const raw = await req.text();
+  const v = readWebhook({ secretKey: '', webhookSecret: setup.webhookSecret }, raw, req.headers.get('stripe-signature'));
+  if (!v.ok) return Response.json({ error: 'bad signature' }, { status: 400 });
+  const e = v.event;
+  if (!(await server<boolean>('kit_payment_event_once', { p_id: e.id, p_type: e.type }))) return Response.json({ ok: true, repeat: true });
+  for (const c of paymentEventCalls(e as never)) await server(`kit_${c.fn}` as ServerName, c.args);
+  const o = e.data.object as { object?: string; id?: string; status?: string; customer?: string; metadata?: Record<string, string> };
+  const link = o.object === 'payment_intent' ? o.metadata?.payment_request_id : undefined;
+  if (link && /^[0-9a-f-]{36}$/.test(link) && typeof o.id === 'string' && ['payment_intent.amount_capturable_updated', 'payment_intent.succeeded'].includes(e.type)) {
+    await settlePayLink(setup.adapter, payDb, { id: link, kind: 'charge', intent_id: o.id }).catch(() => undefined);
   }
-
-  const supabase = createServiceClient()
-
-  switch (event.type) {
-    case 'payment_intent.succeeded': {
-      const pi = event.data.object as Stripe.PaymentIntent
-      const { data: invoice } = await supabase
-        .from('cleanguys_invoices')
-        .update({ status: 'paid', paid_at: new Date().toISOString() })
-        .eq('stripe_payment_intent_id', pi.id)
-        .select('customer_email, job_id, amount_cad')
-        .single()
-
-      if (invoice) {
-        await supabase
-          .from('cleanguys_jobs')
-          .update({ status: 'paid', updated_at: new Date().toISOString() })
-          .eq('id', invoice.job_id)
-
-      }
-      break
-    }
-
-    case 'payment_intent.payment_failed': {
-      const pi = event.data.object as Stripe.PaymentIntent
-      console.error('Payment failed:', pi.id, pi.last_payment_error?.message)
-      break
-    }
-
-    case 'charge.refunded': {
-      const charge = event.data.object as Stripe.Charge
-      console.log('Charge refunded:', charge.id)
-      break
-    }
-
-    case 'customer.subscription.updated': {
-      const sub = event.data.object as Stripe.Subscription
-      const customerId = sub.customer as string
-      const active = sub.status === 'active'
-
-      await supabase
-        .from('cleanguys_fleets')
-        .update({ plan: active ? 'paid' : 'free' })
-        .eq('stripe_customer_id', customerId)
-      break
-    }
-
-    case 'customer.subscription.deleted': {
-      const sub = event.data.object as Stripe.Subscription
-      const customerId = sub.customer as string
-
-      await supabase
-        .from('cleanguys_fleets')
-        .update({ plan: 'free' })
-        .eq('stripe_customer_id', customerId)
-      break
-    }
-
-    default:
-      break
+  // crew company plan (kept from the existing site until crews move in R4)
+  if ((e.type === 'customer.subscription.updated' || e.type === 'customer.subscription.deleted') && typeof o.customer === 'string' && process.env.SUPABASE_SERVICE_ROLE_KEY) {
+    const plan = e.type === 'customer.subscription.updated' && o.status === 'active' ? 'paid' : 'free';
+    await createServiceClient().from('cleanguys_fleets').update({ plan }).eq('stripe_customer_id', o.customer);
   }
-
-  return NextResponse.json({ received: true })
+  return Response.json({ ok: true });
 }
