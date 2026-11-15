@@ -25,7 +25,7 @@ const QA = [
   { question: 'What do I need to start?', answer: 'Commercial general liability insurance, a WSIB clearance certificate (or a WSIB exemption where the law allows it), a bank account for payouts, and a phone to run jobs from the portal.' },
   { question: 'How do I get paid?', answer: 'Each offer shows your payout before you accept. When the job is done and checked, the payout is approved and sent to your bank through our payment provider a few days later. You never chase a client for money.' },
   { question: 'Do I have to take every job?', answer: 'No. You choose which offers to accept. Some offers go to several companies and the first to accept takes the job; others are offered to your company only.' },
-  { question: 'Can I take bookings under my own name?', answer: 'Yes. Active subcontractors can turn on their own branded booking site, with their name, logo, colours and their own domain or a free address. Clients book you directly at your prices, and you pay a platform fee only on the jobs booked there.' },
+  { question: 'Can I take bookings under my own name?', answer: 'Yes. Active subcontractors can turn on their own branded booking site, with their name, logo, colours and a free address that is yours at once. A domain of your own is an optional monthly add-on. Clients book you directly at your prices, and you pay a platform fee only on the jobs booked there.' },
   { question: 'Who talks to the client?', answer: 'We handle quotes, booking, payment and reminders. On the job day you see the client\'s first name, the address and the job details, and you can call the client from the portal.' }
 ];
 
