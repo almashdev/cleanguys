@@ -12,7 +12,7 @@ Only decisions that block building. Each has a recommended default; the build pr
    Default: Quote only, with a "from" price per service shown only when the setting is filled.
 
 4. **Crews: employees, subcontractor companies, or both?**
-   Default: Both. Employees use the crew portal with per-job pay; subcontractor companies use the supplier portal and statements (R3, R4).
+   Answered by the owner (2026-11-15): CleanGuys does no work in house; every job is done by a subcontractor company. Companies use the subcontractor portal (`/subcontractor`) and may run their own branded partner site (R3 part 1).
 
 5. **Deposit to book?**
    Default: No deposit for residential jobs below a threshold setting; 25 percent deposit above it; saved card for recurring clients. All three are settings.

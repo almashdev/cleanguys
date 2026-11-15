@@ -1,5 +1,19 @@
 [
   {
+    "id": "r3-1",
+    "title": "R3 part 1: subcontractors and partner sites",
+    "date": "2026-11-15",
+    "summary": "CleanGuys now runs as a platform. Subcontractor companies apply, onboard and take jobs online, get paid per job with CleanGuys' margin kept, and can run their own branded booking site on which CleanGuys earns a platform fee.",
+    "points": [
+      "A public page, Become a subcontractor, with the application.",
+      "Their own portal (/subcontractor), signed in by a one-use email link: five set-up steps (details, services and areas, insurance and WSIB proof with expiry, a payout account set up on the payment...",
+      "Their own booking site: name, logo, colour, a free address or their own domain, their prices (never below CleanGuys' minimum), requests quoted from the portal, clients who book, sign and pay on...",
+      "Dispatch: Subcontractors (applications, documents, flags, pause and resume); on each job, offer it to every matching company or to one, take it back, answer problems, check the photos and...",
+      "Finance: Payouts, approve within the Finance limit, hold; an Admin approves above it and cancels.",
+      "Sales: read the subcontractor list."
+    ]
+  },
+  {
     "id": "r2",
     "title": "R2: quotes to booked jobs, payments and the client's account",
     "date": "2026-11-15",

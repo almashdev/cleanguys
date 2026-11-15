@@ -10,7 +10,7 @@ sort: 1
 
 1. Open the CleanGuys staff portal. It sends you to the Almash hub to sign in with your password and your authenticator code, then brings you back.
 2. You land on **Overview**: what needs you now. It updates by itself.
-3. The menu shows what your role uses. Everyone has **To do**, **Alerts**, **Guide** and **Academy**. Sales and Admins also have **Leads**, **Quotes**, **Visitors** and **Prize games**. Sales, Dispatch and Finance have **Jobs**. Finance has **Payments** and **Approvals**. Admins also have **Promo codes**, **Jobs and money**, **Settings**, **Logs**, **Audit**, **Academy setup** and **Investor deck**.
+3. The menu shows what your role uses. Everyone has **To do**, **Alerts**, **Guide** and **Academy**. Sales and Admins also have **Leads**, **Quotes**, **Visitors** and **Prize games**. Sales, Dispatch and Finance have **Jobs** and **Subcontractors**. Finance has **Payments**, **Payouts** and **Approvals**. Admins also have **Promo codes**, **Partner sites**, **Jobs and money**, **Settings**, **Logs**, **Audit**, **Academy setup** and **Investor deck**.
 4. Press **Sign out** when you finish on a shared computer.
 
 | Tile on Overview | What it counts |
@@ -98,6 +98,40 @@ Every form on the site lands in **Leads**, newest first.
 5. When the job is done, press the invoice button: it bills what is left to pay, by email with a pay link.
 6. Need to cancel? Write the reason the client reads and press **Cancel the job**. Everything they paid goes to Finance to refund.
 
+## Subcontractor companies (Dispatch) {#subcontractors}
+> blurb: Applications, onboarding, documents, pausing a company.
+
+CleanGuys does no work in house: every job is done by a subcontractor company. **Subcontractors** lists them, newest first, with a filter for **Applications**, **Setting up**, **Active** and **Paused**. Sales and Finance can read it; Dispatch answer.
+
+1. A new application opens a To-do. Open the company and press **Approve to onboard**, or write the reason and press **Decline**. Either way the company is emailed.
+2. An approved company signs in to its own portal and finishes five steps: business details, services and areas, insurance proof, WSIB proof, a payout account and the agreement signed online. The onboarding card shows which are left.
+3. Each uploaded document opens a To-do. Press **Open the file**, check the name and the expiry date, then **Approve**, or write what to fix and press **Send back**.
+4. When every step is done the company becomes active by itself and starts getting offers.
+5. Documents are watched: the company is reminded before one expires, and on the expiry day it is paused until a new one is approved.
+6. Press **Pause offers** with a reason to stop offers for a while, and **Resume offers** to start them again. Only an Admin can suspend a company, which also ends its sign-in.
+
+> Watch out: three open quality flags in 90 days pause a company by themselves. Close the flags once they are settled, then resume it.
+
+## Offer a job to subcontractors (Dispatch) {#offers}
+> blurb: First come, or one company; payouts, problems, photos and ratings.
+
+1. Open a job with a date. The **Subcontractor** card shows the price before tax, the standard payout (CleanGuys keeps its margin) and how many active companies do this service in this area.
+2. Press **Offer to every matching company**: the first to accept takes the job. Leave the payout empty for the standard, or write another.
+3. Or choose one company and press **Offer to this company only**. When the job is tomorrow or today, it is also texted.
+4. Offers close after the offer hours or at the start of the job day. If nobody takes the job, a To-do asks you to offer it again or assign it.
+5. Once a company accepts, the client is told the job is booked. To move it to another company, write the reason and press **Take the job back**.
+6. A company's problem on a job (no access, weather, damage, extra work) opens an urgent To-do. Write the answer and press **Send the answer**.
+7. When the job is done, check the checklist and the photos, then **Rate the work**. A low rating raises a quality flag by itself. Press **Record a quality flag** for anything else.
+
+## Payouts (Finance) {#payouts}
+> blurb: Pay companies for finished jobs, within your limit.
+
+1. Every finished job makes a payout line and a To-do. Open **Payouts**.
+2. Each line shows what the job brought in before tax, the company's payout and what CleanGuys keeps.
+3. Press the approve button. Finance approve up to their limit; an Admin approves above it. Nothing is approved while a problem or a major quality flag on the job is open.
+4. An approved payout is sent to the company's payout account after the hold days. The company is emailed when it is approved and when it is sent.
+5. Press **Hold** with a reason to wait (a client complaint, a check). Only an Admin can cancel a payout.
+
 ## Payments and refunds (Finance) {#money}
 > blurb: Deposits, invoices, payments by hand, refunds within your limit.
 
@@ -141,3 +175,5 @@ Every form on the site lands in **Leads**, newest first.
 | The client cannot pick a date | The earliest date is a setting (two days ahead); book sooner with **Book it now** |
 | A refund shows failed | Read the reason on the job; the card may be closed. Give it back by e-transfer and record it |
 | A job is not on **To schedule** | It has a crew and a date already: look under **Open** |
+| "No active company does this service in this area yet" | Assign a company by hand with **Offer to this company only**, or bring in a company for that area |
+| A payout will not approve | Answer the open problem or close the major flag on that job first; above the Finance limit an Admin approves |
