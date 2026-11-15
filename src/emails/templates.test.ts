@@ -1,16 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync, readdirSync } from 'node:fs';
-import { CATALOGUE, renderEmail, TEMPLATES } from './templates';
+import { CATALOGUE, renderEmail, TEMPLATES, URGENT_TEXT } from './templates';
 import { THEME, type Brand } from './theme';
 
 const brand: Brand = { name: 'CleanGuys', origin: 'https://cleanguys.ca', phone: '+15550100100', email: 'hello@example.test', legalName: '', address: '', tagline: '' };
 const SAMPLE = { first_name: 'Dana', code: 'CGAB12CD', prize: '10% off', expires: 'December 13, 2026', quote_url: 'https://cleanguys.ca/quote?code=CGAB12CD', number: 'CG-Q-1001', service: 'Gutter Cleaning', area: 'Oakville', link: 'https://cleanguys.ca/continue?t=abc', request_url: 'https://cleanguys.ca/my-request/x', url: '/staff/leads/1', title: 'New quote request: Gutter Cleaning in Oakville', job: 'outbox', detail: 'db', change: 'Your password was changed' };
 // the codes the database may queue: every one must render
-const catalogue = [...['0010_notifications.sql', '0024_prize_games.sql', '0029_job_notices.sql'].map((f) => readFileSync(new URL(`../../db/migrations/${f}`, import.meta.url), 'utf8')).join('\n').matchAll(/^\s+\('([a-z_]+)', '(?:client|staff|account|crew)',/gm)].map((m) => m[1]!);
+const catalogue = [...['0010_notifications.sql', '0024_prize_games.sql', '0029_job_notices.sql', '0032_quotes_to_jobs.sql', '0033_job_money.sql'].map((f) => readFileSync(new URL(`../../db/migrations/${f}`, import.meta.url), 'utf8')).join('\n').matchAll(/^\s+\('([a-z_]+)', '(?:client|staff|account|crew)',/gm)].map((m) => m[1]!);
 
 describe('email templates', () => {
   it('has a template for every catalogue code, and no template without a code', () => {
-    expect(catalogue.length).toBe(22);
+    expect(catalogue.length).toBe(47);
     expect(Object.keys(TEMPLATES).sort()).toEqual([...catalogue].sort());
   });
   for (const code of Object.keys(TEMPLATES)) {
@@ -34,11 +34,30 @@ describe('email templates', () => {
   it('every template declares the category the database uses for it', () => {
     const local = readFileSync(new URL('../../db/migrations/0021_email_routing_local.sql', import.meta.url), 'utf8');
     expect(local).toContain("set category = 'account' where code like 'account\\_%'");
-    const sql = ['0010_notifications.sql', '0024_prize_games.sql', '0029_job_notices.sql'].map((f) => readFileSync(new URL(`../../db/migrations/${f}`, import.meta.url), 'utf8')).join('\n');
+    const sql = ['0010_notifications.sql', '0024_prize_games.sql', '0029_job_notices.sql', '0032_quotes_to_jobs.sql', '0033_job_money.sql'].map((f) => readFileSync(new URL(`../../db/migrations/${f}`, import.meta.url), 'utf8')).join('\n');
     const seeded = Object.fromEntries([...sql.matchAll(/^\s+\('([a-z_]+)', '(?:client|staff|account|crew)', '([a-z]+)',/gm)].map((m) => [m[1]!, m[1]!.startsWith('account_') ? 'account' : m[2]!]));
     expect(Object.fromEntries(Object.entries(CATALOGUE).map(([k, v]) => [k, v.category]))).toEqual(seeded);
     expect(Object.keys(CATALOGUE).sort()).toEqual(Object.keys(TEMPLATES).sort());
     for (const t of Object.values(CATALOGUE)) expect(t.provider).toBe(t.category === 'marketing' ? 'resend' : 'ses');
+  });
+  it('every urgent notice has its short text, without the business name or a long dash', () => {
+    const sql = readFileSync(new URL('../../db/migrations/0033_job_money.sql', import.meta.url), 'utf8');
+    const urgent = [...sql.matchAll(/^\s+\('([a-z_]+)', 'client', 'transactional', '[^']*', '(?:[^']|'')*', true\)/gm)].map((m) => m[1]!);
+    const extra = /set urgent = true where code in \(([^)]*)\)/.exec(sql)![1]!.match(/[a-z_]+/g)!;
+    expect([...urgent, ...extra].sort()).toEqual(Object.keys(URGENT_TEXT).sort());
+    for (const [code, f] of Object.entries(URGENT_TEXT)) {
+      const t = f({ ...SAMPLE, job_number: 'CG-J-5001', amount: '$120.00', pay_url: 'https://cleanguys.ca/invoice/x' }, 'https://cleanguys.ca');
+      expect(t.length, code).toBeLessThan(320);
+      expect(t).not.toMatch(/cleanguys(?!\.ca)|undefined|[\u2014\u2013]/i);
+    }
+  });
+  it('the quote and invoice buttons open their own private pages', () => {
+    expect(renderEmail('client_quote_ready', { ...SAMPLE, amount: '$508.50', quote_url: 'https://cleanguys.ca/q/abc' }, brand)!.html).toContain('https://cleanguys.ca/q/abc');
+    expect(renderEmail('client_invoice_ready', { ...SAMPLE, amount: '$90.00', pay_url: 'https://cleanguys.ca/invoice/abc' }, brand)!.text).toContain('/invoice/abc');
+  });
+  it('the morning digest shows each role its own counts', () => {
+    expect(renderEmail('staff_digest_morning', { role: 'finance', refunds: 2, overdue: 1, todos: 3 }, brand)!.text).toContain('Refunds to approve: 2');
+    expect(renderEmail('staff_digest_morning', { role: 'dispatch', unscheduled: 4 }, brand)!.text).toContain('Jobs to schedule: 4');
   });
   it('escapes what a person typed', () => {
     const m = renderEmail('client_request_received', { ...SAMPLE, first_name: '<script>alert(1)</script>' }, brand)!;
