@@ -139,7 +139,6 @@ test('a partner site in the company\'s brand: request, quote, sign and pay on it
   const origin = `http://${host}${port ? `:${port}` : ''}`;
   const email = `${tag}@example.test`;
   sql(`update app.settings set value = '"wl.test"' where key = 'wl_root_domain'`);
-  sql(`update app.settings set value = '"no-reply@wl.test"' where key = 'wl_email_from_address'`);
   sql(`update app.service set wl_floor_cents = 15000 where slug = 'gutter-cleaning'`);
   const id = sql(`insert into public.cleanguys_fleets (slug, name, owner_email, phone, contact_name, legal_name, services, service_areas, status, platform_fee_pct)
     values ('${tag}', 'Acme ${tag.slice(-4)}', '${email}', '+14165550170', 'Ari Acme', 'Acme Inc.', '{gutter-cleaning}', '{oakville}', 'onboarding', 0) returning id`).split('\n')[0]!;
@@ -219,5 +218,24 @@ test('a partner site in the company\'s brand: request, quote, sign and pay on it
   await page.goto('/subcontractor/jobs');
   await expect(page.getByTestId('sub-schedule')).toContainText('from your site');
   expect(today()).toMatch(/^\d{4}-/);
+
+  // the free address was live from the first click; an own domain is a paid add-on, proven by DNS first
+  await page.goto('/subcontractor/site');
+  await expect(page.getByTestId('free-address')).toContainText(`https://${host}`);
+  await page.getByLabel('Your domain').fill(`own-${tag}.example.test`);
+  await page.getByRole('button', { name: 'Add a domain' }).click();
+  await expect(page.getByTestId('domain-record')).toContainText(`CNAME · own-${tag}.example.test · ${host}`);
+  await expectAccessible(page, 'own domain record');
+  await page.getByRole('button', { name: 'Check my domain' }).click();
+  await expect(page.getByText(/We do not see the record yet/)).toBeVisible();
+  expect((await page.request.get(`/internal/tls-allowed?domain=own-${tag}.example.test`)).status()).toBe(404);
+  sql(`update app.sub_site set domain_verified_at = now() where fleet_id = '${id}'`);   // the DNS lookup itself is unit-tested
+  await page.reload();
+  await expectAccessible(page, 'own domain subscribe');
+  await page.getByRole('button', { name: /Subscribe for \$15\.00 a month/ }).click();
+  await expect(page.getByTestId('domain-state')).toContainText('Own domain: on');
+  expect((await page.request.get(`/internal/tls-allowed?domain=own-${tag}.example.test`)).status()).toBe(200);
+  await page.getByRole('button', { name: 'Cancel the monthly payment' }).click();
+  await expect(page.getByTestId('domain-state')).toContainText('cancelled, on until');
   await ctx.close();
 });
