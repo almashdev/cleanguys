@@ -20,5 +20,3 @@ export function ClientForm({ action, children, label, hidden = {}, tone = 'prima
     </form>
   );
 }
-export const field = 'mt-1 block min-h-12 w-full rounded-md border border-border bg-background px-3 text-base text-foreground';
-export const labelCls = 'block text-sm font-semibold text-foreground';

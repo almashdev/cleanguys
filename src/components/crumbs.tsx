@@ -1,10 +1,10 @@
 import Link from 'next/link';
-import { breadcrumbs, type Trail } from '@almash/kit/seo';
+import { breadcrumbs, type SiteSeo, type Trail } from '@almash/kit/seo';
 import { SITE } from '@/lib/site';
 import { JsonLd } from './json-ld';
 
 /** Breadcrumbs: the visible trail and its BreadcrumbList structured data. The last item is the current page. */
-export function Crumbs({ trail, path, tone = 'light' }: { trail: Trail; path: string; tone?: 'light' | 'dark' }) {
+export function Crumbs({ trail, path, tone = 'light', site = SITE }: { trail: Trail; path: string; tone?: 'light' | 'dark'; site?: SiteSeo }) {
   const full: Trail = [['Home', '/'], ...trail];
   return (
     <>
@@ -18,7 +18,7 @@ export function Crumbs({ trail, path, tone = 'light' }: { trail: Trail; path: st
           ))}
         </ol>
       </nav>
-      <JsonLd nodes={[breadcrumbs(SITE, full, path)]} />
+      <JsonLd nodes={[breadcrumbs(site, full, path)]} />
     </>
   );
 }

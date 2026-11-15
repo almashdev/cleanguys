@@ -10,11 +10,14 @@ import { payDb, payments } from '@/integrations/payments';
 import { server } from '@/lib/db';
 import { pageMeta } from '@/lib/meta';
 import { dollars } from '@/lib/money';
-import { SITE } from '@/lib/site';
 import { settlePayment } from '@/server/actions/client';
+import { brandName, pageBrand, privateSeo } from '@/server/partner';
 
 export const dynamic = 'force-dynamic';
-export const metadata: Metadata = pageMeta(SITE, { title: 'Pay CleanGuys securely', description: 'Pay your CleanGuys deposit or invoice by card. Your card details go straight to our payment provider; CleanGuys never sees them.', path: '/pay', noindex: true });
+export async function generateMetadata(): Promise<Metadata> {
+  const name = await brandName();
+  return pageMeta(await privateSeo(), { title: `Pay ${name} securely`, description: `Pay your ${name} deposit or invoice by card. Your card details go straight to the payment provider and are never seen or stored here.`, path: '/pay', noindex: true });
+}
 
 interface View { reference: string; reason: string | null; amount_cents: number; status: string; what: 'deposit' | 'invoice' | null; service: string; job_number: string | null; back: string | null }
 
@@ -22,6 +25,7 @@ interface View { reference: string; reason: string | null; amount_cents: number;
 export default async function PayPage({ params, searchParams }: { params: Promise<{ token: string }>; searchParams: Promise<{ back?: string }> }) {
   const [{ token }, sp] = await Promise.all([params, searchParams]);
   if (!isLinkToken(token)) notFound();
+  const b = await pageBrand('pay', token);
   let f = await payLinkFacts(payDb, token);
   if (!f) notFound();
   // back from the bank's own check (3-D Secure): read the payment again
@@ -34,13 +38,13 @@ export default async function PayPage({ params, searchParams }: { params: Promis
   const intent = setup && f.status === 'open' && f.intent_id && setup.mode !== 'fake' ? await setup.adapter.retrieveIntent(f.intent_id).catch(() => null) : null;
   const nonce = (await headers()).get('x-nonce') ?? undefined;
   const pk = process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY ?? '';
-  const back = v.back ?? '/account';
+  const back = v.back ?? (b.partner ? '/' : '/account');
   return (
-    <PageShell title={f.status === 'paid' ? 'Thank you, it is paid' : v.what === 'deposit' ? 'Pay your deposit' : 'Pay your invoice'} intro={`${v.reason ?? v.reference}: ${total}`} trail={[['Payment']]} path="/pay">
+    <PageShell title={f.status === 'paid' ? 'Thank you, it is paid' : v.what === 'deposit' ? 'Pay your deposit' : 'Pay your invoice'} intro={`${v.reason ?? v.reference}: ${total}`} trail={[['Payment']]} path="/pay" seo={b.seo}>
       {f.status === 'paid' ? (
         <div role="status" data-testid="paid" className="rounded-xl border border-emerald-300 bg-emerald-50 p-6 text-emerald-950">
           <p className="font-semibold">Paid: {total}. Your receipt is on its way by email.</p>
-          <p className="mt-2">{v.what === 'deposit' ? 'Your job is booked. We email you the crew and the arrival window before the day.' : 'Thank you for choosing CleanGuys.'}</p>
+          <p className="mt-2">{v.what === 'deposit' ? 'Your job is booked. We email you the crew and the arrival window before the day.' : `Thank you for choosing ${b.name}.`}</p>
           <Link href={back} className="mt-4 inline-flex min-h-12 items-center rounded-md bg-primary px-6 font-semibold text-primary-foreground">{v.what === 'deposit' ? 'See your booking' : 'See your invoice'}</Link>
         </div>
       ) : f.status !== 'open' ? (
@@ -54,7 +58,7 @@ export default async function PayPage({ params, searchParams }: { params: Promis
               : pk && intent?.clientSecret ? <StripeCard publishableKey={pk} clientSecret={intent.clientSecret} link={token} total={total} nonce={nonce} />
               : <p role="alert" className="font-semibold text-red-800">Card payments are switched off for a moment. Reply to your {v.what === 'deposit' ? 'quote' : 'invoice'} email and we will send another way to pay, such as e-transfer.</p>}
           </div>
-          <p className="mt-4 text-sm text-muted-foreground">Your card details go straight to our payment provider. CleanGuys never sees or stores the card number.</p>
+          <p className="mt-4 text-sm text-muted-foreground">Your card details go straight to the payment provider. {b.name} never sees or stores the card number.</p>
         </div>
       )}
     </PageShell>

@@ -3,7 +3,8 @@ import { defineConfig } from '@playwright/test';
 // End to end at 375 and 1440 wide against the production build (scripts/serve-local.sh) with the kit's fake hub
 // (tests/tools/fake-hub.mjs). No retries: a test that passes only on a retry is a failure to fix.
 const base = process.env.E2E_BASE ?? 'http://localhost:3103';
-const use = { baseURL: base, channel: process.env.E2E_CHANNEL ?? 'chrome', launchOptions: { args: ['--no-sandbox'] } };
+const use = { baseURL: base, channel: process.env.E2E_CHANNEL ?? 'chrome', launchOptions: { args: ['--no-sandbox', '--host-resolver-rules=MAP *.wl.test 127.0.0.1'] } };
+// partner sites (white label) answer on their own host names: *.wl.test resolves to the local server
 export default defineConfig({
   testDir: 'tests/e2e',
   forbidOnly: true,
