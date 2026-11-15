@@ -24,9 +24,9 @@ export default async function SignIn({ searchParams }: { searchParams: Promise<{
       <div className="mt-8 space-y-4">
         <a href={`/sso/start?next=${encodeURIComponent(next)}`} className="block rounded-md bg-primary px-4 py-3 text-center font-semibold text-primary-foreground">Staff: sign in with Almash</a>
         <Link href="/account/login" className="block rounded-md border border-border px-4 py-3 text-center font-semibold text-foreground">Clients: sign in to your account</Link>
-        <Link href="/fleet/login" className="block rounded-md border border-border px-4 py-3 text-center font-semibold text-foreground">Crews: sign in to the crew portal</Link>
+        <Link href="/subcontractor/sign-in" className="block rounded-md border border-border px-4 py-3 text-center font-semibold text-foreground">Subcontractors: sign in to the subcontractor portal</Link>
       </div>
-      <p className="mt-6 text-sm text-muted-foreground">Staff sign in with their Almash account and a second step. Clients and crews use the email on their CleanGuys account.</p>
+      <p className="mt-6 text-sm text-muted-foreground">Staff sign in with their Almash account and a second step. Clients and subcontractors use the email on their CleanGuys account.</p>
     </section>
   );
 }

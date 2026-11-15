@@ -6,7 +6,8 @@ const config: NextConfig = {
   output: 'standalone',
   reactStrictMode: true,
   poweredByHeader: false,
-  experimental: { externalDir: true },
+  // uploads (insurance proof, job photos) come through server actions: a phone photo or a PDF is up to 15 MB
+  experimental: { externalDir: true, serverActions: { bodySizeLimit: '16mb' } },
   images: { unoptimized: true },
   // the Search Console and Bing verification slot (kit 0.1.7)
   async rewrites() {
