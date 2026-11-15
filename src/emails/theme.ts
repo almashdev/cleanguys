@@ -3,7 +3,9 @@
 // Layout pattern from CarmaCars emails/src (hand-built templates); the look and words are CleanGuys' own.
 import { CONTENT_END, CONTENT_START } from '@almash/kit/email';
 
-export interface Brand { name: string; origin: string; phone: string; email: string; legalName: string; address: string; tagline: string }
+export interface Brand { name: string; origin: string; phone: string; email: string; legalName: string; address: string; tagline: string;
+  /** A partner site's own brand (0038): its name in the header, its colour for the header and buttons, no CleanGuys anywhere. */
+  partner?: { color: string } }
 export const THEME = { teal: '#0EA5A0', tealDark: '#0B7F7B', ink: '#0F172A', body: '#334155', muted: '#64748B', line: '#E2E8F0', mist: '#F1F5F9', paper: '#FFFFFF' } as const;
 const FONT = "'DM Sans', -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
 

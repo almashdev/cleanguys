@@ -55,10 +55,11 @@ export async function acceptQuote(_: ClientState, f: FormData): Promise<ClientSt
   if (await busy('accept')) return { ok: false, message: SLOW };
   let go: string;
   try {
-    const b = await server<{ number: string; party_id: string; signer_name: string; signer_email: string; fields: Record<string, string | number> }>('quote_accept_begin',
+    const b = await server<{ number: string; party_id: string; signer_name: string; signer_email: string; fields: Record<string, string | number>; site_id: string | null; company: string | null }>('quote_accept_begin',
       { token, date: String(f.get('date') ?? ''), terms: f.get('terms') === 'on' });
-    const r = await createSignRequest(esignDb, { kind: 'service_agreement', subject: `quote:${b.number}`, partyId: b.party_id, signerName: b.signer_name, signerEmail: b.signer_email,
-      fields: b.fields, expiresIn: '2 days', footer: `CleanGuys quote ${b.number}` });
+    // a partner site's client signs the partner agreement, in the company's name (0038)
+    const r = await createSignRequest(esignDb, { kind: b.site_id ? 'partner_service_agreement' : 'service_agreement', subject: `quote:${b.number}`, partyId: b.party_id, signerName: b.signer_name, signerEmail: b.signer_email,
+      fields: b.fields, expiresIn: '2 days', footer: `${b.site_id ? b.company ?? 'Service' : 'CleanGuys'} quote ${b.number}` });
     await server('quote_sign_link', { token, sign_request_id: r.id });
     go = `/sign/${r.token}?q=${token}`;
   } catch (e) { return { ok: false, message: said(e, 'That did not save. Try again in a moment, or reply to the quote email.') }; }
@@ -96,7 +97,7 @@ export async function signAgreement(_: ClientState, f: FormData): Promise<Client
       contentSha256: String(f.get('content') ?? ''), ip: clientIp(h), userAgent: (h.get('user-agent') ?? '').slice(0, 300) });
     if (!r.ok) return r;
   } catch (e) { return { ok: false, message: said(e, 'The signature did not save. Try again.') }; }
-  redirect(TOKEN.test(back) ? `/q/${back}?signed=1` : '/account');
+  redirect(f.get('back') === 'sub' ? '/subcontractor/onboarding?signed=1' : TOKEN.test(back) ? `/q/${back}?signed=1` : '/account');
 }
 
 // ------------------------------------------------------------------ invoices and the pay page
