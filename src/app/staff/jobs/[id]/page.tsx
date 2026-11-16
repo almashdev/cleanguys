@@ -4,7 +4,7 @@ import { ActionForm } from '@/features/staff/ActionForm';
 import { Card, Empty, PageTitle, Pill, when } from '@/features/staff/ui';
 import { door, Refusal } from '@/lib/db';
 import { dollars, longDay } from '@/lib/money';
-import { addCharge, addJobNote, answerChange, askRefund, cancelJobStaff, makeInvoice, recordPayment, repeatJob, scheduleJob, setSeries } from '@/server/actions/staff';
+import { addCharge, addJobNote, recordTip, answerChange, askRefund, cancelJobStaff, makeInvoice, recordPayment, repeatJob, scheduleJob, setSeries } from '@/server/actions/staff';
 import { requireStaff } from '@/server/session';
 import { JobSubs } from '@/features/subs/JobSubs';
 
@@ -22,6 +22,7 @@ interface Job {
   clash: string | null; free: Array<{ id: string; name: string; why: string | null; next: { date: string; start: string } | null }> | null;
   notes_crew: Array<{ body: string; at: string; by: string | null; crew: boolean }>; clock: Array<{ in: string; out: string | null; minutes: number | null; at_in: boolean; at_out: boolean }>;
   series: { id: string; number: string; every_weeks: number; next_on: string; until_on: string | null; status: string } | null;
+  tips: Array<{ id: string; number: string; amount_cents: number; source: string; paid_at: string; shares: Array<{ kind: string; who: string; cents: number }> }>;
 }
 const input = 'mt-1 block min-h-11 rounded-md border border-slate-300 bg-white px-2';
 
@@ -131,6 +132,14 @@ export default async function JobPage({ params }: { params: Promise<{ id: string
                 <label className="text-sm font-semibold">Last date (optional)<input type="date" name="until" className={input} /></label>
               </ActionForm>
             ) : <Empty>This job does not repeat.</Empty>}
+          </Card>
+          <Card title="Tips">
+            {j.tips.length ? <ul className="mb-3 space-y-2 text-sm" data-testid="job-tips">{j.tips.map((t) => <li key={t.id}><span className="font-semibold">{dollars(t.amount_cents)}</span> · {t.source} · {when(t.paid_at)}<br /><span className="text-slate-700">{t.shares.map((s) => `${s.who} ${dollars(s.cents)}`).join(' · ')}</span></li>)}</ul> : <p className="mb-3 text-sm text-slate-700">No tip yet.</p>}
+            {can('dispatch', 'finance') && ['in_progress', 'completed', 'invoiced', 'paid'].includes(j.status) ? (
+              <ActionForm action={recordTip} label="Record the tip" tone="quiet" hidden={{ job_id: j.id }}>
+                <label className="text-sm font-semibold">Tip ($)<input name="amount" inputMode="decimal" className={`${input} w-28`} /></label>
+                <label className="text-sm font-semibold">Paid by<select name="method" className={input}><option value="cash">Cash</option><option value="etransfer">E-transfer</option></select></label>
+              </ActionForm>) : null}
           </Card>
           <Card title="Crew notes and hours">
             {j.clock.length ? <ul className="mb-3 space-y-1 text-sm">{j.clock.map((c, i) => <li key={i}>In {when(c.in)}{c.at_in ? ' (place kept)' : ''}{c.out ? ` · out ${when(c.out)} · ${c.minutes ?? 0} min` : ' · still clocked in'}</li>)}</ul> : <p className="mb-3 text-sm text-slate-700">No clock yet.</p>}
