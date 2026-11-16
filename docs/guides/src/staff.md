@@ -161,6 +161,16 @@ CleanGuys does no work in house: every job is done by a subcontractor company. *
 4. **Approvals** lists refunds that wait. You never approve one you asked for. Refunds owed after a cancellation wait here too: send them within your limit.
 5. Invoices past due are chased by themselves: an email the day after, an email and a text a week later, then a To-do for you to call.
 
+## Accounting (Finance) {#accounting}
+> blurb: CleanGuys' own books: reports, the GST/HST return, expenses, entries, month close.
+
+1. Open **Accounting**. Every payment, refund, payout, tip, card fee, chargeback and expense is posted by itself within five minutes, once, as a balanced entry that is never changed.
+2. Choose a view: **Trial balance**, **Profit and loss**, **Balance sheet**, **General ledger**, **GST/HST return** (the CRA lines 101 to 109), **Payouts owed** or **Manual entries**. Set the dates and press **Show**. **Download CSV** or **Download PDF** for the accountant.
+3. Under **Manual entries**, **Record an expense** with the total, the GST/HST on the bill and how it was paid: the tax counts as an input tax credit on line 106.
+4. **Write a manual entry** for what the books do not post themselves (a CRA remittance, an opening balance). Debits must equal credits. To fix one, **Reverse an entry** by its number. Every entry, reversal, expense and close is in the audit log on that view.
+5. Once the bank and Stripe statements match, **Close the month**. A closed month takes no manual entry; only an Admin can **Reopen** it.
+6. On the 1st, Finance get last month's profit and loss, GST/HST and what is owed by email. Anything that could not post is a To-do for Finance.
+
 ## Watch visitors (Sales) {#visitors}
 > blurb: Who is on the site and how ready they look.
 
