@@ -143,6 +143,15 @@ CleanGuys does no work in house: every job is done by a subcontractor company. *
 4. An approved payout is sent to the company's payout account after the hold days. The company is emailed when it is approved and when it is sent.
 5. Press **Hold** with a reason to wait (a client complaint, a check). Only an Admin can cancel a payout.
 
+## Tips {#tips}
+> blurb: How tips are split, recorded and paid.
+
+1. Clients tip when they pay the invoice, on their job page once it is done, and from the link in the job-done email and text: 10, 15 or 20 percent of the price before tax, or their own amount.
+2. Each tip is split: half to the salesperson who sold the job, half to the crew company that did it. A job that came in directly keeps the sales half with CleanGuys. One person who sold and did the job gets it all.
+3. A client paid a tip in cash or by e-transfer? Open the job, write the amount under **Tips**, choose how and press **Record the tip** (Dispatch, Finance).
+4. **Tips** shows your own share and what is owed to you. Finance see every tip and what is owed to each person, and press **Paid with pay** once it is in the pay run.
+5. The crew's share is paid out in full on its own payout line, never through the margin or the platform fee. An Admin can **Change the split** while nothing of the tip is paid out.
+
 ## Payments and refunds (Finance) {#money}
 > blurb: Deposits, invoices, payments by hand, refunds within your limit.
 

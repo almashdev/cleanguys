@@ -56,6 +56,14 @@
       "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">Open <b class=\"gd-ui\">Earnings</b>: what is on its way and what was sent, one line per job.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">A finished job&#39;s payout waits for approval. Once approved it is sent to your payout account after the hold days; you get an email when it is approved and when it is sent.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">3</span><div class=\"gd-t\">A payout waits while a problem or a serious quality concern on that job is open.</div></li></ol></div>"
     },
     {
+      "slug": "tips",
+      "kind": "chapter",
+      "title": "Tips",
+      "blurb": "Tips from clients, paid out in full.",
+      "body_md": "1. Clients can tip after the job. Your crew's share (half, or all of it on your own site's jobs) is paid out in full on its own payout line, with no margin or fee taken.\n2. **Earnings** lists each tip and when it is paid out. You get an email for each one.",
+      "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">Clients can tip after the job. Your crew&#39;s share (half, or all of it on your own site&#39;s jobs) is paid out in full on its own payout line, with no margin or fee taken.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\"><b class=\"gd-ui\">Earnings</b> lists each tip and when it is paid out. You get an email for each one.</div></li></ol></div>"
+    },
+    {
       "slug": "site",
       "kind": "chapter",
       "title": "Your own booking site",

@@ -73,6 +73,8 @@ export const CATALOGUE = defineTemplates({
   subcontractor_payout_approved: { category: 'transactional', subject: 'Payout approved' },
   subcontractor_payout_sent: { category: 'transactional', subject: 'Payout sent' },
   subcontractor_site_live: { category: 'transactional', subject: 'Your partner site is live' },
+  client_tip_thanks: { category: 'transactional', subject: 'Thanks for your tip' },
+  subcontractor_tip: { category: 'transactional', subject: 'A tip for your crew' },
   staff_calendar_conflict: { category: 'staff', subject: 'A calendar clash' },
   staff_recurring_changed: { category: 'staff', subject: 'A client changed repeat visits' },
   subcontractor_job_moved: { category: 'transactional', subject: 'A job moved' },
@@ -194,8 +196,8 @@ export const TEMPLATES: Record<string, Template> = {
     bodyHtml: p(hello(v)) + p(`The crew has arrived and started job ${esc(s(v.job_number))}. We will email you when it is done, with the photos.`) + button('Follow your job', safeUrl('/account/jobs', b)),
     bodyText: `${helloText(v)}\n\nThe crew has arrived and started job ${s(v.job_number)}. We will email you when it is done, with the photos.\n${b.origin}/account/jobs` }),
   client_job_completed: (v, b) => ({ kind: 'client', subject: 'Your CleanGuys job is done', preheader: `Job ${s(v.job_number)} is finished. Tell us how we did.`, heading: 'All done',
-    bodyHtml: p(hello(v)) + p(`Job ${esc(s(v.job_number))} is finished. The before and after photos are in your account.`) + button('See the photos', safeUrl('/account/jobs', b)) + p('How did we do? Reply with a line or two: every review helps a neighbour choose. If anything was missed, reply and we will make it right.'),
-    bodyText: `${helloText(v)}\n\nJob ${s(v.job_number)} is finished. The before and after photos are in your account:\n${b.origin}/account/jobs\n\nHow did we do? Reply with a line or two: every review helps a neighbour choose. If anything was missed, reply and we will make it right.` }),
+    bodyHtml: p(hello(v)) + p(`Job ${esc(s(v.job_number))} is finished. The before and after photos are in your account.`) + button('See the photos', safeUrl('/account/jobs', b)) + (s(v.tip_url) ? p(`Happy with the work? <a href="${esc(safeUrl(v.tip_url, b))}">Add a tip for your crew</a>.`) : '') + p('How did we do? Reply with a line or two: every review helps a neighbour choose. If anything was missed, reply and we will make it right.'),
+    bodyText: `${helloText(v)}\n\nJob ${s(v.job_number)} is finished. The before and after photos are in your account:\n${b.origin}/account/jobs${s(v.tip_url) ? `\n\nAdd a tip for your crew: ${safeUrl(v.tip_url, b)}` : ''}\n\nHow did we do? Reply with a line or two: every review helps a neighbour choose. If anything was missed, reply and we will make it right.` }),
   client_invoice_ready: (v, b) => {
     const rows: Array<[string, string]> = [...(s(v.number) ? [['Invoice', s(v.number)] as [string, string]] : []), ['Amount', s(v.amount)], ...(s(v.job_number) ? [['Job', s(v.job_number)] as [string, string]] : []), ...(s(v.due) ? [['Due', s(v.due)] as [string, string]] : [])];
     return { kind: 'client', subject: 'Your CleanGuys invoice', preheader: `${s(v.amount)}${s(v.due) ? `, due ${s(v.due)}` : ''}. Pay it from your account.`, heading: 'Your invoice',
@@ -391,12 +393,19 @@ Object.assign(TEMPLATES, {
     rows: rowsOf([['Next visit', v.next], ['Each visit with HST', v.price], ['Until', v.until], ['Reference', v.number]]), cta: ['See your account', '/account'] }),
 } satisfies Record<string, Template>);
 
+Object.assign(TEMPLATES, {
+  client_tip_thanks: (v, b) => simple({ kind: 'client', v, b, subject: 'Thanks for your tip', preheader: `Your ${s(v.amount)} tip goes to the people who did your job.`, heading: 'Thank you for the tip',
+    lines: [`Thank you. Your tip of ${s(v.amount)} on job ${s(v.job_number)} goes to the crew who did the work and the person who booked it.`], cta: ['See your job', '/account/jobs'] }),
+  subcontractor_tip: (v, b) => sub({ v, b, subject: `A tip of ${s(v.amount)} on job ${s(v.job_number)}`, preheader: 'It is paid out in full with your next payouts.', heading: 'A tip for your crew',
+    lines: [`The client tipped on job ${s(v.job_number)}. Your crew's share is ${s(v.amount)}, paid out in full on its own payout line. No margin or fee is taken from it.`], rows: rowsOf([['Job', v.job_number], ['Your share', v.amount]]), cta: 'See your earnings' }),
+} satisfies Record<string, Template>);
+
 /** The short text sent as well for an urgent notice (email is always sent too). Signed with no business name, the
  *  shared line's rule; the link says where it goes. */
 export const URGENT_TEXT: Record<string, (v: Vars, origin: string) => string> = {
   client_payment_failed: (v, o) => `Your card payment of ${s(v.amount)} did not go through, so nothing was charged. Try again here: ${safeUrl(v.pay_url ?? '/account', { origin: o } as Brand)}`,
   client_job_en_route: (v) => `Your crew for job ${s(v.job_number)} is on the way now. Please leave the gate unlocked.`,
-  client_job_completed: (v, o) => `Job ${s(v.job_number)} is done. Your before and after photos are in your account: ${o}/account`,
+  client_job_completed: (v, o) => `Job ${s(v.job_number)} is done. Your before and after photos are in your account: ${o}/account${s(v.tip_url) ? `. Tip your crew: ${safeUrl(v.tip_url, { origin: o } as Brand)}` : ''}`,
   client_job_cancelled_by_us: (v) => `We are sorry: we had to cancel job ${s(v.job_number)}. Everything you paid comes back to your card. Details are in your email.`,
   subcontractor_job_assigned: (v, o) => `Job ${s(v.job_number)}, ${s(v.service)} on ${s(v.date)}, is offered to your company. Answer here: ${safeUrl(v.url ?? '/subcontractor', { origin: o } as Brand)}`,
   subcontractor_job_removed: (v) => `Job ${s(v.job_number)}${s(v.date) ? ` on ${s(v.date)}` : ''} was taken back from your company. You do not need to go. Details are in your email.`,

@@ -24,7 +24,7 @@ export function isPartnerHost(host: string): boolean {
 }
 /** Where a path on a partner host is served from, or null when it passes through as it is. */
 export function partnerPath(path: string): string | null {
-  if (/^\/(q|sign|pay|invoice)\/[^/]+$/.test(path) || path.startsWith('/api/') || path.startsWith('/internal/') || path === '/healthz' || path.startsWith('/_next/')) return null;
+  if (/^\/(q|sign|pay|invoice|tip)\/[^/]+$/.test(path) || path.startsWith('/api/') || path.startsWith('/internal/') || path === '/healthz' || path.startsWith('/_next/')) return null;
   // a path already served from /wl (the rewritten request can pass through the proxy again) stays where it is
   if (path === '/wl' || path.startsWith('/wl/')) return null;
   if (path === '/') return '/wl';

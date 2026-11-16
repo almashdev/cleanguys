@@ -89,6 +89,15 @@ const jobPaths = (f: FormData) => ['/staff/jobs', `/staff/jobs/${str(f, 'job_id'
 export async function scheduleJob(_: ActionState, f: FormData) { return act('staff_do', 'job_schedule', { id: str(f, 'job_id'), fleet_id: str(f, 'fleet_id'), date: str(f, 'date'), start: str(f, 'start'), end: str(f, 'end'), force: f.get('force') === 'on' }, 'Scheduled. The client and the company have the date by email.', [...jobPaths(f), '/staff/schedule']); }
 export async function repeatJob(_: ActionState, f: FormData) { return act('staff_do', 'series_make', { id: str(f, 'job_id'), every_weeks: str(f, 'every_weeks'), until: str(f, 'until') }, 'The job repeats. The client was emailed; each visit is made ahead of time.', [...jobPaths(f), '/staff/schedule']); }
 export async function setSeries(_: ActionState, f: FormData) { return act('staff_do', 'series_status', { id: id(f), status: str(f, 'status'), reason: str(f, 'reason') }, 'Saved.', ['/staff/schedule', ...jobPaths(f)]); }
+export async function recordTip(_: ActionState, f: FormData) { return act('staff_do', 'tip_record', { job_id: str(f, 'job_id'), amount: str(f, 'amount'), method: str(f, 'method'), note: str(f, 'note') }, 'Tip recorded and split.', [...jobPaths(f), '/staff/tips']); }
+export async function markTipsPaid(_: ActionState, f: FormData) { return act('staff_do', 'tip_staff_paid', { staff_id: str(f, 'staff_id') }, 'Marked as paid with pay.', ['/staff/tips']); }
+export async function overrideTip(_: ActionState, f: FormData) {
+  const shares = [
+    ...(str(f, 'crew') && Number(str(f, 'crew')) > 0 ? [{ kind: 'crew', fleet_id: str(f, 'crew_id'), amount: str(f, 'crew') }] : []),
+    ...(str(f, 'sales') && Number(str(f, 'sales')) > 0 ? [{ kind: 'sales', staff_id: str(f, 'sales_id'), amount: str(f, 'sales') }] : []),
+    ...(str(f, 'company') && Number(str(f, 'company')) > 0 ? [{ kind: 'company', amount: str(f, 'company') }] : [])];
+  return act('admin_do', 'tip_override', { id: id(f), shares }, 'Split saved. Payouts follow the new split.', ['/staff/tips']);
+}
 export async function addJobNote(_: ActionState, f: FormData) { return act('staff_do', 'job_note', { id: str(f, 'job_id'), body: str(f, 'body') }, 'Note saved. The company sees it on the job.', jobPaths(f)); }
 export async function makeInvoice(_: ActionState, f: FormData) { return act('staff_do', 'invoice_make', { job_id: str(f, 'job_id') }, 'Invoice made and emailed to the client.', jobPaths(f)); }
 export async function addCharge(_: ActionState, f: FormData) { return act('staff_do', 'job_charge_add', { job_id: str(f, 'job_id'), label: str(f, 'label'), amount: str(f, 'amount'), kind: 'extra' }, 'Charge added and the client told.', jobPaths(f)); }

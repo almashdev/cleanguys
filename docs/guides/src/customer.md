@@ -56,6 +56,12 @@ Your quote comes by email with a button to see and book it. The page is private 
 2. Press the pay button and pay by card. Your receipt comes by email.
 3. Prefer e-transfer or a cheque? Reply to the invoice email and we send the details.
 
+## Tip your crew {#tip}
+> blurb: Thank the crew after the job.
+
+1. Once the job is done, open the link in the job-done email or text, or press **Add a tip** on the job in your account. You can also add one when you pay the invoice.
+2. Choose 10, 15 or 20 percent, or **Another amount**, and press **Continue to pay the tip**. Pay by card on the next page.
+
 ## Your account {#account}
 > blurb: Sign in with a link by email; follow your quotes, jobs and invoices.
 

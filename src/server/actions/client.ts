@@ -26,10 +26,10 @@ const SLOW = 'That is a lot of tries in a short time. Wait a little and try agai
 
 interface Begin { payreq_id: string; reference: string; amount_cents: number; currency: string; description: string; party: { id: string; email: string; name: string }; customer_id: string | null }
 /** One pay link for a deposit or an invoice, with its intent at the provider, then the pay page. */
-async function payLink(name: 'deposit_begin' | 'invoice_pay_begin', token: string): Promise<string> {
+async function payLink(name: 'deposit_begin' | 'invoice_pay_begin' | 'tip_begin', token: string, extra: Record<string, unknown> = {}): Promise<string> {
   const { adapter } = payments();
   const link = newLinkToken();
-  const b = await server<Begin>(name, { token, token_sha256: await linkTokenHash(link) });
+  const b = await server<Begin>(name, { ...extra, token, token_sha256: await linkTokenHash(link) });
   const customerId = await ensureCustomer(adapter, payDb, b.party, b.customer_id);
   // the money is taken only after the server reads the payment back from the provider (captureChecked, r44 port)
   const intent = await adapter.createIntent({ amountCents: b.amount_cents, currency: b.currency, customerId, capture: 'manual', description: b.description,
@@ -101,12 +101,28 @@ export async function signAgreement(_: ClientState, f: FormData): Promise<Client
 }
 
 // ------------------------------------------------------------------ invoices and the pay page
+/** The tip a form asked for: one of the percent choices or an amount of the client's own (none: no tip). */
+function tipOf(f: FormData): Record<string, string> {
+  const c = String(f.get('tip_choice') ?? '');
+  if (c === 'other') return { tip: String(f.get('tip_amount') ?? '').slice(0, 12) };
+  return /^[0-9]{1,3}$/.test(c) && c !== '0' ? { tip_pct: c } : {};
+}
+export async function tipJob(_: ClientState, f: FormData): Promise<ClientState> {
+  const token = String(f.get('token') ?? '');
+  if (!TOKEN.test(token)) return { ok: false, message: 'That tip link was not found.' };
+  const tip = tipOf(f);
+  if (!tip.tip && !tip.tip_pct) return { ok: false, message: 'Choose a tip or type an amount.' };
+  if (await busy('tip', 20)) return { ok: false, message: SLOW };
+  let go: string;
+  try { go = await payLink('tip_begin', token, { ...tip, from: f.get('from') === 'account' ? 'account' : 'link' }); } catch (e) { return { ok: false, message: said(e, 'Card payments are not available right now. Try again in a moment.') }; }
+  redirect(go);
+}
 export async function payInvoice(_: ClientState, f: FormData): Promise<ClientState> {
   const token = String(f.get('token') ?? '');
   if (!TOKEN.test(token)) return { ok: false, message: 'That invoice was not found.' };
   if (await busy('pay', 20)) return { ok: false, message: SLOW };
   let go: string;
-  try { go = await payLink('invoice_pay_begin', token); } catch (e) { return { ok: false, message: said(e, 'Card payments are not available right now. Try again in a moment, or reply to the invoice email.') }; }
+  try { go = await payLink('invoice_pay_begin', token, tipOf(f)); } catch (e) { return { ok: false, message: said(e, 'Card payments are not available right now. Try again in a moment, or reply to the invoice email.') }; }
   redirect(go);
 }
 

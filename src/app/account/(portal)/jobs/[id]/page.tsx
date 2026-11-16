@@ -13,7 +13,7 @@ import { withSignedUrls } from '@/server/legacy-portal';
 
 interface Job {
   id: string; job_number: string; status: string; service: string; address: { line1?: string; city?: string; postal?: string } | null; date: string | null; start: string | null; end: string | null;
-  preferred_date: string | null; crew: string | null; cancel_reason: string | null; alt_contact: { name: string | null; phone: string | null }; ics_token: string | null; lines: Array<{ label: string; quantity: number; total_cents: number }>;
+  preferred_date: string | null; crew: string | null; cancel_reason: string | null; alt_contact: { name: string | null; phone: string | null }; ics_token: string | null; tip_token: string | null; tipped_cents: number; lines: Array<{ label: string; quantity: number; total_cents: number }>;
   photos: Array<{ id: string; type: string; url: string | null; storage_key: string | null }>; messages: Array<{ id: string; from: string; body: string; at: string }>;
   changes: Array<{ kind: string; new_date: string | null; hours: number | null; status: string; answer: string | null; created_at: string }>;
   money: { total_cents: number; paid_cents: number; balance_cents: number; invoices: Array<{ number: string; amount_cents: number; status: string; token: string }>; charges: Array<{ label: string; amount_cents: number; tax_cents: number }> };
@@ -53,6 +53,11 @@ export default async function ClientJob({ params }: { params: Promise<{ id: stri
         <dl className="mt-3 grid gap-2 border-t pt-3 text-sm sm:grid-cols-3"><div><dt className="text-gray-600">Total with HST</dt><dd className="font-semibold">{dollars(j.money.total_cents)}</dd></div><div><dt className="text-gray-600">Paid</dt><dd className="font-semibold">{dollars(j.money.paid_cents)}</dd></div><div><dt className="text-gray-600">Left to pay</dt><dd className="font-semibold">{dollars(Math.max(j.money.balance_cents, 0))}</dd></div></dl>
         {j.money.invoices.length ? <ul className="mt-3 space-y-1 text-sm">{j.money.invoices.map((i) => <li key={i.number}><Link href={`/invoice/${i.token}`} className="text-teal-800 underline">Invoice {i.number}</Link> · {dollars(i.amount_cents)} · {INVOICE_STATUS[i.status] ?? i.status}</li>)}</ul> : <p className="mt-3 text-sm text-gray-700">Your invoice for the balance comes by email when the job is done.</p>}
       </section>
+      {j.tip_token ? (
+        <section className={card} aria-labelledby="tip"><h2 id="tip" className="mb-2 text-sm font-semibold">Thank your crew</h2>
+          <p className="text-sm text-gray-700">{j.tipped_cents > 0 ? `You tipped ${dollars(j.tipped_cents)}. Thank you.` : 'Happy with the work? A tip goes to the crew who did it and the person who booked it.'}</p>
+          <a href={`/tip/${j.tip_token}?from=account`} className="mt-3 inline-flex min-h-12 items-center rounded-md border border-border bg-background px-6 font-semibold text-foreground">Add a tip</a></section>
+      ) : null}
       {photos.length ? (
         <section aria-labelledby="photos"><h2 id="photos" className="mb-2 text-sm font-semibold">Before and after</h2>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">{photos.map((p) => <Image key={p.id} src={p.url} alt={`${p.photo_type === 'after' ? 'After' : 'Before'} the work`} width={400} height={300} unoptimized className="h-36 w-full rounded-lg object-cover" />)}</div></section>
