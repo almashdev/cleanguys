@@ -17,7 +17,7 @@ export default async function Settings() {
         <ClientForm action={saveProfile} label="Save">
           <label className={labelCls}>Name<input name="name" defaultValue={c?.name ?? ''} maxLength={120} autoComplete="name" className={field} /></label>
           <label className={labelCls}>Mobile phone<input name="phone" type="tel" defaultValue={c?.phone ?? ''} autoComplete="tel" className={field} /></label>
-          <p className="text-xs text-gray-600">We text only when it is urgent: a card that did not go through, your crew on the way, your job done.</p>
+          <label className="flex items-start gap-3 text-sm"><input type="checkbox" name="texts_on" defaultChecked={c?.texts_on ?? true} className="mt-1 h-5 w-5" /><span><span className="font-semibold">Text me when it is urgent</span><br />A card that did not go through, your crew on the way, your job done. Emails always come.</span></label>
           <label className={labelCls}>Address<input name="address" defaultValue={c?.address ?? ''} maxLength={200} autoComplete="street-address" className={field} /></label>
           <label className={labelCls}>City<input name="city" defaultValue={c?.city ?? ''} maxLength={80} autoComplete="address-level2" className={field} /></label>
         </ClientForm>

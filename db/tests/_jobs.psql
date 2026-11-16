@@ -1,0 +1,53 @@
+-- Shared by the R2-rest, scheduling, tips and ledger suites (\ir): staff of every role, door and server shortcuts,
+-- a paid pay link, a booked job with its deposit paid, and an active subcontractor company.
+select public.server('staff_sync', jsonb_build_object('staff_id', test.id('staff:ja'), 'email', 'ja@example.test', 'name', 'Jo Admin', 'role', 'admin'));
+select public.server('staff_sync', jsonb_build_object('staff_id', test.id('staff:jd'), 'email', 'jd@example.test', 'name', 'Jai Dispatch', 'role', 'dispatch'));
+select public.server('staff_sync', jsonb_build_object('staff_id', test.id('staff:jf'), 'email', 'jf@example.test', 'name', 'Jen Finance', 'role', 'finance'));
+select public.server('staff_sync', jsonb_build_object('staff_id', test.id('staff:js'), 'email', 'js@example.test', 'name', 'Jules Sales', 'role', 'sales'));
+create or replace function pg_temp.d(p_who text, p_call text, p_name text, p jsonb default '{}') returns jsonb language sql as $$ select public.door(test.id('staff:' || p_who), 'aal2', p_call, p_name, p) $$;
+create or replace function pg_temp.sv(p_name text, p jsonb default '{}') returns jsonb language sql as $$ select public.server(p_name, p) $$;
+create or replace function pg_temp.sha(p text) returns text language sql as $$ select encode(sha256(convert_to(p, 'UTF8')), 'hex') $$;
+create or replace function pg_temp.pay(p_reference text) returns void language plpgsql as $$
+declare r app.payment_request;
+begin
+  select * into r from app.payment_request where reference = p_reference and status = 'open' order by created_at desc limit 1;
+  perform public.server('kit_payreq_attach', jsonb_build_object('p_id', r.id, 'p_intent', 'pi_' || replace(r.id::text, '-', '')));
+  perform public.server('kit_payreq_settle', jsonb_build_object('p_id', r.id, 'p_intent', jsonb_build_object('id', 'pi_' || replace(r.id::text, '-', ''), 'status', 'succeeded', 'amount', r.amount_cents,
+    'amount_received', r.amount_cents, 'charge_id', 'ch_' || left(replace(r.id::text, '-', ''), 12))));
+end $$;
+-- a booked job ($1,130 with HST, $282.50 deposit paid), sold by Jules Sales unless p_direct (a lead nobody owns)
+create or replace function pg_temp.booked(p_email text, p_days integer, p_direct boolean default false) returns uuid language plpgsql as $$
+declare r jsonb; q jsonb;
+begin
+  r := public.server('submit_quote_request', jsonb_build_object('service', 'gutter-cleaning', 'email', p_email, 'name', 'Test Client', 'phone', '+14165550142', 'city', 'Ajax'));
+  q := public.door(test.id('staff:js'), 'aal2', 'staff_do', 'quote_draft', jsonb_build_object('request_id', (select id from app.quote_request where number = r ->> 'number')));
+  perform public.door(test.id('staff:js'), 'aal2', 'staff_do', 'quote_save', jsonb_build_object('id', q ->> 'id', 'lines', '[{"label":"Gutter cleaning","unit":"1000"}]'::jsonb));
+  perform public.door(test.id('staff:js'), 'aal2', 'staff_do', 'quote_send', jsonb_build_object('id', q ->> 'id'));
+  if p_direct then update app.lead set owner_id = null where id = (select lead_id from app.quote_request where number = r ->> 'number'); end if;
+  update public.cleanguys_quotes set signed_at = now(), chosen_date = (now() at time zone 'America/Toronto')::date + p_days where id = (q ->> 'id')::uuid;
+  perform public.server('deposit_begin', jsonb_build_object('token', q ->> 'token', 'token_sha256', md5(p_email) || md5(p_email)));
+  perform pg_temp.pay(q ->> 'number');
+  return (select job_id from public.cleanguys_quotes where id = (q ->> 'id')::uuid);
+end $$;
+-- an active subcontractor company (every onboarding step done), signed in with session sha('s-<tag>')
+create or replace function pg_temp.company(p_tag text, p_service text default 'gutter-cleaning') returns uuid language plpgsql as $$
+declare v_id uuid; v_req uuid;
+begin
+  perform public.server('sub_apply', jsonb_build_object('company', 'Crew ' || p_tag, 'contact', 'Pat ' || p_tag, 'email', p_tag || '@example.test', 'phone', '416 555 0150',
+    'services', jsonb_build_array(p_service), 'areas', '["oakville","ajax"]'::jsonb));
+  select id into v_id from public.cleanguys_fleets where owner_email = p_tag || '@example.test';
+  perform public.server('sub_login_begin', jsonb_build_object('email', p_tag || '@example.test', 'token_sha256', pg_temp.sha('login-' || p_tag), 'link', 'https://x.example.test/l'));
+  perform public.server('sub_login_finish', jsonb_build_object('token_sha256', pg_temp.sha('login-' || p_tag), 'session_sha256', pg_temp.sha('s-' || p_tag)));
+  perform public.door(test.id('staff:jd'), 'aal2', 'staff_do', 'sub_decide', jsonb_build_object('id', v_id, 'approve', true));
+  perform public.server('sub_profile_save', jsonb_build_object('session', pg_temp.sha('s-' || p_tag), 'legal_name', 'Crew ' || p_tag || ' Inc.', 'contact_name', 'Pat ' || p_tag, 'phone', '4165550150',
+    'address', '1 Test Road', 'city', 'Oakville', 'postal', 'L6J 1A1', 'services', jsonb_build_array(p_service), 'areas', '["oakville","ajax"]'::jsonb));
+  perform public.server('sub_document_add', jsonb_build_object('session', pg_temp.sha('s-' || p_tag), 'kind', 'insurance', 'file_key', 'sub-docs/' || v_id || '/ins.pdf', 'expires_on', (current_date + 200)::text));
+  perform public.server('sub_document_add', jsonb_build_object('session', pg_temp.sha('s-' || p_tag), 'kind', 'wsib', 'file_key', 'sub-docs/' || v_id || '/wsib.pdf', 'expires_on', (current_date + 200)::text));
+  perform public.door(test.id('staff:jd'), 'aal2', 'staff_do', 'sub_document_review', jsonb_build_object('id', d.id, 'approve', true)) from app.sub_document d where d.fleet_id = v_id;
+  perform public.server('kit_connect_account_sync', jsonb_build_object('p', jsonb_build_object('account_id', 'acct_' || p_tag, 'party_id', v_id, 'payouts_enabled', true, 'details_submitted', true)));
+  v_req := public.server('kit_sign_request_create', jsonb_build_object('p', jsonb_build_object('token_sha256', pg_temp.sha('sign-' || p_tag), 'kind', 'subcontractor_agreement', 'subject', 'sub:' || v_id,
+    'party_id', v_id, 'signer_name', 'Pat ' || p_tag, 'content_sha256', repeat('a', 64))))#>>'{}';
+  perform public.server('sub_agreement_link', jsonb_build_object('session', pg_temp.sha('s-' || p_tag), 'sign_request_id', v_req));
+  update app.sign_request set status = 'signed' where id = v_req::uuid;
+  return v_id;
+end $$;

@@ -7,13 +7,13 @@ import { card, INVOICE_STATUS, JOB_STATUS, JOB_STEPS } from '@/features/client/l
 import { server } from '@/lib/db';
 import { dateTo } from '@/lib/clock';
 import { dollars, longDay } from '@/lib/money';
-import { askChange, cancelJob } from '@/server/actions/client';
+import { askChange, cancelJob, saveContact } from '@/server/actions/client';
 import { clientEmail } from '@/server/client';
 import { withSignedUrls } from '@/server/legacy-portal';
 
 interface Job {
   id: string; job_number: string; status: string; service: string; address: { line1?: string; city?: string; postal?: string } | null; date: string | null; start: string | null; end: string | null;
-  preferred_date: string | null; crew: string | null; cancel_reason: string | null; lines: Array<{ label: string; quantity: number; total_cents: number }>;
+  preferred_date: string | null; crew: string | null; cancel_reason: string | null; alt_contact: { name: string | null; phone: string | null }; ics_token: string | null; lines: Array<{ label: string; quantity: number; total_cents: number }>;
   photos: Array<{ id: string; type: string; url: string | null; storage_key: string | null }>; messages: Array<{ id: string; from: string; body: string; at: string }>;
   changes: Array<{ kind: string; new_date: string | null; hours: number | null; status: string; answer: string | null; created_at: string }>;
   money: { total_cents: number; paid_cents: number; balance_cents: number; invoices: Array<{ number: string; amount_cents: number; status: string; token: string }>; charges: Array<{ label: string; amount_cents: number; tax_cents: number }> };
@@ -45,6 +45,7 @@ export default async function ClientJob({ params }: { params: Promise<{ id: stri
           <div><dt className="text-gray-600">Job number</dt><dd className="font-medium">{j.job_number}</dd></div>
         </dl>
         {j.cancel_reason ? <p className="mt-3 text-sm">Cancelled: {j.cancel_reason}</p> : null}
+        {j.ics_token ? <p className="mt-3 text-sm"><a href={`/api/job-ics/${j.ics_token}`} className="text-teal-800 underline">Add the job to your calendar</a></p> : null}
       </section>
       <section className={card} aria-labelledby="money"><h2 id="money" className="mb-2 text-sm font-semibold">The work and the money</h2>
         <ul className="space-y-1 text-sm">{j.lines.map((l, i) => <li key={i} className="flex justify-between"><span>{l.label}</span><span>{dollars(l.total_cents)}</span></li>)}
@@ -63,6 +64,14 @@ export default async function ClientJob({ params }: { params: Promise<{ id: stri
       {j.changes.length ? (
         <section aria-labelledby="changes"><h2 id="changes" className="mb-2 text-sm font-semibold">Your change requests</h2>
           <ul className="space-y-1 text-sm">{j.changes.map((c, i) => <li key={i}>{c.kind === 'reschedule' ? `New date ${longDay(c.new_date)}` : `${c.hours} added hours`} · {c.status === 'waiting' ? 'waiting for our answer' : c.status}{c.answer ? `: ${c.answer}` : ''}</li>)}</ul></section>
+      ) : null}
+      {!['completed', 'invoiced', 'paid', 'cancelled'].includes(j.status) ? (
+        <details className={card}><summary className="cursor-pointer font-semibold">Someone else lets the crew in</summary>
+          <div className="mt-3"><ClientForm action={saveContact} label="Save the contact" hidden={{ job_id: j.id }}>
+            <p className="text-sm text-gray-700">The crew calls this person on the day if they need access. Clear both boxes to remove them.</p>
+            <label className={labelCls}>Name<input name="name" defaultValue={j.alt_contact.name ?? ''} maxLength={120} className={field} /></label>
+            <label className={labelCls}>Mobile phone<input name="phone" type="tel" defaultValue={j.alt_contact.phone ?? ''} className={field} /></label>
+          </ClientForm></div></details>
       ) : null}
       {j.can_change ? (
         <>

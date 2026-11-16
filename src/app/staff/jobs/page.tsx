@@ -8,17 +8,23 @@ interface Row { id: string; job_number: string; status: string; service: string;
 const FILTERS = [['unscheduled', 'To schedule'], ['open', 'Open'], ['done', 'Done'], ['cancelled', 'Cancelled'], ['all', 'All']] as const;
 
 // The Dispatch list: booked jobs that still need a crew and a date first, then everything open.
-export default async function Jobs({ searchParams }: { searchParams: Promise<{ filter?: string }> }) {
+export default async function Jobs({ searchParams }: { searchParams: Promise<{ filter?: string; q?: string }> }) {
   const me = await requireStaff('/staff/jobs');
-  const asked = (await searchParams).filter;
-  const filter = FILTERS.some(([k]) => k === asked) ? asked! : 'unscheduled';
+  const sp = await searchParams;
+  const filter = FILTERS.some(([k]) => k === sp.filter) ? sp.filter! : 'unscheduled';
+  const q = (sp.q ?? '').trim().slice(0, 80);
   let rows: Row[];
-  try { rows = await door<Row[]>(me, 'staff_read', 'jobs', { filter }); } catch (e) { if (e instanceof Refusal) return <Empty>{e.message}</Empty>; throw e; }
+  try { rows = await door<Row[]>(me, 'staff_read', 'jobs', { filter, q }); } catch (e) { if (e instanceof Refusal) return <Empty>{e.message}</Empty>; throw e; }
   return (
     <>
       <PageTitle title="Jobs" sub="A quote the client accepts lands here to schedule, with a To-do for Dispatch. The client's change requests show on each job." />
+      <form role="search" action="/staff/jobs" className="mb-4 flex flex-wrap items-end gap-2">
+        <label className="w-full text-sm font-semibold sm:w-auto">Find a job<input name="q" type="search" defaultValue={q} placeholder="Job number, client, email, phone, street" className="mt-1 block min-h-11 w-full rounded-md border border-slate-300 bg-white px-2 sm:w-80" /></label>
+        <button className="inline-flex min-h-11 items-center rounded-md bg-slate-900 px-4 text-sm font-semibold text-white">Search</button>
+        {q ? <Link href="/staff/jobs" className="inline-flex min-h-11 items-center text-sm underline">Clear</Link> : null}
+      </form>
       <nav aria-label="Job filter" className="mb-4 flex flex-wrap gap-2">{FILTERS.map(([k, l]) => <Link key={k} href={`/staff/jobs?filter=${k}`} className={`inline-flex min-h-11 items-center rounded-md px-3 text-sm font-semibold ${k === filter ? 'bg-slate-900 text-white' : 'border border-slate-300 bg-white text-slate-800'}`}>{l}</Link>)}</nav>
-      <Card title={`${rows.length} job${rows.length === 1 ? '' : 's'}`}>
+      <Card title={`${rows.length} job${rows.length === 1 ? '' : 's'}${q ? ` matching \u201c${q}\u201d` : ''}`}>
         {rows.length === 0 ? <Empty>No jobs here.</Empty> : (
           <ul className="divide-y divide-slate-100" data-testid="jobs-list">{rows.map((j) => (
             <li key={j.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
