@@ -40,6 +40,14 @@
       "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">Open the invoice email and press <b class=\"gd-ui\">Pay your invoice</b>. The page shows every line, what is paid and what is left.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">Press the pay button and pay by card. Your receipt comes by email.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">3</span><div class=\"gd-t\">Prefer e-transfer or a cheque? Reply to the invoice email and we send the details.</div></li></ol></div>"
     },
     {
+      "slug": "tip",
+      "kind": "chapter",
+      "title": "Tip your crew",
+      "blurb": "Thank the crew after the job.",
+      "body_md": "1. Once the job is done, open the link in the job-done email or text, or press **Add a tip** on the job in your account. You can also add one when you pay the invoice.\n2. Choose 10, 15 or 20 percent, or **Another amount**, and press **Continue to pay the tip**. Pay by card on the next page.",
+      "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">Once the job is done, open the link in the job-done email or text, or press <b class=\"gd-ui\">Add a tip</b> on the job in your account. You can also add one when you pay the invoice.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">Choose 10, 15 or 20 percent, or <b class=\"gd-ui\">Another amount</b>, and press <b class=\"gd-ui\">Continue to pay the tip</b>. Pay by card on the next page.</div></li></ol></div>"
+    },
+    {
       "slug": "account",
       "kind": "chapter",
       "title": "Your account",

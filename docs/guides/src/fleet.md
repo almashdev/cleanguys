@@ -67,6 +67,12 @@ sort: 13
 2. A finished job's payout waits for approval. Once approved it is sent to your payout account after the hold days; you get an email when it is approved and when it is sent.
 3. A payout waits while a problem or a serious quality concern on that job is open.
 
+## Tips {#tips}
+> blurb: Tips from clients, paid out in full.
+
+1. Clients can tip after the job. Your crew's share (half, or all of it on your own site's jobs) is paid out in full on its own payout line, with no margin or fee taken.
+2. **Earnings** lists each tip and when it is paid out. You get an email for each one.
+
 ## Your own booking site {#site}
 > blurb: A site in your name, your colours and your prices.
 

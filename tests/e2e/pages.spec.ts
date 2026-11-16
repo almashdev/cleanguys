@@ -50,7 +50,7 @@ test('the cookie notice: essential only by default, the choice is kept', async (
 
 test('staff portal as every role: each page opens or is refused by role, with no accessibility problem', async ({ page }) => {
   test.setTimeout(180_000);
-  const pages = { all: ['/staff', '/staff/todos', '/staff/alerts', '/staff/guide', '/staff/academy', '/staff/jobs', '/staff/schedule', '/staff/subcontractors'], sales: ['/staff/leads', '/staff/visitors', '/staff/games', '/staff/quotes'], finance: ['/staff/payments', '/staff/approvals', '/staff/payouts'], admin: ['/admin/settings', '/admin/logs', '/admin/audit', '/admin/academy', '/admin/deck', '/staff/promos', '/admin/sites'] };
+  const pages = { all: ['/staff', '/staff/todos', '/staff/alerts', '/staff/guide', '/staff/academy', '/staff/jobs', '/staff/schedule', '/staff/tips', '/staff/subcontractors'], sales: ['/staff/leads', '/staff/visitors', '/staff/games', '/staff/quotes'], finance: ['/staff/payments', '/staff/approvals', '/staff/payouts'], admin: ['/admin/settings', '/admin/logs', '/admin/audit', '/admin/academy', '/admin/deck', '/staff/promos', '/admin/sites'] };
   for (const role of ['admin', 'sales', 'dispatch', 'finance'] as const) {
     await page.context().clearCookies();
     await signInAs(page, role);

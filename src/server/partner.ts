@@ -35,7 +35,7 @@ export const partnerSeo = (s: PartnerSite): SiteSeo => ({ origin: s.origin, name
 /** What a private client page (quote, agreement, pay, invoice) shows itself as: CleanGuys on its own site, the
  *  company on its partner site. A link opened on the wrong site answers 404, so a page never mixes the two. */
 export interface PageBrand { name: string; partner: boolean; seo: SiteSeo; site: PartnerSite | null }
-export async function pageBrand(kind: 'quote' | 'invoice' | 'pay' | 'sign', token: string): Promise<PageBrand> {
+export async function pageBrand(kind: 'quote' | 'invoice' | 'pay' | 'sign' | 'tip', token: string): Promise<PageBrand> {
   const [site, owner] = await Promise.all([
     partnerSite(),
     server<{ site: string | null }>('wl_token_site', kind === 'pay' || kind === 'sign' ? { kind, token_sha256: await linkTokenHash(token).catch(() => '') } : { kind, token }).catch(() => ({ site: null }))
