@@ -6,10 +6,10 @@ import { labelsInButtons, noOverflow, panelFits, signInAs, sql } from './helpers
 // opens inside the screen with nothing past either side. Phone project only (the widths are the point).
 const isPhone = () => test.info().project.name.includes('phone');
 const PAGES = {
-  admin: ['/staff', '/staff/todos', '/staff/alerts', '/staff/leads', '/staff/visitors', '/staff/games', '/staff/quotes', '/staff/jobs', '/staff/payments', '/staff/approvals', '/staff/promos', '/staff/guide', '/staff/academy', '/staff/subcontractors', '/staff/payouts', '/admin', '/admin/jobs', '/admin/sites', '/admin/settings', '/admin/logs', '/admin/audit', '/admin/academy', '/admin/deck'],
-  sales: ['/staff', '/staff/todos', '/staff/alerts', '/staff/leads', '/staff/visitors', '/staff/games', '/staff/quotes', '/staff/jobs', '/staff/subcontractors', '/staff/guide', '/staff/academy'],
-  dispatch: ['/staff', '/staff/todos', '/staff/alerts', '/staff/jobs', '/staff/subcontractors', '/staff/guide', '/staff/academy'],
-  finance: ['/staff', '/staff/todos', '/staff/alerts', '/staff/jobs', '/staff/subcontractors', '/staff/payments', '/staff/approvals', '/staff/payouts', '/staff/guide', '/staff/academy']
+  admin: ['/staff', '/staff/todos', '/staff/alerts', '/staff/leads', '/staff/visitors', '/staff/games', '/staff/quotes', '/staff/jobs', '/staff/schedule', '/staff/payments', '/staff/approvals', '/staff/promos', '/staff/guide', '/staff/academy', '/staff/subcontractors', '/staff/payouts', '/admin', '/admin/jobs', '/admin/sites', '/admin/settings', '/admin/logs', '/admin/audit', '/admin/academy', '/admin/deck'],
+  sales: ['/staff', '/staff/todos', '/staff/alerts', '/staff/leads', '/staff/visitors', '/staff/games', '/staff/quotes', '/staff/jobs', '/staff/schedule', '/staff/subcontractors', '/staff/guide', '/staff/academy'],
+  dispatch: ['/staff', '/staff/todos', '/staff/alerts', '/staff/jobs', '/staff/schedule', '/staff/subcontractors', '/staff/guide', '/staff/academy'],
+  finance: ['/staff', '/staff/todos', '/staff/alerts', '/staff/jobs', '/staff/schedule', '/staff/subcontractors', '/staff/payments', '/staff/approvals', '/staff/payouts', '/staff/guide', '/staff/academy']
 } as const;
 
 for (const role of Object.keys(PAGES) as Array<keyof typeof PAGES>) {

@@ -78,6 +78,8 @@ test('a company applies, is approved, signs in, takes an offer, finishes the job
   sql(`delete from app.sub_document where fleet_id = '${id}'`);
   finishOnboarding(id);
   expect(sql(`select status from public.cleanguys_fleets where id = '${id}'`)).toBe('active');
+  // the company works every day (the job is today, whatever day that is)
+  sql(`insert into app.crew_hours (fleet_id, weekday, starts, ends) select '${id}', d, '06:00', '21:00' from generate_series(0, 6) d`);
 
   // a booked job for today in Oakville: Dispatch offer it to every matching company
   const job = sql(`insert into public.cleanguys_jobs (job_number, customer_email, service_address, service_type, status, quoted_amount_cad, preferred_date, customer_id)
@@ -98,6 +100,13 @@ test('a company applies, is approved, signs in, takes an offer, finishes the job
   await expect(page.getByRole('button', { name: 'Start the job' })).toBeVisible();
   await page.getByRole('button', { name: 'Start the job' }).click();
   await expect(page.getByRole('button', { name: 'Job done' })).toBeVisible();
+  await page.getByRole('button', { name: 'Clock in' }).click();
+  await expect(page.getByText('Clocked in.')).toBeVisible();
+  await page.getByLabel('Note for Dispatch').fill('Side gate was locked, the client opened it');
+  await page.getByRole('button', { name: 'Send the note' }).click();
+  await expect(page.getByText('Note sent to Dispatch.')).toBeVisible();
+  await page.getByRole('button', { name: 'Clock out' }).click();
+  await expect(page.getByText('Clocked out.')).toBeVisible();
   await page.getByRole('button', { name: 'Job done' }).click();
   await expect(page.getByText('Add at least one before photo first.')).toBeVisible();
   await page.locator('form', { has: page.getByRole('button', { name: 'Add a before photo' }) }).locator('input[type=file]').setInputFiles({ name: 'before.png', mimeType: 'image/png', buffer: PNG });

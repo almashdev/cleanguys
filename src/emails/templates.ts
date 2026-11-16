@@ -73,6 +73,11 @@ export const CATALOGUE = defineTemplates({
   subcontractor_payout_approved: { category: 'transactional', subject: 'Payout approved' },
   subcontractor_payout_sent: { category: 'transactional', subject: 'Payout sent' },
   subcontractor_site_live: { category: 'transactional', subject: 'Your partner site is live' },
+  staff_calendar_conflict: { category: 'staff', subject: 'A calendar clash' },
+  staff_recurring_changed: { category: 'staff', subject: 'A client changed repeat visits' },
+  subcontractor_job_moved: { category: 'transactional', subject: 'A job moved' },
+  subcontractor_job_cancelled: { category: 'transactional', subject: 'A job was cancelled' },
+  client_recurring_set: { category: 'transactional', subject: 'Your repeat visits are set' },
   subcontractor_site_paused: { category: 'transactional', subject: 'Your partner site was paused' },
   subcontractor_domain_on: { category: 'transactional', subject: 'Your own domain is on' },
   subcontractor_domain_payment_failed: { category: 'transactional', subject: 'Your own domain payment failed' },
@@ -372,6 +377,20 @@ Object.assign(TEMPLATES, {
     lines: [s(v.note)], rows: rowsOf([['Company', v.company], ['About', v.kind]]), cta: ['Open the company', v.url ?? '/staff/subcontractors'] })
 } satisfies Record<string, Template>);
 
+Object.assign(TEMPLATES, {
+  staff_calendar_conflict: (v, b) => simple({ kind: 'staff', v, b, greet: false, subject: s(v.title, 'A calendar clash'), preheader: s(v.reason), heading: 'A calendar clash',
+    lines: ['A company is booked at a time it is not free. Move the job, choose another company, or check with them.'], rows: rowsOf([['Job', v.job_number], ['Company', v.company], ['Date', v.date], ['Why', v.reason]]), cta: ['Open the job', v.url ?? '/staff/schedule'] }),
+  staff_recurring_changed: (v, b) => simple({ kind: 'staff', v, b, greet: false, subject: s(v.title, 'A client changed repeat visits'), preheader: s(v.number), heading: 'Repeat visits changed',
+    lines: [`The client ${s(v.status) === 'ended' ? 'stopped' : 'paused'} their repeat visits. Visits already made stay booked; check them with the client.`], rows: rowsOf([['Repeat', v.number]]), cta: ['Open the schedule', v.url ?? '/staff/schedule'] }),
+  subcontractor_job_moved: (v, b) => sub({ v, b, subject: `Job ${s(v.job_number)} moved to ${s(v.date, 'a new day')}`, preheader: s(v.window) ? `Arrive ${s(v.window)}.` : 'Check the new day in your portal.', heading: 'A job moved',
+    lines: [`Job ${s(v.job_number)} is now on ${s(v.date, 'a new day')}${s(v.window) ? `, arriving ${s(v.window)}` : ''}. It stays yours.`, 'Not free then? Tell Dispatch from the job page today.'], rows: rowsOf([['Job', v.job_number], ['New date', v.date]]), cta: 'Open the job' }),
+  subcontractor_job_cancelled: (v, b) => sub({ v, b, subject: `Job ${s(v.job_number)} was cancelled`, preheader: 'You do not need to go.', heading: 'A job was cancelled',
+    lines: [`Job ${s(v.job_number)}${s(v.date) ? ` on ${s(v.date)}` : ''} was cancelled. You do not need to go, and the time is free for other offers.`], rows: rowsOf([['Job', v.job_number]]) }),
+  client_recurring_set: (v, b) => simple({ kind: 'client', v, b, subject: 'Your repeat CleanGuys visits are set', preheader: `${s(v.service, 'Your service')} ${s(v.every, 'on repeat')}, next on ${s(v.next, 'the next date')}.`, heading: 'Your repeat visits are set',
+    lines: [`${s(v.service, 'Your service')} now repeats ${s(v.every, 'on a schedule')}. We book each visit ahead of time and email you the crew and the window.`, 'You can pause or stop the visits from your account at any time.'],
+    rows: rowsOf([['Next visit', v.next], ['Each visit with HST', v.price], ['Until', v.until], ['Reference', v.number]]), cta: ['See your account', '/account'] }),
+} satisfies Record<string, Template>);
+
 /** The short text sent as well for an urgent notice (email is always sent too). Signed with no business name, the
  *  shared line's rule; the link says where it goes. */
 export const URGENT_TEXT: Record<string, (v: Vars, origin: string) => string> = {
@@ -381,6 +400,7 @@ export const URGENT_TEXT: Record<string, (v: Vars, origin: string) => string> = 
   client_job_cancelled_by_us: (v) => `We are sorry: we had to cancel job ${s(v.job_number)}. Everything you paid comes back to your card. Details are in your email.`,
   subcontractor_job_assigned: (v, o) => `Job ${s(v.job_number)}, ${s(v.service)} on ${s(v.date)}, is offered to your company. Answer here: ${safeUrl(v.url ?? '/subcontractor', { origin: o } as Brand)}`,
   subcontractor_job_removed: (v) => `Job ${s(v.job_number)}${s(v.date) ? ` on ${s(v.date)}` : ''} was taken back from your company. You do not need to go. Details are in your email.`,
+  subcontractor_job_cancelled: (v) => `Job ${s(v.job_number)}${s(v.date) ? ` on ${s(v.date)}` : ''} was cancelled. You do not need to go. Details are in your email.`,
   client_balance_final: (v, o) => `Reminder: invoice ${s(v.number)} for ${s(v.amount)} is still open. Pay here: ${safeUrl(v.pay_url ?? '/account', { origin: o } as Brand)}`
 };
 

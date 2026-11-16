@@ -177,6 +177,14 @@ export async function saveContact(_: ClientState, f: FormData): Promise<ClientSt
   revalidatePath(`/account/jobs/${id}`);
   return { ok: true, message: 'Saved. The crew sees this contact on the day.' };
 }
+export async function setRepeat(_: ClientState, f: FormData): Promise<ClientState> {
+  const email = await mine();
+  if (!email) return { ok: false, message: 'Sign in again to continue.' };
+  try { await server('client_series_set', { email, id: String(f.get('id') ?? ''), status: String(f.get('status') ?? ''), reason: String(f.get('reason') ?? '').slice(0, 300) }); }
+  catch (e) { return { ok: false, message: showable(e) }; }
+  revalidatePath('/account');
+  return { ok: true, message: 'Saved. Our dispatch team was told.' };
+}
 export async function deleteAccount(_: ClientState, f: FormData): Promise<ClientState> {
   const email = await mine();
   if (!email) return { ok: false, message: 'Sign in again to continue.' };
