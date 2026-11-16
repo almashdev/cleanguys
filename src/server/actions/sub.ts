@@ -104,6 +104,25 @@ export async function answerOffer(_: SubState, f: FormData): Promise<SubState> {
   if (r.ok && accept) revalidatePath(`/subcontractor/jobs/${str(f, 'job_id', 40)}`);
   return r;
 }
+export async function clockJob(_: SubState, f: FormData): Promise<SubState> {
+  const id = str(f, 'id', 40); const action = str(f, 'action', 3);
+  return run('sub_clock', { id, action, lat: str(f, 'lat', 20), lng: str(f, 'lng', 20) }, action === 'in' ? 'Clocked in.' : 'Clocked out.', [`/subcontractor/jobs/${id}`, '/subcontractor/earnings']);
+}
+export async function addSubNote(_: SubState, f: FormData): Promise<SubState> {
+  const id = str(f, 'id', 40);
+  return run('sub_note_add', { id, body: str(f, 'body', 2000) }, 'Note sent to Dispatch.', [`/subcontractor/jobs/${id}`]);
+}
+export async function saveHours(_: SubState, f: FormData): Promise<SubState> {
+  const hours: Record<string, [string, string] | null> = {};
+  for (let d = 0; d < 7; d++) hours[String(d)] = f.get(`on_${d}`) === 'on' ? [str(f, `start_${d}`, 5), str(f, `end_${d}`, 5)] : null;
+  return run('sub_hours_save', { hours, teams: str(f, 'teams', 2) }, 'Hours saved. New offers follow them.', ['/subcontractor/calendar']);
+}
+export async function addTimeOff(_: SubState, f: FormData): Promise<SubState> {
+  return run('sub_time_off', { from: str(f, 'from', 10), to: str(f, 'to', 10) || str(f, 'from', 10), reason: str(f, 'reason', 200) }, 'Time off saved. No offers for those days; Dispatch were told about any job already booked.', ['/subcontractor/calendar']);
+}
+export async function removeTimeOff(_: SubState, f: FormData): Promise<SubState> {
+  return run('sub_time_off', { action: 'remove', id: str(f, 'id', 40) }, 'Removed.', ['/subcontractor/calendar']);
+}
 export async function setJobStatus(_: SubState, f: FormData): Promise<SubState> {
   const id = str(f, 'id', 40);
   const label: Record<string, string> = { en_route: 'Marked on the way. The client is told.', in_progress: 'Marked started.', completed: 'Job done. The client is told and your payout goes to Finance.' };

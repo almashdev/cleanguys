@@ -2,7 +2,7 @@ import { Card, Empty, PageTitle, Pill, when } from '@/features/staff/ui';
 import { dollars } from '@/lib/money';
 import { subCall } from '@/server/sub';
 
-interface Row { job_number: string; service: string; done_at: string | null; payout_cents: number; status: string; eligible_at: string | null; sent_at: string | null }
+interface Row { job_number: string; service: string; done_at: string | null; payout_cents: number; status: string; eligible_at: string | null; sent_at: string | null; minutes: number }
 
 // What the company is paid per finished job: waiting for approval, approved with the day it goes, or sent.
 export default async function Earnings() {
@@ -18,7 +18,7 @@ export default async function Earnings() {
         {d.rows.length === 0 ? <Empty>No payout yet. Finish a job and its payout shows here.</Empty> : (
           <ul className="divide-y divide-slate-100 text-sm" data-testid="sub-earnings">{d.rows.map((r) => (
             <li key={r.job_number} className="flex flex-wrap items-center justify-between gap-3 py-3">
-              <span>{r.job_number} · {r.service}{r.done_at ? ` · done ${when(r.done_at)}` : ''}</span>
+              <span>{r.job_number} · {r.service}{r.done_at ? ` · done ${when(r.done_at)}` : ''}{r.minutes ? ` · ${Math.floor(r.minutes / 60)} h ${r.minutes % 60} min` : ''}</span>
               <span className="font-semibold">{dollars(r.payout_cents)} <Pill value={r.status} />{r.status === 'approved' && r.eligible_at ? <span className="ml-1 font-normal">goes {when(r.eligible_at)}</span> : null}</span>
             </li>))}</ul>)}
       </Card>
