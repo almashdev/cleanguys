@@ -11,7 +11,7 @@ import { subCall } from '@/server/sub';
 interface Job {
   id: string; job_number: string; status: string; service: string; city: string | null; area?: string | null; date: string | null; start: string | null; end: string | null; payout_cents: number | null; site: boolean; mine: boolean;
   offer_id?: string; mode?: string; offer_payout_cents?: number; expires_at?: string;
-  address?: string; client?: string | null; client_phone?: string | null; notes?: string | null; lines?: Array<{ label: string; quantity: number }>;
+  address?: string; client?: string | null; client_phone?: string | null; alt_contact?: { name: string; phone: string | null } | null; notes?: string | null; lines?: Array<{ label: string; quantity: number }>;
   checklist: string[]; ticked?: Record<string, boolean>; photos?: Array<{ id: string; kind: string; key: string }>;
   issues?: Array<{ id: string; kind: string; body: string; status: string; answer: string | null; created_at: string }>;
 }
@@ -51,6 +51,7 @@ export default async function SubJob({ params }: { params: Promise<{ id: string 
                 <div><dt className="text-slate-700">Address</dt><dd className="font-semibold">{j.address || j.city}</dd></div>
                 <div><dt className="text-slate-700">Arrive</dt><dd className="font-semibold">{longDay(j.date)}{j.start ? `, ${j.start.slice(0, 5)}${j.end ? ` to ${j.end.slice(0, 5)}` : ''}` : ''}</dd></div>
                 <div><dt className="text-slate-700">Client</dt><dd className="font-semibold">{j.client || 'The client'}{j.client_phone ? <> · <a className="underline" href={`tel:${j.client_phone}`}>Call</a></> : null}</dd></div>
+                {j.alt_contact ? <div><dt className="text-slate-700">Lets you in</dt><dd className="font-semibold">{j.alt_contact.name}{j.alt_contact.phone ? <> · <a className="underline" href={`tel:${j.alt_contact.phone}`}>Call</a></> : null}</dd></div> : null}
                 <div><dt className="text-slate-700">Your payout</dt><dd className="font-semibold">{j.payout_cents ? dollars(j.payout_cents) : j.site ? 'Price before tax less the platform fee' : 'As offered'}</dd></div>
               </dl>
               {j.lines?.length ? <ul className="mt-3 space-y-1 text-sm">{j.lines.map((l, i) => <li key={i}>{l.label}{Number(l.quantity) !== 1 ? ` x ${Number(l.quantity)}` : ''}</li>)}</ul> : null}
