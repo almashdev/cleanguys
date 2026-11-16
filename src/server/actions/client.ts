@@ -163,10 +163,19 @@ export async function cancelJob(_: ClientState, f: FormData): Promise<ClientStat
 export async function saveProfile(_: ClientState, f: FormData): Promise<ClientState> {
   const email = await mine();
   if (!email) return { ok: false, message: 'Sign in again to continue.' };
-  try { await server('client_profile_save', { email, name: String(f.get('name') ?? ''), phone: String(f.get('phone') ?? ''), address: String(f.get('address') ?? ''), city: String(f.get('city') ?? '') }); }
+  try { await server('client_profile_save', { email, name: String(f.get('name') ?? ''), phone: String(f.get('phone') ?? ''), address: String(f.get('address') ?? ''), city: String(f.get('city') ?? ''), texts_on: f.get('texts_on') === 'on' }); }
   catch (e) { return { ok: false, message: showable(e) }; }
   revalidatePath('/account/settings');
   return { ok: true, message: 'Saved.' };
+}
+export async function saveContact(_: ClientState, f: FormData): Promise<ClientState> {
+  const email = await mine();
+  if (!email) return { ok: false, message: 'Sign in again to continue.' };
+  const id = String(f.get('job_id') ?? '');
+  try { await server('client_contact_save', { email, job_id: id, name: String(f.get('name') ?? '').slice(0, 120), phone: String(f.get('phone') ?? '').slice(0, 30) }); }
+  catch (e) { return { ok: false, message: showable(e) }; }
+  revalidatePath(`/account/jobs/${id}`);
+  return { ok: true, message: 'Saved. The crew sees this contact on the day.' };
 }
 export async function deleteAccount(_: ClientState, f: FormData): Promise<ClientState> {
   const email = await mine();
