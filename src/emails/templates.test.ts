@@ -6,11 +6,11 @@ import { THEME, type Brand } from './theme';
 const brand: Brand = { name: 'CleanGuys', origin: 'https://cleanguys.ca', phone: '+15550100100', email: 'hello@example.test', legalName: '', address: '', tagline: '' };
 const SAMPLE = { first_name: 'Dana', code: 'CGAB12CD', prize: '10% off', expires: 'December 13, 2026', quote_url: 'https://cleanguys.ca/quote?code=CGAB12CD', number: 'CG-Q-1001', service: 'Gutter Cleaning', area: 'Oakville', link: 'https://cleanguys.ca/continue?t=abc', request_url: 'https://cleanguys.ca/my-request/x', url: '/staff/leads/1', title: 'New quote request: Gutter Cleaning in Oakville', job: 'outbox', detail: 'db', change: 'Your password was changed' };
 // the codes the database may queue: every one must render
-const catalogue = [...['0010_notifications.sql', '0024_prize_games.sql', '0029_job_notices.sql', '0032_quotes_to_jobs.sql', '0033_job_money.sql', '0037_subcontractors.sql', '0038_partner_sites.sql', '0040_partner_domains.sql', '0044_scheduling.sql', '0046_tips.sql'].map((f) => readFileSync(new URL(`../../db/migrations/${f}`, import.meta.url), 'utf8')).join('\n').matchAll(/^\s+\('([a-z_]+)', '(?:client|staff|account|crew)',/gm)].map((m) => m[1]!);
+const catalogue = [...['0010_notifications.sql', '0024_prize_games.sql', '0029_job_notices.sql', '0032_quotes_to_jobs.sql', '0033_job_money.sql', '0037_subcontractors.sql', '0038_partner_sites.sql', '0040_partner_domains.sql', '0044_scheduling.sql', '0046_tips.sql', '0048_ledger.sql'].map((f) => readFileSync(new URL(`../../db/migrations/${f}`, import.meta.url), 'utf8')).join('\n').matchAll(/^\s+\('([a-z_]+)', '(?:client|staff|account|crew)',/gm)].map((m) => m[1]!);
 
 describe('email templates', () => {
   it('has a template for every catalogue code, and no template without a code', () => {
-    expect(catalogue.length).toBe(87);
+    expect(catalogue.length).toBe(88);
     expect(Object.keys(TEMPLATES).sort()).toEqual([...catalogue].sort());
   });
   for (const code of Object.keys(TEMPLATES)) {
@@ -34,7 +34,7 @@ describe('email templates', () => {
   it('every template declares the category the database uses for it', () => {
     const local = readFileSync(new URL('../../db/migrations/0021_email_routing_local.sql', import.meta.url), 'utf8');
     expect(local).toContain("set category = 'account' where code like 'account\\_%'");
-    const sql = ['0010_notifications.sql', '0024_prize_games.sql', '0029_job_notices.sql', '0032_quotes_to_jobs.sql', '0033_job_money.sql', '0037_subcontractors.sql', '0038_partner_sites.sql', '0040_partner_domains.sql', '0044_scheduling.sql', '0046_tips.sql'].map((f) => readFileSync(new URL(`../../db/migrations/${f}`, import.meta.url), 'utf8')).join('\n');
+    const sql = ['0010_notifications.sql', '0024_prize_games.sql', '0029_job_notices.sql', '0032_quotes_to_jobs.sql', '0033_job_money.sql', '0037_subcontractors.sql', '0038_partner_sites.sql', '0040_partner_domains.sql', '0044_scheduling.sql', '0046_tips.sql', '0048_ledger.sql'].map((f) => readFileSync(new URL(`../../db/migrations/${f}`, import.meta.url), 'utf8')).join('\n');
     const seeded = Object.fromEntries([...sql.matchAll(/^\s+\('([a-z_]+)', '(?:client|staff|account|crew)', '([a-z]+)',/gm)].map((m) => [m[1]!, m[1]!.startsWith('account_') ? 'account' : m[2]!]));
     expect(Object.fromEntries(Object.entries(CATALOGUE).map(([k, v]) => [k, v.category]))).toEqual(seeded);
     expect(Object.keys(CATALOGUE).sort()).toEqual(Object.keys(TEMPLATES).sort());

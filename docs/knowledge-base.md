@@ -53,6 +53,7 @@ Hub roles map in `src/server/session.ts` (`ROLE_MAP`). An unknown hub role is no
 | Quotes and booking (R2) | Staff `src/app/staff/quotes`, client `/q/<link>`, `/sign/<link>`, `/pay/<link>`, `/invoice/<link>`; actions `src/server/actions/client.ts`; SQL 0032 to 0034 |
 | Jobs and money (R2) | Staff `src/app/staff/jobs`, `payments`, `approvals`, `promos`; kit payments `src/integrations/payments`, kit esign `src/integrations/esign` (signed copies in the private bucket) |
 | Subcontractors (R3.1) | Public `/become-a-subcontractor`; portal `src/app/subcontractor`, actions `src/server/actions/sub.ts`, session `src/server/sub.ts`; staff `src/app/staff/subcontractors`, `/staff/payouts`, job card `src/features/subs/JobSubs.tsx`, actions `src/server/actions/subs-staff.ts`; SQL 0037 |
+| Scheduling, tips, books (R3.2) | Staff `src/app/staff/schedule`, `/staff/tips`, `/staff/accounting` (+ `export`), views `src/features/staff/ledger.ts`; company `src/app/subcontractor/(portal)/calendar`, `src/features/subs/ClockForm.tsx`; client `/tip/<token>`, `src/features/client/TipChoices.tsx`, `/api/job-ics/<token>`; SQL 0042, 0044, 0046, 0048; ticks `recurring`, `clock_close`, `ledger` |
 | Partner sites (R3.1) | Host routing in `src/proxy.ts` (`/wl/*` pages), `src/server/partner.ts`, chrome `src/features/partner`, `/internal/tls-allowed`, `/admin/sites`; free `<name>.cleanguys.ca` for every site and a paid monthly own-domain add-on (0040: `src/integrations/subscriptions`, `src/server/domain*.ts`, `app.wl_domain_*`, tick job `wl_domains`); partner emails skinned in `src/emails/templates.ts` (`partnerSkin`) and grouped by sender in `src/server/tick.ts`; SQL 0038 |
 | Client account | `src/app/account/(portal)/*`, signed-in email from `src/server/client.ts`, every read through `public.server` (`client_account`, `client_job`) |
 | Minute tick | `src/server/tick.ts`, `POST /api/jobs/tick`, timer in `infra/` |
@@ -89,6 +90,7 @@ Business facts (name, phone, email, hours, mailing address), email sender and ca
 | Release | State | Commit | Notes |
 |---|---|---|---|
 | R1 | In progress: core shipped, see the row table | see `docs/releases/r1.md` | 106 rows done, 54 partly, 193 not yet of 353; prize games (R2 rows, owner rule) and the old public photo move added |
+| R3.2 | Built, checked locally, not deployed | see `docs/releases/r3-2.md` | R2 rows left (search, second contact, text choice, ICS, payments CSV), scheduling and the crew day, tips, CleanGuys' own books; migrations 0042 to 0049 |
 | R3.1 | Built, checked locally, not deployed | see `docs/releases/r3-1.md` | Subcontractors (apply, onboard, offers, job day, payouts, ratings, flags) and partner sites (white label); migrations 0037 to 0041 (0040 own domains) |
 | R2 | Built, checked locally, not deployed | see `docs/releases/r2.md` | Quotes to booked jobs, kit payments and e-signature, refunds with approvals, changes, cancellations, balance chase, urgent texts, digest, the client account on the server; migrations 0030 to 0036 |
 

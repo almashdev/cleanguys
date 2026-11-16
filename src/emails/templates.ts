@@ -73,6 +73,7 @@ export const CATALOGUE = defineTemplates({
   subcontractor_payout_approved: { category: 'transactional', subject: 'Payout approved' },
   subcontractor_payout_sent: { category: 'transactional', subject: 'Payout sent' },
   subcontractor_site_live: { category: 'transactional', subject: 'Your partner site is live' },
+  staff_ledger_statement: { category: 'staff', subject: 'The month in the books' },
   client_tip_thanks: { category: 'transactional', subject: 'Thanks for your tip' },
   subcontractor_tip: { category: 'transactional', subject: 'A tip for your crew' },
   staff_calendar_conflict: { category: 'staff', subject: 'A calendar clash' },
@@ -398,6 +399,12 @@ Object.assign(TEMPLATES, {
     lines: [`Thank you. Your tip of ${s(v.amount)} on job ${s(v.job_number)} goes to the crew who did the work and the person who booked it.`], cta: ['See your job', '/account/jobs'] }),
   subcontractor_tip: (v, b) => sub({ v, b, subject: `A tip of ${s(v.amount)} on job ${s(v.job_number)}`, preheader: 'It is paid out in full with your next payouts.', heading: 'A tip for your crew',
     lines: [`The client tipped on job ${s(v.job_number)}. Your crew's share is ${s(v.amount)}, paid out in full on its own payout line. No margin or fee is taken from it.`], rows: rowsOf([['Job', v.job_number], ['Your share', v.amount]]), cta: 'See your earnings' }),
+} satisfies Record<string, Template>);
+
+Object.assign(TEMPLATES, {
+  staff_ledger_statement: (v, b) => simple({ kind: 'staff', v, b, greet: false, subject: `The books for ${s(v.month, 'last month')}`, preheader: `Net income ${s(v.net)}. GST/HST to remit ${s(v.net_tax)}.`, heading: `The books for ${s(v.month, 'last month')}`,
+    lines: ['Here is last month in the books. Close the month on Accounting once the bank and Stripe statements match, then file the GST/HST return.'],
+    rows: rowsOf([['Revenue', v.revenue], ['Expenses', v.expenses], ['Net income', v.net], ['GST/HST net tax (line 109)', v.net_tax], ['Owed to companies and staff', v.owed]]), cta: ['Open Accounting', v.url ?? '/staff/accounting'] }),
 } satisfies Record<string, Template>);
 
 /** The short text sent as well for an urgent notice (email is always sent too). Signed with no business name, the
