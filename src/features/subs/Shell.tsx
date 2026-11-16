@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { signOutSub } from '@/server/actions/sub';
 
 // The frame of the subcontractor portal: the company's name, the menu, sign out. Big tap targets for a phone on site.
-const MENU: Array<[string, string]> = [['/subcontractor', 'Home'], ['/subcontractor/jobs', 'Jobs'], ['/subcontractor/onboarding', 'Account'], ['/subcontractor/earnings', 'Earnings'], ['/subcontractor/site', 'My site'], ['/subcontractor/guide', 'Guide']];
+const MENU: Array<[string, string]> = [['/subcontractor', 'Home'], ['/subcontractor/jobs', 'Jobs'], ['/subcontractor/calendar', 'Calendar'], ['/subcontractor/onboarding', 'Account'], ['/subcontractor/earnings', 'Earnings'], ['/subcontractor/site', 'My site'], ['/subcontractor/guide', 'Guide']];
 export function SubShell({ name, unread, children }: { name: string; unread: number; children: React.ReactNode }) {
   return (
     <div className="min-h-screen bg-slate-50 pt-20 text-slate-900">

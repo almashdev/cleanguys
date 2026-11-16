@@ -5,7 +5,8 @@ import { ActionForm } from '@/features/staff/ActionForm';
 import { Card, Empty, PageTitle, Pill, when } from '@/features/staff/ui';
 import { ISSUE_KINDS, subFile } from '@/features/subs/labels';
 import { dollars, longDay } from '@/lib/money';
-import { addJobPhoto, answerOffer, reportIssue, saveChecklist, setJobStatus } from '@/server/actions/sub';
+import { addJobPhoto, addSubNote, answerOffer, clockJob, reportIssue, saveChecklist, setJobStatus } from '@/server/actions/sub';
+import { ClockForm } from '@/features/subs/ClockForm';
 import { subCall } from '@/server/sub';
 
 interface Job {
@@ -14,6 +15,7 @@ interface Job {
   address?: string; client?: string | null; client_phone?: string | null; alt_contact?: { name: string; phone: string | null } | null; notes?: string | null; lines?: Array<{ label: string; quantity: number }>;
   checklist: string[]; ticked?: Record<string, boolean>; photos?: Array<{ id: string; kind: string; key: string }>;
   issues?: Array<{ id: string; kind: string; body: string; status: string; answer: string | null; created_at: string }>;
+  clocked_in?: string | null; minutes?: number; job_notes?: Array<{ body: string; at: string; from: 'you' | 'dispatch' }>;
 }
 const input = 'mt-1 block min-h-12 w-full rounded-md border border-slate-300 bg-white px-2';
 const NEXT: Record<string, Array<[string, string]>> = { scheduled: [['en_route', 'On my way'], ['in_progress', 'Start the job']], assigned: [['en_route', 'On my way'], ['in_progress', 'Start the job']], en_route: [['in_progress', 'Start the job']], in_progress: [['completed', 'Job done']] };
@@ -58,6 +60,14 @@ export default async function SubJob({ params }: { params: Promise<{ id: string 
               {j.notes ? <p className="mt-3 whitespace-pre-wrap rounded-md bg-slate-50 p-3 text-sm">{j.notes}</p> : null}
               {open && NEXT[j.status] ? <div className="mt-4 flex flex-wrap gap-3">{NEXT[j.status]!.map(([to, label]) => <ActionForm key={to} action={setJobStatus} label={label} tone={to === 'completed' ? 'primary' : 'quiet'} hidden={{ id: j.id, status: to }} />)}</div> : null}
               {j.status === 'in_progress' ? <p className="mt-2 text-xs text-slate-700">Job done needs at least one before photo, one after photo and every checklist line ticked.</p> : null}
+            </Card>
+            <Card title="Clock and notes">
+              <p className="mb-3 text-sm">{j.clocked_in ? `Clocked in at ${when(j.clocked_in)}.` : j.minutes ? `${Math.floor(j.minutes / 60)} h ${j.minutes % 60} min on this job.` : 'Clock in when you arrive and out when you leave.'}</p>
+              {open ? <ClockForm action={clockJob} id={j.id} mode={j.clocked_in ? 'out' : 'in'} /> : null}
+              {(j.job_notes ?? []).length ? <ul className="mt-4 space-y-2 text-sm">{j.job_notes!.map((n, i) => <li key={i}><span className="text-slate-700">{n.from === 'you' ? 'You' : 'Dispatch'} · {when(n.at)}</span><br />{n.body}</li>)}</ul> : null}
+              <div className="mt-4"><ActionForm action={addSubNote} label="Send the note" tone="quiet" hidden={{ id: j.id }}>
+                <label className="w-full text-sm font-semibold">Note for Dispatch<textarea name="body" required minLength={2} maxLength={2000} rows={2} className={`${input} w-full py-2`} /></label>
+              </ActionForm></div>
             </Card>
             <Card title="Checklist">
               {j.checklist.length === 0 ? <Empty>No checklist for this job.</Empty> : open ? (

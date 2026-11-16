@@ -5,6 +5,8 @@ import { dateTo } from '@/lib/clock';
 import { dollars, longDay } from '@/lib/money';
 import { clientEmail } from '@/server/client';
 import type { Account } from '@/features/client/labels';
+import { ClientForm } from '@/features/client/ClientForm';
+import { setRepeat } from '@/server/actions/client';
 
 const DONE = new Set(['completed', 'invoiced', 'paid', 'cancelled']);
 
@@ -33,6 +35,10 @@ export default async function AccountHome({ searchParams }: { searchParams: Prom
         {jobs.length ? <div className="space-y-2">{jobs.map((j) => <Link key={j.id} href={`/account/jobs/${j.id}`} className={`${card} flex items-center justify-between hover:border-teal-600`}><span><span className="font-medium">{j.service}</span><span className="block text-xs text-gray-600">Job {j.job_number} · {j.date ? longDay(j.date) : j.preferred_date ? `asked for ${longDay(j.preferred_date)}` : 'date to be confirmed'}</span></span><span className="text-sm font-semibold">{JOB_STATUS[j.status] ?? j.status}</span></Link>)}</div>
           : <p className="text-sm text-gray-700">No job booked right now. Past jobs are in <Link href="/account/history" className="text-teal-800 underline">History</Link>.</p>}
       </section>
+      {a.series?.length ? <section aria-labelledby="repeats"><h2 id="repeats" className="mb-2 text-sm font-semibold text-gray-800">Repeat visits</h2>
+          <ul className="space-y-2">{a.series.map((s) => <li key={s.id} className={card}><p className="text-sm"><span className="font-medium">{s.service}</span> every {s.every_weeks === 1 ? 'week' : `${s.every_weeks} weeks`}, {dollars(s.total_cents)} a visit with HST. {s.status === 'active' ? `Next visit ${longDay(s.next_on)}.` : 'Paused.'}{s.until_on ? ` Until ${longDay(s.until_on)}.` : ''}</p>
+            <div className="mt-2 flex flex-wrap gap-2">{s.status === 'active' ? <ClientForm action={setRepeat} label="Pause the visits" tone="quiet" hidden={{ id: s.id, status: 'paused' }} /> : <ClientForm action={setRepeat} label="Start the visits again" tone="quiet" hidden={{ id: s.id, status: 'active' }} />}
+              <ClientForm action={setRepeat} label="Stop the visits" tone="quiet" hidden={{ id: s.id, status: 'ended' }} /></div></li>)}</ul></section> : null}
       {a.documents.length ? (
         <section aria-labelledby="docs"><h2 id="docs" className="mb-2 text-sm font-semibold text-gray-800">Documents</h2>
           <ul className="space-y-1 text-sm">{a.documents.map((d) => <li key={d.id}><a href={`/account/documents/${d.id}`} className="text-teal-800 underline">Signed service agreement, {d.subject.replace('quote:', 'quote ')}</a> <span className="text-gray-600">{dateTo(d.created_at)}</span></li>)}</ul></section>

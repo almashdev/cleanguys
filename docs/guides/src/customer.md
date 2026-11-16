@@ -65,7 +65,7 @@ Your quote comes by email with a button to see and book it. The page is private 
 4. **Ask for a quote** asks for another service: choose the **Service Type**, write the **Service Address** and press **Submit Request**.
 5. Open a job to see its progress, its photos before and after and messages from us. From there you can **Move the date (same price)**, **Add hours to the job** or **Cancel the job**. Once the date is set, **Add the job to your calendar** downloads an invite. Someone else lets the crew in? Write their name and mobile under **Someone else lets the crew in** and press **Save the contact**.
 6. **History** lists past jobs, invoices and quotes.
-7. **Settings** keeps your name, mobile phone and address; press **Save**. Untick **Text me when it is urgent** to get emails only. **Delete my account** removes your details once nothing is booked or owed.
+7. **Settings** keeps your name, mobile phone and address; press **Save**. Untick **Text me when it is urgent** to get emails only. **Repeat visits** on your account shows the next visit: **Pause the visits**, **Start the visits again** or **Stop the visits** at any time. You can move a visit online up to two times and not in the last 24 hours; after that, call us. **Delete my account** removes your details once nothing is booked or owed.
 
 ## If something goes wrong {#trouble}
 > kind: reference

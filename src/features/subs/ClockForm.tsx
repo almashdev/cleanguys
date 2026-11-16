@@ -1,0 +1,24 @@
+'use client';
+import { useActionState, useRef } from 'react';
+import type { SubState } from '@/server/actions/sub';
+
+// Clock in or out on a job. The phone's place is asked once and sent when given; without it the clock still works.
+export function ClockForm({ action, id, mode }: { action: (s: SubState, f: FormData) => Promise<SubState>; id: string; mode: 'in' | 'out' }) {
+  const [state, run, pending] = useActionState(action, { ok: true, message: '' });
+  const form = useRef<HTMLFormElement>(null);
+  const lat = useRef<HTMLInputElement>(null); const lng = useRef<HTMLInputElement>(null);
+  const submit = (e: React.FormEvent<HTMLFormElement>) => {
+    if (lat.current?.value || !('geolocation' in navigator)) return;
+    e.preventDefault();
+    const go = () => form.current?.requestSubmit();
+    navigator.geolocation.getCurrentPosition((p) => { lat.current!.value = p.coords.latitude.toFixed(6); lng.current!.value = p.coords.longitude.toFixed(6); go(); }, () => { lat.current!.value = ' '; go(); }, { timeout: 6000, maximumAge: 60000 });
+  };
+  return (
+    <form ref={form} action={run} onSubmit={submit} className="flex flex-wrap items-end gap-3">
+      <input type="hidden" name="id" value={id} /><input type="hidden" name="action" value={mode} />
+      <input ref={lat} type="hidden" name="lat" defaultValue="" /><input ref={lng} type="hidden" name="lng" defaultValue="" />
+      <button type="submit" disabled={pending} className={`min-h-12 rounded-md px-5 text-sm font-semibold disabled:opacity-60 ${mode === 'in' ? 'bg-primary text-primary-foreground' : 'border border-border bg-background text-foreground'}`}>{pending ? 'Saving' : mode === 'in' ? 'Clock in' : 'Clock out'}</button>
+      {state.message ? <p role={state.ok ? 'status' : 'alert'} className={`text-sm ${state.ok ? 'text-emerald-800' : 'text-red-800'}`}>{state.message}</p> : null}
+    </form>
+  );
+}

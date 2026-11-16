@@ -16,4 +16,5 @@ export interface Account {
   invoices: Array<{ id: string; number: string; status: string; token: string; amount_cents: number; due_date: string | null; paid_at: string | null; job_number: string | null }>;
   documents: Array<{ id: string; kind: string; subject: string; created_at: string }>;
   updates: Array<{ label: string; at: string; number: string | null }>;
+  series?: Array<{ id: string; number: string; service: string; every_weeks: number; next_on: string; until_on: string | null; status: string; total_cents: number }>;
 }
