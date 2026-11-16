@@ -153,6 +153,7 @@ export const JOBS: readonly Job[] = [
   // subcontractors (0037): offers that ran out, documents near or past expiry; approved payouts after their hold
   { name: 'sub_watch', every: 5, run: () => server('job_sub_watch') },
   { name: 'recurring', every: 60, run: () => server('job_recurring') },
+  { name: 'ledger', every: 5, run: () => server('job_ledger') },
   { name: 'clock_close', every: 60, run: () => server('job_clock_close') },
   // partner sites (0040): an own domain whose payment failed past its grace, or whose cancelled month ran out, goes back to the free address
   { name: 'wl_domains', every: 5, run: wlDomains },

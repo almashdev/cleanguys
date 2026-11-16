@@ -98,6 +98,14 @@ export async function overrideTip(_: ActionState, f: FormData) {
     ...(str(f, 'company') && Number(str(f, 'company')) > 0 ? [{ kind: 'company', amount: str(f, 'company') }] : [])];
   return act('admin_do', 'tip_override', { id: id(f), shares }, 'Split saved. Payouts follow the new split.', ['/staff/tips']);
 }
+export async function addExpense(_: ActionState, f: FormData) { return act('staff_do', 'expense_add', { spent_on: str(f, 'spent_on'), account: str(f, 'account'), vendor: str(f, 'vendor'), amount: str(f, 'amount'), tax: str(f, 'tax'), paid_from: str(f, 'paid_from'), memo: str(f, 'memo') }, 'Expense recorded in the books.', ['/staff/accounting']); }
+export async function postEntry(_: ActionState, f: FormData) {
+  const p: Record<string, string> = {};
+  for (const k of ['action', 'id', 'posted_on', 'memo', 'ref']) p[k] = str(f, k).slice(0, 300);
+  for (let i = 1; i <= 8; i++) for (const k of ['account', 'debit', 'credit']) p[`${k}_${i}`] = str(f, `${k}_${i}`).slice(0, 20);
+  return act('staff_do', 'ledger_entry', p, p.action === 'reverse' ? 'Reversed with a new entry.' : 'Posted.', ['/staff/accounting']);
+}
+export async function closeMonth(_: ActionState, f: FormData) { return act('staff_do', 'ledger_period', { month: str(f, 'month'), action: str(f, 'action') }, str(f, 'action') === 'reopen' ? 'Reopened.' : 'Closed.', ['/staff/accounting']); }
 export async function addJobNote(_: ActionState, f: FormData) { return act('staff_do', 'job_note', { id: str(f, 'job_id'), body: str(f, 'body') }, 'Note saved. The company sees it on the job.', jobPaths(f)); }
 export async function makeInvoice(_: ActionState, f: FormData) { return act('staff_do', 'invoice_make', { job_id: str(f, 'job_id') }, 'Invoice made and emailed to the client.', jobPaths(f)); }
 export async function addCharge(_: ActionState, f: FormData) { return act('staff_do', 'job_charge_add', { job_id: str(f, 'job_id'), label: str(f, 'label'), amount: str(f, 'amount'), kind: 'extra' }, 'Charge added and the client told.', jobPaths(f)); }
