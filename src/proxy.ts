@@ -1,3 +1,4 @@
+import { rt } from '@/lib/runtime-env';
 import { NextResponse, type NextRequest } from 'next/server';
 import { createServerClient } from '@supabase/ssr';
 import { createShield, crossSiteRefusal, crossSiteWriteRefused, cspHeader, DEFAULT_PORTAL_SEGMENTS, newNonce, securityHeaders, shieldResponse, unusedFrameworkPath } from '@almash/kit/security';
@@ -6,7 +7,7 @@ import { PRIVATE_PATHS } from '@/lib/site';
 
 // Runs before every page and route: the cross-site write guard, the bot shield, a nonce content security policy and
 // the other security headers, noindex on private pages, and the schema marker on every response.
-const shield = createShield({ portalSegments: [...DEFAULT_PORTAL_SEGMENTS, 'fleet', 'subcontractor', 'my-request', 'unsubscribe', 'q', 'sign', 'pay', 'invoice'], queryViewPattern: /^\/(services|locations|blog)(\/|$)/ }).shield;
+const shield = createShield({ portalSegments: [...DEFAULT_PORTAL_SEGMENTS, 'fleet', 'subcontractor', 'staff-restore', 'my-request', 'unsubscribe', 'q', 'sign', 'pay', 'invoice'], queryViewPattern: /^\/(services|locations|blog)(\/|$)/ }).shield;
 const isPrivate = (path: string) => PRIVATE_PATHS.some((p) => (p.endsWith('/') ? path.startsWith(p) : path === p || path.startsWith(`${p}/`)));
 const https = process.env.INSECURE_COOKIES !== '1';
 
@@ -52,7 +53,7 @@ export async function proxy(req: NextRequest) {
   if (s.kind !== 'pass') return shieldResponse(s, base);
 
   const nonce = newNonce();
-  const supabaseOrigin = process.env.NEXT_PUBLIC_SUPABASE_URL ? [new URL(process.env.NEXT_PUBLIC_SUPABASE_URL).origin] : [];
+  const supabaseOrigin = rt('NEXT_PUBLIC_SUPABASE_URL') ? [new URL(rt('NEXT_PUBLIC_SUPABASE_URL')!).origin] : [];
   const csp = cspHeader(nonce, { turnstile: true, stripe: path.startsWith('/pay/') || path.startsWith('/account') || path.startsWith('/fleet'), connectOrigins: supabaseOrigin, imgOrigins: supabaseOrigin, upgrade: https });
   const headers = new Headers(req.headers);
   headers.delete('x-wl-host');
@@ -64,8 +65,8 @@ export async function proxy(req: NextRequest) {
   let res = to ? NextResponse.rewrite(new URL(to + req.nextUrl.search, req.url), { request: { headers } }) : NextResponse.next({ request: { headers } });
 
   // The existing client and crew portals keep their Supabase session fresh here (they move to the door in R2 and R3).
-  if (!partner && (path.startsWith('/account') || path.startsWith('/fleet')) && process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) {
-    const supabase = createServerClient(process.env.NEXT_PUBLIC_SUPABASE_URL, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY, {
+  if (!partner && (path.startsWith('/account') || path.startsWith('/fleet')) && rt('NEXT_PUBLIC_SUPABASE_URL') && rt('NEXT_PUBLIC_SUPABASE_ANON_KEY')) {
+    const supabase = createServerClient(rt('NEXT_PUBLIC_SUPABASE_URL')!, rt('NEXT_PUBLIC_SUPABASE_ANON_KEY')!, {
       cookies: {
         getAll: () => req.cookies.getAll(),
         setAll: (list) => {

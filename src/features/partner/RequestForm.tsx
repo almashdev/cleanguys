@@ -2,6 +2,7 @@
 import { ClientForm } from '@/features/client/ClientForm';
 import { field, labelCls } from '@/features/client/fields';
 import { partnerRequest } from '@/server/actions/partner';
+import { Turnstile } from '@/features/forms/Turnstile';
 
 export function RequestForm({ services, chosen }: { services: Array<{ slug: string; name: string }>; chosen?: string }) {
   return (
@@ -18,6 +19,7 @@ export function RequestForm({ services, chosen }: { services: Array<{ slug: stri
       </div>
       <label className={labelCls}>Anything we should know (optional)<textarea name="notes" maxLength={2000} rows={4} className={`${field} py-2`} /></label>
       <div aria-hidden="true" className="hidden"><label>Website<input name="company_website" tabIndex={-1} autoComplete="off" /></label></div>
+      <Turnstile action="partner_request" />
     </ClientForm>
   );
 }

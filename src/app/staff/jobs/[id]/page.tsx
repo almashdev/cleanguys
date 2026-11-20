@@ -4,9 +4,10 @@ import { ActionForm } from '@/features/staff/ActionForm';
 import { Card, Empty, PageTitle, Pill, when } from '@/features/staff/ui';
 import { door, Refusal } from '@/lib/db';
 import { dollars, longDay } from '@/lib/money';
-import { addCharge, addJobNote, recordTip, answerChange, askRefund, cancelJobStaff, makeInvoice, recordPayment, repeatJob, scheduleJob, setSeries } from '@/server/actions/staff';
+import { addFee, attachEvidence, decideClaim, openClaim, openDispute, overrideEvidence, removeFee, addCharge, addJobNote, recordTip, answerChange, askRefund, cancelJobStaff, makeInvoice, recordPayment, repeatJob, scheduleJob, setSeries } from '@/server/actions/staff';
 import { requireStaff } from '@/server/session';
 import { JobSubs } from '@/features/subs/JobSubs';
+import { DataCheckPopup, type Issue } from '@/features/checks/DataCheckPopup';
 
 interface Pay { id: string; reference: string; kind: string; method: string; status: string; amount_cents: number; captured_cents: number; refunded_cents: number; card: string | null; error: string | null; note: string | null; created_at: string }
 interface Job {
@@ -16,13 +17,17 @@ interface Job {
   lines: Array<{ label: string; quantity: number; total_cents: number }>;
   changes: Array<{ id: string; kind: string; new_date: string | null; hours: number | null; note: string | null; status: string; answer: string | null; created_at: string }>;
   todos: Array<{ id: string; title: string; done_at: string | null }>;
-  money: { total_cents: number; paid_cents: number; balance_cents: number; payments: Pay[]; charges: Array<{ id: string; label: string; amount_cents: number; tax_cents: number; invoiced: boolean }>;
+  money: { total_cents: number; paid_cents: number; balance_cents: number; payments: Pay[]; charges: Array<{ id: string; kind: string; label: string; amount_cents: number; tax_cents: number; invoiced: boolean; evidence_status: string; override_reason: string | null;
+      evidence: { photos: number; photos_needed: number; how: string; missing: string[]; items: Array<{ id: string; kind: string; key: string | null; note: string | null }> } | null }>;
     invoices: Array<{ id: string; number: string; amount_cents: number; status: string; due_date: string | null; token: string }>; refunds: Array<{ id: string; amount_cents: number; reason: string; status: string; asked_by: string; error: string | null }> };
   cancel: { fee_cents: number; refund_cents: number; paid_cents: number }; refund_limit_cents: number; manual_limit_cents: number | null;
   clash: string | null; free: Array<{ id: string; name: string; why: string | null; next: { date: string; start: string } | null }> | null;
   notes_crew: Array<{ body: string; at: string; by: string | null; crew: boolean }>; clock: Array<{ in: string; out: string | null; minutes: number | null; at_in: boolean; at_out: boolean }>;
   series: { id: string; number: string; every_weeks: number; next_on: string; until_on: string | null; status: string } | null;
   tips: Array<{ id: string; number: string; amount_cents: number; source: string; paid_at: string; shares: Array<{ kind: string; who: string; cents: number }> }>;
+  claims: Array<{ id: string; number: string; reported_by: string; description: string; amount_cents: number | null; liable: string; status: string; resolution: string | null; photos: number; photos_needed: number; items: Array<{ id: string; kind: string; key: string | null; note: string | null }> }>;
+  photos: Array<{ id: string; kind: string; at: string }>; fee_defaults: { no_show: number; lockout: number; hour: number }; data_checks: Issue[];
+  disputes: Array<{ id: string; number: string; status: string; due_at: string | null }>;
 }
 const input = 'mt-1 block min-h-11 rounded-md border border-slate-300 bg-white px-2';
 
@@ -40,6 +45,7 @@ export default async function JobPage({ params }: { params: Promise<{ id: string
     <>
       <p className="mb-2 text-sm"><Link href="/staff/jobs" className="text-teal-800 underline">Jobs</Link> / {j.job_number}</p>
       <PageTitle title={`Job ${j.job_number}`} sub={`${j.client?.name ?? 'Client'} · ${j.service} · ${[j.address?.line1, j.address?.city, j.address?.postal].filter(Boolean).join(', ') || 'No address'}`} />
+      <DataCheckPopup issues={j.data_checks ?? []} who={j.client?.name ?? 'this client'} />
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="min-w-0 space-y-6 lg:col-span-2">
           <Card title="Booking" action={<Pill value={j.status} />}>
@@ -91,7 +97,7 @@ export default async function JobPage({ params }: { params: Promise<{ id: string
             {j.money.payments.length ? <ul className="mt-1 space-y-1 text-sm">{j.money.payments.map((p) => <li key={p.id}>{when(p.created_at)} · {dollars(p.amount_cents)} · {p.kind === 'manual' ? p.method : p.card ?? 'card'} · <Pill value={p.status} />{p.refunded_cents ? ` · refunded ${dollars(p.refunded_cents)}` : ''}{p.error ? ` · ${p.error}` : ''} · {p.reference}</li>)}</ul> : <Empty>No payment yet.</Empty>}
             <h3 className="mt-4 text-sm font-bold">Invoices</h3>
             {j.money.invoices.length ? <ul className="mt-1 space-y-1 text-sm">{j.money.invoices.map((i) => <li key={i.id}>{i.number} · {dollars(i.amount_cents)} · <Pill value={i.status} />{i.due_date ? ` · due ${longDay(i.due_date)}` : ''} · <a className="underline" href={`/invoice/${i.token}`}>client page</a></li>)}</ul> : <Empty>No invoice yet.</Empty>}
-            {j.money.charges.length ? <><h3 className="mt-4 text-sm font-bold">Extra charges</h3><ul className="mt-1 space-y-1 text-sm">{j.money.charges.map((c) => <li key={c.id}>{c.label} · {dollars(c.amount_cents)} plus {dollars(c.tax_cents)} HST{c.invoiced ? ' · invoiced' : ''}</li>)}</ul></> : null}
+            {j.money.charges.length ? <><h3 className="mt-4 text-sm font-bold">Extra charges</h3><ul className="mt-1 space-y-1 text-sm">{j.money.charges.map((c) => <li key={c.id}>{c.label} · {dollars(c.amount_cents)} plus {dollars(c.tax_cents)} HST{c.invoiced ? ' · invoiced' : ''}{c.evidence_status === 'needs_evidence' ? ' · blocked: waiting for evidence' : c.evidence_status === 'overridden' ? ' · evidence overridden by an Admin' : ''}</li>)}</ul></> : null}
             {j.money.refunds.length ? <><h3 className="mt-4 text-sm font-bold">Refunds</h3><ul className="mt-1 space-y-1 text-sm">{j.money.refunds.map((r) => <li key={r.id}>{dollars(r.amount_cents)} · {r.reason} · {r.asked_by} · <Pill value={r.status} />{r.error ? ` · ${r.error}` : ''}</li>)}</ul></> : null}
             <div className="mt-6 space-y-5">
               {open && can('dispatch', 'finance') && j.money.balance_cents > 0 ? <ActionForm action={makeInvoice} label={`Invoice the ${dollars(j.money.balance_cents)} left`} hidden={{ job_id: j.id }} /> : null}
@@ -147,6 +153,73 @@ export default async function JobPage({ params }: { params: Promise<{ id: string
             {can('dispatch') ? <ActionForm action={addJobNote} label="Add the note" tone="quiet" hidden={{ job_id: j.id }}><label className="w-full text-sm font-semibold">Note for the crew<textarea name="body" rows={2} maxLength={2000} className={`${input} w-full py-2`} /></label></ActionForm> : null}
           </Card>
           <Card title="To do">{j.todos.length ? <ul className="space-y-1 text-sm">{j.todos.map((t) => <li key={t.id}>{t.done_at ? 'Done: ' : ''}{t.title}</li>)}</ul> : <Empty>Nothing open.</Empty>}</Card>
+          {j.status !== 'cancelled' && can('dispatch', 'finance') ? (
+            <Card title="Fees and their evidence">
+              <p className="mb-3 text-sm text-slate-700">A no-show, lockout or extra time fee is billed only once its evidence is attached. Until then it stays off every invoice and the client is not told.</p>
+              {j.money.charges.filter((c) => c.evidence_status !== 'not_required').length === 0 ? <Empty>No fee on this job.</Empty> : <ul className="space-y-5" data-testid="fees">{j.money.charges.filter((c) => c.evidence_status !== 'not_required').map((c) => (
+                <li key={c.id} className="space-y-3 text-sm">
+                  <p className="flex flex-wrap items-center gap-2"><span className="font-semibold">{c.label} · {dollars(c.amount_cents)}</span><Pill value={c.evidence_status} /></p>
+                  {c.evidence ? <p className="text-slate-700">{c.evidence.how} On file: {c.evidence.photos} {c.evidence.photos === 1 ? 'photo' : 'photos'}{c.evidence.items.filter((e) => e.kind === 'note').map((e) => ` · "${e.note}"`).join('')}.</p> : null}
+                  {c.evidence?.items.filter((e) => e.key).length ? <p className="flex flex-wrap gap-3">{c.evidence.items.filter((e) => e.key).map((e, i) => <a key={e.id} className="inline-flex min-h-11 items-center text-teal-800 underline" href={`/staff/files/${e.key}`} target="_blank" rel="noopener noreferrer">Evidence photo {i + 1} of {c.label}</a>)}</p> : null}
+                  {c.override_reason ? <p className="text-slate-700">Admin override: {c.override_reason}</p> : null}
+                  {c.evidence_status === 'needs_evidence' ? <>
+                    <p className="font-semibold text-amber-900" role="status">Blocked. Still needed: {c.evidence?.missing.join('; ')}.</p>
+                    <ActionForm action={attachEvidence} label="Attach the evidence" hidden={{ job_id: j.id, charge_id: c.id }}>
+                      <label className="text-sm font-semibold">Photos<input type="file" name="photos" accept="image/jpeg,image/png" multiple className="mt-1 block min-h-11 max-w-full text-sm" /></label>
+                      {j.photos.length ? <label className="flex min-h-11 items-center gap-2 text-sm font-semibold"><input type="checkbox" name="all_job_photos" className="h-5 w-5" />Use the crew&apos;s {j.photos.length} job photos</label> : null}
+                      <label className="w-full text-sm font-semibold">What happened<textarea name="note" rows={2} maxLength={1000} className="mt-1 block w-full rounded-md border border-slate-300 p-2" /></label>
+                    </ActionForm>
+                    <div className="flex flex-wrap gap-3">
+                      <ActionForm action={removeFee} label="Remove this fee" tone="quiet" hidden={{ job_id: j.id, charge_id: c.id }} />
+                      {me.role === 'admin' ? <ActionForm action={overrideEvidence} label="Bill it without the evidence" tone="quiet" hidden={{ job_id: j.id, charge_id: c.id }}><label className="text-sm font-semibold">Reason (kept in the audit log)<input name="reason" maxLength={500} className={`${input} w-72 max-w-full`} /></label></ActionForm> : null}
+                    </div></> : null}
+                </li>))}</ul>}
+              <div className="mt-5">
+                <ActionForm action={addFee} label="Add the fee" tone="quiet" hidden={{ job_id: j.id }}>
+                  <label className="text-sm font-semibold">Fee<select name="kind" className={input}><option value="no_show">No-show ({dollars(j.fee_defaults.no_show)})</option><option value="lockout">Lockout ({dollars(j.fee_defaults.lockout)})</option><option value="extra_time">Extra time ({dollars(j.fee_defaults.hour)} an hour)</option></select></label>
+                  <label className="text-sm font-semibold">Extra minutes<input name="minutes" inputMode="numeric" maxLength={3} className={`${input} w-24`} /></label>
+                  <label className="text-sm font-semibold">Fee in dollars, if different<input name="amount" inputMode="decimal" className={`${input} w-28`} /></label>
+                  <label className="w-full text-sm font-semibold">What happened<input name="note" maxLength={1000} className={`${input} w-full`} /></label>
+                </ActionForm>
+              </div>
+            </Card>) : null}
+          {can('dispatch', 'finance') ? (
+            <Card title="Damage claims">
+              {j.claims.length === 0 ? <Empty>No damage claim on this job.</Empty> : <ul className="space-y-5" data-testid="claims">{j.claims.map((d) => (
+                <li key={d.id} className="space-y-3 text-sm">
+                  <p className="flex flex-wrap items-center gap-2"><span className="font-semibold">{d.number}</span><Pill value={d.status} /><span>reported by {d.reported_by === 'crew' ? 'the crew' : d.reported_by === 'client' ? 'the client' : 'staff'} · {d.photos} of {d.photos_needed} photos</span></p>
+                  <p>{d.description}</p>
+                  {d.items.filter((e) => e.key).length ? <p className="flex flex-wrap gap-3">{d.items.filter((e) => e.key).map((e, i) => <a key={e.id} className="inline-flex min-h-11 items-center text-teal-800 underline" href={`/staff/files/${e.key}`} target="_blank" rel="noopener noreferrer">Photo {i + 1} of claim {d.number}</a>)}</p> : null}
+                  {d.status === 'open' ? <>
+                    <ActionForm action={attachEvidence} label="Add photos" tone="quiet" hidden={{ job_id: j.id, claim_id: d.id }}>
+                      <label className="text-sm font-semibold">Photos of the damage<input type="file" name="photos" accept="image/jpeg,image/png" multiple className="mt-1 block min-h-11 max-w-full text-sm" /></label>
+                      {j.photos.length ? <label className="flex min-h-11 items-center gap-2 text-sm font-semibold"><input type="checkbox" name="all_job_photos" className="h-5 w-5" />Use the crew&apos;s {j.photos.length} job photos</label> : null}
+                    </ActionForm>
+                    <ActionForm action={decideClaim} label="Decide the claim" hidden={{ job_id: j.id, id: d.id }}>
+                      <label className="text-sm font-semibold">Who is liable<select name="liable" className={input}><option value="client">The client (adds a damage fee)</option><option value="crew">The crew</option><option value="company">CleanGuys</option><option value="nobody">Nobody</option></select></label>
+                      <label className="text-sm font-semibold">Cost ($)<input name="amount" inputMode="decimal" defaultValue={d.amount_cents ? (d.amount_cents / 100).toFixed(2) : ''} className={`${input} w-28`} /></label>
+                      <label className="w-full text-sm font-semibold">Outcome<input name="resolution" maxLength={1000} className={`${input} w-full`} /></label>
+                      {me.role === 'admin' ? <label className="w-full text-sm font-semibold">Admin only: reason to decide without the photos<input name="override_reason" maxLength={500} className={`${input} w-full`} /></label> : null}
+                    </ActionForm></> : <p className="text-slate-700">Liable: {d.liable === 'company' ? 'CleanGuys' : d.liable}{d.amount_cents ? ` · ${dollars(d.amount_cents)}` : ''}. {d.resolution}</p>}
+                </li>))}</ul>}
+              <div className="mt-5">
+                <ActionForm action={openClaim} label="Open a claim" tone="quiet" hidden={{ job_id: j.id }}>
+                  <label className="text-sm font-semibold">Reported by<select name="reported_by" className={input}><option value="client">The client</option><option value="crew">The crew</option><option value="staff">Staff</option></select></label>
+                  <label className="text-sm font-semibold">Estimated cost ($)<input name="amount" inputMode="decimal" className={`${input} w-28`} /></label>
+                  <label className="w-full text-sm font-semibold">What was damaged, where, and how it was noticed<textarea name="description" rows={2} maxLength={2000} className="mt-1 block w-full rounded-md border border-slate-300 p-2" /></label>
+                </ActionForm>
+              </div>
+            </Card>) : null}
+          {can('finance') ? (
+            <Card title="Disputes">
+              {j.disputes.length ? <ul className="mb-4 space-y-1 text-sm">{j.disputes.map((x) => <li key={x.id}><Link className="font-semibold underline" href={`/staff/disputes/${x.id}`}>{x.number}</Link> · <Pill value={x.status} />{x.due_at ? ` · due ${when(x.due_at)}` : ''}</li>)}</ul> : <p className="mb-3 text-sm text-slate-700">A card dispute opens here by itself. For an e-transfer or cash dispute, or small claims, open one and print its evidence pack.</p>}
+              <ActionForm action={openDispute} label="Open a dispute" tone="quiet" hidden={{ job_id: j.id }}>
+                <label className="text-sm font-semibold">Kind<select name="variant" className={input}><option value="etransfer_cash">E-transfer or cash</option><option value="small_claims">Small claims</option><option value="payout">Payout dispute</option><option value="card">Card (by hand)</option></select></label>
+                <label className="text-sm font-semibold">About<input name="reason" maxLength={60} className={`${input} w-56 max-w-full`} /></label>
+                <label className="text-sm font-semibold">Sum in dispute ($)<input name="amount" inputMode="decimal" className={`${input} w-28`} /></label>
+                <label className="text-sm font-semibold">Answer due<input type="date" name="due" className={input} /></label>
+              </ActionForm>
+            </Card>) : null}
           {['quote_accepted', 'requested', 'scheduled', 'assigned', 'en_route', 'in_progress'].includes(j.status) && can('dispatch') ? (
             <Card title="Cancel this job">
               <p className="mb-3 text-sm text-slate-700">The client is emailed and texted, and everything paid ({dollars(j.cancel.paid_cents)}) goes to Finance to refund.</p>

@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { publicEnv } from '@/lib/public-env';
 import Link from 'next/link';
 import { headers } from 'next/headers';
 import { notFound } from 'next/navigation';
@@ -37,7 +38,7 @@ export default async function PayPage({ params, searchParams }: { params: Promis
   const total = dollars(v.amount_cents);
   const intent = setup && f.status === 'open' && f.intent_id && setup.mode !== 'fake' ? await setup.adapter.retrieveIntent(f.intent_id).catch(() => null) : null;
   const nonce = (await headers()).get('x-nonce') ?? undefined;
-  const pk = process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY ?? '';
+  const pk = publicEnv().stripePk;
   const back = v.back ?? (b.partner ? '/' : '/account');
   return (
     <PageShell title={f.status === 'paid' ? 'Thank you, it is paid' : v.what === 'deposit' ? 'Pay your deposit' : v.what === 'tip' ? 'Pay your tip' : 'Pay your invoice'} intro={`${v.reason ?? v.reference}: ${total}`} trail={[['Payment']]} path="/pay" seo={b.seo}>

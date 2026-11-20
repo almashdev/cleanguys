@@ -11,7 +11,8 @@
         "portal-basics",
         "shared-line-and-consent",
         "services-and-area",
-        "leads-to-quotes"
+        "leads-to-quotes",
+        "work-chats"
       ]
     },
     {
@@ -25,7 +26,9 @@
         "portal-basics",
         "shared-line-and-consent",
         "services-and-area",
-        "jobs-and-crews"
+        "jobs-and-crews",
+        "work-chats",
+        "fees-evidence-disputes"
       ]
     },
     {
@@ -39,7 +42,9 @@
         "portal-basics",
         "shared-line-and-consent",
         "jobs-and-crews",
-        "money-basics"
+        "money-basics",
+        "work-chats",
+        "fees-evidence-disputes"
       ]
     },
     {
@@ -54,7 +59,8 @@
         "leads-to-quotes",
         "jobs-and-crews",
         "money-basics",
-        "admin-tools"
+        "admin-tools",
+        "work-chats"
       ]
     }
   ]

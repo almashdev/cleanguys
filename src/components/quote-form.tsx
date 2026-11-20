@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { visitorIds } from "@/features/track/ids"
+import { Turnstile } from "@/features/forms/Turnstile"
 import { QUOTE_SERVICES } from "@/lib/quote-options"
 
 // The one quote request form (home, /quote, service, city and place pages). It posts to this site's own
@@ -60,7 +61,7 @@ export function QuoteForm({ defaultPropertyType, defaultService, defaultCity, pr
           name: v("name"), phone: v("phone"), email: v("email"), service: v("service"),
           property_type: v("propertyType") === "commercial" ? "commercial" : v("homeType") || "house",
           address: v("address"), city: v("city"), postal: v("postal"), preferred_date: v("preferredDate"), message: v("message"),
-          consent_marketing: f.get("offers") === "on", company_website: v("company_website"),
+          consent_marketing: f.get("offers") === "on", company_website: v("company_website"), turnstile: v("turnstile"),
           path: window.location.pathname, visitor: visitorIds().vid,
         }),
       })
@@ -188,6 +189,7 @@ export function QuoteForm({ defaultPropertyType, defaultService, defaultCity, pr
                 </div>
               )}
 
+              <Turnstile action="quote" />
               <Button type="submit" size="lg" className="w-full text-xl font-semibold py-7 min-h-16" disabled={sending}>
                 {sending ? "Sending your request" : "Send My Request"}
               </Button>

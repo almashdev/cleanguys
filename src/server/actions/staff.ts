@@ -8,6 +8,7 @@ import { requestHubCall } from '@almash/kit/comms';
 import { env } from '@/lib/env';
 import { server } from '@/lib/db';
 import { payments } from '@/integrations/payments';
+import { storeFile } from '@/server/sub';
 
 // Every staff action goes through the door: the database checks the person, the second factor and the role, writes
 // the audit log and applies the rule. This file only passes the form along and shows the answer in plain words.
@@ -147,4 +148,80 @@ export async function recordPayment(_: ActionState, f: FormData) {
 }
 export async function savePromo(_: ActionState, f: FormData) {
   return act('admin_do', 'promo_save', { code: str(f, 'code'), label: str(f, 'label'), percent: str(f, 'percent'), amount: str(f, 'amount'), starts_on: str(f, 'starts_on'), ends_on: str(f, 'ends_on'), max_uses: str(f, 'max_uses'), active: f.get('active') !== 'off' }, 'Code saved.', ['/staff/promos']);
+}
+
+// ------------------------------------------------------------------ release 4 (0050): fees with evidence, claims, disputes, leads, listings, data checks
+/** Photos for a fee or a damage claim: each is read from its own bytes and stored under a key the server makes. */
+async function evidenceKeys(f: FormData, jobId: string): Promise<{ ok: true; keys: string[] } | { ok: false; message: string }> {
+  if (!/^[0-9a-f-]{36}$/.test(jobId)) return { ok: false, message: 'That job was not found.' };
+  const keys: string[] = [];
+  for (const file of f.getAll('photos').filter((x): x is File => typeof x === 'object' && x !== null && 'size' in x && (x as File).size > 0).slice(0, 8)) {
+    const saved = await storeFile(file, `evidence/${jobId}`, 'photo');
+    if (!saved.ok) return saved;
+    keys.push(saved.key);
+  }
+  return { ok: true, keys };
+}
+export async function addFee(_: ActionState, f: FormData) {
+  return act('staff_do', 'job_fee_add', { job_id: str(f, 'job_id'), kind: str(f, 'kind'), amount: str(f, 'amount'), minutes: str(f, 'minutes'), note: str(f, 'note') },
+    'Fee added. It is billed once its evidence is attached.', jobPaths(f));
+}
+export async function removeFee(_: ActionState, f: FormData) { return act('staff_do', 'job_fee_remove', { charge_id: str(f, 'charge_id') }, 'Fee removed.', jobPaths(f)); }
+export async function attachEvidence(_: ActionState, f: FormData): Promise<ActionState> {
+  const s = await staff();
+  if (!s) return { ok: false, message: 'Your session has ended. Sign in again.' };
+  const up = await evidenceKeys(f, str(f, 'job_id'));
+  if (!up.ok) return up;
+  return act('staff_do', 'fee_evidence_attach', { ...(str(f, 'claim_id') ? { claim_id: str(f, 'claim_id') } : { charge_id: str(f, 'charge_id') }), keys: up.keys, note: str(f, 'note'),
+    all_job_photos: f.get('all_job_photos') === 'on' ? 'true' : '' }, 'Evidence saved.', jobPaths(f));
+}
+export async function overrideEvidence(_: ActionState, f: FormData) { return act('admin_do', 'fee_evidence_override', { charge_id: str(f, 'charge_id'), reason: str(f, 'reason') }, 'Overridden. The reason is in the audit log.', jobPaths(f)); }
+export async function openClaim(_: ActionState, f: FormData) {
+  return act('staff_do', 'damage_claim_open', { job_id: str(f, 'job_id'), description: str(f, 'description'), reported_by: str(f, 'reported_by'), amount: str(f, 'amount') }, 'Claim opened. Add its photos, then decide it.', jobPaths(f));
+}
+export async function decideClaim(_: ActionState, f: FormData) {
+  return act('staff_do', 'damage_claim_decide', { id: id(f), liable: str(f, 'liable'), amount: str(f, 'amount'), resolution: str(f, 'resolution'), ...(str(f, 'override_reason') ? { override_reason: str(f, 'override_reason') } : {}) }, 'Claim decided.', jobPaths(f));
+}
+export async function openDispute(_: ActionState, f: FormData): Promise<ActionState> {
+  const s = await staff();
+  if (!s) return { ok: false, message: 'Your session has ended. Sign in again.' };
+  let r: { id: string };
+  try { r = await door<{ id: string }>(s, 'staff_do', 'dispute_case_open', { job_id: str(f, 'job_id'), variant: str(f, 'variant'), reason: str(f, 'reason'), amount: str(f, 'amount'), due: str(f, 'due') }); } catch (e) { return { ok: false, message: showable(e) }; }
+  redirect(`/staff/disputes/${r.id}`);
+}
+export async function setDispute(_: ActionState, f: FormData) {
+  return act('staff_do', 'dispute_case_set', { id: id(f), ...(str(f, 'status') ? { status: str(f, 'status') } : {}), ...(f.has('notes') ? { notes: str(f, 'notes') } : {}) }, 'Saved.', ['/staff/disputes', `/staff/disputes/${id(f)}`]);
+}
+export async function mergeLead(_: ActionState, f: FormData): Promise<ActionState> {
+  const s = await staff();
+  if (!s) return { ok: false, message: 'Your session has ended. Sign in again.' };
+  let r: { id: string };
+  try { r = await door<{ id: string }>(s, 'staff_do', 'lead_merge', { id: id(f), ...(str(f, 'into') ? { into: str(f, 'into') } : {}) }); } catch (e) { return { ok: false, message: showable(e) }; }
+  revalidatePath('/staff/leads');
+  redirect(`/staff/leads/${r.id}`);
+}
+export async function referLeadAsSub(_: ActionState, f: FormData) { return act('staff_do', 'lead_refer_sub', { id: id(f) }, 'Sent. They have the application by email with their details filled in.', ['/staff/leads', `/staff/leads/${id(f)}`]); }
+export async function draftListing(_: ActionState, f: FormData) {
+  return act('staff_do', 'listing_draft', { service: str(f, 'service'), audience: str(f, 'audience'), channel: str(f, 'channel'), area: str(f, 'area') }, 'Draft written. Copy it to the site, then paste the live address here.', ['/staff/listings']);
+}
+export async function saveListing(_: ActionState, f: FormData) {
+  return act('staff_do', 'listing_save', { id: id(f), ...(f.has('title') ? { title: str(f, 'title'), body: String(f.get('body') ?? '').slice(0, 4000) } : {}), ...(str(f, 'status') ? { status: str(f, 'status'), posted_url: str(f, 'posted_url') } : {}) }, 'Saved.', ['/staff/listings', '/staff/todos']);
+}
+export async function answerDataCheck(_: ActionState, f: FormData) {
+  return act('staff_do', 'data_check_answer', { key: str(f, 'key'), subject_id: str(f, 'subject_id'), answer: str(f, 'answer'), reason: str(f, 'reason') }, 'Saved.', ['/staff/data-checks', '/staff/subcontractors', '/staff/jobs']);
+}
+export async function remindDataCheck(_: ActionState, f: FormData) { return act('staff_do', 'data_check_remind', { subject_id: str(f, 'subject_id') }, 'Reminder sent to the company.', ['/staff/data-checks']); }
+export async function confirmWorkChat(_: ActionState, f: FormData) {
+  return act('staff_do', 'work_chat_confirm', { grp: str(f, 'grp'), joined: f.get('joined') === 'on', tag_set: f.get('tag_set') === 'on' }, 'Saved. Welcome to the group.', ['/staff/work-chats']);
+}
+export async function setNoticePref(_: ActionState, f: FormData) { return act('staff_do', 'notice_pref_set', { code: str(f, 'code'), email: str(f, 'email') === 'on' }, 'Saved.', ['/staff/alerts']); }
+export async function restoreStaff(_: ActionState, f: FormData) { return act('admin_do', 'staff_restore', { staff_id: str(f, 'staff_id') }, 'Access restored. They were emailed.', ['/admin/staff-access']); }
+/** The suspended person's own request (the door is closed to them: the id comes from their signed session). */
+export async function askRestore(prev: ActionState, f: FormData): Promise<ActionState> {
+  void prev; void f;
+  const s = await staff();
+  if (!s) return { ok: false, message: 'Your session has ended. Sign in again.' };
+  try { await server('staff_restore_request', { staff_id: s.id, ask: true }); } catch (e) { return { ok: false, message: showable(e) }; }
+  revalidatePath('/staff-restore');
+  return { ok: true, message: 'Sent. An Admin was told and restores your access.' };
 }

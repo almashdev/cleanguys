@@ -60,6 +60,27 @@ Features the existing repo has (see `EXISTING.md`) that no inventory row covers.
 | Phone menu stays closable | `GroupNav.tsx` | The staff nav does not cover the page | Not needed |
 | Hiring defaults, welcome, staff terms by country | `2791`, `2820` | Central in the hub (crew hiring R6 follows the hub) | Not here (hub) |
 
+## Release 48 port (reference platform release 48, 2026-11-20)
+
+| Piece | From | CleanGuys change | Status |
+|---|---|---|---|
+| Loader, route progress, skeletons, parallel reads | r48 speed (`BrandLoader`, `RouteProgress`, `skeletons`) | CleanGuys mark and teal; `loading.tsx` only on leaf pages that do not redirect or 404 by themselves | Done (R4.1) |
+| Motion tokens, micro-interactions, pause control, logo draw-in | r48 motion (`motion kit`, `LineDraw`) | The house mark on the home hero | Done (R4.1) |
+| Email when a text fails, stale texts dropped | `3110_r48cm_comms` | Every urgent text has its email: the text is marked fallen back; paused on no credits | Done (R4.1, 0050) |
+| Push re-subscribe and the alerts-stopped banner | `3110_r48cm_comms` | Needs phone alerts first | With the apps (R2b) |
+| Suspension after 5 inactive days | `3110_r48cm_comms` | Staff accounts; Admins never; restore page and Admin Staff access | Done (R4.1, 0050) |
+| Academy nudges, WhatsApp member tag step | `3191_r48fe_hiring_onboarding` | Days 1, 2, 4; team and Sales groups | Done (R4.1, 0050) |
+| Pre-filled referral between roles | `3191` | A lead who is a contractor gets the subcontractor application filled in (staff hiring stays in the hub) | Done (R4.1, 0050) |
+| Tips | `3053_r48_tips` | Already built | Done (R3.2, 0046) |
+| Evidence for every fee | `3190_r48fe_return_charges_evidence` | No-show, lockout, extra time, damage; blocked until evidence; Admin override with a reason | Done (R4.1, 0050) |
+| Damage claims | `3190`, inventory row 20 "Damage and claims" | Claims on a job, photos, liability | Done (R4.1, 0050) |
+| Dispute kit | `3192_r48fe_dispute_kit` | Card, e-transfer or cash, payout, small claims; printable pack | Done (R4.1, 0050) |
+| Lead source, search terms, landing page; duplicate leads | r48 lead source | From the form or the visitor's first visit; one-step merge | Done (R4.1, 0050) |
+| Contractor recruiting and marketplace listings | New (owner request 2026-11-20) | Per service, for contractors and for clients, tracked links, renew To do | Done (R4.1, 0050) |
+| Data-check pop-up registry | `3197_r48fe_data_checks` | Companies and clients: region, insurance, WSIB, payouts account, phone | Done (R4.1, 0050) |
+| Guides and academy kept accurate | `3194_r48fe_guides_academy` | The label check (`npm run learn:check`) plus new chapters and two academy sections | Done (R4.1, 0051) |
+| Side-view covers, drive-off hover, make and model filters, trackers, agreement charges, deposits | r48 car parts | Car-only | Not ported |
+
 ## R1. Quote-request MVP on the new platform
 
 - **Branded email theme** (CLAUDE.md, "Email branding"): every email in this business's own brand from the first send.
@@ -182,7 +203,7 @@ Features the existing repo has (see `EXISTING.md`) that no inventory row covers.
 | 5 | Signed file links | `i/storage/sign.ts`, `app/d/[token]`, `app/files/[kind]/[key]`, `api/storage/[...key]` | Take as is; rename CarmaCars nouns. | Copy from CarmaCars |
 | 5 | Rate limits | mig `0012_security`, `2670_r42_request_failures` | Take as is; rename CarmaCars nouns. | Copy from CarmaCars |
 | 5 | Bot shield + scraper guard + crawl scope | `l/edge/{bot-shield,scraper-guard,crawl-scope}.ts`, mig `0324_crawler_guard_greeting`, `ch/10-30-bot-traffic.md`, `ch/11-03-crawl-scope.md` | Take as is; rename CarmaCars nouns. | Copy from CarmaCars |
-| 5 | Turnstile on forms | `f/forms/Turnstile.tsx`, `i/turnstile` | Take as is; rename CarmaCars nouns. | Copy from CarmaCars |
+| 5 | Turnstile on forms | `f/forms/Turnstile.tsx`, `i/turnstile` | Take as is; rename CarmaCars nouns. | Done (R4.1: widget on every public form, key read at run time) |
 | 5 | Secrets server-side + vault | `l/env.ts`, `l/public-env.ts`, `s/crypto.ts` | Take as is; rename CarmaCars nouns. | Copy from CarmaCars |
 | 5 | No personal data in logs/URLs | `docs/engineering-rules.md` | Take as is; rename CarmaCars nouns. | Copy from CarmaCars |
 | 5 | Cookie notice and consent record | `web/src/components/CookieBanner.tsx`, test `52_cookie_notice_site_health.sql` | Take as is; rename CarmaCars nouns. | Copy from CarmaCars |
@@ -214,7 +235,7 @@ Features the existing repo has (see `EXISTING.md`) that no inventory row covers.
 | 8 | Address autofill | `f/addresses`, `api/address`, `api/address/place`, `wf/addresses.yml`, `web/scripts/addresses/load.mjs`, mig `2120_r36x_ca_addresses` | Take as is; rename CarmaCars nouns. | Copy from CarmaCars |
 | 8 | Date/range pickers, quick ranges, clock | `web/src/components/{DateInput,DateRangePicker,QuickRange}.tsx`, `l/{date-input,dates,clock}.ts`, mig `0189_interview_slots_dst`, `0282_text_quiet_end_clock` | Take as is; rename CarmaCars nouns. | Copy from CarmaCars |
 | 8 | Info tips | `web/src/components/InfoTip.tsx`, `f/info`, `ch/11-01-info-tips.md` | Take as is; rename CarmaCars nouns. | Copy from CarmaCars |
-| 8 | Motion and toasts | `l/motion.ts`, `f/motion`, `l/toast.ts`, `web/src/components/Skeleton.tsx`, `l/wait-words.ts`, mig `1055_r35s2_alert_pulse` | Take as is; rename CarmaCars nouns. | Copy from CarmaCars |
+| 8 | Motion and toasts | `l/motion.ts`, `f/motion`, `l/toast.ts`, `web/src/components/Skeleton.tsx`, `l/wait-words.ts`, mig `1055_r35s2_alert_pulse` | Take as is; rename CarmaCars nouns. | Partly (R4.1: motion kit, skeletons and the loader; toasts not yet) |
 | 8 | Accessibility | `docs/style-guide.md`, `web/tests/e2e` | Take as is; rename CarmaCars nouns. | Copy from CarmaCars |
 | 8 | Phone-first rule + overflow tool | `web/tests/tools/overflow.mjs` | Take as is; rename CarmaCars nouns. | Copy from CarmaCars |
 | 8 | Admin keeps scroll | `ch/10-31-admin-keeps-scroll.md`, `l/nav/same-page.ts` | Take as is; rename CarmaCars nouns. | Copy from CarmaCars |
@@ -578,7 +599,7 @@ Features the existing repo has (see `EXISTING.md`) that no inventory row covers.
 | 29 | Account merge | mig `0955` | Take as is; rename CarmaCars nouns. | Not yet (R2 queue; was: Copy from CarmaCars) |
 | 3 | Google Maps SKU caps as settings | mig `0113_maps_daily_cap`, `2120_r36x_ca_addresses`, `l/forms/` | Take as is; rename CarmaCars nouns. | Not yet (R2 queue; was: Copy from CarmaCars) |
 | 3 | Email day limit wording from settings | mig `0869`, `0900`, `f/usage` (`cfEmailSentence`) | Take as is; rename CarmaCars nouns. | Not yet (R2 queue; was: Copy from CarmaCars) |
-| 5 | Staff inactivity lock | mig `1060_r35k_staff_onboarding` (`staff_inactive_lock_days` 10, `staff_inactive_warn_days` 7, `app.job_staff_inactivity`, `staff_profiles.last_seen_at`, `lock_reason`), `1062`, email `staff_inactivity_warning`, alert `staff_inactive_locked` | Take as is; rename CarmaCars nouns. | Not yet (R2 queue; was: Copy from CarmaCars) |
+| 5 | Staff inactivity lock | mig `1060_r35k_staff_onboarding` (`staff_inactive_lock_days` 10, `staff_inactive_warn_days` 7, `app.job_staff_inactivity`, `staff_profiles.last_seen_at`, `lock_reason`), `1062`, email `staff_inactivity_warning`, alert `staff_inactive_locked` | Take as is; rename CarmaCars nouns. | Done (R4.1, 0050: 5 days, warned on day 3, owner rule 2026-11-20) |
 | 6 | Assistant portal limits | mig `0031` (`app.va_list`, `app.va_read`, `app.va_do`, `app.va_guard_booking_edit`, `app.investor_do`, `staff_blocked_terms`, `task_rules approve_refund`/`investor_request`) | Take as is; rename CarmaCars nouns. | Not yet (R2 queue; was: Copy from CarmaCars) |
 | 6 | Finance works the Partners section | mig `1061` | Take as is; rename CarmaCars nouns. | Not yet (R2 queue; was: Copy from CarmaCars) |
 | 9 | Email footer contact values | mig `2427_r40_outbox_contact_values`, `1851_r35g2_phone_number`, `emails/build.mjs` | Take as is; rename CarmaCars nouns. | Not yet (R2 queue; was: Copy from CarmaCars) |
@@ -794,7 +815,7 @@ Features the existing repo has (see `EXISTING.md`) that no inventory row covers.
 | 20 | Field pay and spending | `f/field-pay`, `s/field-finance.ts`, `/admin/money/field-pay`, `/staff/field-spending`, mig `0151`, `0165` | Take as is; rename CarmaCars nouns. | Done (R3.1 0037 pay view; R3.2 hours and tips) |
 | 20 | Field help and referrals | `/staff/field/{help,referrals,sales}` | Take as is; rename CarmaCars nouns. | Copy from CarmaCars |
 | 20 | Incidents and accidents | `/account/incident`, `/account/bookings/[number]/accident-card`, `f/accident-card`, `api/accident-media`, `/admin/incidents`, mig `0008`, `0912`, emails `renter_accident_instructions`, `renter_breakdown_help`, `owner_incident_*`, `staff_incident_reported` | Adapt: job incidents. | Copy from CarmaCars |
-| 20 | Damage and claims | `/admin/damages`, mig `0008`, `1873` | Adapt: damage claims. | Copy from CarmaCars |
+| 20 | Damage and claims | `/admin/damages`, mig `0008`, `1873` | Adapt: damage claims. | Done (R4.1, 0050) |
 | 20 | Maintenance tracker | `f/maintenance`, `/admin/maintenance`, mig `0089`, `2740` | Adapt: equipment. | Copy from CarmaCars |
 | 21 | Supplier application | `/list-your-car/apply`, `app/list-your-car/apply/resume`, `/admin/applications`, `sa/apply.ts`, mig `0022`, `0344`, emails `owner_application_*` | Adapt: subcontractor apply. | Done (R3.1, 0037) |
 | 21 | Onboarding checklist | `f/onboarding`, `s/onboarding.ts`, mig `0022`, `0821`, `0823`, email `owner_onboarding_steps` | Adapt: same engine, CleanGuys nouns and rules. | Done (R3.1, 0037) |
@@ -911,7 +932,7 @@ Features the existing repo has (see `EXISTING.md`) that no inventory row covers.
 | 22 | Payment detail block on invoices | mig `1108_r35x_invoices_unreturned` (`cc_pay_*`, `bs_pay_*`, `bs_billing_*`), `0547` (`partner_invoice_*`), `f/insurers`, `f/partner-invoices` | Take as is; rename CarmaCars nouns. | Copy from CarmaCars |
 | 22 | Payroll run | mig `1503_r35c_payroll` (`va_salary_defaults`, `va_salary_currency`, `payroll_submit`, `payroll_adjust`, `payroll_pay_all`, `my_pay_stubs`), `0165`, `f/payroll`, `/admin/money/field-pay`, `/staff/payroll`, email `staff_pay_statement` | Take as is; rename CarmaCars nouns. | Copy from CarmaCars |
 | 22 | Field pay rules | mig `0165_field_pay_class_rules_mode` (`field_default_hourly_cents`, `field_overtime_*`, `field_vacation_pay_bps`, `field_shift_max_hours`), `0881_r35t_clock_location` | Take as is; rename CarmaCars nouns. | Copy from CarmaCars |
-| 22 | Post-rental charge assessment | mig `0020` (`app.assess_check_in`, `app.return_findings`, `app.set_assessed_line`, `fee_types`) | Adapt: this business's nouns, fields and rules; rename CarmaCars nouns. | Copy from CarmaCars |
+| 22 | Post-rental charge assessment | mig `0020` (`app.assess_check_in`, `app.return_findings`, `app.set_assessed_line`, `fee_types`) | Adapt: this business's nouns, fields and rules; rename CarmaCars nouns. | Done (R4.1, 0050: fees with evidence; job fees replace the check-in assessment) |
 | 22 | Check-in statement, deposit settlement and closing | mig `0020` (`app.issue_booking_statement`, `app.settle_deposit`, `app.post_rental_payment_result`, `renter_statement_number_seq`, `deposit_holdback_days`, `statement_interest_days`) | Adapt: this business's nouns, fields and rules; rename CarmaCars nouns. | Copy from CarmaCars |
 | 22 | Rates and fees admin functions | mig `0020` (`app.set_rate_card`, `app.set_vehicle_fee_override`, `app.booking_fee_term`, `app.snapshot_booking_fee_terms`, `app.preview_bulk_rate_change`, `app.apply_bulk_rate_change`) | Adapt: this business's nouns, fields and rules; rename CarmaCars nouns. | Copy from CarmaCars |
 | 22 | Company statement draft job, expenses, chart of accounts, exports | mig `0021` (`company_expenses`, `company_expense_categories`, `gl_accounts`, `gl_account_map`, `app.company_statement_csv`, `app.owner_statement_csv`, `app.company_ledger_csv`, `app.job_company_statement_draft`) | Take as is; rename CarmaCars nouns. | Copy from CarmaCars |

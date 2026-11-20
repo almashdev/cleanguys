@@ -3,6 +3,11 @@ import localFont from "next/font/local"
 import { headers } from "next/headers"
 import { organization, website } from "@almash/kit/seo"
 import "./globals.css"
+import "@/portable/motion/tokens.css"
+import "@/portable/motion/motion.css"
+import "@/components/loader/loader.css"
+import { MotionRuntime } from "@/portable/motion/react"
+import { RouteProgress } from "@/components/loader/RouteProgress"
 import { Navbar } from "@/components/navbar"
 import { Footer } from "@/components/footer"
 import { JsonLd } from "@/components/json-ld"
@@ -54,6 +59,9 @@ export async function generateMetadata(): Promise<Metadata> {
     metadataBase: new URL(p.origin), applicationName: p.brand_name, icons: { icon: '/api/wl/logo' } }
 }
 
+// the portals' figures, lists and save statuses for the motion kit (src/portable/motion)
+const MOTION_HOOKS = { counters: "[data-stat]", statuses: "[data-saved]" }
+
 export const viewport: Viewport = { themeColor: "#009B9B", width: "device-width", initialScale: 1, maximumScale: 5, viewportFit: "cover" }
 
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
@@ -66,7 +74,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
     return (
       <html lang="en-CA" className={`${dmSans.variable} ${barlowCondensed.variable}`}>
         <head><DomGuard /></head>
-        <body className="font-sans antialiased"><StaleGuard /><PartnerChrome site={p}>{children}</PartnerChrome></body>
+        <body className="font-sans antialiased"><StaleGuard /><RouteProgress /><PartnerChrome site={p}>{children}</PartnerChrome><MotionRuntime hooks={MOTION_HOOKS} /></body>
       </html>
     )
   }
@@ -76,6 +84,8 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
       <head><DomGuard /></head>
       <body className="font-sans antialiased">
         <StaleGuard />
+        {/* release 48 port: the teal bar and the page's skeleton the moment a link is tapped */}
+        <RouteProgress />
         <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-[100] focus:rounded focus:bg-background focus:px-3 focus:py-2">Skip to the content</a>
         <Navbar />
         <main id="main">{children}</main>
@@ -83,6 +93,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
         {f.cookie_notice_on ? <CookieNotice /> : null}
         <Beacon />
         <GameGate />
+        <MotionRuntime hooks={MOTION_HOOKS} />
         <JsonLd nodes={[
           organization(SITE, { description: PAGES.home.description, email: f.support_email, phone: f.support_phone, foundingYear: f.founded_year, address: { city: "Toronto", region: "ON", country: "CA" } }),
           website(SITE),
