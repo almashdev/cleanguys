@@ -35,9 +35,20 @@ export async function applySub(_: SubState, f: FormData): Promise<SubState> {
   if (!human) return { ok: false, message: 'We could not confirm the security check. Reload the page and try again.' };
   try {
     await server('sub_apply', { company: str(f, 'company', 120), contact: str(f, 'contact', 120), email: str(f, 'email', 200), phone: str(f, 'phone', 40), services: all(f, 'services'),
-      areas: all(f, 'areas'), years: str(f, 'years', 3), crew_size: str(f, 'crew_size', 4), about: str(f, 'about', 1000), rate_key: await rateKey(h) });
+      areas: all(f, 'areas'), years: str(f, 'years', 3), crew_size: str(f, 'crew_size', 4), about: str(f, 'about', 1000), rate_key: await rateKey(h),
+      from: str(f, 'from', 40), referrer: str(f, 'referrer', 300), utm: utmOf(str(f, 'utm', 400)) });
   } catch (e) { return { ok: false, message: showable(e) }; }
   return { ok: true, message: 'Thanks. We got your application and reply within two business days. Check your email for the receipt.' };
+}
+
+/** The tracked link's tags as an object (source, medium, campaign only). */
+function utmOf(raw: string): Record<string, string> {
+  try { const o = JSON.parse(raw || '{}') as Record<string, unknown>; return Object.fromEntries(['utm_source', 'utm_medium', 'utm_campaign'].filter((k) => typeof o[k] === 'string').map((k) => [k, String(o[k]).slice(0, 80)])); } catch { return {}; }
+}
+/** What a referral from Sales already knows about the applicant (good once, for 30 days). */
+export async function referralPrefill(token: string): Promise<{ contact: string | null; email: string | null; phone: string | null; service: string | null; area: string | null } | null> {
+  if (!/^[0-9a-f-]{36}$/.test(token)) return null;
+  return server('sub_referral_prefill', { token });
 }
 
 // ------------------------------------------------------------------ sign-in

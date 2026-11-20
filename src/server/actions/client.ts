@@ -193,6 +193,16 @@ export async function saveContact(_: ClientState, f: FormData): Promise<ClientSt
   revalidatePath(`/account/jobs/${id}`);
   return { ok: true, message: 'Saved. The crew sees this contact on the day.' };
 }
+/** The client's own rating of a finished job (1 to 5 stars and a few words). A low rating reaches Dispatch as a flag. */
+export async function rateJob(_: ClientState, f: FormData): Promise<ClientState> {
+  const email = await mine();
+  if (!email) return { ok: false, message: 'Sign in again to continue.' };
+  const id = String(f.get('job_id') ?? '');
+  try { await server('client_rate_job', { email, job_id: id, stars: String(f.get('stars') ?? ''), note: String(f.get('note') ?? '').slice(0, 1000) }); }
+  catch (e) { return { ok: false, message: showable(e) }; }
+  revalidatePath(`/account/jobs/${id}`);
+  return { ok: true, message: 'Thank you. Your rating is saved.' };
+}
 export async function setRepeat(_: ClientState, f: FormData): Promise<ClientState> {
   const email = await mine();
   if (!email) return { ok: false, message: 'Sign in again to continue.' };

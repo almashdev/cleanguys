@@ -1,3 +1,4 @@
+import { MotionPauseToggle } from "@/portable/motion/react"
 import Link from "next/link"
 import { Phone, Mail, MessageCircle } from "lucide-react"
 import { services } from "@/lib/services"
@@ -141,6 +142,7 @@ export function Footer() {
             <Link href="/terms" className="min-h-11 inline-flex items-center hover:text-primary">Terms of use</Link>
             <CookieSettingsLink className="min-h-11 inline-flex items-center hover:text-primary" />
             <Link href="/sign-in" rel="nofollow" className="min-h-11 inline-flex items-center hover:text-primary">Sign in</Link>
+            <MotionPauseToggle className="min-h-11 inline-flex items-center underline hover:text-primary" />
           </div>
         </div>
       </div>

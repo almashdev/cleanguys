@@ -31,13 +31,14 @@ export async function hubPost(path: string, body: unknown): Promise<unknown> {
   return res.json();
 }
 
-export interface Staff { id: string; aal: string; role: Role; sid: string; session: StaffSession; grace: boolean }
+export interface Staff { id: string; aal: string; role: Role; sid: string; session: StaffSession; grace: boolean; suspended: boolean }
 
 async function read(): Promise<Staff | null> {
   const jar = await cookies();
   const s = await open(jar.get(staffCookie())?.value, env.sessionSecret());
   if (!s) return null;
-  const state = await server<{ revoked: boolean; active: boolean; role: string | null }>('session_state', { sid: s.sid, staff_id: s.staff_id, since: s.exp - 12 * 3600 });
+  // one call also marks the person seen (the inactivity rule, 0050) and says whether they are suspended
+  const state = await server<{ revoked: boolean; active: boolean; role: string | null; suspended?: boolean }>('session_state', { sid: s.sid, staff_id: s.staff_id, since: s.exp - 12 * 3600 });
   if (state.revoked || !state.active || !state.role) return null;
   let session = s;
   let grace = false;
@@ -57,7 +58,7 @@ async function read(): Promise<Staff | null> {
       grace = true;
     }
   }
-  return { id: session.staff_id, aal: session.aal, role: state.role as Role, sid: session.sid, session, grace };
+  return { id: session.staff_id, aal: session.aal, role: state.role as Role, sid: session.sid, session, grace, suspended: state.suspended === true };
 }
 /** The signed-in staff member, or null. One read per request. */
 export const staff = cache(read);
@@ -65,6 +66,8 @@ export const staff = cache(read);
 export async function requireStaff(next = '/staff'): Promise<Staff> {
   const s = await staff();
   if (!s) redirect(`/sign-in?next=${encodeURIComponent(next)}`);
+  // suspended after days without the portal: only the restore page opens (the door refuses them too)
+  if (s.suspended) redirect('/staff-restore');
   return s;
 }
 export async function requireAdmin(next = '/admin'): Promise<Staff> {

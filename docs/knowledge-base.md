@@ -9,7 +9,7 @@ CleanGuys does exterior property maintenance for homes and businesses in the Gre
 ## Stack
 
 - Next.js 16 (App Router), React 19, TypeScript, Tailwind 4. `output: 'standalone'`, one container on the Almash server behind Caddy, Cloudflare for DNS and cache. Owner rule 2026-11-13: no Vercel, no Cloudflare Workers. See `docs/hosting/server.md`.
-- Postgres, own database `cleanguys`. Numbered migrations in `db/migrations`, schema marker `0023`.
+- Postgres, own database `cleanguys`. Numbered migrations in `db/migrations`, schema marker `0051`.
 - `@almash/kit` 0.1.3 vendored in `packages/kit` (`VENDORED_FROM` names the platform commit). Never edit it here.
 - Checks: `bash scripts/check-all.sh` runs everything CI runs, in the same order.
 
@@ -54,6 +54,7 @@ Hub roles map in `src/server/session.ts` (`ROLE_MAP`). An unknown hub role is no
 | Jobs and money (R2) | Staff `src/app/staff/jobs`, `payments`, `approvals`, `promos`; kit payments `src/integrations/payments`, kit esign `src/integrations/esign` (signed copies in the private bucket) |
 | Subcontractors (R3.1) | Public `/become-a-subcontractor`; portal `src/app/subcontractor`, actions `src/server/actions/sub.ts`, session `src/server/sub.ts`; staff `src/app/staff/subcontractors`, `/staff/payouts`, job card `src/features/subs/JobSubs.tsx`, actions `src/server/actions/subs-staff.ts`; SQL 0037 |
 | Scheduling, tips, books (R3.2) | Staff `src/app/staff/schedule`, `/staff/tips`, `/staff/accounting` (+ `export`), views `src/features/staff/ledger.ts`; company `src/app/subcontractor/(portal)/calendar`, `src/features/subs/ClockForm.tsx`; client `/tip/<token>`, `src/features/client/TipChoices.tsx`, `/api/job-ics/<token>`; SQL 0042, 0044, 0046, 0048; ticks `recurring`, `clock_close`, `ledger` |
+| Release 48 port (R4.1) | Fees, evidence, claims on the job page (`src/app/staff/jobs/[id]`), `/staff/disputes`, `/staff/listings`, `/staff/data-checks`, `/staff/work-chats`, `/admin/staff-access`, `/staff-restore`; pop-up `src/features/checks`; loader `src/components/loader`, motion `src/portable/motion`, hero mark `src/features/home/HeroMark.tsx`; bot check `src/features/forms/Turnstile.tsx`; run-time public values `src/lib/public-env.ts` (server) and `src/lib/public-client.ts` (browser); SQL 0050; ticks `staff_inactivity`, `academy_nudges`, `listings`, `disputes` |
 | Partner sites (R3.1) | Host routing in `src/proxy.ts` (`/wl/*` pages), `src/server/partner.ts`, chrome `src/features/partner`, `/internal/tls-allowed`, `/admin/sites`; free `<name>.cleanguys.ca` for every site and a paid monthly own-domain add-on (0040: `src/integrations/subscriptions`, `src/server/domain*.ts`, `app.wl_domain_*`, tick job `wl_domains`); partner emails skinned in `src/emails/templates.ts` (`partnerSkin`) and grouped by sender in `src/server/tick.ts`; SQL 0038 |
 | Client account | `src/app/account/(portal)/*`, signed-in email from `src/server/client.ts`, every read through `public.server` (`client_account`, `client_job`) |
 | Minute tick | `src/server/tick.ts`, `POST /api/jobs/tick`, timer in `infra/` |
@@ -81,6 +82,7 @@ Business facts (name, phone, email, hours, mailing address), email sender and ca
 - Still on the site, unverified: "2,500+ Properties Served", "20+ Crews Available", "Fully Insured", and the named retail clients on the commercial page. Confirm or change them.
 - Privacy and terms texts are first drafts and show as drafts in Admin until approved.
 - Prize game values are defaults to confirm: 5% (40), 10% (28), $25 (15), 15% (8), another go (5), $50 rare (4), off the first clean, 30 days. Change them in `/staff/games`.
+- R4.1 defaults to confirm: no-show fee $75, lockout fee $50, extra time at the added-hour price, 2 photos on a damage claim, suspension after 5 days without the portal (warning on day 3), listings renewed after 7 days, 2 active crews wanted per service. The two WhatsApp group links are empty until pasted in Settings. The home hero shows the house mark drawn in where the wordmark was.
 - R3.1 defaults to confirm: the 30 percent margin, the 10 percent partner fee, the own-domain add-on at $15 a month with 7 days of grace (settings `wl_domain_price_cents`, `wl_domain_grace_days`; the subscription code lives in the app, not the vendored kit, until it is moved to the platform kit), payouts 3 days after approval, the $1,500 Finance payout limit, the checklists. Partner card payments run on the CleanGuys processor account (the card statement shows its name).
 - R2 business rules set by default, to confirm: the deposit (25 percent from $500), the cancellation tiers, the Finance refund limit, the added hour price, deletion refused while a job is booked or an invoice open (paid records kept with the email only).
 - Primary teal was darkened (buttons and links) to meet text contrast; the logo and emails keep the brand teal.
@@ -90,6 +92,7 @@ Business facts (name, phone, email, hours, mailing address), email sender and ca
 | Release | State | Commit | Notes |
 |---|---|---|---|
 | R1 | In progress: core shipped, see the row table | see `docs/releases/r1.md` | 106 rows done, 54 partly, 193 not yet of 353; prize games (R2 rows, owner rule) and the old public photo move added |
+| R4.1 | Built, checked locally, not deployed | see `docs/releases/r4-1.md` | The reference platform's release 48 ported (fee evidence, damage claims, dispute kit, lead source and repeats, listings, data checks, staff inactivity, Work chats, texts that cannot go, loader and motion), the bot check on every form, no public key in the build; migrations 0050 and 0051; go-live list in `docs/handoff/GO_LIVE.md` |
 | R3.2 | Built, checked locally, not deployed | see `docs/releases/r3-2.md` | R2 rows left (search, second contact, text choice, ICS, payments CSV), scheduling and the crew day, tips, CleanGuys' own books; migrations 0042 to 0049 |
 | R3.1 | Built, checked locally, not deployed | see `docs/releases/r3-1.md` | Subcontractors (apply, onboard, offers, job day, payouts, ratings, flags) and partner sites (white label); migrations 0037 to 0041 (0040 own domains) |
 | R2 | Built, checked locally, not deployed | see `docs/releases/r2.md` | Quotes to booked jobs, kit payments and e-signature, refunds with approvals, changes, cancellations, balance chase, urgent texts, digest, the client account on the server; migrations 0030 to 0036 |
@@ -173,7 +176,7 @@ Business facts (name, phone, email, hours, mailing address), email sender and ca
 | 73 | 5 | Signed file links | Partly | signed links for job photos and logos; no /files route yet |
 | 74 | 5 | Rate limits | Done |  |
 | 75 | 5 | Bot shield + scraper guard + crawl scope | Partly | bot shield and blocked scrapers; no crawl-scope guard for long-tail pages yet |
-| 76 | 5 | Turnstile on forms | Partly | server check wired (fails closed in production); the widget waits for the site key |
+| 76 | 5 | Turnstile on forms | Done | widget on every public form (0050 release); the site key is read at run time |
 | 77 | 5 | Secrets server-side + vault | Partly | secrets server only, env names documented; no vault use besides Search Console |
 | 78 | 5 | No personal data in logs/URLs | Done |  |
 | 79 | 5 | Cookie notice and consent record | Done |  |

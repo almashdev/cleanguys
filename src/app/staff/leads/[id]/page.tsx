@@ -3,12 +3,14 @@ import { notFound } from 'next/navigation';
 import { ActionForm } from '@/features/staff/ActionForm';
 import { Card, Empty, PageTitle, Pill, when } from '@/features/staff/ui';
 import { door, Refusal } from '@/lib/db';
-import { addLeadNote, callLead, claimLead, draftQuote, setLeadStatus } from '@/server/actions/staff';
+import { addLeadNote, callLead, claimLead, draftQuote, mergeLead, referLeadAsSub, setLeadStatus } from '@/server/actions/staff';
 import { dollars } from '@/lib/money';
 import { requireStaff } from '@/server/session';
 
 interface Detail {
   id: string; created_at: string; status: string; form: string; name: string | null; email: string | null; phone: string | null; city: string | null; postal: string | null; service: string | null;
+  source_detail: string | null; search_terms: string | null; landing: string | null; campaign: string | null; merged_into: string | null;
+  duplicate_of: { id: string; name: string | null; created_at: string; status: string } | null; repeats: Array<{ id: string; created_at: string; form: string }>;
   owner_id: string | null; owner_name: string | null; in_service_area: boolean | null; message: string | null; next_step: string | null;
   requests: Array<{ id: string; number: string; status: string; service: string; property_type: string; address: string | null; city: string | null; postal: string | null; in_service_area: boolean | null; preferred_date: string | null; notes: string | null; created_at: string; quote: { id: string; status: string; total_cents: number } | null }>;
   notes: Array<{ id: string; body: string; at: string; by: string | null }>;
@@ -30,6 +32,12 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
     <>
       <p className="mb-2 text-sm"><Link href="/staff/leads" className="text-teal-800 underline">Leads</Link> / {l.name ?? 'Lead'}</p>
       <PageTitle title={l.name ?? 'No name given'} sub={`${l.form === 'quote' ? 'Quote request' : 'Message'} received ${when(l.created_at)}`} />
+      {l.duplicate_of && !l.merged_into ? (
+        <div role="status" data-testid="lead-repeat" className="mb-6 rounded-xl border-2 border-amber-400 bg-amber-50 p-5 text-sm">
+          <p className="font-semibold">This looks like a repeat of <Link className="underline" href={`/staff/leads/${l.duplicate_of.id}`}>{l.duplicate_of.name ?? 'an earlier lead'}, received {when(l.duplicate_of.created_at)}</Link> (same email or phone).</p>
+          <div className="mt-3"><ActionForm action={mergeLead} label="Merge into the earlier lead" hidden={{ id: l.id }} /></div>
+        </div>) : null}
+      {l.repeats?.length ? <p className="mb-6 text-sm" role="status">This person wrote again: {l.repeats.map((r, i) => <Link key={r.id} className="mr-2 underline" href={`/staff/leads/${r.id}`}>repeat {i + 1}, {when(r.created_at)}</Link>)}</p> : null}
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="min-w-0 space-y-6 lg:col-span-2">
           <Card title="Next step" action={<Pill value={l.status} />}>
@@ -72,6 +80,19 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
           </Card>
         </div>
         <div className="min-w-0 space-y-6">
+          <Card title="Where this lead came from">
+            <dl className="space-y-1 text-sm" data-testid="lead-source">
+              <div><dt className="inline font-semibold">Source: </dt><dd className="inline">{l.source_detail ?? 'Not known'}</dd></div>
+              <div><dt className="inline font-semibold">Search words: </dt><dd className="inline">{l.search_terms ?? 'Not given by the search site'}</dd></div>
+              <div><dt className="inline font-semibold">Landing page: </dt><dd className="inline break-all">{l.landing ?? 'Not known'}</dd></div>
+              {l.campaign ? <div><dt className="inline font-semibold">Listing or campaign: </dt><dd className="inline">{l.campaign}</dd></div> : null}
+            </dl>
+          </Card>
+          {l.email && l.owner_id && ['new', 'contacted', 'qualified'].includes(l.status) ? (
+            <Card title="A contractor, not a client?">
+              <p className="mb-3 text-sm text-slate-700">If this person runs a crew and wants work, send them the subcontractor application with their details already filled in. The lead closes as referred.</p>
+              <ActionForm action={referLeadAsSub} label="Send the application" tone="quiet" hidden={{ id: l.id }} />
+            </Card>) : null}
           <Card title="To do">{l.todos.length ? <ul className="space-y-2 text-sm">{l.todos.map((t) => <li key={t.id}>{t.done_at ? 'Done: ' : ''}{t.title}{!t.done_at && t.due_at ? ` · due ${when(t.due_at)}` : ''}</li>)}</ul> : <Empty>No To-dos for this lead.</Empty>}</Card>
           <Card title="History">{l.history.length ? <ul className="space-y-2 text-sm">{l.history.map((h, i) => <li key={i}>{h.from ?? 'start'} to {h.to} · {h.by ?? 'system'} · {when(h.at)}</li>)}</ul> : <Empty>No status change yet.</Empty>}</Card>
           <Card title="On the site">{l.visits.length ? <ul className="space-y-1 text-sm">{l.visits.slice(0, 15).map((v, i) => <li key={i}><span className="text-slate-700">{when(v.at)}</span> {v.kind.replace(/_/g, ' ')} {v.path}</li>)}</ul> : <Empty>No visit is linked to this lead.</Empty>}</Card>

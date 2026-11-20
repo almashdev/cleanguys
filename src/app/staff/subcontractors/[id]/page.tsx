@@ -7,6 +7,8 @@ import { door, Refusal } from '@/lib/db';
 import { dollars, longDay } from '@/lib/money';
 import { closeFlag, decideSub, flagSub, reviewDocument, setSubStatus } from '@/server/actions/subs-staff';
 import { requireStaff } from '@/server/session';
+import { DataCheckPopup, type Issue } from '@/features/checks/DataCheckPopup';
+import { answerDataCheck, remindDataCheck } from '@/server/actions/staff';
 
 interface Sub {
   id: string; name: string; status: string; paused_reason: string | null; decline_reason: string | null; contact_name: string | null; legal_name: string | null; business_number: string | null; email: string; phone: string | null;
@@ -17,6 +19,7 @@ interface Sub {
   ratings: Array<{ stars: number; by: string; note: string | null; job_number: string | null; created_at: string }>;
   flags: Array<{ id: string; kind: string; severity: string; note: string; status: string; answer: string | null; created_at: string; job_number: string | null; raised_by: string }>;
   payouts: Array<{ id: string; job_number: string; payout_cents: number; status: string; created_at: string }>;
+  data_checks: Issue[]; source: string | null; source_campaign: string | null; referred_by: string | null;
 }
 const input = 'mt-1 block min-h-11 rounded-md border border-slate-300 bg-white px-2';
 
@@ -32,6 +35,15 @@ export default async function SubPage({ params }: { params: Promise<{ id: string
     <>
       <p className="mb-2 text-sm"><Link href="/staff/subcontractors" className="text-teal-800 underline">Subcontractors</Link> / {s.name}</p>
       <PageTitle title={s.name} sub={`${STATUS_WORDS[s.status] ?? s.status}${s.paused_reason ? `: ${s.paused_reason}` : ''} · applied ${when(s.applied_at)}${s.rating ? ` · ${Number(s.rating).toFixed(1)} of 5 from ${s.review_count}` : ''}`} />
+      {s.source || s.referred_by ? <p className="mb-4 text-sm text-slate-700" data-testid="sub-source">Came from: {s.source ?? 'not known'}{s.source_campaign ? ` (listing ${s.source_campaign})` : ''}{s.referred_by ? ` · referred by ${s.referred_by}` : ''}</p> : null}
+      <DataCheckPopup issues={s.data_checks ?? []} who={s.name}>
+        {(s.data_checks ?? []).filter((i) => i.severity === 'warning').map((i) => (
+          <div key={i.key} className="flex flex-wrap gap-3">
+            <ActionForm action={answerDataCheck} label={`Remind me later: ${i.label.toLowerCase()}`} tone="quiet" hidden={{ key: i.key, subject_id: s.id, answer: 'later' }} />
+            <ActionForm action={answerDataCheck} label="It is correct" tone="quiet" hidden={{ key: i.key, subject_id: s.id, answer: 'correct' }}><label className="text-sm font-semibold">Why it is correct<input name="reason" maxLength={300} className={`${input} w-56 max-w-full`} /></label></ActionForm>
+          </div>))}
+        {dispatch || me.role === 'finance' ? <ActionForm action={remindDataCheck} label="Email the company what to fix" hidden={{ subject_id: s.id }} /> : null}
+      </DataCheckPopup>
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="min-w-0 space-y-6 lg:col-span-2">
           {(s.status === 'applied' || s.status === 'pending') && dispatch ? (

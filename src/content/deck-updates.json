@@ -1,5 +1,19 @@
 [
   {
+    "id": "r4-1",
+    "title": "R4 part 1: evidence for every fee, disputes, listings, lead sources, staff access, faster pages",
+    "date": null,
+    "summary": "every fee CleanGuys charges now carries its proof before it reaches an invoice, a dispute is answered from a ready evidence pack, each lead says where it came from, listings that find crews and clients are written and tracked per service, and every page answers a tap at once.",
+    "points": [
+      "A fee (no-show, lockout, extra time, damage) reaches you only once its photos and what happened are on file.",
+      "Texts that cannot be sent never arrive late: the email of the same notice always comes.",
+      "How did we do? on a finished job: rate it from 1 to 5; a happy rating shows the link to review us on Google.",
+      "Pages show their shape the moment you tap, and Pause animations in the footer stops all motion.",
+      "Fees and their evidence on the job (Dispatch, Finance): Add the fee, Attach the evidence, Remove this fee. A fee without evidence is blocked. Only an Admin can Bill it without the evidence, with a...",
+      "Damage claims on the job: Open a claim, Add photos, Decide the claim. A crew's damage report opens one by itself."
+    ]
+  },
+  {
     "id": "r3-2",
     "title": "R3 part 2: R2 rows left, scheduling and the crew day, tips, CleanGuys' own books",
     "date": null,

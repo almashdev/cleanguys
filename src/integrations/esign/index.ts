@@ -1,3 +1,4 @@
+import { rt } from '@/lib/runtime-env';
 import 'server-only';
 import { MemoryStore, type Store } from '@almash/kit/storage';
 import type { EsignDb } from '@almash/kit/esign';
@@ -21,6 +22,6 @@ function supabaseStore(): Store {
   };
 }
 export function documents(): Store {
-  g.__cgDocs ??= process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY ? supabaseStore() : new MemoryStore();
+  g.__cgDocs ??= rt('NEXT_PUBLIC_SUPABASE_URL') && process.env.SUPABASE_SERVICE_ROLE_KEY ? supabaseStore() : new MemoryStore();
   return g.__cgDocs;
 }

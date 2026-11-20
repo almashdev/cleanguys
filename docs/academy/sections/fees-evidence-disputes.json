@@ -1,0 +1,108 @@
+{
+  "slug": "fees-evidence-disputes",
+  "title": "Fees, evidence and disputes",
+  "blurb": "Why every fee needs its evidence, how damage claims work, and how a dispute is answered.",
+  "lessons": [
+    {
+      "title": "A fee needs its evidence",
+      "scenes": [
+        {
+          "caption": "A no-show, lockout or extra time fee is added on the job under Fees and their evidence. It starts blocked: it is on no invoice and the client is not told.",
+          "points": [
+            "The card lists what is still needed",
+            "A To-do is opened for it"
+          ]
+        },
+        {
+          "caption": "Attach the evidence: photos, the crew's job photos, and what happened in words. When it is all there, the fee is released by itself.",
+          "points": [
+            "No-show: a photo at the address and what happened",
+            "Extra time: the crew's clock record and why it ran over"
+          ]
+        },
+        {
+          "caption": "Only an Admin can bill a fee without its evidence, and must write the reason. It is kept in the audit log."
+        }
+      ]
+    },
+    {
+      "title": "Damage claims",
+      "scenes": [
+        {
+          "caption": "A crew's damage report opens a claim by itself. Staff open one for a client from the job with Open a claim.",
+          "points": [
+            "Two photos before anyone is held liable",
+            "Decide who is liable, the cost and the outcome"
+          ]
+        },
+        {
+          "caption": "A claim decided against the client becomes a damage fee with the claim as its evidence. Against the crew, the company is emailed and Finance recover the cost."
+        }
+      ]
+    },
+    {
+      "title": "Answering a dispute",
+      "scenes": [
+        {
+          "caption": "A card dispute appears on Disputes by itself with its due date. The pack is built from the job: the signed agreement, the clock record, the photos, every charge with its evidence, and the notices sent.",
+          "points": [
+            "Print the pack or save it as a PDF",
+            "Mark as sent before the due date"
+          ]
+        }
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "prompt": "You add a no-show fee to a job. What happens first?",
+      "options": [
+        "The client is charged at once",
+        "The fee is blocked until its evidence is attached",
+        "The job is cancelled"
+      ],
+      "answer": 1,
+      "explain": "A fee stays off every invoice until its photo and what happened are attached."
+    },
+    {
+      "prompt": "Who can bill a fee that has no evidence?",
+      "options": [
+        "Anyone in Dispatch",
+        "Finance",
+        "Only an Admin, with a written reason"
+      ],
+      "answer": 2,
+      "explain": "The override is Admin only and its reason is kept in the audit log."
+    },
+    {
+      "prompt": "What does an extra time fee need?",
+      "options": [
+        "The crew's clock record and why the job ran over",
+        "A new quote",
+        "Nothing"
+      ],
+      "answer": 0,
+      "explain": "The clock record proves the time; the words say why."
+    },
+    {
+      "prompt": "A crew reports damage on the job day. What do you do?",
+      "options": [
+        "Ignore it until the client calls",
+        "Open the claim that was made, add two photos and decide who is liable",
+        "Add a fee to the client at once"
+      ],
+      "answer": 1,
+      "explain": "The claim opens by itself; nobody is held liable before the photos are there."
+    },
+    {
+      "prompt": "A card dispute arrives. Where is the evidence?",
+      "options": [
+        "You collect it by hand from emails",
+        "On Disputes: the pack is built from the job",
+        "It cannot be answered"
+      ],
+      "answer": 1,
+      "explain": "The pack holds the agreement, the clock record, the photos, the charges and the notices."
+    }
+  ]
+}

@@ -1,8 +1,8 @@
 import { documents } from '@/integrations/esign';
 import { staff } from '@/server/session';
 
-// A private file for staff: subcontractor documents, job photos and partner logos, never a public link.
-const KEY = /^(sub-docs|job-photos|site-logos)\/[a-z0-9/-]+\.(jpg|png|pdf)$/;
+// A private file for staff: subcontractor documents, job photos, fee and claim evidence and partner logos, never a public link.
+const KEY = /^(sub-docs|job-photos|site-logos|evidence)\/[a-z0-9/-]+\.(jpg|png|pdf)$/;
 export async function GET(_req: Request, { params }: { params: Promise<{ key: string[] }> }) {
   if (!(await staff())) return new Response('Sign in first.', { status: 401 });
   const key = (await params).key.join('/');

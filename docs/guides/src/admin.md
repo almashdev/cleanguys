@@ -80,6 +80,17 @@ An active subcontractor can turn on its own booking site, in its name, logo and 
 2. Edit a lesson or a question there and press **Save lesson** or **Save question**. The section shows **Edited here** and later updates keep your edit.
 3. **Investor deck** shows the slides and the **Investor updates** written from each release note.
 
+## Staff access, fees and overrides {#staff-access}
+> blurb: Who is suspended for inactivity, restoring access, and the Admin-only overrides.
+
+1. **Staff access** lists everyone with the last time they used the portal. A staff account that is not used for 5 days in a row is suspended; the person is warned by email on day 3. Admins are never suspended.
+2. A suspended person sees only the page to ask for access back. You are alerted when they ask. Press **Restore access** and they are emailed.
+3. Paste the two WhatsApp group invite links in **Settings**, section staff. Until both are there, a To-do stays open and new staff cannot finish Work chats.
+4. A fee without its evidence is blocked for everyone. On the job, only you can press **Bill it without the evidence**, with the reason. The same goes for deciding a damage claim without its photos.
+5. Fee amounts, the days before suspension, academy reminder days, the repeat lead window and the days before a listing is renewed are all in **Settings**.
+
+> Tip: When the shared phone line runs out of text credits you are alerted once a day. Clients still get every email; texts start again by themselves once the line is topped up.
+
 ## If something goes wrong {#trouble}
 > kind: reference
 
