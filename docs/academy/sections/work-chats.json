@@ -1,0 +1,89 @@
+{
+  "slug": "work-chats",
+  "title": "Work chats and staying active",
+  "blurb": "Join the WhatsApp groups with your member tag, and keep your portal access.",
+  "lessons": [
+    {
+      "title": "Join the groups",
+      "scenes": [
+        {
+          "caption": "Work chats shows the WhatsApp groups you join and your member tag, written for you: your first name and your role.",
+          "points": [
+            "Copy the tag",
+            "Open the group invite and join"
+          ]
+        },
+        {
+          "caption": "In the group, tap the group name, then your own name, then the member tag, and paste it. Back in the portal, tick both boxes and press Confirm."
+        }
+      ]
+    },
+    {
+      "title": "Stay active",
+      "scenes": [
+        {
+          "caption": "Use the portal at least once every 5 days. An account that is not used for 5 days in a row is suspended; you are warned by email on day 3.",
+          "points": [
+            "Ask for my access back restores it through an Admin",
+            "Academy reminders come on days 1, 2 and 4 without progress"
+          ]
+        },
+        {
+          "caption": "A pop-up names what looks wrong on a company's or a client's record. Fix it, or answer Remind me later or It is correct with the reason."
+        }
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "prompt": "What is your member tag?",
+      "options": [
+        "Your phone number",
+        "Your first name and your role",
+        "The company name"
+      ],
+      "answer": 1,
+      "explain": "The tag tells everyone in the group who you are and what you do."
+    },
+    {
+      "prompt": "When is the Work chats step done for a group?",
+      "options": [
+        "When you open the invite",
+        "When you tick that you joined and that you set your tag, and press Confirm",
+        "When an Admin adds you"
+      ],
+      "answer": 1,
+      "explain": "Both ticks are needed."
+    },
+    {
+      "prompt": "What happens after 5 days in a row without using the portal?",
+      "options": [
+        "Nothing",
+        "Your account is suspended until an Admin restores it",
+        "Your leads are deleted"
+      ],
+      "answer": 1,
+      "explain": "You are warned on day 3 and can ask for access back in one tap."
+    },
+    {
+      "prompt": "A data check says a company's insurance is missing. Can you put it off?",
+      "options": [
+        "Yes, with Remind me later",
+        "No, it must be fixed",
+        "Yes, by closing the browser"
+      ],
+      "answer": 1,
+      "explain": "Missing insurance is a must fix check."
+    },
+    {
+      "prompt": "A warning check is right as it stands (the company really is based outside Ontario). What do you do?",
+      "options": [
+        "Leave the pop-up open forever",
+        "Write why and press It is correct",
+        "Delete the company"
+      ],
+      "answer": 1,
+      "explain": "The answer holds until the value changes."
+    }
+  ]
+}

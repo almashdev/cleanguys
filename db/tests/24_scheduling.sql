@@ -68,7 +68,8 @@ select test.throws('a repeat needs the weeks', format($$select pg_temp.d('jd', '
 create temp table sr as select (pg_temp.d('jd', 'staff_do', 'series_make', jsonb_build_object('id', (select a from jj), 'every_weeks', 1, 'until', (select wed from k) + 21)) ->> 'id')::uuid as id;
 select test.throws('a job repeats once', format($$select pg_temp.d('jd', 'staff_do', 'series_make', '{"id":"%s","every_weeks":2}')$$, (select a from jj)), 'already repeats');
 select test.ok('the client is told the repeats are set', exists (select 1 from app.notification_outbox where template = 'client_recurring_set' and to_address = 'sched.a@example.test'));
-update app.settings set value = '30' where key = 'recurring_lead_days';
+-- 40 days ahead: the last visit (the scheduled Wednesday plus 28 days) is inside the window on every weekday the suite runs
+update app.settings set value = '40' where key = 'recurring_lead_days';
 select pg_temp.sv('job_recurring');
 select pg_temp.sv('job_recurring');
 select test.eq('each visit date is made once, up to the last date', (select count(*) from public.cleanguys_jobs where series_id = (select id from sr) and id <> (select a from jj)), 2::bigint);

@@ -86,6 +86,13 @@ sort: 13
 
 > Tip: Your clients see only your name, logo and colour, in every email and page. The only place the platform appears is the end of your free address.
 
+## Details to fix and damage claims {#details}
+> blurb: The notice that names what to fix on your company record, and what a damage claim means.
+
+1. When something on your company record needs fixing, a notice shows at the top of the portal: insurance or WSIB missing or expired, no payout account, a phone number that is not valid, or an address outside Ontario.
+2. Press **Open Account to fix these details** and fix each one. The notice goes away by itself.
+3. Reported damage on a job? Choose damage when you tell Dispatch about a problem and add photos to the job. Dispatch open a claim, look at the photos and decide. You are emailed the outcome and can reply with your own photos.
+
 ## If something goes wrong {#trouble}
 > kind: reference
 

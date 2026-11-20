@@ -54,5 +54,14 @@ if (process.env.TICK_SECRET) {
   check('/wl is never reached directly', (await get('/wl')).status === 404);
   check('no certificate for an unknown host', (await get('/internal/tls-allowed?domain=nobody.partners.example.test')).status === 404);
 }
+{
+  // release 4 (0050): the drawn hero mark, the pause control, the route progress bar, and public values read at run time
+  const html = await (await get('/')).text();
+  check('home carries the drawn hero mark', html.includes('data-testid="hero-mark"'));
+  check('home carries the pause control', html.includes('data-testid="motion-pause"'));
+  check('home carries the run-time public values', html.includes('name="cg-env"'));
+  check('the restore page sends a visitor to sign-in', (await get('/staff-restore')).status === 307);
+  for (const path of ['/staff/disputes', '/staff/listings', '/staff/data-checks', '/admin/staff-access']) check(`${path} sends a visitor to sign-in`, (await get(path)).status === 307);
+}
 if (problems.length) { console.log(`\nSMOKE FAILED: ${problems.length}`); process.exit(1); }
 console.log('\nSMOKE PASSED');

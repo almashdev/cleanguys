@@ -44,6 +44,13 @@ A To-do opens by itself when a request arrives and closes by itself when it is h
 2. Open **Alerts** to see each one, newest first.
 3. Press **Mark all as read** when you have seen them.
 
+## Choose your emails {#notice-prefs}
+> blurb: Which notices also come by email.
+
+1. Open **Alerts**. Under **Your notification preferences** every notice your role can get is listed with what triggers it.
+2. Every notice shows in the portal. Press the button beside one to turn its email off or on.
+3. Notices about money, security and access always come by email: they say Email always on.
+
 ## Work a lead (Sales) {#leads}
 > blurb: From a form on the site to a quote and a booked job.
 
@@ -170,6 +177,76 @@ CleanGuys does no work in house: every job is done by a subcontractor company. *
 4. **Write a manual entry** for what the books do not post themselves (a CRA remittance, an opening balance). Debits must equal credits. To fix one, **Reverse an entry** by its number. Every entry, reversal, expense and close is in the audit log on that view.
 5. Once the bank and Stripe statements match, **Close the month**. A closed month takes no manual entry; only an Admin can **Reopen** it.
 6. On the 1st, Finance get last month's profit and loss, GST/HST and what is owed by email. Anything that could not post is a To-do for Finance.
+
+## Where a lead came from, and repeats (Sales) {#lead-source}
+> blurb: The source, the search words and the landing page on every lead; merge a repeat in one step.
+
+1. Open a lead. **Where this lead came from** shows the source (Google search, ChatGPT, a Kijiji listing, an ad and so on), the search words when the search site passes them, the first page the person landed on, and the listing number when they came from one of our listings.
+2. The same person wrote twice? The newer lead says it looks like a repeat, with a link to the earlier one. Press **Merge into the earlier lead**: the requests, notes and To-dos move over and missing details are filled in.
+3. The lead is a contractor looking for work, not a client? Press **Send the application**. They get the subcontractor application by email with their name, email and phone already filled in, and the lead closes as referred.
+
+> Tip: A repeat is matched on the same email or phone within 30 days. An Admin can change the days in Settings.
+
+## Listings: find contractors and clients (Sales, Dispatch) {#listings}
+> blurb: Write a listing per service, post it by hand, and see what it brings in.
+
+1. Open **Listings**. The table at the top shows, per service, how many crews are active and where contractors are needed.
+2. Under **Write a listing**, choose who it is for (contractors or clients), the service, the area and where it will be posted, then press **Write the draft**.
+3. Change the title and the text if you want and press **Save the text**. Copy the title, the text and the link shown under it into the marketplace or the ad.
+4. When it is live, paste its address and press **Mark as posted**. The link in the listing is tracked, so each listing shows its leads and applications.
+5. Marketplaces push old listings down. After a week you get a To-do to renew it: renew it on the marketplace, then press **I renewed it**. Press **End it** when it comes down.
+
+## Fees and their evidence (Dispatch, Finance) {#fees}
+> blurb: A no-show, lockout, extra time or damage fee is billed only with its evidence.
+
+1. Open the job. Under **Fees and their evidence**, choose the fee, write what happened and press **Add the fee**. The amount comes from Settings; write another amount if it differs. For extra time, write the extra minutes.
+2. The fee starts blocked. It stays off every invoice and the client is not told until its evidence is there. The card says exactly what is still needed, and a To-do is opened.
+3. Press **Attach the evidence**: add photos, tick the box to use the crew's job photos, and write what happened (who was called, when, how long the crew waited).
+4. When everything is there the fee is released by itself: the client gets the email, and the fee goes on the next invoice.
+5. Added by mistake? Press **Remove this fee** while it is still blocked.
+
+| Fee | Evidence it needs |
+| --- | --- |
+| No-show | One photo at the address, and what happened in words |
+| Lockout | One photo of what stopped the crew, and who was called |
+| Extra time | The crew's clock record for the job, and why it ran over |
+| Damage | A damage claim with its photos, decided as the client's liability |
+
+> Tip: Only an Admin can press **Bill it without the evidence**, and must write the reason. It is kept in the audit log.
+
+## Damage claims (Dispatch, Finance) {#claims}
+> blurb: Open a claim, add its photos, decide who is liable.
+
+1. A crew that reports damage on the job day opens a claim by itself. To open one for a client or yourself, open the job and press **Open a claim** with what was damaged, where, and how it was noticed.
+2. Press **Add photos** on the claim. Two photos are needed before anyone is held liable.
+3. Choose who is liable, write the cost and the outcome, and press **Decide the claim**.
+4. Liable client: a damage fee is added to the job with the claim as its evidence. Liable crew: the company is emailed and Finance get a To-do to recover the cost.
+
+## Disputes (Finance) {#disputes}
+> blurb: The evidence pack and the cover letter for a card dispute, an e-transfer dispute or small claims.
+
+1. A card dispute from the payment processor appears on **Disputes** by itself, with its due date, and you are alerted.
+2. For an e-transfer or cash dispute, or small claims, open the job and press **Open a dispute**.
+3. Open the dispute. The pack is built from the job: the signed agreement with its signing proof, the work with the clock record and photos, every charge with its evidence, the payments, and every email and text the client got.
+4. Press **Print the pack or save it as a PDF**, add the job photos from the job page, and send it to the processor or the court.
+5. Press **Mark as sent**. You are alerted 5, 2 and 1 days before the due date while it is not sent. Record the result when it comes.
+
+## Data checks {#data-checks}
+> blurb: The pop-up that names what looks wrong on a record, and how to answer it.
+
+1. When a company's or a client's record has something wrong, a pop-up shows on its page: an address outside Ontario, insurance or WSIB missing or expired, no payouts account, or a phone number that is not valid.
+2. **Data checks** in the menu lists every open one.
+3. A check marked as must fix cannot be put off. For the others, press **Remind me later** to close it for a day, or write why and press **It is correct**. That answer holds until the value changes.
+4. Press **Email the company what to fix** to send the company the list. It sees the same pop-up in its own portal.
+
+## Work chats {#work-chats}
+> blurb: Join the WhatsApp groups and set your member tag.
+
+1. Open **Work chats**. Your member tag is written for you (your first name and your role). Press **Copy**.
+2. Open the group's invite and join. In the group, tap the group name, then your own name, then the member tag, and paste it.
+3. Tick both boxes (you joined, you set your tag) and press **Confirm**.
+
+> Tip: Use the portal at least once every 5 days. An account that is not used for 5 days in a row is suspended. You are warned by email on day 3, and you get it back by pressing **Ask for my access back**.
 
 ## Watch visitors (Sales) {#visitors}
 > blurb: Who is on the site and how ready they look.

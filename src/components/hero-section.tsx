@@ -2,7 +2,7 @@ import Link from "next/link"
 import Image from "next/image"
 import { Button } from "@/components/ui/button"
 import { TrustBar } from "@/components/trust-bar"
-import { HouseIcon } from "@/components/logo"
+import { HeroMark } from "@/features/home/HeroMark"
 
 export function HeroSection() {
   return (
@@ -24,7 +24,7 @@ export function HeroSection() {
       <div className="relative z-10 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-24 sm:py-28 md:py-32 lg:py-40">
         <div className="max-w-4xl">
           {/* House Icon accent */}
-          <HouseIcon className="h-14 sm:h-20 w-auto mb-5 sm:mb-6 opacity-90" variant="dark" />
+          <HeroMark className="h-14 sm:h-20 w-auto mb-5 sm:mb-6 opacity-90" />
 
           {/* Badge */}
           <div className="inline-block mb-5 sm:mb-6">

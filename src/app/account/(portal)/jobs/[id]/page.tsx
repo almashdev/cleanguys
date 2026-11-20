@@ -7,7 +7,7 @@ import { card, INVOICE_STATUS, JOB_STATUS, JOB_STEPS } from '@/features/client/l
 import { server } from '@/lib/db';
 import { dateTo } from '@/lib/clock';
 import { dollars, longDay } from '@/lib/money';
-import { askChange, cancelJob, saveContact } from '@/server/actions/client';
+import { askChange, cancelJob, rateJob, saveContact } from '@/server/actions/client';
 import { clientEmail } from '@/server/client';
 import { withSignedUrls } from '@/server/legacy-portal';
 
@@ -17,6 +17,7 @@ interface Job {
   photos: Array<{ id: string; type: string; url: string | null; storage_key: string | null }>; messages: Array<{ id: string; from: string; body: string; at: string }>;
   changes: Array<{ kind: string; new_date: string | null; hours: number | null; status: string; answer: string | null; created_at: string }>;
   money: { total_cents: number; paid_cents: number; balance_cents: number; invoices: Array<{ number: string; amount_cents: number; status: string; token: string }>; charges: Array<{ label: string; amount_cents: number; tax_cents: number }> };
+  my_rating: { stars: number; note: string | null } | null; can_rate: boolean; review_url: string | null;
   cancel: { fee_cents: number; fee_pct: number; refund_cents: number; paid_cents: number; hours_left: number | null }; added_hour_cents: number; can_change: boolean; updates: Array<{ label: string; at: string }>;
 }
 const hhmm = (t: string | null) => (t ? new Date(`2000-01-01T${t}`).toLocaleTimeString('en-CA', { hour: 'numeric', minute: '2-digit' }) : '');
@@ -53,6 +54,16 @@ export default async function ClientJob({ params }: { params: Promise<{ id: stri
         <dl className="mt-3 grid gap-2 border-t pt-3 text-sm sm:grid-cols-3"><div><dt className="text-gray-600">Total with HST</dt><dd className="font-semibold">{dollars(j.money.total_cents)}</dd></div><div><dt className="text-gray-600">Paid</dt><dd className="font-semibold">{dollars(j.money.paid_cents)}</dd></div><div><dt className="text-gray-600">Left to pay</dt><dd className="font-semibold">{dollars(Math.max(j.money.balance_cents, 0))}</dd></div></dl>
         {j.money.invoices.length ? <ul className="mt-3 space-y-1 text-sm">{j.money.invoices.map((i) => <li key={i.number}><Link href={`/invoice/${i.token}`} className="text-teal-800 underline">Invoice {i.number}</Link> · {dollars(i.amount_cents)} · {INVOICE_STATUS[i.status] ?? i.status}</li>)}</ul> : <p className="mt-3 text-sm text-gray-700">Your invoice for the balance comes by email when the job is done.</p>}
       </section>
+      {j.can_rate ? (
+        <section className={card} aria-labelledby="rate" data-testid="rate-job"><h2 id="rate" className="mb-2 text-sm font-semibold">How did we do?</h2>
+          {j.my_rating ? <p className="mb-3 text-sm text-gray-700">You gave this job {j.my_rating.stars} of 5. Thank you. You can change it below.</p> : <p className="mb-3 text-sm text-gray-700">Rate the work from 1 to 5. Dispatch read every rating.</p>}
+          <ClientForm action={rateJob} label={j.my_rating ? 'Change my rating' : 'Send my rating'} hidden={{ job_id: j.id }} tone="quiet">
+            <label className="block text-sm font-semibold">Stars<select name="stars" defaultValue={String(j.my_rating?.stars ?? 5)} className="mt-1 block min-h-12 rounded-md border border-gray-300 bg-white px-3">{[5, 4, 3, 2, 1].map((n) => <option key={n} value={n}>{n} of 5</option>)}</select></label>
+            <label className="block text-sm font-semibold">Anything to add (optional)<textarea name="note" rows={2} maxLength={1000} defaultValue={j.my_rating?.note ?? ''} className="mt-1 block w-full rounded-md border border-gray-300 p-2" /></label>
+          </ClientForm>
+          {j.my_rating && j.my_rating.stars >= 4 && j.review_url ? <p className="mt-3 text-sm"><a href={j.review_url} target="_blank" rel="noopener noreferrer" className="text-teal-800 underline">Share your review of CleanGuys on Google</a></p> : null}
+        </section>
+      ) : null}
       {j.tip_token ? (
         <section className={card} aria-labelledby="tip"><h2 id="tip" className="mb-2 text-sm font-semibold">Thank your crew</h2>
           <p className="text-sm text-gray-700">{j.tipped_cents > 0 ? `You tipped ${dollars(j.tipped_cents)}. Thank you.` : 'Happy with the work? A tip goes to the crew who did it and the person who booked it.'}</p>

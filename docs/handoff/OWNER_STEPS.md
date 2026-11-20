@@ -17,7 +17,11 @@ One line each, the exact button. Nothing here was started: no account, DNS recor
 13. Confirm the subcontractor defaults (Admin > Settings, section subcontractors): CleanGuys keeps 30 percent on its own jobs, payouts go 3 days after approval, Finance approve payouts up to $1,500. Change any value there.
 14. Partner sites (subcontractors' own branded sites): nothing to buy. Every partner gets a free name.cleanguys.ca address, and Claude sets the wildcard DNS record (DNS only, no Cloudflare proxy) and the email identity. Then in Admin > Partner sites set the minimum price for each service a partner may sell (a few minutes); until a service has a minimum it is not sold on partner sites. Confirm the 10 percent platform fee there too, and the own-domain add-on: CA$15 a month with 7 days of grace after a failed payment (Admin > Settings, section partner sites; the default is mine, change it there). The own-domain payment uses the Stripe key of step 2, which also needs Subscriptions write.
 15. Apple Developer and Google Play (R2b, once for every Almash business): enrol Almash Corp, then approve the CleanGuys app records when they are ready (browser).
+16. Go-live order and every production value: `docs/handoff/GO_LIVE.md`. With step 2 (Stripe), also copy the publishable key once.
+17. WhatsApp: paste the team group and the Sales group invite links in Admin > Settings, section staff (new staff cannot finish Work chats without them).
+18. Listings: sign in once to the marketplaces you want listings on (Kijiji, Facebook, Nextdoor, Indeed). Staff post from Staff > Listings by hand (browser).
+19. Confirm the fee defaults in Admin > Settings, section fees: no-show $75, lockout $50, 2 photos on a damage claim; and section staff: suspension after 5 days without the portal.
 
-Texts: urgent client texts go through the hub's shared line; they wait (and drop after a day) until the hub text gateway is live, which is an Almash hub step, not a CleanGuys one.
+Texts: urgent client texts go through the hub's shared line; each is marked as fallen back to its email (and dropped after two hours, never sent late) until the hub text gateway is live, which is an Almash hub step, not a CleanGuys one.
 
 Server steps Claude does once the server and GitHub are connected (no click from you): database `cleanguys` and roles, slim Auth/REST/Storage, env file, Caddy site, tick timer from `infra/`, DNS records, Turnstile widget, SES identity, hub registration and service keys, blog import, data copy at cutover.

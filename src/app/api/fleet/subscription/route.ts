@@ -1,3 +1,4 @@
+import { rt } from '@/lib/runtime-env'
 import { NextResponse } from 'next/server'
 import { createClient, createServiceClient } from '@/lib/supabase/server'
 import Stripe from 'stripe'
@@ -27,7 +28,7 @@ export async function POST() {
       .eq('id', fleet.id)
   }
 
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL!
+  const appUrl = rt('NEXT_PUBLIC_APP_URL')!
   const session = await stripe.checkout.sessions.create({
     customer: customerId,
     mode: 'subscription',

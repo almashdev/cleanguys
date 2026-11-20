@@ -73,6 +73,13 @@ Your quote comes by email with a button to see and book it. The page is private 
 6. **History** lists past jobs, invoices and quotes.
 7. **Settings** keeps your name, mobile phone and address; press **Save**. Untick **Text me when it is urgent** to get emails only. **Repeat visits** on your account shows the next visit: **Pause the visits**, **Start the visits again** or **Stop the visits** at any time. You can move a visit online up to two times and not in the last 24 hours; after that, call us. **Delete my account** removes your details once nothing is booked or owed.
 
+## Rate your job {#rate}
+> blurb: Tell us how the job went, in a few seconds.
+
+1. Once your job is done, open it in your account. Under **How did we do?** choose from 1 to 5 and add a few words if you like.
+2. Press **Send my rating**. You can change it later with **Change my rating**.
+3. A fee such as a no-show or lockout fee only reaches your invoice once its photos and what happened are on file. You get an email when one is added.
+
 ## If something goes wrong {#trouble}
 > kind: reference
 

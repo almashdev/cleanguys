@@ -95,7 +95,21 @@ export const CATALOGUE = defineTemplates({
   staff_job_issue: { category: 'staff', subject: 'A subcontractor reports a problem' },
   staff_job_done: { category: 'staff', subject: 'A subcontractor finished a job' },
   staff_payout_approval: { category: 'staff', subject: 'A payout to approve' },
-  staff_quality_flag: { category: 'staff', subject: 'A quality flag' }
+  staff_quality_flag: { category: 'staff', subject: 'A quality flag' },
+  staff_texts_not_sending: { category: 'staff', subject: 'Texts are not sending' },
+  staff_suspended: { category: 'staff', subject: 'You no longer have access to the CleanGuys portal' },
+  staff_inactive_warning: { category: 'staff', subject: 'Your CleanGuys portal access ends soon' },
+  staff_member_suspended: { category: 'staff', subject: 'A staff member was suspended' },
+  staff_restore_requested: { category: 'staff', subject: 'A staff member asks for access back' },
+  staff_access_restored: { category: 'staff', subject: 'Your CleanGuys portal access is back' },
+  staff_academy_nudge: { category: 'staff', subject: 'Your CleanGuys academy is waiting' },
+  staff_dispute_opened: { category: 'staff', subject: 'A dispute was opened' },
+  staff_dispute_due: { category: 'staff', subject: 'A dispute answer is due' },
+  staff_fee_evidence: { category: 'staff', subject: 'A fee waits for its evidence' },
+  staff_damage_claim: { category: 'staff', subject: 'A damage claim to decide' },
+  subcontractor_referral_invite: { category: 'transactional', subject: 'Your CleanGuys subcontractor application, filled in' },
+  subcontractor_damage_claim: { category: 'transactional', subject: 'A damage claim on your CleanGuys job' },
+  subcontractor_fix_details: { category: 'transactional', subject: 'Details to fix on your CleanGuys company record' }
 });
 
 type Vars = Record<string, unknown>;
@@ -442,3 +456,42 @@ export function partnerSkin(m: { subject: string; html: string; text: string }, 
     .replace(/text-transform:uppercase;/, '');
   return { subject: swap(m.subject), html: html.replace(/CleanGuys/g, esc(name)).replace(/Clean Guys/gi, esc(name)), text: swap(m.text) };
 }
+
+// Release 4 (0050, the CarmaCars release 48 port): texts that cannot go, staff access, academy reminders, disputes, the
+// contractor referral, damage claims and data checks.
+Object.assign(TEMPLATES, {
+  staff_texts_not_sending: (v, b) => simple({ kind: 'staff', v, b, greet: false, subject: 'Texts are not sending', preheader: 'Clients get the emails only until the line has credits.', heading: 'Texts are paused',
+    lines: [`The shared phone line refused a text: ${s(v.reason, 'out of text credits')}. Until it is topped up, clients get the email of each notice and no text. One text tries the line again every ${s(v.retry_minutes, '30')} minutes, and texts start again by themselves when it goes.`],
+    cta: ['Open Settings', v.url ?? '/admin/settings'] }),
+  staff_suspended: (v, b) => simple({ kind: 'staff', v, b, subject: 'You no longer have access to the CleanGuys portal', preheader: 'Ask for it back in one tap.', heading: 'Your portal access is suspended',
+    lines: [`You have not used the staff portal for ${s(v.days, '5')} days in a row, so your access is suspended. Nothing of your work is lost.`, 'To get it back, open the page below and press Ask for my access back. An Admin restores it.'],
+    cta: ['Ask for my access back', v.restore_url ?? '/staff-restore'] }),
+  staff_inactive_warning: (v, b) => simple({ kind: 'staff', v, b, subject: 'Your CleanGuys portal access ends soon', preheader: `Sign in within ${s(v.days_left, '2')} days to keep it.`, heading: 'Sign in to keep your access',
+    lines: [`You have not used the staff portal for a few days. An account that is not used for ${s(v.days, '5')} days in a row is suspended. Sign in within ${s(v.days_left, '2')} days and nothing changes.`],
+    cta: ['Open the portal', v.url ?? '/staff'] }),
+  staff_member_suspended: (v, b) => simple({ kind: 'staff', v, b, greet: false, subject: s(v.title, 'A staff member was suspended'), preheader: s(v.staff_name), heading: 'A staff account was suspended',
+    lines: [`${s(v.staff_name, 'A staff member')} did not use the portal for ${s(v.days, '5')} days in a row and is suspended. Restore the access on Staff access when they are back.`], cta: ['Open Staff access', v.url ?? '/admin/staff-access'] }),
+  staff_restore_requested: (v, b) => simple({ kind: 'staff', v, b, greet: false, subject: s(v.title, 'A staff member asks for access back'), preheader: s(v.staff_name), heading: 'Access asked back',
+    lines: [`${s(v.staff_name, 'A suspended staff member')} asks for portal access back.`], cta: ['Open Staff access', v.url ?? '/admin/staff-access'] }),
+  staff_access_restored: (v, b) => simple({ kind: 'staff', v, b, subject: 'Your CleanGuys portal access is back', preheader: 'Sign in as before.', heading: 'Your access is back',
+    lines: ['An Admin restored your access to the staff portal. Sign in as before.'], cta: ['Open the portal', v.url ?? '/staff'] }),
+  staff_academy_nudge: (v, b) => simple({ kind: 'staff', v, b, subject: 'Your CleanGuys academy is waiting', preheader: `${s(v.sections_left, 'A few')} sections to go.`, heading: 'Pick up where you left off',
+    lines: [`You have ${s(v.sections_left, 'a few')} academy sections to go. Each takes a few minutes and ends with a short quiz.`], cta: ['Open the academy', v.url ?? '/staff/academy'] }),
+  staff_dispute_opened: (v, b) => simple({ kind: 'staff', v, b, greet: false, subject: s(v.title, 'A dispute was opened'), preheader: `Due ${s(v.due, 'soon')}`, heading: 'A dispute to answer',
+    lines: ['The evidence pack is ready: the signed agreement, the photos, the clock record, every charge with its evidence and the notices sent. Read it, print it and send it before the due date.'],
+    rows: rowsOf([['Dispute', v.number], ['Job', v.job_number], ['Amount', v.amount], ['Due', v.due]]), cta: ['Open the pack', v.url ?? '/staff/disputes'] }),
+  staff_dispute_due: (v, b) => simple({ kind: 'staff', v, b, greet: false, subject: s(v.title, 'A dispute answer is due'), preheader: `Due ${s(v.due, 'soon')}`, heading: 'A dispute answer is due',
+    lines: [`Dispute ${s(v.number)} on job ${s(v.job_number)} is due in ${s(v.days, '1')} days and is not marked as sent.`], rows: rowsOf([['Dispute', v.number], ['Job', v.job_number], ['Due', v.due]]), cta: ['Open the pack', v.url ?? '/staff/disputes'] }),
+  staff_fee_evidence: (v, b) => simple({ kind: 'staff', v, b, greet: false, subject: s(v.title, 'A fee waits for its evidence'), preheader: s(v.missing, 'Attach its evidence to bill it.'), heading: 'A fee waits for its evidence',
+    lines: ['The fee is blocked: it is on no invoice and the client has not been told. Attach what is missing and it is released by itself.'], rows: rowsOf([['Job', v.job_number], ['Fee', v.fee], ['Amount', v.amount], ['Still needed', v.missing]]), cta: ['Open the job', v.url ?? '/staff/jobs'] }),
+  staff_damage_claim: (v, b) => simple({ kind: 'staff', v, b, greet: false, subject: s(v.title, 'A damage claim to decide'), preheader: s(v.description, 'Add its photos, then decide it.'), heading: 'A damage claim was opened',
+    lines: [s(v.description, 'A damage claim was opened on a job.'), 'Add two photos, then decide who is liable.'], rows: rowsOf([['Claim', v.number], ['Job', v.job_number], ['Reported by', v.reported_by]]), cta: ['Open the job', v.url ?? '/staff/jobs'] }),
+  subcontractor_referral_invite: (v, b) => simple({ kind: 'client', v, b, subject: 'Your CleanGuys subcontractor application, filled in', preheader: 'Your details are already in. It takes two minutes.', heading: 'Work with CleanGuys as a crew',
+    lines: ['Thanks for getting in touch. It sounds like you run a crew and are looking for work, so here is our subcontractor application with your details already filled in.', 'Tick your services and areas, send it, and our dispatch team answers within two business days.'],
+    cta: ['Open my application', v.apply_url ?? '/become-a-subcontractor'] }),
+  subcontractor_damage_claim: (v, b) => sub({ v, b, subject: `Damage claim ${s(v.claim_number)} on job ${s(v.job_number)}`, preheader: 'Read the outcome and reply if you see it differently.', heading: 'A damage claim on your job',
+    lines: [`A damage claim on job ${s(v.job_number)} was decided as your company's responsibility.`, s(v.resolution), 'If you see it differently, reply to this email within 5 days with your photos.'].filter(Boolean),
+    rows: rowsOf([['Claim', v.claim_number], ['Job', v.job_number], ['Amount', v.amount]]), cta: 'Open the job' }),
+  subcontractor_fix_details: (v, b) => sub({ v, b, subject: 'Details to fix on your CleanGuys company record', preheader: 'It takes a few minutes in the portal.', heading: 'Please fix these details',
+    lines: ['Our team found details on your company record that need fixing. Until they are fixed, some job offers may not reach you.', s(v.items)].filter(Boolean), cta: 'Open the portal' }),
+} satisfies Record<string, Template>);

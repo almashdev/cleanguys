@@ -115,7 +115,7 @@ async function siteCheck(): Promise<void> {
 
 /** Urgent client texts (a failed card, crew on the way, job done, a job we cancelled, the second invoice reminder) go
  *  out on the shared line through the hub, which keeps quiet hours and STOP for every business. Without the hub's
- *  text gateway they wait, and after a day they are dropped (the email always went). */
+ *  text gateway they wait, and after two hours they are dropped, never sent late (the email always went). */
 export async function sendTexts(): Promise<{ sent: number }> {
   const due = await server<Array<{ id: string; to_phone: string; template: string; vars: Record<string, unknown> }>>('text_claim', {});
   if (!due.length) return { sent: 0 };
@@ -126,6 +126,8 @@ export async function sendTexts(): Promise<{ sent: number }> {
     try {
       const r = (await hubPost('/internal/v1/comms/text', { to: t.to_phone, body, kind: 'transactional', idempotency_key: `cleanguys:${t.id}` })) as { data?: { id?: string; refused?: string } } | null;
       if (r?.data?.id) outcomes.push({ id: t.id, status: 'sent' });
+      // out of credits pauses the line (0050): the email of the same notice stands in, and one text retries every 30 minutes
+      else if (r?.data?.refused && /credit|balance|funds|payment_required/i.test(r.data.refused)) outcomes.push({ id: t.id, status: 'paused', error: r.data.refused });
       else outcomes.push({ id: t.id, status: r?.data?.refused && r.data.refused !== 'quiet_hours' ? 'failed' : 'retry', error: r?.data?.refused ?? 'no answer' });
     } catch (e) { outcomes.push({ id: t.id, status: 'retry', error: e instanceof Error ? e.message.slice(0, 120) : 'hub not reached' }); }
   }
@@ -157,6 +159,11 @@ export const JOBS: readonly Job[] = [
   { name: 'clock_close', every: 60, run: () => server('job_clock_close') },
   // partner sites (0040): an own domain whose payment failed past its grace, or whose cancelled month ran out, goes back to the free address
   { name: 'wl_domains', every: 5, run: wlDomains },
+  // release 4 (the CarmaCars release 48 port, 0050): staff inactivity, academy reminders, listings to renew, dispute deadlines
+  { name: 'staff_inactivity', dailyAt: '06:30', run: () => server('job_staff_inactivity') },
+  { name: 'academy_nudges', every: 60, run: () => server('job_academy_nudges') },
+  { name: 'listings', every: 60, run: () => server('job_listings') },
+  { name: 'disputes', every: 60, run: () => server('job_disputes') },
   { name: 'payouts', every: 60, run: async () => { if (paymentsReady()) await runPayouts(payments().adapter, payDb); } }
 ];
 

@@ -1,6 +1,7 @@
 'use client';
 import { useState } from 'react';
 import { visitorIds } from '@/features/track/ids';
+import { Turnstile } from './Turnstile';
 
 // The contact form: a message becomes a lead with a follow-up To-do. What is missing is listed beside the button and
 // what was typed stays.
@@ -19,7 +20,7 @@ export function ContactForm() {
     setProblems([]); setSending(true);
     try {
       const res = await fetch('/api/contact', { method: 'POST', headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ name: v('name'), email: v('email'), phone: v('phone'), message: v('message'), company_website: v('company_website'), path: location.pathname, visitor: visitorIds().vid }) });
+        body: JSON.stringify({ name: v('name'), email: v('email'), phone: v('phone'), message: v('message'), company_website: v('company_website'), turnstile: v('turnstile'), path: location.pathname, visitor: visitorIds().vid }) });
       const r = (await res.json()) as { ok: boolean; message: string };
       if (r.ok) setDone(r.message); else setProblems([r.message]);
     } catch { setProblems(['Nothing was sent. Check your connection and try again, or call us.']); }
@@ -36,6 +37,7 @@ export function ContactForm() {
         <div><label htmlFor="c_email" className="text-lg font-medium">Email address</label><input id="c_email" name="email" type="email" autoComplete="email" className={field} /></div>
       </div>
       <div><label htmlFor="c_message" className="text-lg font-medium">Message</label><textarea id="c_message" name="message" rows={5} maxLength={2000} className={field} /></div>
+      <Turnstile action="contact" />
       {problems.length > 0 ? <div role="alert" className="rounded-lg border border-destructive/20 bg-destructive/10 p-4 text-lg text-destructive"><ul className="list-disc pl-6">{problems.map((p) => <li key={p}>{p}</li>)}</ul></div> : null}
       <button type="submit" disabled={sending} className="min-h-14 w-full rounded-md bg-primary px-6 text-xl font-semibold text-primary-foreground disabled:opacity-60">{sending ? 'Sending your message' : 'Send message'}</button>
     </form>

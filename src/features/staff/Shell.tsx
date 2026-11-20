@@ -1,11 +1,13 @@
 import Link from 'next/link';
 import type { Staff } from '@/server/session';
+import { MotionPauseToggle } from '@/portable/motion/react';
 
 // The one frame for the staff portal and the admin pages: the same menu for everyone, with the entries a role may use.
 const MENU: Array<{ href: string; label: string; roles?: string[] }> = [
   { href: '/staff', label: 'Overview' },
   { href: '/staff/todos', label: 'To do' },
   { href: '/staff/leads', label: 'Leads', roles: ['admin', 'sales'] },
+  { href: '/staff/listings', label: 'Listings', roles: ['admin', 'sales', 'dispatch'] },
   { href: '/staff/quotes', label: 'Quotes', roles: ['admin', 'sales'] },
   { href: '/staff/jobs', label: 'Jobs', roles: ['admin', 'sales', 'dispatch', 'finance'] },
   { href: '/staff/schedule', label: 'Schedule', roles: ['admin', 'sales', 'dispatch', 'finance'] },
@@ -15,15 +17,19 @@ const MENU: Array<{ href: string; label: string; roles?: string[] }> = [
   { href: '/staff/payouts', label: 'Payouts', roles: ['admin', 'finance'] },
   { href: '/staff/accounting', label: 'Accounting', roles: ['admin', 'finance'] },
   { href: '/staff/approvals', label: 'Approvals', roles: ['admin', 'finance'] },
+  { href: '/staff/disputes', label: 'Disputes', roles: ['admin', 'finance'] },
+  { href: '/staff/data-checks', label: 'Data checks', roles: ['admin', 'dispatch', 'finance', 'sales'] },
   { href: '/staff/visitors', label: 'Visitors', roles: ['admin', 'sales'] },
   { href: '/staff/games', label: 'Prize games', roles: ['admin', 'sales'] },
   { href: '/staff/alerts', label: 'Alerts' },
   { href: '/staff/guide', label: 'Guide' },
   { href: '/staff/academy', label: 'Academy' },
+  { href: '/staff/work-chats', label: 'Work chats' },
   { href: '/admin', label: 'Jobs and money', roles: ['admin'] },
   { href: '/staff/promos', label: 'Promo codes', roles: ['admin'] },
   { href: '/admin/sites', label: 'Partner sites', roles: ['admin'] },
   { href: '/admin/settings', label: 'Settings', roles: ['admin'] },
+  { href: '/admin/staff-access', label: 'Staff access', roles: ['admin'] },
   { href: '/admin/logs', label: 'Logs', roles: ['admin'] },
   { href: '/admin/audit', label: 'Audit', roles: ['admin'] },
   { href: '/admin/academy', label: 'Academy setup', roles: ['admin'] },
@@ -42,11 +48,13 @@ export function StaffShell({ me, name, unread, children }: { me: Staff; name: st
             ))}
           </nav>
           <p className="text-sm text-slate-700">{name} · {me.role}</p>
+          <MotionPauseToggle className="mo-pause text-slate-700" />
           <form action="/sso/logout" method="post"><button type="submit" className="min-h-11 rounded-md border border-slate-300 bg-white px-3 text-sm font-semibold text-slate-800">Sign out</button></form>
         </div>
         {me.grace ? <p role="status" className="bg-amber-100 px-4 py-2 text-center text-sm text-amber-900">The sign-in service is not answering. You can keep working for now; money actions wait until it is back.</p> : null}
       </div>
-      <div className="staff-frame mx-auto max-w-7xl px-4 py-6">{children}</div>
+      {/* .pmain: the part RouteProgress swaps for the next page's skeleton, so the menu stays put */}
+      <div className="pmain staff-frame mx-auto max-w-7xl px-4 py-6">{children}</div>
     </div>
   );
 }
