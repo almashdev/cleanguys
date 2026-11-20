@@ -72,4 +72,25 @@ What was wrong before this release and is fixed:
 
 ## Production build and smoke test on a fresh database
 
-RESULTS_PLACEHOLDER
+Run 2026-11-20 on the build machine, at commit `7f0bdd5`.
+
+**Nothing baked in.** `next build` with a marker value for each of `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, `TURNSTILE_SITE_KEY`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY`, `STRIPE_PUBLISHABLE_KEY`, `NEXT_PUBLIC_APP_URL`, `STRIPE_SECRET_KEY`, `TURNSTILE_SECRET`, `SESSION_SECRET` and `TICK_SECRET`, then a search of every file under `.next` (cache left out): no marker in any file.
+
+**Production build on a fresh database.** A new empty Postgres database, every migration (0001 to 0051), `next build` with `APP_ENV=production` and no key, the standalone server started with the values in its environment. All passed:
+
+- `/api/health`: schema 0051, database 0051; every response carries `x-almash-schema: 0051` and a nonce content security policy.
+- Public pages answer 200: home, `/services`, `/services/gutter-cleaning`, `/quote`, `/contact`, `/become-a-subcontractor`, `/faq`, `/about`, `/commercial`, `/careers`, `/blog`, `/privacy`, `/terms`, `/sitemap.xml`, `/robots.txt`, `/llms.txt`, `/og`; an unknown address answers 404.
+- Private pages redirect with 307: `/staff`, `/admin`, `/staff/disputes`, `/staff-restore`, `/account`, `/subcontractor`.
+- The home page carries the drawn hero mark, the pause control, the route progress bar, and the public values given to the server when it started (the bot-check site key, the sign-in service address and its public key), not values from the build.
+- `POST /api/jobs/tick` answers 404 without the secret and 200 with it; every due job ran with no failure recorded.
+- With `APP_ENV=production` a contact form posted without a bot-check answer is refused in plain words (fails closed), so the keys of step 1 must be in place before the DNS switch.
+
+The full release check before the push also passed: DB suite 720 assertions (suite 27: 90 of 90), unit 216, contract 51, SEO audit 30 pages with 0 problems, end to end 54 of 54 at 375 and 1440 with axe, dependency audit clean. Every new or changed screen was also loaded at 320, 375, 768, 1280 and 1440 with a long company name, a long address and a six-figure amount: nothing runs past the edge (70 screenshots under `test-results/r48-shots`).
+
+## Not in this build (so nobody is surprised on day one)
+
+- Push to phones and the store apps: the apps track (step 9). Until then staff get alerts in the portal and by email, companies in their portal and by email, clients by email and urgent texts.
+- Per-notice preferences for clients and companies: their notices are about money, a job in progress or compliance, which stay on. Staff choose their emails on Alerts.
+- Reading Google reviews into the site: a happy rating shows the link to review on Google; the reviews themselves are not synced.
+- 123 rows of release 2 and the rest of releases 3 to 7 in `BUILD_PLAN.md` (walk-in jobs, price lists, card reader, calendar sync, equipment, payroll and others). None blocks taking a quote request, booking, scheduling, assigning a crew, taking payment, invoicing, or paying a subcontractor.
+- On a phone the staff menu is long (26 entries wrap over many rows). It works and nothing overflows; a collapsed menu is the next design step.
