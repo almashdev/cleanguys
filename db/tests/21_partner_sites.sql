@@ -73,7 +73,7 @@ select test.eq('the lead is won', (select status from app.sub_lead where id = (s
 select test.throws('Dispatch cannot offer a partner job', format($$select pg_temp.d('wd', 'staff_do', 'job_offer', '{"id":"%s"}')$$, (select id from j1)), 'belongs to its company');
 
 -- the job day: only "on the way" is texted to a partner client; the payout keeps the platform fee
-update public.cleanguys_jobs set scheduled_date = current_date where id = (select id from j1);
+update public.cleanguys_jobs set scheduled_date = (now() at time zone 'America/Toronto')::date where id = (select id from j1);
 select pg_temp.sv('sub_job_status', jsonb_build_object('id', (select id from j1), 'status', 'en_route'));
 select pg_temp.sv('sub_job_status', jsonb_build_object('id', (select id from j1), 'status', 'in_progress'));
 insert into public.cleanguys_job_photos (job_id, fleet_id, photo_type, storage_key) values ((select id from j1), test.id('fleet:acme'), 'before', 'job-photos/b.jpg'), ((select id from j1), test.id('fleet:acme'), 'after', 'job-photos/a.jpg');

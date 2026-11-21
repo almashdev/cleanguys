@@ -20,8 +20,8 @@ begin
   perform public.door(test.id('staff:sd'), 'aal2', 'staff_do', 'sub_decide', jsonb_build_object('id', v_id, 'approve', true));
   perform public.server('sub_profile_save', jsonb_build_object('session', pg_temp.sha('s-' || p_tag), 'legal_name', 'Crew ' || p_tag || ' Inc.', 'contact_name', 'Pat ' || p_tag, 'phone', '4165550150',
     'address', '1 Test Road', 'city', 'Oakville', 'postal', 'L6J 1A1', 'services', jsonb_build_array(p_service), 'areas', '["oakville","ajax"]'::jsonb));
-  perform public.server('sub_document_add', jsonb_build_object('session', pg_temp.sha('s-' || p_tag), 'kind', 'insurance', 'file_key', 'sub-docs/' || v_id || '/ins.pdf', 'expires_on', (current_date + 200)::text));
-  perform public.server('sub_document_add', jsonb_build_object('session', pg_temp.sha('s-' || p_tag), 'kind', 'wsib', 'file_key', 'sub-docs/' || v_id || '/wsib.pdf', 'expires_on', (current_date + 200)::text));
+  perform public.server('sub_document_add', jsonb_build_object('session', pg_temp.sha('s-' || p_tag), 'kind', 'insurance', 'file_key', 'sub-docs/' || v_id || '/ins.pdf', 'expires_on', ((now() at time zone 'America/Toronto')::date + 200)::text));
+  perform public.server('sub_document_add', jsonb_build_object('session', pg_temp.sha('s-' || p_tag), 'kind', 'wsib', 'file_key', 'sub-docs/' || v_id || '/wsib.pdf', 'expires_on', ((now() at time zone 'America/Toronto')::date + 200)::text));
   perform public.door(test.id('staff:sd'), 'aal2', 'staff_do', 'sub_document_review', jsonb_build_object('id', d.id, 'approve', true)) from app.sub_document d where d.fleet_id = v_id;
   perform public.server('kit_connect_account_sync', jsonb_build_object('p', jsonb_build_object('account_id', 'acct_' || p_tag, 'party_id', v_id, 'payouts_enabled', true, 'details_submitted', true)));
   v_req := public.server('kit_sign_request_create', jsonb_build_object('p', jsonb_build_object('token_sha256', pg_temp.sha('sign-' || p_tag), 'kind', 'subcontractor_agreement', 'subject', 'sub:' || v_id,
@@ -63,7 +63,7 @@ select test.eq('approved: onboarding, told by email and in the portal',
 select test.eq('the application To-do closes itself', (select count(*) from app.todo where fleet_id = (select id from c1) and kind = 'sub_application' and done_at is null), 0::bigint);
 select test.throws('the business number is checked', format($$select pg_temp.sv('sub_profile_save', '{"session":"%s","phone":"4165550151","business_number":"12","services":["gutter-cleaning"],"areas":["oakville"]}')$$, pg_temp.sha('s1')), 'business number');
 select test.throws('a document already expired is refused', format($$select pg_temp.sv('sub_document_add', '{"session":"%s","kind":"insurance","file_key":"sub-docs/%s/a.pdf","expires_on":"2001-01-01"}')$$, pg_temp.sha('s1'), (select id from c1)), 'already expired');
-select test.throws('a file of another company is refused', format($$select pg_temp.sv('sub_document_add', '{"session":"%s","kind":"insurance","file_key":"sub-docs/%s/a.pdf","expires_on":"%s"}')$$, pg_temp.sha('s1'), gen_random_uuid(), current_date + 30), 'did not save');
+select test.throws('a file of another company is refused', format($$select pg_temp.sv('sub_document_add', '{"session":"%s","kind":"insurance","file_key":"sub-docs/%s/a.pdf","expires_on":"%s"}')$$, pg_temp.sha('s1'), gen_random_uuid(), (now() at time zone 'America/Toronto')::date + 30), 'did not save');
 select test.throws('a rejection needs its reason', format($$select pg_temp.d('sd', 'staff_do', 'sub_document_review', '{"id":"%s","approve":false}')$$, gen_random_uuid()), 'not found');
 
 create temp table cA as select pg_temp.company('alpha') as id;
@@ -77,7 +77,7 @@ create function pg_temp.job(p_tag text, p_days integer default 5) returns uuid l
 declare v_id uuid;
 begin
   insert into public.cleanguys_jobs (job_number, customer_email, service_address, service_type, status, quoted_amount_cad, preferred_date, customer_id)
-  values ('CG-J-T' || p_tag, p_tag || '@example.test', '{"line1":"9 Elm St","city":"Oakville"}', 'gutter_cleaning', 'quote_accepted', 565, current_date + p_days,
+  values ('CG-J-T' || p_tag, p_tag || '@example.test', '{"line1":"9 Elm St","city":"Oakville"}', 'gutter_cleaning', 'quote_accepted', 565, (now() at time zone 'America/Toronto')::date + p_days,
           app.customer_for(p_tag || '@example.test', 'Client ' || p_tag, '+14165550160'))
   returning id into v_id;
   return v_id;
@@ -94,7 +94,7 @@ select test.eq('an offer shows the area, never the address', pg_temp.sv('sub_job
 select pg_temp.sv('sub_offer_answer', jsonb_build_object('session', pg_temp.sha('s-alpha'), 'offer_id', (select id from app.job_offer where job_id = (select id from j1) and fleet_id = (select id from cA)), 'accept', true));
 select test.eq('the first yes takes the job', (select fleet_id from public.cleanguys_jobs where id = (select id from j1)), (select id from cA));
 select test.eq('the job is scheduled for the client''s date with the offer''s payout',
-  (select status || ':' || scheduled_date || ':' || sub_payout_cents from public.cleanguys_jobs where id = (select id from j1)), 'scheduled:' || (current_date + 5) || ':35000');
+  (select status || ':' || scheduled_date || ':' || sub_payout_cents from public.cleanguys_jobs where id = (select id from j1)), 'scheduled:' || ((now() at time zone 'America/Toronto')::date + 5) || ':35000');
 select test.throws('the second company is told it was taken', format($$select pg_temp.sv('sub_offer_answer', '{"session":"%s","offer_id":"%s","accept":true}')$$, pg_temp.sha('s-bravo'),
   (select id from app.job_offer where job_id = (select id from j1) and fleet_id = (select id from cB))), 'took this job first');
 select test.eq('the client is told the job is booked', (select count(*) from app.notification_outbox where template = 'client_job_scheduled' and to_address = 'j1@example.test'), 1::bigint);
@@ -103,7 +103,7 @@ select test.eq('another company cannot open the job', pg_temp.sv('sub_job', json
 
 -- the job day
 select test.throws('not on the way before the day', format($$select pg_temp.sv('sub_job_status', '{"session":"%s","id":"%s","status":"en_route"}')$$, pg_temp.sha('s-alpha'), (select id from j1)), 'another day');
-update public.cleanguys_jobs set scheduled_date = current_date where id = (select id from j1);
+update public.cleanguys_jobs set scheduled_date = (now() at time zone 'America/Toronto')::date where id = (select id from j1);
 select pg_temp.sv('sub_job_status', jsonb_build_object('session', pg_temp.sha('s-alpha'), 'id', (select id from j1), 'status', 'en_route'));
 select test.eq('on the way: the client gets the email and an urgent text', (select count(*) from app.notification_outbox where template = 'client_job_en_route' and to_address = 'j1@example.test') || ':' ||
   (select count(*) from app.text_outbox where template = 'client_job_en_route' and to_phone = '+14165550160'), '1:1');
@@ -173,14 +173,14 @@ update app.job_offer set expires_at = now() - interval '1 minute' where job_id =
 select pg_temp.sv('job_sub_watch');
 select test.eq('expired offers leave a Dispatch To-do', (select count(*) from app.job_offer where job_id = (select id from j3) and status = 'expired') || ':' ||
   (select count(*) from app.todo where job_id = (select id from j3) and kind = 'offer_unfilled' and done_at is null), '2:1');
-update app.sub_document set expires_on = current_date + 10 where fleet_id = (select id from cB) and kind = 'wsib' and status = 'approved';
+update app.sub_document set expires_on = (now() at time zone 'America/Toronto')::date + 10 where fleet_id = (select id from cB) and kind = 'wsib' and status = 'approved';
 select pg_temp.sv('job_sub_watch');
 select pg_temp.sv('job_sub_watch');
 select test.eq('a document near expiry is flagged once', (select count(*) from app.notification_outbox where template = 'subcontractor_document_due' and to_address = 'bravo@example.test'), 1::bigint);
-update app.sub_document set expires_on = current_date - 1 where fleet_id = (select id from cB) and kind = 'wsib' and status = 'approved';
+update app.sub_document set expires_on = (now() at time zone 'America/Toronto')::date - 1 where fleet_id = (select id from cB) and kind = 'wsib' and status = 'approved';
 select pg_temp.sv('job_sub_watch');
 select test.eq('an expired document pauses the company', (select status || ':' || paused_reason from public.cleanguys_fleets where id = (select id from cB)), 'paused:documents');
-select pg_temp.sv('sub_document_add', jsonb_build_object('session', pg_temp.sha('s-bravo'), 'kind', 'wsib', 'file_key', 'sub-docs/' || (select id from cB) || '/wsib2.pdf', 'expires_on', (current_date + 300)::text));
+select pg_temp.sv('sub_document_add', jsonb_build_object('session', pg_temp.sha('s-bravo'), 'kind', 'wsib', 'file_key', 'sub-docs/' || (select id from cB) || '/wsib2.pdf', 'expires_on', ((now() at time zone 'America/Toronto')::date + 300)::text));
 select pg_temp.d('sd', 'staff_do', 'sub_document_review', jsonb_build_object('id', (select id from app.sub_document where file_key like '%wsib2.pdf'), 'approve', true));
 select test.eq('a new approved document brings it back', (select status from public.cleanguys_fleets where id = (select id from cB)), 'active');
 
