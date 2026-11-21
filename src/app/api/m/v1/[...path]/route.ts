@@ -1,10 +1,9 @@
-import { WindowLimiter } from '@almash/kit/security';
 import { createClient as createSupabase } from '@supabase/supabase-js';
 import { env } from '@/lib/env';
 import { rt } from '@/lib/runtime-env';
 import { Refusal, server } from '@/lib/db';
 import { captureForm } from '@/server/capture';
-import { clientIp } from '@/server/request';
+import { rateHit, rateKey, rateKeyOf } from '@/server/request';
 import { verifiedEmail } from '@/lib/identity';
 import { newToken, tokenHash } from '@/server/sub';
 import { services } from '@/lib/services';
@@ -19,11 +18,11 @@ import {
 // the database enforces which rows a person may see, exactly as it does on the site.
 export const dynamic = 'force-dynamic';
 
-const limiters = new Map<string, WindowLimiter>();
-const limited = (r: MobileRoute, who: string): number | null => {
-  const k = `${r.method} ${r.path}`; let l = limiters.get(k);
-  if (!l) { l = new WindowLimiter(r.perMinute); limiters.set(k, l); }
-  return l.take(who) ? null : l.retryAfterS(who);
+// per route and caller on the shared database limiter (one bucket across containers and restarts); the caller is the
+// salted address for public routes, the signed-in email or the crew session's hash otherwise, never stored as sent
+const limited = async (req: Request, r: MobileRoute, who: string | null): Promise<number | null> => {
+  const key = r.auth === 'public' || !who ? await rateKey(req.headers) : await rateKeyOf(who);
+  return (await rateHit(`m:${r.method}${r.path}`, key, r.perMinute, '1 minute')) ? null : 60 - (Math.floor(Date.now() / 1000) % 60);
 };
 const done = <T,>(data: T, status = 200) => Response.json({ ok: true, data } satisfies MobileAnswer<T>, { status, headers: { 'cache-control': 'no-store', 'x-robots-tag': 'noindex' } });
 const fail = (error: string, code: Extract<MobileAnswer<never>, { ok: false }>['code'], status: number, extra: Record<string, string> = {}) =>
@@ -47,7 +46,6 @@ async function handle(req: Request, path: string[]): Promise<Response> {
   const { route, id } = m;
   const build = Number(req.headers.get('x-cleanguys-build') ?? '0');
   if (route.path !== '/meta' && Number.isFinite(build) && build > 0 && build < MOBILE_MIN_BUILD) return fail('Update CleanGuys to keep going.', 'update_app', 426);
-  const ip = clientIp(req.headers) ?? 'unknown';
   const auth = req.headers.get('authorization');
   let email: string | null = null; let session: string | null = null;
   if (route.auth === 'client') {
@@ -59,7 +57,9 @@ async function handle(req: Request, path: string[]): Promise<Response> {
     if (!t) return fail('Sign in again to continue.', 'auth', 401);
     session = tokenHash(t);
   }
-  const wait = limited(route, route.auth === 'public' ? ip : (email ?? session ?? ip));
+  let wait: number | null;
+  try { wait = await limited(req, route, route.auth === 'public' ? null : (email ?? session)); }
+  catch { return fail('Not available right now. Try again in a minute.', 'refused', 503); }
   if (wait !== null) return fail('Too many tries. Wait a minute and try again.', 'rate', 429, { 'retry-after': String(wait) });
   let body: unknown = {};
   if (req.method === 'POST') { try { body = await req.json(); } catch { body = {}; } }
@@ -83,11 +83,17 @@ async function handle(req: Request, path: string[]): Promise<Response> {
         if (error || !data?.session) return fail('Sign in again to continue.', 'auth', 401);
         return done(tokens(data.session));
       }
-      case 'POST /auth/sign-out': return done({});
+      case 'POST /auth/sign-out': {
+        // ends this phone's session at the sign-in service, so its refresh token stops working too (not only on the phone)
+        const t = bearerToken(auth, 'client'); const s = supa();
+        const { error } = t && s ? await s.auth.admin.signOut(t, 'local') : { error: new Error('off') };
+        if (error) return fail('Sign-out did not finish. Try again.', 'refused', 502);
+        return done({});
+      }
       case 'POST /auth/crew/begin': {
         const e = readCrewEmail(body); if (!e) return fail('Enter the email address of your company account.', 'bad_request', 400);
         const token = newToken();
-        const key = await (await import('@/server/request')).rateKey(req.headers);
+        const key = await rateKey(req.headers);
         await server('sub_login_begin', { email: e, token_sha256: tokenHash(token), link: `${env.siteOrigin}/subcontractor/sign-in/${token}`, rate_key: key });
         return done({ message: 'If that email belongs to a subcontractor account, a sign-in link is on its way. It works once, for 15 minutes.' });
       }
