@@ -21,3 +21,7 @@ do $$ begin
 end $$;
 select test.throws('the 11th quote request in an hour from one address is refused',
   $$select public.server('submit_quote_request', '{"email":"q11@example.test","name":"Dana Example","service":"window-cleaning","city":"Toronto","rate_key":"audit-k1"}')$$, 'several requests');
+-- definer functions that name app or public on their search_path are safe only while no browser role can add objects there
+select test.eq('no browser role may create objects in app or public',
+  (select count(*) from pg_namespace n, unnest(array['anon', 'authenticated', 'service_role']) r
+    where n.nspname in ('app', 'public') and has_schema_privilege(r, n.oid, 'create')), 0::bigint);
