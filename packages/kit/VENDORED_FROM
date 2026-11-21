@@ -1,1 +1,2 @@
 almash platform repo almash-rebuild @ 2c4b6cd54b35c50fecf99a7d1a2335a2a9018bb3 (kit 0.1.7), vendored 2026-11-15. Do not edit here; changes go to the platform repo.
+Local patch 2026-11-20: auth/supabase-jwt.ts requires iss (security audit finding 12). Apply the same change upstream before the next bump.
