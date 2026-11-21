@@ -1,6 +1,6 @@
 # CleanGuys go-live
 
-What it takes to put cleanguys.ca live on the Almash server, in order. Only the clicks a person must make are listed as owner steps; everything else Claude does by API once the sign-in exists. Checked 2026-11-20 against branch `almash-rebuild` (schema 0051). Nothing has been deployed and no DNS record was changed.
+What it takes to put cleanguys.ca live on the Almash server, in order. Only the clicks a person must make are listed as owner steps; everything else Claude does by API once the sign-in exists. Checked 2026-11-20 against branch `almash-rebuild` (schema 0052). Nothing has been deployed and no DNS record was changed.
 
 State today: the build covers releases 1 to 3 and release 4 part 1 (`docs/releases`). The full check passes locally (text, lint, types, migrations, unit, DB suite, build, smoke, contract, SEO audit, end to end at 375 and 1440, dependency audit). No production key exists yet and the server env file has not been written, so every value below is missing today; the tables say what each one waits for.
 
@@ -16,9 +16,9 @@ State today: the build covers releases 1 to 3 and release 4 part 1 (`docs/releas
 | 6 | After the first deploy | In Admin, Settings: approve the privacy policy and the terms once reviewed; fill in the legal name, the mailing address (marketing email waits for it) and the crew base position; confirm the money defaults (HST, deposit, refund limit, fees: no-show $75, lockout $50); paste the two WhatsApp group invite links (section staff) | No (any browser) | Honest copy, marketing email, place pages, Work chats |
 | 7 | Old data (cutover) | Say go for the cutover window (about 30 minutes, evening). Claude copies the existing clients, crews, jobs, quotes, invoices, photos and sign-ins to the new database, checks the counts, then switches DNS | No | Existing clients and crews keep their accounts |
 | 8 | Listings accounts | Sign in once to the marketplaces you want listings on (Kijiji, Facebook, Nextdoor, Indeed). Staff post each listing by hand from Staff, Listings; no marketplace offers an API for it | Yes | Contractor and client listings |
-| 9 | Apps (separate track) | D-U-N-S, Apple Developer and Google Play for the developer account, the Firebase project | Yes | Store apps and phone alerts |
+| 9 | Apps (separate track) | One developer account for every Almash business: Almash Corp's D-U-N-S number (free, about 2 weeks), then Apple Developer ($99 USD a year) and Google Play ($25 once). Then the Expo account (free) for EAS builds. Steps in OWNER_STEPS 15 | Yes | The CleanGuys app in both stores. Phone alerts need a Firebase project and come in a later version |
 
-Then Claude, with no further click: writes `/opt/almash/env/cleanguys.env` from the list below, creates the database `cleanguys` and its roles and runs migrations 0001 to 0051, starts the slim Auth, REST and Storage set at `api.cleanguys.ca`, registers `cleanguys` on the hub (role map, service keys, the shared line), installs the Caddy site and the minute timer from `infra/`, runs the CI `deploy` job from `main`, checks `/api/health` (schema 0051), runs the cutover, points DNS at the server, submits the sitemap and posts the update.
+Then Claude, with no further click: writes `/opt/almash/env/cleanguys.env` from the list below, creates the database `cleanguys` and its roles and runs migrations 0001 to 0052, starts the slim Auth, REST and Storage set at `api.cleanguys.ca`, registers `cleanguys` on the hub (role map, service keys, the shared line), installs the Caddy site and the minute timer from `infra/`, runs the CI `deploy` job from `main`, checks `/api/health` (schema 0052), runs the cutover, points DNS at the server, submits the sitemap and posts the update.
 
 Texts: urgent client texts leave through the hub's shared line. Until the hub's text gateway is live, or while the line is out of credits, each text is marked as fallen back to its email and nothing is sent late.
 
@@ -70,6 +70,14 @@ What was wrong before this release and is fixed:
 - The client and crew sign-in pages read the sign-in service's address and public key from the build (`NEXT_PUBLIC_SUPABASE_*` in browser code). An image built in CI without them could not sign anyone in. They are read at run time now (`src/lib/public-env.ts`, `src/lib/public-client.ts`).
 - The pay page read the processor's publishable key through a build-time name. It is read at run time now.
 
+## The books (ledger package) and schema 0052
+
+Migration `0052_ledger_package.sql` puts the shared `@almash/ledger` package (`packages/ledger`, copied unchanged from the Ajar build) under the books. A hybrid port, because CleanGuys already had the tables and the sweep: only the package's core functions are installed (`ledger_post`, `ledger_alloc`, `ledger_currency`, `ledger_base`, `ledger_report` and the three `d_*` doors), with the host shims `app.me()`, `app.need_role()` and the view `app.ledger_parties`. The trial balance, profit and loss, balance sheet, ledger and tax report come from the package; the payouts view (several payable accounts) and the journal view stay CleanGuys's own. The kit-payments sweep is not installed (CleanGuys keeps its own sweep, its own tip handling and its own period close). Every date in the books is Toronto's (`scripts/ledger-params.mjs`: `TZ = America/Toronto`), never the server's UTC, and the DB tests use the Toronto date too (an evening payment at 23:30 posts on its own day). `scripts/ledger-pkg.test.mjs` keeps the migration equal to the package's render. Checks: `npm test` (includes the package tests) and `bash packages/ledger/bin/test-db.sh`.
+
+## The phone app (`apps/cleanguys-native`)
+
+Expo SDK 54, built with EAS from this repo; bundle id `ca.cleanguys.app`; it talks to `/api/m/v1` on cleanguys.ca (`src/features/mobile`, contract test in `npm test`). Clients: sign in, ask for a quote, see their jobs. Crew: sign in from the same one-use email link as the portal, see today's jobs and offers, accept or decline, mark on the way, start, clock in and out, finish. No cookie is used (a bearer token in the Keychain or Keystore only, optional Face ID); the mobile route never skips the bot check for a public form, only for a signed-in client. The CI check job type-checks the app. Not in version 1: phone alerts (they need the Firebase project), photo upload (stays on the web portal), creating an account (a new client signs up on the website), payments (the pay page opens in the browser). The app reads its API base from `app.json` (`extra.apiBase`), not from a build secret.
+
 ## Production build and smoke test on a fresh database
 
 Run 2026-11-20 on the build machine, at commit `7f0bdd5`.
@@ -89,7 +97,7 @@ The full release check before the push also passed: DB suite 720 assertions (sui
 
 ## Not in this build (so nobody is surprised on day one)
 
-- Push to phones and the store apps: the apps track (step 9). Until then staff get alerts in the portal and by email, companies in their portal and by email, clients by email and urgent texts.
+- Push to phones: it waits for the Firebase project (step 9). The app itself is built (see The phone app) but not submitted to any store. Until then staff get alerts in the portal and by email, companies in their portal and by email, clients by email and urgent texts.
 - Per-notice preferences for clients and companies: their notices are about money, a job in progress or compliance, which stay on. Staff choose their emails on Alerts.
 - Reading Google reviews into the site: a happy rating shows the link to review on Google; the reviews themselves are not synced.
 - 123 rows of release 2 and the rest of releases 3 to 7 in `BUILD_PLAN.md` (walk-in jobs, price lists, card reader, calendar sync, equipment, payroll and others). None blocks taking a quote request, booking, scheduling, assigning a crew, taking payment, invoicing, or paying a subcontractor.
