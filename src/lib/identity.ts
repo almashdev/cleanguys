@@ -37,6 +37,9 @@ export function clientIpFrom(get: (name: string) => string | null | undefined): 
   return null;
 }
 
+/** The address a rate limit counts: on the live site a request without one shares a single bucket, so limits never fail open. */
+export const rateAddress = (ip: string | null, live: boolean): string | null => ip ?? (live ? '0.0.0.0' : null);
+
 /** Passwords: the sign-in service hashes with bcrypt, which reads only the first 72 bytes (checklist 2). */
 export const MAX_PASSWORD_BYTES = 72;
 export const passwordTooLong = (p: string) => new TextEncoder().encode(p).length > MAX_PASSWORD_BYTES;
