@@ -1,5 +1,17 @@
 [
   {
+    "id": "r4-2",
+    "title": "Release 4 part 2: the shared ledger and the phone app",
+    "date": null,
+    "summary": "",
+    "points": [
+      "The books run on the shared @almash/ledger package, with Toronto-time dates (change 0052).",
+      "The CleanGuys phone app (clients: quote and jobs; crew: today, offers, status, clock), built from apps/cleanguys-native with Expo; its API is /api/m/v1.",
+      "Public keys (bot check, sign-in service, payment key) are read when the page loads, with a test that fails if one is baked into the build.",
+      "Not in this release: phone alerts, photo upload in the app, store submission (owner steps in OWNER_STEPS 15)."
+    ]
+  },
+  {
     "id": "r4-1",
     "title": "R4 part 1: evidence for every fee, disputes, listings, lead sources, staff access, faster pages",
     "date": null,
