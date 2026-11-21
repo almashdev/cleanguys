@@ -5,6 +5,7 @@ import { rt } from '@/lib/runtime-env';
 import { Refusal, server } from '@/lib/db';
 import { captureForm } from '@/server/capture';
 import { clientIp } from '@/server/request';
+import { verifiedEmail } from '@/lib/identity';
 import { newToken, tokenHash } from '@/server/sub';
 import { services } from '@/lib/services';
 import {
@@ -35,7 +36,7 @@ const supa = () => {
 async function clientOf(token: string): Promise<string | null> {
   const s = supa(); if (!s) return null;
   const { data } = await s.auth.getUser(token);
-  return data.user?.email ? data.user.email.toLowerCase() : null;
+  return verifiedEmail(data.user);
 }
 const tokens = (s: { access_token: string; refresh_token: string; expires_in: number }) => ({ token: s.access_token, refresh_token: s.refresh_token, expires_in: s.expires_in });
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;

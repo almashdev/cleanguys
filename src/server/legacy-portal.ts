@@ -1,6 +1,7 @@
 import 'server-only';
 import { checkUpload, RULES, storageKey } from '@almash/kit/security';
 import { createClient, createServiceClient } from '@/lib/supabase/server';
+import { verifiedEmail } from '@/lib/identity';
 
 // Guards and private files for the existing client and crew portals (they move onto the door in R2 and R3).
 export const PRIVATE_BUCKET = 'cleanguys-private';
@@ -10,9 +11,10 @@ const SIGNED_SECONDS = 600;
 export async function crewOf(): Promise<{ email: string; fleet: { id: string; name: string; status: string } } | null> {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user?.email) return null;
-  const { data: fleet } = await createServiceClient().from('cleanguys_fleets').select('id, name, status').eq('owner_email', user.email).maybeSingle();
-  return fleet ? { email: user.email, fleet } : null;
+  const email = verifiedEmail(user);
+  if (!email) return null;
+  const { data: fleet } = await createServiceClient().from('cleanguys_fleets').select('id, name, status').eq('owner_email', email).maybeSingle();
+  return fleet ? { email, fleet } : null;
 }
 
 /** A photo or logo read from its own bytes, stored under a key the server made, in the private bucket. */

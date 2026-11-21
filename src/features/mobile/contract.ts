@@ -9,6 +9,8 @@
 //  - crew: the one-use email link the site already sends; the app finishes it and gets a session token of 32 random bytes.
 //    Only its SHA-256 is in the database (the same session table as the website, so suspending a company ends both).
 
+import { normEmail, passwordTooLong } from '../../lib/identity';
+
 export const MOBILE_API_VERSION = 1;
 /** The oldest app build this server still serves; an older app shows "Update CleanGuys" (the store link). */
 export const MOBILE_MIN_BUILD = 1;
@@ -71,14 +73,14 @@ const s = (v: unknown, n: number) => (typeof v === 'string' ? v.trim().slice(0, 
 
 export function readSignIn(b: unknown): { ok: true; v: { email: string; password: string } } | { ok: false; message: string } {
   const o = obj(b);
-  const email = s(o.email, 254).toLowerCase();
+  const email = normEmail(s(o.email, 254));
   const password = typeof o.password === 'string' ? o.password : '';
   if (!email || !password) return { ok: false, message: 'Enter your email address and password.' };
-  if (password.length > 200) return { ok: false, message: 'That email and password do not match. Try again or reset your password.' };
+  if (passwordTooLong(password)) return { ok: false, message: 'That email and password do not match. Try again or reset your password.' };
   return { ok: true, v: { email, password } };
 }
 export const readRefresh = (b: unknown): string | null => { const t = s(obj(b).refresh_token, 400); return /^[A-Za-z0-9_-]{8,400}$/.test(t) ? t : null; };
-export const readCrewEmail = (b: unknown): string | null => { const e = s(obj(b).email, 200).toLowerCase(); return /^[^\s@]{1,100}@[^\s@]{1,100}$/.test(e) ? e : null; };
+export const readCrewEmail = (b: unknown): string | null => { const e = normEmail(s(obj(b).email, 200)); return /^[^\s@]{1,100}@[^\s@]{1,100}$/.test(e) ? e : null; };
 /** The one-use link token from the email: the same 30 to 64 characters the website accepts. */
 export const readLinkToken = (b: unknown): string | null => { const t = s(obj(b).token, 80); return /^[A-Za-z0-9_-]{30,64}$/.test(t) ? t : null; };
 
