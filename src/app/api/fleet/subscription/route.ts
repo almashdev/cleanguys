@@ -1,26 +1,28 @@
 import { rt } from '@/lib/runtime-env'
 import { NextResponse } from 'next/server'
-import { createClient, createServiceClient } from '@/lib/supabase/server'
+import { createServiceClient } from '@/lib/supabase/server'
+import { crewOf } from '@/server/legacy-portal'
 import Stripe from 'stripe'
 
 export async function POST() {
   const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!)
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  // a crew company signed in with a confirmed email (security audit, checklist 4)
+  const crew = await crewOf()
+  if (!crew) return NextResponse.json({ error: 'This is for crews.' }, { status: 403 })
+  const user = { email: crew.email }
 
   const serviceClient = createServiceClient()
   const { data: fleet } = await serviceClient
     .from('cleanguys_fleets')
     .select('id, stripe_customer_id, name')
-    .eq('owner_email', user.email!)
+    .eq('id', crew.fleet.id)
     .single()
 
   if (!fleet) return NextResponse.json({ error: 'Fleet not found' }, { status: 404 })
 
   let customerId = fleet.stripe_customer_id
   if (!customerId) {
-    const customer = await stripe.customers.create({ email: user.email!, name: fleet.name })
+    const customer = await stripe.customers.create({ email: user.email, name: fleet.name })
     customerId = customer.id
     await serviceClient
       .from('cleanguys_fleets')

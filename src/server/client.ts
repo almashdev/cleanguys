@@ -2,6 +2,7 @@ import { rt } from '@/lib/runtime-env';
 import 'server-only';
 import { cache } from 'react';
 import { createClient, createServiceClient } from '@/lib/supabase/server';
+import { verifiedEmail } from '@/lib/identity';
 
 // The signed-in client: CleanGuys' own sign-in (Supabase Auth: email link, password, Google). Only the verified email
 // leaves here; every read and write of the client's pages goes through public.server with it, and the database
@@ -10,7 +11,8 @@ const configured = () => Boolean(rt('NEXT_PUBLIC_SUPABASE_URL') && rt('NEXT_PUBL
 async function read(): Promise<{ id: string; email: string } | null> {
   if (!configured()) return null;
   const { data: { user } } = await (await createClient()).auth.getUser();
-  return user?.email ? { id: user.id, email: user.email.toLowerCase() } : null;
+  const email = verifiedEmail(user);
+  return user && email ? { id: user.id, email } : null;
 }
 export const clientUser = cache(read);
 export const clientEmail = async (): Promise<string | null> => (await clientUser())?.email ?? null;
