@@ -11,6 +11,7 @@ import { test } from 'node:test';
 const APP = new URL('../src/app', import.meta.url).pathname;
 const EXEMPT = /^\/(staff|admin)(\/|$)/;
 const CAN_404_OR_REDIRECT = /\b(notFound|redirect|permanentRedirect)\s*\(/;
+const REQUIRE_HELPER = /\brequire[A-Z]\w*\s*\(/;
 const GATES = [];
 const walk = (dir) => readdirSync(dir).flatMap((f) => { const p = join(dir, f); return statSync(p).isDirectory() ? walk(p) : [p]; });
 const route = (dir) => '/' + relative(APP, dir).split('/').filter((s) => s && !/^\(.*\)$/.test(s)).join('/');
@@ -20,8 +21,10 @@ test('no segment loading.tsx sits above a page that can 404 or redirect', () => 
   for (const l of walk(APP).filter((p) => p.endsWith('/loading.tsx'))) {
     const dir = dirname(l);
     if (EXEMPT.test(route(dir))) continue;
+    const gated = GATES.some((g) => (dir + '/').startsWith(dirname(join(APP, g)) + '/'));
     for (const f of walk(dir).filter((p) => /\/(page|layout)\.tsx$/.test(p) && p !== join(dir, 'layout.tsx'))) {
-      if (CAN_404_OR_REDIRECT.test(readFileSync(f, 'utf8'))) bad.push(`${relative(APP, l)} wraps ${relative(APP, f)}`);
+      const text = readFileSync(f, 'utf8');
+      if (CAN_404_OR_REDIRECT.test(text) || (!gated && REQUIRE_HELPER.test(text))) bad.push(`${relative(APP, l)} wraps ${relative(APP, f)}`);
     }
   }
   assert.deepEqual(bad, []);
