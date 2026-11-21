@@ -19,6 +19,12 @@ const home = await get('/');
 check('home has a nonce content security policy', /script-src 'self' 'nonce-/.test(home.headers.get('content-security-policy') ?? ''));
 check('home refuses framing', home.headers.get('x-frame-options') === 'DENY');
 check('a missing page answers 404', (await get('/nope-not-here')).status === 404);
+// no soft 404s and no meta-refresh redirects (docs/almash-port/design-rules-reels.md, HTTP status): never loosen these
+for (const path of ['/services/no-such-service', '/locations/atlantis', '/blog/no-such-post-here']) {
+  const r = await get(path);
+  check(`missing ${path} answers a real 404`, r.status === 404 && !/http-equiv="refresh"/.test(await r.text()), String(r.status));
+}
+{ const r = await get('/locations'); check('a moved address is a real 308 with its Location', r.status === 308 && (r.headers.get('location') ?? '').endsWith('/services'), `${r.status} ${r.headers.get('location')}`); }
 check('the staff portal sends a visitor to sign-in', (await get('/staff')).status === 307);
 check('sign-in is noindex', /noindex/.test((await get('/sign-in')).headers.get('x-robots-tag') ?? ''));
 check('the tick refuses a call with no secret', (await get('/api/jobs/tick', { method: 'POST' })).status === 404);
@@ -37,7 +43,7 @@ for (const path of ['/q/00000000-0000-0000-0000-000000000000', '/invoice/0000000
   check(`${path.split('/')[1]} is noindex`, /noindex/.test(r.headers.get('x-robots-tag') ?? ''));
 }
 check('the payment webhook refuses an unsigned event', (await get('/api/webhooks/stripe', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{"id":"evt_x","type":"payment_intent.succeeded"}' })).status === 400);
-check('the account sends a visitor to sign in', [302, 307].includes((await get('/account', { redirect: 'manual' })).status));
+check('the account sends a visitor to sign in', [307, 308].includes((await get('/account', { redirect: 'manual' })).status));
 check('/internal is 404 for a request that came through the public proxy', (await get('/internal/v1/health', { headers: { 'cf-connecting-ip': '203.0.113.9' } })).status === 404);
 check('/internal refuses an unsigned request', (await get('/internal/v1/health')).status === 401);
 check('the image optimizer path is closed', (await get('/_next/image?url=%2Fx.png&w=64&q=75')).status === 404);
