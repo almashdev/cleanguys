@@ -9,6 +9,8 @@ export default defineConfig({
     alias: [
       { find: /^@almash\/kit\/track\/emit$/, replacement: at('./packages/kit/src/track/emit.ts') },
       { find: /^@almash\/kit\/([a-z-]+)$/, replacement: at('./packages/kit/src') + '/$1/index.ts' },
+      { find: /^@almash\/ledger$/, replacement: at('./packages/ledger/src/index.ts') },
+      { find: /^@almash\/ledger\/pdf$/, replacement: at('./packages/ledger/src/pdf.ts') },
       { find: /^@\//, replacement: at('./src') + '/' },
       { find: 'server-only', replacement: at('./tests/unit/server-only.ts') }
     ]

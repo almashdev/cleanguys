@@ -1,0 +1,106 @@
+// The native app's API, version 1 (/api/m/v1). One list of routes, shared by the route handler, the contract test and the
+// app (apps/cleanguys-native/src/api.ts mirrors these names). Pure code: no server or database import, so it runs in unit
+// tests and can be read by the app build.
+//
+// Two kinds of person sign in, each with an opaque bearer token and never a cookie (so a cross-site page cannot ride a
+// browser session into these routes):
+//  - client: the site's own sign-in (email and password); the token is the sign-in service's access token, checked
+//    against the service on every call, with a refresh token the app keeps in the Keychain or Keystore.
+//  - crew: the one-use email link the site already sends; the app finishes it and gets a session token of 32 random bytes.
+//    Only its SHA-256 is in the database (the same session table as the website, so suspending a company ends both).
+
+export const MOBILE_API_VERSION = 1;
+/** The oldest app build this server still serves; an older app shows "Update CleanGuys" (the store link). */
+export const MOBILE_MIN_BUILD = 1;
+
+export type Method = 'GET' | 'POST';
+export type Who = 'public' | 'client' | 'crew';
+export interface MobileRoute { method: Method; path: string; auth: Who; perMinute: number; what: string }
+
+export const MOBILE_ROUTES: readonly MobileRoute[] = [
+  { method: 'GET', path: '/meta', auth: 'public', perMinute: 60, what: 'API version, oldest supported build, services, support links' },
+  { method: 'POST', path: '/auth/sign-in', auth: 'public', perMinute: 10, what: 'Client: email and password to a token' },
+  { method: 'POST', path: '/auth/refresh', auth: 'public', perMinute: 20, what: 'Client: a refresh token to a new token' },
+  { method: 'POST', path: '/auth/crew/begin', auth: 'public', perMinute: 5, what: 'Crew: email a one-use sign-in link' },
+  { method: 'POST', path: '/auth/crew/finish', auth: 'public', perMinute: 10, what: 'Crew: the link\'s token to a session token' },
+  { method: 'POST', path: '/auth/sign-out', auth: 'client', perMinute: 30, what: 'Client: ends this phone\'s sign-in' },
+  { method: 'POST', path: '/crew/sign-out', auth: 'crew', perMinute: 30, what: 'Crew: ends this session' },
+  { method: 'GET', path: '/me', auth: 'client', perMinute: 120, what: 'The client, quotes, jobs and invoices' },
+  { method: 'POST', path: '/bookings', auth: 'client', perMinute: 5, what: 'Ask for a quote (the booking request)' },
+  { method: 'GET', path: '/jobs/:id', auth: 'client', perMinute: 120, what: 'One of my jobs' },
+  { method: 'GET', path: '/crew/home', auth: 'crew', perMinute: 120, what: 'The company, offers, today and upcoming jobs' },
+  { method: 'GET', path: '/crew/jobs', auth: 'crew', perMinute: 120, what: 'Open and done jobs' },
+  { method: 'GET', path: '/crew/jobs/:id', auth: 'crew', perMinute: 120, what: 'One job with its checklist' },
+  { method: 'POST', path: '/crew/jobs/:id/status', auth: 'crew', perMinute: 30, what: 'En route, started, completed' },
+  { method: 'POST', path: '/crew/jobs/:id/clock', auth: 'crew', perMinute: 30, what: 'Clock in or out with the place' },
+  { method: 'POST', path: '/crew/offers/:id/answer', auth: 'crew', perMinute: 30, what: 'Accept or decline an offer' }
+] as const;
+
+/** A uuid or a short reference: letters, digits and dashes, at most 80 characters (one class, one bound). */
+const ID = /^[A-Za-z0-9-]{1,80}$/;
+
+/** The route for a method and a path under /api/m/v1, and the :id it carried. */
+export function matchRoute(method: string, path: string): { route: MobileRoute; id: string | null } | null {
+  const segs = path.replace(/\/+$/, '').split('/').filter(Boolean);
+  if (segs.length === 0 || segs.length > 4) return null;
+  for (const r of MOBILE_ROUTES) {
+    if (r.method !== method.toUpperCase()) continue;
+    const want = r.path.split('/').filter(Boolean);
+    if (want.length !== segs.length) continue;
+    let id: string | null = null, ok = true;
+    for (let i = 0; i < want.length; i++) {
+      if (want[i] === ':id') { if (!ID.test(segs[i]!)) { ok = false; break; } id = segs[i]!; }
+      else if (want[i] !== segs[i]) { ok = false; break; }
+    }
+    if (ok) return { route: r, id };
+  }
+  return null;
+}
+
+/** The token from an Authorization header: a crew token is exactly 43 base64url characters (32 bytes); a client token is
+ *  the sign-in service's access token (three dot-separated base64url parts, at most 2500 characters). Else null. */
+export function bearerToken(h: string | null | undefined, who: Who): string | null {
+  const v = (h ?? '').slice(0, 2600);
+  if (who === 'crew') { const m = /^Bearer ([A-Za-z0-9_-]{43})$/.exec(v); return m ? m[1]! : null; }
+  const m = /^Bearer ([A-Za-z0-9_-]{10,2500}\.[A-Za-z0-9_-]{10,2500}\.[A-Za-z0-9_-]{10,2500})$/.exec(v);
+  return m ? m[1]! : null;
+}
+
+const obj = (b: unknown): Record<string, unknown> => (b && typeof b === 'object' ? (b as Record<string, unknown>) : {});
+const s = (v: unknown, n: number) => (typeof v === 'string' ? v.trim().slice(0, n) : '');
+
+export function readSignIn(b: unknown): { ok: true; v: { email: string; password: string } } | { ok: false; message: string } {
+  const o = obj(b);
+  const email = s(o.email, 254).toLowerCase();
+  const password = typeof o.password === 'string' ? o.password : '';
+  if (!email || !password) return { ok: false, message: 'Enter your email address and password.' };
+  if (password.length > 200) return { ok: false, message: 'That email and password do not match. Try again or reset your password.' };
+  return { ok: true, v: { email, password } };
+}
+export const readRefresh = (b: unknown): string | null => { const t = s(obj(b).refresh_token, 400); return /^[A-Za-z0-9_-]{8,400}$/.test(t) ? t : null; };
+export const readCrewEmail = (b: unknown): string | null => { const e = s(obj(b).email, 200).toLowerCase(); return /^[^\s@]{1,100}@[^\s@]{1,100}$/.test(e) ? e : null; };
+/** The one-use link token from the email: the same 30 to 64 characters the website accepts. */
+export const readLinkToken = (b: unknown): string | null => { const t = s(obj(b).token, 80); return /^[A-Za-z0-9_-]{30,64}$/.test(t) ? t : null; };
+
+export interface BookingBody { service: string; property_type: string; address: string; city: string; postal: string; preferred_date: string; message: string }
+export function readBooking(b: unknown): { ok: true; v: BookingBody } | { ok: false; message: string; field: string } {
+  const o = obj(b);
+  const v: BookingBody = { service: s(o.service, 60), property_type: s(o.property_type, 20), address: s(o.address, 200), city: s(o.city, 80), postal: s(o.postal, 10), preferred_date: s(o.preferred_date, 10), message: s(o.message, 1000) };
+  if (!/^[a-z0-9-]{2,60}$/.test(v.service)) return { ok: false, field: 'service', message: 'Choose a service so we know what to quote.' };
+  if (v.preferred_date && !/^\d{4}-\d{2}-\d{2}$/.test(v.preferred_date)) return { ok: false, field: 'preferred_date', message: 'Choose a day.' };
+  if (v.address.length < 5) return { ok: false, field: 'address', message: 'Enter the street address of the property.' };
+  if (v.city.length < 2) return { ok: false, field: 'city', message: 'Enter the city.' };
+  return { ok: true, v };
+}
+
+export const CREW_STATUSES = ['en_route', 'in_progress', 'completed'] as const;
+export const readCrewStatus = (b: unknown): (typeof CREW_STATUSES)[number] | null => { const t = s(obj(b).status, 20); return (CREW_STATUSES as readonly string[]).includes(t) ? (t as (typeof CREW_STATUSES)[number]) : null; };
+export const readClock = (b: unknown): { action: 'in' | 'out'; lat: string; lng: string } | null => {
+  const o = obj(b); const action = o.action === 'in' || o.action === 'out' ? o.action : null; if (!action) return null;
+  const n = (v: unknown) => { const x = typeof v === 'number' ? v : Number(v); return Number.isFinite(x) && Math.abs(x) <= 180 ? String(Math.round(x * 100000) / 100000) : ''; };
+  return { action, lat: n(o.lat), lng: n(o.lng) };
+};
+export const readOfferAnswer = (b: unknown): boolean | null => { const a = obj(b).answer; return a === 'accept' ? true : a === 'decline' ? false : null; };
+
+/** Every answer is JSON with this shape: ok, then data or the words to show. */
+export type MobileAnswer<T> = { ok: true; data: T } | { ok: false; error: string; code: 'auth' | 'not_found' | 'refused' | 'rate' | 'bad_request' | 'update_app' };
