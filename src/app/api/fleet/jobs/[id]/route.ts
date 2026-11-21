@@ -1,19 +1,15 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { createClient, createServiceClient } from '@/lib/supabase/server'
+import { createServiceClient } from '@/lib/supabase/server'
+import { crewOf } from '@/server/legacy-portal'
 
 export async function PATCH(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  // a crew company signed in with a confirmed email (security audit, checklist 4)
+  const crew = await crewOf()
+  if (!crew) return NextResponse.json({ error: 'This is for crews.' }, { status: 403 })
+  const user = { email: crew.email }
 
-  const { data: fleet } = await supabase
-    .from('cleanguys_fleets')
-    .select('id')
-    .eq('owner_email', user.email!)
-    .single()
-
-  if (!fleet) return NextResponse.json({ error: 'No fleet found' }, { status: 403 })
+  const fleet = crew.fleet
 
   const { status, gps } = await request.json()
   const serviceClient = createServiceClient()

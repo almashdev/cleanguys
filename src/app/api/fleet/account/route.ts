@@ -1,17 +1,22 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { createClient, createServiceClient } from '@/lib/supabase/server'
-import { storePrivate } from '@/server/legacy-portal'
+import { createServiceClient } from '@/lib/supabase/server'
+import { crewOf, storePrivate } from '@/server/legacy-portal'
+
+// A list field of the form: at most 40 short strings, anything else is an empty list (never a 500 on bad input).
+const list = (v: FormDataEntryValue | null): string[] => {
+  try { const a = JSON.parse(typeof v === 'string' ? v : '[]') as unknown; return Array.isArray(a) ? a.filter((x): x is string => typeof x === 'string').map((x) => x.slice(0, 80)).slice(0, 40) : []; } catch { return []; }
+}
 
 export async function PATCH(request: NextRequest) {
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  // the signed-in crew company (a confirmed email that owns one); a client account or an unconfirmed address is not a crew
+  const crew = await crewOf()
+  if (!crew) return NextResponse.json({ error: 'This is for crews.' }, { status: 403 })
 
   const formData = await request.formData()
   const name = formData.get('name') as string
   const phone = formData.get('phone') as string
-  const services = JSON.parse(formData.get('services') as string ?? '[]')
-  const serviceAreas = JSON.parse(formData.get('service_areas') as string ?? '[]')
+  const services = list(formData.get('services'))
+  const serviceAreas = list(formData.get('service_areas'))
   const logoFile = formData.get('logo') as File | null
 
   const serviceClient = createServiceClient()
@@ -26,10 +31,10 @@ export async function PATCH(request: NextRequest) {
   const { data, error } = await serviceClient
     .from('cleanguys_fleets')
     .update(update)
-    .eq('owner_email', user.email!)
+    .eq('id', crew.fleet.id)
     .select()
     .single()
 
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+  if (error) return NextResponse.json({ error: 'Your details could not be saved. Try again.' }, { status: 500 })
   return NextResponse.json(data)
 }
