@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { clientIpFrom, normEmail, passwordTooLong, verifiedEmail } from './identity';
+import { clientIpFrom, normEmail, passwordTooLong, rateAddress, verifiedEmail } from './identity';
 import { readCrewEmail, readSignIn } from '../features/mobile/contract';
 import { renderEmail, TEMPLATES } from '../emails/templates';
 import type { Brand } from '../emails/theme';
@@ -29,6 +29,13 @@ describe('security audit', () => {
     expect(caddy).toMatch(/request_header X-Real-IP \{remote_host\}/);
     expect(caddy).toMatch(/request_header X-Forwarded-Host \{host\}/);
     expect(caddy.match(/import cg_client_ip/g)?.length).toBe(3);   // the site, the sign-in service and partner sites
+  });
+
+  it('rate limits never fail open on the live site: a request without a vouched-for address shares one bucket', () => {
+    expect(rateAddress(null, true)).toBe('0.0.0.0');
+    expect(rateAddress('203.0.113.9', true)).toBe('203.0.113.9');
+    expect(rateAddress(null, false)).toBeNull();   // a local or CI run has no front door
+    expect(read('src/server/request.ts')).toMatch(/rateAddress\(clientIp\(/);
   });
 
   it('4: a sign-in whose email the service never confirmed reaches nobody\'s account', () => {
