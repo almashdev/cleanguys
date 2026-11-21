@@ -11,10 +11,11 @@ export interface FormResult { ok: boolean; message: string; field?: string; numb
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const str = (v: unknown, n: number): string => (typeof v === 'string' ? v.trim().slice(0, n) : '');
 
-export async function captureForm(kind: 'quote' | 'contact', body: Record<string, unknown>, headers: Headers): Promise<FormResult> {
+export async function captureForm(kind: 'quote' | 'contact', body: Record<string, unknown>, headers: Headers, opts: { signedIn?: boolean } = {}): Promise<FormResult> {
   // a filled honeypot is a script: answer as if it worked and save nothing
   if (str(body.company_website, 200)) return { ok: true, message: 'Thanks. We got your request.' };
-  const human = await verifyTurnstile({ secret: env.turnstileSecret, token: str(body.turnstile, 2048), ip: clientIp(headers), allowMissingSecret: !env.isProd || env.appEnv !== 'production' });
+  // `signedIn` is set only by the native app's route after a client's sign-in was checked; never read from the form body
+  const human = opts.signedIn === true || await verifyTurnstile({ secret: env.turnstileSecret, token: str(body.turnstile, 2048), ip: clientIp(headers), allowMissingSecret: !env.isProd || env.appEnv !== 'production' });
   if (!human) return { ok: false, field: 'check', message: 'We could not confirm the security check. Reload the page and try again.' };
   const cleaned = cleanLead({ name: body.name, email: body.email, phone: body.phone, message: body.message, source: 'website', form: kind, consent_marketing: body.consent_marketing === true, brand: env.slug });
   if (!cleaned.ok) return { ok: false, field: cleaned.field === 'contact' ? 'email' : cleaned.field, message: cleaned.message };

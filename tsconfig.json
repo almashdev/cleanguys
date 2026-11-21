@@ -26,6 +26,12 @@
       "@/*": [
         "./src/*"
       ],
+      "@almash/ledger": [
+        "./packages/ledger/src/index.ts"
+      ],
+      "@almash/ledger/pdf": [
+        "./packages/ledger/src/pdf.ts"
+      ],
       "@almash/kit/track/emit": [
         "./packages/kit/src/track/emit.ts"
       ],
@@ -57,6 +63,7 @@
   ],
   "exclude": [
     "node_modules",
-    "packages/kit/src/**/*.test.ts"
+    "packages/kit/src/**/*.test.ts",
+    "packages/ledger/src/**/*.test.ts"
   ]
 }

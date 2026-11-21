@@ -38,7 +38,7 @@ select test.eq('a payout sent clears what is owed', (select coalesce(sum(credit_
 -- the books never change
 select test.throws('an entry cannot be changed', $$update app.journal set memo = 'changed' where id = (select min(id) from app.journal)$$, 'cannot be changed or removed');
 select test.throws('a line cannot be removed', $$delete from app.journal_line where id = (select min(id) from app.journal_line)$$, 'cannot be changed or removed');
-select test.throws('an entry that does not balance is refused', $$select app.ledger_post('test:unbalanced', 'manual', current_date, null, 'Bad entry', '[{"a":"1010","cents":100},{"a":"3000","cents":-90}]')$$, 'does not balance');
+select test.throws('an entry that does not balance is refused', $$select app.ledger_post('test:unbalanced', 'manual', (now() at time zone 'America/Toronto')::date, null, 'Bad entry', '[{"a":"1010","cents":100},{"a":"3000","cents":-90}]')$$, 'does not balance');
 
 -- manual entries, reversals, expenses and the audit log
 select test.throws('Sales cannot read the books', $$select pg_temp.d('js', 'staff_read', 'accounting', '{"view":"tb"}')$$, 'role does not include');
@@ -70,3 +70,19 @@ select test.eq('an automatic entry for a closed month lands after it', (select p
 select test.throws('Finance cannot reopen a month', format($$select pg_temp.d('jf', 'staff_do', 'ledger_period', '{"month":"%s","action":"reopen"}')$$, (select m from lm)), 'Only an Admin');
 select pg_temp.d('ja', 'staff_do', 'ledger_period', jsonb_build_object('month', (select m from lm), 'action', 'reopen'));
 select test.eq('an Admin reopens it', (select closed_at from app.ledger_period where month = (select m from lm)), null);
+
+-- 0052: the books run the @almash/ledger package, and every date is the business's own (Toronto), never the server's UTC
+select test.eq('the package posts: ledger_currency is CAD', app.ledger_currency(), 'CAD');
+select test.eq('the package: base amounts stay as they are', app.ledger_base(1234, 'cad', (now() at time zone 'America/Toronto')::date), 1234::bigint);
+select test.eq('a report without dates ends on the business day, not the UTC day', (app.ledger_report('{"view":"tb"}') ->> 'to')::date, (now() at time zone 'America/Toronto')::date);
+select test.eq('the package split keeps every cent', (select sum((e ->> 'cents')::bigint) from jsonb_array_elements(app.ledger_alloc(1001, '[{"a":"4000","cents":1},{"a":"2100","cents":1},{"a":"2000","cents":1}]'::jsonb, -1)) e), -1001::bigint);
+select test.ok('the general ledger names a staff member a line is owed to', exists (select 1 from app.ledger_parties where id = (select id from app.staff limit 1)));
+select test.throws('a manual entry needs Finance or Admin through the package check', $$select set_config('app.staff_role', 'sales', true), app.need_role('admin', 'finance')$$, 'cannot do this');
+create temp table tz1 as select pg_temp.booked('ledger.tz@example.test', 17) as a;
+create temp table tz2 as select ((date_trunc('month', now() at time zone 'America/Toronto') - interval '3 months')::date + 8) as d;
+-- the payment arrives at 23:30 Toronto time: that is already the next day in UTC
+update app.payment x set updated_at = ((select d from tz2) + time '23:30') at time zone 'America/Toronto' from public.cleanguys_quotes q where q.number = x.reference and q.job_id = (select a from tz1);
+select test.eq('the test payment is on the next day in UTC', (select (x.updated_at at time zone 'UTC')::date from app.payment x join public.cleanguys_quotes q on q.number = x.reference where q.job_id = (select a from tz1)), (select d + 1 from tz2));
+select pg_temp.sv('job_ledger');
+select test.eq('an evening payment is booked on its Toronto day', (select j.posted_on from app.journal j join app.payment x on j.source_key = 'pay:' || x.id join public.cleanguys_quotes q on q.number = x.reference where q.job_id = (select a from tz1)), (select d from tz2));
+select test.eq('its event day is the Toronto day too', (select j.event_on from app.journal j join app.payment x on j.source_key = 'pay:' || x.id join public.cleanguys_quotes q on q.number = x.reference where q.job_id = (select a from tz1)), (select d from tz2));

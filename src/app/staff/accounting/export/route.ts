@@ -1,34 +1,10 @@
 import { door, showable } from '@/lib/db';
 import { staff } from '@/server/session';
-import { VIEWS, isDay, isView, ledgerCsv, ledgerTables, type LedgerTable } from '@/features/staff/ledger';
+import { VIEWS, isDay, isView, ledgerCsv, ledgerTables } from '@/features/staff/ledger';
 
 // A view of the books for the accountant, as CSV or PDF: the same read and tables as the Accounting page. The database
-// checks the role (Finance or Admin); nothing is cached. (Ported from Ajar.)
+// checks the role (Finance or Admin); nothing is cached. The CSV and PDF come from the @almash/ledger package.
 export const dynamic = 'force-dynamic';
-
-async function pdf(title: string, sub: string, tables: LedgerTable[]): Promise<Uint8Array> {
-  const { PDFDocument, StandardFonts, rgb } = await import('pdf-lib');
-  const doc = await PDFDocument.create(); const font = await doc.embedFont(StandardFonts.Helvetica); const bold = await doc.embedFont(StandardFonts.HelveticaBold);
-  doc.setTitle(title);
-  const W = 792, H = 612, M = 36, size = 8, lh = 12;  // letter, landscape
-  const clean = (v: string) => v.replace(/[^\x20-\x7E]/g, '');
-  let page = doc.addPage([W, H]); let y = H - M;
-  const line = (cells: string[], f = font, widths: number[]) => {
-    if (y < M + lh) { page = doc.addPage([W, H]); y = H - M; }
-    let x = M;
-    cells.forEach((c, i) => { const w = widths[i] ?? 60; let s = clean(c); while (s && f.widthOfTextAtSize(s, size) > w - 4) s = s.slice(0, -1); page.drawText(s, { x, y, size, font: f }); x += w; });
-    y -= lh;
-  };
-  page.drawText(clean(title), { x: M, y, size: 14, font: bold }); y -= 18;
-  page.drawText(clean(sub), { x: M, y, size: 9, font, color: rgb(0.35, 0.35, 0.35) }); y -= 22;
-  for (const t of tables) {
-    const rest = (W - 2 * M - 70) / Math.max(t.head.length - 1, 1);
-    const w = t.head.map((_, i) => (i === 0 ? 70 : rest));
-    y -= 6; line([t.title], bold, [W - 2 * M]); line(t.head, bold, w);
-    for (const r of t.rows) line(r, font, w);
-  }
-  return doc.save();
-}
 
 export async function GET(req: Request) {
   const s = await staff();
@@ -42,7 +18,8 @@ export async function GET(req: Request) {
     const name = `cleanguys-${VIEWS[view].toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${String(d.from)}-to-${String(d.to)}`;
     const head = { 'cache-control': 'no-store', 'x-robots-tag': 'noindex' };
     if (u.get('format') === 'pdf') {
-      const body = await pdf(`CleanGuys: ${VIEWS[view]}`, `${view === 'tb' || view === 'bs' ? `As of ${String(d.to)}` : `${String(d.from)} to ${String(d.to)}`}, in CAD`, ledgerTables(d));
+      const { ledgerPdf } = await import('@almash/ledger/pdf');
+      const body = await ledgerPdf(`CleanGuys: ${VIEWS[view]}`, `${view === 'tb' || view === 'bs' ? `As of ${String(d.to)}` : `${String(d.from)} to ${String(d.to)}`}, in CAD`, ledgerTables(d));
       return new Response(Buffer.from(body), { headers: { ...head, 'content-type': 'application/pdf', 'content-disposition': `attachment; filename="${name}.pdf"` } });
     }
     return new Response(ledgerCsv(ledgerTables(d, true)), { headers: { ...head, 'content-type': 'text/csv; charset=utf-8', 'content-disposition': `attachment; filename="${name}.csv"` } });
