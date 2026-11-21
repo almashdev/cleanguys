@@ -18,3 +18,6 @@ grant usage on schema public to anon, authenticated, service_role;
 do $$ begin
   if not exists (select 1 from pg_roles where rolname = 'cg_app') then create role cg_app login in role service_role; end if;
 end $$;
+-- the storage service's bucket list (on the server the storage service owns it)
+create schema if not exists storage;
+create table if not exists storage.buckets (id text primary key, name text not null, public boolean not null default false);
