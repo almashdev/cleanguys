@@ -1,0 +1,133 @@
+import { WindowLimiter } from '@almash/kit/security';
+import { createClient as createSupabase } from '@supabase/supabase-js';
+import { env } from '@/lib/env';
+import { rt } from '@/lib/runtime-env';
+import { Refusal, server } from '@/lib/db';
+import { captureForm } from '@/server/capture';
+import { clientIp } from '@/server/request';
+import { newToken, tokenHash } from '@/server/sub';
+import { services } from '@/lib/services';
+import {
+  MOBILE_API_VERSION, MOBILE_MIN_BUILD, bearerToken, matchRoute, readBooking, readClock, readCrewEmail, readCrewStatus, readLinkToken, readOfferAnswer, readRefresh, readSignIn,
+  type MobileAnswer, type MobileRoute
+} from '@/features/mobile/contract';
+
+// The native app's API (contract: src/features/mobile/contract.ts). Bearer tokens only, no cookie is ever read here. A
+// client's token is the sign-in service's access token, checked against the service on every call; a crew token is
+// checked by the database from its SHA-256. Every call goes through the same public.server functions as the website, so
+// the database enforces which rows a person may see, exactly as it does on the site.
+export const dynamic = 'force-dynamic';
+
+const limiters = new Map<string, WindowLimiter>();
+const limited = (r: MobileRoute, who: string): number | null => {
+  const k = `${r.method} ${r.path}`; let l = limiters.get(k);
+  if (!l) { l = new WindowLimiter(r.perMinute); limiters.set(k, l); }
+  return l.take(who) ? null : l.retryAfterS(who);
+};
+const done = <T,>(data: T, status = 200) => Response.json({ ok: true, data } satisfies MobileAnswer<T>, { status, headers: { 'cache-control': 'no-store', 'x-robots-tag': 'noindex' } });
+const fail = (error: string, code: Extract<MobileAnswer<never>, { ok: false }>['code'], status: number, extra: Record<string, string> = {}) =>
+  Response.json({ ok: false, error, code } satisfies MobileAnswer<never>, { status, headers: { 'cache-control': 'no-store', 'x-robots-tag': 'noindex', ...extra } });
+
+const supa = () => {
+  const url = rt('NEXT_PUBLIC_SUPABASE_URL'); const key = rt('NEXT_PUBLIC_SUPABASE_ANON_KEY');
+  return url && key ? createSupabase(url, key, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } }) : null;
+};
+async function clientOf(token: string): Promise<string | null> {
+  const s = supa(); if (!s) return null;
+  const { data } = await s.auth.getUser(token);
+  return data.user?.email ? data.user.email.toLowerCase() : null;
+}
+const tokens = (s: { access_token: string; refresh_token: string; expires_in: number }) => ({ token: s.access_token, refresh_token: s.refresh_token, expires_in: s.expires_in });
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+async function handle(req: Request, path: string[]): Promise<Response> {
+  const m = matchRoute(req.method, path.join('/'));
+  if (!m) return fail('Not found.', 'not_found', 404);
+  const { route, id } = m;
+  const build = Number(req.headers.get('x-cleanguys-build') ?? '0');
+  if (route.path !== '/meta' && Number.isFinite(build) && build > 0 && build < MOBILE_MIN_BUILD) return fail('Update CleanGuys to keep going.', 'update_app', 426);
+  const ip = clientIp(req.headers) ?? 'unknown';
+  const auth = req.headers.get('authorization');
+  let email: string | null = null; let session: string | null = null;
+  if (route.auth === 'client') {
+    const t = bearerToken(auth, 'client');
+    email = t ? await clientOf(t) : null;
+    if (!email) return fail('Sign in again to continue.', 'auth', 401);
+  } else if (route.auth === 'crew') {
+    const t = bearerToken(auth, 'crew');
+    if (!t) return fail('Sign in again to continue.', 'auth', 401);
+    session = tokenHash(t);
+  }
+  const wait = limited(route, route.auth === 'public' ? ip : (email ?? session ?? ip));
+  if (wait !== null) return fail('Too many tries. Wait a minute and try again.', 'rate', 429, { 'retry-after': String(wait) });
+  let body: unknown = {};
+  if (req.method === 'POST') { try { body = await req.json(); } catch { body = {}; } }
+  const crew = <T = Record<string, unknown>>(name: Parameters<typeof server>[0], p: Record<string, unknown> = {}) => server<T>(name, { ...p, session });
+
+  try {
+    switch (`${route.method} ${route.path}`) {
+      case 'GET /meta':
+        return done({ version: MOBILE_API_VERSION, min_build: MOBILE_MIN_BUILD, site: env.siteOrigin, help: `${env.siteOrigin}/contact`, privacy: `${env.siteOrigin}/privacy`, terms: `${env.siteOrigin}/terms`,
+          create_account: `${env.siteOrigin}/account/login`, services: services.map((x) => ({ slug: x.slug, name: x.name, blurb: x.shortName })) });
+      case 'POST /auth/sign-in': {
+        const b = readSignIn(body); if (!b.ok) return fail(b.message, 'bad_request', 400);
+        const s = supa(); if (!s) return fail('Sign-in is not available right now.', 'refused', 503);
+        const { data, error } = await s.auth.signInWithPassword({ email: b.v.email, password: b.v.password });
+        if (error || !data.session) return fail('That email and password do not match. Try again or reset your password on the website.', 'auth', 401);
+        return done(tokens(data.session));
+      }
+      case 'POST /auth/refresh': {
+        const r = readRefresh(body); if (!r) return fail('Sign in again to continue.', 'auth', 401);
+        const s = supa(); const { data, error } = s ? await s.auth.refreshSession({ refresh_token: r }) : { data: null, error: new Error('off') };
+        if (error || !data?.session) return fail('Sign in again to continue.', 'auth', 401);
+        return done(tokens(data.session));
+      }
+      case 'POST /auth/sign-out': return done({});
+      case 'POST /auth/crew/begin': {
+        const e = readCrewEmail(body); if (!e) return fail('Enter the email address of your company account.', 'bad_request', 400);
+        const token = newToken();
+        const key = await (await import('@/server/request')).rateKey(req.headers);
+        await server('sub_login_begin', { email: e, token_sha256: tokenHash(token), link: `${env.siteOrigin}/subcontractor/sign-in/${token}`, rate_key: key });
+        return done({ message: 'If that email belongs to a subcontractor account, a sign-in link is on its way. It works once, for 15 minutes.' });
+      }
+      case 'POST /auth/crew/finish': {
+        const t = readLinkToken(body); if (!t) return fail('That sign-in link is not valid. Ask for a new one.', 'auth', 401);
+        const next = newToken();
+        const r = await server<{ days: number }>('sub_login_finish', { token_sha256: tokenHash(t), session_sha256: tokenHash(next) });
+        return done({ token: next, expires_in_days: r.days });
+      }
+      case 'POST /crew/sign-out': await server('sub_logout', { session }); return done({});
+      case 'GET /me': return done(await server('client_account', { email }));
+      case 'POST /bookings': {
+        const b = readBooking(body); if (!b.ok) return fail(b.message, 'bad_request', 400);
+        const acct = await server<{ customer: { name: string | null; phone: string | null } | null }>('client_account', { email });
+        // a signed-in client has a verified email, so the bot check of the website form is not needed; the rate limit above stands
+        const r = await captureForm('quote', { ...b.v, name: acct.customer?.name || String(email).split('@')[0], email, phone: acct.customer?.phone ?? '', path: '/app' }, req.headers, { signedIn: true });
+        return r.ok ? done({ number: r.number, message: r.message, in_service_area: r.inServiceArea ?? null }) : fail(r.message, 'refused', 422);
+      }
+      case 'GET /jobs/:id': { if (!id || !UUID.test(id)) return fail('That job was not found.', 'not_found', 404); const j = await server('client_job', { email, id }); return j ? done(j) : fail('That job was not found.', 'not_found', 404); }
+      case 'GET /crew/home': return done(await crew('sub_home'));
+      case 'GET /crew/jobs': return done(await crew('sub_jobs'));
+      case 'GET /crew/jobs/:id': { if (!id || !UUID.test(id)) return fail('That job was not found.', 'not_found', 404); const j = await crew('sub_job', { id }); return j ? done(j) : fail('That job was not found.', 'not_found', 404); }
+      case 'POST /crew/jobs/:id/status': {
+        const st = readCrewStatus(body); if (!st || !id || !UUID.test(id)) return fail('Choose a status.', 'bad_request', 400);
+        await crew('sub_job_status', { id, status: st }); return done({});
+      }
+      case 'POST /crew/jobs/:id/clock': {
+        const c = readClock(body); if (!c || !id || !UUID.test(id)) return fail('Choose clock in or clock out.', 'bad_request', 400);
+        await crew('sub_clock', { id, ...c }); return done({});
+      }
+      case 'POST /crew/offers/:id/answer': {
+        const a = readOfferAnswer(body); if (a === null || !id || !UUID.test(id)) return fail('Choose accept or decline.', 'bad_request', 400);
+        await crew('sub_offer_answer', { offer_id: id, accept: a, reason: '' }); return done({});
+      }
+    }
+    return fail('Not found.', 'not_found', 404);
+  } catch (e) {
+    if (e instanceof Refusal) return fail(e.message, /sign in again/i.test(e.message) ? 'auth' : 'refused', /sign in again/i.test(e.message) ? 401 : 422);
+    return fail('Something went wrong. Try again.', 'refused', 500);
+  }
+}
+
+export async function GET(req: Request, ctx: { params: Promise<{ path: string[] }> }) { return handle(req, (await ctx.params).path); }
+export async function POST(req: Request, ctx: { params: Promise<{ path: string[] }> }) { return handle(req, (await ctx.params).path); }

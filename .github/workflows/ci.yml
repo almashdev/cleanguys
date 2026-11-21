@@ -39,6 +39,10 @@ jobs:
           sudo systemctl stop postgresql || true
           export PATH="$(ls -d /usr/lib/postgresql/*/bin | tail -n 1):$PATH"
           bash scripts/check-all.sh
+      # The Expo app's own types (its packages are not part of the site's install)
+      - name: Native app types
+        working-directory: apps/cleanguys-native
+        run: npm ci --ignore-scripts --no-audit --no-fund && npx tsc --noEmit
       - uses: actions/upload-artifact@v4
         with: { name: standalone, path: .next/standalone, include-hidden-files: true, retention-days: 3 }
       - if: failure()
