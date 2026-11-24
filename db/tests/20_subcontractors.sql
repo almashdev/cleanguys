@@ -72,12 +72,12 @@ select test.eq('every step done: the company is active and welcomed', (select st
 create temp table cB as select pg_temp.company('bravo') as id;
 create temp table cC as select pg_temp.company('charlie', 'window-cleaning') as id;
 
--- a job to offer: a $500 gutter job in Oakville, booked for 5 days from now
+-- a job to offer: a $500 gutter job in Oakville, booked for 5 days from now (a Sunday moves to the Monday: the crews do not work Sundays, so the run does not depend on the weekday)
 create function pg_temp.job(p_tag text, p_days integer default 5) returns uuid language plpgsql as $$
 declare v_id uuid;
 begin
   insert into public.cleanguys_jobs (job_number, customer_email, service_address, service_type, status, quoted_amount_cad, preferred_date, customer_id)
-  values ('CG-J-T' || p_tag, p_tag || '@example.test', '{"line1":"9 Elm St","city":"Oakville"}', 'gutter_cleaning', 'quote_accepted', 565, (now() at time zone 'America/Toronto')::date + p_days,
+  values ('CG-J-T' || p_tag, p_tag || '@example.test', '{"line1":"9 Elm St","city":"Oakville"}', 'gutter_cleaning', 'quote_accepted', 565, (((now() at time zone 'America/Toronto')::date + p_days) + case when extract(dow from (now() at time zone 'America/Toronto')::date + p_days) = 0 then 1 else 0 end),
           app.customer_for(p_tag || '@example.test', 'Client ' || p_tag, '+14165550160'))
   returning id into v_id;
   return v_id;
@@ -94,7 +94,7 @@ select test.eq('an offer shows the area, never the address', pg_temp.sv('sub_job
 select pg_temp.sv('sub_offer_answer', jsonb_build_object('session', pg_temp.sha('s-alpha'), 'offer_id', (select id from app.job_offer where job_id = (select id from j1) and fleet_id = (select id from cA)), 'accept', true));
 select test.eq('the first yes takes the job', (select fleet_id from public.cleanguys_jobs where id = (select id from j1)), (select id from cA));
 select test.eq('the job is scheduled for the client''s date with the offer''s payout',
-  (select status || ':' || scheduled_date || ':' || sub_payout_cents from public.cleanguys_jobs where id = (select id from j1)), 'scheduled:' || ((now() at time zone 'America/Toronto')::date + 5) || ':35000');
+  (select status || ':' || scheduled_date || ':' || sub_payout_cents from public.cleanguys_jobs where id = (select id from j1)), 'scheduled:' || (((now() at time zone 'America/Toronto')::date + 5) + case when extract(dow from (now() at time zone 'America/Toronto')::date + 5) = 0 then 1 else 0 end) || ':35000');
 select test.throws('the second company is told it was taken', format($$select pg_temp.sv('sub_offer_answer', '{"session":"%s","offer_id":"%s","accept":true}')$$, pg_temp.sha('s-bravo'),
   (select id from app.job_offer where job_id = (select id from j1) and fleet_id = (select id from cB))), 'took this job first');
 select test.eq('the client is told the job is booked', (select count(*) from app.notification_outbox where template = 'client_job_scheduled' and to_address = 'j1@example.test'), 1::bigint);

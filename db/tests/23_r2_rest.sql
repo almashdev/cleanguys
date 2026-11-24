@@ -16,7 +16,7 @@ select test.eq('the client sees it on the job', pg_temp.sv('client_job', jsonb_b
 
 -- the calendar invite: only once a date is set, and only with the job's own token
 select test.eq('no invite before the date is set', pg_temp.sv('client_job', jsonb_build_object('email', 'rina.search@example.test', 'id', (select id from j23))) ->> 'ics_token', null);
-select pg_temp.d('jd', 'staff_do', 'job_schedule', jsonb_build_object('id', (select id from j23), 'date', ((now() at time zone 'America/Toronto')::date + 12)::text, 'fleet_id', pg_temp.company('r2a'), 'start', '09:00', 'end', '11:00'));
+select pg_temp.d('jd', 'staff_do', 'job_schedule', jsonb_build_object('id', (select id from j23), 'date', (((now() at time zone 'America/Toronto')::date + 12) + case when extract(dow from (now() at time zone 'America/Toronto')::date + 12) = 0 then 1 else 0 end)::text, 'fleet_id', pg_temp.company('r2a'), 'start', '09:00', 'end', '11:00'));
 select test.eq('the invite reads the day and window', (select pg_temp.sv('job_ics', jsonb_build_object('token', ics_token)) ->> 'start' from public.cleanguys_jobs where id = (select id from j23)), '09:00:00');
 select test.eq('a wrong token reads nothing', pg_temp.sv('job_ics', jsonb_build_object('token', gen_random_uuid())), null);
 select test.ok('the booked email links the invite', exists (select 1 from app.notification_outbox where template = 'client_job_scheduled' and to_address = 'rina.search@example.test' and vars ->> 'ics_url' like '%/api/job-ics/%'));

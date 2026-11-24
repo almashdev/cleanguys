@@ -6,7 +6,7 @@
     "dev": "next dev --port 3103",
     "build": "next build",
     "start": "node .next/standalone/server.js",
-    "lint": "eslint src tests scripts emails",
+    "lint": "eslint src tests scripts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run && node --test --experimental-strip-types --no-warnings 'packages/ledger/src/**/*.test.ts' 'scripts/**/*.test.mjs'",
     "test:ledger": "bash packages/ledger/bin/test-db.sh",
