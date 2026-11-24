@@ -1,4 +1,4 @@
-import { ApiFailure, createInternalHandler, decodeCursor, healthPayload, LEAD_STATUSES_V1, MAX_NOTE_CHARS, notSupported, page, REQUIRED_ACTIONS, type Route, type RouteContext } from '@/server/internal-kit';
+import { ApiFailure, APPROVAL_ACTIONS, bridgeFailure, createInternalHandler, parseApprovalAction, parseDoorCall, decodeCursor, healthPayload, LEAD_STATUSES_V1, MAX_NOTE_CHARS, notSupported, page, REQUIRED_ACTIONS, type Route, type RouteContext } from '@/server/internal-kit';
 import { HubKeys } from '@almash/kit/sso';
 import { env } from '@/lib/env';
 import { Refusal, server } from '@/lib/db';
@@ -36,10 +36,22 @@ const routes: Record<string, Route> = {
     ],
     order_kinds: ['job'], lead_statuses: LEAD_STATUSES_V1,
     order_statuses: ['requested', 'quoted', 'quote_accepted', 'scheduled', 'assigned', 'en_route', 'in_progress', 'completed', 'invoiced', 'paid', 'cancelled'],
-    actions: REQUIRED_ACTIONS.filter((a) => a !== 'order.note').map((action) => ({ action, target_kind: action.split('.')[0], roles: action.startsWith('lead') ? LEAD_ROLES : ['admin', 'sales', 'dispatch', 'finance'], money: false })),
+    actions: [...REQUIRED_ACTIONS.filter((a) => a !== 'order.note'), ...APPROVAL_ACTIONS].map((action) => ({ action, target_kind: action.split('.')[0], roles: action.startsWith('lead') ? LEAD_ROLES : ['admin', 'sales', 'dispatch', 'finance'], money: false })),
     metrics: ['open_leads', 'unassigned_leads', 'quotes_open', 'jobs_today', 'open_todos', 'open_orders', 'unanswered', 'visitors_now']
   } }) },
-  'GET /changes': { handle: async () => ({ data: await server('api_changes') }) },
+  'GET /changes': { handle: async () => {
+    const [changes, approvals] = await Promise.all([server<Row>('api_changes'), server<unknown[]>('hub_approvals')]);
+    return { data: { ...changes, approvals } };
+  } },
+  // the hub's admin bridge (kit internal/bridge.ts): approvals, and this business's own door for the names it lists
+  'GET /approvals': { actor: true, handle: async () => ({ data: await server<unknown[]>('hub_approvals') }) },
+  'GET /door/catalog': { actor: true, handle: async () => ({ data: await server<unknown[]>('hub_catalog') }) },
+  'POST /door': { actor: true, handle: async (c) => {
+    const d = parseDoorCall(c.body);
+    if (d.call.endsWith('_do') && !c.idempotencyKey) throw new ApiFailure(400, 'idempotency_key_required', 'Idempotency-Key header is required.');
+    try { return { data: await server('hub_door', { staff_id: c.actor!.staff_id, call: d.call, name: d.name, params: d.params, request_id: c.requestId }) }; }
+    catch (e) { if (e instanceof Refusal) throw bridgeFailure(e.code, e.message); throw e; }
+  } },
   'GET /todos': { handle: list('api_todos', byCreated('opened_at'), (c) => ({ status: q(c, 'status'), assignee: q(c, 'assignee'), role: q(c, 'role') })) },
   'GET /alerts': { handle: list('api_alerts', byCreated('raised_at'), (c) => ({ open: q(c, 'open') })) },
   'GET /activity': { handle: list('api_activity', (r) => [r.id]) },
@@ -72,6 +84,11 @@ const routes: Record<string, Route> = {
     const b = (c.body ?? {}) as { action?: string; target?: { id?: string }; params?: Row };
     if (typeof b.params?.text === 'string' && b.params.text.length > MAX_NOTE_CHARS) throw new ApiFailure(422, 'refused', 'Keep the note under 2,000 characters.');
     if (b.action?.startsWith('lead.') && !LEAD_ROLES.includes(c.actor!.role)) throw new ApiFailure(403, 'forbidden', 'That role may not do this.');
+    const ap = parseApprovalAction(c.body);
+    if (ap) {
+      try { return { data: await server('hub_approval_decide', { staff_id: c.actor!.staff_id, id: ap.id, approve: ap.approve, reason: ap.reason, request_id: c.requestId }) }; }
+      catch (e) { if (e instanceof Refusal) throw bridgeFailure(e.code, e.message); throw e; }
+    }
     try { return { data: await server('api_action', { idempotency_key: c.idempotencyKey.slice(0, 80), staff_id: c.actor!.staff_id, action: b.action, target: b.target ?? {}, params: b.params ?? {} }) }; }
     catch (e) {
       if (e instanceof Refusal) throw e.code === '42883' ? notSupported() : new ApiFailure(e.code === '42501' ? 403 : 422, e.code === '42501' ? 'forbidden' : 'refused', e.message);
