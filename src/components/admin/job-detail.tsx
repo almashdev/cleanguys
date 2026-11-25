@@ -164,7 +164,7 @@ export default function AdminJobDetail({
             <div className="flex gap-2">
               <button
                 onClick={save}
-                disabled={saving}
+                disabled={saving} title={saving ? 'One moment: this is still working.' : undefined}
                 className="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-blue-700 disabled:opacity-50"
               >
                 {saving ? 'Saving...' : 'Save Changes'}

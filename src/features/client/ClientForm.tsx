@@ -14,7 +14,7 @@ export function ClientForm({ action, children, label, hidden = {}, tone = 'prima
       {Object.entries(hidden).map(([k, v]) => <input key={k} type="hidden" name={k} value={v} />)}
       {children}
       <div className="flex flex-wrap items-center gap-3">
-        <button type="submit" disabled={pending} className={`inline-flex min-h-12 items-center justify-center rounded-md px-6 text-base font-semibold disabled:opacity-60 ${tone === 'primary' ? 'bg-primary text-primary-foreground hover:opacity-90' : 'border border-border bg-background text-foreground'}`}>{pending ? 'One moment' : label}</button>
+        <button type="submit" disabled={pending} title={pending ? 'One moment: this is still working.' : undefined} className={`inline-flex min-h-12 items-center justify-center rounded-md px-6 text-base font-semibold disabled:opacity-60 ${tone === 'primary' ? 'bg-primary text-primary-foreground hover:opacity-90' : 'border border-border bg-background text-foreground'}`}>{pending ? 'One moment' : label}</button>
         {state.message ? <p role={state.ok ? 'status' : 'alert'} className={`text-sm font-semibold ${state.ok ? 'text-emerald-800' : 'text-red-800'}`}>{state.message}</p> : null}
       </div>
     </form>

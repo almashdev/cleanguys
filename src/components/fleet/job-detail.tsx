@@ -161,7 +161,7 @@ export default function FleetJobDetail({
           )}
           <button
             onClick={advanceStatus}
-            disabled={advancing || !canAdvance()}
+            disabled={advancing || !canAdvance()} title={advancing ? 'One moment: this is still working.' : !canAdvance() ? (status === 'en_route' ? 'Upload a before photo first.' : 'Upload an after photo first.') : undefined}
             className={`w-full text-white rounded-lg py-3 text-sm font-medium disabled:opacity-40 ${next.color}`}
           >
             {advancing ? 'Updating...' : next.label}
