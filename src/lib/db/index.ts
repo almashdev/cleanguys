@@ -37,6 +37,15 @@ export async function learnEntry<T = unknown>(name: string, p: Record<string, un
   } catch (e) { rethrow(e, { fn: name }); }
 }
 
+/** The investor portal (kit investor): app.investor, its own entry, with a name on its list and its arguments. The
+ *  server passes the verified staff id or the hash of the investor's session cookie, never what a browser chose. */
+export async function investorEntry<T = unknown>(name: string, p: Record<string, unknown> = {}): Promise<T> {
+  try {
+    const rows = await sql().unsafe('select app.investor($1, $2::text::jsonb) as r', [name, JSON.stringify(p)]);
+    return rows[0]?.r as T;
+  } catch (e) { rethrow(e, { fn: name }); }
+}
+
 /** What the site does without a signed-in person: public reads, form sends, the minute tick, the hub API. */
 export async function server<T = Record<string, unknown>>(name: ServerName, p: Record<string, unknown> = {}): Promise<T> {
   try {

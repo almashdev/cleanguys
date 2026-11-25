@@ -14,7 +14,7 @@ select test.eq('the service role may call the pinned list only',
   (select string_agg(p.oid::regprocedure::text, ',' order by p.oid::regprocedure::text) from pg_proc p
     where p.pronamespace in ('app'::regnamespace, 'public'::regnamespace)
       and exists (select 1 from aclexplode(p.proacl) a join pg_roles r on r.oid = a.grantee where r.rolname = 'service_role' and a.privilege_type = 'EXECUTE')),
-  'app.gsc_token(),app.gsc_token_set(text),door(uuid,text,text,text,jsonb),learn(text,jsonb),server(text,jsonb)');
+  'app.gsc_token(),app.gsc_token_set(text),app.investor(text,jsonb),door(uuid,text,text,text,jsonb),learn(text,jsonb),server(text,jsonb)');
 select test.throws('the server entry refuses a name that is not on its list', $$select public.server('drop_everything')$$, 'not available');
 insert into app.audit_log (actor, action) values ('test', 'probe');
 select test.throws('the audit log cannot be changed', $$update app.audit_log set action = 'x' where true$$, 'cannot be changed');
