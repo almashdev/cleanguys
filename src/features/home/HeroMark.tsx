@@ -14,7 +14,7 @@ export async function HeroMark({ className = '' }: { className?: string }) {
   return (
     <>
       <script nonce={nonce} dangerouslySetInnerHTML={{ __html: script }} />
-      <svg className={`mo-draw cg-mark ${className}`.trim()} viewBox="0 0 100 110" role="img" aria-label="CleanGuys" data-testid="hero-mark" style={{ ['--mo-draw-ms' as string]: '1300ms' }}>
+      <svg className={`mo-draw cg-mark ${className}`.trim()} viewBox="0 0 100 110" role="img" aria-label="CleanGuys" data-testid="hero-mark" style={{ ['--mo-draw-ms' as string]: '300ms' }}>
         <path className="cg-mark__line" d={HOUSE} fill="none" stroke="#FFFFFF" strokeWidth={7} strokeLinecap="round" strokeLinejoin="round" pathLength={1} />
         <path className="cg-mark__line cg-mark__line--2" d="M30 103 L30 63" fill="none" stroke="#FFFFFF" strokeWidth={7} strokeLinecap="round" pathLength={1} />
         <path className="cg-mark__line cg-mark__line--2" d="M70 103 L70 63" fill="none" stroke="#FFFFFF" strokeWidth={7} strokeLinecap="round" pathLength={1} />
