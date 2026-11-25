@@ -31,52 +31,62 @@
     {
       "prompt": "Which of these is a CleanGuys service on the site?",
       "options": [
+        "Draw it in the sand at the beach",
         "Car detailing",
         "Pool repair",
         "Gutter cleaning"
       ],
-      "answer": 2,
-      "explain": "The seven services are windows, gutters, pressure washing, driveway sealing, landscaping, snow removal and junk removal."
+      "answer": 3,
+      "explain": "The seven services are windows, gutters, pressure washing, driveway sealing, landscaping, snow removal and junk removal.",
+      "joke": 0
     },
     {
       "prompt": "A customer asks the price of a gutter clean on the phone. What do you do?",
       "options": [
         "Take the details and send a quote",
+        "Read the manual for a toaster",
         "Guess a price",
         "Quote last year's price from memory"
       ],
       "answer": 0,
-      "explain": "Prices come from the quote; we never invent one."
+      "explain": "Prices come from the quote; we never invent one.",
+      "joke": 1
     },
     {
       "prompt": "A lead shows Outside the service area. What do you do?",
       "options": [
         "Ignore it",
+        "Leave it to the office ghost",
         "Answer politely that we do not serve that address yet",
         "Book it anyway"
       ],
-      "answer": 1,
-      "explain": "Every request gets an answer."
+      "answer": 2,
+      "explain": "Every request gets an answer.",
+      "joke": 1
     },
     {
       "prompt": "Which city has its own page on the site?",
       "options": [
         "Ottawa",
         "Montreal",
-        "Oakville"
+        "Oakville",
+        "Ask a fortune cookie"
       ],
       "answer": 2,
-      "explain": "The ten city pages are all in the Greater Toronto Area."
+      "explain": "The ten city pages are all in the Greater Toronto Area.",
+      "joke": 3
     },
     {
       "prompt": "Who can the services be for?",
       "options": [
         "Homes and businesses",
         "Only homes",
-        "Only businesses"
+        "Only businesses",
+        "Shake the magic 8 ball"
       ],
       "answer": 0,
-      "explain": "The quote form asks for a residential or commercial property."
+      "explain": "The quote form asks for a residential or commercial property.",
+      "joke": 3
     }
   ]
 }

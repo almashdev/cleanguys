@@ -58,51 +58,61 @@
       "prompt": "You add a no-show fee to a job. What happens first?",
       "options": [
         "The client is charged at once",
+        "Turn the screen upside down",
         "The fee is blocked until its evidence is attached",
         "The job is cancelled"
       ],
-      "answer": 1,
-      "explain": "A fee stays off every invoice until its photo and what happened are attached."
+      "answer": 2,
+      "explain": "A fee stays off every invoice until its photo and what happened are attached.",
+      "joke": 1
     },
     {
       "prompt": "Who can bill a fee that has no evidence?",
       "options": [
+        "Bake a cake and see what happens",
         "Anyone in Dispatch",
         "Finance",
         "Only an Admin, with a written reason"
       ],
-      "answer": 2,
-      "explain": "The override is Admin only and its reason is kept in the audit log."
+      "answer": 3,
+      "explain": "The override is Admin only and its reason is kept in the audit log.",
+      "joke": 0
     },
     {
       "prompt": "What does an extra time fee need?",
       "options": [
         "The crew's clock record and why the job ran over",
         "A new quote",
+        "Restart the whole internet",
         "Nothing"
       ],
       "answer": 0,
-      "explain": "The clock record proves the time; the words say why."
+      "explain": "The clock record proves the time; the words say why.",
+      "joke": 2
     },
     {
       "prompt": "A crew reports damage on the job day. What do you do?",
       "options": [
         "Ignore it until the client calls",
+        "Ask a pigeon in the park",
         "Open the claim that was made, add two photos and decide who is liable",
         "Add a fee to the client at once"
       ],
-      "answer": 1,
-      "explain": "The claim opens by itself; nobody is held liable before the photos are there."
+      "answer": 2,
+      "explain": "The claim opens by itself; nobody is held liable before the photos are there.",
+      "joke": 1
     },
     {
       "prompt": "A card dispute arrives. Where is the evidence?",
       "options": [
         "You collect it by hand from emails",
+        "Shake the magic 8 ball",
         "On Disputes: the pack is built from the job",
         "It cannot be answered"
       ],
-      "answer": 1,
-      "explain": "The pack holds the agreement, the clock record, the photos, the charges and the notices."
+      "answer": 2,
+      "explain": "The pack holds the agreement, the clock record, the photos, the charges and the notices.",
+      "joke": 1
     }
   ]
 }

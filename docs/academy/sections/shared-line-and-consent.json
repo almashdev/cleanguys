@@ -35,52 +35,62 @@
     {
       "prompt": "How do you greet a caller on the shared line?",
       "options": [
+        "Let the office cat decide",
         "With \"CleanGuys, how can I help?\"",
         "With the owner's name",
         "With your own name"
       ],
-      "answer": 2,
-      "explain": "The line serves several businesses, so staff greet with their own name only."
+      "answer": 3,
+      "explain": "The line serves several businesses, so staff greet with their own name only.",
+      "joke": 0
     },
     {
       "prompt": "Which number does the customer see when you press Call on the shared line?",
       "options": [
         "The shared number",
+        "Shake the magic 8 ball",
         "Your mobile",
         "The crew's number"
       ],
       "answer": 0,
-      "explain": "Calls go out from the shared number; your own number is never used."
+      "explain": "Calls go out from the shared number; your own number is never used.",
+      "joke": 1
     },
     {
       "prompt": "A customer did not tick the reminders box. May you send them a seasonal offer?",
       "options": [
         "Yes, once",
         "No",
-        "Yes, if they booked before"
+        "Yes, if they booked before",
+        "Turn the screen upside down"
       ],
       "answer": 1,
-      "explain": "Marketing needs their own consent."
+      "explain": "Marketing needs their own consent.",
+      "joke": 3
     },
     {
       "prompt": "A number sent STOP. What still reaches it?",
       "options": [
         "Seasonal offers",
         "Offers from another business",
+        "Write a sad poem about it",
         "Texts about their open job"
       ],
-      "answer": 2,
-      "explain": "STOP covers marketing from every business; texts about open work still go."
+      "answer": 3,
+      "explain": "STOP covers marketing from every business; texts about open work still go.",
+      "joke": 2
     },
     {
       "prompt": "Does consent given to another Almash business cover CleanGuys?",
       "options": [
         "No, consent is per business",
         "Yes",
-        "Only for email"
+        "Only for email",
+        "Check under the couch cushions"
       ],
       "answer": 0,
-      "explain": "One business's consent never covers another."
+      "explain": "One business's consent never covers another.",
+      "joke": 3
     }
   ]
 }

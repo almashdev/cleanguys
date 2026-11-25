@@ -43,60 +43,72 @@
       "options": [
         "On the customer account page",
         "Through the Almash hub",
+        "Hum loudly until someone else does it",
         "In the crew portal"
       ],
       "answer": 1,
-      "explain": "Staff sign in once at the hub, with the second step."
+      "explain": "Staff sign in once at the hub, with the second step.",
+      "joke": 2
     },
     {
       "prompt": "A To-do cannot be finished today. What do you press?",
       "options": [
         "Done",
+        "Whisper it to a houseplant",
         "Nothing, delete it",
         "Tomorrow"
       ],
-      "answer": 2,
-      "explain": "Tomorrow brings it back the next day; Done is only for finished work."
+      "answer": 3,
+      "explain": "Tomorrow brings it back the next day; Done is only for finished work.",
+      "joke": 1
     },
     {
       "prompt": "Which To-dos come first?",
       "options": [
         "Overdue ones",
+        "Ask the coffee machine for advice",
         "The newest ones",
         "The shortest ones"
       ],
       "answer": 0,
-      "explain": "Overdue To-dos are counted on Overview and are worked first."
+      "explain": "Overdue To-dos are counted on Overview and are worked first.",
+      "joke": 1
     },
     {
       "prompt": "How does a To-do usually close?",
       "options": [
+        "Wait until the rubber duck answers",
         "Only when an Admin closes it",
         "By itself, when the request is handled",
         "After 30 days"
       ],
-      "answer": 1,
-      "explain": "Follow-ups close by themselves once their cause is handled."
+      "answer": 2,
+      "explain": "Follow-ups close by themselves once their cause is handled.",
+      "joke": 0
     },
     {
       "prompt": "The page says the sign-in service is not answering. What waits?",
       "options": [
         "Reading leads",
         "Notes",
-        "Money actions"
+        "Money actions",
+        "Flip a coin and hope for the best"
       ],
       "answer": 2,
-      "explain": "You can keep working; money actions wait until it is back."
+      "explain": "You can keep working; money actions wait until it is back.",
+      "joke": 3
     },
     {
       "prompt": "Where do you read about a new request the moment it arrives?",
       "options": [
         "Alerts",
         "Audit",
-        "Logs"
+        "Logs",
+        "Shake the magic 8 ball"
       ],
       "answer": 0,
-      "explain": "Alerts tell you about new requests, waiting leads and hot visitors."
+      "explain": "Alerts tell you about new requests, waiting leads and hot visitors.",
+      "joke": 3
     }
   ]
 }
