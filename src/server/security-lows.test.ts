@@ -11,7 +11,7 @@ vi.mock('@supabase/supabase-js', () => ({
   createClient: () => ({ auth: { getUser: async () => ({ data: { user: { email: 'dana@example.test', email_confirmed_at: '2026-11-01T00:00:00Z' } } }), admin: { signOut: auth.signOut } } })
 }));
 vi.mock('@/lib/runtime-env', () => ({ rt: (n: string) => (n === 'NEXT_PUBLIC_SUPABASE_URL' ? 'https://auth.example.test' : 'anon-key') }));
-vi.mock('@/integrations/payments', () => ({ payments: () => ({ webhookSecret: 'whsec_test', adapter: {} }), payDb: { rpc: async () => ({}) } }));
+vi.mock('@/integrations/payments', () => ({ payments: () => ({ webhookSecret: 'whsec_test', provider: 'fake', adapter: {} }), payDb: { rpc: async () => ({}) } }));
 vi.mock('@almash/kit/payments', async (orig) => ({
   ...(await orig<object>()),
   readWebhook: () => ({ ok: true, event: { id: 'evt_1', type: 'payment_intent.succeeded', data: { object: { object: 'payment_intent', id: 'pi_1', status: 'succeeded', metadata: {} } } } })

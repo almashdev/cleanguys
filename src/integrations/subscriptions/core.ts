@@ -1,4 +1,3 @@
-import { formEncode, STRIPE_API_VERSION, stripeKeyMode } from '@almash/kit/payments';
 
 // The own-domain add-on of a partner site is a monthly subscription (migration 0040). The kit's payments cover
 // customers, charges and payouts; a subscription is the one thing it does not, so it is a thin layer here over the same
@@ -39,47 +38,6 @@ export function domainEventCall(e: { type: string; data: { object: Obj } }): Rec
 export const domainEventFromFacts = (f: SubscriptionFacts, fleetId: string, deleted: boolean): Record<string, unknown> =>
   ({ sub_id: f.id, fleet_id: fleetId, customer: f.customerId, status: f.status, cancel_at_period_end: f.cancelAtPeriodEnd, period_end: f.periodEnd, deleted });
 
-export function stripeSubscriptions(secretKey: string, fetcher: typeof fetch = (...a) => fetch(...a)): Subscriptions {
-  const mode = stripeKeyMode(secretKey);
-  if (!mode) throw new Error('The Stripe secret key is missing or is not a secret key.');
-  async function call(method: 'GET' | 'POST', path: string, params: Record<string, string | number | undefined> = {}, idem?: string): Promise<Obj> {
-    const body = formEncode(params);
-    const res = await fetcher(method === 'GET' && body ? `https://api.stripe.com/v1${path}?${body}` : `https://api.stripe.com/v1${path}`, {
-      method, signal: AbortSignal.timeout(30_000), body: method === 'POST' ? body : undefined,
-      headers: { authorization: `Bearer ${secretKey}`, 'stripe-version': STRIPE_API_VERSION, ...(method === 'POST' ? { 'content-type': 'application/x-www-form-urlencoded' } : {}), ...(idem ? { 'idempotency-key': idem } : {}) }
-    });
-    const json = ((await res.json().catch(() => ({}))) ?? {}) as Obj;
-    if (!res.ok) throw new Error(str(obj(json.error)?.message) ?? `Stripe error ${res.status}`);
-    return json;
-  }
-  const id = encodeURIComponent;
-  return {
-    mode,
-    async checkout(r) {
-      if (!Number.isInteger(r.amountCents) || r.amountCents <= 0) throw new Error('The monthly price must be a positive whole number of cents.');
-      const s = await call('POST', '/checkout/sessions', {
-        mode: 'subscription', customer: r.customerId, success_url: r.successUrl, cancel_url: r.cancelUrl, client_reference_id: r.fleetId,
-        'line_items[0][quantity]': 1, 'line_items[0][price_data][currency]': 'cad', 'line_items[0][price_data][unit_amount]': r.amountCents,
-        'line_items[0][price_data][recurring][interval]': 'month', 'line_items[0][price_data][product_data][name]': `Own domain: ${r.domain}`,
-        'subscription_data[metadata][purpose]': 'partner_domain', 'subscription_data[metadata][fleet_id]': r.fleetId, 'metadata[purpose]': 'partner_domain', 'metadata[fleet_id]': r.fleetId
-      }, `domain-checkout:${r.fleetId}:${r.domain}:${r.amountCents}:${new Date().toISOString().slice(0, 13)}`);
-      return { url: String(s.url), id: String(s.id) };
-    },
-    async retrieve(sub) { return toFacts(await call('GET', `/subscriptions/${id(sub)}`)); },
-    async cancel(sub, atPeriodEnd) {
-      if (atPeriodEnd) return toFacts(await call('POST', `/subscriptions/${id(sub)}`, { cancel_at_period_end: 'true' }, `domain-cancel-end:${sub}`));
-      return toFacts(await callDelete(sub));
-    }
-  };
-  async function callDelete(sub: string): Promise<Obj> {
-    const res = await fetcher(`https://api.stripe.com/v1/subscriptions/${id(sub)}`, { method: 'DELETE', signal: AbortSignal.timeout(30_000), headers: { authorization: `Bearer ${secretKey}`, 'stripe-version': STRIPE_API_VERSION } });
-    const json = ((await res.json().catch(() => ({}))) ?? {}) as Obj;
-    if (!res.ok) throw new Error(str(obj(json.error)?.message) ?? `Stripe error ${res.status}`);
-    return json;
-  }
-}
-
-/** In memory, for tests and local work: nothing leaves the process. Checkout is paid at once. */
 export function fakeSubscriptions(): Subscriptions & { subs: Map<string, SubscriptionFacts> } {
   const subs = new Map<string, SubscriptionFacts>();
   let n = 0;

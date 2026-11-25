@@ -6,7 +6,7 @@ export default async function FleetDashboard() {
 
   const { data: fleet } = await supabase
     .from('cleanguys_fleets')
-    .select('id, name, plan, stripe_account_id')
+    .select('id, name, plan')
     .eq('owner_email', user!.email!)
     .single()
 
@@ -79,14 +79,6 @@ export default async function FleetDashboard() {
           )}
         </div>
       </div>
-
-      {!fleet.stripe_account_id && (
-        <div className="bg-yellow-50 border border-yellow-200 rounded-xl p-4 text-sm">
-          <p className="font-medium text-yellow-800">Set up payouts</p>
-          <p className="text-yellow-700 mt-1">Connect your Stripe account to receive payments.</p>
-          <a href="/fleet/account" className="text-yellow-800 underline text-xs mt-2 block">Set up Stripe Connect →</a>
-        </div>
-      )}
 
       <div className="grid lg:grid-cols-2 gap-6">
         <div className="bg-white rounded-xl border p-4">

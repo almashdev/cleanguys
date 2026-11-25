@@ -1,5 +1,8 @@
 # CleanGuys go-live
 
+> **Owner rule 2026-11-24: cards run on Helcim only; nothing runs on Stripe.** Skip every Stripe step below. Instead: in the Helcim account, make an API token (General permissions) and copy the webhook verifier token; put `PAYMENTS_PROVIDER=helcim`, `HELCIM_API_TOKEN`, `HELCIM_VERIFIER_TOKEN` (and `HELCIM_TERMINAL_ID` if there are several) in the server env file and point Helcim's webhook at `/api/webhooks/helcim`. Until then cards are off and every pay page shows the Interac e-Transfer steps. Payouts are sent by e-Transfer from Admin To dos (no payout accounts).
+
+
 What it takes to put cleanguys.ca live on the Almash server, in order. Only the clicks a person must make are listed as owner steps; everything else Claude does by API once the sign-in exists. Security audit: done 2026-11-20, `docs/security/audit-2026-11.md` (0 high; 6 medium, all fixed). Checked 2026-11-20 against branch `almash-rebuild` (schema 0052). Nothing has been deployed and no DNS record was changed.
 
 State today: the build covers releases 1 to 3 and release 4 part 1 (`docs/releases`). The full check passes locally (text, lint, types, migrations, unit, DB suite, build, smoke, contract, SEO audit, end to end at 375 and 1440, dependency audit). No production key exists yet and the server env file has not been written, so every value below is missing today; the tables say what each one waits for.
