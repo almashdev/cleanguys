@@ -35,7 +35,8 @@ const MENU: Array<{ href: string; label: string; roles?: string[] }> = [
   { href: '/admin/logs', label: 'Logs', roles: ['admin'] },
   { href: '/admin/audit', label: 'Audit', roles: ['admin'] },
   { href: '/admin/academy', label: 'Academy setup', roles: ['admin'] },
-  { href: '/admin/deck', label: 'Investor deck', roles: ['admin'] }
+  { href: '/admin/deck', label: 'Investor deck', roles: ['admin'] },
+  { href: '/admin/investors', label: 'Investors', roles: ['admin'] }
 ];
 export function StaffShell({ me, name, unread, children }: { me: Staff; name: string; unread: number; children: React.ReactNode }) {
   return (

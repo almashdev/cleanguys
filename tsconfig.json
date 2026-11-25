@@ -62,6 +62,12 @@
       "@almash/kit/guide-me/*.css": [
         "./packages/kit/src/guide-me/*.css"
       ],
+      "@almash/kit/investor/ui": [
+        "./packages/kit/src/investor/ui.tsx"
+      ],
+      "@almash/kit/investor/*.css": [
+        "./packages/kit/src/investor/*.css"
+      ],
       "@almash/kit/*": [
         "./packages/kit/src/*/index.ts"
       ]
