@@ -28,6 +28,81 @@
           "caption": "Prize game claims are leads too. Open the lead to call them, and press Mark used when the code is used."
         }
       ]
+    },
+    {
+      "title": "See it",
+      "scenes": [
+        {
+          "caption": "A lead to a quote.",
+          "visual": {
+            "kind": "flow",
+            "heading": "Working a lead",
+            "alt": "Four steps: Take this lead, call on the shared line, Save note, Save status",
+            "steps": [
+              {
+                "icon": "user",
+                "label": "Take this lead"
+              },
+              {
+                "icon": "phone",
+                "label": "Call on the shared line"
+              },
+              {
+                "icon": "pen",
+                "label": "Save note"
+              },
+              {
+                "icon": "check",
+                "label": "Save status"
+              }
+            ]
+          }
+        },
+        {
+          "caption": "Team play on leads.",
+          "visual": {
+            "kind": "dodont",
+            "heading": "Leads",
+            "alt": "Do leave a colleague's lead with them; do not skip the note after a call",
+            "pairs": [
+              {
+                "do": "Leave a colleague's lead with them",
+                "dont": "Take it over quietly"
+              },
+              {
+                "do": "Write what was agreed in Notes",
+                "dont": "Trust your memory"
+              }
+            ]
+          }
+        },
+        {
+          "caption": "Lead statuses.",
+          "visual": {
+            "kind": "icons",
+            "heading": "Statuses",
+            "alt": "New, contacted, quoted, won or lost",
+            "items": [
+              {
+                "icon": "star",
+                "text": "New"
+              },
+              {
+                "icon": "phone",
+                "text": "Contacted"
+              },
+              {
+                "icon": "tag",
+                "text": "Quoted"
+              },
+              {
+                "icon": "check",
+                "text": "Won or lost"
+              }
+            ]
+          }
+        }
+      ]
     }
   ],
   "questions": [
@@ -35,73 +110,65 @@
       "prompt": "What does Take this lead do?",
       "options": [
         "Makes the lead yours",
+        "Gives the lead a nice haircut",
         "Sends a quote",
-        "Write a sad poem about it",
         "Closes the lead"
       ],
       "answer": 0,
       "explain": "Taking a lead stops two people answering the same person.",
-      "joke": 2
+      "joke": 1
     },
     {
       "prompt": "You sent a quote. Which status fits?",
       "options": [
         "Contacted",
         "Quoted",
-        "Let the office cat decide",
         "Won"
       ],
       "answer": 1,
-      "explain": "Quoted means they have a quote from us.",
-      "joke": 2
+      "explain": "Quoted means they have a quote from us."
     },
     {
       "prompt": "Where do you write what a customer agreed on the phone?",
       "options": [
-        "Ask the vending machine",
         "In a chat with a colleague",
         "Nowhere",
         "Notes on the lead, then Save note"
       ],
-      "answer": 3,
-      "explain": "Notes keep the story for the next person.",
-      "joke": 0
+      "answer": 2,
+      "explain": "Notes keep the story for the next person."
     },
     {
       "prompt": "A prize code was used on a job. What do you press?",
       "options": [
         "Mark used",
         "Preview the game",
-        "Wish on a birthday candle",
-        "Save"
+        "Save",
+        "Do a cartwheel and shout \"used\""
       ],
       "answer": 0,
       "explain": "Mark used stops the code being used twice.",
-      "joke": 2
+      "joke": 3
     },
     {
       "prompt": "A lead is owned by a colleague. May you take it over?",
       "options": [
         "Yes, any time",
         "No, it stays theirs",
-        "Close your eyes and click anywhere",
         "Yes, if it is new"
       ],
       "answer": 1,
-      "explain": "A lead someone else owns stays theirs; ask them or an Admin.",
-      "joke": 2
+      "explain": "A lead someone else owns stays theirs; ask them or an Admin."
     },
     {
       "prompt": "Call on the shared line is not shown on a lead. Why?",
       "options": [
         "The customer is outside the area",
         "It is a prize lead",
-        "Ask the weather app",
         "Nobody owns it yet or it has no phone"
       ],
-      "answer": 3,
-      "explain": "Take the lead first; a lead without a phone cannot be called.",
-      "joke": 2
+      "answer": 2,
+      "explain": "Take the lead first; a lead without a phone cannot be called."
     }
   ]
 }

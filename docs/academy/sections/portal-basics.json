@@ -35,6 +35,77 @@
           "caption": "Alerts tell you about new requests, waiting leads and hot visitors. Mark all as read once you have seen them."
         }
       ]
+    },
+    {
+      "title": "See it",
+      "scenes": [
+        {
+          "caption": "Your first minute.",
+          "visual": {
+            "kind": "flow",
+            "heading": "Starting the day",
+            "alt": "Three steps: sign in through the hub, open Overview, start with overdue To-dos",
+            "steps": [
+              {
+                "icon": "lock",
+                "label": "Sign in through the hub"
+              },
+              {
+                "icon": "chart",
+                "label": "Open Overview"
+              },
+              {
+                "icon": "alert",
+                "label": "Overdue To-dos first"
+              }
+            ]
+          }
+        },
+        {
+          "caption": "To-dos and alerts.",
+          "visual": {
+            "kind": "dodont",
+            "heading": "Staying on top",
+            "alt": "Do mark alerts read once seen; do not chase To-dos that close by themselves",
+            "pairs": [
+              {
+                "do": "Mark all as read once you have seen them",
+                "dont": "Let alerts pile up"
+              },
+              {
+                "do": "Let automatic To-dos close by themselves",
+                "dont": "Close them by hand"
+              }
+            ]
+          }
+        },
+        {
+          "caption": "What Overview counts.",
+          "visual": {
+            "kind": "icons",
+            "heading": "Overview",
+            "alt": "Requests today, leads with no owner, open and overdue To-dos, jobs today",
+            "items": [
+              {
+                "icon": "chat",
+                "text": "Requests today"
+              },
+              {
+                "icon": "user",
+                "text": "Leads with no owner"
+              },
+              {
+                "icon": "clock",
+                "text": "Overdue To-dos"
+              },
+              {
+                "icon": "calendar",
+                "text": "Jobs today"
+              }
+            ]
+          }
+        }
+      ]
     }
   ],
   "questions": [
@@ -43,30 +114,26 @@
       "options": [
         "On the customer account page",
         "Through the Almash hub",
-        "Hum loudly until someone else does it",
         "In the crew portal"
       ],
       "answer": 1,
-      "explain": "Staff sign in once at the hub, with the second step.",
-      "joke": 2
+      "explain": "Staff sign in once at the hub, with the second step."
     },
     {
       "prompt": "A To-do cannot be finished today. What do you press?",
       "options": [
         "Done",
-        "Whisper it to a houseplant",
         "Nothing, delete it",
         "Tomorrow"
       ],
-      "answer": 3,
-      "explain": "Tomorrow brings it back the next day; Done is only for finished work.",
-      "joke": 1
+      "answer": 2,
+      "explain": "Tomorrow brings it back the next day; Done is only for finished work."
     },
     {
       "prompt": "Which To-dos come first?",
       "options": [
         "Overdue ones",
-        "Ask the coffee machine for advice",
+        "The ones with the funniest titles",
         "The newest ones",
         "The shortest ones"
       ],
@@ -77,26 +144,22 @@
     {
       "prompt": "How does a To-do usually close?",
       "options": [
-        "Wait until the rubber duck answers",
         "Only when an Admin closes it",
         "By itself, when the request is handled",
         "After 30 days"
       ],
-      "answer": 2,
-      "explain": "Follow-ups close by themselves once their cause is handled.",
-      "joke": 0
+      "answer": 1,
+      "explain": "Follow-ups close by themselves once their cause is handled."
     },
     {
       "prompt": "The page says the sign-in service is not answering. What waits?",
       "options": [
         "Reading leads",
         "Notes",
-        "Money actions",
-        "Flip a coin and hope for the best"
+        "Money actions"
       ],
       "answer": 2,
-      "explain": "You can keep working; money actions wait until it is back.",
-      "joke": 3
+      "explain": "You can keep working; money actions wait until it is back."
     },
     {
       "prompt": "Where do you read about a new request the moment it arrives?",
@@ -104,7 +167,7 @@
         "Alerts",
         "Audit",
         "Logs",
-        "Shake the magic 8 ball"
+        "In the clouds, if you squint"
       ],
       "answer": 0,
       "explain": "Alerts tell you about new requests, waiting leads and hot visitors.",

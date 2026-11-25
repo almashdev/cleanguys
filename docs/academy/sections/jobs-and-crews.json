@@ -31,6 +31,85 @@
           "caption": "Crews record time on the job, and messages about the job stay on the job."
         }
       ]
+    },
+    {
+      "title": "See it",
+      "scenes": [
+        {
+          "caption": "A job's steps.",
+          "visual": {
+            "kind": "flow",
+            "heading": "A job",
+            "alt": "Six steps: requested, quoted, scheduled and assigned, on the way, in progress, completed and invoiced",
+            "steps": [
+              {
+                "icon": "chat",
+                "label": "Requested"
+              },
+              {
+                "icon": "tag",
+                "label": "Quoted"
+              },
+              {
+                "icon": "calendar",
+                "label": "Scheduled and assigned"
+              },
+              {
+                "icon": "truck",
+                "label": "On the way"
+              },
+              {
+                "icon": "brush",
+                "label": "In progress"
+              },
+              {
+                "icon": "check",
+                "label": "Completed, invoiced"
+              }
+            ]
+          }
+        },
+        {
+          "caption": "Photos on the job.",
+          "visual": {
+            "kind": "dodont",
+            "heading": "Before and after",
+            "alt": "Do upload a before photo before starting; do not mark a job done without an after photo",
+            "pairs": [
+              {
+                "do": "Upload a before photo, then start",
+                "dont": "Start with no photo"
+              },
+              {
+                "do": "Upload an after photo, then complete",
+                "dont": "Complete with no photo"
+              }
+            ]
+          }
+        },
+        {
+          "caption": "Who does what.",
+          "visual": {
+            "kind": "icons",
+            "heading": "Crews and jobs",
+            "alt": "An Admin assigns a crew, crews record time, messages stay on the job",
+            "items": [
+              {
+                "icon": "users",
+                "text": "Assign Fleet: an Admin"
+              },
+              {
+                "icon": "clock",
+                "text": "Time on the job"
+              },
+              {
+                "icon": "chat",
+                "text": "Messages on the job"
+              }
+            ]
+          }
+        }
+      ]
     }
   ],
   "questions": [
@@ -39,72 +118,64 @@
       "options": [
         "Send an invoice",
         "Call the office",
-        "Hum loudly until someone else does it",
         "Upload a before photo"
       ],
-      "answer": 3,
-      "explain": "The portal refuses Mark Started without a before photo.",
-      "joke": 2
+      "answer": 2,
+      "explain": "The portal refuses Mark Started without a before photo."
     },
     {
       "prompt": "What must a crew do before marking a job completed?",
       "options": [
         "Upload an after photo",
         "Collect cash",
-        "Clock out only",
-        "Hide under the desk until it goes away"
+        "Clock out only"
       ],
       "answer": 0,
-      "explain": "The after photo proves the work and the customer sees it.",
-      "joke": 3
+      "explain": "The after photo proves the work and the customer sees it."
     },
     {
       "prompt": "Which step comes right after completed?",
       "options": [
-        "Let the office cat decide",
         "Quoted",
+        "A victory lap around the driveway",
         "Invoiced",
         "On the way"
       ],
       "answer": 2,
       "explain": "A completed job is invoiced, then paid.",
-      "joke": 0
+      "joke": 1
     },
     {
       "prompt": "Who assigns a crew company to a job?",
       "options": [
         "The customer",
-        "Read the manual for a toaster",
         "Any crew that sees it",
         "An Admin, with Assign Fleet"
       ],
-      "answer": 3,
-      "explain": "Only an Admin assigns the crew.",
-      "joke": 1
+      "answer": 2,
+      "explain": "Only an Admin assigns the crew."
     },
     {
       "prompt": "Where should a message about a job be written?",
       "options": [
         "In the job's Messages",
         "In a private text",
-        "In a personal email",
-        "Flip a coin and hope for the best"
+        "In a personal email"
       ],
       "answer": 0,
-      "explain": "Messages on the job keep everyone on the same page.",
-      "joke": 3
+      "explain": "Messages on the job keep everyone on the same page."
     },
     {
       "prompt": "What does On the way mean for the customer?",
       "options": [
-        "Mail a postcard to the moon",
         "The job is paid",
         "The crew pressed Mark En Route",
-        "The quote was sent"
+        "The quote was sent",
+        "The crew is doing stretches first"
       ],
-      "answer": 2,
+      "answer": 1,
       "explain": "The crew marks the trip; the customer sees it in their account.",
-      "joke": 0
+      "joke": 3
     }
   ]
 }

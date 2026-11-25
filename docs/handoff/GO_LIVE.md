@@ -105,3 +105,7 @@ The full release check before the push also passed: DB suite 720 assertions (sui
 - Reading Google reviews into the site: a happy rating shows the link to review on Google; the reviews themselves are not synced.
 - 123 rows of release 2 and the rest of releases 3 to 7 in `BUILD_PLAN.md` (walk-in jobs, price lists, card reader, calendar sync, equipment, payroll and others). None blocks taking a quote request, booking, scheduling, assigning a crew, taking payment, invoicing, or paying a subcontractor.
 - On a phone the staff menu is long (26 entries wrap over many rows). It works and nothing overflows; a collapsed menu is the next design step.
+
+## Round 4 (2026-11-25)
+
+No new owner step for this build. The weekly staff meeting invites reach this build's staff from the hub once the hub sends email; in-site calls need the shared LiveKit (almash `docs/handoff/GO_LIVE.md`, round 4).

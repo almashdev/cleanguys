@@ -25,44 +25,111 @@
           "caption": "Each lead shows Service area: inside, outside or not known yet. Outside still gets a polite answer."
         }
       ]
+    },
+    {
+      "title": "See it",
+      "scenes": [
+        {
+          "caption": "A price question on the phone.",
+          "visual": {
+            "kind": "flow",
+            "heading": "Price questions",
+            "alt": "Three steps: take the details, check the area, send a quote",
+            "steps": [
+              {
+                "icon": "phone",
+                "label": "Take the details"
+              },
+              {
+                "icon": "globe",
+                "label": "Check the area"
+              },
+              {
+                "icon": "mail",
+                "label": "Send a quote"
+              }
+            ]
+          }
+        },
+        {
+          "caption": "Outside the area.",
+          "visual": {
+            "kind": "dodont",
+            "heading": "Answering everyone",
+            "alt": "Do answer politely when the address is outside; do not guess a price on the phone",
+            "pairs": [
+              {
+                "do": "Answer politely that we do not serve there yet",
+                "dont": "Ignore the lead"
+              },
+              {
+                "do": "Send a quote",
+                "dont": "Guess a price on the phone"
+              }
+            ]
+          }
+        },
+        {
+          "caption": "Some of our services.",
+          "visual": {
+            "kind": "icons",
+            "heading": "Services",
+            "alt": "Windows, gutters, pressure washing, driveway sealing",
+            "items": [
+              {
+                "icon": "home",
+                "text": "Window cleaning"
+              },
+              {
+                "icon": "home",
+                "text": "Gutter cleaning"
+              },
+              {
+                "icon": "spark",
+                "text": "Pressure washing"
+              },
+              {
+                "icon": "brush",
+                "text": "Driveway sealing"
+              }
+            ]
+          }
+        }
+      ]
     }
   ],
   "questions": [
     {
       "prompt": "Which of these is a CleanGuys service on the site?",
       "options": [
-        "Draw it in the sand at the beach",
         "Car detailing",
+        "Polishing the moon",
         "Pool repair",
         "Gutter cleaning"
       ],
       "answer": 3,
       "explain": "The seven services are windows, gutters, pressure washing, driveway sealing, landscaping, snow removal and junk removal.",
-      "joke": 0
+      "joke": 1
     },
     {
       "prompt": "A customer asks the price of a gutter clean on the phone. What do you do?",
       "options": [
         "Take the details and send a quote",
-        "Read the manual for a toaster",
         "Guess a price",
         "Quote last year's price from memory"
       ],
       "answer": 0,
-      "explain": "Prices come from the quote; we never invent one.",
-      "joke": 1
+      "explain": "Prices come from the quote; we never invent one."
     },
     {
       "prompt": "A lead shows Outside the service area. What do you do?",
       "options": [
         "Ignore it",
-        "Leave it to the office ghost",
         "Answer politely that we do not serve that address yet",
         "Book it anyway"
       ],
-      "answer": 2,
-      "explain": "Every request gets an answer.",
-      "joke": 1
+      "answer": 1,
+      "explain": "Every request gets an answer."
     },
     {
       "prompt": "Which city has its own page on the site?",
@@ -70,7 +137,7 @@
         "Ottawa",
         "Montreal",
         "Oakville",
-        "Ask a fortune cookie"
+        "Atlantis"
       ],
       "answer": 2,
       "explain": "The ten city pages are all in the Greater Toronto Area.",
@@ -81,12 +148,10 @@
       "options": [
         "Homes and businesses",
         "Only homes",
-        "Only businesses",
-        "Shake the magic 8 ball"
+        "Only businesses"
       ],
       "answer": 0,
-      "explain": "The quote form asks for a residential or commercial property.",
-      "joke": 3
+      "explain": "The quote form asks for a residential or commercial property."
     }
   ]
 }
