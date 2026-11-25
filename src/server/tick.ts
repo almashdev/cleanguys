@@ -7,7 +7,7 @@ import { renderEmail, URGENT_TEXT } from '@/emails/templates';
 import { runPdfJobs, signedCopyHandler } from '@almash/kit/esign';
 import { documents, esignDb } from '@/integrations/esign';
 import { hubPost } from './session';
-import { runPayouts } from '@almash/kit/payments';
+import { queueManualPayouts, runPayouts } from '@almash/kit/payments';
 import { payDb, payments, paymentsReady } from '@/integrations/payments';
 import { subscriptions } from '@/integrations/subscriptions';
 import { facts } from './facts';
@@ -104,7 +104,7 @@ export async function wlDomains(): Promise<{ ended: number; cancelled: number }>
   const r = await server<{ ended: number; cancel: string[] }>('job_wl_domains');
   let cancelled = 0;
   // a subscription whose payments kept failing is stopped at the provider too, so the company is never billed for a domain that is off
-  if (r.cancel.length && paymentsReady()) for (const id of r.cancel) { try { await subscriptions().cancel(id, false); cancelled++; } catch { /* the next run ends nothing twice: the database already marked it ended; the provider ends it after its own retries */ } }
+  if (r.cancel.length && paymentsReady() && subscriptions()) for (const id of r.cancel) { try { await subscriptions()!.cancel(id, false); cancelled++; } catch { /* the next run ends nothing twice: the database already marked it ended; the provider ends it after its own retries */ } }
   return { ended: r.ended, cancelled };
 }
 
@@ -164,7 +164,8 @@ export const JOBS: readonly Job[] = [
   { name: 'academy_nudges', every: 60, run: () => server('job_academy_nudges') },
   { name: 'listings', every: 60, run: () => server('job_listings') },
   { name: 'disputes', every: 60, run: () => server('job_disputes') },
-  { name: 'payouts', every: 60, run: async () => { if (paymentsReady()) await runPayouts(payments().adapter, payDb); } }
+  // owner rule 2026-11-24: Helcim has no Connect, so each payout due becomes an Admin To do (kit sql/manual-payout.sql.tmpl); the fake still pays out (tests)
+  { name: 'payouts', every: 60, run: async () => { if (paymentsReady() && payments().mode === 'fake') await runPayouts(payments().adapter, payDb); else await queueManualPayouts(payDb); } }
 ];
 
 export async function runTick(now = new Date()) {

@@ -6,7 +6,7 @@ export default async function FleetEarningsPage() {
 
   const { data: fleet } = await supabase
     .from('cleanguys_fleets')
-    .select('id, stripe_account_id, plan')
+    .select('id, plan')
     .eq('owner_email', user!.email!)
     .single()
 
@@ -43,15 +43,7 @@ export default async function FleetEarningsPage() {
         </div>
       </div>
 
-      {!fleet!.stripe_account_id && (
-        <div className="bg-yellow-50 border border-yellow-200 rounded-xl p-4">
-          <p className="text-sm font-medium text-yellow-800">Payouts not set up</p>
-          <p className="text-sm text-yellow-700 mt-1">Connect Stripe to receive your earnings.</p>
-          <a href="/api/fleet/stripe/connect" className="mt-2 inline-block bg-yellow-800 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-yellow-900">
-            Connect Stripe →
-          </a>
-        </div>
-      )}
+      <p className="text-sm text-gray-600">Earnings are sent by Interac e-Transfer to the email on your account.</p>
 
       <div className="bg-white rounded-xl border overflow-hidden">
         <table className="w-full text-sm">

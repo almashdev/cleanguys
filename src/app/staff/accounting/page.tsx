@@ -56,7 +56,7 @@ export default async function Accounting({ searchParams }: { searchParams: Promi
                 <label className="text-sm font-semibold">Paid to<input name="vendor" required maxLength={120} className={input} /></label>
                 <label className="text-sm font-semibold">Total with tax ($)<input name="amount" inputMode="decimal" required className={`${input} w-28`} /></label>
                 <label className="text-sm font-semibold">GST/HST on the bill ($)<input name="tax" inputMode="decimal" className={`${input} w-28`} /></label>
-                <label className="text-sm font-semibold">Paid from<select name="paid_from" className={input}><option value="1010">Bank account</option><option value="1020">Cash</option><option value="1000">Stripe balance</option></select></label>
+                <label className="text-sm font-semibold">Paid from<select name="paid_from" className={input}><option value="1010">Bank account</option><option value="1020">Cash</option><option value="1000">Card processor balance (Helcim)</option></select></label>
                 <label className="text-sm font-semibold">Note<input name="memo" maxLength={300} className={input} /></label>
               </ActionForm>
               <p className="mt-2 text-xs text-slate-700">The GST/HST is an input tax credit on line 106 of the return. Keep the receipt.</p>
@@ -79,7 +79,7 @@ export default async function Accounting({ searchParams }: { searchParams: Promi
               <ActionForm action={postEntry} label="Reverse it" tone="quiet" hidden={{ action: 'reverse' }}><label className="text-sm font-semibold">Entry number<input name="id" inputMode="numeric" required className={`${input} w-28`} /></label></ActionForm>
             </Card>
             <Card title="Close a month">
-              <p className="mb-3 text-sm text-slate-700">A closed month takes no manual entry or expense; anything posted for it by itself lands on the first open day after. Close a month once the bank and Stripe statements match.</p>
+              <p className="mb-3 text-sm text-slate-700">A closed month takes no manual entry or expense; anything posted for it by itself lands on the first open day after. Close a month once the bank and Helcim statements match.</p>
               <ActionForm action={closeMonth} label="Close the month"><label className="text-sm font-semibold">Month (any day in it)<input type="date" name="month" required className={input} /></label></ActionForm>
               {periods.length ? <ul className="mt-4 space-y-1 text-sm">{periods.map((p) => <li key={p.month}>{String(p.month).slice(0, 7)} closed {String(p.closed_at).slice(0, 10)}{p.by ? ` by ${p.by}` : ''}</li>)}</ul> : <p className="mt-3 text-sm text-slate-700">No month is closed yet.</p>}
               {me.role === 'admin' && periods.length ? <div className="mt-4"><ActionForm action={closeMonth} label="Reopen" tone="quiet" hidden={{ action: 'reopen' }}>

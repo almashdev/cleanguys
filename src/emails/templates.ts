@@ -417,7 +417,7 @@ Object.assign(TEMPLATES, {
 
 Object.assign(TEMPLATES, {
   staff_ledger_statement: (v, b) => simple({ kind: 'staff', v, b, greet: false, subject: `The books for ${s(v.month, 'last month')}`, preheader: `Net income ${s(v.net)}. GST/HST to remit ${s(v.net_tax)}.`, heading: `The books for ${s(v.month, 'last month')}`,
-    lines: ['Here is last month in the books. Close the month on Accounting once the bank and Stripe statements match, then file the GST/HST return.'],
+    lines: ['Here is last month in the books. Close the month on Accounting once the bank and Helcim statements match, then file the GST/HST return.'],
     rows: rowsOf([['Revenue', v.revenue], ['Expenses', v.expenses], ['Net income', v.net], ['GST/HST net tax (line 109)', v.net_tax], ['Owed to companies and staff', v.owed]]), cta: ['Open Accounting', v.url ?? '/staff/accounting'] }),
 } satisfies Record<string, Template>);
 

@@ -1,12 +1,13 @@
 import 'server-only';
 import { payments } from '@/integrations/payments';
-import { fakeSubscriptions, stripeSubscriptions, type Subscriptions } from './stripe';
+import { fakeSubscriptions, type Subscriptions } from './core';
 
-// The subscription provider follows the payments setup (payments()): Stripe with the same key, or the fake one in tests
-// and local work. Chosen once per server process (the fake keeps its memory on globalThis, one for every route).
+// Monthly card payments (the own-domain add-on). Owner rule 2026-11-24: nothing runs on Stripe, so outside tests and
+// local work there is no subscription provider: subscriptions() is null and the add-on is invoiced by the team instead.
+// The fake keeps its memory on globalThis, one for every route.
 const g = globalThis as unknown as { __cgSubs?: Subscriptions };
-export function subscriptions(): Subscriptions {
-  const setup = payments();
-  g.__cgSubs ??= setup.mode === 'fake' ? fakeSubscriptions() : stripeSubscriptions(process.env.STRIPE_SECRET_KEY ?? '');
+export function subscriptions(): Subscriptions | null {
+  if (payments().mode !== 'fake') return null;
+  g.__cgSubs ??= fakeSubscriptions();
   return g.__cgSubs;
 }

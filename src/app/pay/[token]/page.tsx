@@ -1,11 +1,9 @@
 import type { Metadata } from 'next';
-import { publicEnv } from '@/lib/public-env';
 import Link from 'next/link';
-import { headers } from 'next/headers';
 import { notFound } from 'next/navigation';
 import { isLinkToken, linkTokenHash, payLinkFacts } from '@almash/kit/payments';
 import { PageShell } from '@/components/page-shell';
-import { StripeCard } from '@/features/pay/StripeCard';
+import { HelcimCard } from '@/features/pay/HelcimCard';
 import { ETransferPay } from '@/features/pay/ETransferPay';
 import { TestCard } from '@/features/pay/TestCard';
 import { payDb, payments } from '@/integrations/payments';
@@ -38,8 +36,6 @@ export default async function PayPage({ params, searchParams }: { params: Promis
   try { setup = payments(); } catch { setup = null; }
   const total = dollars(v.amount_cents);
   const intent = setup && f.status === 'open' && f.intent_id && setup.mode !== 'fake' ? await setup.adapter.retrieveIntent(f.intent_id).catch(() => null) : null;
-  const nonce = (await headers()).get('x-nonce') ?? undefined;
-  const pk = publicEnv().stripePk;
   const back = v.back ?? (b.partner ? '/' : '/account');
   return (
     <PageShell title={f.status === 'paid' ? 'Thank you, it is paid' : v.what === 'deposit' ? 'Pay your deposit' : v.what === 'tip' ? 'Pay your tip' : 'Pay your invoice'} intro={`${v.reason ?? v.reference}: ${total}`} trail={[['Payment']]} path="/pay" seo={b.seo}>
@@ -57,8 +53,7 @@ export default async function PayPage({ params, searchParams }: { params: Promis
           <h2 className="font-heading text-xl font-bold text-foreground">{!setup || setup.provider === 'off' ? 'Interac e-Transfer' : 'Card'}</h2>
           <div className="mt-4">
             {setup?.mode === 'fake' ? <TestCard link={token} total={total} />
-              : setup?.provider === 'helcim' && intent?.clientSecret ? <StripeCard provider="helcim" publishableKey="" clientSecret={intent.clientSecret} link={token} total={total} />
-              : setup?.provider === 'stripe' && pk && intent?.clientSecret ? <StripeCard publishableKey={pk} clientSecret={intent.clientSecret} link={token} total={total} nonce={nonce} />
+              : setup?.provider === 'helcim' && intent?.clientSecret ? <HelcimCard checkoutToken={intent.clientSecret} link={token} total={total} />
               : !setup || setup.provider === 'off' ? <ETransferPay reference={v.job_number ?? v.reference} amountCents={v.amount_cents} what={v.what === 'deposit' ? 'your deposit' : v.what === 'tip' ? 'your tip' : 'your invoice'} />
               : <p role="alert" className="font-semibold text-red-800">The card form could not be shown. Reload the page in a moment.</p>}
           </div>

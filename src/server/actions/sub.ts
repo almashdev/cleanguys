@@ -8,7 +8,7 @@ import { env } from '@/lib/env';
 import { server, showable } from '@/lib/db';
 import { esignDb } from '@/integrations/esign';
 import { payDb, payments, paymentsReady } from '@/integrations/payments';
-import { domainEventFromFacts } from '@/integrations/subscriptions/stripe';
+import { domainEventFromFacts } from '@/integrations/subscriptions/core';
 import { subscriptions } from '@/integrations/subscriptions';
 import { domainPointsAtSite } from '@/server/domain';
 import { clientIp, rateKey } from '@/server/request';
@@ -100,6 +100,8 @@ export async function startSubAgreement(): Promise<SubState> {
 export async function startSubPayouts(): Promise<SubState> {
   let go: string;
   try {
+    // owner rule 2026-11-24: no payout accounts with a processor (Helcim has none): the team sends each payout by e-Transfer
+    if (payments().mode !== 'fake') return { ok: true, message: 'Nothing to set up: your payouts are sent by Interac e-Transfer to the email on your account.' };
     const b = await subCall<{ party: { id: string; email: string; name: string }; account_id: string | null }>('sub_payout_party');
     const r = await connectOnboarding(payments().adapter, payDb, { party: b.party, accountId: b.account_id, country: 'CA',
       refreshUrl: `${env.siteOrigin}/subcontractor/onboarding`, returnUrl: `${env.siteOrigin}/subcontractor/payouts/return` });
@@ -217,8 +219,10 @@ export async function subscribeDomain(): Promise<SubState> {
       await subCall('wl_domain_customer_set', { fleet_id: ctx.fleet_id, customer_id: customer });
     }
     const back = `${env.siteOrigin}/subcontractor/site`;
-    const c = await subscriptions().checkout({ customerId: customer, domain: ctx.domain, amountCents: ctx.price_cents, fleetId: ctx.fleet_id, successUrl: `${back}?domain=paid`, cancelUrl: `${back}?domain=cancelled` });
-    // the fake provider takes payment at once; Stripe tells us by its webhook when the client has paid
+    const subs = subscriptions();
+    if (!subs) return { ok: false, message: 'Monthly card payments are not open. The CleanGuys team will email you an invoice for your own domain.' };
+    const c = await subs.checkout({ customerId: customer, domain: ctx.domain, amountCents: ctx.price_cents, fleetId: ctx.fleet_id, successUrl: `${back}?domain=paid`, cancelUrl: `${back}?domain=cancelled` });
+    // the fake provider takes payment at once
     if (c.instant) await server('wl_domain_event', domainEventFromFacts(c.instant, ctx.fleet_id, false));
     url = c.url;
   } catch (e) { if (isRedirect(e)) throw e; return { ok: false, message: showable(e) }; }
@@ -228,7 +232,9 @@ export async function cancelDomain(): Promise<SubState> {
   try {
     const ctx = await subCall<{ fleet_id: string; sub_id: string | null; status: string | null }>('wl_domain_context', {});
     if (!ctx.sub_id || !['active', 'past_due'].includes(ctx.status ?? '')) return { ok: false, message: 'There is no monthly payment to cancel.' };
-    const facts = await subscriptions().cancel(ctx.sub_id, ctx.status === 'active');
+    const subs = subscriptions();
+    if (!subs) return { ok: false, message: 'There is no monthly card payment to cancel: the team invoices the own domain. Reply to the invoice to stop it.' };
+    const facts = await subs.cancel(ctx.sub_id, ctx.status === 'active');
     await server('wl_domain_event', domainEventFromFacts(facts, ctx.fleet_id, facts.status === 'canceled'));
   } catch (e) { if (isRedirect(e)) throw e; return { ok: false, message: showable(e) }; }
   revalidatePath('/subcontractor/site');

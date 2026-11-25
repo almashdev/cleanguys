@@ -15,8 +15,6 @@ export default function FleetAccountForm({ fleet }: { fleet: Record<string, unkn
   const [saved, setSaved] = useState(false)
   const [logoFile, setLogoFile] = useState<File | null>(null)
   const [logoPreview, setLogoPreview] = useState<string>((fleet?.logo_url as string) ?? '')
-  const [connectingStripe, setConnectingStripe] = useState(false)
-  const [upgrading, setUpgrading] = useState(false)
 
   const toggleService = (s: string) =>
     setServices(prev => prev.includes(s) ? prev.filter(x => x !== s) : [...prev, s])
@@ -44,26 +42,6 @@ export default function FleetAccountForm({ fleet }: { fleet: Record<string, unkn
     setSaved(true)
     setSaving(false)
     setTimeout(() => setSaved(false), 2000)
-  }
-
-  const connectStripe = async () => {
-    setConnectingStripe(true)
-    const res = await fetch('/api/fleet/stripe/connect', { method: 'POST' })
-    if (res.ok) {
-      const { url } = await res.json()
-      window.location.href = url
-    }
-    setConnectingStripe(false)
-  }
-
-  const upgradePlan = async () => {
-    setUpgrading(true)
-    const res = await fetch('/api/fleet/subscription', { method: 'POST' })
-    if (res.ok) {
-      const { url } = await res.json()
-      window.location.href = url
-    }
-    setUpgrading(false)
   }
 
   return (
@@ -153,48 +131,11 @@ export default function FleetAccountForm({ fleet }: { fleet: Record<string, unkn
         {saved ? 'Saved!' : saving ? 'Saving...' : 'Save Changes'}
       </button>
 
-      {/* Stripe Connect */}
-      <div className="bg-white rounded-xl border p-4 space-y-3">
-        <h2 className="font-medium text-sm">Stripe Payouts</h2>
-        {fleet?.stripe_account_id ? (
-          <div className="flex items-center gap-2">
-            <span className="w-2 h-2 bg-green-500 rounded-full" />
-            <p className="text-sm text-green-700">Stripe Connected</p>
-          </div>
-        ) : (
-          <>
-            <p className="text-sm text-gray-500">Connect your Stripe account to receive payouts.</p>
-            <button
-              onClick={connectStripe}
-              disabled={connectingStripe}
-              className="bg-indigo-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-indigo-700 disabled:opacity-50"
-            >
-              {connectingStripe ? 'Connecting...' : 'Connect Stripe'}
-            </button>
-          </>
-        )}
-      </div>
-
-      {/* Plan */}
-      <div className="bg-white rounded-xl border p-4 space-y-3">
-        <h2 className="font-medium text-sm">Plan</h2>
-        <div className="flex items-center justify-between">
-          <div>
-            <p className="text-sm font-medium capitalize">{(fleet?.plan as string) ?? 'Free'} Plan</p>
-            {fleet?.plan === 'free' && (
-              <p className="text-xs text-gray-500">Upgrade for reduced platform fees and priority leads.</p>
-            )}
-          </div>
-          {fleet?.plan === 'free' && (
-            <button
-              onClick={upgradePlan}
-              disabled={upgrading}
-              className="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-blue-700 disabled:opacity-50"
-            >
-              {upgrading ? 'Loading...' : 'Upgrade'}
-            </button>
-          )}
-        </div>
+      {/* Payouts (owner rule 2026-11-24: no card processor payouts; the team sends each payout by Interac e-Transfer) */}
+      <div className="bg-white rounded-xl border p-4 space-y-2">
+        <h2 className="font-medium text-sm">Payouts</h2>
+        <p className="text-sm text-gray-600">Your earnings are sent by Interac e-Transfer to the email on this account. Nothing to set up.</p>
+        <p className="text-sm text-gray-600">Plan changes are made by the CleanGuys team: reply to any of our emails to change your plan.</p>
       </div>
     </div>
   )
