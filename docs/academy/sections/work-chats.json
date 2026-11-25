@@ -32,6 +32,73 @@
           "caption": "A pop-up names what looks wrong on a company's or a client's record. Fix it, or answer Remind me later or It is correct with the reason."
         }
       ]
+    },
+    {
+      "title": "See it",
+      "scenes": [
+        {
+          "caption": "Setting your member tag.",
+          "visual": {
+            "kind": "flow",
+            "heading": "Work chats",
+            "alt": "Three steps: open the group, paste your member tag, tick and press Confirm",
+            "steps": [
+              {
+                "icon": "chat",
+                "label": "Open the group"
+              },
+              {
+                "icon": "user",
+                "label": "Paste your member tag"
+              },
+              {
+                "icon": "check",
+                "label": "Tick and Confirm"
+              }
+            ]
+          }
+        },
+        {
+          "caption": "Data checks.",
+          "visual": {
+            "kind": "dodont",
+            "heading": "Pop-ups",
+            "alt": "Do write why when a warning is right as it stands; do not put off missing insurance",
+            "pairs": [
+              {
+                "do": "Write why and press It is correct",
+                "dont": "Dismiss it with no reason"
+              },
+              {
+                "do": "Fix missing insurance now",
+                "dont": "Press Remind me later on it"
+              }
+            ]
+          }
+        },
+        {
+          "caption": "Staying active.",
+          "visual": {
+            "kind": "icons",
+            "heading": "Active accounts",
+            "alt": "Use the portal every 5 days or the account is suspended until an Admin restores it",
+            "items": [
+              {
+                "icon": "clock",
+                "text": "Every 5 days"
+              },
+              {
+                "icon": "lock",
+                "text": "Suspended after 5 days away"
+              },
+              {
+                "icon": "user",
+                "text": "An Admin restores it"
+              }
+            ]
+          }
+        }
+      ]
     }
   ],
   "questions": [
@@ -39,61 +106,53 @@
       "prompt": "What is your member tag?",
       "options": [
         "Your phone number",
+        "Your secret karaoke name",
         "Your first name and your role",
-        "The company name",
-        "Whisper it to a houseplant"
+        "The company name"
       ],
-      "answer": 1,
+      "answer": 2,
       "explain": "The tag tells everyone in the group who you are and what you do.",
-      "joke": 3
+      "joke": 1
     },
     {
       "prompt": "When is the Work chats step done for a group?",
       "options": [
         "When you open the invite",
         "When you tick that you joined and that you set your tag, and press Confirm",
-        "When an Admin adds you",
-        "Shake the magic 8 ball"
+        "When an Admin adds you"
       ],
       "answer": 1,
-      "explain": "Both ticks are needed.",
-      "joke": 3
+      "explain": "Both ticks are needed."
     },
     {
       "prompt": "What happens after 5 days in a row without using the portal?",
       "options": [
         "Nothing",
-        "Flip a coin and hope for the best",
         "Your account is suspended until an Admin restores it",
         "Your leads are deleted"
       ],
-      "answer": 2,
-      "explain": "You are warned on day 3 and can ask for access back in one tap.",
-      "joke": 1
+      "answer": 1,
+      "explain": "You are warned on day 3 and can ask for access back in one tap."
     },
     {
       "prompt": "A data check says a company's insurance is missing. Can you put it off?",
       "options": [
-        "Draw it in the sand at the beach",
         "Yes, with Remind me later",
         "No, it must be fixed",
         "Yes, by closing the browser"
       ],
-      "answer": 2,
-      "explain": "Missing insurance is a must fix check.",
-      "joke": 0
+      "answer": 1,
+      "explain": "Missing insurance is a must fix check."
     },
     {
       "prompt": "A warning check is right as it stands (the company really is based outside Ontario). What do you do?",
       "options": [
         "Leave the pop-up open forever",
         "Write why and press It is correct",
-        "Wish on a birthday candle",
         "Delete the company"
       ],
       "answer": 1,
-      "explain": "The answer holds until the value changes.",
-      "joke": 2
+      "explain": "The answer holds until the value changes."
     }
   ]
 }

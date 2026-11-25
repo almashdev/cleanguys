@@ -29,44 +29,105 @@
           ]
         }
       ]
+    },
+    {
+      "title": "See it",
+      "scenes": [
+        {
+          "caption": "Where to look when something went wrong.",
+          "visual": {
+            "kind": "flow",
+            "heading": "Finding out what happened",
+            "alt": "Three steps: a customer reports a problem, open Logs, check emails, tasks or page errors",
+            "steps": [
+              {
+                "icon": "alert",
+                "label": "A problem is reported"
+              },
+              {
+                "icon": "doc",
+                "label": "Open Logs"
+              },
+              {
+                "icon": "search",
+                "label": "Emails, tasks, page errors"
+              }
+            ]
+          }
+        },
+        {
+          "caption": "Records stay true.",
+          "visual": {
+            "kind": "dodont",
+            "heading": "The audit log",
+            "alt": "Do read Audit to see who changed a setting; do not try to edit an audit entry",
+            "pairs": [
+              {
+                "do": "Read Audit for who changed what",
+                "dont": "Ask around the office"
+              },
+              {
+                "do": "Leave audit entries as they are",
+                "dont": "Try to remove one"
+              }
+            ]
+          }
+        },
+        {
+          "caption": "Academy setup.",
+          "visual": {
+            "kind": "icons",
+            "heading": "The academy",
+            "alt": "Pass mark 80% by default, the gate, Admins never gated",
+            "items": [
+              {
+                "icon": "star",
+                "text": "Pass mark: 80% by default"
+              },
+              {
+                "icon": "lock",
+                "text": "The gate: academy and guide only"
+              },
+              {
+                "icon": "user",
+                "text": "Admins are never gated"
+              }
+            ]
+          }
+        }
+      ]
     }
   ],
   "questions": [
     {
       "prompt": "Where do you see who changed a setting?",
       "options": [
-        "Close your eyes and click anywhere",
         "Logs",
         "Overview",
         "Audit"
       ],
-      "answer": 3,
-      "explain": "Every sensitive change is in the audit log with the person who made it.",
-      "joke": 0
+      "answer": 2,
+      "explain": "Every sensitive change is in the audit log with the person who made it."
     },
     {
       "prompt": "Can an audit entry be removed?",
       "options": [
         "No",
         "Yes, by an Admin",
-        "Yes, after 30 days",
-        "Flip a coin and hope for the best"
+        "Yes, after 30 days"
       ],
       "answer": 0,
-      "explain": "Entries cannot be changed or removed.",
-      "joke": 3
+      "explain": "Entries cannot be changed or removed."
     },
     {
       "prompt": "Where do you check whether an email went out?",
       "options": [
         "Audit",
-        "Ask the coffee machine for advice",
         "Logs, Emails",
         "Visitors"
       ],
-      "answer": 2,
-      "explain": "Logs lists every queued email and its status.",
-      "joke": 1
+      "answer": 1,
+      "explain": "Logs lists every queued email and its status."
     },
     {
       "prompt": "The gate is on. What can a new staff member open?",
@@ -74,7 +135,7 @@
         "Everything",
         "Only Overview",
         "The academy and the guide",
-        "Read the manual for a toaster"
+        "The snack drawer and the coffee machine"
       ],
       "answer": 2,
       "explain": "The rest opens once they pass their path.",
@@ -83,26 +144,22 @@
     {
       "prompt": "What is the default pass mark?",
       "options": [
-        "Let the office cat decide",
         "80%",
         "60%",
         "100%"
       ],
-      "answer": 1,
-      "explain": "An Admin may set it from 50% to 100%.",
-      "joke": 0
+      "answer": 0,
+      "explain": "An Admin may set it from 50% to 100%."
     },
     {
       "prompt": "Where would you look for a page that crashed for customers?",
       "options": [
         "Settings",
         "Logs, Page errors",
-        "Prize games",
-        "Do a little dance and hope it fixes itself"
+        "Prize games"
       ],
       "answer": 1,
-      "explain": "Page errors lists what browsers reported.",
-      "joke": 3
+      "explain": "Page errors lists what browsers reported."
     }
   ]
 }
