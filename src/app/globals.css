@@ -282,8 +282,8 @@ dialog, [role="dialog"], [data-slot="dialog-content"], [data-slot="sheet-content
 
 /* the home hero's mark drawn in (release 48 port): the lines trace themselves once a session (src/features/home/HeroMark.tsx) */
 .cg-mark__line { stroke-dasharray: 1; stroke-dashoffset: 0; }
-html[data-mo-draw="play"] .cg-mark__line { stroke-dashoffset: 1; animation: mo-draw var(--mo-draw-ms, 1300ms) var(--mo-ease) forwards; }
-html[data-mo-draw="play"] .cg-mark__line--2 { animation-delay: 500ms; animation-duration: 700ms; }
+html[data-mo-draw="play"] .cg-mark__line { stroke-dashoffset: 1; animation: mo-draw var(--mo-draw-ms, 300ms) var(--mo-ease) forwards; }
+html[data-mo-draw="play"] .cg-mark__line--2 { animation-delay: 300ms; animation-duration: 300ms; }
 .mo-pause { min-height: 44px; text-decoration: underline; font-size: 0.875rem; }
 
 /* portals (release 4): nothing runs past a narrow screen. Fields and their labels never grow wider than their card
