@@ -37,7 +37,7 @@ export default async function QuotePage({ params }: { params: Promise<{ id: stri
         <div className="min-w-0 space-y-6 lg:col-span-2">
           <Card title="Lines" action={<Pill value={q.status === 'pending' ? 'draft' : q.status} />}>
             {editable ? (
-              <ActionForm action={saveQuote} label="Save the quote" hidden={{ id: q.id }}>
+              <ActionForm action={saveQuote} guide="quote-save" label="Save the quote" hidden={{ id: q.id }}>
                 <div className="w-full min-w-0 max-w-full overflow-x-auto">
                   <table className="w-full min-w-[560px] text-sm"><thead><tr className="text-left text-slate-700"><th className="py-1">Work</th><th>Type</th><th>Qty</th><th>Price each ($)</th></tr></thead>
                     <tbody>{rows.map((l, i) => (
@@ -73,7 +73,7 @@ export default async function QuotePage({ params }: { params: Promise<{ id: stri
         <div className="min-w-0 space-y-6">
           <Card title="Send and book">
             <div className="space-y-4">
-              {q.status === 'pending' ? <ActionForm action={sendQuote} label={q.sent_at ? 'Send the changed quote' : 'Send to the client'} hidden={{ id: q.id }} /> : null}
+              {q.status === 'pending' ? <ActionForm action={sendQuote} guide="quote-send" label={q.sent_at ? 'Send the changed quote' : 'Send to the client'} hidden={{ id: q.id }} /> : null}
               {q.status === 'sent' ? <p className="text-sm text-slate-700">Sent {when(q.sent_at)}, open until {when(q.expires_at)}. {q.signed_at ? `Signed ${when(q.signed_at)}${q.deposit_cents ? ', deposit not paid yet' : ''}.` : 'Not signed yet.'}</p> : null}
               {q.status === 'accepted' ? <p className="text-sm">Booked as <Link href={`/staff/jobs/${q.job_id}`} className="font-semibold underline">job {q.job_number}</Link>{q.chosen_date ? ` for ${longDay(q.chosen_date)}` : ''}.{q.booked_by ? ` Booked by ${q.booked_by}: ${q.book_reason}.` : ''}</p> : null}
               {q.status === 'declined' ? <p className="text-sm">Declined{q.decline_reason ? `: ${q.decline_reason}` : ''}.</p> : null}

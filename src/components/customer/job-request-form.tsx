@@ -121,6 +121,7 @@ export default function JobRequestForm({
           value={notes}
           onChange={e => setNotes(e.target.value)}
           rows={3}
+          data-guide="client-request-notes"
           placeholder="Any specific instructions or details..."
           className="w-full border rounded-lg px-3 py-2 text-sm"
         />
@@ -131,6 +132,7 @@ export default function JobRequestForm({
       <button
         type="submit"
         disabled={submitting}
+        data-guide="client-request-send"
         className="w-full bg-blue-600 text-white rounded-lg py-2.5 text-sm font-medium hover:bg-blue-700 disabled:opacity-50"
       >
         {submitting ? 'Submitting...' : 'Submit Request'}

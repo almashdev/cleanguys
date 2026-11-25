@@ -56,7 +56,7 @@ export default async function JobPage({ params }: { params: Promise<{ id: string
               <div><dt className="text-slate-700">Agreement</dt><dd className="font-semibold">{j.quote?.signed_at ? `Signed ${when(j.quote.signed_at)}` : j.quote?.booked_by ? `Booked by ${j.quote.booked_by}: ${j.quote.book_reason}` : 'Not signed'}</dd></div>
             </dl>
             {['requested', 'quote_accepted', 'scheduled', 'assigned'].includes(j.status) && can('dispatch') ? (
-              <div className="mt-4"><ActionForm action={scheduleJob} label={j.date ? 'Save the new schedule' : 'Schedule the job'} hidden={{ job_id: j.id }}>
+              <div className="mt-4"><ActionForm action={scheduleJob} guide="job-schedule" label={j.date ? 'Save the new schedule' : 'Schedule the job'} hidden={{ job_id: j.id }}>
                 <label className="text-sm font-semibold">Crew<select name="fleet_id" defaultValue={j.fleet_id ?? ''} className={input}><option value="">Choose a crew</option>{j.crews.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
                 <label className="text-sm font-semibold">Date<input type="date" name="date" defaultValue={j.date ?? j.preferred_date ?? ''} className={input} /></label>
                 <label className="text-sm font-semibold">Arrives from<input type="time" name="start" defaultValue={j.start?.slice(0, 5) ?? ''} className={input} /></label>
