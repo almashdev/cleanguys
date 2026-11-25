@@ -54,7 +54,7 @@ export async function proxy(req: NextRequest) {
 
   const nonce = newNonce();
   const supabaseOrigin = rt('NEXT_PUBLIC_SUPABASE_URL') ? [new URL(rt('NEXT_PUBLIC_SUPABASE_URL')!).origin] : [];
-  const csp = cspHeader(nonce, { turnstile: true, stripe: path.startsWith('/pay/') || path.startsWith('/account') || path.startsWith('/fleet'), helcim: path.startsWith('/pay/') && process.env.PAYMENTS_PROVIDER === 'helcim', connectOrigins: supabaseOrigin, imgOrigins: supabaseOrigin, upgrade: https });
+  const csp = cspHeader(nonce, { turnstile: true, helcim: path.startsWith('/pay/') && (process.env.PAYMENTS_PROVIDER ?? (process.env.APP_ENV === 'production' ? 'helcim' : '')) === 'helcim', connectOrigins: supabaseOrigin, imgOrigins: supabaseOrigin, upgrade: https });
   const headers = new Headers(req.headers);
   headers.delete('x-wl-host');
   if (partner) headers.set('x-wl-host', hostOnly(host));

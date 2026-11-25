@@ -3,15 +3,15 @@ import { cardSetupFromEnv, dbHelcimStore, helcimAdapter, type CardSetup, type He
 import type { ServerName } from '@/lib/db/types';
 import { server } from '@/lib/db';
 
-// Payments through the kit's card processor seam: PAYMENTS_PROVIDER is helcim, stripe, off or fake. A processor is on
-// only with every key it needs (Helcim: HELCIM_API_TOKEN and HELCIM_VERIFIER_TOKEN; Stripe: the secret key and the
-// webhook secret); with one missing cards are off and the pay page shows Interac e-Transfer instead. The fake provider
+// Payments through the kit's card processor seam (owner rule 2026-11-24: Helcim only, nothing on Stripe):
+// PAYMENTS_PROVIDER is helcim, off or fake, and production defaults to helcim. Helcim is on only with HELCIM_API_TOKEN and
+// HELCIM_VERIFIER_TOKEN; with one missing cards are off and the pay page shows Interac e-Transfer instead. The fake provider
 // is for tests and local work and is off in production. Chosen once per server process; the fake provider's memory must
 // be one for every route, so it lives on globalThis.
 const g = globalThis as unknown as { __cgPayments?: CardSetup };
 export function payments(): CardSetup {
   const e = process.env;
-  g.__cgPayments ??= cardSetupFromEnv({ PAYMENTS_PROVIDER: e.PAYMENTS_PROVIDER, STRIPE_SECRET_KEY: e.STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET: e.STRIPE_WEBHOOK_SECRET,
+  g.__cgPayments ??= cardSetupFromEnv({ PAYMENTS_PROVIDER: e.PAYMENTS_PROVIDER,
     HELCIM_API_TOKEN: e.HELCIM_API_TOKEN, HELCIM_VERIFIER_TOKEN: e.HELCIM_VERIFIER_TOKEN, HELCIM_TERMINAL_ID: e.HELCIM_TERMINAL_ID,
     ALMASH_ENV: e.APP_ENV === 'production' ? 'production' : e.APP_ENV ?? 'development', NODE_ENV: e.APP_ENV === 'production' ? 'production' : 'development' },
   (token, terminalId) => helcimAdapter(token, dbHelcimStore(payDb), { terminalId, customerPrefix: 'CG' }));

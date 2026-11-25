@@ -84,7 +84,7 @@ export default function AdminFleetsList({
                 <th className="text-left px-4 py-3 text-xs font-medium text-gray-500">Status</th>
                 <th className="text-left px-4 py-3 text-xs font-medium text-gray-500">Fee %</th>
                 <th className="text-left px-4 py-3 text-xs font-medium text-gray-500">Rating</th>
-                <th className="text-left px-4 py-3 text-xs font-medium text-gray-500">Stripe</th>
+                <th className="text-left px-4 py-3 text-xs font-medium text-gray-500">Old payout account</th>
                 <th className="text-left px-4 py-3 text-xs font-medium text-gray-500">Actions</th>
               </tr>
             </thead>

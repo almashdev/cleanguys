@@ -16,7 +16,7 @@ export const deck: Deck = {
     { kind: 'points', title: 'Our answer', points: [
       'One site to ask for a quote on any service, with a reply within one business day.',
       'A customer account to follow each job step by step, see before and after photos and pay online.',
-      'A crew portal: jobs, photos, time and earnings, with payouts through Stripe.'
+      'A crew portal: jobs, photos, time and earnings, with payouts by Interac e-Transfer.'
     ] },
     { kind: 'points', title: 'The product', points: [
       'Quote form and a private request page for every customer.',
