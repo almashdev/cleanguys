@@ -191,7 +191,7 @@ function CarouselPrevious({
           : '-top-12 left-1/2 -translate-x-1/2 rotate-90',
         className,
       )}
-      disabled={!canScrollPrev}
+      disabled={!canScrollPrev} title={!canScrollPrev ? 'This is the first one.' : undefined}
       onClick={scrollPrev}
       {...props}
     >
@@ -221,7 +221,7 @@ function CarouselNext({
           : '-bottom-12 left-1/2 -translate-x-1/2 rotate-90',
         className,
       )}
-      disabled={!canScrollNext}
+      disabled={!canScrollNext} title={!canScrollNext ? 'This is the last one.' : undefined}
       onClick={scrollNext}
       {...props}
     >

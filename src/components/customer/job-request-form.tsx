@@ -131,7 +131,7 @@ export default function JobRequestForm({
 
       <button
         type="submit"
-        disabled={submitting}
+        disabled={submitting} title={submitting ? 'One moment: this is still working.' : undefined}
         data-guide="client-request-send"
         className="w-full bg-blue-600 text-white rounded-lg py-2.5 text-sm font-medium hover:bg-blue-700 disabled:opacity-50"
       >

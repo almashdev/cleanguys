@@ -125,7 +125,7 @@ export default function FleetAccountForm({ fleet }: { fleet: Record<string, unkn
 
       <button
         onClick={save}
-        disabled={saving}
+        disabled={saving} title={saving ? 'One moment: this is still working.' : undefined}
         className="w-full bg-blue-600 text-white rounded-lg py-2.5 text-sm font-medium hover:bg-blue-700 disabled:opacity-50"
       >
         {saved ? 'Saved!' : saving ? 'Saving...' : 'Save Changes'}

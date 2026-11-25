@@ -190,7 +190,7 @@ export function QuoteForm({ defaultPropertyType, defaultService, defaultCity, pr
               )}
 
               <Turnstile action="quote" />
-              <Button type="submit" size="lg" className="w-full text-xl font-semibold py-7 min-h-16" disabled={sending}>
+              <Button type="submit" size="lg" className="w-full text-xl font-semibold py-7 min-h-16" disabled={sending} title={sending ? 'One moment: this is still working.' : undefined}>
                 {sending ? "Sending your request" : "Send My Request"}
               </Button>
               <p className="text-sm text-muted-foreground">We use your details to prepare your quote. See our <Link href="/privacy" className="underline">privacy policy</Link>.</p>

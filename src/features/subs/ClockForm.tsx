@@ -17,7 +17,7 @@ export function ClockForm({ action, id, mode }: { action: (s: SubState, f: FormD
     <form ref={form} action={run} onSubmit={submit} className="flex flex-wrap items-end gap-3">
       <input type="hidden" name="id" value={id} /><input type="hidden" name="action" value={mode} />
       <input ref={lat} type="hidden" name="lat" defaultValue="" /><input ref={lng} type="hidden" name="lng" defaultValue="" />
-      <button type="submit" disabled={pending} className={`min-h-12 rounded-md px-5 text-sm font-semibold disabled:opacity-60 ${mode === 'in' ? 'bg-primary text-primary-foreground' : 'border border-border bg-background text-foreground'}`}>{pending ? 'Saving' : mode === 'in' ? 'Clock in' : 'Clock out'}</button>
+      <button type="submit" disabled={pending} title={pending ? 'One moment: this is still working.' : undefined} className={`min-h-12 rounded-md px-5 text-sm font-semibold disabled:opacity-60 ${mode === 'in' ? 'bg-primary text-primary-foreground' : 'border border-border bg-background text-foreground'}`}>{pending ? 'Saving' : mode === 'in' ? 'Clock in' : 'Clock out'}</button>
       {state.message ? <p role={state.ok ? 'status' : 'alert'} className={`text-sm ${state.ok ? 'text-emerald-800' : 'text-red-800'}`}>{state.message}</p> : null}
     </form>
   );
