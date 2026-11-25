@@ -50,6 +50,18 @@
       "@almash/kit/ui/bug-over-popup": [
         "./packages/kit/src/ui/BugOverPopup.tsx"
       ],
+      "@almash/kit/bug-report/button": [
+        "./packages/kit/src/bug-report/BugReport.tsx"
+      ],
+      "@almash/kit/bug-report/*.css": [
+        "./packages/kit/src/bug-report/*.css"
+      ],
+      "@almash/kit/guide-me/coach": [
+        "./packages/kit/src/guide-me/GuideMe.tsx"
+      ],
+      "@almash/kit/guide-me/*.css": [
+        "./packages/kit/src/guide-me/*.css"
+      ],
       "@almash/kit/*": [
         "./packages/kit/src/*/index.ts"
       ]
