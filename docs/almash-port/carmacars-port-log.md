@@ -4,6 +4,22 @@ Each time CarmaCars ships, the fixes that belong to the shared platform are port
 
 **Ported through CarmaCars `carmacars/carmacars` origin/r50-int `f363f2ab` and origin/r51-booking `a3aa34c9` (2026-11-24): release 50 (hotfix 3650, 3700 to 3820) and release 51 booking (3900). Not yet: origin/r51-guide (`eb44daf1`, Guide me, 3950).** Before this: `ac859ff3` (hotfix 3420, 3430, release 49), then release 48 (`docs/changes/*r48*`, `docs/almash-port/progress.md`).
 
+## 2026-11-25 port, round 4 (academy visuals and jokes, calendar invites, calls, townhall slides)
+
+**Round 4 ported CarmaCars origin/r50-int `adb3c5c2` (4000 to 4002, 4201, 4510 to 4513, 4600, 4620, 5000, 5010, 5011) and the owner's joke rule of 2026-11-24, 2026-11-25.** The kit (vendored from the almash repo, kit 0.1.8, `packages/kit/VENDORED_FROM`) now has the academy visuals (`learn/visuals.tsx`, `learn/icons.ts`, the See it check, pictures of 150 KB or less) and the joke rule in `learn/content.ts` (optional, written for its own question, never shared, under 90 characters).
+
+| Item | Here |
+|---|---|
+| Academy: a See it visual in every section (4201) | done: every section (9) ends with a See it lesson: a simple SVG flow, Do and Do not pairs and an icon list, each with alt text, in this brand's colours through the portal tokens; content migration `0062_learn_content.sql`. No annotated screen yet: those need webp captures of the running build (150 KB or less, checked by `learn check`), added when the build runs. |
+| Academy jokes per question (owner rule 2026-11-24) | done: the shared pool is gone; 10 of 50 questions have a wrong, light answer written for that question (about one in three, none on safety, legal, money, ID or damage). |
+| Calendar invites by email (5000) | n/a here: the weekly staff meeting runs in the hub for all Almash staff and the hub emails each of this build's staff the invite (.ics, updates, cancels); interview invites come from hub Hiring. |
+| In-site calls (5010, 5011) | n/a here: the meeting and interview calls run in the hub, behind the kit's provider seam, off until the shared Almash LiveKit is configured (almash `infra/livekit/`). |
+| Townhall deck slides (4600, 4620) | n/a here: this build had no townhall; the hub's weekly meeting deck covers every business (visitors from this build's `visitors*` counts, alerts, disputes, bug fixes). |
+| Owner/supplier step pipeline (4510 to 4513) | n/a: no owners or listers. |
+| Monthly check-in visits (4000 to 4002) | n/a: no long rentals. |
+| Admin connector read tools | n/a: no connector in this build. |
+| Checks | `learn check` passed; vendored learn unit tests 9 passed. |
+
 ## 2026-11-24 port, round 3 (Report a bug, Guide me)
 
 | Item | Here |

@@ -51,6 +51,81 @@
           ]
         }
       ]
+    },
+    {
+      "title": "See it",
+      "scenes": [
+        {
+          "caption": "A fee with its evidence.",
+          "visual": {
+            "kind": "flow",
+            "heading": "Billing a fee",
+            "alt": "Four steps: add the fee on the job, it starts blocked, attach photos and what happened, the fee can be billed",
+            "steps": [
+              {
+                "icon": "tag",
+                "label": "Add the fee"
+              },
+              {
+                "icon": "lock",
+                "label": "It starts blocked"
+              },
+              {
+                "icon": "camera",
+                "label": "Attach the evidence"
+              },
+              {
+                "icon": "check",
+                "label": "It can be billed"
+              }
+            ]
+          }
+        },
+        {
+          "caption": "Claims and disputes.",
+          "visual": {
+            "kind": "dodont",
+            "heading": "Evidence first",
+            "alt": "Do attach photos and the crew's record; do not bill a fee without evidence",
+            "pairs": [
+              {
+                "do": "Attach photos and what happened",
+                "dont": "Bill on a hunch"
+              },
+              {
+                "do": "Decide who is liable on a damage claim",
+                "dont": "Leave a claim open for weeks"
+              }
+            ]
+          }
+        },
+        {
+          "caption": "What evidence looks like.",
+          "visual": {
+            "kind": "icons",
+            "heading": "Evidence",
+            "alt": "Photos, the crew's clock record, the signed agreement, what happened in words",
+            "items": [
+              {
+                "icon": "camera",
+                "text": "Photos"
+              },
+              {
+                "icon": "clock",
+                "text": "The crew's clock record"
+              },
+              {
+                "icon": "doc",
+                "text": "The signed agreement"
+              },
+              {
+                "icon": "pen",
+                "text": "What happened, in words"
+              }
+            ]
+          }
+        }
+      ]
     }
   ],
   "questions": [
@@ -58,61 +133,51 @@
       "prompt": "You add a no-show fee to a job. What happens first?",
       "options": [
         "The client is charged at once",
-        "Turn the screen upside down",
         "The fee is blocked until its evidence is attached",
         "The job is cancelled"
       ],
-      "answer": 2,
-      "explain": "A fee stays off every invoice until its photo and what happened are attached.",
-      "joke": 1
+      "answer": 1,
+      "explain": "A fee stays off every invoice until its photo and what happened are attached."
     },
     {
       "prompt": "Who can bill a fee that has no evidence?",
       "options": [
-        "Bake a cake and see what happens",
         "Anyone in Dispatch",
         "Finance",
         "Only an Admin, with a written reason"
       ],
-      "answer": 3,
-      "explain": "The override is Admin only and its reason is kept in the audit log.",
-      "joke": 0
+      "answer": 2,
+      "explain": "The override is Admin only and its reason is kept in the audit log."
     },
     {
       "prompt": "What does an extra time fee need?",
       "options": [
         "The crew's clock record and why the job ran over",
         "A new quote",
-        "Restart the whole internet",
         "Nothing"
       ],
       "answer": 0,
-      "explain": "The clock record proves the time; the words say why.",
-      "joke": 2
+      "explain": "The clock record proves the time; the words say why."
     },
     {
       "prompt": "A crew reports damage on the job day. What do you do?",
       "options": [
         "Ignore it until the client calls",
-        "Ask a pigeon in the park",
         "Open the claim that was made, add two photos and decide who is liable",
         "Add a fee to the client at once"
       ],
-      "answer": 2,
-      "explain": "The claim opens by itself; nobody is held liable before the photos are there.",
-      "joke": 1
+      "answer": 1,
+      "explain": "The claim opens by itself; nobody is held liable before the photos are there."
     },
     {
       "prompt": "A card dispute arrives. Where is the evidence?",
       "options": [
         "You collect it by hand from emails",
-        "Shake the magic 8 ball",
         "On Disputes: the pack is built from the job",
         "It cannot be answered"
       ],
-      "answer": 2,
-      "explain": "The pack holds the agreement, the clock record, the photos, the charges and the notices.",
-      "joke": 1
+      "answer": 1,
+      "explain": "The pack holds the agreement, the clock record, the photos, the charges and the notices."
     }
   ]
 }
