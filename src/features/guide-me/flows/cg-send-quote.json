@@ -1,0 +1,7 @@
+{ "id": "cg-send-quote", "title": "Price and send a quote", "summary": "Open a quote request, save the price and send it to the client.", "who": ["admin", "sales"], "start": "/staff/quotes",
+  "steps": [
+    { "id": "open-list", "text": "Open Quotes: the newest requests are at the top.", "on": "/staff/quotes", "href": "/staff/quotes", "done": { "route": "/staff/quotes/*" }, "skipIfDone": true },
+    { "id": "open", "target": "quote-open", "text": "Press a quote number to open it.", "on": "/staff/quotes", "done": { "route": "/staff/quotes/*" } },
+    { "id": "save", "target": "quote-save", "text": "Check the lines and the price, then press Save the quote.", "on": "/staff/quotes/*", "done": { "clicked": "quote-save" } },
+    { "id": "send", "target": "quote-send", "text": "Press Send to the client. They accept and sign online.", "on": "/staff/quotes/*", "done": { "clicked": "quote-send" } }
+  ] }

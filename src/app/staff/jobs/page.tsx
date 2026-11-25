@@ -28,7 +28,7 @@ export default async function Jobs({ searchParams }: { searchParams: Promise<{ f
         {rows.length === 0 ? <Empty>No jobs here.</Empty> : (
           <ul className="divide-y divide-slate-100" data-testid="jobs-list">{rows.map((j) => (
             <li key={j.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
-              <div><Link href={`/staff/jobs/${j.id}`} className="font-semibold text-slate-900 underline">{j.job_number}</Link> <span className="text-sm text-slate-700">{j.client ?? 'Client'} · {j.service}{j.city ? ` · ${j.city}` : ''}</span>
+              <div><Link href={`/staff/jobs/${j.id}`} className="font-semibold text-slate-900 underline" data-guide="job-open">{j.job_number}</Link> <span className="text-sm text-slate-700">{j.client ?? 'Client'} · {j.service}{j.city ? ` · ${j.city}` : ''}</span>
                 <p className="text-sm text-slate-700">{[j.date ? longDay(j.date) : j.preferred_date ? `asks for ${longDay(j.preferred_date)}` : 'no date yet', j.crew ?? 'no crew yet', dollars(j.total_cents), j.waiting_changes ? `${j.waiting_changes} change asked` : null].filter(Boolean).join(' · ')}</p></div>
               <Pill value={j.status} />
             </li>))}</ul>

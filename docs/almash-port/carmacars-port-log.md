@@ -4,6 +4,15 @@ Each time CarmaCars ships, the fixes that belong to the shared platform are port
 
 **Ported through CarmaCars `carmacars/carmacars` origin/r50-int `f363f2ab` and origin/r51-booking `a3aa34c9` (2026-11-24): release 50 (hotfix 3650, 3700 to 3820) and release 51 booking (3900). Not yet: origin/r51-guide (`eb44daf1`, Guide me, 3950).** Before this: `ac859ff3` (hotfix 3420, 3430, release 49), then release 48 (`docs/changes/*r48*`, `docs/almash-port/progress.md`).
 
+## 2026-11-24 port, round 3 (Report a bug, Guide me)
+
+| Item | Here |
+|---|---|
+| Report a bug (base feature, above pop-ups, left-edge tab) | done: migration `0059_bug_reports_guide_me.sql` (kit `sql/bug-report.sql.tmpl`; the 0013 one-line form's table is now `app.bug_report_legacy`, still on Admin > Logs), new calls on `public.server` by `patch_fn` as 0058 (`kit_bug_report_create`, `kit_bug_reports_read`, `kit_bug_report_update`), new reports in the hub inbox (`app.internal_approvals` kind `bug_report`; approve = triaged, decline = won't fix). The button sits in the staff header (`features/guide-me/Help.tsx`), is copied above any open pop-up and is a left-edge tab under 48rem; `/api/bug-report` keeps pictures in the private storage bucket (`bug-reports/<id>/`); `/staff/bug-reports` (Admins triage, staff see their own). |
+| Guide me (engine, button, preference, runs, step files) | done: kit `sql/guide-me.sql.tmpl` in 0059 (`kit_guide_me_state`, `kit_guide_me_do` on `public.server`), `/api/guide-me` (staff, or `?as=client`), the coach in the staff header and the client account; six step files with their `data-guide` anchors, checked by `src/features/guide-me/flows.test.ts`; `docs/guide-me-coverage.md`. |
+| Manual payouts grants (0058) | fixed: the server role kept direct grants on `payouts_manual_todos`, `payout_manual_mark` and `payout_manual_close`, which broke the pinned list in `02_security.sql`; 0059 revokes them (the tick and the To do triggers go through `public.server` and `public.door`), `99_manual_payouts.sql` calls through `public.server`. |
+| DB suite | run on a scratch database on the shared test server (shim plus every migration): 798 assertions, 0 failed. |
+
 ## 2026-11-24 port, round 2 (the rest of release 50)
 
 **Round 2 ported through CarmaCars origin/main `376600b3` (`424b8e28`: the production card provider is Helcim) and origin/r50-investor-docs `609d10db` (read, not ported yet), 2026-11-24.**
