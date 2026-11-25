@@ -52,7 +52,7 @@ export default function AccountLoginPage() {
             {error && <p className="text-sm text-red-600">{error}</p>}
             <button
               type="submit"
-              disabled={loading}
+              disabled={loading} title={loading ? 'One moment: this is still working.' : undefined}
               className="w-full bg-blue-600 text-white rounded-lg py-2 text-sm font-medium hover:bg-blue-700 disabled:opacity-50"
             >
               {loading ? 'Sending...' : 'Send Magic Link'}

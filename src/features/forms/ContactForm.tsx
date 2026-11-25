@@ -39,7 +39,7 @@ export function ContactForm() {
       <div><label htmlFor="c_message" className="text-lg font-medium">Message</label><textarea id="c_message" name="message" rows={5} maxLength={2000} className={field} /></div>
       <Turnstile action="contact" />
       {problems.length > 0 ? <div role="alert" className="rounded-lg border border-destructive/20 bg-destructive/10 p-4 text-lg text-destructive"><ul className="list-disc pl-6">{problems.map((p) => <li key={p}>{p}</li>)}</ul></div> : null}
-      <button type="submit" disabled={sending} className="min-h-14 w-full rounded-md bg-primary px-6 text-xl font-semibold text-primary-foreground disabled:opacity-60">{sending ? 'Sending your message' : 'Send message'}</button>
+      <button type="submit" disabled={sending} title={sending ? 'One moment: this is still working.' : undefined} className="min-h-14 w-full rounded-md bg-primary px-6 text-xl font-semibold text-primary-foreground disabled:opacity-60">{sending ? 'Sending your message' : 'Send message'}</button>
     </form>
   );
 }
