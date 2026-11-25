@@ -6,6 +6,7 @@ import { notFound } from 'next/navigation';
 import { isLinkToken, linkTokenHash, payLinkFacts } from '@almash/kit/payments';
 import { PageShell } from '@/components/page-shell';
 import { StripeCard } from '@/features/pay/StripeCard';
+import { ETransferPay } from '@/features/pay/ETransferPay';
 import { TestCard } from '@/features/pay/TestCard';
 import { payDb, payments } from '@/integrations/payments';
 import { server } from '@/lib/db';
@@ -53,11 +54,13 @@ export default async function PayPage({ params, searchParams }: { params: Promis
           <Link href={back} className="mt-4 inline-flex min-h-12 items-center rounded-md bg-primary px-6 font-semibold text-primary-foreground">Go back</Link></div>
       ) : (
         <div className="rounded-xl border border-border bg-card p-6">
-          <h2 className="font-heading text-xl font-bold text-foreground">Card</h2>
+          <h2 className="font-heading text-xl font-bold text-foreground">{!setup || setup.provider === 'off' ? 'Interac e-Transfer' : 'Card'}</h2>
           <div className="mt-4">
             {setup?.mode === 'fake' ? <TestCard link={token} total={total} />
-              : pk && intent?.clientSecret ? <StripeCard publishableKey={pk} clientSecret={intent.clientSecret} link={token} total={total} nonce={nonce} />
-              : <p role="alert" className="font-semibold text-red-800">Card payments are switched off for a moment. Reply to your {v.what === 'deposit' ? 'quote' : 'invoice'} email and we will send another way to pay, such as e-transfer.</p>}
+              : setup?.provider === 'helcim' && intent?.clientSecret ? <StripeCard provider="helcim" publishableKey="" clientSecret={intent.clientSecret} link={token} total={total} />
+              : setup?.provider === 'stripe' && pk && intent?.clientSecret ? <StripeCard publishableKey={pk} clientSecret={intent.clientSecret} link={token} total={total} nonce={nonce} />
+              : !setup || setup.provider === 'off' ? <ETransferPay reference={v.job_number ?? v.reference} amountCents={v.amount_cents} what={v.what === 'deposit' ? 'your deposit' : v.what === 'tip' ? 'your tip' : 'your invoice'} />
+              : <p role="alert" className="font-semibold text-red-800">The card form could not be shown. Reload the page in a moment.</p>}
           </div>
           <p className="mt-4 text-sm text-muted-foreground">Your card details go straight to the payment provider. {b.name} never sees or stores the card number.</p>
         </div>
