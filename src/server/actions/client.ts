@@ -27,9 +27,11 @@ const SLOW = 'That is a lot of tries in a short time. Wait a little and try agai
 interface Begin { payreq_id: string; reference: string; amount_cents: number; currency: string; description: string; party: { id: string; email: string; name: string }; customer_id: string | null }
 /** One pay link for a deposit or an invoice, with its intent at the provider, then the pay page. */
 async function payLink(name: 'deposit_begin' | 'invoice_pay_begin' | 'tip_begin', token: string, extra: Record<string, unknown> = {}): Promise<string> {
-  const { adapter } = payments();
+  const { adapter, provider } = payments();
   const link = newLinkToken();
   const b = await server<Begin>(name, { ...extra, token, token_sha256: await linkTokenHash(link) });
+  // cards off: the link opens with the Interac e-Transfer steps instead of a card (no intent is made)
+  if (provider === 'off') return `/pay/${link}`;
   const customerId = await ensureCustomer(adapter, payDb, b.party, b.customer_id);
   // the money is taken only after the server reads the payment back from the provider (captureChecked, r44 port)
   const intent = await adapter.createIntent({ amountCents: b.amount_cents, currency: b.currency, customerId, capture: 'manual', description: b.description,
