@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import type { Staff } from '@/server/session';
 import { MotionPauseToggle } from '@/portable/motion/react';
+import { StaffHelp } from '@/features/guide-me/Help';
 
 // The one frame for the staff portal and the admin pages: the same menu for everyone, with the entries a role may use.
 const MENU: Array<{ href: string; label: string; roles?: string[] }> = [
@@ -25,6 +26,7 @@ const MENU: Array<{ href: string; label: string; roles?: string[] }> = [
   { href: '/staff/guide', label: 'Guide' },
   { href: '/staff/academy', label: 'Academy' },
   { href: '/staff/work-chats', label: 'Work chats' },
+  { href: '/staff/bug-reports', label: 'Bug reports' },
   { href: '/admin', label: 'Jobs and money', roles: ['admin'] },
   { href: '/staff/promos', label: 'Promo codes', roles: ['admin'] },
   { href: '/admin/sites', label: 'Partner sites', roles: ['admin'] },
@@ -48,6 +50,7 @@ export function StaffShell({ me, name, unread, children }: { me: Staff; name: st
             ))}
           </nav>
           <p className="text-sm text-slate-700">{name} · {me.role}</p>
+          <StaffHelp role={me.role} />
           <MotionPauseToggle className="mo-pause text-slate-700" />
           <form action="/sso/logout" method="post"><button type="submit" className="min-h-11 rounded-md border border-slate-300 bg-white px-3 text-sm font-semibold text-slate-800">Sign out</button></form>
         </div>

@@ -21,7 +21,7 @@ export default async function Quotes({ searchParams }: { searchParams: Promise<{
         {rows.length === 0 ? <Empty>No quotes here. Open a lead and press Build the quote.</Empty> : (
           <ul className="divide-y divide-slate-100">{rows.map((q) => (
             <li key={q.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
-              <div><Link href={`/staff/quotes/${q.id}`} className="font-semibold text-slate-900 underline">{q.number}</Link> <span className="text-sm text-slate-700">{q.name ?? 'No name'} · {q.service}</span>
+              <div><Link href={`/staff/quotes/${q.id}`} className="font-semibold text-slate-900 underline" data-guide="quote-open">{q.number}</Link> <span className="text-sm text-slate-700">{q.name ?? 'No name'} · {q.service}</span>
                 <p className="text-sm text-slate-700">{[q.total_cents ? dollars(q.total_cents) : 'No price yet', q.sent_at ? `sent ${when(q.sent_at)}` : null, q.status === 'sent' && q.expires_at ? `ends ${when(q.expires_at)}` : null, q.job_number ? `job ${q.job_number}` : null].filter(Boolean).join(' · ')}</p></div>
               <Pill value={q.status === 'pending' ? 'draft' : q.status} />
             </li>))}</ul>

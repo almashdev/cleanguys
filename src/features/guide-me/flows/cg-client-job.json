@@ -1,0 +1,5 @@
+{ "id": "cg-client-job", "title": "Check on your job", "summary": "Open a booked job to see its date, crew and photos.", "who": ["client"], "start": "/account",
+  "steps": [
+    { "id": "open", "target": "client-job-open", "text": "Press a job to open it.", "on": "/account", "done": { "route": "/account/jobs/*" } },
+    { "id": "read", "text": "The date, the crew and the before and after photos show here.", "on": "/account/jobs/*" }
+  ] }

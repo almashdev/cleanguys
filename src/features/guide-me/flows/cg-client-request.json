@@ -1,0 +1,6 @@
+{ "id": "cg-client-request", "title": "Ask for a quote", "summary": "Send CleanGuys the job you want done and get a quote back.", "who": ["client"], "start": "/account",
+  "steps": [
+    { "id": "open", "target": "client-ask-quote", "text": "Press Ask for a quote.", "on": "/account", "href": "/account/request", "done": { "route": "/account/request" }, "skipIfDone": true },
+    { "id": "notes", "target": "client-request-notes", "text": "Choose the service and the date, and add anything the crew should know.", "on": "/account/request" },
+    { "id": "send", "target": "client-request-send", "text": "Press Submit Request. Your quote arrives by email.", "on": "/account/request", "done": { "clicked": "client-request-send" } }
+  ] }

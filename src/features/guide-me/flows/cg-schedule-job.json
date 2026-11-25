@@ -1,0 +1,6 @@
+{ "id": "cg-schedule-job", "title": "Schedule a job", "summary": "Open a booked job and give it its date and crew.", "who": ["admin", "dispatch", "sales"], "start": "/staff/jobs",
+  "steps": [
+    { "id": "open-list", "text": "Open Jobs: jobs waiting for a date are at the top.", "on": "/staff/jobs", "href": "/staff/jobs", "done": { "route": "/staff/jobs/*" }, "skipIfDone": true },
+    { "id": "open", "target": "job-open", "text": "Press a job number to open it.", "on": "/staff/jobs", "done": { "route": "/staff/jobs/*" } },
+    { "id": "schedule", "target": "job-schedule", "text": "Pick the date, the time and the crew, then press Schedule the job. The client is emailed.", "on": "/staff/jobs/*", "done": { "clicked": "job-schedule" } }
+  ] }
