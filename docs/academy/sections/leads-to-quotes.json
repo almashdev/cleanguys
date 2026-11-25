@@ -36,60 +36,72 @@
       "options": [
         "Makes the lead yours",
         "Sends a quote",
+        "Write a sad poem about it",
         "Closes the lead"
       ],
       "answer": 0,
-      "explain": "Taking a lead stops two people answering the same person."
+      "explain": "Taking a lead stops two people answering the same person.",
+      "joke": 2
     },
     {
       "prompt": "You sent a quote. Which status fits?",
       "options": [
         "Contacted",
         "Quoted",
+        "Let the office cat decide",
         "Won"
       ],
       "answer": 1,
-      "explain": "Quoted means they have a quote from us."
+      "explain": "Quoted means they have a quote from us.",
+      "joke": 2
     },
     {
       "prompt": "Where do you write what a customer agreed on the phone?",
       "options": [
+        "Ask the vending machine",
         "In a chat with a colleague",
         "Nowhere",
         "Notes on the lead, then Save note"
       ],
-      "answer": 2,
-      "explain": "Notes keep the story for the next person."
+      "answer": 3,
+      "explain": "Notes keep the story for the next person.",
+      "joke": 0
     },
     {
       "prompt": "A prize code was used on a job. What do you press?",
       "options": [
         "Mark used",
         "Preview the game",
+        "Wish on a birthday candle",
         "Save"
       ],
       "answer": 0,
-      "explain": "Mark used stops the code being used twice."
+      "explain": "Mark used stops the code being used twice.",
+      "joke": 2
     },
     {
       "prompt": "A lead is owned by a colleague. May you take it over?",
       "options": [
         "Yes, any time",
         "No, it stays theirs",
+        "Close your eyes and click anywhere",
         "Yes, if it is new"
       ],
       "answer": 1,
-      "explain": "A lead someone else owns stays theirs; ask them or an Admin."
+      "explain": "A lead someone else owns stays theirs; ask them or an Admin.",
+      "joke": 2
     },
     {
       "prompt": "Call on the shared line is not shown on a lead. Why?",
       "options": [
         "The customer is outside the area",
         "It is a prize lead",
+        "Ask the weather app",
         "Nobody owns it yet or it has no phone"
       ],
-      "answer": 2,
-      "explain": "Take the lead first; a lead without a phone cannot be called."
+      "answer": 3,
+      "explain": "Take the lead first; a lead without a phone cannot be called.",
+      "joke": 2
     }
   ]
 }

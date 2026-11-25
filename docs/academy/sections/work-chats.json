@@ -40,50 +40,60 @@
       "options": [
         "Your phone number",
         "Your first name and your role",
-        "The company name"
+        "The company name",
+        "Whisper it to a houseplant"
       ],
       "answer": 1,
-      "explain": "The tag tells everyone in the group who you are and what you do."
+      "explain": "The tag tells everyone in the group who you are and what you do.",
+      "joke": 3
     },
     {
       "prompt": "When is the Work chats step done for a group?",
       "options": [
         "When you open the invite",
         "When you tick that you joined and that you set your tag, and press Confirm",
-        "When an Admin adds you"
+        "When an Admin adds you",
+        "Shake the magic 8 ball"
       ],
       "answer": 1,
-      "explain": "Both ticks are needed."
+      "explain": "Both ticks are needed.",
+      "joke": 3
     },
     {
       "prompt": "What happens after 5 days in a row without using the portal?",
       "options": [
         "Nothing",
+        "Flip a coin and hope for the best",
         "Your account is suspended until an Admin restores it",
         "Your leads are deleted"
       ],
-      "answer": 1,
-      "explain": "You are warned on day 3 and can ask for access back in one tap."
+      "answer": 2,
+      "explain": "You are warned on day 3 and can ask for access back in one tap.",
+      "joke": 1
     },
     {
       "prompt": "A data check says a company's insurance is missing. Can you put it off?",
       "options": [
+        "Draw it in the sand at the beach",
         "Yes, with Remind me later",
         "No, it must be fixed",
         "Yes, by closing the browser"
       ],
-      "answer": 1,
-      "explain": "Missing insurance is a must fix check."
+      "answer": 2,
+      "explain": "Missing insurance is a must fix check.",
+      "joke": 0
     },
     {
       "prompt": "A warning check is right as it stands (the company really is based outside Ontario). What do you do?",
       "options": [
         "Leave the pop-up open forever",
         "Write why and press It is correct",
+        "Wish on a birthday candle",
         "Delete the company"
       ],
       "answer": 1,
-      "explain": "The answer holds until the value changes."
+      "explain": "The answer holds until the value changes.",
+      "joke": 2
     }
   ]
 }

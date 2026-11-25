@@ -34,62 +34,74 @@
     {
       "prompt": "How does a customer pay an invoice?",
       "options": [
+        "Hum loudly until someone else does it",
         "Pay Now in their account",
         "Cash to the office",
         "A bank transfer to a staff member"
       ],
-      "answer": 0,
-      "explain": "Payment goes through the secure checkout from the account."
+      "answer": 1,
+      "explain": "Payment goes through the secure checkout from the account.",
+      "joke": 0
     },
     {
       "prompt": "A crew says they were not paid. What do you check first?",
       "options": [
+        "Write it on a sticky note, then lose the sticky note",
         "Their rating",
         "That Stripe shows as connected for the crew",
         "Their logo"
       ],
-      "answer": 1,
-      "explain": "Payouts need a connected Stripe account."
+      "answer": 2,
+      "explain": "Payouts need a connected Stripe account.",
+      "joke": 0
     },
     {
       "prompt": "What is the net payout on a job?",
       "options": [
+        "Check under the couch cushions",
         "The gross plus tax",
         "The quote amount",
         "The gross less the platform fee"
       ],
-      "answer": 2,
-      "explain": "Earnings show gross, fee and net payout per job."
+      "answer": 3,
+      "explain": "Earnings show gross, fee and net payout per job.",
+      "joke": 0
     },
     {
       "prompt": "Where does an Admin see the money owed to CleanGuys?",
       "options": [
+        "Ask a fortune cookie",
         "Outstanding, on Financials",
         "Logs",
         "Audit"
       ],
-      "answer": 0,
-      "explain": "Financials shows revenue, outstanding, fees and payouts."
+      "answer": 1,
+      "explain": "Financials shows revenue, outstanding, fees and payouts.",
+      "joke": 0
     },
     {
       "prompt": "The sign-in service is not answering. Can you take a money action?",
       "options": [
         "Yes, as usual",
         "No, it waits until sign-in is back",
-        "Only refunds"
+        "Only refunds",
+        "Hide under the desk until it goes away"
       ],
       "answer": 1,
-      "explain": "Money actions need the second step, so they wait."
+      "explain": "Money actions need the second step, so they wait.",
+      "joke": 3
     },
     {
       "prompt": "Where is the platform fee for a crew kept?",
       "options": [
         "In a spreadsheet",
+        "Leave it to the office ghost",
         "In the crew's email",
         "As a setting for that crew, never in code"
       ],
-      "answer": 2,
-      "explain": "Fees are settings so an Admin can change them with a record."
+      "answer": 3,
+      "explain": "Fees are settings so an Admin can change them with a record.",
+      "joke": 1
     }
   ]
 }
