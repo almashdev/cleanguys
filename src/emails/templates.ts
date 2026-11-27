@@ -109,7 +109,8 @@ export const CATALOGUE = defineTemplates({
   staff_damage_claim: { category: 'staff', subject: 'A damage claim to decide' },
   subcontractor_referral_invite: { category: 'transactional', subject: 'Your CleanGuys subcontractor application, filled in' },
   subcontractor_damage_claim: { category: 'transactional', subject: 'A damage claim on your CleanGuys job' },
-  subcontractor_fix_details: { category: 'transactional', subject: 'Details to fix on your CleanGuys company record' }
+  subcontractor_fix_details: { category: 'transactional', subject: 'Details to fix on your CleanGuys company record' },
+  admin_digest: { category: 'staff', subject: 'Your CleanGuys daily summary' }
 });
 
 type Vars = Record<string, unknown>;
@@ -494,4 +495,17 @@ Object.assign(TEMPLATES, {
     rows: rowsOf([['Claim', v.claim_number], ['Job', v.job_number], ['Amount', v.amount]]), cta: 'Open the job' }),
   subcontractor_fix_details: (v, b) => sub({ v, b, subject: 'Details to fix on your CleanGuys company record', preheader: 'It takes a few minutes in the portal.', heading: 'Please fix these details',
     lines: ['Our team found details on your company record that need fixing. Until they are fixed, some job offers may not reach you.', s(v.items)].filter(Boolean), cta: 'Open the portal' }),
+} satisfies Record<string, Template>);
+
+// The Admin's daily email (0063, kit sql/admin-email-quiet.sql.tmpl): the staff emails held back since the last one, one
+// line per kind with how many more like it. vars: lines [{line, more}], count.
+Object.assign(TEMPLATES, {
+  admin_digest: (v, b) => {
+    const items = Array.isArray(v.items) ? (v.items as Array<{ line?: unknown; more?: unknown }>) : [];
+    const n = Number(v.count ?? items.length) || 0;
+    return simple({ kind: 'staff', v, b, subject: `Your CleanGuys daily summary: ${n} ${n === 1 ? 'update' : 'updates'}`, preheader: 'Nothing here needed you at once.', heading: 'Your daily summary',
+      lines: [`${n} ${n === 1 ? 'update' : 'updates'} since the last summary. Nothing here needed you at once.`, ...items.map((i) => `${s(i.line)}${Number(i.more) > 0 ? ` (and ${Number(i.more)} more like it)` : ''}`),
+        'Choose which emails come at once under Settings, Emails to you.'],
+      cta: ['Open the Admin portal', v.url ?? '/admin'] });
+  }
 } satisfies Record<string, Template>);

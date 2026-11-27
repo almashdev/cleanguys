@@ -1,6 +1,8 @@
 import 'server-only';
 import { FakeSender, isMessageCategory, resendSender, runOutbox, sesConfig, sesSender, type OutboxRow, type Senders } from '@almash/kit/email';
-import { tick, type Job } from '@almash/kit/platform';
+import { type Job } from '@almash/kit/platform';
+import { tickWithHeal } from '@almash/kit/heal';
+import { adminDigest, type DigestLine } from '@almash/kit/email';
 import { env } from '@/lib/env';
 import { server } from '@/lib/db';
 import { renderEmail, URGENT_TEXT } from '@/emails/templates';
@@ -165,13 +167,30 @@ export const JOBS: readonly Job[] = [
   { name: 'listings', every: 60, run: () => server('job_listings') },
   { name: 'disputes', every: 60, run: () => server('job_disputes') },
   // owner rule 2026-11-24: Helcim has no Connect, so each payout due becomes an Admin To do (kit sql/manual-payout.sql.tmpl); the fake still pays out (tests)
-  { name: 'payouts', every: 60, run: async () => { if (paymentsReady() && payments().mode === 'fake') await runPayouts(payments().adapter, payDb); else await queueManualPayouts(payDb); } }
+  { name: 'payouts', every: 60, run: async () => { if (paymentsReady() && payments().mode === 'fake') await runPayouts(payments().adapter, payDb); else await queueManualPayouts(payDb); } },
+  // CarmaCars release 50 port (0063): crash To dos with no report for 24 hours close; the Admins' daily email from 07:00
+  { name: 'crash_sweep', every: 60, run: () => server('kit_crash_todos_sweep') },
+  { name: 'admin_digest', every: 15, run: () => sendAdminDigests() }
 ];
 
+/** The Admin's daily email (kit sql/admin-email-quiet.sql.tmpl): one per Admin with lines waiting, from 07:00 Toronto. */
+export async function sendAdminDigests(): Promise<number> {
+  const due = await server<Array<{ staff_id: string; email: string; name: string; lines: DigestLine[] }>>('kit_admin_digest_due');
+  for (const d of due) {
+    const m = adminDigest(d.lines, `${env.siteOrigin}/admin`);
+    await server('kit_admin_digest_queue', { p_staff: d.staff_id, p_to: d.email, p_vars: { first_name: d.name.split(' ')[0], items: m.items, count: d.lines.length, url: `${env.siteOrigin}/admin` }, p_ids: m.ids });
+  }
+  return due.length;
+}
+
 export async function runTick(now = new Date()) {
-  const results = await tick(JOBS, now, torontoOffsetMinutes(now));
+  // self-healing (0063): each result is reported, a job a fix asked for runs again once, then the engine runs
+  const results = await tickWithHeal(JOBS, {
+    report: (r) => server<string[]>('kit_heal_tick_report', { p: r.map((x) => ({ name: x.name, ok: x.ok, error: x.error })) }),
+    heal: () => server('kit_job_heal')
+  }, now, torontoOffsetMinutes(now));
   // quiet minutes are not logged; a failure always is
-  const worth = results.filter((r) => !r.ok || !['request_waiting', 'texts', 'pdf_jobs'].includes(r.name));
+  const worth = results.filter((r) => !r.ok || !['request_waiting', 'texts', 'pdf_jobs', 'heal', 'admin_digest'].includes(r.name));
   if (worth.length) await server('job_log', { runs: worth }).catch(() => {});
   return results;
 }
