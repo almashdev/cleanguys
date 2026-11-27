@@ -68,6 +68,9 @@
       "@almash/kit/investor/*.css": [
         "./packages/kit/src/investor/*.css"
       ],
+      "@almash/kit/heal/ui": [
+        "./packages/kit/src/heal/ui.tsx"
+      ],
       "@almash/kit/*": [
         "./packages/kit/src/*/index.ts"
       ]

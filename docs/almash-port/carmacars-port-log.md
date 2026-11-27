@@ -4,6 +4,26 @@ Each time CarmaCars ships, the fixes that belong to the shared platform are port
 
 **Ported through CarmaCars `carmacars/carmacars` origin/r50-int `f363f2ab` and origin/r51-booking `a3aa34c9` (2026-11-24): release 50 (hotfix 3650, 3700 to 3820) and release 51 booking (3900). Not yet: origin/r51-guide (`eb44daf1`, Guide me, 3950).** Before this: `ac859ff3` (hotfix 3420, 3430, release 49), then release 48 (`docs/changes/*r48*`, `docs/almash-port/progress.md`).
 
+## 2026-11-27 port, round 5 (CarmaCars release 50 to f4df37d3 and hotfix 1)
+
+**Round 5 read CarmaCars origin/main `f4df37d3` (4700 to 5063) and origin/r50-hotfix `34e8c6a2` (5064 to 5066), 2026-11-27.** Kit 0.2.0 parts vendored (`packages/kit/VENDORED_FROM`).
+
+| Item | Here |
+|---|---|
+| Site errors: the server's own errors kept, one crash To do per error signature, closed after 24 quiet hours (4701, 5052) | done: migration `0063_r50_self_heal.sql`, `src/instrumentation.ts`, `/api/client-error` logs real crashes |
+| Self-healing: fix library, engine every minute, checks, escalation once, breaker, money never, Admin > Self-healing, heal agent (4800, 4801) | done: same migration, the tick through kit `tickWithHeal`, `/admin/self-healing`; the server side is `almash heal` (almash repo infra) |
+| The Admin's inbox goes quiet: at once only when chosen, 3 an hour, the rest in one 07:00 email (5051, 5063) | done: same migration, `admin_digest` email in this brand's layout, Admin > Settings, Emails to you |
+| Connector tools site_errors, site_health, search_console_issues, heal_status (4701, 4800) | n/a: no Admin connector in this build |
+| SES out of the sandbox, 5,000 a day (5042) | n/a: the SES quota is the account's; the Almash SES account is not out of the sandbox yet (owner step), and the cap is already a setting |
+| api certificate (f4df37d3, hotfix 2 infra) | done in the almash repo: DNS-only hosts keep their trusted certificate, Caddy reloads with --force |
+| Company documents signed in Admin (5060 to 5062), staff resign themselves (5020 to 5022), field shift calendar feed (5050), townhalls and interviews in the calendar feed (5065, 5066) | hub: staff, meetings, interviews and company documents live in the Almash hub for every business |
+| Return gate (4730), earnings calculator year (5013), card matte and studio fallback (5030, 5064), Eglinton address (5041) | n/a: car rental only |
+| The prize game for signed-in people too, staff see a preview with no code (5040) | queued for the next pass: this build's game still turns signed-in clients away |
+| FK indexes (5012), referral save fix (5014), academy jokes (4720) | done before: FK indexes are enforced by this build's DB test; jokes came in round 4; the referral save is CarmaCars' own table |
+| Account menu on every portal bar (hotfix 1) | queued for the next pass with the portal header review |
+| Security: the Helcim confirm route keyed its limit on X-Forwarded-For (audit rule 11) | fixed: it now uses the front door's address, salted, on the shared limiter |
+| Checks | DB suite 839 assertions, 0 failed; unit tests of the changed areas pass; text check passed |
+
 ## 2026-11-25 port, round 4 (academy visuals and jokes, calendar invites, calls, townhall slides)
 
 **Round 4 ported CarmaCars origin/r50-int `adb3c5c2` (4000 to 4002, 4201, 4510 to 4513, 4600, 4620, 5000, 5010, 5011) and the owner's joke rule of 2026-11-24, 2026-11-25.** The kit (vendored from the almash repo, kit 0.1.8, `packages/kit/VENDORED_FROM`) now has the academy visuals (`learn/visuals.tsx`, `learn/icons.ts`, the See it check, pictures of 150 KB or less) and the joke rule in `learn/content.ts` (optional, written for its own question, never shared, under 90 characters).
