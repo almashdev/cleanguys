@@ -1,4 +1,8 @@
+import '@almash/kit/learn/learn.css';
+import { AdminEmailRules, type EmailRuleRow } from '@almash/kit/ui';
 import { ActionForm } from '@/features/staff/ActionForm';
+import { emailRuleSet } from '@/server/actions/heal';
+import { server } from '@/lib/db';
 import { Card, PageTitle, when } from '@/features/staff/ui';
 import { door } from '@/lib/db';
 import { approveLegal, saveSetting } from '@/server/actions/staff';
@@ -12,13 +16,14 @@ const SECTIONS: Record<string, string> = { business: 'Business', email: 'Email',
 // and the new value. Staff roles other than Admin have no settings page (nothing here is role-specific).
 export default async function Settings() {
   const me = await requireAdmin('/admin/settings');
-  const [settings, legal] = await Promise.all([door<Setting[]>(me, 'admin_read', 'settings'), door<Legal[]>(me, 'admin_read', 'legal')]);
+  const [settings, legal, emailRules] = await Promise.all([door<Setting[]>(me, 'admin_read', 'settings'), door<Legal[]>(me, 'admin_read', 'legal'), server<EmailRuleRow[]>('kit_admin_email_rules_read', { p_by: me.id })]);
   const bySection = new Map<string, Setting[]>();
   for (const s of settings) bySection.set(s.section, [...(bySection.get(s.section) ?? []), s]);
   return (
     <>
       <PageTitle title="Settings" sub="Changes apply at once and are recorded in the audit log." />
       <div className="space-y-6">
+        <AdminEmailRules rows={emailRules} set={emailRuleSet} />
         {[...bySection].map(([section, rows]) => (
           <Card key={section} title={SECTIONS[section] ?? section}>
             <ul className="divide-y divide-slate-100">

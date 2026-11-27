@@ -1,7 +1,6 @@
-import { headers } from 'next/headers';
 import { helcimConfirm } from '@almash/kit/payments';
 import { helcimOnly } from '@/integrations/payments';
-import { server } from '@/lib/db';
+import { rateHit, rateKey } from '@/server/request';
 
 // What the HelcimPay.js card window reported in the browser (features/pay/HelcimCard.tsx), for the payment of its
 // checkout session. The kit checks the answer's hash with the session's secret (kept on this server) and reads the
@@ -11,9 +10,8 @@ export const dynamic = 'force-dynamic';
 export async function POST(req: Request): Promise<Response> {
   const h = helcimOnly();
   if (!h) return Response.json({ ok: false, error: 'Helcim is not the card processor' }, { status: 409 });
-  const ip = (await headers()).get('x-forwarded-for')?.split(',')[0]?.trim() ?? 'unknown';
-  const r0 = await server<{ ok: boolean }>('rate_check', { key: `helcim-confirm:${ip}`, limit: 60, window: '1 hour' }).catch(() => ({ ok: true }));
-  if (!r0.ok) return Response.json({ ok: false, error: 'Too many tries. Wait a while.' }, { status: 429 });
+  // the front door's address only, salted, on the shared limiter (security audit 11)
+  if (!(await rateHit('helcim-confirm', await rateKey(), 60, '1 hour').catch(() => true))) return Response.json({ ok: false, error: 'Too many tries. Wait a while.' }, { status: 429 });
   const r = await helcimConfirm(h, await req.text());
   return Response.json(r.body, { status: r.status });
 }
