@@ -13,7 +13,7 @@ export function Live({ topics, everyMs = 800 }: { topics: string[]; everyMs?: nu
       if (stop || document.visibilityState !== 'visible') return;
       try {
         const r = await fetch(`/api/live?topics=${topics.join(',')}`, { cache: 'no-store' });
-        if (!r.ok) return;
+        if (!r.ok || document.querySelector('[data-testid="error-panel"]')) return; // CarmaCars ddfd7354: a failing page is not sent back to a busy server every tick
         const v = JSON.stringify(await r.json());
         if (seen.current && seen.current !== v) router.refresh();
         seen.current = v;
