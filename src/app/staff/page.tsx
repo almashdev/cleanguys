@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { ActionForm } from '@/features/staff/ActionForm';
-import { Card, Empty, PageTitle, Tile, when } from '@/features/staff/ui';
+import { Card, Empty, PageTitle, TILE_GRID, Tile, when } from '@/features/staff/ui';
 import { door } from '@/lib/db';
 import { closeTodo } from '@/server/actions/staff';
 import { requireStaff } from '@/server/session';
@@ -22,7 +22,7 @@ export default async function StaffHome() {
     <>
       <PageTitle title="Overview" sub="What needs you now. This page updates by itself." />
       {missed.length ? <p role="status" className="mb-4 rounded-md bg-amber-100 px-4 py-2 text-sm text-amber-900">Not loaded this time: {missed.join(', ')}. The page tries again in a moment.</p> : null}
-      <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
+      <div className={TILE_GRID}>
         <Tile label="Requests today" value={o.requests_today} href={sales ? '/staff/leads' : undefined} />
         <Tile label="Leads with no owner" value={o.unassigned_leads} href={sales ? '/staff/leads?who=unassigned' : undefined} />
         <Tile label="Open To-dos" value={o.open_todos} href="/staff/todos" />

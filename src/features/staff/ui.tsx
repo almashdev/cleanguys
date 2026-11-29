@@ -21,9 +21,11 @@ export function Card({ title, children, action }: { title: string; children: Rea
     </section>
   );
 }
+/** CarmaCars b7ac4b3f (owner: "you can fit more than 2 buttons side by side on the top dash"): a phone shows three Today tiles a row. */
+export const TILE_GRID = 'grid grid-cols-3 gap-2 sm:grid-cols-2 sm:gap-4 md:grid-cols-4';
 export function Tile({ label, value, href }: { label: string; value: number | string; href?: string }) {
-  const body = <><p className="text-3xl font-bold text-slate-900">{value}</p><p className="mt-1 text-sm text-slate-700">{label}</p></>;
-  return href ? <Link href={href} className="block rounded-xl border border-slate-200 bg-white p-5 hover:border-teal-600">{body}</Link> : <div className="rounded-xl border border-slate-200 bg-white p-5">{body}</div>;
+  const body = <><p className="text-2xl font-bold text-slate-900 sm:text-3xl">{value}</p><p className="mt-1 break-words text-xs text-slate-700 sm:text-sm">{label}</p></>;
+  return href ? <Link href={href} className="block rounded-xl border border-slate-200 bg-white p-3 sm:p-5 hover:border-teal-600">{body}</Link> : <div className="rounded-xl border border-slate-200 bg-white p-3 sm:p-5">{body}</div>;
 }
 export function Empty({ children }: { children: React.ReactNode }) { return <p className="rounded-lg bg-slate-50 p-4 text-sm text-slate-700">{children}</p>; }
 export function PageTitle({ title, sub }: { title: string; sub?: string }) {

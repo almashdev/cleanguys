@@ -1,20 +1,27 @@
 # Owner requirements
 
 ### Port the CarmaCars Nov 28 hotfixes
-- Status: done
+- Status: done on the rebuilt app (re-done Nov 28 on this code; open: the design kit guard waits for CarmaCars)
 - Proof: see the checklist below, each item with its file and line
-- Test: lib/admin-top.test.ts (npm test, 4 pass)
+- Test: src/lib/portal-hotfixes.test.ts, src/lib/sitemap-guard.test.ts (npm test, 247 pass); database suite 839 assertions pass
 - Asked: Nov 28 14:01
 - Owner: "Apply every single one of these changes to the Almash builds as well, and make sure you haven't left any changes hanging."
 - Source: carmacars/carmacars, commits on origin/r50-hotfix2 since 2026-11-28T00:00 Toronto and branch origin/hotfix-design (REQ-139 to REQ-164 in its docs/owner/requirements.md). The CarmaCars repo is read-only here. Owner, Nov 28 18:52: "For the Almash builds, just copy the relevant code. Don't build from scratch." So copy each item's CarmaCars code (and its tests) and adapt only what must differ here: names, branding, the business's words and data. No CarmaCars name or car wording stays in anything a user sees.
 - Checklist (each: CarmaCars commit, what, why):
-  - [x] 14892176: Top bar direct buttons: the most used pages of each portal as their own buttons beside Alerts and Account (one row at 320 and 375 px). Why: everything behind Account was slow to reach; the owner called the bar too empty.
-    - Proof: components/admin/sidebar.tsx (AdminTopBar: menu, 4 direct buttons from lib/admin-top.ts:9, visible Log out; sidebar hidden below md); app/admin/layout.tsx
-    - Test: lib/admin-top.test.ts (npm test, 4 pass)
-  - [x] 40f1160f: Process: fixes to the live site ship as hotfixes on the live branch, deployed as soon as the full checks pass; never a new release name or number (CarmaCars REQ-160). Why: the owner does not want a release per fix.
-    - Proof: CLAUDE.md (section: Fixes ship as hotfixes)
-    - Test: none, a process rule (recorded as the rule, no code to test)
-- Not applicable here: database items (3 plain migrations, no settings cache), sitemap (static), live refresh, email, academy, design kit, usage notices. Item 'top' means the admin sidebar on a phone and visible sign out.
+  - [~] 411ae7e7 settings cache: STRUCK. app.setting() reads the table directly (db/migrations/0007_settings.sql:17); no cached settings row, no program_settings columns.
+  - [x] 411ae7e7 mask SQL values in logs. Proof: scripts/mask-sql-errors.sed, scripts/test-db.sh:10 (the only script that prints psql errors in CI). Test: src/lib/portal-hotfixes.test.ts 'sql errors in deploy and CI logs'; the database suite ran through the masked runner (839 assertions passed).
+  - [~] ddfd7354 raise_task: STRUCK. No app.raise_task in db/migrations (grep); the open-row indexes (job_offer_one_open, heal_incident_open_uq, cleanguys_time_entries_open) already stop duplicates.
+  - [x] ddfd7354 live refresh on an error panel. Proof: src/features/staff/Live.tsx:16 (no refresh while [data-testid="error-panel"] is shown), src/app/error.tsx:20 (the panel carries it). Test: GAP (a client effect; src/lib/client-error covers the reload rule only).
+  - [~] ddfd7354 deploy SES line: STRUCK. Deploy is the Almash server's forced command (.github/workflows/ci.yml); its script lives in the platform repo. Goes to the platform repo list.
+  - [x] ee7f4cfc sitemap fails with a reason. Proof: src/lib/sitemap-guard.ts, src/app/sitemap.xml/route.ts:4,9 and src/app/wl/sitemap.xml/route.ts:3,7 (503, Retry-After, x-cleanguys-reason, logged). Test: src/lib/sitemap-guard.test.ts. No hub queries to trim.
+  - [x] b7ac4b3f phone tiles 3 a row. Proof: src/features/staff/ui.tsx:25 (TILE_GRID, three a row under 640 px), used by src/app/staff/page.tsx and src/app/admin/page.tsx. Test: src/lib/portal-hotfixes.test.ts 'Today tiles'. Account menu part STRUCK: the staff bar shows every page as a link and a visible Sign out (src/features/staff/Shell.tsx:42-56).
+  - [~] 14892176 top bar direct buttons: STRUCK. The rebuilt staff bar has no Alerts or Account icons hiding pages; every page is an always-visible link in a wrapping row (src/features/staff/Shell.tsx:42-48). The old site's admin-top is gone with the old site.
+  - [ ] 2ed6b22f design kit guard: OPEN, waiting. Only on CarmaCars origin/hotfix-design (git branch -r --contains, Nov 28), not on r50-hotfix2; port when it merges.
+  - [x] 7d669f9e and 088cdae2 usage notices and Cloudflare wording: no usage banners or digests here. Wording check: no Worker, Cloudflare Email or Resend-limit text in src, emails, scripts, infra or .github. Test: GAP (YAGNI).
+  - [x] 34c6e64d pg_temp last. Proof: db/tests/30_definer_search_path.sql:4 (every definer function in app and public, names failures). Test: that assertion, 2 passed in the full database run (839 assertions, 0 failed).
+  - [~] 86471cf3 academy quiz: STRUCK. src/app/staff/academy/[slug]/page.tsx and src/app/admin/academy have no per-question no-AI note and no 'tries left' text (grep).
+  - [x] 40f1160f process: hotfixes, no new release number. Proof: CLAUDE.md:21 (rule 11). Test: not testable, a written rule.
+- Not applicable here: insurer rentals, referral credits, partner e-sign, car or field-shift items, WhatsApp group names, ads facts, CarmaCars-only branding.
 - Done when: every box above is ticked with a Proof (file and line) and a Test, or struck out with a one-line reason, the change is on the default branch, and CarmaCars items that were still pending (kit guard, usage notices) are re-checked against CarmaCars once they ship.
 
 ### One infrastructure like CarmaCars; OpenClaw removed (platform REQ-019, REQ-020)

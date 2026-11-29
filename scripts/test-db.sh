@@ -6,7 +6,8 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 export CLEANGUYS_LOCAL_DB=cleanguys_test
 bash "$ROOT/scripts/local-db.sh" reset
 URL="$(bash "$ROOT/scripts/local-db.sh" url)"
-run() { psql -X -q -v ON_ERROR_STOP=1 "$@"; }
+# psql's own error lines can carry table values (DETAIL, literal): the log shows them hidden (scripts/mask-sql-errors.sed).
+run() { psql -X -q -v ON_ERROR_STOP=1 "$@" 2> >(sed -E -f "$ROOT/scripts/mask-sql-errors.sed" >&2); }
 run "$URL" -f "$ROOT/packages/kit/src/sql/test-helpers.sql" >/dev/null
 run "$URL" -c "grant usage on schema test to anon, authenticated, service_role" -c "grant execute on all functions in schema test to anon, authenticated, service_role"
 echo "== tests"
