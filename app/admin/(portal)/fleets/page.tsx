@@ -1,8 +1,8 @@
-import { createServiceClient } from '@/lib/supabase/server'
+import { createClient } from '@/lib/supabase/server'
 import AdminFleetsList from '@/components/admin/fleets-list'
 
 export default async function AdminFleetsPage() {
-  const supabase = createServiceClient()
+  const supabase = await createClient()
   const [{ data: fleets }, { data: applications }] = await Promise.all([
     supabase.from('cleanguys_fleets').select('*').order('created_at', { ascending: false }),
     supabase.from('cleanguys_fleet_applications').select('*').eq('status', 'pending').order('created_at'),

@@ -1,21 +1,18 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { cookies } from 'next/headers'
-import { createServiceClient } from '@/lib/supabase/server'
+import { requireAdmin } from '@/lib/admin-guard'
 
 export async function POST(request: NextRequest) {
-  const cookieStore = await cookies()
-  if (cookieStore.get('admin_auth')?.value !== '1') {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-  }
+  const auth = await requireAdmin()
+  if (!auth.ok) return auth.response
   const { job_id, message } = await request.json()
-  const supabase = createServiceClient()
+  const supabase = auth.db
 
   const { data, error } = await supabase
     .from('cleanguys_messages')
     .insert({
       job_id,
       sender_type: 'admin',
-      sender_email: process.env.ADMIN_EMAIL!,
+      sender_email: auth.user.email!,
       message,
     })
     .select()

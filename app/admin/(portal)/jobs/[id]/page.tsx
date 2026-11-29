@@ -1,10 +1,10 @@
-import { createServiceClient } from '@/lib/supabase/server'
+import { createClient } from '@/lib/supabase/server'
 import { notFound } from 'next/navigation'
 import AdminJobDetail from '@/components/admin/job-detail'
 
 export default async function AdminJobPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
-  const supabase = createServiceClient()
+  const supabase = await createClient()
 
   const [
     { data: job },

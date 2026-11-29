@@ -1,13 +1,10 @@
 import { NextResponse } from 'next/server'
-import { cookies } from 'next/headers'
-import { createServiceClient } from '@/lib/supabase/server'
+import { requireAdmin } from '@/lib/admin-guard'
 
 export async function GET() {
-  const cookieStore = await cookies()
-  if (cookieStore.get('admin_auth')?.value !== '1') {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-  }
-  const supabase = createServiceClient()
+  const auth = await requireAdmin()
+  if (!auth.ok) return auth.response
+  const supabase = auth.db
 
   const [
     { data: paidInvoices },

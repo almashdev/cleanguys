@@ -1,8 +1,8 @@
-import { createServiceClient } from '@/lib/supabase/server'
+import { createClient } from '@/lib/supabase/server'
 import AdminServicesList from '@/components/admin/services-list'
 
 export default async function AdminServicesPage() {
-  const supabase = createServiceClient()
+  const supabase = await createClient()
   const { data: services } = await supabase
     .from('cleanguys_services')
     .select('*')

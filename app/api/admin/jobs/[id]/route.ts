@@ -1,15 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { cookies } from 'next/headers'
-import { createServiceClient } from '@/lib/supabase/server'
+import { requireAdmin } from '@/lib/admin-guard'
 import { notifyEmail } from '@/lib/notify'
 
 export async function PATCH(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const cookieStore = await cookies()
-  if (cookieStore.get('admin_auth')?.value !== '1') {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-  }
+  const auth = await requireAdmin()
+  if (!auth.ok) return auth.response
   const { id } = await params
-  const supabase = createServiceClient()
+  const supabase = auth.db
   const body = await request.json()
 
   const { data: existing } = await supabase
@@ -41,12 +38,10 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
 }
 
 export async function GET(_: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const cookieStore = await cookies()
-  if (cookieStore.get('admin_auth')?.value !== '1') {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-  }
+  const auth = await requireAdmin()
+  if (!auth.ok) return auth.response
   const { id } = await params
-  const supabase = createServiceClient()
+  const supabase = auth.db
   const { data, error } = await supabase
     .from('cleanguys_jobs')
     .select('*, cleanguys_fleets(name, owner_email)')

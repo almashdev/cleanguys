@@ -1,7 +1,7 @@
-import { createServiceClient } from '@/lib/supabase/server'
+import { createClient } from '@/lib/supabase/server'
 
 export default async function AdminFinancialsPage() {
-  const supabase = createServiceClient()
+  const supabase = await createClient()
 
   const firstOfMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString()
 

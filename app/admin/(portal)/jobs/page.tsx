@@ -1,4 +1,4 @@
-import { createServiceClient } from '@/lib/supabase/server'
+import { createClient } from '@/lib/supabase/server'
 import Link from 'next/link'
 
 const STATUS_COLORS: Record<string, string> = {
@@ -21,7 +21,7 @@ export default async function AdminJobsPage({
   searchParams: Promise<{ status?: string; fleet?: string }>
 }) {
   const params = await searchParams
-  const supabase = createServiceClient()
+  const supabase = await createClient()
 
   let query = supabase
     .from('cleanguys_jobs')

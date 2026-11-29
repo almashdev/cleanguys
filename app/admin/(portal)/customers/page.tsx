@@ -1,8 +1,8 @@
-import { createServiceClient } from '@/lib/supabase/server'
+import { createClient } from '@/lib/supabase/server'
 import Link from 'next/link'
 
 export default async function AdminCustomersPage() {
-  const supabase = createServiceClient()
+  const supabase = await createClient()
   const { data: customers } = await supabase
     .from('cleanguys_customers')
     .select('*')

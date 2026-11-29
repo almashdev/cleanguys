@@ -1,14 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { cookies } from 'next/headers'
-import { createServiceClient } from '@/lib/supabase/server'
+import { requireAdmin } from '@/lib/admin-guard'
 import { notifyEmail } from '@/lib/notify'
 
 export async function GET() {
-  const cookieStore = await cookies()
-  if (cookieStore.get('admin_auth')?.value !== '1') {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-  }
-  const supabase = createServiceClient()
+  const auth = await requireAdmin()
+  if (!auth.ok) return auth.response
+  const supabase = auth.db
   const { data, error } = await supabase
     .from('cleanguys_invoices')
     .select('*, cleanguys_jobs(job_number, service_type)')
@@ -18,11 +15,9 @@ export async function GET() {
 }
 
 export async function POST(request: NextRequest) {
-  const cookieStore = await cookies()
-  if (cookieStore.get('admin_auth')?.value !== '1') {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-  }
-  const supabase = createServiceClient()
+  const auth = await requireAdmin()
+  if (!auth.ok) return auth.response
+  const supabase = auth.db
   const { job_id } = await request.json()
 
   const { data: job } = await supabase
@@ -68,11 +63,9 @@ export async function POST(request: NextRequest) {
 }
 
 export async function PATCH(request: NextRequest) {
-  const cookieStore = await cookies()
-  if (cookieStore.get('admin_auth')?.value !== '1') {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-  }
-  const supabase = createServiceClient()
+  const auth = await requireAdmin()
+  if (!auth.ok) return auth.response
+  const supabase = auth.db
   const { id, status } = await request.json()
 
   const { data, error } = await supabase

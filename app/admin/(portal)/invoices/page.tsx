@@ -1,8 +1,8 @@
-import { createServiceClient } from '@/lib/supabase/server'
+import { createClient } from '@/lib/supabase/server'
 import AdminInvoicesList from '@/components/admin/invoices-list'
 
 export default async function AdminInvoicesPage() {
-  const supabase = createServiceClient()
+  const supabase = await createClient()
   const { data: invoices } = await supabase
     .from('cleanguys_invoices')
     .select('*, cleanguys_jobs(job_number, service_type)')

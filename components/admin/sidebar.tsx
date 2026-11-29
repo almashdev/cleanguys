@@ -1,8 +1,9 @@
 'use client'
 
 import Link from 'next/link'
-import { usePathname, useRouter } from 'next/navigation'
+import { usePathname } from 'next/navigation'
 import { useState } from 'react'
+import { signOut } from '@/app/admin/actions'
 import { ADMIN_TOP, topCurrent } from '@/lib/admin-top'
 import {
   LayoutDashboard,
@@ -31,10 +32,9 @@ const navItems = [
 ]
 
 function useLogout() {
-  const router = useRouter()
+  // Server action: ends the Supabase session and goes to /admin/login.
   return async () => {
-    await fetch('/api/admin/logout', { method: 'POST' })
-    router.push('/admin/login')
+    await signOut()
   }
 }
 

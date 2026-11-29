@@ -33,3 +33,10 @@ To learn more, take a look at the following resources:
 - [v0 Documentation](https://v0.app/docs) - learn about v0 and how to use it.
 
 <a href="https://v0.app/chat/api/kiro/clone/almashdev/cleanguys" alt="Open in Kiro"><img src="https://pdgvvgmkdvyeydso.public.blob.vercel-storage.com/open%20in%20kiro.svg?sanitize=true" /></a>
+
+## Admin sign-in
+
+- Admin: `/admin`. Sign in with a Supabase Auth email and password. Only users listed in `admin_users` get in. The check runs in the Admin layout, in every Admin route handler (`lib/admin-guard.ts`) and again by RLS (`supabase/migrations/004_admin_users.sql`).
+- Add an Admin: create the user in Supabase (Authentication > Users > Add user), then run in the SQL editor: `insert into admin_users (user_id) select id from auth.users where email = '<their email>';`
+- Checks: `npm test`, `npm run typecheck`, and `PG_URL=postgresql://postgres@127.0.0.1:5432 npm run test:db` (fresh database from the migrations, RLS tests).
+- `ADMIN_EMAIL` and `ADMIN_PASSWORD` are no longer used and can be removed from the Vercel env vars.

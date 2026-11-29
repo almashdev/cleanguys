@@ -20,3 +20,12 @@ Every owner instruction is written here (his words, the date, a Done when) befor
     - Test: none, a process rule (recorded as the rule, no code to test)
 - Not applicable here: database items (3 plain migrations, no settings cache), sitemap (static), live refresh, email, academy, design kit, usage notices. Item 'top' means the admin sidebar on a phone and visible sign out.
 - Done when: every box above is ticked with a Proof (file and line) and a Test, or struck out with a one-line reason, the change is on the default branch, and CarmaCars items that were still pending (kit guard, usage notices) are re-checked against CarmaCars once they ship.
+
+### Admin sign-in cannot be forged
+- Status: in progress (built and tested on branch admin-auth-fix; waits on the fresh-eyes review, the merge and the owner's one-time Supabase step)
+- Proof: Admin layout app/admin/(portal)/layout.tsx:11-12; every Admin route handler lib/admin-guard.ts:14-19 (17 handlers in app/api/admin, each starts with requireAdmin); sign-in server action app/admin/actions.ts:8-21; middleware.ts:43-50; RLS supabase/migrations/004_admin_users.sql:9 (admin_users) and :40 on (Admin policies on all 11 tables); Admin pages read with the signed-in user's client (app/admin/(portal)/**). Removed: lib/admin-auth.ts, app/api/admin/login, app/api/admin/logout. Owner step: README.md:40.
+- Test: lib/admin.test.ts (npm test, 12 pass: forged admin_auth cookie, forged Supabase session cookie, non-admin refused, no admin_auth left, every handler checks first); supabase/tests/01_admin_rls.sql (npm run test:db on a fresh database, pass); tsc: no errors in touched files.
+- Asked: Nov 28, found in review; owner's standing rule on security
+- Owner: "Keep cybersecurity in mind." (standing rule). Review, Nov 28: the Admin check trusted a cookie the browser can set, so anyone could give themselves full Admin.
+- Rule: Admin sign-in is Supabase Auth plus a row in admin_users, checked in the Admin layout, in every Admin route handler and server action, and by RLS in the database. No cookie a browser can write grants Admin. The old cookie checks are gone.
+- Done when: a forged cookie gets no Admin access and a signed-in user who is not in admin_users is refused (unit tests pass), every Admin route handler checks the session and admin_users, RLS shows Admin rows only to admin_users, every existing Admin page works behind the new check, the change is on the default branch, and the owner has created his Admin user and run the admin_users insert.

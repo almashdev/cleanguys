@@ -40,6 +40,15 @@ export async function middleware(request: NextRequest) {
     }
   }
 
+  // Protect /admin routes. The Admin role itself is checked in
+  // app/admin/(portal)/layout.tsx, in every Admin route handler
+  // (lib/admin-guard.ts) and again by RLS in the database.
+  if (request.nextUrl.pathname.startsWith('/admin') && !request.nextUrl.pathname.startsWith('/admin/login')) {
+    if (!user) {
+      return NextResponse.redirect(new URL('/admin/login', request.url))
+    }
+  }
+
   // Protect /account routes
   if (request.nextUrl.pathname.startsWith('/account')) {
     if (!user) {

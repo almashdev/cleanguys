@@ -1,8 +1,8 @@
-import { createServiceClient } from '@/lib/supabase/server'
+import { createClient } from '@/lib/supabase/server'
 import AdminQuotesList from '@/components/admin/quotes-list'
 
 export default async function AdminQuotesPage() {
-  const supabase = createServiceClient()
+  const supabase = await createClient()
   const { data: quotes } = await supabase
     .from('cleanguys_quotes')
     .select('*')
