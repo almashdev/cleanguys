@@ -414,3 +414,5 @@ update app.place p
     ('zorra', 8628::integer, 43.11679::numeric, -80.89972::numeric)
   ) as v (slug, population, lat, lng)
  where p.slug = v.slug;
+
+update app.schema_marker set version = 64, applied_at = now();

@@ -9,4 +9,4 @@ export interface DoorNames {
   admin_do: 'setting_set' | 'lead_assign' | 'todo_assign' | 'legal_approve' | 'service_save' | 'game_prize_save' | 'promo_save' | 'wl_site' | 'tip_override' | 'staff_restore' | 'fee_evidence_override';
 }
 export type DoorCall = keyof DoorNames;
-export const SCHEMA_OF_TYPES = '0063';
+export const SCHEMA_OF_TYPES = '0064';
