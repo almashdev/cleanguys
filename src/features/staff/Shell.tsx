@@ -10,6 +10,7 @@ const MENU: Array<{ href: string; label: string; roles?: string[] }> = [
   { href: '/staff/live', label: 'Live' },
   { href: '/staff/unanswered', label: 'Unanswered', roles: ['admin', 'sales', 'dispatch'] },
   { href: '/staff/messages', label: 'Messages', roles: ['admin', 'sales', 'dispatch'] },
+  { href: '/staff/chat', label: 'Live chat', roles: ['admin', 'sales', 'dispatch'] },
   { href: '/staff/search', label: 'Search', roles: ['admin', 'sales', 'dispatch', 'finance'] },
   { href: '/staff/leads', label: 'Leads', roles: ['admin', 'sales'] },
   { href: '/staff/listings', label: 'Listings', roles: ['admin', 'sales', 'dispatch'] },

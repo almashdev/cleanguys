@@ -7,6 +7,7 @@ import { Menu, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 import { Logo } from "@/components/logo"
+import { NavSearch } from "@/features/search/NavSearch"
 
 const navLinks = [
   { href: "/", label: "Home" },
@@ -81,6 +82,8 @@ export function Navbar() {
             ))}
           </div>
 
+          <div className="flex items-center gap-2">
+          <NavSearch />
           {/* Desktop CTA */}
           <div className="hidden md:block">
             <Button asChild size="lg" className="text-lg font-semibold px-6">
@@ -104,6 +107,7 @@ export function Navbar() {
               <Menu className="h-7 w-7" />
             )}
           </button>
+          </div>
         </div>
 
         {/* Mobile Navigation */}

@@ -20,7 +20,7 @@ select test.eq('waiting marketing mail is dropped', (select status from app.noti
 select test.ok('an unsubscribed person still gets transactional mail', (select app.notify('client_request_received', 'mk@example.test', '{}', 'k:unsub')) is not null);
 select test.ok('and gets no more marketing', (select app.notify('client_test_offer', 'mk@example.test', '{"n":2}')) is null);
 select test.eq('account emails carry the account category', (select category from app.notification_outbox where template = 'account_sign_in_link' limit 1), 'account');
-select test.throws('a marketing row can never be marked as sent by Amazon SES', $$update app.notification_outbox set provider = 'ses', status = 'sent' where template = 'client_test_offer'$$, 'marketing_not_ses');
+select test.lives('a marketing row may be sent by Amazon SES (kit 0.3.0: every email goes through SES, no Resend)', $$update app.notification_outbox set provider = 'ses', status = 'sent' where template = 'client_test_offer'$$);
 select test.eq('a wrong token does nothing', public.server('unsubscribe', '{"token":"not-a-token"}') ->> 'ok', 'false');
 -- the tick: claim, then write back
 create temp table cl as select public.server('outbox_claim', '{"limit": 200}') as j;
