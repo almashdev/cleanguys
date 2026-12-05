@@ -1,6 +1,7 @@
 'use client';
 import './games.css';
 import Link from 'next/link';
+import { MuteButton, buzz, confetti, play as sfx } from '@almash/kit/fx';
 import { lazy, Suspense, useEffect, useId, useRef, useState, type ComponentType } from 'react';
 import { visitorIds } from '@/features/track/ids';
 import { claimProblems, isReplay, keptWords, mayPlayAgain, waitingWords, wonWords, type GameKind, type PrizeWord, type Trigger, type Visit } from './rules';
@@ -60,7 +61,7 @@ const LOAD: Record<GameKind, () => Promise<{ default: ComponentType<GameProps> }
 export function preloadGames() { for (const f of Object.values(LOAD)) void f().catch(() => undefined); }
 const GAMES: Record<GameKind, { title: string; pitch: string; C: ComponentType<GameProps> }> = {
   wheel: { title: 'Spin to win', pitch: 'Every spin wins a discount on your first clean.', C: lazy(LOAD.wheel) },
-  scratch: { title: 'Scratch to win', pitch: 'Scratch the card. Every card wins a discount.', C: lazy(LOAD.scratch) },
+  scratch: { title: 'Wipe to win', pitch: 'Wipe the dirty window clean. Every window hides a discount.', C: lazy(LOAD.scratch) },
   blackjack: { title: 'Beat the dealer', pitch: 'One quick hand of blackjack. Win or lose, you get a discount.', C: lazy(LOAD.blackjack) },
   cups: { title: 'Find the ball', pitch: 'Watch the cups, then pick one. Every cup hides a discount.', C: lazy(LOAD.cups) },
   plinko: { title: 'Drop to win', pitch: 'Drop the disc. Every slot is a discount.', C: lazy(LOAD.plinko) },
@@ -108,7 +109,7 @@ export function GamePopup({ trigger, path, seen, onDone, slim: slimAtFirst = fal
   const [busy, setBusy] = useState(false);
   const [claimed, setClaimed] = useState<Claimed | null>(null);
   const [copied, setCopied] = useState(false);
-  const [reduced] = useState(() => matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const [reduced] = useState(() => matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.dataset.motion === 'reduced');
   const head = useRef<HTMLHeadingElement>(null);
   const back = useRef<Element | null>(null);
   const id = useId();
@@ -169,6 +170,9 @@ export function GamePopup({ trigger, path, seen, onDone, slim: slimAtFirst = fal
   }
   function revealed() {
     setStage('won');
+    // the win: a sound, a short buzz and a burst of confetti (the kit's fx: muted with the sound switch, none with reduced motion)
+    sfx(play?.prize.rare ? 'win' : 'reveal'); buzz(24);
+    if (!saved) confetti({ colors: COLOURS, count: play?.prize.rare ? 170 : 80, y: 0.55 });
     if (preview) return;
     // 0176: after Play again on a saved prize the browser keeps the prize the server kept
     if (play) rememberWon(play.keep ? play.keep.prize : play.prize);
@@ -285,10 +289,11 @@ export function GamePopup({ trigger, path, seen, onDone, slim: slimAtFirst = fal
             {stage === 'claimed' ? (booking ? 'Your discount is on' : 'Your code is ready') : stage === 'won' ? (kept ? keptWords(prize) : wonWords(play.prize, saved ? how : 'new')) : play.second ? `Your second go: ${g.title}` : g.title}
           </h2>
         </div>
-        <button type="button" className="ccg-x" onClick={close} aria-label={booking ? 'Close the game and go on with the booking' : 'Close the game'} data-testid="game-close">×</button>
+        <span className="ccg-head__tools"><MuteButton />
+          <button type="button" className="ccg-x" onClick={close} aria-label={booking ? 'Close the game and go on with the booking' : 'Close the game'} data-testid="game-close">×</button></span>
       </header>
       {stage === 'won' && !saved && !kept && play.prize.rare && !reduced && <Confetti />}
-      <div className="ccg-body">
+      <div className="ccg-body" onClickCapture={(e) => { if ((e.target as HTMLElement).closest('[data-testid="game-action"],[data-testid="game-play"]')) { sfx('tap'); buzz(8); } }}>
         {stage === 'ready' && <>
           <p className="ccg-pitch" id={`${id}-d`}>{g.pitch}</p>
           <button type="button" className="btn btn--primary ccg-play" onClick={() => setStage('playing')} data-testid="game-play">Play now</button>
