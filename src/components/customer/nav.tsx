@@ -8,6 +8,8 @@ const navItems = [
   { href: '/account', label: 'Dashboard' },
   { href: '/account/request', label: 'Ask for a quote' },
   { href: '/account/history', label: 'History' },
+  { href: '/account/notifications', label: 'Updates' },
+  { href: '/account/guide', label: 'Guide' },
   { href: '/account/settings', label: 'Settings' },
 ]
 
@@ -24,10 +26,10 @@ export default function CustomerNav({ userEmail }: { userEmail: string }) {
   return (
     <header className="bg-white border-b">
       <div className="max-w-3xl mx-auto px-4">
-        <div className="flex items-center justify-between h-14">
-          <div className="flex items-center gap-6">
+        <div className="flex flex-wrap items-center justify-between gap-y-1 min-h-14 py-1">
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-1">
             <span className="font-bold text-sm">CleanGuys</span>
-            <nav className="flex gap-4">
+            <nav className="flex flex-wrap gap-x-4 gap-y-1">
               {navItems.map(({ href, label }) => {
                 const active = href === '/account' ? pathname === '/account' : pathname.startsWith(href)
                 return (
