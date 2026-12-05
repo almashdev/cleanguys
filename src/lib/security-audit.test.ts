@@ -25,7 +25,7 @@ describe('security audit', () => {
     expect(clientIpFrom(h({ 'cf-connecting-ip': 'not an address', 'x-real-ip': '2001:db8::1' }))).toBe('2001:db8::1');
     for (const f of CODE) expect(read(f), f).not.toMatch(/x-forwarded-for/i);
     const caddy = read('infra/site.caddy');
-    expect(caddy).toMatch(/request_header @not_cloudflare -CF-Connecting-IP/);
+    expect(caddy).toMatch(/request_header @cg_not_cloudflare -CF-Connecting-IP/);
     expect(caddy).toMatch(/request_header X-Real-IP \{remote_host\}/);
     expect(caddy).toMatch(/request_header X-Forwarded-Host \{host\}/);
     expect(caddy.match(/import cg_client_ip/g)?.length).toBe(2);   // the site and the sign-in service (partner sites have no catch-all block, see SHARED_TODO)
