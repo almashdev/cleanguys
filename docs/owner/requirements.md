@@ -30,3 +30,12 @@
 - Owner: "I won't be using vercel. I'm switching to the same infra as carmacars. Cloudflare and ovh and amazon ses and resend and quo and whatever else I'm forgetting. No supabase or vercel" / "Openclaw is no longer being used." / "Get everything live and get me to the final clicks for everything"
 - Rule: this app runs on the Almash OVH server through the platform's deploy-brand workflow (almashdev/almash docs/server/GO-LIVE.md). The Nov 28 port checklist above applies to this code (the rebuilt app), not the old site that was on main.
 - Done when: the app answers from the Almash server through Cloudflare, and the port checklist is done on this code.
+
+### Map every notification and email, then add the missing ones (platform REQ-030, REQ-035)
+- Status: in progress
+- Proof: docs/notifications/registry.md (every email, who gets it, channel, wired or not, gaps against the CarmaCars standard)
+- Test: GAP (a check that fails a build when a catalogued event has no registry entry comes with the build step)
+- Asked: Dec 5 09:30 Toronto
+- Owner: "Make sure all notifications and emails are mapped out for Almash businesses"
+- Rule: every event has a registry entry (recipient, channel, template, wired in code). Each Verified gap is built with CleanGuys branding and sender; Candidate gaps are checked against the code first. Email goes through Amazon SES only.
+- Done when: the registry has no Candidate left, every Verified gap is built with a test, and a check fails a build that adds an event with no registry entry.
