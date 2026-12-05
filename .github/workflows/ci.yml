@@ -35,7 +35,7 @@ jobs:
       # The kit is vendored in packages/kit, so every step of the kit's check job runs from this repository's one
       # script, in the same order: text, lint, types, migration guard, unit, database suite on a throwaway Postgres,
       # generated types, build, smoke with one tick, contract test, SEO audit, end to end at 375 and 1440 with axe
-      # and hub sign-in against the kit's fake hub, dependency audit.
+      # and hub sign-in against the kit's fake hub, Lighthouse (LCP, layout shift, accessibility and SEO scores), dependency audit.
       - name: Combined check run
         run: |
           sudo systemctl stop postgresql || true

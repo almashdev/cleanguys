@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { isLinkToken, linkTokenHash, payLinkFacts } from '@almash/kit/payments';
 import { PageShell } from '@/components/page-shell';
-import { HelcimCard } from '@/features/pay/HelcimCard';
+import { AirwallexCard } from '@/features/pay/AirwallexCard';
 import { ETransferPay } from '@/features/pay/ETransferPay';
 import { TestCard } from '@/features/pay/TestCard';
 import { payDb, payments } from '@/integrations/payments';
@@ -53,7 +53,7 @@ export default async function PayPage({ params, searchParams }: { params: Promis
           <h2 className="font-heading text-xl font-bold text-foreground">{!setup || setup.provider === 'off' ? 'Interac e-Transfer' : 'Card'}</h2>
           <div className="mt-4">
             {setup?.mode === 'fake' ? <TestCard link={token} total={total} />
-              : setup?.provider === 'helcim' && intent?.clientSecret ? <HelcimCard checkoutToken={intent.clientSecret} link={token} total={total} />
+              : setup?.provider === 'airwallex' && intent?.clientSecret ? <AirwallexCard checkoutToken={intent.clientSecret} link={token} total={total} />
               : !setup || setup.provider === 'off' ? <ETransferPay reference={v.job_number ?? v.reference} amountCents={v.amount_cents} what={v.what === 'deposit' ? 'your deposit' : v.what === 'tip' ? 'your tip' : 'your invoice'} />
               : <p role="alert" className="font-semibold text-red-800">The card form could not be shown. Reload the page in a moment.</p>}
           </div>

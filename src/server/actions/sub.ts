@@ -100,7 +100,7 @@ export async function startSubAgreement(): Promise<SubState> {
 export async function startSubPayouts(): Promise<SubState> {
   let go: string;
   try {
-    // owner rule 2026-11-24: no payout accounts with a processor (Helcim has none): the team sends each payout by e-Transfer
+    // owner rule 2026-11-24: no payout accounts with a processor (Connect payouts are not offered): the team sends each payout by e-Transfer
     if (payments().mode !== 'fake') return { ok: true, message: 'Nothing to set up: your payouts are sent by Interac e-Transfer to the email on your account.' };
     const b = await subCall<{ party: { id: string; email: string; name: string }; account_id: string | null }>('sub_payout_party');
     const r = await connectOnboarding(payments().adapter, payDb, { party: b.party, accountId: b.account_id, country: 'CA',
