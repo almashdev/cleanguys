@@ -8,7 +8,7 @@ import { verifiedEmail } from '@/lib/identity';
 import { newToken, tokenHash } from '@/server/sub';
 import { services } from '@/lib/services';
 import {
-  MOBILE_API_VERSION, MOBILE_MIN_BUILD, bearerToken, matchRoute, readBooking, readClock, readCrewEmail, readCrewStatus, readLinkToken, readOfferAnswer, readRefresh, readSignIn,
+  MOBILE_API_VERSION, MOBILE_MIN_BUILD, bearerToken, matchRoute, readBooking, readClock, readCrewEmail, readCrewStatus, readLinkToken, readOfferAnswer, readPush, readRefresh, readSignIn,
   type MobileAnswer, type MobileRoute
 } from '@/features/mobile/contract';
 
@@ -128,6 +128,16 @@ async function handle(req: Request, path: string[]): Promise<Response> {
         const a = readOfferAnswer(body); if (a === null || !id || !UUID.test(id)) return fail('Choose accept or decline.', 'bad_request', 400);
         await crew('sub_offer_answer', { offer_id: id, accept: a, reason: '' }); return done({});
       }
+      // phone alerts: a client by verified email, a crew company by its session (the database checks both)
+      case 'POST /push': case 'POST /crew/push': {
+        const r = readPush(body); if (!r.ok) return fail(r.message, 'bad_request', 400);
+        return done(await server('push_register', { kind: route.auth, email, session, ...r.v }));
+      }
+      case 'POST /push/remove': case 'POST /crew/push/remove': {
+        const t = typeof (body as { token?: unknown })?.token === 'string' ? (body as { token: string }).token.slice(0, 4096) : null;
+        return done(await server('push_remove', { kind: route.auth, email, session, token: t }));
+      }
+      case 'POST /push/test': case 'POST /crew/push/test': return done(await server('push_test', { kind: route.auth, email, session }));
     }
     return fail('Not found.', 'not_found', 404);
   } catch (e) {

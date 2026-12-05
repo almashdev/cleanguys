@@ -1,0 +1,41 @@
+select test.suite('64 phone alerts');
+-- 0070: a client's phones get an alert for each transactional client email; a crew company's phones for each portal notice.
+-- Titles never carry a name, address, job number or amount.
+create function pg_temp.sha(p text) returns text language sql as $$ select encode(sha256(convert_to(p, 'UTF8')), 'hex') $$;
+insert into public.cleanguys_fleets (id, slug, name, owner_email, status) values (test.id('fleet:pa'), 'pa-crew', 'Phone Crew', 'pa-crew@example.test', 'active');
+insert into app.sub_session (token_sha256, fleet_id, expires_at) values (pg_temp.sha('pa-crew'), test.id('fleet:pa'), now() + interval '1 day');
+
+select test.eq('a client phone registers', public.server('push_register', jsonb_build_object('kind', 'client', 'email', 'Pat@Example.test', 'token', repeat('c', 40), 'platform', 'ios', 'device', 'iPhone')) ->> 'ok', 'true');
+select test.eq('and is kept by lower case email', (select email from app.push_device where token = repeat('c', 40)), 'pat@example.test');
+select test.eq('a crew phone registers by its session', public.server('push_register', jsonb_build_object('kind', 'crew', 'session', pg_temp.sha('pa-crew'), 'token', repeat('d', 40), 'platform', 'android')) ->> 'ok', 'true');
+select test.throws('a crew phone without a valid session is refused', $$select public.server('push_register', jsonb_build_object('kind', 'crew', 'session', 'nope', 'token', repeat('e', 40), 'platform', 'ios'))$$, 'ign');
+select test.throws('a short token is refused', $$select public.server('push_register', jsonb_build_object('kind', 'client', 'email', 'a@example.test', 'token', 'short', 'platform', 'ios'))$$, 'could not be set up');
+select test.throws('a client phone needs the email', $$select public.server('push_register', jsonb_build_object('kind', 'client', 'token', repeat('f', 40), 'platform', 'ios'))$$, 'Sign in');
+
+select app.notify('client_request_received', 'pat@example.test', '{}', 'pa:1');
+select test.eq('a client notice queues a phone alert titled with its label', (select payload ->> 'title' from app.push_outbox where token = repeat('c', 40)), 'We got your quote request');
+select test.eq('the body is a fixed line', (select payload ->> 'body' from app.push_outbox where token = repeat('c', 40)), 'Open CleanGuys to see it.');
+select app.notify('client_continue_request', 'pat@example.test', '{}', 'pa:2');
+select app.notify('staff_quote_request_new', 'pat@example.test', '{}', 'pa:3');
+select app.notify('account_security_notice', 'pat@example.test', '{}', 'pa:4');
+select test.eq('continue, staff and account emails are not phone alerts', (select count(*) from app.push_outbox where token = repeat('c', 40)), 1::bigint);
+select app.notify('client_request_received', 'someone-else@example.test', '{}', 'pa:5');
+select test.eq('another client''s email does not reach this phone', (select count(*) from app.push_outbox), 1::bigint);
+
+select app.sub_tell(test.id('fleet:pa'), 'subcontractor_payout_sent', 'Payout sent: $123.00 for job CG-1001', '/earnings');
+select test.eq('a crew notice queues a phone alert with a fixed title', (select payload ->> 'title' from app.push_outbox where token = repeat('d', 40)), 'A payout was sent');
+select test.ok('no amount or job number is in it', (select payload::text !~ '123|CG-1001' from app.push_outbox where token = repeat('d', 40)));
+select app.sub_tell(test.id('fleet:pa'), 'subcontractor_quality_flag', 'Private words', '/x');
+select test.eq('an unknown kind gets the plain title', (select payload ->> 'title' from app.push_outbox where token = repeat('d', 40) order by id desc limit 1), 'An update from CleanGuys');
+
+select test.eq('the sender is handed the due alerts', jsonb_array_length(public.server('push_due', '{"limit": 10}') -> 'rows'), 3);
+select test.eq('and not handed them again at once', jsonb_array_length(public.server('push_due', '{"limit": 10}') -> 'rows'), 0);
+select public.server('push_result', jsonb_build_object('results', (select jsonb_agg(jsonb_build_object('id', id, 'outcome', 'sent')) from app.push_outbox where token = repeat('c', 40))));
+select test.eq('sent is recorded', (select status from app.push_outbox where token = repeat('c', 40)), 'sent');
+select test.ok('the phone remembers the send', (select last_sent_at is not null from app.push_device where token = repeat('c', 40)));
+select public.server('push_result', jsonb_build_object('results', jsonb_build_array(jsonb_build_object('id', (select min(id) from app.push_outbox where token = repeat('d', 40)), 'outcome', 'gone'))));
+select test.eq('a removed app forgets its phone', (select count(*) from app.push_device where token = repeat('d', 40)), 0::bigint);
+
+select test.eq('the test alert reaches the client''s phone', public.server('push_test', jsonb_build_object('kind', 'client', 'email', 'pat@example.test')) ->> 'n', '1');
+select test.eq('turning alerts off removes the phone', public.server('push_remove', jsonb_build_object('kind', 'client', 'email', 'pat@example.test', 'token', repeat('c', 40))) ->> 'n', '1');
+select test.eq('and nothing more is queued for it', (select count(*) from app.push_device where email = 'pat@example.test'), 0::bigint);

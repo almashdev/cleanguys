@@ -67,3 +67,15 @@ test('money, words and the email link token read like the site', () => {
   assert.equal(linkToken('https://evil.test/x'), null);
   assert.equal(linkToken(`https://evil.test/subcontractor/sign-in/${t}`), null);
 });
+
+test('phone alerts use the client routes for a client and the crew routes for a crew member, each with its own token', async () => {
+  const seen: Seen[] = [];
+  const api = createApi('https://cleanguys.ca/api/m/v1', 1, store('client.tok', 'crew.tok'), fake([], seen));
+  await api.pushRegister('client', 't'.repeat(30), 'ios', 'iPhone');
+  await api.pushRegister('crew', 't'.repeat(30), 'android', 'Pixel');
+  await api.pushRemove('crew', null);
+  await api.pushTest('client');
+  assert.deepEqual(seen.map((s) => s.url.replace('https://cleanguys.ca/api/m/v1', '')), ['/push', '/crew/push', '/crew/push/remove', '/push/test']);
+  assert.equal(seen[0]!.headers.authorization, 'Bearer client.tok');
+  assert.equal(seen[1]!.headers.authorization, 'Bearer crew.tok');
+});
