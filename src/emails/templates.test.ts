@@ -38,7 +38,7 @@ describe('email templates', () => {
     const seeded = Object.fromEntries([...sql.matchAll(/^\s+\('([a-z_]+)', '(?:client|staff|account|crew)', '([a-z]+)',/gm)].map((m) => [m[1]!, m[1]!.startsWith('account_') ? 'account' : m[2]!]));
     expect(Object.fromEntries(Object.entries(CATALOGUE).map(([k, v]) => [k, v.category]))).toEqual(seeded);
     expect(Object.keys(CATALOGUE).sort()).toEqual(Object.keys(TEMPLATES).sort());
-    for (const t of Object.values(CATALOGUE)) expect(t.provider).toBe(t.category === 'marketing' ? 'resend' : 'ses');
+    for (const t of Object.values(CATALOGUE)) expect(t.provider).toBe('ses');
   });
   it('every urgent notice has its short text, without the business name or a long dash', () => {
     const sql = readFileSync(new URL('../../db/migrations/0033_job_money.sql', import.meta.url), 'utf8') + readFileSync(new URL('../../db/migrations/0037_subcontractors.sql', import.meta.url), 'utf8') + readFileSync(new URL('../../db/migrations/0044_scheduling.sql', import.meta.url), 'utf8');
