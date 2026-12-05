@@ -415,4 +415,4 @@ update app.place p
   ) as v (slug, population, lat, lng)
  where p.slug = v.slug;
 
-update app.schema_marker set version = 64, applied_at = now();
+update app.schema_marker set version = 68, applied_at = now();

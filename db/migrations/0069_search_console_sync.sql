@@ -146,4 +146,4 @@ select pg_temp.patch_fn('public.server(text, jsonb)'::regprocedure, $old$when 'i
 
 revoke all on function app.gsc_sync_begin(jsonb), app.gsc_sync_finish(jsonb), app.gsc_connect(text, text, uuid), app.staff_seo() from public, anon, authenticated, service_role;
 
-update app.schema_marker set version = 65, applied_at = now();
+update app.schema_marker set version = 69, applied_at = now();
