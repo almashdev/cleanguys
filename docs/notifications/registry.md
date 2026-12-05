@@ -78,6 +78,7 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `subcontractor_site_live` | subcontractor | transactional | Your partner site is live | yes |
 | `staff_ledger_statement` | staff | staff | The month in the books | yes |
 | `client_tip_thanks` | client | transactional | Thanks for your tip | yes |
+| `client_review_request` | client | transactional | How did we do? (once, 24 h after a job is done; app.job_reviews, hourly tick) | yes |
 | `subcontractor_tip` | subcontractor | transactional | A tip for your crew | yes |
 | `staff_calendar_conflict` | staff | staff | A calendar clash | yes |
 | `staff_recurring_changed` | staff | staff | A client changed repeat visits | yes |

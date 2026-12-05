@@ -1,0 +1,27 @@
+import Link from 'next/link';
+import { Card, Empty, PageTitle, Tile, TILE_GRID, when } from '@/features/staff/ui';
+import { door, showable } from '@/lib/db';
+import { requireStaff } from '@/server/session';
+
+// From CarmaCars Reviews: what clients rated, newest first. A low rating has already raised a quality flag for Dispatch.
+interface R { average: number | null; count: number; asked: number; rows: Array<{ job_id: string; job_number: string; stars: number; note: string | null; crew: string | null; at: string }> }
+export default async function Reviews({ searchParams }: { searchParams: Promise<{ low?: string }> }) {
+  const me = await requireStaff('/staff/reviews');
+  const low = (await searchParams).low === '1';
+  let v: R | null = null, refused = '';
+  try { v = await door<R>(me, 'staff_read', 'reviews', low ? { max_stars: 2 } : {}); } catch (e) { refused = showable(e); }
+  if (refused || !v) return <><PageTitle title="Reviews" /><Empty>{refused}</Empty></>;
+  return (
+    <>
+      <PageTitle title="Reviews" sub="What clients said about their jobs. Each client is asked once, a day after the job is done." />
+      <div className={`${TILE_GRID} mb-6`}><Tile label="Average rating" value={v.average ?? 'None yet'} /><Tile label="Reviews" value={v.count} /><Tile label="Asked" value={v.asked} /></div>
+      <Card title={low ? 'Low ratings (1 or 2 stars)' : 'Newest first'} action={<Link href={low ? '/staff/reviews' : '/staff/reviews?low=1'} className="text-sm underline">{low ? 'Show all' : 'Show low ratings only'}</Link>}>
+        {v.rows.length === 0 ? <Empty>No reviews yet.</Empty> : (
+          <ul className="divide-y divide-slate-100" data-testid="reviews">
+            {v.rows.map((r) => <li key={`${r.job_id}-${r.at}`} className="py-3"><p className="font-semibold text-slate-900"><span aria-label={`${r.stars} of 5 stars`}>{'★'.repeat(r.stars)}{'☆'.repeat(5 - r.stars)}</span> <Link href={`/staff/jobs/${r.job_id}`} className="underline">{r.job_number}</Link> <span className="text-sm font-normal text-slate-700">{r.crew ?? ''} · {when(r.at)}</span></p>{r.note ? <p className="break-words text-sm text-slate-800">{r.note}</p> : null}</li>)}
+          </ul>
+        )}
+      </Card>
+    </>
+  );
+}
