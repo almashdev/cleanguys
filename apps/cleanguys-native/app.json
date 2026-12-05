@@ -7,31 +7,99 @@
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
-    "splash": { "image": "./assets/splash.png", "resizeMode": "contain", "backgroundColor": "#007C7A" },
+    "splash": {
+      "image": "./assets/splash.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#007C7A"
+    },
     "ios": {
       "bundleIdentifier": "ca.cleanguys.app",
       "buildNumber": "1",
       "supportsTablet": true,
-      "associatedDomains": ["applinks:cleanguys.ca"],
-      "config": { "usesNonExemptEncryption": false },
+      "associatedDomains": [
+        "applinks:cleanguys.ca"
+      ],
+      "config": {
+        "usesNonExemptEncryption": false
+      },
       "infoPlist": {
         "NSFaceIDUsageDescription": "CleanGuys uses Face ID to unlock your account on this phone.",
         "NSLocationWhenInUseUsageDescription": "CleanGuys records where you clock in and out of a job, only at the moment you press the button."
-      }
+      },
+      "googleServicesFile": "./GoogleService-Info.plist"
     },
     "android": {
       "package": "ca.cleanguys.app",
       "versionCode": 1,
-      "adaptiveIcon": { "foregroundImage": "./assets/icon-foreground.png", "backgroundColor": "#007C7A" },
-      "permissions": ["USE_BIOMETRIC", "ACCESS_COARSE_LOCATION", "ACCESS_FINE_LOCATION"],
-      "blockedPermissions": ["android.permission.RECORD_AUDIO", "android.permission.READ_EXTERNAL_STORAGE", "android.permission.CAMERA", "android.permission.ACCESS_BACKGROUND_LOCATION"],
-      "intentFilters": [{ "action": "VIEW", "autoVerify": true, "data": [{ "scheme": "https", "host": "cleanguys.ca", "pathPrefix": "/subcontractor/sign-in" }], "category": ["BROWSABLE", "DEFAULT"] }]
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/icon-foreground.png",
+        "backgroundColor": "#007C7A"
+      },
+      "permissions": [
+        "USE_BIOMETRIC",
+        "ACCESS_COARSE_LOCATION",
+        "ACCESS_FINE_LOCATION",
+        "POST_NOTIFICATIONS"
+      ],
+      "blockedPermissions": [
+        "android.permission.RECORD_AUDIO",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.CAMERA",
+        "android.permission.ACCESS_BACKGROUND_LOCATION"
+      ],
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "autoVerify": true,
+          "data": [
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
+              "pathPrefix": "/subcontractor/sign-in"
+            }
+          ],
+          "category": [
+            "BROWSABLE",
+            "DEFAULT"
+          ]
+        }
+      ],
+      "googleServicesFile": "./google-services.json"
     },
     "plugins": [
+      "@react-native-firebase/app",
+      "@react-native-firebase/messaging",
+      [
+        "expo-build-properties",
+        {
+          "ios": {
+            "useFrameworks": "static"
+          }
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#007C7A"
+        }
+      ],
       "expo-secure-store",
-      ["expo-local-authentication", { "faceIDPermission": "CleanGuys uses Face ID to unlock your account on this phone." }],
-      ["expo-location", { "locationWhenInUsePermission": "CleanGuys records where you clock in and out of a job, only at the moment you press the button." }]
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "CleanGuys uses Face ID to unlock your account on this phone."
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "CleanGuys records where you clock in and out of a job, only at the moment you press the button."
+        }
+      ]
     ],
-    "extra": { "apiBase": "https://cleanguys.ca/api/m/v1", "build": 1 }
+    "extra": {
+      "apiBase": "https://cleanguys.ca/api/m/v1",
+      "build": 1
+    }
   }
 }
