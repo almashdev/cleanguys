@@ -47,8 +47,8 @@
       "@almash/kit/learn/*.css": [
         "./packages/kit/src/learn/*.css"
       ],
-      "@almash/kit/payments/helcim-browser": [
-        "./packages/kit/src/payments/helcim-browser.ts"
+      "@almash/kit/payments/airwallex-browser": [
+        "./packages/kit/src/payments/airwallex-browser.ts"
       ],
       "@almash/kit/ui/bug-over-popup": [
         "./packages/kit/src/ui/BugOverPopup.tsx"

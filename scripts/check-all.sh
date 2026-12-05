@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # The one combined check run of a release, the same steps and order as .github/workflows/ci.yml:
 #   text, lint, types, migration guard, unit, database suite, generated types, build, smoke, contract test, SEO audit,
-#   end to end at 375 and 1440 with axe, dependency audit.
+#   end to end at 375 and 1440 with axe, Lighthouse, dependency audit.
 # Needs PostgreSQL binaries and Chrome. Ports: CLEANGUYS_LOCAL_PORT (database), PORT (web, default 3103).
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"; cd "$ROOT"
@@ -36,5 +36,8 @@ step "12 SEO audit"
 node --experimental-strip-types --no-warnings packages/kit/bin/seo-audit.mjs "http://localhost:$PORT" --site-types=Organization,WebSite --noindex=/sign-in,/staff,/my-request,/unsubscribe --require=BreadcrumbList --must-disallow=/staff,/admin,/account,/fleet,/api/,/internal/ | tail -n 12
 step "13 end to end (375 and 1440, axe, every role)"
 CLEANGUYS_LOCAL_DB=cleanguys_e2e E2E_BASE="http://localhost:$PORT" FAKE_HUB_URL="http://127.0.0.1:$HUB_PORT" npx playwright test
+step "13b Lighthouse (LCP under 2.5 s, no layout shift, accessibility and SEO scores; budgets in .lighthouserc.json, port 3103)"
+[ "$PORT" = "3103" ] || { echo "Lighthouse reads port 3103 from .lighthouserc.json: run with PORT=3103" >&2; exit 2; }
+npx --yes @lhci/cli@0.15 autorun --config=.lighthouserc.json
 step "14 dependency audit"; npm audit --omit=dev --audit-level=high
 echo; echo "ALL CHECKS PASSED"

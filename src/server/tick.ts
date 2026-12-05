@@ -169,6 +169,7 @@ export const JOBS: readonly Job[] = [
   { name: 'sub_watch', every: 5, run: () => server('job_sub_watch') },
   { name: 'recurring', every: 60, run: () => server('job_recurring') },
   { name: 'reviews', every: 60, run: () => server('job_reviews') },
+  { name: 'company_documents', every: 720, run: () => server('job_company_documents') },
   { name: 'ledger', every: 5, run: () => server('job_ledger') },
   { name: 'clock_close', every: 60, run: () => server('job_clock_close') },
   // partner sites (0040): an own domain whose payment failed past its grace, or whose cancelled month ran out, goes back to the free address
@@ -178,7 +179,7 @@ export const JOBS: readonly Job[] = [
   { name: 'academy_nudges', every: 60, run: () => server('job_academy_nudges') },
   { name: 'listings', every: 60, run: () => server('job_listings') },
   { name: 'disputes', every: 60, run: () => server('job_disputes') },
-  // owner rule 2026-11-24: Helcim has no Connect, so each payout due becomes an Admin To do (kit sql/manual-payout.sql.tmpl); the fake still pays out (tests)
+  // owner rule 2026-11-24: Connect payouts are not offered, so each payout due becomes an Admin To do (kit sql/manual-payout.sql.tmpl); the fake still pays out (tests)
   { name: 'payouts', every: 60, run: async () => { if (paymentsReady() && payments().mode === 'fake') await runPayouts(payments().adapter, payDb); else await queueManualPayouts(payDb); } },
   // CarmaCars release 50 port (0063): crash To dos with no report for 24 hours close; the Admins' daily email from 07:00
   { name: 'crash_sweep', every: 60, run: () => server('kit_crash_todos_sweep') },

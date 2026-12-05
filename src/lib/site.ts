@@ -13,4 +13,4 @@ export const SITE: SiteSeo = {
 };
 export const BRAND = { teal: '#0EA5A0', tealDark: '#0B7F7B', ink: '#0F172A', paper: '#FFFFFF', mist: '#F1F5F9' } as const;
 /** Paths search engines must not index or crawl. One list for robots.txt, the headers and the audit. */
-export const PRIVATE_PATHS = ['/admin', '/investor', '/staff', '/staff-restore', '/account', '/fleet', '/subcontractor', '/sign-in', '/sso', '/api/', '/internal/', '/auth/', '/my-request', '/unsubscribe', '/q/', '/sign/', '/pay/', '/invoice/', '/review/'] as const;
+export const PRIVATE_PATHS = ['/admin', '/investor', '/staff', '/staff-restore', '/account', '/fleet', '/subcontractor', '/sign-in', '/sso', '/api/', '/internal/', '/auth/', '/my-request', '/unsubscribe', '/q/', '/sign/', '/pay/', '/invoice/', '/review/', '/link-expired'] as const;

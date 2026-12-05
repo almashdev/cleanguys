@@ -115,6 +115,7 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `subcontractor_damage_claim` | subcontractor | transactional | A damage claim on your CleanGuys job | yes |
 | `subcontractor_fix_details` | subcontractor | transactional | Details to fix on your CleanGuys company record | yes |
 | `admin_digest` | admin | staff | Your CleanGuys daily summary | yes |
+| `staff_company_document_due` | staff | staff | A company document ends in 30, 7 or 0 days (Admin) | yes |
 | `investor_sign_in` | investor | account | An investor asks to sign in | yes (kit investor/email.ts) |
 | `investor_invite` | investor | account | Staff invite an investor | yes (kit investor/email.ts) |
 | `investor_document_updated` | investor | transactional | An investor document is updated | yes (kit investor/email.ts) |
@@ -122,7 +123,7 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 ## Gaps against the CarmaCars standard
 
 - Verified: No push channel at all in this repo, and the vendored kit is 0.1.7 (VENDORED_FROM), two versions behind 0.3.0
-- Candidate: chat or contact acknowledgement; review request has client_tip_thanks only
+- Checked in code: the review request exists (`client_review_request`, 0066) next to `client_tip_thanks`. The contact page has no form that sends mail, so there is no contact acknowledgement to send; chat hand-over alerts exist (0067).
 - Verified: Every brand vendors kit 0.2.1 (cleanguys 0.1.7). Kit 0.3.0 (almash packages/kit, SES for every category, no Resend) is not in any brand. PiggyBank still sends marketing through Resend only (piggybank/src/integrations/mail/index.ts:17). Fix: re-vendor 0.3.0 and apply sql/upgrade-email-ses-only.sql.tmpl per brand.
 - Verified: Texts leave through the hub gateway on the shared line in six brands (AdRunners, BuyBack, CleanGuys, Boook, Ajar, Zillions). TokenRocket and PiggyBank have no text queue. The shared Quo/Twilio line itself is REQ-065, not started: it needs the Quo key and a Twilio account from Abbas, so texts cannot reach phones yet.
 - Verified: No brand has the CarmaCars staff alert rule table (who, tier, topic, enabled) or per-role routing; staff mail goes to a generic staff list.
