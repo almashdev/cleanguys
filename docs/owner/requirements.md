@@ -48,3 +48,22 @@
 - Owner: "The hero's on each Almash brand can be more interesting and better laid out and the games can be better built and so can the animations"
 - Rule: the home hero has this brand's own look and works on phone and desktop; games are original, smooth, with sound and a mute switch; animations use transform and opacity, never shift the layout and stop with prefers-reduced-motion and the Pause animations control (design kit and style guide). The prize is still drawn by the database.
 - Done when: the hero, games and animations are on the default branch, checked on phone and desktop, with the suite green.
+
+### SEO pages for every business to the extent of CarmaCars (almash REQ-068)
+- Status: in progress
+- Proof: gap matrix in the project files (seo/almash-brand-gap-matrix.md); work on branch claude/seo-pages-dec5
+- Test: the brand's SEO audit (almash-seo-audit in CI) and a coverage test over its page list
+- Asked: Dec 5 14:24
+- Owner: "U haven't built all of the SEO pages for each business to the extent that we built them for CarmaCars, fix that"
+- Rule: each brand gets every SEO page type CarmaCars has that fits its business, built from the brand's own real data and branding. No invented facts: a missing fact leaves its sentence out. Page text comes only from the server's own model. No Vercel, no Workers AI, no paid AI API.
+- Done when: the gap matrix row shows every applicable page type built or an owner-input reason it is not, the audit and tests pass, and the PR is merged.
+
+### Billions of SEO pages: the full grid for every neighbourhood (platform REQ-071)
+- Status: built, waiting for deploy
+- Proof: src/lib/seo/{grid,world}.ts, src/features/seo/{GridPage,VersusPage}.tsx, src/app/{get,versus,in}, /sitemap-grid.xml and /sitemaps/[file]; docs/owner/seo-plan.md section 11
+- Test: src/lib/seo/grid.test.ts and the grid checks in tests/e2e/pages.spec.ts
+- Asked: Dec 5 20:49 Toronto
+- Owner: "How is it that few when I've told you that I want it for every single neighborhood? It doesn't make sense that it's that little. It should be like in the billions, if not trillions of pages." and "follow that same structure for a jar and for the other businesses as well."
+- Rule: every service (and its everyday names), for each property type and use case, in every place of the shared world place set. Pages are built when asked, from the service catalogue, the service area table and the place set. Only a service, with or without a property type, in a place of the service area (a GTA municipality, or a neighbourhood whose nearest city is one) with a position and a population, plus service use-case pages and service pairs, is indexable and in the sitemaps (files of 50,000). Other places say coming soon and are noindex. No paid AI.
+- Done when: the grid is live, the sitemap index is submitted in Search Console, and the real counts show in Staff, SEO.
+- Not built, and why: season and surface as page dimensions (the catalogue holds no surface or season data, only a seasonal flag); the plan's other services (roof moss, deck staining, fence, siding, patio) because CleanGuys does not offer them; DIY against professional pages (no facts of ours to state).
