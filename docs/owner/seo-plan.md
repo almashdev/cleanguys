@@ -4,7 +4,7 @@ description: Full SEO plan for Exterior property maintenance, GTA: keywords, pag
 ---
 # CleanGuys SEO plan (Dec 5, 2026)
 
-Owner ask (Abbas, Dec 5): every Almash build needs an extremely thorough SEO plan like CarmaCars. This is CleanGuys (cleanguys.ca), Exterior property maintenance, GTA. Almash REQ-068.
+Owner ask (Abbas, Dec 5): every Almash build needs an extremely thorough SEO plan like CarmaCars. This is CleanGuys (cleanguys.ca), Exterior property maintenance, GTA. Almash REQ-070 and REQ-071.
 Method: copy the CarmaCars system (docs: /mnt/project-files/seo/almash-brand-gap-matrix.md), real data only, no invented facts, no invented search volumes. Volumes come from Search Console after Connect; until then the order below uses page-type reach, not guesses.
 
 ## 1. Goal and measure
@@ -58,3 +58,11 @@ Sitemaps by family with honest lastmod, 50,000 URL split, IndexNow on change, ro
 
 ## 10. Owner and launch steps
 Search Console connect (Admin presses Connect after the Google client is on the server), site verified in Search Console, domain live on the Almash server (deploy by the port thread).
+
+## 11. Full grid (Abbas, Dec 5: billions of pages, every neighbourhood; REQ-071)
+
+Place dimension, shared: every Canadian neighbourhood and city from real sources (GeoNames, OpenStreetMap place=neighbourhood and suburb, census areas), every state and province in the world, marked coming soon (no invented service claims, no facts we do not have) where the brand does not serve it.
+Delivery, like CarmaCars: pages render on demand from data, the sitemap is an index of files by family (50,000 URLs each), IndexNow on change, and the long-tail gate keeps only pages with real facts indexable. Count = product of the dimensions below; the page-count query and the audit write the real number into docs/knowledge-base.md.
+
+- Grid: service (pressure washing, gutter cleaning, window cleaning, roof moss, driveway sealing, deck staining, snow, fence, siding, patio, commercial) x property type (detached, semi, townhome, condo, plaza, office, industrial) x surface or material x season x neighbourhood (every Canadian neighbourhood and city, world states coming soon) x use case (selling the house, move-out, after construction, spring clean, HOA).
+- Comparisons: service vs service, DIY vs pro, method vs method (soft wash vs pressure), by city and season.
