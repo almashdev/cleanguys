@@ -35,6 +35,9 @@
       "@almash/kit/track/emit": [
         "./packages/kit/src/track/emit.ts"
       ],
+      "@almash/kit/fx/*.css": [
+        "./packages/kit/src/fx/*.css"
+      ],
       "@almash/kit/ui/*.css": [
         "./packages/kit/src/ui/*.css"
       ],

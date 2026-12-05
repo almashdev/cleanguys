@@ -1,3 +1,4 @@
+import "@almash/kit/fx/motion.css"
 import type { Metadata, Viewport } from "next"
 import localFont from "next/font/local"
 import { headers } from "next/headers"
