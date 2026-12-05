@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { generateKeyPairSync } from 'node:crypto';
 import { fcmAccessToken, fcmAssertion, fcmMessage, fcmOutcomeOf, parseFcmAccount, resetFcmToken, sendFcm, type FcmAccount } from './fcm.ts';
 
-type Msg = { message: Record<string, any> }; // eslint-disable-line @typescript-eslint/no-explicit-any
+type Msg = { message: Record<string, any> };
 
 // Phone alerts in the store app: Firebase Cloud Messaging HTTP v1. The service account here is made in
 // the test (a fresh RSA key, an example.test address); nothing is a real key or project.
