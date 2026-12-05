@@ -39,3 +39,12 @@
 - Owner: "Make sure all notifications and emails are mapped out for Almash businesses"
 - Rule: every event has a registry entry (recipient, channel, template, wired in code). Each Verified gap is built with CleanGuys branding and sender; Candidate gaps are checked against the code first. Email goes through Amazon SES only.
 - Done when: the registry has no Candidate left, every Verified gap is built with a test, and a check fails a build that adds an event with no registry entry.
+
+### Better home hero, games and animations (platform REQ-069)
+- Status: in progress
+- Proof: src/components/hero-section.tsx and wash-reveal.tsx (self-washing before/after), src/features/games (wipe-the-window, win sound, confetti, mute), packages/kit/src/fx
+- Test: this repo's suite (unit, e2e, Lighthouse where it runs) and the phone and desktop screenshots in the project thread
+- Asked: Dec 5 14:27
+- Owner: "The hero's on each Almash brand can be more interesting and better laid out and the games can be better built and so can the animations"
+- Rule: the home hero has this brand's own look and works on phone and desktop; games are original, smooth, with sound and a mute switch; animations use transform and opacity, never shift the layout and stop with prefers-reduced-motion and the Pause animations control (design kit and style guide). The prize is still drawn by the database.
+- Done when: the hero, games and animations are on the default branch, checked on phone and desktop, with the suite green.

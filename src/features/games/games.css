@@ -241,3 +241,8 @@
 @media (prefers-reduced-motion: no-preference) { .ccg { animation: ccg-in 260ms cubic-bezier(.2,.8,.2,1); } }
 @media (prefers-reduced-motion: reduce) { .ccg-cup, .ccg-cup__shape, .ccg-plinko__disc, .ccg-scratch canvas, .ccg-coin, .ccg-reel__strip, .ccg-drop__handle, .ccg-drop__top, .ccg-drop__bottom, .ccg-box__lid { transition: none !important; } }
 @keyframes ccg-in { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
+
+/* sound switch and tools in the card's head (kit fx) */
+.ccg-head__tools { display: inline-flex; align-items: center; gap: 4px; margin: -8px -8px 0 0; }
+.ccg-head__tools .ccg-x { margin: 0; }
+.ccg-head__tools .fx-mute { color: #fff; border-color: rgb(255 255 255 / 0.35); inline-size: 40px; block-size: 40px; }
