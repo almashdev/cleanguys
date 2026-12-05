@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { expectAccessible, signInAs } from './helpers';
 
-const PUBLIC = ['/', '/services', '/services/gutter-cleaning', '/locations/toronto', '/services/gutter-cleaning/oakville', '/commercial', '/about', '/quote', '/contact', '/faq', '/guide', '/blog', '/careers', '/privacy', '/terms', '/sign-in', '/become-a-subcontractor', '/subcontractor/sign-in'];
+const PUBLIC = ['/', '/services', '/services/gutter-cleaning', '/locations/toronto', '/services/gutter-cleaning/oakville', '/commercial', '/about', '/quote', '/contact', '/faq', '/how-it-works', '/cancellation-policy', '/guide', '/blog', '/careers', '/privacy', '/terms', '/sign-in', '/become-a-subcontractor', '/subcontractor/sign-in'];
 
 test('every public page: one h1, readable at this width, no accessibility problem, security headers', async ({ page }) => {
   test.setTimeout(180_000);
@@ -51,7 +51,8 @@ test('the cookie notice: essential only by default, the choice is kept', async (
 test('staff portal as every role: each page opens or is refused by role, with no accessibility problem', async ({ page }) => {
   // 80 page loads with an accessibility scan each: on the shared 2-CPU build machine under load this passes 3 minutes
   test.setTimeout(480_000);
-  const pages = { all: ['/staff', '/staff/todos', '/staff/alerts', '/staff/guide', '/staff/academy', '/staff/jobs', '/staff/schedule', '/staff/tips', '/staff/subcontractors'], sales: ['/staff/leads', '/staff/visitors', '/staff/games', '/staff/quotes'], finance: ['/staff/payments', '/staff/approvals', '/staff/payouts', '/staff/accounting'], admin: ['/admin/settings', '/admin/logs', '/admin/audit', '/admin/academy', '/admin/deck', '/staff/promos', '/admin/sites'] };
+  const desks: Record<string, string[]> = { '/staff/unanswered': ['admin', 'sales', 'dispatch'], '/staff/messages': ['admin', 'sales', 'dispatch'], '/staff/search': ['admin', 'sales', 'dispatch', 'finance'], '/staff/kpis': ['admin', 'sales', 'finance'], '/staff/incidents': ['admin', 'dispatch'], '/staff/check-ins': ['admin', 'dispatch'], '/staff/reviews': ['admin', 'sales', 'dispatch'] };
+  const pages = { all: ['/staff', '/staff/live', '/staff/todos', '/staff/alerts', '/staff/guide', '/staff/academy', '/staff/jobs', '/staff/schedule', '/staff/tips', '/staff/subcontractors'], sales: ['/staff/leads', '/staff/visitors', '/staff/games', '/staff/quotes'], finance: ['/staff/payments', '/staff/approvals', '/staff/payouts', '/staff/accounting'], admin: ['/admin/settings', '/admin/logs', '/admin/audit', '/admin/academy', '/admin/deck', '/staff/promos', '/admin/sites'] };
   for (const role of ['admin', 'sales', 'dispatch', 'finance'] as const) {
     await page.context().clearCookies();
     await signInAs(page, role);
@@ -65,6 +66,11 @@ test('staff portal as every role: each page opens or is refused by role, with no
       await page.goto(path);
       if (role === 'admin' || role === 'finance') { await expect(page.getByText('Your role does not include this.')).toHaveCount(0); await expectAccessible(page, `${role} ${path}`); }
       else await expect(page.getByText('Your role does not include this.')).toBeVisible();
+    }
+    for (const [path, roles] of Object.entries(desks)) {
+      await page.goto(path);
+      if (roles.includes(role)) { await expect(page.getByText('Your role does not include this.'), `${role} ${path}`).toHaveCount(0); await expect(page.locator('h1')).toHaveCount(1); await expectAccessible(page, `${role} ${path}`); }
+      else await expect(page.getByText('Your role does not include this.'), `${role} ${path}`).toBeVisible();
     }
     for (const path of pages.admin) {
       await page.goto(path);

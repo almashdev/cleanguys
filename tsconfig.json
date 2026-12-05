@@ -35,6 +35,9 @@
       "@almash/kit/track/emit": [
         "./packages/kit/src/track/emit.ts"
       ],
+      "@almash/kit/fx/*.css": [
+        "./packages/kit/src/fx/*.css"
+      ],
       "@almash/kit/ui/*.css": [
         "./packages/kit/src/ui/*.css"
       ],
@@ -70,6 +73,21 @@
       ],
       "@almash/kit/heal/ui": [
         "./packages/kit/src/heal/ui.tsx"
+      ],
+      "@almash/kit/chat/widget": [
+        "./packages/kit/src/chat/Widget.tsx"
+      ],
+      "@almash/kit/chat/inbox": [
+        "./packages/kit/src/chat/Inbox.tsx"
+      ],
+      "@almash/kit/chat/*.css": [
+        "./packages/kit/src/chat/*.css"
+      ],
+      "@almash/kit/search/widget": [
+        "./packages/kit/src/search/SiteSearch.tsx"
+      ],
+      "@almash/kit/search/*.css": [
+        "./packages/kit/src/search/*.css"
       ],
       "@almash/kit/*": [
         "./packages/kit/src/*/index.ts"
