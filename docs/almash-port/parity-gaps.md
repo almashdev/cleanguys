@@ -15,9 +15,9 @@ Method: route walk of CarmaCars `main` (`web/src/app`) against this repo's `src/
 | D7 | Tasks desk | `/staff/todos` exists (To do) | Same feature under the brand's own noun | n/a (exists) |
 | D8 | Alerts, audit, bug reports, academy, guide | Exist | none | n/a (exists) |
 | D9 | Referral partners desk | `app.role_referral` links a lead to a crew company only; no partner or payout model | Port CarmaCars referral partners (own migration, desk, emails) | open |
-| D10 | Check-ins desk (handover photos) | Before and after job photos exist (`cleanguys_job_photos`) inside the job page | A desk listing today's jobs with and without before and after photos, alert when missing | open |
+| D10 | Check-ins desk (handover photos) | Before and after job photos exist (`cleanguys_job_photos`) inside the job page | `/staff/check-ins` (0065): the last two weeks of jobs with before, during and after photo counts, jobs missing a photo first. No alert yet: a missing-photo To do from the minute tick is the next step | done (desk), alert open |
 | D11 | Company documents desk (Admin) | Subcontractor documents only (`app.sub_document`); company's own insurance, WSIB, agreements are not kept | Port `company-documents` (storage, expiry, sign), own migration | open |
-| D12 | Reviews desk and review requests | Client rating on a job (`app.sub_rating`), shown to staff on the job | Review request email after a paid job, `/review/<token>` page, Reviews desk, Google review link | open |
+| D12 | Reviews desk and review requests | Client rating on a job (`app.sub_rating`), shown to staff on the job | Review request email a day after the job is done (`client_review_request`, hourly tick), `/review/<token>` page with a Google link on 4 and 5 stars, `/staff/reviews` desk (0066) | done |
 | D13 | Timesheet, schedules, payroll | Crew clock exists; no staff payroll (CleanGuys has no paid staff in the portal) | Not needed until staff are paid through the portal | n/a (no paid staff here) |
 | D14 | Hiring desk | Hub owns hiring by rule; `/careers` syncs from the hub | none | n/a (rule) |
 | D15 | Townhall deck | Almash weekly deck lives in the hub | none | n/a |

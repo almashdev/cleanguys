@@ -102,7 +102,7 @@ export const SEARCH_LANDING_DELAY = 15_000;
 
 /** Pages where a game never shows: booking, checkout and paying, signing, sign-in, portals, documents, a request's own
  *  pages (0100: my-request, continue). The request-to-book form has its own game (bookingPath). */
-const NEVER = /^\/(quote|account|fleet|admin|staff|sso|sign-in|auth|unsubscribe|my-request|careers|privacy|terms|checkout|pay|payment|internal)(\/|$)/;
+const NEVER = /^\/(quote|account|fleet|admin|staff|sso|sign-in|auth|unsubscribe|my-request|review|careers|privacy|terms|checkout|pay|payment|internal)(\/|$)/;
 const PAYSIGN = /\/(pay|payment|sign|checkout)(\/|$)/;
 export const excludedPath = (path: string) => NEVER.test(path) || PAYSIGN.test(path);
 /** The quote request form (/quote), where the inline card would be offered (R2); never its sent page. */
