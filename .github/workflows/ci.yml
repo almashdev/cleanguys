@@ -51,6 +51,9 @@ jobs:
         with: { name: standalone, path: .next/standalone, include-hidden-files: true, retention-days: 3 }
       - if: failure()
         run: tail -n 80 /tmp/cleanguys-server.log || true
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with: { name: lighthouse, path: test-results/lighthouse, if-no-files-found: ignore, retention-days: 3 }
 
   # The Almash server's one deploy (almashdev/almash .github/workflows/deploy-brand.yml, docs/server/RUNBOOK.md): the image
   # is built on the runner, sent with the migrations and site file as deploy-cleanguys (forced command: the server's gate),
