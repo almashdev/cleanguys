@@ -25,8 +25,8 @@ Method: route walk of CarmaCars `main` (`web/src/app`) against this repo's `src/
 | P2 | `/cancellation-policy` | Rules in the FAQ and the agreement only | `/cancellation-policy`, numbers read live from the settings the database applies (`cancel_policy`) | done |
 | P3 | Link expired and two-step pages | Private links answer a plain error | A friendly expired-link page with a request-a-new-link form | open |
 | P4 | Gift cards | None | Kit module (parity-kit thread), then wire: buy, redeem on a quote, Admin desk | kit |
-| P5 | On-site search page | None | Kit module, then `/search` | kit |
-| P6 | Live chat with AI, hand-back, escalation | None | Kit module on the server's own model | kit |
+| P5 | On-site search | None | Header search dialog (`/` or Ctrl+K), list at `/api/search/index` (migration 0067 PR) | done |
+| P6 | Live chat with AI, hand-back, escalation | None | Public bubble, `/staff/chat` inbox, server's own model, hand-over alert (migration 0067) | done |
 | P7 | Visitor map and pulse | Visitors table only | Kit module | kit |
 | P8 | Portal sounds, What's new | None | Kit modules | kit |
 | A1 | Account notifications | Only the last 10 updates on the dashboard | `/account/notifications` (Updates): the last 30, from the same record the emails use | done |
@@ -34,7 +34,7 @@ Method: route walk of CarmaCars `main` (`web/src/app`) against this repo's `src/
 | A3 | Account profile | `/account/settings` has details, text choice and delete | Same feature under the brand's own page | n/a (exists) |
 | A4 | Account rewards (stamp card) | None (prize games are for visitors) | Stamp card on paid jobs, wallet pass (kit) | open |
 | A5 | Account documents, gift cards, incidents | Documents list on the dashboard; no gift cards; client problem report not built | Documents page; incidents after gift cards | open |
-| K1 | Kit | `packages/kit` at 0.1.7 | Port thread re-vendors (REQ-181) | other thread |
+| K1 | Kit | `packages/kit` at 0.1.7 | Re-vendored to 0.4.2 (almash bc78916), SES only | done |
 | K2 | REQ-178 pop-up (R48 item 7) | Not checked yet | Check after the re-vendor | open |
 | E1 | Every feature ships its emails | The new desks send nothing (read only) | n/a for D1 to D6 and P1, P2, A1, A2; D9 to D12 and A4 carry their own | n/a |
 

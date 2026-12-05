@@ -31,8 +31,10 @@ export const env = {
   tickSecret: e.TICK_SECRET,
   rateSalt: e.RATE_SALT ?? 'dev-salt',
   turnstileSecret: e.TURNSTILE_SECRET,
-  resendKey: e.RESEND_API_KEY,
   emailProvider: e.EMAIL_PROVIDER ?? (e.NODE_ENV === 'production' ? 'live' : 'fake'),
+  /** The server's own model (Ollama) for live chat. Nothing else: no Workers AI, no Claude or Gemini API. */
+  llmUrl: e.LLM_URL,
+  llmModel: e.LLM_MODEL ?? 'qwen2.5:3b',
   allowHeadless: e.ALLOW_HEADLESS === '1',
   secureCookies: e.INSECURE_COOKIES !== '1'
 };
