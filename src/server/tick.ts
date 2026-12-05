@@ -13,6 +13,7 @@ import { queueManualPayouts, runPayouts } from '@almash/kit/payments';
 import { payDb, payments, paymentsReady } from '@/integrations/payments';
 import { subscriptions } from '@/integrations/subscriptions';
 import { facts } from './facts';
+import { runPush } from './push';
 
 // The minute tick: one endpoint the server's scheduler calls every minute. Each job says how often it runs; one
 // failing job never stops the next, and every run is logged (three failures in a row tell the Admins).
@@ -147,6 +148,7 @@ export const JOBS: readonly Job[] = [
   { name: 'staff_digest', every: 30, run: () => server('job_staff_digest') },
   { name: 'balance_chase', dailyAt: '10:05', run: () => server('job_balance_chase') },
   { name: 'outbox', every: 1, run: () => sendOutbox() },
+  { name: 'push', every: 1, run: () => runPush() },
   { name: 'request_waiting', every: 1, run: () => server('job_request_waiting') },
   { name: 'site_check', every: 5, run: siteCheck },
   { name: 'indexnow', every: 5, run: indexNow },

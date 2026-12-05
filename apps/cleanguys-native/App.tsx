@@ -10,6 +10,7 @@ import * as WebBrowser from 'expo-web-browser';
 import { linkToken, type Meta } from './src/api';
 import { ThemeProvider, useTheme, Screen, H1, Button, Skeleton, Note } from './src/ui';
 import { api, clearAll, getRole, saveCrew, unlock, type Role } from './src/session';
+import { refreshAlerts } from './src/push';
 import { SignIn } from './src/screens/SignIn';
 import { Book } from './src/screens/Book';
 import { Jobs } from './src/screens/Jobs';
@@ -73,7 +74,7 @@ function Root() {
     if (!(await unlock())) return setState('locked');
     const probe = r === 'client' ? await api.me() : await api.crewHome();
     if (!probe.ok && probe.code === 'auth') { await clearAll(); return setState('out'); }
-    setRole(r); setState('in');
+    setRole(r); setState('in'); refreshAlerts().catch(() => {});
   }, []);
   useEffect(() => { Promise.resolve().then(check); }, [check]);
   // the crew sign-in link from the email opens the app (universal link or app link): finish it with its one-use token

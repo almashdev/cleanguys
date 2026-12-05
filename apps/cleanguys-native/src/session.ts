@@ -1,6 +1,7 @@
 import * as SecureStore from 'expo-secure-store';
 import * as LocalAuthentication from 'expo-local-authentication';
 import Constants from 'expo-constants';
+import { Platform } from 'react-native';
 import { createApi, type Tokens, type TokenStore } from './api';
 
 // Tokens live in the Keychain or Keystore only (never AsyncStorage), readable only while the phone is unlocked, on this
@@ -28,7 +29,15 @@ const store: TokenStore = {
     await saveClient(a.data); return a.data.token;
   }
 };
-export const api = createApi(base, build, store);
+const raw = createApi(base, build, store);
+/** The phone alert calls take no role here: the role this phone signed in as picks the client or the crew route. */
+export const api = {
+  ...raw,
+  pushRegister: async (token: string, platform: 'ios' | 'android', device: string) => raw.pushRegister((await getRole()) ?? 'client', token, platform, device),
+  pushRemove: async (token: string | null) => raw.pushRemove((await getRole()) ?? 'client', token),
+  pushTest: async () => raw.pushTest((await getRole()) ?? 'client')
+};
+export const platform: 'ios' | 'android' = Platform.OS === 'android' ? 'android' : 'ios';
 
 /** Face ID or fingerprint unlock, when the person turned it on in Settings. */
 export const biometricOn = async () => (await get(K.lock)) === '1';

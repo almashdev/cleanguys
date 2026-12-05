@@ -65,7 +65,11 @@ export function createApi(base: string, build: number, store: TokenStore, f: Fet
     crewJob: (id: string) => call<Record<string, unknown> & { job_number: string; status: string; service: string }>('crew', 'GET', `/crew/jobs/${seg(id)}`),
     crewStatus: (id: string, status: 'en_route' | 'in_progress' | 'completed') => call<Record<string, never>>('crew', 'POST', `/crew/jobs/${seg(id)}/status`, { status }),
     crewClock: (id: string, action: 'in' | 'out', lat: number | null, lng: number | null) => call<Record<string, never>>('crew', 'POST', `/crew/jobs/${seg(id)}/clock`, { action, lat, lng }),
-    crewOffer: (id: string, answer: 'accept' | 'decline') => call<Record<string, never>>('crew', 'POST', `/crew/offers/${seg(id)}/answer`, { answer })
+    crewOffer: (id: string, answer: 'accept' | 'decline') => call<Record<string, never>>('crew', 'POST', `/crew/offers/${seg(id)}/answer`, { answer }),
+    // phone alerts: the client's and the crew's routes differ only by their prefix
+    pushRegister: (role: 'client' | 'crew', token: string, platform: 'ios' | 'android', device: string) => call<Record<string, never>>(role, 'POST', role === 'crew' ? '/crew/push' : '/push', { token, platform, device }),
+    pushRemove: (role: 'client' | 'crew', token: string | null) => call<Record<string, never>>(role, 'POST', role === 'crew' ? '/crew/push/remove' : '/push/remove', { token }),
+    pushTest: (role: 'client' | 'crew') => call<{ n: number }>(role, 'POST', role === 'crew' ? '/crew/push/test' : '/push/test', {})
   };
 }
 export type Api = ReturnType<typeof createApi>;
