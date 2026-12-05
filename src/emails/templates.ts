@@ -75,6 +75,7 @@ export const CATALOGUE = defineTemplates({
   subcontractor_site_live: { category: 'transactional', subject: 'Your partner site is live' },
   staff_ledger_statement: { category: 'staff', subject: 'The month in the books' },
   client_tip_thanks: { category: 'transactional', subject: 'Thanks for your tip' },
+  client_review_request: { category: 'transactional', subject: 'How did we do?' },
   subcontractor_tip: { category: 'transactional', subject: 'A tip for your crew' },
   staff_calendar_conflict: { category: 'staff', subject: 'A calendar clash' },
   staff_recurring_changed: { category: 'staff', subject: 'A client changed repeat visits' },
@@ -410,6 +411,8 @@ Object.assign(TEMPLATES, {
 } satisfies Record<string, Template>);
 
 Object.assign(TEMPLATES, {
+  client_review_request: (v, b) => simple({ kind: 'client', v, b, subject: `How did we do on job ${s(v.job_number)}?`, preheader: 'Two clicks tell us and the crew how it went.', heading: 'How did we do?',
+    lines: [`Your ${s(v.service, 'job').toLowerCase()} (job ${s(v.job_number)}) is done. Tell us how it went: pick 1 to 5 stars and add a note if you like. It takes a minute and the crew reads it.`], cta: ['Review your job', v.url ?? '/account'] }),
   client_tip_thanks: (v, b) => simple({ kind: 'client', v, b, subject: 'Thanks for your tip', preheader: `Your ${s(v.amount)} tip goes to the people who did your job.`, heading: 'Thank you for the tip',
     lines: [`Thank you. Your tip of ${s(v.amount)} on job ${s(v.job_number)} goes to the crew who did the work and the person who booked it.`], cta: ['See your job', '/account/jobs'] }),
   subcontractor_tip: (v, b) => sub({ v, b, subject: `A tip of ${s(v.amount)} on job ${s(v.job_number)}`, preheader: 'It is paid out in full with your next payouts.', heading: 'A tip for your crew',

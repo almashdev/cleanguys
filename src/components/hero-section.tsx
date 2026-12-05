@@ -1,72 +1,47 @@
 import Link from "next/link"
-import Image from "next/image"
 import { Button } from "@/components/ui/button"
 import { TrustBar } from "@/components/trust-bar"
 import { HeroMark } from "@/features/home/HeroMark"
+import { WashReveal } from "@/components/wash-reveal"
+
+// Home hero: copy on the left, a self-washing before/after on the right (one column on a phone, copy first). Light, so the
+// top bar's dark links always read. Motion is the shared fx kit (rise, float), off with reduced motion.
+const POINTS = ["Fully insured", "Homes and businesses", "Across the GTA"]
 
 export function HeroSection() {
   return (
-    <section className="relative min-h-[100dvh] sm:min-h-[90vh] flex flex-col justify-center">
-      {/* Background Image */}
-      <div className="absolute inset-0 z-0">
-        <Image
-          src="/images/hero-bg.jpg"
-          alt="Professional pressure washing service"
-          fill
-          className="object-cover"
-          priority
-          sizes="(max-width: 640px) 100vw, (max-width: 1024px) 100vw, 100vw"
-        />
-        <div className="absolute inset-0 bg-foreground/70" />
-      </div>
-
-      {/* Content */}
-      <div className="relative z-10 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-24 sm:py-28 md:py-32 lg:py-40">
-        <div className="max-w-4xl">
-          {/* House Icon accent */}
-          <HeroMark className="h-14 sm:h-20 w-auto mb-5 sm:mb-6 opacity-90" />
-
-          {/* Badge */}
-          <div className="inline-block mb-5 sm:mb-6">
-            <span className="bg-primary/20 text-primary-foreground border border-primary/30 px-3 sm:px-4 py-2 rounded-full text-base sm:text-lg font-medium">
-              Serving the GTA Since 2018
-            </span>
-          </div>
-
-          {/* Headline */}
-          <h1 className="font-heading text-4xl sm:text-5xl md:text-6xl lg:text-8xl font-bold text-background leading-[1.1] tracking-tight text-balance">
-            Exterior Property Services You Can Count On
+    <section className="cgh" aria-labelledby="hero-title">
+      <span className="cgh__bubble cgh__bubble--a fx-float" aria-hidden="true" style={{ ["--i" as string]: 0 }} />
+      <span className="cgh__bubble cgh__bubble--b fx-float" aria-hidden="true" style={{ ["--i" as string]: 1 }} />
+      <span className="cgh__bubble cgh__bubble--c fx-float" aria-hidden="true" style={{ ["--i" as string]: 2 }} />
+      <div className="cgh__grid mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div className="cgh__copy">
+          <HeroMark className="cgh__mark fx-rise" stroke="#0f1f1f" />
+          <p className="cgh__chip fx-rise" style={{ ["--i" as string]: 1 }}>Serving the GTA Since 2018</p>
+          <h1 id="hero-title" className="cgh__title fx-rise" style={{ ["--i" as string]: 2 }}>
+            Exterior Property Services You Can <span className="cgh__count">Count On</span>
           </h1>
-
-          {/* Subheadline */}
-          <p className="mt-6 sm:mt-8 text-lg sm:text-xl md:text-2xl text-background/90 leading-relaxed max-w-3xl text-pretty">
-            Window cleaning, gutter cleaning, pressure washing, driveway
-            sealing, landscaping, and snow removal for homes and businesses
-            across Toronto and the GTA.
+          <p className="cgh__lead fx-rise" style={{ ["--i" as string]: 3 }}>
+            Window cleaning, gutter cleaning, pressure washing, driveway sealing, landscaping, and snow removal for homes
+            and businesses across Toronto and the GTA.
           </p>
-
-          {/* CTAs */}
-          <div className="mt-8 sm:mt-10 flex flex-col sm:flex-row gap-3 sm:gap-4">
-            <Button
-              asChild
-              size="lg"
-              className="text-lg sm:text-xl font-semibold px-8 py-6 sm:py-7 min-h-14"
-            >
+          <div className="cgh__cta fx-rise" style={{ ["--i" as string]: 4 }}>
+            <Button asChild size="lg" className="cgh__btn fx-press">
               <Link href="#quote">Get a Free Estimate</Link>
             </Button>
-            <Button
-              asChild
-              size="lg"
-              variant="outline"
-              className="text-lg sm:text-xl font-semibold px-8 py-6 sm:py-7 min-h-14 bg-transparent text-background border-background hover:bg-background hover:text-foreground"
-            >
+            <Button asChild size="lg" variant="outline" className="cgh__btn fx-press bg-transparent">
               <Link href="#services">View Our Services</Link>
             </Button>
           </div>
+          <ul className="cgh__points fx-rise" style={{ ["--i" as string]: 5 }}>
+            {POINTS.map((p) => <li key={p}>{p}</li>)}
+          </ul>
+        </div>
+        <div className="cgh__visual fx-rise" style={{ ["--i" as string]: 3 }}>
+          <WashReveal src="/images/pressure-washing.jpg" alt="A crew member pressure washing a driveway: grimy on the left, clean on the right" />
+          <p className="cgh__hint">Drag to wash it clean</p>
         </div>
       </div>
-
-      {/* Trust Bar */}
       <TrustBar />
     </section>
   )

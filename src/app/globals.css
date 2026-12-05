@@ -291,3 +291,51 @@ html[data-mo-draw="play"] .cg-mark__line--2 { animation-delay: 300ms; animation-
 .pmain { overflow-wrap: anywhere; }
 .pmain label, .pmain form { max-width: 100%; min-width: 0; }
 .pmain select, .pmain input, .pmain textarea { max-width: 100%; }
+
+/* Home hero (REQ hero-games-motion): copy and a self-washing before/after. Transform, opacity and clip-path only. */
+.cgh { position: relative; isolation: isolate; overflow: clip; background: linear-gradient(180deg, oklch(0.965 0.025 193) 0%, oklch(0.99 0.006 193) 78%, #fff 100%); }
+.cgh::before { content: ""; position: absolute; inset: 0; z-index: -1; background-image: radial-gradient(oklch(0.52 0.11 193 / 0.14) 1.2px, transparent 1.4px); background-size: 26px 26px; mask-image: linear-gradient(180deg, #000, transparent 85%); }
+.cgh__grid { display: grid; gap: 2.5rem; align-items: center; padding-block: 6.5rem 3.5rem; }
+@media (min-width: 1024px) { .cgh__grid { grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr); gap: 4rem; padding-block: 8rem 5rem; } }
+.cgh__mark { height: 3.5rem; width: auto; margin-bottom: 1.25rem; }
+.cgh__chip { display: inline-block; margin: 0 0 1.25rem; padding: 0.4rem 0.9rem; border-radius: 999px; background: oklch(0.52 0.11 193 / 0.12); color: oklch(0.38 0.09 193); font-weight: 600; font-size: 1rem; }
+.cgh__title { font-family: var(--font-barlow), system-ui, sans-serif; font-weight: 800; text-transform: uppercase; letter-spacing: -0.01em; line-height: 1.02; font-size: clamp(2.5rem, 1.2rem + 5vw, 5.25rem); color: var(--foreground); text-wrap: balance; margin: 0; }
+.cgh__count { color: var(--primary); }
+.cgh__lead { margin: 1.5rem 0 0; max-width: 36rem; font-size: clamp(1.0625rem, 1rem + 0.4vw, 1.3125rem); line-height: 1.55; color: oklch(0.32 0.01 260); text-wrap: pretty; }
+.cgh__cta { display: flex; flex-direction: column; gap: 0.75rem; margin-top: 2rem; }
+@media (min-width: 640px) { .cgh__cta { flex-direction: row; } }
+.cgh__btn { min-height: 3.5rem; padding-inline: 2rem; font-size: 1.125rem; font-weight: 600; }
+.cgh__points { display: flex; flex-wrap: wrap; gap: 0.5rem 1.25rem; margin: 1.75rem 0 0; padding: 0; list-style: none; font-weight: 600; color: oklch(0.32 0.01 260); }
+.cgh__points li { display: inline-flex; align-items: center; gap: 0.5rem; }
+.cgh__points li::before { content: ""; width: 0.55rem; height: 0.55rem; border-radius: 50%; background: var(--primary); }
+.cgh__visual { position: relative; }
+.cgh__hint { margin: 0.75rem 0 0; text-align: center; font-size: 0.9375rem; font-weight: 600; color: oklch(0.38 0.09 193); }
+.cgh__bubble { position: absolute; z-index: -1; border-radius: 50%; background: radial-gradient(circle at 30% 30%, #fff, oklch(0.52 0.11 193 / 0.18) 70%); border: 1px solid oklch(0.52 0.11 193 / 0.25); pointer-events: none; }
+.cgh__bubble--a { width: 6rem; height: 6rem; top: 17%; right: 2%; }
+.cgh__bubble--b { width: 3.5rem; height: 3.5rem; top: 52%; left: 3%; }
+.cgh__bubble--c { width: 5rem; height: 5rem; bottom: 22%; right: 44%; }
+@media (max-width: 639px) { .cgh__bubble--c { display: none; } }
+
+.cgh-wash { position: relative; aspect-ratio: 5 / 4; border-radius: 1.5rem; overflow: hidden; background: #cfd6d6; box-shadow: 0 24px 60px -20px rgb(0 40 40 / 0.45), 0 0 0 1px rgb(0 0 0 / 0.06); touch-action: pan-y; cursor: ew-resize; user-select: none; }
+.cgh-wash__img { object-fit: cover; }
+.cgh-wash__img--dirty { filter: grayscale(0.8) sepia(0.4) contrast(0.78) brightness(0.74); }
+.cgh-wash__img--clean { clip-path: inset(0 0 0 var(--wash, 52%)); filter: saturate(1.15) brightness(1.08); }
+.cgh-wash__grime { position: absolute; inset: 0; background:
+  radial-gradient(60% 40% at 20% 78%, rgb(70 50 20 / 0.45), transparent 70%), radial-gradient(40% 30% at 70% 90%, rgb(60 45 20 / 0.4), transparent 70%),
+  radial-gradient(35% 25% at 45% 30%, rgb(80 70 50 / 0.25), transparent 70%); mix-blend-mode: multiply; pointer-events: none; }
+.cgh-wash__tag { position: absolute; top: 0.9rem; padding: 0.3rem 0.7rem; border-radius: 999px; font-size: 0.8125rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; background: rgb(0 0 0 / 0.62); color: #fff; backdrop-filter: blur(4px); }
+.cgh-wash__tag--before { left: 0.9rem; }
+.cgh-wash__tag--after { right: 0.9rem; background: oklch(0.52 0.11 193 / 0.92); }
+.cgh-wash__handle { position: absolute; top: 0; bottom: 0; left: var(--wash, 52%); width: 44px; margin-left: -22px; display: grid; place-items: center; outline: none; }
+.cgh-wash__handle::before { content: ""; position: absolute; top: 0; bottom: 0; left: 50%; width: 3px; margin-left: -1.5px; background: #fff; box-shadow: 0 0 0 1px rgb(0 0 0 / 0.15), 0 0 18px rgb(255 255 255 / 0.7); }
+.cgh-wash__knob { position: relative; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: #fff; color: oklch(0.38 0.09 193); box-shadow: 0 6px 18px rgb(0 0 0 / 0.3); }
+.cgh-wash__handle:focus-visible .cgh-wash__knob { outline: 3px solid var(--primary); outline-offset: 3px; }
+@media (prefers-reduced-motion: no-preference) { html:not([data-motion="reduced"]) .cgh-wash__knob { animation: fx-pulse 2.4s ease-out 3.4s 3; } }
+html[data-motion="reduced"] .fx-rise { opacity: 1; transform: none; animation: none; }
+html[data-motion="reduced"] .fx-float, html[data-motion="reduced"] .fx-shimmer { animation: none; }
+
+/* The kit chat reads its muted text colour from --muted, which this site uses for a light background: keep it readable. */
+.akch { --muted: #475569; }
+
+/* Kit forms (Admin email rules): a label with a select stacks on a phone instead of running past the edge. */
+@media (max-width: 40rem) { .lr-form label { display: block; } .lr-form select { max-width: 100%; width: 100%; } }

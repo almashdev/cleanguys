@@ -1,5 +1,5 @@
 import 'server-only';
-import { FakeSender, isMessageCategory, resendSender, runOutbox, sesConfig, sesSender, type OutboxRow, type Senders } from '@almash/kit/email';
+import { FakeSender, isMessageCategory, runOutbox, sesConfig, sesSender, type OutboxRow, type Senders } from '@almash/kit/email';
 import { type Job } from '@almash/kit/platform';
 import { tickWithHeal } from '@almash/kit/heal';
 import { adminDigest, type DigestLine } from '@almash/kit/email';
@@ -29,9 +29,9 @@ interface Claimed {
 export const fakeMail = new FakeSender();
 
 function senders(): Senders {
-  if (env.emailProvider === 'fake') return { ses: fakeMail, resend: fakeMail };
+  if (env.emailProvider === 'fake') return { ses: fakeMail };
   const ses = sesConfig((k) => process.env[k]);
-  return { ...(ses ? { ses: sesSender(ses) } : {}), ...(env.resendKey ? { resend: resendSender(env.resendKey) } : {}) };
+  return ses ? { ses: sesSender(ses) } : {};
 }
 const torontoOffsetMinutes = (now: Date): number => {
   const local = new Date(now.toLocaleString('en-US', { timeZone: 'America/Toronto' }));
@@ -71,16 +71,16 @@ export async function sendOutbox(now = new Date()): Promise<{ sent: number; held
       replyTo: site ? site.email : r.reply_to ?? undefined });
   }
   const out: Awaited<ReturnType<typeof runOutbox>> = [];
-  let sesUsed = c.ses_used_today, resendUsed = c.resend_used_today;
+  let sesUsed = c.ses_used_today;
   for (const g of groups.values()) {
     if (!g.rows.length) continue;
     const res = await runOutbox(g.rows, g.from, senders(), {
       now: now.getTime(), suppressed: new Set(c.suppressed), sesUsedToday: sesUsed, sesDailyCap: c.settings.ses_daily_cap, sesEnabled: c.settings.ses_enabled,
-      // routing by category (kit): client, account and staff mail through Amazon SES, marketing through Resend only
-      unsubscribed: new Set(c.unsubscribed), transactionalFallback: c.settings.transactional_fallback, resendUsedToday: resendUsed, resendDailyCap: c.settings.resend_daily_cap,
+      // every category goes through Amazon SES (kit 0.4, owner Dec 5 2026: no Resend)
+      unsubscribed: new Set(c.unsubscribed),
       quiet: { from: c.settings.quiet_from, until: c.settings.quiet_until, offsetMinutes: torontoOffsetMinutes(now) }
     });
-    for (const o of res) if (o.status === 'sent') { if (o.provider === 'ses') sesUsed++; else resendUsed++; }
+    for (const o of res) if (o.status === 'sent' && o.provider === 'ses') sesUsed++;
     out.push(...res);
   }
   await server('outbox_result', { outcomes: [
@@ -159,12 +159,14 @@ export const JOBS: readonly Job[] = [
   { name: 'indexnow', every: 5, run: indexNow },
   { name: 'gsc', every: 30, run: async () => { await syncSearchConsole(); } },
   { name: 'seo_stats', every: 60, run: () => server('job_seo_stats') },
+  { name: 'chat_auto_close', every: 15, run: () => server('kit_job_chat_auto_close') },
   { name: 'visitor_purge', dailyAt: '03:10', run: () => server('job_visitor_purge') },
   { name: 'rate_purge', dailyAt: '03:20', run: () => server('job_rate_purge') },
   { name: 'game_purge', dailyAt: '03:30', run: () => server('job_game_purge') },
   // subcontractors (0037): offers that ran out, documents near or past expiry; approved payouts after their hold
   { name: 'sub_watch', every: 5, run: () => server('job_sub_watch') },
   { name: 'recurring', every: 60, run: () => server('job_recurring') },
+  { name: 'reviews', every: 60, run: () => server('job_reviews') },
   { name: 'ledger', every: 5, run: () => server('job_ledger') },
   { name: 'clock_close', every: 60, run: () => server('job_clock_close') },
   // partner sites (0040): an own domain whose payment failed past its grace, or whose cancelled month ran out, goes back to the free address

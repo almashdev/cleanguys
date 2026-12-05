@@ -7,6 +7,7 @@ import { Menu, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 import { Logo } from "@/components/logo"
+import { NavSearch } from "@/features/search/NavSearch"
 
 const navLinks = [
   { href: "/", label: "Home" },
@@ -58,7 +59,7 @@ export function Navbar() {
         <div className="flex h-20 items-center justify-between">
           {/* Logo */}
           <Link href="/" onClick={handleLinkClick} aria-label="CleanGuys home">
-            <Logo className="h-10 w-auto" variant={isScrolled ? "light" : "dark"} />
+            <Logo className="h-10 w-auto" variant={isScrolled || pathname === "/" ? "light" : "dark"} />
           </Link>
 
           {/* Desktop Navigation */}
@@ -81,6 +82,8 @@ export function Navbar() {
             ))}
           </div>
 
+          <div className="flex items-center gap-2">
+          <NavSearch />
           {/* Desktop CTA */}
           <div className="hidden md:block">
             <Button asChild size="lg" className="text-lg font-semibold px-6">
@@ -104,6 +107,7 @@ export function Navbar() {
               <Menu className="h-7 w-7" />
             )}
           </button>
+          </div>
         </div>
 
         {/* Mobile Navigation */}

@@ -1,3 +1,4 @@
+import "@almash/kit/fx/motion.css"
 import type { Metadata, Viewport } from "next"
 import localFont from "next/font/local"
 import { headers } from "next/headers"
@@ -12,6 +13,7 @@ import { Navbar } from "@/components/navbar"
 import { Footer } from "@/components/footer"
 import { JsonLd } from "@/components/json-ld"
 import { Beacon } from "@/features/track/Beacon"
+import { PublicChat } from "@/features/chat/PublicChat"
 import { CookieNotice } from "@/features/track/CookieNotice"
 import { GameGate } from "@/features/games/GameGate"
 import { StaleGuard } from "@/lib/client-error/StaleGuard"
@@ -92,6 +94,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
         <Footer />
         {f.cookie_notice_on ? <CookieNotice /> : null}
         <Beacon />
+        <PublicChat />
         <GameGate />
         <MotionRuntime hooks={MOTION_HOOKS} />
         <JsonLd nodes={[

@@ -1,5 +1,5 @@
 select test.suite('12 notifications');
-select test.eq('the catalogue holds every email (11 of R1, 2 prize game, 9 job notices, 25 of R2, 25 of subcontractors, 4 of partner sites, 4 of own domains, 5 of scheduling, 2 of tips, 1 of the books, 14 of the release 48 port, 1 Admin daily summary)', (select count(*) from app.notification_catalogue), 103::bigint);
+select test.eq('the catalogue holds every email (11 of R1, 2 prize game, 9 job notices, 25 of R2, 25 of subcontractors, 4 of partner sites, 4 of own domains, 5 of scheduling, 2 of tips, 1 of the books, 14 of the release 48 port, 1 Admin daily summary, 1 review request)', (select count(*) from app.notification_catalogue), 104::bigint);
 select test.ok('a queued message waits in the outbox with its template', (select app.notify('account_sign_in_link', 'Kim@Example.test', '{"link":"https://cleanguys.ca/continue?t=abc"}')) is not null);
 select test.ok('the same message inside the repeat window is not queued twice', (select app.notify('account_sign_in_link', 'kim@example.test', '{"link":"https://cleanguys.ca/continue?t=abc"}')) is null);
 select test.ok('one message per moment by its key', (select app.notify('client_request_received', 'kim@example.test', '{}', 'k:1')) is not null and (select app.notify('client_request_received', 'kim@example.test', '{}', 'k:1')) is null);
@@ -20,7 +20,7 @@ select test.eq('waiting marketing mail is dropped', (select status from app.noti
 select test.ok('an unsubscribed person still gets transactional mail', (select app.notify('client_request_received', 'mk@example.test', '{}', 'k:unsub')) is not null);
 select test.ok('and gets no more marketing', (select app.notify('client_test_offer', 'mk@example.test', '{"n":2}')) is null);
 select test.eq('account emails carry the account category', (select category from app.notification_outbox where template = 'account_sign_in_link' limit 1), 'account');
-select test.throws('a marketing row can never be marked as sent by Amazon SES', $$update app.notification_outbox set provider = 'ses', status = 'sent' where template = 'client_test_offer'$$, 'marketing_not_ses');
+select test.lives('a marketing row may be sent by Amazon SES (kit 0.3.0: every email goes through SES, no Resend)', $$update app.notification_outbox set provider = 'ses', status = 'sent' where template = 'client_test_offer'$$);
 select test.eq('a wrong token does nothing', public.server('unsubscribe', '{"token":"not-a-token"}') ->> 'ok', 'false');
 -- the tick: claim, then write back
 create temp table cl as select public.server('outbox_claim', '{"limit": 200}') as j;
