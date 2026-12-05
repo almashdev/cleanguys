@@ -225,3 +225,5 @@ export async function askRestore(prev: ActionState, f: FormData): Promise<Action
   revalidatePath('/staff-restore');
   return { ok: true, message: 'Sent. An Admin was told and restores your access.' };
 }
+
+export async function disconnectGsc() { return act('admin_do', 'gsc_disconnect', {}, 'Google is disconnected.', ['/staff/seo']); }

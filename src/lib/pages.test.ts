@@ -45,12 +45,12 @@ describe('quote form', () => {
   });
 });
 describe('places', () => {
-  it('every municipality we serve is in the shared Ontario place set, and none has facts yet', () => {
+  it('every municipality we serve is in the shared Ontario place set, and has its census facts', () => {
     const sql = readFileSync(new URL('../../db/migrations/0009_catalogue.sql', import.meta.url), 'utf8');
     const served = [...sql.matchAll(/^\s+\('([a-z-]+)', '[^']+', '(?:Toronto|Peel|York|Durham|Halton)', 'municipality',/gm)].map((m) => m[1]!);
     expect(served.length).toBe(25);
     for (const slug of served) expect(places.bySlug(slug), slug).toBeTruthy();
-    // the kit's gate for indexing a place page: false for all until population and coordinates come from a named source
-    expect(served.filter((slug) => places.hasFacts(slug))).toEqual([]);
+    // the kit's gate for indexing a place page: population and coordinates from a named source (kit places facts.ts)
+    expect(served.filter((slug) => !places.hasFacts(slug))).toEqual([]);
   });
 });
