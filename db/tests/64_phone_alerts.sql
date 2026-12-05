@@ -1,5 +1,5 @@
 select test.suite('64 phone alerts');
--- 0068: a client's phones get an alert for each transactional client email; a crew company's phones for each portal notice.
+-- 0070: a client's phones get an alert for each transactional client email; a crew company's phones for each portal notice.
 -- Titles never carry a name, address, job number or amount.
 create function pg_temp.sha(p text) returns text language sql as $$ select encode(sha256(convert_to(p, 'UTF8')), 'hex') $$;
 insert into public.cleanguys_fleets (id, slug, name, owner_email, status) values (test.id('fleet:pa'), 'pa-crew', 'Phone Crew', 'pa-crew@example.test', 'active');

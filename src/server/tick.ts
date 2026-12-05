@@ -14,6 +14,8 @@ import { payDb, payments, paymentsReady } from '@/integrations/payments';
 import { subscriptions } from '@/integrations/subscriptions';
 import { facts } from './facts';
 import { runPush } from './push';
+import { gscSync } from '@/integrations/search';
+import { sitemapUrls } from './sitemap';
 
 // The minute tick: one endpoint the server's scheduler calls every minute. Each job says how often it runs; one
 // failing job never stops the next, and every run is logged (three failures in a row tell the Admins).
@@ -89,6 +91,11 @@ export async function sendOutbox(now = new Date()): Promise<{ sent: number; held
   return { sent: out.filter((o) => o.status === 'sent').length, held: out.filter((o) => o.status === 'held' || o.status === 'retry').length, failed: out.filter((o) => o.status === 'failed').length + unrendered.length };
 }
 
+/** Search Console, once a day (the database holds the gate): the pages inspected are this site's own sitemap. */
+export async function syncSearchConsole() {
+  return gscSync({ begin: async () => server<{ due: boolean }>('gsc_sync_begin', { pages: (await sitemapUrls()).map((u) => ({ path: u.path })) }), finish: (p) => server('gsc_sync_finish', { p }) });
+}
+
 async function indexNow(): Promise<void> {
   const q = await server<{ key: string; origin: string; urls: string[] }>('indexnow_claim');
   if (!q.key || !q.urls.length) return;
@@ -152,6 +159,7 @@ export const JOBS: readonly Job[] = [
   { name: 'request_waiting', every: 1, run: () => server('job_request_waiting') },
   { name: 'site_check', every: 5, run: siteCheck },
   { name: 'indexnow', every: 5, run: indexNow },
+  { name: 'gsc', every: 30, run: async () => { await syncSearchConsole(); } },
   { name: 'seo_stats', every: 60, run: () => server('job_seo_stats') },
   { name: 'chat_auto_close', every: 15, run: () => server('kit_job_chat_auto_close') },
   { name: 'visitor_purge', dailyAt: '03:10', run: () => server('job_visitor_purge') },

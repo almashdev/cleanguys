@@ -26,11 +26,12 @@ select test.eq('two facts are still below the gate', pg_temp.pg('gutter-cleaning
 -- the gate opens only with 8 facts including the operating facts (inside the radius, a crew date)
 update app.settings set value = '43.65' where key = 'crew_base_lat';
 update app.settings set value = '-79.38' where key = 'crew_base_lng';
--- the place's own facts come from the shared place set (null there until loaded from a named source)
+-- the place's own facts come from the shared place set (migration 0068 loads them from named sources)
 select test.eq('all 25 served municipalities point at the shared Ontario place set', (select count(*) from app.service_area where kind = 'municipality' and place_slug is not null), 25::bigint);
 select test.eq('the shared set holds the 444 Ontario municipalities', (select count(*) from app.place), 444::bigint);
-select test.eq('with no population or coordinates loaded, no place page can be indexed', (select count(*) from app.place where population is not null or lat is not null), 0::bigint);
-update app.place set population = 12345, lat = 43.45, lng = -79.68 where slug = 'oakville';   -- test fixture, not a real figure
+select test.ok('the 2021 census facts are loaded for most places, none for upper tier', (select count(*) from app.place where population is not null and lat is not null) >= 400 and (select count(*) from app.place where tier = 'upper' and population is not null) = 0);
+select test.eq('Oakville has its census population', (select population from app.place where slug = 'oakville'), 213759);
+update app.place set population = 12345, lat = 43.45, lng = -79.68 where slug = 'oakville';   -- test fixture, replaces the loaded figure so the gate rows below are exact
 update app.service_area set facts_source = 'test fixture', facts_updated_at = now(),
   facts = '{"f1":{"label":"Fact one","value":1},"f2":{"label":"Fact two","value":2},"f3":{"label":"Fact three","value":3}}' where slug = 'oakville';
 select test.eq('7 facts and no crew date: still not indexable', pg_temp.pg('gutter-cleaning', 'oakville') ->> 'fact_count' || ':' || (pg_temp.pg('gutter-cleaning', 'oakville') ->> 'indexable'), '7:false');

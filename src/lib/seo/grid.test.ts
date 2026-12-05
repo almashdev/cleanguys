@@ -1,0 +1,51 @@
+import { describe, expect, it } from 'vitest';
+import { PROPERTY_TYPES, USE_CASES, addressable, casePaths, coreBases, coreCount, coreUrl, corePlaces, parse, parseVersus, pathOf, servedMap } from './grid';
+import { placeIndex } from './world';
+
+const row = (slug: string, cc: string, admin1: string, feature: 'country' | 'region' | 'city' | 'neighbourhood', name: string, lat: number | null, lng: number | null, population: number | null, id: number) => ({ slug, country: cc, admin1, feature, name, lat, lng, population, geonameId: id });
+const rows = [
+  row('canada', 'CA', '', 'country', 'Canada', null, null, null, 1), row('canada-ontario', 'CA', '08', 'region', 'Ontario', 50, -85, null, 2),
+  row('canada-ontario-toronto', 'CA', '08', 'city', 'Toronto', 43.7, -79.4, 2700000, 3), row('canada-ontario-the-annex', 'CA', '08', 'neighbourhood', 'The Annex', 43.67, -79.4, 1000, 4),
+  row('canada-ontario-ottawa', 'CA', '08', 'city', 'Ottawa', 45.4, -75.7, 900000, 5), row('canada-ontario-the-glebe', 'CA', '08', 'neighbourhood', 'The Glebe', 45.39, -75.69, 800, 6),
+  row('france-ile-de-france-paris', 'FR', 'A8', 'city', 'Paris', 48.8, 2.3, 2100000, 7)
+];
+const areas = [{ slug: 'toronto', name: 'Toronto', region: 'Toronto' }];
+const idx = placeIndex(rows);
+
+describe('addresses', () => {
+  it('parse a service with property, use case and place', () => {
+    expect(parse(['window-cleaning', 'condo', 'for', 'move-out', 'in', 'canada-ontario-toronto'])).toEqual({ term: 'window-cleaning', property: 'condo', use: 'move-out', place: 'canada-ontario-toronto' });
+    expect(pathOf(parse(['power-washing', 'in', 'canada'])!)).toBe('/get/power-washing/in/canada');
+  });
+  it('refuse the base page, bad property, unknown use case and stray segments', () => {
+    expect(parse(['window-cleaning'])).toBeNull();
+    expect(parse(['window-cleaning', 'castle', 'in', 'canada'])).toBeNull();
+    expect(parse(['window-cleaning', 'for', 'pirates'])).toBeNull();
+    expect(parse(['a1', 'house', 'condo', 'in', 'canada'])).toBeNull();
+  });
+  it('a service pair has one address, in alphabetical order', () => {
+    expect(parseVersus(['gutter-cleaning', 'window-cleaning'])).toEqual({ a: 'gutter-cleaning', b: 'window-cleaning', place: null });
+    expect(parseVersus(['window-cleaning', 'gutter-cleaning'])).toBeNull();
+  });
+});
+describe('the service area', () => {
+  it('a city of the area and a neighbourhood near it are served; Ottawa, its neighbourhood and Paris are not', () => {
+    const m = servedMap(areas, idx, false);
+    expect([...m.keys()].sort()).toEqual(['canada-ontario-the-annex', 'canada-ontario-toronto']);
+  });
+  it('the core holds Canada, Ontario and the served places', () => {
+    const c = corePlaces(areas);
+    expect(c.length).toBeGreaterThan(2);
+  });
+  it('counts are arithmetic, addresses decode without repeats', () => {
+    const services = ['gutter-cleaning', 'window-cleaning'];
+    expect(coreBases(services).length).toBe(2 * (1 + PROPERTY_TYPES.length));
+    const n = Math.min(coreCount(services, areas), 400);
+    expect(new Set(Array.from({ length: n }, (_, i) => coreUrl(services, areas, i))).size).toBe(n);
+    expect(casePaths(services).length).toBe(2 * USE_CASES.length);
+    expect(addressable(5, 2, 1000).total).toBeGreaterThan(5 * 1000);
+  });
+  it('copy has no long dashes and each use case has three tips', () => {
+    for (const u of USE_CASES) { expect(u.tips).toHaveLength(3); expect(JSON.stringify(u)).not.toMatch(new RegExp(`[${String.fromCharCode(8211)}${String.fromCharCode(8212)}]`)); }
+  });
+});
