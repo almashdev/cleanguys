@@ -18,7 +18,7 @@ test('a client reviews a finished job from the emailed link; Sales read it on th
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('How did we do?');
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
   await expectAccessible(page, 'the review page');
-  await page.getByLabel('5 stars').check();
+  await page.locator('label', { hasText: '5 stars' }).click();
   await page.getByLabel(/What should we know/).fill('Spotless gutters');
   await page.getByRole('button', { name: 'Send my review' }).click();
   await expect(page.getByRole('status')).toContainText('Your review is saved');
