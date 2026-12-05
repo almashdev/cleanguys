@@ -35,7 +35,13 @@ export const MOBILE_ROUTES: readonly MobileRoute[] = [
   { method: 'GET', path: '/crew/jobs/:id', auth: 'crew', perMinute: 120, what: 'One job with its checklist' },
   { method: 'POST', path: '/crew/jobs/:id/status', auth: 'crew', perMinute: 30, what: 'En route, started, completed' },
   { method: 'POST', path: '/crew/jobs/:id/clock', auth: 'crew', perMinute: 30, what: 'Clock in or out with the place' },
-  { method: 'POST', path: '/crew/offers/:id/answer', auth: 'crew', perMinute: 30, what: 'Accept or decline an offer' }
+  { method: 'POST', path: '/crew/offers/:id/answer', auth: 'crew', perMinute: 30, what: 'Accept or decline an offer' },
+  { method: 'POST', path: '/push', auth: 'client', perMinute: 20, what: 'Client: turn phone alerts on for this phone (its Firebase token)' },
+  { method: 'POST', path: '/push/remove', auth: 'client', perMinute: 20, what: 'Client: turn phone alerts off for this phone' },
+  { method: 'POST', path: '/push/test', auth: 'client', perMinute: 6, what: 'Client: send a test alert to this client\'s phones' },
+  { method: 'POST', path: '/crew/push', auth: 'crew', perMinute: 20, what: 'Crew: turn phone alerts on for this phone (its Firebase token)' },
+  { method: 'POST', path: '/crew/push/remove', auth: 'crew', perMinute: 20, what: 'Crew: turn phone alerts off for this phone' },
+  { method: 'POST', path: '/crew/push/test', auth: 'crew', perMinute: 6, what: 'Crew: send a test alert to this company\'s phones' }
 ] as const;
 
 /** A uuid or a short reference: letters, digits and dashes, at most 80 characters (one class, one bound). */
@@ -106,3 +112,11 @@ export const readOfferAnswer = (b: unknown): boolean | null => { const a = obj(b
 
 /** Every answer is JSON with this shape: ok, then data or the words to show. */
 export type MobileAnswer<T> = { ok: true; data: T } | { ok: false; error: string; code: 'auth' | 'not_found' | 'refused' | 'rate' | 'bad_request' | 'update_app' };
+
+/** A phone's alert registration: its Firebase token, the platform and a short device name. */
+export function readPush(b: unknown): { ok: true; v: { token: string; platform: 'ios' | 'android'; device: string } } | { ok: false; message: string } {
+  const o = b && typeof b === 'object' ? (b as Record<string, unknown>) : {};
+  const token = typeof o.token === 'string' ? o.token.trim().slice(0, 4096) : '';
+  if (token.length < 20 || /\s/.test(token)) return { ok: false, message: 'This phone did not give an alert address. Try again.' };
+  return { ok: true, v: { token, platform: o.platform === 'android' ? 'android' : 'ios', device: (typeof o.device === 'string' ? o.device.trim().slice(0, 80) : '') || 'Phone' } };
+}
