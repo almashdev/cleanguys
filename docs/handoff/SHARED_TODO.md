@@ -1,0 +1,1 @@
+- CleanGuys partner-site hosts (<name>.cleanguys.ca and own domains) get no on-demand certificate: the one server-wide https:// catch-all belongs to Zillions. Needs a shared host router.
