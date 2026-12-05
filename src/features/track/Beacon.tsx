@@ -7,7 +7,7 @@ import { cookieChoice, visitorIds } from './ids';
 // The first-party beacon: page views always (essential), the detailed signals only with analytics consent. It batches
 // events and sends them to this site's own /api/t; a heartbeat keeps "on the site now" true while the tab is open.
 type Ev = { k: string; path: string; d?: Record<string, string> };
-const PRIVATE = /^\/(admin|staff|account|fleet|sign-in|sso|my-request|unsubscribe)(\/|$)/;
+const PRIVATE = /^\/(admin|staff|account|fleet|sign-in|sso|my-request|review|unsubscribe)(\/|$)/;
 
 export function Beacon() {
   const path = usePathname() ?? '/';

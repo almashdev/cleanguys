@@ -7,7 +7,7 @@ import { PRIVATE_PATHS } from '@/lib/site';
 
 // Runs before every page and route: the cross-site write guard, the bot shield, a nonce content security policy and
 // the other security headers, noindex on private pages, and the schema marker on every response.
-const shield = createShield({ portalSegments: [...DEFAULT_PORTAL_SEGMENTS, 'fleet', 'subcontractor', 'staff-restore', 'my-request', 'unsubscribe', 'q', 'sign', 'pay', 'invoice'], queryViewPattern: /^\/(services|locations|blog)(\/|$)/ }).shield;
+const shield = createShield({ portalSegments: [...DEFAULT_PORTAL_SEGMENTS, 'fleet', 'subcontractor', 'staff-restore', 'my-request', 'unsubscribe', 'q', 'sign', 'pay', 'invoice', 'review'], queryViewPattern: /^\/(services|locations|blog)(\/|$)/ }).shield;
 const isPrivate = (path: string) => PRIVATE_PATHS.some((p) => (p.endsWith('/') ? path.startsWith(p) : path === p || path.startsWith(`${p}/`)));
 const https = process.env.INSECURE_COOKIES !== '1';
 
@@ -25,7 +25,7 @@ export function isPartnerHost(host: string): boolean {
 }
 /** Where a path on a partner host is served from, or null when it passes through as it is. */
 export function partnerPath(path: string): string | null {
-  if (/^\/(q|sign|pay|invoice|tip)\/[^/]+$/.test(path) || path.startsWith('/api/') || path.startsWith('/internal/') || path === '/healthz' || path.startsWith('/_next/')) return null;
+  if (/^\/(q|sign|pay|invoice|tip|review)\/[^/]+$/.test(path) || path.startsWith('/api/') || path.startsWith('/internal/') || path === '/healthz' || path.startsWith('/_next/')) return null;
   // a path already served from /wl (the rewritten request can pass through the proxy again) stays where it is
   if (path === '/wl' || path.startsWith('/wl/')) return null;
   if (path === '/') return '/wl';

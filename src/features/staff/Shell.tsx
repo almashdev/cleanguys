@@ -17,6 +17,8 @@ const MENU: Array<{ href: string; label: string; roles?: string[] }> = [
   { href: '/staff/jobs', label: 'Jobs', roles: ['admin', 'sales', 'dispatch', 'finance'] },
   { href: '/staff/schedule', label: 'Schedule', roles: ['admin', 'sales', 'dispatch', 'finance'] },
   { href: '/staff/subcontractors', label: 'Subcontractors', roles: ['admin', 'dispatch', 'finance', 'sales'] },
+  { href: '/staff/reviews', label: 'Reviews', roles: ['admin', 'sales', 'dispatch'] },
+  { href: '/staff/check-ins', label: 'Check-ins', roles: ['admin', 'dispatch'] },
   { href: '/staff/incidents', label: 'Problems', roles: ['admin', 'dispatch'] },
   { href: '/staff/kpis', label: 'Numbers', roles: ['admin', 'finance', 'sales'] },
   { href: '/staff/payments', label: 'Payments', roles: ['admin', 'finance'] },
