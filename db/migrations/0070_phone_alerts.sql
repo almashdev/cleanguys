@@ -1,4 +1,4 @@
--- 0068 Phone alerts for the native app (REQ-070). A client's phone gets an alert for each transactional client email the site
+-- 0070 Phone alerts for the native app (REQ-070). A client's phone gets an alert for each transactional client email the site
 -- queues (quote ready, job confirmed, invoice, receipt: the catalogue label is the title); a crew company's phones get an alert
 -- for each portal notice (offer, assigned job, payout) with a fixed title. The words never carry a name, address, job number or
 -- amount: the email and the portal hold those. The minute tick sends what is due through Firebase (src/server/push.ts) and records
@@ -152,4 +152,4 @@ select pg_temp.patch_fn('public.server(text, jsonb)'::regprocedure, $old$    whe
     when 'push_due' then return app.push_due(p);
     when 'push_result' then return app.push_result(p);$new$);
 
-update app.schema_marker set version = 68, applied_at = now();
+update app.schema_marker set version = 70, applied_at = now();

@@ -1,4 +1,4 @@
-# 0068: phone alerts for the native app (REQ-070)
+# 0070: phone alerts for the native app (REQ-070)
 - Tables `app.push_device` (a phone: a client by verified email or a crew company by fleet) and `app.push_outbox`. No grants to the server role: the site reaches them through `public.server` names `push_register`, `push_remove`, `push_test`, `push_due`, `push_result`.
 - A transactional client email in the catalogue (not "continue your quote") also queues a phone alert, titled with the catalogue label. A crew portal notice (`app.sub_notice`) queues a phone alert with a fixed title for its kind (`app.push_title`). The body is always "Open CleanGuys to see it.": no name, address, job number or amount leaves for Firebase.
 - The minute tick job `push` (`src/server/push.ts`, `src/lib/push/fcm.ts`) sends up to 50 due alerts through Firebase and records sent, gone (the phone is removed), refused (three retire it) or retry (five tries). Without `FCM_SERVICE_ACCOUNT` production waits; other environments use a fake sender.
