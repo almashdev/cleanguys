@@ -6,6 +6,7 @@ import { door } from '@/lib/db';
 import { env } from '@/lib/env';
 import { disconnectGsc } from '@/server/actions/staff';
 import { requireStaff } from '@/server/session';
+import { gridCounts } from '@/server/grid';
 
 interface Seo { link: { status: string; account_email: string | null; property: string | null; last_sync_at: string | null; last_error: string | null; window_start: string | null; window_end: string | null
     clicks: number; impressions: number; ctr: number | null; position: number | null; sitemap_at: string | null; inspected_last: number }
@@ -24,7 +25,7 @@ const td = 'px-2 py-2 align-top text-sm';
 // Every role reads it; an Admin connects and disconnects Google.
 export default async function SeoPage({ searchParams }: { searchParams: Promise<{ gsc?: string }> }) {
   const [me, q] = await Promise.all([requireStaff('/staff/seo'), searchParams]);
-  const s = await door<Seo>(me, 'staff_read', 'seo');
+  const [s, grid] = await Promise.all([door<Seo>(me, 'staff_read', 'seo'), gridCounts().catch(() => null)]);
   const admin = me.role === 'admin';
   const keys = !!gscConfig(env.siteOrigin).keys;
   const connected = s.link.status === 'connected';
@@ -54,6 +55,7 @@ export default async function SeoPage({ searchParams }: { searchParams: Promise<
               {!admin && <p className="mt-2 text-sm text-slate-700">An Admin connects Google.</p>}
             </>)}
         </Card>
+        {grid ? <Card title="Grid pages"><p className="text-sm">{grid.indexed.toLocaleString('en-CA')} grid pages are in the sitemaps. The address rules can serve {grid.total.toLocaleString('en-CA')} pages: {grid.terms} service names, {grid.properties} property types, every use case, in {grid.places.toLocaleString('en-CA')} places. Places outside the service area say coming soon and stay out of search.</p></Card> : null}
         <Card title="Index coverage">
           {Object.keys(s.coverage).length === 0 ? <Empty>No page inspected yet. A few pages are inspected each day once Google is connected.</Empty> : (
             <ul className="flex flex-wrap gap-3 text-sm">{Object.entries(s.coverage).map(([b, n]) => <li key={b} className="rounded-lg bg-slate-50 px-3 py-2"><span className="font-semibold">{n}</span> {BUCKET[b] ?? b}</li>)}</ul>)}
