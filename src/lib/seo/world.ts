@@ -2,9 +2,7 @@
 // (@almash/kit/world-places: GeoNames CC BY 4.0, Canadian neighbourhoods also OpenStreetMap ODbL). Read once from the
 // committed files, held in memory, found by slug. A page for a place is built when it is asked for; nothing is stored per page.
 import path from 'node:path';
-import { readFileSync } from 'node:fs';
-import { gunzipSync } from 'node:zlib';
-import { FILES, parseTsv, type WorldPlace } from '@almash/kit/world-places';
+import { loadWorldPlaces, type WorldPlace } from '@almash/kit/world-places';
 
 export type PlaceKind = WorldPlace['feature'];
 export interface Place {
@@ -13,12 +11,6 @@ export interface Place {
 }
 
 const DIR = path.join(process.cwd(), 'packages', 'kit', 'data', 'world-places');
-/** Reads the committed files. The kit's loadWorldPlaces spreads 226,000 rows into push() and overflows the stack, so the files are joined here. */
-function readAll(): WorldPlace[] {
-  let out: WorldPlace[] = [];
-  for (const f of FILES) { try { out = out.concat(parseTsv(gunzipSync(readFileSync(path.join(DIR, `${f}.tsv.gz`))).toString('utf8'))); } catch (e) { if ((e as NodeJS.ErrnoException).code !== 'ENOENT') throw e; } }
-  return out;
-}
 export interface PlaceIndex {
   all: Place[]; bySlug: Map<string, Place>;
   nearby(p: Place, n?: number): Place[]; nearestCity(p: Place): Place | null; children(p: Place, n?: number): Place[];
@@ -29,7 +21,7 @@ let cache: PlaceIndex | null = null;
 export function placeIndex(rows?: WorldPlace[]): PlaceIndex {
   if (!rows && cache) return cache;
   // the owner, Dec 5: cities and neighbourhoods only in Canada; every other country has its states or provinces only
-  const src = (rows ?? readAll()).filter((r) => r.country === 'CA' || r.feature === 'country' || r.feature === 'region');
+  const src = (rows ?? loadWorldPlaces(DIR).all()).filter((r) => r.country === 'CA' || r.feature === 'country' || r.feature === 'region');
   const countryName = new Map<string, string>(); const regionName = new Map<string, string>();
   for (const r of src) { if (r.feature === 'country') countryName.set(r.country, r.name); else if (r.feature === 'region') regionName.set(`${r.country}:${r.admin1}`, r.name); }
   const all: Place[] = src.map((r) => ({
