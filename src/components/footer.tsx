@@ -140,6 +140,7 @@ export function Footer() {
           <div className="mt-6 flex flex-wrap justify-center gap-x-6 gap-y-2 text-base text-background/70 md:justify-end">
             <Link href="/privacy" className="min-h-11 inline-flex items-center hover:text-primary">Privacy policy</Link>
             <Link href="/terms" className="min-h-11 inline-flex items-center hover:text-primary">Terms of use</Link>
+            <Link href="/notes" className="min-h-11 inline-flex items-center hover:text-primary">Notes</Link>
             <CookieSettingsLink className="min-h-11 inline-flex items-center hover:text-primary" />
             <Link href="/sign-in" rel="nofollow" className="min-h-11 inline-flex items-center hover:text-primary">Sign in</Link>
             <MotionPauseToggle className="min-h-11 inline-flex items-center underline hover:text-primary" />
