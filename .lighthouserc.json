@@ -1,0 +1,31 @@
+{
+  "ci": {
+    "collect": {
+      "url": ["http://127.0.0.1:3103/", "http://127.0.0.1:3103/services", "http://127.0.0.1:3103/quote", "http://127.0.0.1:3103/faq"],
+      "numberOfRuns": 1,
+      "settings": { "preset": "desktop", "onlyCategories": ["performance", "accessibility", "seo", "best-practices"], "chromeFlags": "--headless=new --no-sandbox" }
+    },
+    "assert": {
+      "assertions": {
+        "largest-contentful-paint": ["error", { "maxNumericValue": 2500 }],
+        "cumulative-layout-shift": ["error", { "maxNumericValue": 0.1 }],
+        "categories:accessibility": ["error", { "minScore": 0.95 }],
+        "categories:seo": ["error", { "minScore": 0.95 }],
+        "is-crawlable": ["warn", { "minScore": 1 }],
+        "document-title": ["warn", { "minScore": 1 }],
+        "meta-description": ["warn", { "minScore": 1 }],
+        "http-status-code": ["warn", { "minScore": 1 }],
+        "link-text": ["warn", { "minScore": 1 }],
+        "crawlable-anchors": ["warn", { "minScore": 1 }],
+        "canonical": ["warn", { "minScore": 1 }],
+        "robots-txt": ["warn", { "minScore": 1 }],
+        "image-alt": ["warn", { "minScore": 1 }],
+        "viewport": ["warn", { "minScore": 1 }],
+        "font-size": ["warn", { "minScore": 1 }],
+        "tap-targets": ["warn", { "minScore": 1 }],
+        "categories:performance": ["warn", { "minScore": 0.85 }]
+      }
+    },
+    "upload": { "target": "filesystem", "outputDir": "test-results/lighthouse" }
+  }
+}

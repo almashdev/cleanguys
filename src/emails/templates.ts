@@ -74,6 +74,7 @@ export const CATALOGUE = defineTemplates({
   subcontractor_payout_sent: { category: 'transactional', subject: 'Payout sent' },
   subcontractor_site_live: { category: 'transactional', subject: 'Your partner site is live' },
   staff_ledger_statement: { category: 'staff', subject: 'The month in the books' },
+  staff_company_document_due: { category: 'staff', subject: 'A company document is due' },
   client_tip_thanks: { category: 'transactional', subject: 'Thanks for your tip' },
   client_review_request: { category: 'transactional', subject: 'How did we do?' },
   subcontractor_tip: { category: 'transactional', subject: 'A tip for your crew' },
@@ -411,6 +412,8 @@ Object.assign(TEMPLATES, {
 } satisfies Record<string, Template>);
 
 Object.assign(TEMPLATES, {
+  staff_company_document_due: (v, b) => simple({ kind: 'staff', v, b, subject: `Company document due: ${s(v.title)}`, preheader: `${s(v.title)} is due ${s(v.on)}.`, heading: 'A company document is due',
+    lines: [`${s(v.title)} is due on ${s(v.on)} (${s(v.days)} days away). Upload the new version in Company documents.`], cta: ['Open Company documents', '/staff/company-documents'] }),
   client_review_request: (v, b) => simple({ kind: 'client', v, b, subject: `How did we do on job ${s(v.job_number)}?`, preheader: 'Two clicks tell us and the crew how it went.', heading: 'How did we do?',
     lines: [`Your ${s(v.service, 'job').toLowerCase()} (job ${s(v.job_number)}) is done. Tell us how it went: pick 1 to 5 stars and add a note if you like. It takes a minute and the crew reads it.`], cta: ['Review your job', v.url ?? '/account'] }),
   client_tip_thanks: (v, b) => simple({ kind: 'client', v, b, subject: 'Thanks for your tip', preheader: `Your ${s(v.amount)} tip goes to the people who did your job.`, heading: 'Thank you for the tip',
@@ -421,7 +424,7 @@ Object.assign(TEMPLATES, {
 
 Object.assign(TEMPLATES, {
   staff_ledger_statement: (v, b) => simple({ kind: 'staff', v, b, greet: false, subject: `The books for ${s(v.month, 'last month')}`, preheader: `Net income ${s(v.net)}. GST/HST to remit ${s(v.net_tax)}.`, heading: `The books for ${s(v.month, 'last month')}`,
-    lines: ['Here is last month in the books. Close the month on Accounting once the bank and Helcim statements match, then file the GST/HST return.'],
+    lines: ['Here is last month in the books. Close the month on Accounting once the bank and Airwallex statements match, then file the GST/HST return.'],
     rows: rowsOf([['Revenue', v.revenue], ['Expenses', v.expenses], ['Net income', v.net], ['GST/HST net tax (line 109)', v.net_tax], ['Owed to companies and staff', v.owed]]), cta: ['Open Accounting', v.url ?? '/staff/accounting'] }),
 } satisfies Record<string, Template>);
 
