@@ -3,6 +3,8 @@ import './games.css';
 import Link from 'next/link';
 import { MuteButton, buzz, confetti, play as sfx } from '@almash/kit/fx';
 import { lazy, Suspense, useEffect, useId, useRef, useState, type ComponentType } from 'react';
+import { GAME_LOADERS, type GameLoader } from '@almash/kit/games/GameStage';
+import { GameTheme, type GameProps, type GameThemeValue } from '@almash/kit/games/theme';
 import { visitorIds } from '@/features/track/ids';
 import { claimProblems, isReplay, keptWords, mayPlayAgain, waitingWords, wonWords, type GameKind, type PrizeWord, type Trigger, type Visit } from './rules';
 import { forgetSaved, memory, remember, rememberAgain, rememberClaim, rememberSeen, rememberWon } from './GameGate';
@@ -49,13 +51,19 @@ export interface Play { ok: boolean; reason?: string; /** 0172: with reason clai
   again?: { ok: boolean; again_after?: string };
   /** 0176: a game started by Play again on a saved prize: the prize the visitor keeps (the better of the two) */
   keep?: { from: 'new' | 'saved'; token: string; prize: Play['prize']; other: string } }
-export interface GameProps { prize: Play['prize']; prizes: PrizeWord[]; reduced: boolean; onReveal: () => void }
 
-const LOAD: Record<GameKind, () => Promise<{ default: ComponentType<GameProps> }>> = {
-  wheel: () => import('./games/Wheel'), scratch: () => import('./games/Scratch'), blackjack: () => import('./games/Blackjack'),
-  cups: () => import('./games/Cups'), plinko: () => import('./games/Plinko'), pack: () => import('./games/Pack'),
-  coin: () => import('./games/Coin'), dice: () => import('./games/Dice'), slots: () => import('./games/Slots'), drop: () => import('./games/Drop'),
-  mystery: () => import('./games/Mystery')
+// The games are the kit's (REQ-078); CleanGuys sets its look and words, and keeps its own window wipe (Scratch).
+const THEME: GameThemeValue = {
+  p: 'ccg', primary: 'btn btn--primary', ghost: 'btn btn--ghost', mark: 'CG',
+  pack: { brand: 'CleanGuys', sub: 'Discount pack', art: ['Fresh lawn', 'Clean gutters', 'Spring cleanup', 'Leaf day', 'Shiny windows', 'Power wash', 'Snow cleared', 'Tidy yard'] },
+  wheel: { slices: ['#000000', '#009B9B', '#FFFFFF'], text: ['#fff', '#fff', '#000'], ring: '#000', hub: '#fff' },
+  plinko: { board: '#000', slot: '#2a2a2a', mid: '#009B9B', hitText: '#009B9B', disc: '#009B9B' },
+  words: { prize: 'discount', off: 'off your first clean' }
+};
+const K = GAME_LOADERS;
+const LOAD: Record<GameKind, GameLoader> = {
+  wheel: K.wheel, scratch: () => import('./games/Scratch'), blackjack: K.blackjack, cups: K.cups, plinko: K.plinko, pack: K.pack,
+  coin: K.coin, dice: K.dice, slots: K.slots, drop: K.drop, mystery: K.mystery
 };
 /** The games' code, fetched ahead (idle time) so a game opens at once. */
 export function preloadGames() { for (const f of Object.values(LOAD)) void f().catch(() => undefined); }
@@ -301,7 +309,7 @@ export function GamePopup({ trigger, path, seen, onDone, slim: slimAtFirst = fal
         </>}
         {stage === 'playing' && <>
           <p className="vh" id={`${id}-d`}>{g.pitch}</p>
-          <Suspense fallback={<div className="ccg-stage" aria-busy="true" />}><g.C prize={play.prize} prizes={play.prizes} reduced={reduced} onReveal={revealed} /></Suspense>
+          <GameTheme value={THEME}><Suspense fallback={<div className="ccg-stage" aria-busy="true" />}><g.C prize={play.prize} prizes={play.prizes} reduced={reduced} onReveal={revealed} /></Suspense></GameTheme>
         </>}
         {stage === 'won' && replay && <div className="ccg-done" data-testid="game-replay-offer">
           <p className="ccg-pitch" id={`${id}-d`} role="status">{saved ? 'Your free replay is still here.' : 'One more game, on us.'} Your next game always ends in a discount on your first clean.</p>

@@ -7,9 +7,9 @@ import "./globals.css"
 import "@almash/kit/ui/button-motion.css"
 import { ButtonMotion } from "@almash/kit/ui/button-motion"
 import "@/portable/motion/tokens.css"
-import "@/portable/motion/motion.css"
-import "@/components/loader/loader.css"
-import { MotionRuntime } from "@/portable/motion/react"
+import "@almash/kit/motion/motion.css"
+import "@almash/kit/loader/loader.css"
+import { MotionRuntime } from "@almash/kit/motion"
 import { RouteProgress } from "@/components/loader/RouteProgress"
 import { Navbar } from "@/components/navbar"
 import { Footer } from "@/components/footer"
@@ -63,7 +63,7 @@ export async function generateMetadata(): Promise<Metadata> {
     metadataBase: new URL(p.origin), applicationName: p.brand_name, icons: { icon: '/api/wl/logo' } }
 }
 
-// the portals' figures, lists and save statuses for the motion kit (src/portable/motion)
+// the portals' figures, lists and save statuses for the motion kit (@almash/kit/motion)
 const MOTION_HOOKS = { counters: "[data-stat]", statuses: "[data-saved]" }
 
 export const viewport: Viewport = { themeColor: "#009B9B", width: "device-width", initialScale: 1, maximumScale: 5, viewportFit: "cover" }
