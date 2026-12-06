@@ -8,15 +8,15 @@ interface LogoProps {
 export function Logo({ variant = "light", className }: LogoProps) {
   const src =
     variant === "dark"
-      ? "/cleanguys white transparent.png"
-      : "/cleanguys black transparent.png"
+      ? "/logo-on-dark.png"
+      : "/logo-on-light.png"
 
   return (
     <Image
       src={src}
       alt="CleanGuys"
-      width={7392}
-      height={2772}
+      width={427}
+      height={160}
       className={className}
       style={{ width: "auto" }}
       priority
@@ -33,15 +33,15 @@ export function HouseIcon({
 }) {
   const src =
     variant === "dark"
-      ? "/cleanguys white transparent.png"
-      : "/cleanguys black transparent.png"
+      ? "/logo-on-dark.png"
+      : "/logo-on-light.png"
 
   return (
     <Image
       src={src}
       alt="CleanGuys"
-      width={7392}
-      height={2772}
+      width={427}
+      height={160}
       className={className}
       style={{ width: "auto" }}
     />
