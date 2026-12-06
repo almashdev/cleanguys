@@ -10,7 +10,7 @@ import { SITE } from '@/lib/site';
 import { facts, phoneDisplay } from '@/server/facts';
 import { gridBase } from '@/server/grid';
 import { factSentence, seoPage } from '@/server/seo-page';
-import { MOD_DIMS, modBySlug, parse, pathOf, ptBySlug, PROPERTY_TYPES, servedMap, ucBySlug, USE_CASES, corePlaces, type Addr, type Area } from '@/lib/seo/grid';
+import { DOWNTOWN, km, MOD_DIMS, modBySlug, parse, pathOf, ptBySlug, PROPERTY_TYPES, servedMap, ucBySlug, USE_CASES, corePlaces, type Addr, type Area } from '@/lib/seo/grid';
 import { placeBySlug, placeIndex, placeLabel, type Place } from '@/lib/seo/world';
 
 // The grid pages (almash REQ-071): a service (or its everyday name), for a property type and/or a use case, in a place.
@@ -63,6 +63,8 @@ export async function GridPage({ parts }: { parts: string[] }) {
   const l = await loadGrid(a); const w = words(l); const f = await facts(); const path = pathOf(a);
   const { svc, place, area } = l; const ok = !place || !!area;
   const pg = area ? await seoPage(svc.slug, area.slug) : null; const near = place ? placeIndex().nearby(place, 8) : [];
+  const parent = place && place.kind === 'neighbourhood' ? placeIndex().nearestCity(place) : null;
+  const hoods = place ? placeIndex().nearby(place, 40).filter((n) => n.kind === 'neighbourhood').slice(0, 12) : [];
   const stem = path.replace(/\/in\/[^/]+$/, '');
   const where = place ? ` in ${place.name}` : '';
   const dataFacts = pg ? pg.facts.filter((x) => DATA_KEYS.includes(x.key)) : [];
@@ -97,7 +99,10 @@ export async function GridPage({ parts }: { parts: string[] }) {
                 {ok ? (area ? <li>{area.name === place.name ? `${place.name} is one of our service areas.` : `${place.name} is served from our ${area.name} area.`}</li> : <li>We work across the Greater Toronto Area. <Link className="text-primary underline" href="/locations">See the areas</Link>.</li>)
                   : <li>This place is outside our service area. Service here is coming soon.</li>}
                 {dataFacts.map((x) => <li key={x.key}>{factSentence(x, area!.name)}</li>)}
+                {place.lat !== null && place.lng !== null ? <li>{place.name} is about {Math.round(km(place.lat, place.lng, DOWNTOWN[0], DOWNTOWN[1]))} km from downtown Toronto{ok ? ', so the crew plans the trip in with the rest of the day' : ''}.</li> : null}
+                {parent ? <li>{place.name} sits near {parent.name}, and crews who work there know the local streets, parking and access rules.</li> : null}
               </ul>
+              {hoods.length ? <><h3 className="pt-2 font-heading text-xl font-bold text-foreground">Neighbourhoods around {place.name}</h3><ul className="flex flex-wrap gap-3">{hoods.map((n) => <li key={n.slug}><Link className="text-primary underline" href={`${stem}/in/${n.slug}`}>{w.name} in {n.name}</Link></li>)}</ul></> : null}
             </>
           ) : null}
           <h2 className={h2}>Questions about {w.name.toLowerCase()}{where}</h2>
