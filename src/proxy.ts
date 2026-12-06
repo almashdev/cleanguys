@@ -54,7 +54,8 @@ export async function proxy(req: NextRequest) {
 
   const nonce = newNonce();
   const supabaseOrigin = rt('NEXT_PUBLIC_SUPABASE_URL') ? [new URL(rt('NEXT_PUBLIC_SUPABASE_URL')!).origin] : [];
-  const csp = cspHeader(nonce, { turnstile: true, helcim: path.startsWith('/pay/') && (process.env.PAYMENTS_PROVIDER ?? (process.env.APP_ENV === 'production' ? 'helcim' : '')) === 'helcim', connectOrigins: supabaseOrigin, imgOrigins: supabaseOrigin, upgrade: https });
+  const pay = path.startsWith('/pay/');
+  const csp = withAirwallex(cspHeader(nonce, { turnstile: true, connectOrigins: supabaseOrigin, imgOrigins: supabaseOrigin, upgrade: https }), pay);
   const headers = new Headers(req.headers);
   headers.delete('x-wl-host');
   if (partner) headers.set('x-wl-host', hostOnly(host));
@@ -83,8 +84,19 @@ export async function proxy(req: NextRequest) {
 
   for (const [k, v] of Object.entries(base)) res.headers.set(k, v);
   res.headers.set('content-security-policy', csp);
+  if (pay) res.headers.set('permissions-policy', 'camera=(self), microphone=(self), geolocation=(self), payment=(self "https://checkout.airwallex.com" "https://static.airwallex.com"), usb=(), interest-cohort=()');
   if (isPrivate(path) || (partner && to === '/wl/missing')) res.headers.set('x-robots-tag', 'noindex, nofollow');
   return res;
 }
 
 export const config = { matcher: ['/((?!_next/static|images/|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|txt|xml)$).*)', '/robots.txt', '/sitemap.xml', '/llms.txt'] };
+
+/** Airwallex's payment form (REQ-064: card, Apple Pay and Google Pay in Airwallex's own frames) loads on the pay page only:
+ *  its script, frames and calls are added to the kit's CSP for that page. Every other page keeps the kit policy as it is. */
+function withAirwallex(csp: string, on: boolean): string {
+  if (!on) return csp;
+  const add = (d: string, origins: string) => (c: string) => c.startsWith(`${d} `) ? `${c} ${origins}` : c;
+  const awx = 'https://*.airwallex.com';
+  const fns = [add('script-src', `${awx} https://pay.google.com`), add('connect-src', awx), add('frame-src', `${awx} https://pay.google.com`)];
+  return csp.split('; ').map((c) => fns.reduce((x, f) => f(x), c).replace("frame-src 'none' ", 'frame-src ')).join('; ');
+}

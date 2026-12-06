@@ -16,14 +16,14 @@ Method: route walk of CarmaCars `main` (`web/src/app`) against this repo's `src/
 | D8 | Alerts, audit, bug reports, academy, guide | Exist | none | n/a (exists) |
 | D9 | Referral partners desk | `app.role_referral` links a lead to a crew company only; no partner or payout model | Port CarmaCars referral partners (own migration, desk, emails) | open |
 | D10 | Check-ins desk (handover photos) | Before and after job photos exist (`cleanguys_job_photos`) inside the job page | `/staff/check-ins` (0065): the last two weeks of jobs with before, during and after photo counts, jobs missing a photo first. No alert yet: a missing-photo To do from the minute tick is the next step | done (desk), alert open |
-| D11 | Company documents desk (Admin) | Subcontractor documents only (`app.sub_document`); company's own insurance, WSIB, agreements are not kept | Port `company-documents` (storage, expiry, sign), own migration | open |
+| D11 | Company documents desk (Admin) | Subcontractor documents only (`app.sub_document`); company's own insurance, WSIB, agreements are not kept | `/staff/company-documents` (Admin, 0071): kinds, end date, file versions, 30/7/0 day alert `staff_company_document_due`. Text-to-sign not built | done |
 | D12 | Reviews desk and review requests | Client rating on a job (`app.sub_rating`), shown to staff on the job | Review request email a day after the job is done (`client_review_request`, hourly tick), `/review/<token>` page with a Google link on 4 and 5 stars, `/staff/reviews` desk (0066) | done |
 | D13 | Timesheet, schedules, payroll | Crew clock exists; no staff payroll (CleanGuys has no paid staff in the portal) | Not needed until staff are paid through the portal | n/a (no paid staff here) |
 | D14 | Hiring desk | Hub owns hiring by rule; `/careers` syncs from the hub | none | n/a (rule) |
 | D15 | Townhall deck | Almash weekly deck lives in the hub | none | n/a |
 | P1 | `/how-it-works` with HowTo JSON-LD | None (the `/guide` page is a manual) | `/how-it-works`, in sitemap, llms.txt and the page list | done |
 | P2 | `/cancellation-policy` | Rules in the FAQ and the agreement only | `/cancellation-policy`, numbers read live from the settings the database applies (`cancel_policy`) | done |
-| P3 | Link expired and two-step pages | Private links answer a plain error | A friendly expired-link page with a request-a-new-link form | open |
+| P3 | Link expired and two-step pages | Private links answer a plain error | `/link-expired`: friendly page, noindex, links to sign in, contact and a new estimate. No self-serve form: staff resend from the job | done |
 | P4 | Gift cards | None | Kit module (parity-kit thread), then wire: buy, redeem on a quote, Admin desk | kit |
 | P5 | On-site search | None | Header search dialog (`/` or Ctrl+K), list at `/api/search/index` (migration 0067 PR) | done |
 | P6 | Live chat with AI, hand-back, escalation | None | Public bubble, `/staff/chat` inbox, server's own model, hand-over alert (migration 0067) | done |
