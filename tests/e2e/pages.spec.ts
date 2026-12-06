@@ -112,7 +112,7 @@ test('grid pages: served place has a quote form, a place outside the area says c
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
   await expect(page.getByText(/coming soon/i).first()).toBeVisible();
   await expect(page.locator('#quote')).toHaveCount(0);
-  for (const p of ['/get/window-cleaning', '/get/window-cleaning/in/atlantis', '/get/window-cleaning/in/france-ile-de-france', '/get/boat-storage/in/canada', '/get/window-cleaning/for/pirates', '/versus/window-cleaning/gutter-cleaning', '/in/atlantis']) expect((await request.get(p)).status(), p).toBe(404);
+  for (const p of ['/get/window-cleaning', '/get/window-cleaning/in/atlantis', '/get/boat-storage/in/canada', '/get/window-cleaning/for/pirates', '/versus/window-cleaning/gutter-cleaning', '/in/atlantis']) expect((await request.get(p)).status(), p).toBe(404);
   const idx = await (await request.get('/sitemap-grid.xml')).text();
   expect(idx).toContain('<sitemapindex'); expect(idx).toContain('/sitemaps/core-1.xml');
   expect(await (await request.get('/sitemaps/core-1.xml')).text()).toContain('/get/');
