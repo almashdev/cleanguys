@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import type { Staff } from '@/server/session';
-import { MotionPauseToggle } from '@/portable/motion/react';
+import { MotionPauseToggle } from '@almash/kit/motion';
 import { StaffHelp } from '@/features/guide-me/Help';
 
 // The one frame for the staff portal and the admin pages: the same menu for everyone, with the entries a role may use.
