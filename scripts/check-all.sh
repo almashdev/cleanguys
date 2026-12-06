@@ -38,6 +38,9 @@ step "13 end to end (375 and 1440, axe, every role)"
 CLEANGUYS_LOCAL_DB=cleanguys_e2e E2E_BASE="http://localhost:$PORT" FAKE_HUB_URL="http://127.0.0.1:$HUB_PORT" npx playwright test
 step "13b Lighthouse (LCP under 2.5 s, no layout shift, accessibility and SEO scores; budgets in .lighthouserc.json, port 3103)"
 [ "$PORT" = "3103" ] || { echo "Lighthouse reads port 3103 from .lighthouserc.json: run with PORT=3103" >&2; exit 2; }
-npx --yes @lhci/cli@0.15 autorun --config=.lighthouserc.json
+npx --yes @lhci/cli@0.15 autorun --config=.lighthouserc.json || {
+  node -e "const fs=require('fs'),d='test-results/lighthouse';for(const f of fs.readdirSync(d).filter(x=>/^lhr.*\\.json\$/.test(x))){const r=JSON.parse(fs.readFileSync(d+'/'+f));console.log(r.finalUrl,'CLS',r.audits['cumulative-layout-shift'].numericValue);for(const i of(r.audits['layout-shifts']?.details?.items||[]))console.log('  shift',i.score,(i.node?.snippet||'').slice(0,160))}" || true
+  exit 1
+}
 step "14 dependency audit"; npm audit --omit=dev --audit-level=high
 echo; echo "ALL CHECKS PASSED"
