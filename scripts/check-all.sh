@@ -40,6 +40,7 @@ step "13b Lighthouse (LCP under 2.5 s, no layout shift, accessibility and SEO sc
 [ "$PORT" = "3103" ] || { echo "Lighthouse reads port 3103 from .lighthouserc.json: run with PORT=3103" >&2; exit 2; }
 npx --yes @lhci/cli@0.15 autorun --config=.lighthouserc.json || {
   node -e "const fs=require('fs'),d='test-results/lighthouse';for(const f of fs.readdirSync(d).filter(x=>/^lhr.*\\.json\$/.test(x))){const r=JSON.parse(fs.readFileSync(d+'/'+f));console.log(r.finalUrl,'CLS',r.audits['cumulative-layout-shift'].numericValue);for(const i of(r.audits['layout-shifts']?.details?.items||[]))console.log('  shift',i.score,(i.node?.snippet||'').slice(0,160))}" || true
+  node scripts/cls-probe.mjs "http://127.0.0.1:$PORT/" || true
   exit 1
 }
 step "14 dependency audit"; npm audit --omit=dev --audit-level=high
