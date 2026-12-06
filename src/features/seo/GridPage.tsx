@@ -1,10 +1,11 @@
-import Link from 'next/link';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { faq, service as serviceLd } from '@almash/kit/seo';
 import { Crumbs } from '@/components/crumbs';
 import { JsonLd } from '@/components/json-ld';
 import { QuoteForm } from '@/components/quote-form';
+import { dollars, linkSection, shortDate, VizBoard, VizFaq } from '@/features/seo/board';
+import type { VizSection, VizStat } from '@almash/kit/seo-viz';
 import { pageMeta } from '@/lib/meta';
 import { SITE } from '@/lib/site';
 import { facts, phoneDisplay } from '@/server/facts';
@@ -17,7 +18,6 @@ import { placeBySlug, placeIndex, placeLabel, type Place } from '@/lib/seo/world
 // A place of the service area uses that area's real figures; a place outside it says coming soon and shows no quote form.
 const cut = (s: string, n: number) => (s.length <= n ? s : `${s.slice(0, n - 3).trimEnd()}...`);
 const pop = (n: number) => n.toLocaleString('en-CA');
-const h2 = 'pt-6 font-heading text-3xl font-bold text-foreground';
 const DATA_KEYS = ['median_quote_cents', 'next_crew_date', 'distance_km'];
 
 export interface Loaded { a: Addr; place: Place | null; area: Area | null; svc: { slug: string; name: string; summary: string; seasonal: boolean; from_price_cents: number | null }; alias: boolean; termName: string; areas: Area[] }
@@ -75,6 +75,34 @@ export async function GridPage({ parts }: { parts: string[] }) {
     ...(w.pt ? [{ question: `What should a ${w.pt.name.toLowerCase()} owner tell you?`, answer: w.pt.note }] : []),
     ...dataFacts.map((x) => ({ question: x.key === 'next_crew_date' ? `When is the next crew in ${area!.name}?` : x.key === 'median_quote_cents' ? `What does ${svc.name.toLowerCase()} cost in ${area!.name}?` : `How far is ${area!.name} from the crew base?`, answer: factSentence(x, area!.name) }))
   ];
+  const dist = place && place.lat !== null && place.lng !== null ? Math.round(km(place.lat, place.lng, DOWNTOWN[0], DOWNTOWN[1])) : null;
+  const placeStats: VizStat[] = [
+    ...(place?.population ? [{ value: pop(place.population), label: `People in ${place.name} (GeoNames)`, icon: 'users' }] : []),
+    ...dataFacts.map((x): VizStat => x.key === 'median_quote_cents' ? { value: dollars(Number(x.value)), label: `Median accepted quote in ${area!.name}`, key: true, icon: 'dollar' } : x.key === 'next_crew_date' ? { value: shortDate(String(x.value)), label: `Next crew in ${area!.name}`, key: true, icon: 'calendar' } : { value: String(x.value), unit: 'km', label: `${area!.name} from the crew base`, key: true, icon: 'route' }),
+    ...(dist !== null ? [{ value: String(dist), unit: 'km', label: 'From downtown Toronto', icon: 'pin' }] : [])
+  ];
+  const placeParas = place ? [
+    ...(ok ? [] : ['This place is outside our service area. Service here is coming soon.']),
+    `${place.name} is ${place.kind === 'country' ? 'a country' : place.kind === 'region' ? `in ${place.country}` : `in ${place.region || place.country}`}${place.population ? `, with a population of about ${pop(place.population)} (GeoNames)` : ''}.`,
+    ...(ok && area ? [area.name === place.name ? `${place.name} is one of our service areas.` : `${place.name} is served from our ${area.name} area.`] : []),
+    ...dataFacts.map((x) => factSentence(x, area!.name)),
+    ...(dist !== null ? [`${place!.name} is about ${dist} km from downtown Toronto${ok ? ', so the crew plans the trip in with the rest of the day' : ''}.`] : []),
+    ...(parent ? [`${place.name} sits near ${parent.name}, and crews who work there know the local streets, parking and access rules.`] : [])
+  ] : [];
+  const more = [
+    { href: `/services/${svc.slug}`, label: `${svc.name} across the GTA` },
+    ...(place ? [{ href: `/in/${place.slug}`, label: `Exterior services in ${place.name}` }] : []),
+    ...(place ? near.map((n) => ({ href: `${stem}/in/${n.slug}`, label: `${w.name} in ${n.name}` })) : []),
+    ...PROPERTY_TYPES.filter((p) => p.slug !== a.property).map((p) => ({ href: `/get/${svc.slug}/${p.slug}${a.mods.map((m) => `/${m}`).join('')}${a.use ? `/for/${a.use}` : ''}${a.place ? `/in/${a.place}` : ''}`, label: `${svc.name} for a ${p.name.toLowerCase()}` })),
+    ...USE_CASES.filter((u) => u.slug !== a.use).map((u) => ({ href: `/get/${svc.slug}${a.property ? `/${a.property}` : ''}${a.mods.map((m) => `/${m}`).join('')}/for/${u.slug}${a.place ? `/in/${a.place}` : ''}`, label: `${svc.name}: ${u.name.toLowerCase()}` })),
+    ...MOD_DIMS.flatMap((d) => d.options.filter((o) => !a.mods.includes(o.slug)).slice(0, 2).map((o) => { const next = [...a.mods.filter((m) => modBySlug(m)!.dim !== MOD_DIMS.indexOf(d)), o.slug].sort((x, y) => modBySlug(x)!.dim - modBySlug(y)!.dim); return { href: pathOf({ ...a, mods: next }), label: `${svc.name}: ${o.name.toLowerCase()}` }; }))
+  ];
+  const sections: VizSection[] = [
+    ...(w.use ? [{ id: 'use', heading: `${w.use.name}: how to plan it`, icon: 'calendar', paras: [w.use.plan, ...w.use.tips] }] : []),
+    ...(w.mods.length ? [{ id: 'mods', heading: `What to know: ${w.mods.map((m) => m.name.toLowerCase()).join(', ')}`, icon: 'wrench', paras: w.mods.map((m) => m.note) }] : []),
+    ...(w.pt ? [{ id: 'property', heading: `For a ${w.pt.name.toLowerCase()}`, icon: 'home', paras: [w.pt.note] }] : []),
+    ...(place ? [{ id: 'place', heading: ok ? `${svc.name} in ${place.name}` : `About ${place.name}`, icon: 'pin', paras: placeParas, stats: placeStats, links: [...hoods.map((n) => ({ href: `${stem}/in/${n.slug}`, label: `${w.name} in ${n.name}` }))] }] : [])
+  ];
   const trail: Array<readonly [string, string?]> = [['Services', '/services'], [svc.name, `/services/${svc.slug}`], place ? [place.name] : [w.core]];
   return (
     <>
@@ -86,38 +114,11 @@ export async function GridPage({ parts }: { parts: string[] }) {
           {ok ? <p className="mt-8"><a href="#quote" className="inline-flex min-h-14 items-center rounded-md bg-primary px-8 text-xl font-semibold text-primary-foreground">Get a Free Estimate{where}</a></p> : null}
         </div>
       </section>
-      <section className="bg-background py-12 md:py-16">
-        <div className="mx-auto max-w-4xl space-y-5 px-4 text-lg leading-relaxed text-muted-foreground sm:px-6 lg:px-8">
-          {w.use ? <><h2 className={h2}>{w.use.name}: how to plan it</h2><p>{w.use.plan}</p><ul className="list-disc space-y-2 pl-6">{w.use.tips.map((t) => <li key={t}>{t}</li>)}</ul></> : null}
-          {w.mods.length ? <><h2 className={h2}>What to know: {w.mods.map((m) => m.name.toLowerCase()).join(', ')}</h2><ul className="list-disc space-y-2 pl-6">{w.mods.map((m) => <li key={m.slug}>{m.note}</li>)}</ul></> : null}
-          {w.pt ? <><h2 className={h2}>For a {w.pt.name.toLowerCase()}</h2><p>{w.pt.note}</p></> : null}
-          {place ? (
-            <>
-              <h2 className={h2}>{ok ? `${svc.name} in ${place.name}` : `About ${place.name}`}</h2>
-              <ul className="list-disc space-y-2 pl-6">
-                <li>{place.name} is {place.kind === 'country' ? 'a country' : place.kind === 'region' ? `in ${place.country}` : `in ${place.region || place.country}`}{place.population ? `, with a population of about ${pop(place.population)} (GeoNames)` : ''}.</li>
-                {ok ? (area ? <li>{area.name === place.name ? `${place.name} is one of our service areas.` : `${place.name} is served from our ${area.name} area.`}</li> : <li>We work across the Greater Toronto Area. <Link className="text-primary underline" href="/locations">See the areas</Link>.</li>)
-                  : <li>This place is outside our service area. Service here is coming soon.</li>}
-                {dataFacts.map((x) => <li key={x.key}>{factSentence(x, area!.name)}</li>)}
-                {place.lat !== null && place.lng !== null ? <li>{place.name} is about {Math.round(km(place.lat, place.lng, DOWNTOWN[0], DOWNTOWN[1]))} km from downtown Toronto{ok ? ', so the crew plans the trip in with the rest of the day' : ''}.</li> : null}
-                {parent ? <li>{place.name} sits near {parent.name}, and crews who work there know the local streets, parking and access rules.</li> : null}
-              </ul>
-              {hoods.length ? <><h3 className="pt-2 font-heading text-xl font-bold text-foreground">Neighbourhoods around {place.name}</h3><ul className="flex flex-wrap gap-3">{hoods.map((n) => <li key={n.slug}><Link className="text-primary underline" href={`${stem}/in/${n.slug}`}>{w.name} in {n.name}</Link></li>)}</ul></> : null}
-            </>
-          ) : null}
-          <h2 className={h2}>Questions about {w.name.toLowerCase()}{where}</h2>
-          <dl className="space-y-5">{qa.map((x) => <div key={x.question}><dt className="font-semibold text-foreground">{x.question}</dt><dd>{x.answer}</dd></div>)}</dl>
-          <h2 className={h2}>More from CleanGuys</h2>
-          <ul className="flex flex-wrap gap-3">
-            <li><Link className="text-primary underline" href={`/services/${svc.slug}`}>{svc.name} across the GTA</Link></li>
-            {place ? <li><Link className="text-primary underline" href={`/in/${place.slug}`}>Exterior services in {place.name}</Link></li> : null}
-            {place ? near.map((n) => <li key={n.slug}><Link className="text-primary underline" href={`${stem}/in/${n.slug}`}>{w.name} in {n.name}</Link></li>) : null}
-            {PROPERTY_TYPES.filter((p) => p.slug !== a.property).map((p) => <li key={p.slug}><Link className="text-primary underline" href={`/get/${svc.slug}/${p.slug}${a.mods.map((m) => `/${m}`).join('')}${a.use ? `/for/${a.use}` : ''}${a.place ? `/in/${a.place}` : ''}`}>{svc.name} for a {p.name.toLowerCase()}</Link></li>)}
-            {USE_CASES.filter((u) => u.slug !== a.use).map((u) => <li key={u.slug}><Link className="text-primary underline" href={`/get/${svc.slug}${a.property ? `/${a.property}` : ''}${a.mods.map((m) => `/${m}`).join('')}/for/${u.slug}${a.place ? `/in/${a.place}` : ''}`}>{svc.name}: {u.name.toLowerCase()}</Link></li>)}
-            {MOD_DIMS.map((d, di) => d.options.filter((o) => !a.mods.includes(o.slug)).slice(0, 2).map((o) => { const next = [...a.mods.filter((m) => modBySlug(m)!.dim !== di), o.slug].sort((x, y) => modBySlug(x)!.dim - modBySlug(y)!.dim); return <li key={o.slug}><Link className="text-primary underline" href={pathOf({ ...a, mods: next })}>{svc.name}: {o.name.toLowerCase()}</Link></li>; }))}
-          </ul>
-        </div>
-      </section>
+      <section className="bg-background py-12 md:py-16"><div className="mx-auto max-w-4xl space-y-8 px-4 sm:px-6 lg:px-8">
+        <VizBoard sections={sections} />
+        <VizFaq items={qa} title={`Questions about ${w.name.toLowerCase()}${where}`} />
+        <VizBoard idPrefix="vzl" sections={[linkSection('more', 'More from CleanGuys', more)]} />
+      </div></section>
       {ok ? <QuoteForm defaultService={svc.slug} defaultCity={area?.name ?? place?.name} defaultPropertyType={a.property === 'commercial' ? 'commercial' : a.property ? 'residential' : undefined} phone={f.support_phone} phoneDisplay={phoneDisplay(f.support_phone)} /> : null}
       <JsonLd nodes={[
         ok ? serviceLd(SITE, { name: `${w.core}${where}`, path, description: svc.summary, serviceType: svc.name, areaServed: [area?.name ?? place?.name ?? 'Greater Toronto Area'], fromPriceCents: svc.from_price_cents ?? undefined, currency: 'CAD' }) : null,

@@ -1,0 +1,2 @@
+/* The CleanGuys look for the kit's SEO board (REQ-081). */
+:root { --vz-brand: var(--primary); --vz-text: var(--foreground); --vz-text-2: var(--muted-foreground); --vz-font-display: var(--font-heading); --vz-font-text: var(--font-sans); }
