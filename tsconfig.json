@@ -31,69 +31,6 @@
       ],
       "@almash/ledger/pdf": [
         "./packages/ledger/src/pdf.ts"
-      ],
-      "@almash/kit/track/emit": [
-        "./packages/kit/src/track/emit.ts"
-      ],
-      "@almash/kit/fx/*.css": [
-        "./packages/kit/src/fx/*.css"
-      ],
-      "@almash/kit/ui/*.css": [
-        "./packages/kit/src/ui/*.css"
-      ],
-      "@almash/kit/learn/ui": [
-        "./packages/kit/src/learn/ui.tsx"
-      ],
-      "@almash/kit/learn/*.css": [
-        "./packages/kit/src/learn/*.css"
-      ],
-      "@almash/kit/payments/airwallex-browser": [
-        "./packages/kit/src/payments/airwallex-browser.ts"
-      ],
-      "@almash/kit/ui/button-motion": [
-        "./packages/kit/src/ui/button-motion.tsx"
-      ],
-      "@almash/kit/ui/bug-over-popup": [
-        "./packages/kit/src/ui/BugOverPopup.tsx"
-      ],
-      "@almash/kit/bug-report/button": [
-        "./packages/kit/src/bug-report/BugReport.tsx"
-      ],
-      "@almash/kit/bug-report/*.css": [
-        "./packages/kit/src/bug-report/*.css"
-      ],
-      "@almash/kit/guide-me/coach": [
-        "./packages/kit/src/guide-me/GuideMe.tsx"
-      ],
-      "@almash/kit/guide-me/*.css": [
-        "./packages/kit/src/guide-me/*.css"
-      ],
-      "@almash/kit/investor/ui": [
-        "./packages/kit/src/investor/ui.tsx"
-      ],
-      "@almash/kit/investor/*.css": [
-        "./packages/kit/src/investor/*.css"
-      ],
-      "@almash/kit/heal/ui": [
-        "./packages/kit/src/heal/ui.tsx"
-      ],
-      "@almash/kit/chat/widget": [
-        "./packages/kit/src/chat/Widget.tsx"
-      ],
-      "@almash/kit/chat/inbox": [
-        "./packages/kit/src/chat/Inbox.tsx"
-      ],
-      "@almash/kit/chat/*.css": [
-        "./packages/kit/src/chat/*.css"
-      ],
-      "@almash/kit/search/widget": [
-        "./packages/kit/src/search/SiteSearch.tsx"
-      ],
-      "@almash/kit/search/*.css": [
-        "./packages/kit/src/search/*.css"
-      ],
-      "@almash/kit/*": [
-        "./packages/kit/src/*/index.ts"
       ]
     },
     "allowJs": true
@@ -111,7 +48,6 @@
   ],
   "exclude": [
     "node_modules",
-    "packages/kit/src/**/*.test.ts",
     "packages/ledger/src/**/*.test.ts"
   ]
 }

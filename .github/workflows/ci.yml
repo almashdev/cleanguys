@@ -32,7 +32,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
       - run: npm ci
-      # The kit is vendored in packages/kit, so every step of the kit's check job runs from this repository's one
+      # The kit is installed from its kit-vX.Y.Z tag (almash REQ-078); every step of its check job runs from this repository's one
       # script, in the same order: text, lint, types, migration guard, unit, database suite on a throwaway Postgres,
       # generated types, build, smoke with one tick, contract test, SEO audit, end to end at 375 and 1440 with axe
       # and hub sign-in against the kit's fake hub, Lighthouse (LCP, layout shift, accessibility and SEO scores), dependency audit.
@@ -46,7 +46,7 @@ jobs:
         working-directory: apps/cleanguys-native
         run: npm ci --ignore-scripts --no-audit --no-fund && npx tsc --noEmit && npm test
       - name: Phone app contract (docs/apps/native-publish.md)
-        run: node scripts/check-native-app.mjs
+        run: node node_modules/@almash/kit/bin/native-app-check.mjs
       - uses: actions/upload-artifact@v4
         with: { name: standalone, path: .next/standalone, include-hidden-files: true, retention-days: 3 }
       - if: failure()

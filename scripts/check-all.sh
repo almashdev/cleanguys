@@ -14,7 +14,7 @@ trap cleanup EXIT
 step "1 text check"; bash scripts/check-text.sh; npm run -s learn:check
 step "2 lint"; npx eslint --max-warnings=0 src tests scripts
 step "3 types"; npx tsc --noEmit
-step "4 migration guard"; node packages/kit/bin/check-migrations.mjs
+step "4 migration guard"; node node_modules/@almash/kit/bin/check-migrations.mjs
 step "5 unit tests (schema marker, page metadata, emails, writing kit, ledger package, mobile contract)"; npm test --silent
 step "5b native app (unit tests)"; (cd apps/cleanguys-native && npm test --silent)
 step "6 database suite"; bash scripts/test-db.sh
@@ -31,9 +31,9 @@ step "11 contract test"
 ACTORS="$(curl -fsS "http://127.0.0.1:$HUB_PORT/__actors")"
 ALMASH_CONTRACT_KEY_ID=ci ALMASH_CONTRACT_SECRET=ci-secret ALMASH_CONTRACT_OTHER_KEY_ID=hub-to-other ALMASH_CONTRACT_OTHER_SECRET=other-secret \
   ALMASH_CONTRACT_ACTOR_MONEY="$(node -pe 'JSON.parse(process.argv[1]).money' "$ACTORS")" ALMASH_CONTRACT_ACTOR_NOMONEY="$(node -pe 'JSON.parse(process.argv[1]).noMoney' "$ACTORS")" \
-  node --experimental-strip-types --no-warnings packages/kit/bin/contract-test.mjs "http://127.0.0.1:$PORT" | grep -v '^ok' 
+  node --experimental-strip-types --no-warnings node_modules/@almash/kit/bin/contract-test.mjs "http://127.0.0.1:$PORT" | grep -v '^ok' 
 step "12 SEO audit"
-node --experimental-strip-types --no-warnings packages/kit/bin/seo-audit.mjs "http://localhost:$PORT" --site-types=Organization,WebSite --noindex=/sign-in,/staff,/my-request,/unsubscribe --require=BreadcrumbList --must-disallow=/staff,/admin,/account,/fleet,/api/,/internal/ | tail -n 12
+node --experimental-strip-types --no-warnings node_modules/@almash/kit/bin/seo-audit.mjs "http://localhost:$PORT" --site-types=Organization,WebSite --noindex=/sign-in,/staff,/my-request,/unsubscribe --require=BreadcrumbList --must-disallow=/staff,/admin,/account,/fleet,/api/,/internal/ | tail -n 12
 step "13 end to end (375 and 1440, axe, every role)"
 CLEANGUYS_LOCAL_DB=cleanguys_e2e E2E_BASE="http://localhost:$PORT" FAKE_HUB_URL="http://127.0.0.1:$HUB_PORT" npx playwright test
 step "13b Lighthouse (LCP under 2.5 s, no layout shift, accessibility and SEO scores; budgets in .lighthouserc.json, port 3103)"

@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { checkFlows } from '../../../packages/kit/src/guide-me/check.ts';
-import type { Flow } from '../../../packages/kit/src/guide-me/engine.ts';
+import { checkFlows } from '@almash/kit/src/guide-me/check.ts';
+import type { Flow } from '@almash/kit/src/guide-me/engine.ts';
 
 // Guide me step files (0059): whole, only CleanGuys' roles, people and portals, and every element a step names is on a
 // live screen (a data-guide="..." in the code; kit check.ts, as the Almash site's flows.test.ts).
 const SRC = join(__dirname, '..', '..');
-const KIT = join(SRC, '..', 'packages', 'kit', 'src');
+const KIT = join(SRC, '..', 'node_modules', '@almash', 'kit', 'src');
 const code = (d: string): string => readdirSync(d).map((f) => { const p = join(d, f); return statSync(p).isDirectory() ? code(p) : /\.tsx?$/.test(f) ? readFileSync(p, 'utf8') : ''; }).join('\n');
 const flows = readdirSync(join(__dirname, 'flows')).map((f) => JSON.parse(readFileSync(join(__dirname, 'flows', f), 'utf8')) as Flow);
 

@@ -1,7 +1,7 @@
 import 'server-only';
 import { server } from '@/lib/db';
 import { pushSender } from '@/integrations/push';
-import type { FcmDue } from '@/lib/push/fcm';
+import type { FcmDue } from '@almash/kit/push';
 
 // Phone alerts leave from the minute tick: up to 50 due alerts, each through Firebase, the outcomes recorded (a removed
 // app forgets its phone). Without the Firebase key in production the queue waits (docs/apps/native-publish.md).
