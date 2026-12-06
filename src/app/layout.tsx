@@ -4,6 +4,8 @@ import localFont from "next/font/local"
 import { headers } from "next/headers"
 import { organization, website } from "@almash/kit/seo"
 import "./globals.css"
+import "@almash/kit/ui/button-motion.css"
+import { ButtonMotion } from "@almash/kit/ui/button-motion"
 import "@/portable/motion/tokens.css"
 import "@/portable/motion/motion.css"
 import "@/components/loader/loader.css"
@@ -76,7 +78,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
     return (
       <html lang="en-CA" className={`${dmSans.variable} ${barlowCondensed.variable}`}>
         <head><DomGuard /></head>
-        <body className="font-sans antialiased"><StaleGuard /><RouteProgress /><PartnerChrome site={p}>{children}</PartnerChrome><MotionRuntime hooks={MOTION_HOOKS} /></body>
+        <body className="font-sans antialiased"><StaleGuard /><RouteProgress /><PartnerChrome site={p}>{children}</PartnerChrome><MotionRuntime hooks={MOTION_HOOKS} /><ButtonMotion /></body>
       </html>
     )
   }
@@ -96,7 +98,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
         <Beacon />
         <PublicChat />
         <GameGate />
-        <MotionRuntime hooks={MOTION_HOOKS} />
+        <MotionRuntime hooks={MOTION_HOOKS} /><ButtonMotion />
         <JsonLd nodes={[
           organization(SITE, { description: PAGES.home.description, email: f.support_email, phone: f.support_phone, foundingYear: f.founded_year, address: { city: "Toronto", region: "ON", country: "CA" } }),
           website(SITE),

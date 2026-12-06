@@ -37,7 +37,7 @@ export default async function SubCalendar() {
               const h = c.hours[String(d)];
               return (
                 <div key={d} className="flex flex-wrap items-end gap-3">
-                  <label className="flex min-h-12 w-36 items-center gap-2 text-sm font-semibold"><input type="checkbox" name={`on_${d}`} defaultChecked={!!h} className="h-6 w-6" />{name}</label>
+                  <label className="flex min-h-12 w-36 items-center gap-2 text-sm font-semibold"><input type="checkbox" name={`on_${d}`} defaultChecked={!!h} role="switch" className="switch" />{name}</label>
                   <label className="text-sm">From<input type="time" name={`start_${d}`} defaultValue={h?.starts ?? '08:00'} className={input} /></label>
                   <label className="text-sm">To<input type="time" name={`end_${d}`} defaultValue={h?.ends ?? '18:00'} className={input} /></label>
                 </div>);

@@ -50,6 +50,9 @@
       "@almash/kit/payments/airwallex-browser": [
         "./packages/kit/src/payments/airwallex-browser.ts"
       ],
+      "@almash/kit/ui/button-motion": [
+        "./packages/kit/src/ui/button-motion.tsx"
+      ],
       "@almash/kit/ui/bug-over-popup": [
         "./packages/kit/src/ui/BugOverPopup.tsx"
       ],

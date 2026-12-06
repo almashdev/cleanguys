@@ -311,9 +311,11 @@ html[data-mo-draw="play"] .cg-mark__line--2 { animation-delay: 300ms; animation-
 .cgh__visual { position: relative; }
 .cgh__hint { margin: 0.75rem 0 0; text-align: center; font-size: 0.9375rem; font-weight: 600; color: oklch(0.38 0.09 193); }
 .cgh__bubble { position: absolute; z-index: -1; border-radius: 50%; background: radial-gradient(circle at 30% 30%, #fff, oklch(0.52 0.11 193 / 0.18) 70%); border: 1px solid oklch(0.52 0.11 193 / 0.25); pointer-events: none; }
-.cgh__bubble--a { width: 6rem; height: 6rem; top: 17%; right: 2%; }
-.cgh__bubble--b { width: 3.5rem; height: 3.5rem; top: 52%; left: 3%; }
-.cgh__bubble--c { width: 5rem; height: 5rem; bottom: 22%; right: 44%; }
+/* Offsets are fixed lengths from the top, never percentages: the hero grows while its font and photo load, and a percentage
+   offset would move the bubbles with it (a layout shift Lighthouse counts, 0.34 on a slow runner). */
+.cgh__bubble--a { width: 6rem; height: 6rem; top: 7rem; right: 2%; }
+.cgh__bubble--b { width: 3.5rem; height: 3.5rem; top: 22rem; left: 3%; }
+.cgh__bubble--c { width: 5rem; height: 5rem; top: 16rem; right: 44%; }
 @media (max-width: 639px) { .cgh__bubble--c { display: none; } }
 
 .cgh-wash { position: relative; aspect-ratio: 5 / 4; border-radius: 1.5rem; overflow: hidden; background: #cfd6d6; box-shadow: 0 24px 60px -20px rgb(0 40 40 / 0.45), 0 0 0 1px rgb(0 0 0 / 0.06); touch-action: pan-y; cursor: ew-resize; user-select: none; }
@@ -339,3 +341,6 @@ html[data-motion="reduced"] .fx-float, html[data-motion="reduced"] .fx-shimmer {
 
 /* Kit forms (Admin email rules): a label with a select stacks on a phone instead of running past the edge. */
 @media (max-width: 40rem) { .lr-form label { display: block; } .lr-form select { max-width: 100%; width: 100%; } }
+
+/* Button motion (kit ui/button-motion.css): brand colours. html:root beats the kit default :root whatever the import order. */
+html:root { --bm-ledge: oklch(0.36 0.09 193 / 0.85); --bm-glow: rgb(255 255 255 / 0.28); --bm-glow-ghost: oklch(0.52 0.11 193 / 0.1); --bm-switch-on: oklch(0.52 0.11 193); --bm-switch-off: rgb(0 0 0 / 0.28); --bm-focus: oklch(0.52 0.11 193); }
