@@ -1,8 +1,8 @@
-import Link from 'next/link';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { Crumbs } from '@/components/crumbs';
 import { QuoteForm } from '@/components/quote-form';
+import { dollars, linkSection, VizBoard } from '@/features/seo/board';
 import { pageMeta } from '@/lib/meta';
 import { SITE } from '@/lib/site';
 import { facts, phoneDisplay } from '@/server/facts';
@@ -36,13 +36,12 @@ export async function VersusPage({ parts }: { parts: string[] }) {
         <Crumbs trail={[['Services', '/services'], [`${a.name} or ${b.name}`]]} path={path} />
         <h1 className="mt-6 font-heading text-4xl font-bold text-secondary-foreground sm:text-5xl">{a.name} or {b.name}{where}</h1>
         <p className="mt-6 text-xl text-muted-foreground">Two services side by side: what each covers and which one fits your property.</p></div></section>
-      <section className="bg-background py-12"><div className="mx-auto max-w-4xl space-y-5 px-4 text-lg text-muted-foreground sm:px-6 lg:px-8">
-        <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Comparison"><table className="w-full border text-left"><caption className="sr-only">{a.name} compared with {b.name}</caption>
-          <thead><tr><th scope="col" className="p-3"><span className="sr-only">Detail</span></th><th scope="col" className="p-3">{a.name}</th><th scope="col" className="p-3">{b.name}</th></tr></thead>
-          <tbody>{rows.map(([k, x, y]) => <tr key={k} className="border-t"><th scope="row" className="p-3 text-foreground">{k}</th><td className="p-3">{x}</td><td className="p-3">{y}</td></tr>)}</tbody></table></div>
-        <h2 className="pt-4 font-heading text-3xl font-bold text-foreground">Booking both</h2>
-        <p>{ok ? 'Ask for both on one quote request. The written quote lists each service.' : `We do not serve ${place!.name} yet. Service there is coming soon.`}</p>
-        <ul className="flex flex-wrap gap-3"><li><Link className="text-primary underline" href={`/services/${a.slug}`}>{a.name}</Link></li><li><Link className="text-primary underline" href={`/services/${b.slug}`}>{b.name}</Link></li>{place ? <li><Link className="text-primary underline" href={`/in/${place.slug}`}>Exterior services in {place.name}</Link></li> : null}</ul>
+      <section className="bg-background py-12"><div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
+        <VizBoard sections={[
+          { id: 'compare', heading: `${a.name} compared with ${b.name}`, icon: 'chart', paras: [], stats: [a, b].filter((s) => s.from_price_cents).map((s) => ({ value: dollars(s.from_price_cents!), unit: 'from', label: s.name, key: true, icon: 'dollar' })), table: { head: ['Detail', a.name, b.name], rows } },
+          { id: 'both', heading: 'Booking both', icon: 'calendar', paras: [ok ? 'Ask for both on one quote request. The written quote lists each service.' : `We do not serve ${place!.name} yet. Service there is coming soon.`] },
+          linkSection('links', 'Related pages', [{ href: `/services/${a.slug}`, label: a.name }, { href: `/services/${b.slug}`, label: b.name }, ...(place ? [{ href: `/in/${place.slug}`, label: `Exterior services in ${place.name}` }] : [])])
+        ]} />
       </div></section>
       {ok ? <QuoteForm defaultService={a.slug} defaultCity={place?.name} phone={f.support_phone} phoneDisplay={phoneDisplay(f.support_phone)} /> : null}
     </>

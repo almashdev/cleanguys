@@ -21,7 +21,8 @@ test('place pages: gated page is noindex, a synonym redirects in one hop, an unk
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
   await expect(page.locator('link[rel="canonical"]')).toHaveCount(0);
   await expect(page.getByText('Also searched as: Eavestrough cleaning')).toBeVisible();
-  const words = (await page.locator('main section').nth(1).innerText()).split(/\s+/).length;
+  // the board folds long text under "Read more"; it is in the page either way, so count the page text, not only what is open
+  const words = ((await page.locator('main section').nth(1).textContent()) ?? '').split(/\s+/).length;
   expect(words).toBeGreaterThanOrEqual(250);
   const syn = await request.get('/services/eavestrough-cleaning/oakville', { maxRedirects: 0 });
   expect(syn.status()).toBe(308);

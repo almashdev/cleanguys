@@ -1,10 +1,11 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { notFound, permanentRedirect } from 'next/navigation';
 import { faq, service as serviceLd } from '@almash/kit/seo';
+import type { VizStat } from '@almash/kit/seo-viz';
 import { Crumbs } from '@/components/crumbs';
 import { JsonLd } from '@/components/json-ld';
 import { QuoteForm } from '@/components/quote-form';
+import { dollars, linkSection, shortDate, VizBoard, VizFaq } from '@/features/seo/board';
 import { kitText } from '@/features/kit/engine';
 import { pageMeta } from '@/lib/meta';
 import { getServiceBySlug } from '@/lib/services';
@@ -60,31 +61,20 @@ export default async function PlacePage({ params }: Props) {
         </div>
       </section>
 
-      <section className="bg-background py-12 md:py-16">
-        <div className="mx-auto max-w-4xl space-y-5 px-4 text-lg leading-relaxed text-muted-foreground sm:px-6 lg:px-8">
-          {text.paragraphs.map((p) => <p key={p.slice(0, 40)}>{p}</p>)}
-          <h2 className="pt-6 font-heading text-3xl font-bold text-foreground">How it works</h2>
-          <ol className="list-decimal space-y-2 pl-6">{text.steps.map((s) => <li key={s}>{s}</li>)}</ol>
-
-          {pg.facts.length ? (
-            <>
-              <h2 className="pt-6 font-heading text-3xl font-bold text-foreground">{pg.service.name} in {pg.place.name}: the local facts</h2>
-              <ul className="list-disc space-y-2 pl-6" data-testid="local-facts">{pg.facts.map((x) => <li key={x.key}>{factSentence(x, pg.place.name)}</li>)}</ul>
-            </>
-          ) : null}
-
-          <h2 className="pt-6 font-heading text-3xl font-bold text-foreground">Questions about {pg.service.name.toLowerCase()} in {pg.place.name}</h2>
-          <dl className="space-y-5">{qa.map((x) => <div key={x.question}><dt className="font-semibold text-foreground">{x.question}</dt><dd>{x.answer}</dd></div>)}</dl>
-
-          <h2 className="pt-6 font-heading text-3xl font-bold text-foreground">More from CleanGuys</h2>
-          <ul className="flex flex-wrap gap-3">
-            {pg.service.has_page ? <li><Link className="text-primary underline" href={`/services/${pg.service.slug}`}>{pg.service.name} across the GTA</Link></li> : null}
-            {pg.place.has_page ? <li><Link className="text-primary underline" href={`/locations/${pg.place.slug}`}>Exterior services in {pg.place.name}</Link></li> : null}
-            {pg.nearby.map((n) => <li key={n.slug}><Link className="text-primary underline" href={`/services/${pg.service.slug}/${n.slug}`}>{pg.service.name} in {n.name}</Link></li>)}
-            {pg.related.map((r) => <li key={r.slug}><Link className="text-primary underline" href={`/services/${r.slug}`}>{r.name}</Link></li>)}
-          </ul>
-        </div>
-      </section>
+      <section className="bg-background py-12 md:py-16"><div className="mx-auto max-w-4xl space-y-8 px-4 sm:px-6 lg:px-8">
+        <VizBoard sections={[
+          { id: 'about', heading: `${pg.service.name} in ${pg.place.name}`, icon: 'sparkle', paras: text.paragraphs },
+          { id: 'steps', heading: 'How it works', icon: 'route', paras: text.steps },
+          ...(pg.facts.length ? [{ id: 'facts', heading: `${pg.service.name} in ${pg.place.name}: the local facts`, icon: 'pin', paras: pg.facts.map((x) => factSentence(x, pg.place.name)),
+            stats: pg.facts.filter((x) => x.key === 'median_quote_cents' || x.key === 'next_crew_date' || x.key === 'distance_km').map((x): VizStat => x.key === 'median_quote_cents' ? { value: dollars(Number(x.value)), label: `Median accepted quote in ${pg.place.name}`, key: true, icon: 'dollar' } : x.key === 'next_crew_date' ? { value: shortDate(String(x.value)), label: `Next crew in ${pg.place.name}`, key: true, icon: 'calendar' } : { value: String(x.value), unit: 'km', label: `${pg.place.name} from the crew base`, key: true, icon: 'route' }) }] : [])
+        ]} />
+        <VizFaq items={qa} title={`Questions about ${pg.service.name.toLowerCase()} in ${pg.place.name}`} />
+        <VizBoard idPrefix="vzl" sections={[linkSection('more', 'More from CleanGuys', [
+          ...(pg.service.has_page ? [{ href: `/services/${pg.service.slug}`, label: `${pg.service.name} across the GTA` }] : []),
+          ...(pg.place.has_page ? [{ href: `/locations/${pg.place.slug}`, label: `Exterior services in ${pg.place.name}` }] : []),
+          ...pg.nearby.map((n) => ({ href: `/services/${pg.service.slug}/${n.slug}`, label: `${pg.service.name} in ${n.name}` })),
+          ...pg.related.map((r) => ({ href: `/services/${r.slug}`, label: r.name }))])]} />
+      </div></section>
 
       <QuoteForm defaultService={pg.service.slug} defaultCity={pg.place.name} phone={f.support_phone} phoneDisplay={phoneDisplay(f.support_phone)} />
       <JsonLd nodes={[
