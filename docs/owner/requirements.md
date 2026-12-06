@@ -67,3 +67,12 @@
 - Rule: every service (and its everyday names), for each property type and use case, in every place of the shared world place set. Pages are built when asked, from the service catalogue, the service area table and the place set. Only a service, with or without a property type, in a place of the service area (a GTA municipality, or a neighbourhood whose nearest city is one) with a position and a population, plus service use-case pages and service pairs, is indexable and in the sitemaps (files of 50,000). Other places say coming soon and are noindex. No paid AI.
 - Done when: the grid is live, the sitemap index is submitted in Search Console, and the real counts show in Staff, SEO.
 - Not built, and why: season and surface as page dimensions (the catalogue holds no surface or season data, only a seasonal flag); the plan's other services (roof moss, deck staining, fence, siding, patio) because CleanGuys does not offer them; DIY against professional pages (no facts of ours to state).
+
+### No business has more than 1 billion SEO pages (platform REQ-084)
+- Status: done in code, deploy follows
+- Proof: src/lib/seo/world.ts (the place selection), src/lib/seo/grid.test.ts (cap test)
+- Test: grid.test.ts: the real place set with 50 terms and 10 services stays under 1B
+- Asked: Dec 6 07:48 Toronto (50 billion), 07:54 (1 billion), 07:55 (strategically)
+- Owner: "We need to reduce the SEO pages significantly. I think anything over the 50 billion range is too much. So let's cut it back." Then: "there's no point in having more than 1 billion pages per business". Then: "when you're doing these cuts, do it strategically."
+- Rule: every service, everyday name, property type, modifier pair and use case stays (they are the searches: "fastest gutter cleaning in Oakville in spring"). Places become the ones a cleaner in Ontario can serve: Canada, its provinces, every Ontario city (370) and the Ontario neighbourhoods within 100 km of downtown Toronto (about 890), 1,273 in all. About 40 terms x 13,446 variants x 1,274 places = 0.69B (was 6.5B on the Canada-only set, 143B before). The core sitemap is unchanged (served places only), so no live address is lost.
+- Done when: the real count in Admin, Search is under 1B, and it is deployed.
