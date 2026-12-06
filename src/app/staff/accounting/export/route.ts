@@ -18,7 +18,7 @@ export async function GET(req: Request) {
     const name = `cleanguys-${VIEWS[view].toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${String(d.from)}-to-${String(d.to)}`;
     const head = { 'cache-control': 'no-store', 'x-robots-tag': 'noindex' };
     if (u.get('format') === 'pdf') {
-      const { ledgerPdf } = await import('@almash/ledger/pdf');
+      const { ledgerPdf } = await import('@almash/kit/ledger/pdf');
       const body = await ledgerPdf(`CleanGuys: ${VIEWS[view]}`, `${view === 'tb' || view === 'bs' ? `As of ${String(d.to)}` : `${String(d.from)} to ${String(d.to)}`}, in CAD`, ledgerTables(d));
       return new Response(Buffer.from(body), { headers: { ...head, 'content-type': 'application/pdf', 'content-disposition': `attachment; filename="${name}.pdf"` } });
     }

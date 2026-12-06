@@ -5,7 +5,7 @@
 //   GET  /__actors              actor tokens for the contract test (a role that may read money, one that may not)
 // Everything else goes to the kit FakeHub (JWKS, authorize, exchange, check). Never used in production.
 import { createServer, request } from 'node:http';
-import { FakeHub } from '../../packages/kit/src/sso/fake-hub.ts';
+import { FakeHub } from '@almash/kit/src/sso/fake-hub.ts';
 
 const PORT = Number(process.env.FAKE_HUB_PORT ?? 3193);
 const APP = process.env.APP_URL ?? 'http://localhost:3103';

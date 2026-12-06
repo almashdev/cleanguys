@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 # Text check, step 1 of the check run: the kit's rules (no long dash, no focused test, no obvious secret) over this
-# repository's own files, then CleanGuys' own rules (scripts/check-text.extra.sh). The vendored kit in packages/kit
-# is checked in the platform repository, not here (kit 0.1.2 has one long dash inside a regular expression in
-# esign/pdf.ts, reported to the platform).
+# repository's own files, then CleanGuys' own rules (scripts/check-text.extra.sh). The kit (installed in
+# node_modules) is checked in its own repository.
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 EM=$'\xe2\x80\x94'; EN_SPACED=$' \xe2\x80\x93 '
