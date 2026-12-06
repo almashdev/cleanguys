@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { useState, useEffect, type CSSProperties } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { Menu, X } from "lucide-react"
@@ -8,14 +8,10 @@ import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 import { Logo } from "@/components/logo"
 import { NavSearch } from "@/features/search/NavSearch"
+import { SiteMenu } from "@almash/kit/site-menu"
+import { MENU } from "./menu"
 
-const navLinks = [
-  { href: "/", label: "Home" },
-  { href: "/#services", label: "Services" },
-  { href: "/commercial", label: "Commercial" },
-  { href: "/about", label: "About" },
-  { href: "/#quote", label: "Contact" },
-]
+const menuVars = { "--sm-fg": "var(--foreground)", "--sm-hover": "var(--primary)", "--sm-panel-bg": "var(--popover)", "--sm-panel-fg": "var(--popover-foreground)", "--sm-border": "var(--border)", "--sm-gap": "1.75rem", "--sm-size": "1.0625rem" } as CSSProperties
 
 export function Navbar() {
   const [isOpen, setIsOpen] = useState(false)
@@ -32,18 +28,6 @@ export function Navbar() {
 
   const handleLinkClick = () => {
     setIsOpen(false)
-  }
-
-  const getHref = (href: string) => {
-    // If we're not on the homepage and the link is a hash link, prepend with /
-    if (pathname !== "/" && href.startsWith("/#")) {
-      return href
-    }
-    // If we're on the homepage and it's a hash link, just use the hash
-    if (pathname === "/" && href.startsWith("/#")) {
-      return href.replace("/", "")
-    }
-    return href
   }
 
   return (
@@ -63,29 +47,14 @@ export function Navbar() {
           </Link>
 
           {/* Desktop Navigation */}
-          <div className="hidden md:flex md:items-center md:gap-8">
-            {navLinks.map((link) => (
-              <Link
-                key={link.href}
-                href={getHref(link.href)}
-                className={cn(
-                  "text-lg font-medium transition-colors hover:text-primary min-h-12 flex items-center",
-                  pathname === link.href
-                    ? "text-primary"
-                    : isScrolled
-                    ? "text-foreground"
-                    : "text-foreground"
-                )}
-              >
-                {link.label}
-              </Link>
-            ))}
+          <div className="hidden lg:block" style={menuVars}>
+            <SiteMenu items={MENU} />
           </div>
 
           <div className="flex items-center gap-2">
           <NavSearch />
           {/* Desktop CTA */}
-          <div className="hidden md:block">
+          <div className="hidden lg:block">
             <Button asChild size="lg" className="text-lg font-semibold px-6">
               <Link href={pathname === "/" ? "#quote" : "/quote"}>
                 Get a Free Estimate
@@ -96,7 +65,7 @@ export function Navbar() {
           {/* Mobile Menu Button */}
           <button
             type="button"
-            className="md:hidden p-3 -mr-3 min-h-12 min-w-12 flex items-center justify-center"
+            className="lg:hidden p-3 -mr-3 min-h-12 min-w-12 flex items-center justify-center"
             onClick={() => setIsOpen(!isOpen)}
             aria-expanded={isOpen}
             aria-label={isOpen ? "Close menu" : "Open menu"}
@@ -112,23 +81,11 @@ export function Navbar() {
 
         {/* Mobile Navigation */}
         {isOpen && (
-          <div className="md:hidden bg-background border-t border-border">
+          <div className="lg:hidden bg-background border-t border-border">
             <div className="py-4 space-y-1">
-              {navLinks.map((link) => (
-                <Link
-                  key={link.href}
-                  href={getHref(link.href)}
-                  className={cn(
-                    "block px-4 py-4 text-xl font-medium transition-colors hover:bg-secondary min-h-14",
-                    pathname === link.href
-                      ? "text-primary bg-secondary"
-                      : "text-foreground"
-                  )}
-                  onClick={handleLinkClick}
-                >
-                  {link.label}
-                </Link>
-              ))}
+              <div className="px-4" style={menuVars}>
+                <SiteMenu items={MENU} variant="stack" onNavigate={handleLinkClick} />
+              </div>
               <div className="px-4 pt-4">
                 <Button
                   asChild
