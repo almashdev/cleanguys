@@ -1,5 +1,6 @@
 import 'server-only';
 import { FakeSender, isMessageCategory, runOutbox, sesConfig, sesSender, type OutboxRow, type Senders } from '@almash/kit/email';
+import { runNotes } from '@/server/notes';
 import { type Job } from '@almash/kit/platform';
 import { tickWithHeal } from '@almash/kit/heal';
 import { adminDigest, type DigestLine } from '@almash/kit/email';
@@ -151,6 +152,7 @@ const pdfJobs = () => runPdfJobs(esignDb, { signed_copy: signedCopyHandler(esign
 export const JOBS: readonly Job[] = [
   { name: 'texts', every: 1, run: () => sendTexts() },
   { name: 'pdf_jobs', every: 1, run: pdfJobs },
+  { name: 'notes', every: 60, run: () => runNotes() },
   { name: 'quote_followups', every: 60, run: () => server('job_quote_followups') },
   { name: 'staff_digest', every: 30, run: () => server('job_staff_digest') },
   { name: 'balance_chase', dailyAt: '10:05', run: () => server('job_balance_chase') },

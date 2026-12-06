@@ -11,7 +11,7 @@ import { SITE } from '@/lib/site';
 import { facts, phoneDisplay } from '@/server/facts';
 import { gridBase } from '@/server/grid';
 import { factSentence, seoPage } from '@/server/seo-page';
-import { DOWNTOWN, km, MOD_DIMS, modBySlug, parse, pathOf, ptBySlug, PROPERTY_TYPES, servedMap, ucBySlug, USE_CASES, corePlaces, type Addr, type Area } from '@/lib/seo/grid';
+import { DOWNTOWN, km, MAX_MODS, MOD_DIMS, modBySlug, parse, pathOf, ptBySlug, PROPERTY_TYPES, servedMap, ucBySlug, USE_CASES, corePlaces, type Addr, type Area } from '@/lib/seo/grid';
 import { placeBySlug, placeIndex, placeLabel, type Place } from '@/lib/seo/world';
 
 // The grid pages (almash REQ-071): a service (or its everyday name), for a property type and/or a use case, in a place.
@@ -95,7 +95,7 @@ export async function GridPage({ parts }: { parts: string[] }) {
     ...(place ? near.map((n) => ({ href: `${stem}/in/${n.slug}`, label: `${w.name} in ${n.name}` })) : []),
     ...PROPERTY_TYPES.filter((p) => p.slug !== a.property).map((p) => ({ href: `/get/${svc.slug}/${p.slug}${a.mods.map((m) => `/${m}`).join('')}${a.use ? `/for/${a.use}` : ''}${a.place ? `/in/${a.place}` : ''}`, label: `${svc.name} for a ${p.name.toLowerCase()}` })),
     ...USE_CASES.filter((u) => u.slug !== a.use).map((u) => ({ href: `/get/${svc.slug}${a.property ? `/${a.property}` : ''}${a.mods.map((m) => `/${m}`).join('')}/for/${u.slug}${a.place ? `/in/${a.place}` : ''}`, label: `${svc.name}: ${u.name.toLowerCase()}` })),
-    ...MOD_DIMS.flatMap((d) => d.options.filter((o) => !a.mods.includes(o.slug)).slice(0, 2).map((o) => { const next = [...a.mods.filter((m) => modBySlug(m)!.dim !== MOD_DIMS.indexOf(d)), o.slug].sort((x, y) => modBySlug(x)!.dim - modBySlug(y)!.dim); return { href: pathOf({ ...a, mods: next }), label: `${svc.name}: ${o.name.toLowerCase()}` }; }))
+    ...MOD_DIMS.flatMap((d) => (a.mods.length >= MAX_MODS && !a.mods.some((m) => modBySlug(m)!.dim === MOD_DIMS.indexOf(d)) ? [] : d.options).filter((o) => !a.mods.includes(o.slug)).slice(0, 2).map((o) => { const next = [...a.mods.filter((m) => modBySlug(m)!.dim !== MOD_DIMS.indexOf(d)), o.slug].sort((x, y) => modBySlug(x)!.dim - modBySlug(y)!.dim); return { href: pathOf({ ...a, mods: next }), label: `${svc.name}: ${o.name.toLowerCase()}` }; }))
   ];
   const sections: VizSection[] = [
     ...(w.use ? [{ id: 'use', heading: `${w.use.name}: how to plan it`, icon: 'calendar', paras: [w.use.plan, ...w.use.tips] }] : []),

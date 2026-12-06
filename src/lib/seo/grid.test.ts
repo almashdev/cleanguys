@@ -28,8 +28,9 @@ describe('addresses', () => {
     expect(pathOf(parse(['window-cleaning', 'weekend', 'for', 'move-out'])!)).toBe('/get/window-cleaning/weekend/for/move-out');
     expect(parse(['window-cleaning', 'rush', 'spring', 'in', 'canada'])).toBeNull();
     expect(parse(['window-cleaning', 'spring', 'summer', 'in', 'canada'])).toBeNull();
-    expect(MOD_VARIANTS).toBe(5625);
-    expect(addressable(1, 1, 0).total).toBe((1 + PROPERTY_TYPES.length) * 5625 * (1 + USE_CASES.length) - 1 + 0);
+    expect(parse(['window-cleaning', 'spring', 'rush', 'small-job', 'in', 'canada'])).toBeNull();
+    expect(MOD_VARIANTS).toBe(249);
+    expect(addressable(1, 1, 0).total).toBe((1 + PROPERTY_TYPES.length) * 249 * (1 + USE_CASES.length) - 1 + 0);
   });
   it('a service pair has one address, in alphabetical order', () => {
     expect(parseVersus(['gutter-cleaning', 'window-cleaning'])).toEqual({ a: 'gutter-cleaning', b: 'window-cleaning', place: null });
