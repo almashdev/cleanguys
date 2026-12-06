@@ -23,9 +23,9 @@ export function placeIndex(rows?: WorldPlace[]): PlaceIndex {
   // the owner, Dec 5: cities and neighbourhoods only in Canada; every other country has its states or provinces only
   const every = (rows ?? loadWorldPlaces(DIR).all()).filter((r) => r.country === 'CA' || r.feature === 'country' || r.feature === 'region');
   // REQ-084 (Abbas Dec 6 08:14: "I think 1 billion pages is too little. Let's keep it at 5 billion pages"): the places that matter to a cleaner in
-  // Ontario: Canada and its provinces, every Ontario city and every Ontario neighbourhood. Elsewhere in Canada is not served and has no page.
+  // Ontario: every country and every state or province (coming soon outside Canada, as before), every Ontario city and every Ontario neighbourhood. Elsewhere in Canada is not served and has no page.
   // (Tests pass their own rows and keep every Canadian place.)
-  const src = rows ? every : every.filter((r) => r.feature === 'country' ? r.country === 'CA' : r.feature === 'region' ? r.country === 'CA' : r.admin1 === '08' && (r.feature === 'city' || r.feature === 'neighbourhood'));
+  const src = rows ? every : every.filter((r) => r.feature === 'country' || r.feature === 'region' ? true : r.country === 'CA' && r.admin1 === '08' && (r.feature === 'city' || r.feature === 'neighbourhood'));
   const countryName = new Map<string, string>(); const regionName = new Map<string, string>();
   for (const r of src) { if (r.feature === 'country') countryName.set(r.country, r.name); else if (r.feature === 'region') regionName.set(`${r.country}:${r.admin1}`, r.name); }
   const all: Place[] = src.map((r) => ({
