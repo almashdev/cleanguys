@@ -16,18 +16,16 @@ export interface PlaceIndex {
   nearby(p: Place, n?: number): Place[]; nearestCity(p: Place): Place | null; children(p: Place, n?: number): Place[];
 }
 let cache: PlaceIndex | null = null;
-const haversine = (la1: number, ln1: number, la2: number, ln2: number): number => { const r = Math.PI / 180; const a = Math.sin(((la2 - la1) * r) / 2) ** 2 + Math.cos(la1 * r) * Math.cos(la2 * r) * Math.sin(((ln2 - ln1) * r) / 2) ** 2; return 12742 * Math.asin(Math.sqrt(a)); };
 
 /** The index. `rows` is for tests; the site reads the committed files. */
 export function placeIndex(rows?: WorldPlace[]): PlaceIndex {
   if (!rows && cache) return cache;
   // the owner, Dec 5: cities and neighbourhoods only in Canada; every other country has its states or provinces only
   const every = (rows ?? loadWorldPlaces(DIR).all()).filter((r) => r.country === 'CA' || r.feature === 'country' || r.feature === 'region');
-  // REQ-084 (Abbas Dec 6: "there's no point in having more than 1 billion pages per business", then "do it strategically"): the places that matter
-  // to a cleaner in Ontario: Canada and its provinces, every Ontario city, and the Ontario neighbourhoods within the service radius. Elsewhere in Canada
-  // is not served and has no page. (Tests pass their own rows and keep every Canadian place.)
-  const near = (r: WorldPlace) => r.lat !== null && r.lng !== null && haversine(r.lat, r.lng, 43.6532, -79.3832) <= 100;
-  const src = rows ? every : every.filter((r) => r.feature === 'country' ? r.country === 'CA' : r.feature === 'region' ? r.country === 'CA' : r.admin1 === '08' && (r.feature === 'city' || (r.feature === 'neighbourhood' && near(r))));
+  // REQ-084 (Abbas Dec 6 08:14: "I think 1 billion pages is too little. Let's keep it at 5 billion pages"): the places that matter to a cleaner in
+  // Ontario: Canada and its provinces, every Ontario city and every Ontario neighbourhood. Elsewhere in Canada is not served and has no page.
+  // (Tests pass their own rows and keep every Canadian place.)
+  const src = rows ? every : every.filter((r) => r.feature === 'country' ? r.country === 'CA' : r.feature === 'region' ? r.country === 'CA' : r.admin1 === '08' && (r.feature === 'city' || r.feature === 'neighbourhood'));
   const countryName = new Map<string, string>(); const regionName = new Map<string, string>();
   for (const r of src) { if (r.feature === 'country') countryName.set(r.country, r.name); else if (r.feature === 'region') regionName.set(`${r.country}:${r.admin1}`, r.name); }
   const all: Place[] = src.map((r) => ({

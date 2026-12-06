@@ -62,9 +62,9 @@ describe('the service area', () => {
   });
 });
 
-describe('REQ-084 cap: no business above 1 billion pages', () => {
-  it('the real place set (Ontario and its provinces only) keeps even 50 terms and 10 services under 1 billion', () => {
-    const n = placeIndex().all.length; expect(n).toBeGreaterThan(500); expect(n).toBeLessThan(2000);
-    const a = addressable(50, 10, n); expect(a.total).toBeLessThan(1_000_000_000);
+describe('REQ-084 cap: no business above 5 billion pages', () => {
+  it('the real place set (Ontario and its provinces only) keeps even 50 terms and 10 services under 5 billion', () => {
+    const n = placeIndex().all.length; expect(n).toBeGreaterThan(500); expect(n).toBeLessThan(6000);
+    const a = addressable(50, 10, n); expect(a.total).toBeLessThan(5_000_000_000);
   });
 });
