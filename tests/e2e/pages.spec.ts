@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { expectAccessible, signInAs } from './helpers';
 
-const PUBLIC = ['/', '/services', '/services/gutter-cleaning', '/locations/toronto', '/services/gutter-cleaning/oakville', '/get/window-cleaning/in/canada-ontario-toronto', '/get/window-cleaning/condo/for/move-out', '/in/canada-ontario-toronto', '/versus/gutter-cleaning/window-cleaning', '/get/window-cleaning/in/france-ile-de-france', '/commercial', '/about', '/quote', '/contact', '/faq', '/how-it-works', '/cancellation-policy', '/guide', '/blog', '/careers', '/privacy', '/terms', '/sign-in', '/become-a-subcontractor', '/subcontractor/sign-in'];
+const PUBLIC = ['/', '/services', '/services/gutter-cleaning', '/locations/toronto', '/services/gutter-cleaning/oakville', '/get/window-cleaning/in/canada-ontario-toronto', '/get/window-cleaning/condo/for/move-out', '/in/canada-ontario-toronto', '/versus/gutter-cleaning/window-cleaning', '/get/window-cleaning/in/canada-ontario-thunder-bay', '/commercial', '/about', '/quote', '/contact', '/faq', '/how-it-works', '/cancellation-policy', '/guide', '/blog', '/careers', '/privacy', '/terms', '/sign-in', '/become-a-subcontractor', '/subcontractor/sign-in'];
 
 test('every public page: one h1, readable at this width, no accessibility problem, security headers', async ({ page }) => {
   test.setTimeout(180_000);
@@ -108,7 +108,7 @@ test('grid pages: served place has a quote form, a place outside the area says c
   await page.goto('/get/window-cleaning/in/canada-ontario-toronto');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Window Cleaning in Toronto');
   await expect(page.locator('#quote')).toBeVisible();
-  await page.goto('/get/window-cleaning/in/france-ile-de-france');
+  await page.goto('/get/window-cleaning/in/canada-ontario-thunder-bay');
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
   await expect(page.getByText(/coming soon/i).first()).toBeVisible();
   await expect(page.locator('#quote')).toHaveCount(0);
