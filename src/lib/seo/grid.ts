@@ -74,8 +74,10 @@ export const MOD_DIMS: ModDim[] = [
     { slug: 'fully-insured', name: 'Fully insured', note: 'Property managers and boards often need proof of insurance, so ask for it with the written quote.' }] }
 ];
 export const modBySlug = (s: string): { dim: number; mod: Mod } | null => { for (let i = 0; i < MOD_DIMS.length; i++) { const m = MOD_DIMS[i]!.options.find((o) => o.slug === s); if (m) return { dim: i, mod: m }; } return null; };
-/** How many modifier combinations an address can carry: (1 + options) for each dimension. */
-export const MOD_VARIANTS = MOD_DIMS.reduce((n, d) => n * (1 + d.options.length), 1);
+/** A page carries at most this many modifiers (owner, Dec 6: keeps the total in the hundreds of billions, not trillions). */
+export const MAX_MODS = 2;
+/** How many modifier combinations an address can carry: none, one option, or one option from each of two dimensions. */
+export const MOD_VARIANTS = (() => { const o = MOD_DIMS.map((d) => d.options.length); let n = 1 + o.reduce((a, b) => a + b, 0); for (let i = 0; i < o.length; i++) for (let j = i + 1; j < o.length; j++) n += o[i]! * o[j]!; return n; })();
 
 export interface Addr { term: string; property: string | null; mods: string[]; use: string | null; place: string | null }
 const SLUG = /^[a-z][a-z0-9-]{1,59}$/;
@@ -87,7 +89,7 @@ export function parse(parts: string[]): Addr | null {
   if (p.length < 1) return null;
   const [term, ...rest] = p; let property: string | null = null;
   if (rest.length && ptBySlug(rest[0]!)) property = rest.shift()!;
-  const mods = rest; let last = -1;
+  const mods = rest; let last = -1; if (mods.length > MAX_MODS) return null;
   for (const m of mods) { const f = modBySlug(m); if (!f || f.dim <= last) return null; last = f.dim; }
   if (!SLUG.test(term!) || (use !== null && !ucBySlug(use)) || (place !== null && !/^[a-z0-9][a-z0-9-]{0,99}$/.test(place))) return null;
   if (!place && !use && !property && !mods.length) return null; // the base page is /services/<service>

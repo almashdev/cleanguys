@@ -10,7 +10,7 @@ import { SITE } from '@/lib/site';
 import { facts, phoneDisplay } from '@/server/facts';
 import { gridBase } from '@/server/grid';
 import { factSentence, seoPage } from '@/server/seo-page';
-import { DOWNTOWN, km, MOD_DIMS, modBySlug, parse, pathOf, ptBySlug, PROPERTY_TYPES, servedMap, ucBySlug, USE_CASES, corePlaces, type Addr, type Area } from '@/lib/seo/grid';
+import { DOWNTOWN, km, MAX_MODS, MOD_DIMS, modBySlug, parse, pathOf, ptBySlug, PROPERTY_TYPES, servedMap, ucBySlug, USE_CASES, corePlaces, type Addr, type Area } from '@/lib/seo/grid';
 import { placeBySlug, placeIndex, placeLabel, type Place } from '@/lib/seo/world';
 
 // The grid pages (almash REQ-071): a service (or its everyday name), for a property type and/or a use case, in a place.
@@ -114,7 +114,7 @@ export async function GridPage({ parts }: { parts: string[] }) {
             {place ? near.map((n) => <li key={n.slug}><Link className="text-primary underline" href={`${stem}/in/${n.slug}`}>{w.name} in {n.name}</Link></li>) : null}
             {PROPERTY_TYPES.filter((p) => p.slug !== a.property).map((p) => <li key={p.slug}><Link className="text-primary underline" href={`/get/${svc.slug}/${p.slug}${a.mods.map((m) => `/${m}`).join('')}${a.use ? `/for/${a.use}` : ''}${a.place ? `/in/${a.place}` : ''}`}>{svc.name} for a {p.name.toLowerCase()}</Link></li>)}
             {USE_CASES.filter((u) => u.slug !== a.use).map((u) => <li key={u.slug}><Link className="text-primary underline" href={`/get/${svc.slug}${a.property ? `/${a.property}` : ''}${a.mods.map((m) => `/${m}`).join('')}/for/${u.slug}${a.place ? `/in/${a.place}` : ''}`}>{svc.name}: {u.name.toLowerCase()}</Link></li>)}
-            {MOD_DIMS.map((d, di) => d.options.filter((o) => !a.mods.includes(o.slug)).slice(0, 2).map((o) => { const next = [...a.mods.filter((m) => modBySlug(m)!.dim !== di), o.slug].sort((x, y) => modBySlug(x)!.dim - modBySlug(y)!.dim); return <li key={o.slug}><Link className="text-primary underline" href={pathOf({ ...a, mods: next })}>{svc.name}: {o.name.toLowerCase()}</Link></li>; }))}
+            {MOD_DIMS.map((d, di) => (a.mods.length >= MAX_MODS && !a.mods.some((m) => modBySlug(m)!.dim === di) ? [] : d.options).filter((o) => !a.mods.includes(o.slug)).slice(0, 2).map((o) => { const next = [...a.mods.filter((m) => modBySlug(m)!.dim !== di), o.slug].sort((x, y) => modBySlug(x)!.dim - modBySlug(y)!.dim); return <li key={o.slug}><Link className="text-primary underline" href={pathOf({ ...a, mods: next })}>{svc.name}: {o.name.toLowerCase()}</Link></li>; }))}
           </ul>
         </div>
       </section>
