@@ -1,4 +1,4 @@
-import { VIEWS, isDay, isView, ledgerCsv, ledgerTables as packageTables, type LedgerTable, type LedgerView } from '@almash/ledger';
+import { VIEWS, isDay, isView, ledgerCsv, ledgerTables as packageTables, type LedgerTable, type LedgerView } from '@almash/kit/ledger';
 import { dollars } from '@/lib/money';
 
 // The books' reports: one database read per view, turned into titled tables by the @almash/ledger package. The

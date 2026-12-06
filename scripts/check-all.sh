@@ -18,7 +18,7 @@ step "4 migration guard"; node node_modules/@almash/kit/bin/check-migrations.mjs
 step "5 unit tests (schema marker, page metadata, emails, writing kit, ledger package, mobile contract)"; npm test --silent
 step "5b native app (unit tests)"; (cd apps/cleanguys-native && npm test --silent)
 step "6 database suite"; bash scripts/test-db.sh
-step "6b ledger package suite"; PGURL_BASE="postgresql://postgres@127.0.0.1:${CLEANGUYS_LOCAL_PORT:-54403}" bash packages/ledger/bin/test-db.sh
+step "6b ledger package suite"; PGURL_BASE="postgresql://postgres@127.0.0.1:${CLEANGUYS_LOCAL_PORT:-54403}" bash node_modules/@almash/kit/bin/ledger-test-db.sh
 step "7 generated types are current"; node scripts/gen-types.mjs; git diff --exit-code -- src/lib/db/types.ts
 step "8 build"; npx next build
 step "9 start the build and the fake hub"
