@@ -57,7 +57,7 @@ export default async function PlacePage({ params }: Props) {
           <h1 className="mt-6 font-heading text-4xl font-bold text-secondary-foreground sm:text-5xl md:text-6xl">{pg.service.name} in {pg.place.name}</h1>
           <p className="mt-6 text-xl text-muted-foreground md:text-2xl">{pg.service.summary}</p>
           {pg.also_searched.length ? <p className="mt-4 text-base text-muted-foreground">Also searched as: {pg.also_searched.join(', ')}.</p> : null}
-          <p className="mt-8"><a href="#quote" className="inline-flex min-h-14 items-center rounded-md bg-primary px-8 text-xl font-semibold text-primary-foreground">Get a Free Estimate in {pg.place.name}</a></p>
+          <p className="mt-8"><a href="#quote" className="inline-flex min-h-14 max-w-full items-center justify-center rounded-md py-3 text-center bg-primary px-8 text-xl font-semibold text-primary-foreground">Get a Free Estimate in {pg.place.name}</a></p>
         </div>
       </section>
 

@@ -35,6 +35,8 @@ jobs:
       # script, in the same order: text, lint, types, migration guard, unit, database suite on a throwaway Postgres,
       # generated types, build, smoke with one tick, contract test, SEO audit, end to end at 375 and 1440 with axe
       # and hub sign-in against the kit's fake hub, Lighthouse (LCP, layout shift, accessibility and SEO scores), dependency audit.
+      - name: Browser for the SEO overflow check
+        run: npx playwright install --with-deps chromium
       - name: Combined check run
         run: |
           sudo systemctl stop postgresql || true
@@ -64,3 +66,18 @@ jobs:
     uses: almashdev/almash/.github/workflows/deploy-brand.yml@main
     with: { slug: cleanguys, action: "${{ inputs.action || 'deploy' }}", artifact: standalone, artifact_path: .next/standalone }
     secrets: inherit
+
+  # After a deploy, the SEO pages are measured on the live site: none runs off the side of the screen (kit seo-overflow, REQ-081).
+  live-overflow:
+    needs: deploy
+    runs-on: ${{ vars.RUNNER || 'ubuntu-24.04' }}
+    timeout-minutes: 15
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - run: npx almash-seo-overflow --scope ".vz"
+        env: { BASE_URL: 'https://${{ vars.PUBLIC_HOST }}' }
