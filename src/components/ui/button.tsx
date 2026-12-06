@@ -36,6 +36,13 @@ const buttonVariants = cva(
   },
 )
 
+// Button motion (kit ui/button-motion.css): the role of a button decides its effect.
+function bm(variant: string | null | undefined, size: string | null | undefined) {
+  if (variant === 'link') return 'quiet'
+  if (variant === 'outline' || variant === 'secondary' || variant === 'ghost') return 'ghost'
+  return size === 'sm' || size === 'icon' || size === 'icon-sm' ? 'sm' : 'primary'
+}
+
 function Button({
   className,
   variant,
@@ -51,6 +58,7 @@ function Button({
   return (
     <Comp
       data-slot="button"
+      data-bm={bm(variant, size)}
       className={cn(buttonVariants({ variant, size, className }))}
       {...props}
     />

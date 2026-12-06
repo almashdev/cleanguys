@@ -106,7 +106,7 @@ export default function AdminServicesList({ services }: { services: Service[] })
                       </select>
                     </td>
                     <td className="px-4 py-2">
-                      <input type="checkbox" checked={editing.active} onChange={e => setEditing(p => p ? { ...p, active: e.target.checked } : p)} />
+                      <input type="checkbox" role="switch" className="switch" checked={editing.active} onChange={e => setEditing(p => p ? { ...p, active: e.target.checked } : p)} />
                     </td>
                     <td className="px-4 py-2 flex gap-2">
                       <button onClick={saveEdit} className="text-blue-600 text-xs">Save</button>

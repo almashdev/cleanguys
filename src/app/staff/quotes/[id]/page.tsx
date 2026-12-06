@@ -49,7 +49,7 @@ export default async function QuotePage({ params }: { params: Promise<{ id: stri
                       </tr>))}</tbody></table>
                   <datalist id="services">{q.services.map((s) => <option key={s.slug} value={s.name} />)}</datalist>
                 </div>
-                <label className="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" name="rush" defaultChecked={q.rush} className="h-5 w-5" />Rush (surcharge before tax)</label>
+                <label className="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" name="rush" defaultChecked={q.rush} role="switch" className="switch" />Rush (surcharge before tax)</label>
                 <label className="text-sm font-semibold">Promo or prize code<input name="code" defaultValue={q.discount_code ?? ''} maxLength={20} className={`${input} w-40 uppercase`} /></label>
                 <label className="text-sm font-semibold">Hand-set price before tax ($, optional)<input name="total" defaultValue={q.override_cents ? cents(q.override_cents) : ''} inputMode="decimal" className={`${input} w-40`} /></label>
                 <label className="w-full text-sm font-semibold">Note for the client (optional)<textarea name="note" rows={2} maxLength={1000} defaultValue={q.note ?? ''} className="mt-1 block w-full rounded-md border border-slate-300 p-2" /></label>
