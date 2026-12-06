@@ -1,4 +1,4 @@
-import { MotionPauseToggle } from "@/portable/motion/react"
+import { MotionPauseToggle } from "@almash/kit/motion"
 import Link from "next/link"
 import { Phone, Mail, MessageCircle } from "lucide-react"
 import { services } from "@/lib/services"

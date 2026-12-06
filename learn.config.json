@@ -17,7 +17,10 @@
   "deck": "src/content/deck.ts",
   "ui": [
     "src",
-    "node_modules/@almash/kit/src/ledger"
+    "node_modules/@almash/kit/src/ledger",
+    "node_modules/@almash/kit/src/games",
+    "node_modules/@almash/kit/src/motion",
+    "node_modules/@almash/kit/src/loader"
   ],
   "ignoreLabels": [
     "Pay Now"

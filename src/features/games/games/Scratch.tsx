@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { play as sfx } from '@almash/kit/fx';
-import type { GameProps } from '../GamePopup';
+import type { GameProps } from '@almash/kit/games/theme';
 
 // Wipe the window: a grimy film over the prize; wipe it clean with a finger or the mouse (just under half of it shows the
 // prize), or press "Reveal it for me" (keyboard and screen readers). Strokes are joined lines, so a fast swipe leaves no gaps.
