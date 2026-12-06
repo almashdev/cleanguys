@@ -1,7 +1,7 @@
 // Names the elements behind a layout shift on one page (used when Lighthouse fails): node scripts/cls-probe.mjs URL
 import { chromium } from 'playwright';
 const url = process.argv[2] ?? 'http://127.0.0.1:3103/';
-const b = await chromium.launch({ args: ['--no-sandbox'], executablePath: process.env.CHROME_PATH || undefined });
+const b = await chromium.launch({ args: ['--no-sandbox'], channel: process.env.E2E_CHANNEL ?? 'chrome' });
 const p = await (await b.newContext({ viewport: { width: 1350, height: 940 } })).newPage();
 await p.addInitScript(() => {
   window.__ls = [];
