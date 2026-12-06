@@ -25,7 +25,7 @@
     "db:down": "bash scripts/local-db.sh down"
   },
   "dependencies": {
-    "@almash/kit": "git+https://github.com/almashdev/almash.git#kit-v0.6.0",
+    "@almash/kit": "git+https://github.com/almashdev/almash.git#kit-v0.7.0",
     "@radix-ui/react-accordion": "1.2.12",
     "@radix-ui/react-alert-dialog": "1.1.15",
     "@radix-ui/react-aspect-ratio": "1.1.8",
