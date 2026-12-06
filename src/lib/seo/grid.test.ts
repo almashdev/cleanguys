@@ -61,3 +61,10 @@ describe('the service area', () => {
     for (const u of USE_CASES) { expect(u.tips).toHaveLength(3); expect(JSON.stringify(u)).not.toMatch(new RegExp(`[${String.fromCharCode(8211)}${String.fromCharCode(8212)}]`)); }
   });
 });
+
+describe('REQ-084 cap: no business above 1 billion pages', () => {
+  it('the real place set (Ontario and its provinces only) keeps even 50 terms and 10 services under 1 billion', () => {
+    const n = placeIndex().all.length; expect(n).toBeGreaterThan(500); expect(n).toBeLessThan(2000);
+    const a = addressable(50, 10, n); expect(a.total).toBeLessThan(1_000_000_000);
+  });
+});
