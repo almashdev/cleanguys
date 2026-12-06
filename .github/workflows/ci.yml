@@ -35,6 +35,8 @@ jobs:
       # script, in the same order: text, lint, types, migration guard, unit, database suite on a throwaway Postgres,
       # generated types, build, smoke with one tick, contract test, SEO audit, end to end at 375 and 1440 with axe
       # and hub sign-in against the kit's fake hub, Lighthouse (LCP, layout shift, accessibility and SEO scores), dependency audit.
+      - name: Browser for the SEO overflow check
+        run: npx playwright install --with-deps chromium
       - name: Combined check run
         run: |
           sudo systemctl stop postgresql || true
