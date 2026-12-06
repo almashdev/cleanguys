@@ -12,9 +12,13 @@ import { placeIndex, type Place, type PlaceIndex } from './world.ts';
 export interface Area { slug: string; name: string; region: string; kind?: string; has_page?: boolean }
 export interface PropertyType { slug: string; name: string; plural: string; note: string }
 export const PROPERTY_TYPES: PropertyType[] = [
+  { slug: 'residential', name: 'Residential property', plural: 'residential properties', note: 'For a home of any kind, the quote lists what is yours to clean and what is shared, and the crew works around your family\'s day.' },
   { slug: 'house', name: 'House', plural: 'houses', note: 'A detached or semi-detached house has its own driveway, walkways, eavestroughs and yard, so most services apply.' },
   { slug: 'townhouse', name: 'Townhouse', plural: 'townhouses', note: 'A townhouse often shares walls, driveways or lanes with its neighbours, so say which parts are yours on the quote.' },
   { slug: 'condo', name: 'Condo', plural: 'condos', note: 'A condo owner usually looks after a balcony or terrace only; the rest of the building is the corporation\'s, so check who orders the work.' },
+  { slug: 'apartment-building', name: 'Apartment building', plural: 'apartment buildings', note: 'A building manager usually orders for the whole property, so the quote names the entrances, balconies, parking and common areas it covers.' },
+  { slug: 'office', name: 'Office', plural: 'offices', note: 'An office needs work done outside business hours or on a quiet day, with a written scope the property manager can sign off.' },
+  { slug: 'retail-store', name: 'Retail store', plural: 'retail stores', note: 'A store front is part of how customers find you, so visits are timed before opening or after closing.' },
   { slug: 'commercial', name: 'Commercial property', plural: 'commercial properties', note: 'A shop, plaza or office needs a visit time that does not block customers, and a written quote that fits your property manager.' }
 ];
 export const ptBySlug = (s: string): PropertyType | null => PROPERTY_TYPES.find((p) => p.slug === s) ?? null;
@@ -37,7 +41,7 @@ export const ucBySlug = (s: string): UseCase | null => USE_CASES.find((u) => u.s
 /** Modifiers: one optional choice from each dimension, always written in this order. Every modifier page is served with
  *  `noindex, follow`; they exist to match what a person actually searches (a season, a rush, a size, a schedule). */
 export interface Mod { slug: string; name: string; note: string }
-export interface ModDim { key: 'season' | 'urgency' | 'size' | 'frequency'; label: string; options: Mod[] }
+export interface ModDim { key: 'season' | 'urgency' | 'size' | 'frequency' | 'priority'; label: string; options: Mod[] }
 export const MOD_DIMS: ModDim[] = [
   { key: 'season', label: 'Season', options: [
     { slug: 'spring', name: 'Spring', note: 'Spring is when winter salt, grit and leaves come off, and crews book up early.' },
@@ -58,7 +62,16 @@ export const MOD_DIMS: ModDim[] = [
     { slug: 'one-time', name: 'One time', note: 'A one-time job has one visit and one written quote.' },
     { slug: 'seasonal-contract', name: 'Seasonal contract', note: 'A seasonal contract sets the visits for the season in one quote.' },
     { slug: 'monthly', name: 'Monthly', note: 'A monthly plan keeps the property in order with a visit each month.' },
-    { slug: 'yearly', name: 'Yearly', note: 'A yearly visit keeps the work on a schedule you do not have to remember.' }] }
+    { slug: 'yearly', name: 'Yearly', note: 'A yearly visit keeps the work on a schedule you do not have to remember.' }] },
+  { key: 'priority', label: 'What matters most', options: [
+    { slug: 'cheapest', name: 'Cheapest', note: 'If price comes first, tell us your budget and we quote the plainest scope that does the job. Compare written quotes, not just the number.' },
+    { slug: 'best-value', name: 'Best value', note: 'Best value means the right scope at a fair price, with no extras you did not ask for.' },
+    { slug: 'best', name: 'Best', note: 'If you want the best result, ask for the full scope, a named crew lead and a check of the work at the end of the visit.' },
+    { slug: 'fastest', name: 'Fastest', note: 'The fastest route is to send your address and photos with the quote request, so the crew can plan the first free day.' },
+    { slug: 'most-thorough', name: 'Most thorough', note: 'A thorough job covers the edges and the hard-to-reach places, and the crew lead walks the property with you at the end.' },
+    { slug: 'most-reliable', name: 'Most reliable', note: 'Reliability means the crew arrives in the window we gave you, and tells you early if the weather changes the plan.' },
+    { slug: 'eco-friendly', name: 'Eco-friendly', note: 'Ask for low-impact products and water-saving methods on the quote, and the crew plans the job around them.' },
+    { slug: 'fully-insured', name: 'Fully insured', note: 'Property managers and boards often need proof of insurance, so ask for it with the written quote.' }] }
 ];
 export const modBySlug = (s: string): { dim: number; mod: Mod } | null => { for (let i = 0; i < MOD_DIMS.length; i++) { const m = MOD_DIMS[i]!.options.find((o) => o.slug === s); if (m) return { dim: i, mod: m }; } return null; };
 /** How many modifier combinations an address can carry: (1 + options) for each dimension. */
@@ -92,6 +105,13 @@ export function parseVersus(parts: string[]): { a: string; b: string; place: str
 // ---- the service area ---------------------------------------------------------------------------------------------
 const norm = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 const ON = 'CA';
+/** Downtown Toronto and the service radius around it (owner, Dec 6: every neighbourhood within 100 km). */
+export const DOWNTOWN: readonly [number, number] = [43.6532, -79.3832];
+export const RADIUS_KM = 100;
+export const km = (la1: number, ln1: number, la2: number, ln2: number): number => {
+  const r = Math.PI / 180; const a = Math.sin(((la2 - la1) * r) / 2) ** 2 + Math.cos(la1 * r) * Math.cos(la2 * r) * Math.sin(((ln2 - ln1) * r) / 2) ** 2;
+  return 12742 * Math.asin(Math.sqrt(a));
+};
 let served: { key: string; map: Map<string, Area> } | null = null;
 /** For every Ontario city and neighbourhood of the service area, the area (municipality) it belongs to. A city belongs
  *  to the area of its own name or one of the area's other names; a neighbourhood to the area of its nearest city. */
@@ -103,6 +123,14 @@ export function servedMap(areas: readonly Area[], idx: PlaceIndex = placeIndex()
   const map = new Map<string, Area>();
   for (const p of idx.all) if (p.cc === ON && p.kind === 'city' && p.facts) { const a = byName.get(norm(p.name)); if (a && p.region === 'Ontario') map.set(p.slug, a); }
   for (const p of idx.all) if (p.cc === ON && p.kind === 'neighbourhood' && p.facts && p.region === 'Ontario') { const c = idx.nearestCity(p); const a = c ? map.get(c.slug) : undefined; if (a) map.set(p.slug, a); }
+  // Beyond the listed areas: every Ontario city and neighbourhood within RADIUS_KM of downtown Toronto is served from the nearest listed area.
+  const anchors = idx.all.filter((p) => map.has(p.slug) && p.kind === 'city' && p.lat !== null && p.lng !== null);
+  if (anchors.length) for (const p of idx.all) {
+    if (map.has(p.slug) || p.cc !== ON || p.region !== 'Ontario' || !p.facts || (p.kind !== 'city' && p.kind !== 'neighbourhood') || km(p.lat!, p.lng!, DOWNTOWN[0], DOWNTOWN[1]) > RADIUS_KM) continue;
+    let best: Place | null = null; let bd = Infinity;
+    for (const q of anchors) { const d = km(p.lat!, p.lng!, q.lat!, q.lng!); if (d < bd) { bd = d; best = q; } }
+    if (best) map.set(p.slug, map.get(best.slug)!);
+  }
   if (cache) served = { key, map };
   return map;
 }
