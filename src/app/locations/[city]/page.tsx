@@ -56,7 +56,7 @@ export default async function LocationPage({ params }: PageProps) {
               <Button
                 asChild
                 size="lg"
-                className="text-xl font-semibold px-8 py-6 min-h-14"
+                className="h-auto max-w-full whitespace-normal text-center text-xl font-semibold px-8 py-4 min-h-14"
               >
                 <Link href="#quote">Get a Free Estimate in {location.city}</Link>
               </Button>
