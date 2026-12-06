@@ -10,7 +10,7 @@ import { SITE } from '@/lib/site';
 import { facts, phoneDisplay } from '@/server/facts';
 import { gridBase } from '@/server/grid';
 import { factSentence, seoPage } from '@/server/seo-page';
-import { parse, pathOf, ptBySlug, PROPERTY_TYPES, servedMap, ucBySlug, USE_CASES, corePlaces, type Addr, type Area } from '@/lib/seo/grid';
+import { MOD_DIMS, modBySlug, parse, pathOf, ptBySlug, PROPERTY_TYPES, servedMap, ucBySlug, USE_CASES, corePlaces, type Addr, type Area } from '@/lib/seo/grid';
 import { placeBySlug, placeIndex, placeLabel, type Place } from '@/lib/seo/world';
 
 // The grid pages (almash REQ-071): a service (or its everyday name), for a property type and/or a use case, in a place.
@@ -32,14 +32,16 @@ export async function loadGrid(a: Addr): Promise<Loaded> {
 const words = (l: Loaded) => {
   const pt = l.a.property ? ptBySlug(l.a.property) : null; const use = l.a.use ? ucBySlug(l.a.use) : null;
   const name = l.alias ? l.termName.replace(/^./, (c) => c.toUpperCase()) : l.svc.name;
-  const core = `${name}${pt ? ` for a ${pt.name.toLowerCase()}` : ''}`;
+  const mods = l.a.mods.map((m) => modBySlug(m)!.mod);
+  const tag = mods.length ? `, ${mods.map((m) => m.name.toLowerCase()).join(', ')}` : '';
+  const core = `${name}${pt ? ` for a ${pt.name.toLowerCase()}` : ''}${tag}`;
   const loc = l.place ? ` in ${l.place.name}` : '';
-  const title = [`${core}${use ? `: ${use.name}` : ''}${loc}`, `${core}${loc}`, `${name}${loc}`, name].find((t) => t.length <= 60 && t.length >= 20) ?? cut(`${name}${loc}`, 60);
-  return { pt, use, name, core, title };
+  const title = [`${core}${use ? `: ${use.name}` : ''}${loc}`, `${core}${loc}`, `${name}${tag}${loc}`, `${name}${loc}`, name].find((t) => t.length <= 60 && t.length >= 20) ?? cut(`${name}${loc}`, 60);
+  return { pt, use, mods, name, core, title };
 };
 /** The pages that may be indexed: the service itself (with or without a property type) in a place of the service area, when the database gate for that area passes; or a service use-case page. */
 async function indexable(l: Loaded): Promise<boolean> {
-  if (l.alias) return false;
+  if (l.alias || l.a.mods.length) return false;
   if (l.a.place) {
     if (l.a.use || !l.place || !l.area) return false;
     if (!corePlaces(l.areas).some((p) => p.slug === l.place!.slug)) return false;
@@ -67,6 +69,7 @@ export async function GridPage({ parts }: { parts: string[] }) {
   const qa: Array<{ question: string; answer: string }> = [
     { question: `Does CleanGuys offer ${w.name.toLowerCase()}${where}?`, answer: place ? (ok ? `Yes. ${place.name} is inside the CleanGuys service area${area && area.name !== place.name ? `, in ${area.name}` : ''}. Send the quote request with your address and the form confirms it.` : `Not yet. ${place.name} is outside our service area, and service there is coming soon. Today we work in the Greater Toronto Area.`) : 'Yes, across the Greater Toronto Area. Send the quote request with your address.' },
     ...(w.use ? [{ question: `Is this a good fit for ${w.use.audience}?`, answer: w.use.plan }] : []),
+    ...w.mods.map((m, i) => ({ question: `How does ${MOD_DIMS[modBySlug(l.a.mods[i]!)!.dim]!.label.toLowerCase()} affect ${w.name.toLowerCase()}?`, answer: m.note })),
     ...(w.pt ? [{ question: `What should a ${w.pt.name.toLowerCase()} owner tell you?`, answer: w.pt.note }] : []),
     ...dataFacts.map((x) => ({ question: x.key === 'next_crew_date' ? `When is the next crew in ${area!.name}?` : x.key === 'median_quote_cents' ? `What does ${svc.name.toLowerCase()} cost in ${area!.name}?` : `How far is ${area!.name} from the crew base?`, answer: factSentence(x, area!.name) }))
   ];
@@ -84,6 +87,7 @@ export async function GridPage({ parts }: { parts: string[] }) {
       <section className="bg-background py-12 md:py-16">
         <div className="mx-auto max-w-4xl space-y-5 px-4 text-lg leading-relaxed text-muted-foreground sm:px-6 lg:px-8">
           {w.use ? <><h2 className={h2}>{w.use.name}: how to plan it</h2><p>{w.use.plan}</p><ul className="list-disc space-y-2 pl-6">{w.use.tips.map((t) => <li key={t}>{t}</li>)}</ul></> : null}
+          {w.mods.length ? <><h2 className={h2}>What to know: {w.mods.map((m) => m.name.toLowerCase()).join(', ')}</h2><ul className="list-disc space-y-2 pl-6">{w.mods.map((m) => <li key={m.slug}>{m.note}</li>)}</ul></> : null}
           {w.pt ? <><h2 className={h2}>For a {w.pt.name.toLowerCase()}</h2><p>{w.pt.note}</p></> : null}
           {place ? (
             <>
@@ -103,8 +107,9 @@ export async function GridPage({ parts }: { parts: string[] }) {
             <li><Link className="text-primary underline" href={`/services/${svc.slug}`}>{svc.name} across the GTA</Link></li>
             {place ? <li><Link className="text-primary underline" href={`/in/${place.slug}`}>Exterior services in {place.name}</Link></li> : null}
             {place ? near.map((n) => <li key={n.slug}><Link className="text-primary underline" href={`${stem}/in/${n.slug}`}>{w.name} in {n.name}</Link></li>) : null}
-            {PROPERTY_TYPES.filter((p) => p.slug !== a.property).map((p) => <li key={p.slug}><Link className="text-primary underline" href={`/get/${svc.slug}/${p.slug}${a.use ? `/for/${a.use}` : ''}${a.place ? `/in/${a.place}` : ''}`}>{svc.name} for a {p.name.toLowerCase()}</Link></li>)}
-            {USE_CASES.filter((u) => u.slug !== a.use).map((u) => <li key={u.slug}><Link className="text-primary underline" href={`/get/${svc.slug}${a.property ? `/${a.property}` : ''}/for/${u.slug}${a.place ? `/in/${a.place}` : ''}`}>{svc.name}: {u.name.toLowerCase()}</Link></li>)}
+            {PROPERTY_TYPES.filter((p) => p.slug !== a.property).map((p) => <li key={p.slug}><Link className="text-primary underline" href={`/get/${svc.slug}/${p.slug}${a.mods.map((m) => `/${m}`).join('')}${a.use ? `/for/${a.use}` : ''}${a.place ? `/in/${a.place}` : ''}`}>{svc.name} for a {p.name.toLowerCase()}</Link></li>)}
+            {USE_CASES.filter((u) => u.slug !== a.use).map((u) => <li key={u.slug}><Link className="text-primary underline" href={`/get/${svc.slug}${a.property ? `/${a.property}` : ''}${a.mods.map((m) => `/${m}`).join('')}/for/${u.slug}${a.place ? `/in/${a.place}` : ''}`}>{svc.name}: {u.name.toLowerCase()}</Link></li>)}
+            {MOD_DIMS.map((d, di) => d.options.filter((o) => !a.mods.includes(o.slug)).slice(0, 2).map((o) => { const next = [...a.mods.filter((m) => modBySlug(m)!.dim !== di), o.slug].sort((x, y) => modBySlug(x)!.dim - modBySlug(y)!.dim); return <li key={o.slug}><Link className="text-primary underline" href={pathOf({ ...a, mods: next })}>{svc.name}: {o.name.toLowerCase()}</Link></li>; }))}
           </ul>
         </div>
       </section>

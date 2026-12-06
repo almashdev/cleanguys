@@ -1,5 +1,5 @@
 // The grid of SEO pages (almash REQ-071). A page address is
-//   /get/<service or its everyday name>[/<property type>][/for/<use case>][/in/<place>]
+//   /get/<service or its everyday name>[/<property type>][/<season>][/<urgency>][/<job size>][/<frequency>][/for/<use case>][/in/<place>]
 //   /versus/<service>/<other service>[/in/<place>]
 //   /in/<place>                                  a place hub
 // Nothing here is stored: a page is built from the service catalogue, the service area table, the use-case table and the
@@ -34,20 +34,53 @@ export const USE_CASES: UseCase[] = [
 ];
 export const ucBySlug = (s: string): UseCase | null => USE_CASES.find((u) => u.slug === s) ?? null;
 
-export interface Addr { term: string; property: string | null; use: string | null; place: string | null }
+/** Modifiers: one optional choice from each dimension, always written in this order. Every modifier page is served with
+ *  `noindex, follow`; they exist to match what a person actually searches (a season, a rush, a size, a schedule). */
+export interface Mod { slug: string; name: string; note: string }
+export interface ModDim { key: 'season' | 'urgency' | 'size' | 'frequency'; label: string; options: Mod[] }
+export const MOD_DIMS: ModDim[] = [
+  { key: 'season', label: 'Season', options: [
+    { slug: 'spring', name: 'Spring', note: 'Spring is when winter salt, grit and leaves come off, and crews book up early.' },
+    { slug: 'summer', name: 'Summer', note: 'Summer has long dry days that suit outdoor work and quick drying.' },
+    { slug: 'fall', name: 'Fall', note: 'Fall is the time to clear leaves and debris before the first frost.' },
+    { slug: 'winter', name: 'Winter', note: 'Winter work depends on the weather, so the crew confirms the day once the forecast is clear.' }] },
+  { key: 'urgency', label: 'Timing', options: [
+    { slug: 'emergency', name: 'Emergency', note: 'For an urgent problem, say so on the quote request and the crew lead looks at it first.' },
+    { slug: 'rush', name: 'Rush', note: 'A rush job needs a firm date, so tell us your deadline when you ask.' },
+    { slug: 'weekend', name: 'Weekend', note: 'Weekend visits suit owners who are away on weekdays; ask for the days that work for you.' },
+    { slug: 'planned', name: 'Planned', note: 'A planned job gives the best choice of dates and the most time to compare quotes.' }] },
+  { key: 'size', label: 'Job size', options: [
+    { slug: 'small-job', name: 'Small job', note: 'A small job is a single area, such as one walkway or a few windows.' },
+    { slug: 'medium-job', name: 'Medium job', note: 'A medium job covers most of one property in a single visit.' },
+    { slug: 'large-job', name: 'Large job', note: 'A large job covers a big property or several services, and may take more than one visit.' },
+    { slug: 'multi-building', name: 'Multi-building', note: 'For several buildings, list each address on the quote request so the crew can plan the route.' }] },
+  { key: 'frequency', label: 'How often', options: [
+    { slug: 'one-time', name: 'One time', note: 'A one-time job has one visit and one written quote.' },
+    { slug: 'seasonal-contract', name: 'Seasonal contract', note: 'A seasonal contract sets the visits for the season in one quote.' },
+    { slug: 'monthly', name: 'Monthly', note: 'A monthly plan keeps the property in order with a visit each month.' },
+    { slug: 'yearly', name: 'Yearly', note: 'A yearly visit keeps the work on a schedule you do not have to remember.' }] }
+];
+export const modBySlug = (s: string): { dim: number; mod: Mod } | null => { for (let i = 0; i < MOD_DIMS.length; i++) { const m = MOD_DIMS[i]!.options.find((o) => o.slug === s); if (m) return { dim: i, mod: m }; } return null; };
+/** How many modifier combinations an address can carry: (1 + options) for each dimension. */
+export const MOD_VARIANTS = MOD_DIMS.reduce((n, d) => n * (1 + d.options.length), 1);
+
+export interface Addr { term: string; property: string | null; mods: string[]; use: string | null; place: string | null }
 const SLUG = /^[a-z][a-z0-9-]{1,59}$/;
 /** Read a /get address. Null for anything the grammar does not allow. Does not check that the term or place exist. */
 export function parse(parts: string[]): Addr | null {
   const p = [...parts]; let place: string | null = null; let use: string | null = null;
   const inAt = p.lastIndexOf('in'); if (inAt >= 1 && inAt === p.length - 2) { place = p[inAt + 1]!; p.length = inAt; }
   const forAt = p.lastIndexOf('for'); if (forAt >= 1 && forAt === p.length - 2) { use = p[forAt + 1]!; p.length = forAt; }
-  if (p.length < 1 || p.length > 2) return null;
-  const [term, property = null] = p;
-  if (!SLUG.test(term!) || (property !== null && !ptBySlug(property)) || (use !== null && !ucBySlug(use)) || (place !== null && !/^[a-z0-9][a-z0-9-]{0,99}$/.test(place))) return null;
-  if (!place && !use && !property) return null; // the base page is /services/<service>
-  return { term: term!, property, use, place };
+  if (p.length < 1) return null;
+  const [term, ...rest] = p; let property: string | null = null;
+  if (rest.length && ptBySlug(rest[0]!)) property = rest.shift()!;
+  const mods = rest; let last = -1;
+  for (const m of mods) { const f = modBySlug(m); if (!f || f.dim <= last) return null; last = f.dim; }
+  if (!SLUG.test(term!) || (use !== null && !ucBySlug(use)) || (place !== null && !/^[a-z0-9][a-z0-9-]{0,99}$/.test(place))) return null;
+  if (!place && !use && !property && !mods.length) return null; // the base page is /services/<service>
+  return { term: term!, property, mods, use, place };
 }
-export const pathOf = (a: Addr): string => `/get/${a.term}${a.property ? `/${a.property}` : ''}${a.use ? `/for/${a.use}` : ''}${a.place ? `/in/${a.place}` : ''}`;
+export const pathOf = (a: Addr): string => `/get/${a.term}${a.property ? `/${a.property}` : ''}${a.mods.map((m) => `/${m}`).join('')}${a.use ? `/for/${a.use}` : ''}${a.place ? `/in/${a.place}` : ''}`;
 /** /versus/<a>/<b>: the two service slugs in alphabetical order, so each pair has one address. */
 export function parseVersus(parts: string[]): { a: string; b: string; place: string | null } | null {
   const p = [...parts]; let place: string | null = null;
@@ -93,9 +126,9 @@ export const coreFiles = (services: readonly string[], areas: readonly Area[]): 
 export const coreUrl = (services: readonly string[], areas: readonly Area[], i: number): string => { const b = coreBases(services), c = corePlaces(areas); return `${b[i % b.length]}/in/${c[Math.floor(i / b.length)]!.slug}`; };
 export const casePaths = (services: readonly string[]): string[] => services.flatMap((s) => USE_CASES.map((u) => `/get/${s}/for/${u.slug}`));
 export const versusPairs = (services: readonly string[]): Array<[string, string]> => { const s = [...services].sort(); return s.flatMap((a, i) => s.slice(i + 1).map((b) => [a, b] as [string, string])); };
-/** How many addresses the grammar can serve: terms (services and their everyday names) x (1 + property types) x (1 + use cases) x (1 + places), plus the service pairs in every place. */
+/** How many addresses the grammar can serve: terms (services and their everyday names) x (1 + property types) x modifier combinations x (1 + use cases) x (1 + places), plus the service pairs in every place. */
 export function addressable(terms: number, services: number, places: number): { terms: number; places: number; total: number } {
-  const per = (1 + PROPERTY_TYPES.length) * (1 + USE_CASES.length);
+  const per = (1 + PROPERTY_TYPES.length) * MOD_VARIANTS * (1 + USE_CASES.length);
   const pairs = (services * (services - 1)) / 2;
   return { terms, places, total: terms * (per * (1 + places) - 1) + pairs * (1 + places) + places };
 }

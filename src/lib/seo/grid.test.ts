@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PROPERTY_TYPES, USE_CASES, addressable, casePaths, coreBases, coreCount, coreUrl, corePlaces, parse, parseVersus, pathOf, servedMap } from './grid';
+import { MOD_DIMS, MOD_VARIANTS, PROPERTY_TYPES, USE_CASES, addressable, casePaths, coreBases, coreCount, coreUrl, corePlaces, parse, parseVersus, pathOf, servedMap } from './grid';
 import { placeIndex } from './world';
 
 const row = (slug: string, cc: string, admin1: string, feature: 'country' | 'region' | 'city' | 'neighbourhood', name: string, lat: number | null, lng: number | null, population: number | null, id: number) => ({ slug, country: cc, admin1, feature, name, lat, lng, population, geonameId: id });
@@ -14,7 +14,7 @@ const idx = placeIndex(rows);
 
 describe('addresses', () => {
   it('parse a service with property, use case and place', () => {
-    expect(parse(['window-cleaning', 'condo', 'for', 'move-out', 'in', 'canada-ontario-toronto'])).toEqual({ term: 'window-cleaning', property: 'condo', use: 'move-out', place: 'canada-ontario-toronto' });
+    expect(parse(['window-cleaning', 'condo', 'for', 'move-out', 'in', 'canada-ontario-toronto'])).toEqual({ term: 'window-cleaning', property: 'condo', mods: [], use: 'move-out', place: 'canada-ontario-toronto' });
     expect(pathOf(parse(['power-washing', 'in', 'canada'])!)).toBe('/get/power-washing/in/canada');
   });
   it('refuse the base page, bad property, unknown use case and stray segments', () => {
@@ -22,6 +22,14 @@ describe('addresses', () => {
     expect(parse(['window-cleaning', 'castle', 'in', 'canada'])).toBeNull();
     expect(parse(['window-cleaning', 'for', 'pirates'])).toBeNull();
     expect(parse(['a1', 'house', 'condo', 'in', 'canada'])).toBeNull();
+  });
+  it('modifiers: one per dimension, in order, never indexed', () => {
+    expect(parse(['window-cleaning', 'house', 'spring', 'rush', 'in', 'canada'])).toEqual({ term: 'window-cleaning', property: 'house', mods: ['spring', 'rush'], use: null, place: 'canada' });
+    expect(pathOf(parse(['window-cleaning', 'weekend', 'for', 'move-out'])!)).toBe('/get/window-cleaning/weekend/for/move-out');
+    expect(parse(['window-cleaning', 'rush', 'spring', 'in', 'canada'])).toBeNull();
+    expect(parse(['window-cleaning', 'spring', 'summer', 'in', 'canada'])).toBeNull();
+    expect(MOD_VARIANTS).toBe(625);
+    expect(addressable(1, 1, 0).total).toBe((1 + PROPERTY_TYPES.length) * 625 * (1 + USE_CASES.length) - 1 + 0);
   });
   it('a service pair has one address, in alphabetical order', () => {
     expect(parseVersus(['gutter-cleaning', 'window-cleaning'])).toEqual({ a: 'gutter-cleaning', b: 'window-cleaning', place: null });
@@ -44,6 +52,9 @@ describe('the service area', () => {
     expect(new Set(Array.from({ length: n }, (_, i) => coreUrl(services, areas, i))).size).toBe(n);
     expect(casePaths(services).length).toBe(2 * USE_CASES.length);
     expect(addressable(5, 2, 1000).total).toBeGreaterThan(5 * 1000);
+  });
+  it('modifier copy has no long dashes', () => {
+    expect(JSON.stringify(MOD_DIMS)).not.toMatch(new RegExp(`[${String.fromCharCode(8211)}${String.fromCharCode(8212)}]`));
   });
   it('copy has no long dashes and each use case has three tips', () => {
     for (const u of USE_CASES) { expect(u.tips).toHaveLength(3); expect(JSON.stringify(u)).not.toMatch(new RegExp(`[${String.fromCharCode(8211)}${String.fromCharCode(8212)}]`)); }
