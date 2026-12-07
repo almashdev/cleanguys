@@ -9,7 +9,7 @@ export const SITE: SiteSeo = {
   titleSuffix: ' | CleanGuys',
   locale: 'en-CA',
   defaultImage: '/images/hero-bg.jpg',
-  logo: '/apple-icon.png'
+  logo: '/logo-on-light.png'
 };
 export const BRAND = { teal: '#0EA5A0', tealDark: '#0B7F7B', ink: '#0F172A', paper: '#FFFFFF', mist: '#F1F5F9' } as const;
 /** Paths search engines must not index or crawl. One list for robots.txt, the headers and the audit. */

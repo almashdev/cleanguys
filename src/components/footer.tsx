@@ -128,7 +128,7 @@ export function Footer() {
         </div>
 
         {/* Bottom Bar */}
-        <div className="border-t border-background/20 py-8">
+        <div className="border-t border-background/20 pt-8 pb-24 md:pb-8">
           <div className="flex flex-col md:flex-row justify-between items-center gap-4">
             <p className="text-lg text-background/70">
               Serving Toronto and the Greater Toronto Area since 2018
