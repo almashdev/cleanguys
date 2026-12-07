@@ -14,7 +14,9 @@ test('the home page draws its mark, has the pause control and carries no build-t
   await expect(page.locator('meta[name="cg-env"]')).toHaveCount(1);
   const pause = page.getByTestId('motion-pause').first();
   await pause.scrollIntoViewIfNeeded();
-  await pause.click();
+  const diag = await page.evaluate(() => { const b = document.querySelector('[data-testid="motion-pause"]') as HTMLElement; const r = b.getBoundingClientRect(); const t = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) as HTMLElement | null; return { rect: [r.left, r.top, r.width, r.height], vp: [innerWidth, innerHeight], top: t ? `${t.tagName}.${String(t.className).slice(0, 60)}#${t.id} testid=${t.dataset?.testid} in=${t.closest('[data-ak-card],[data-ak-float]')?.className}` : null }; });
+  console.log('DIAG ' + JSON.stringify(diag));
+  await pause.click({ timeout: 8000 }).catch((e) => { console.log('DIAGCLICK ' + String(e.message).slice(0, 600)); throw e; });
   await expect(pause).toHaveAttribute('aria-pressed', 'true');
   await pause.click();
   await expectAccessible(page, 'the home page');
