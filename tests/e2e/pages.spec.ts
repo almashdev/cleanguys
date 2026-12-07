@@ -43,7 +43,10 @@ test('careers shows only this business\'s roles and Apply opens the central appl
 
 test('the cookie notice: essential only by default, the choice is kept', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: 'Essential only' }).click();
+  const bar = page.getByRole('region', { name: 'Cookie notice' });
+  await expect(bar.getByRole('button', { name: 'OK' })).toBeVisible();
+  expect((await bar.boundingBox())!.width).toBeLessThanOrEqual(34 * 16 + 1);
+  await page.getByRole('button', { name: 'Needed only' }).click();
   await expect(page.getByRole('region', { name: 'Cookie notice' })).toHaveCount(0);
   await page.reload();
   await expect(page.getByRole('region', { name: 'Cookie notice' })).toHaveCount(0);
