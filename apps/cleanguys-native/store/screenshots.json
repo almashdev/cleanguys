@@ -1,0 +1,35 @@
+{
+  "devices": {
+    "iphone-6.9": [
+      1320,
+      2868
+    ],
+    "android-phone": [
+      1080,
+      1920
+    ]
+  },
+  "how": "Install the TestFlight or internal-test build, open each screen as the demo account and capture it on the device. Name files 01.png, 02.png and so on in store/screenshots/<device>/.",
+  "shots": [
+    {
+      "screen": "Book",
+      "caption": "Ask for a quote in a minute."
+    },
+    {
+      "screen": "Jobs",
+      "caption": "Your quotes, jobs and invoices."
+    },
+    {
+      "screen": "Job",
+      "caption": "Follow a job from quote to done."
+    },
+    {
+      "screen": "CrewJobs",
+      "caption": "Crews take offers and see today."
+    },
+    {
+      "screen": "Settings",
+      "caption": "Alerts and face unlock, on your phone."
+    }
+  ]
+}
