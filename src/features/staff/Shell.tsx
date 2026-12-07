@@ -42,6 +42,7 @@ const MENU: Array<{ href: string; label: string; roles?: string[] }> = [
   { href: '/staff/promos', label: 'Promo codes', roles: ['admin'] },
   { href: '/admin/sites', label: 'Partner sites', roles: ['admin'] },
   { href: '/admin/settings', label: 'Settings', roles: ['admin'] },
+  { href: '/admin/payouts', label: 'Payouts to banks', roles: ['admin'] },
   { href: '/admin/staff-access', label: 'Staff access', roles: ['admin'] },
   { href: '/admin/logs', label: 'Logs', roles: ['admin'] },
   { href: '/admin/audit', label: 'Audit', roles: ['admin'] },

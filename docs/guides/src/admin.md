@@ -38,6 +38,18 @@ An Admin has every staff page plus **Jobs and money**, **Settings**, **Logs**, *
 2. **Services** is the catalogue. Press **New Service** to add one; press **Edit** to change a name, base price, unit or description, then **Save**. A service that is not active is not offered.
 3. **Financials** shows **Total Revenue (All Time)**, **Outstanding**, **Platform Fees (This Month)**, **Fleet Payouts (This Month)** and **Recent Payments**.
 
+## Payouts to banks {#payouts-to-banks}
+> blurb: Verify a company's bank account; approved payouts go through Airwallex.
+
+1. A company adds its bank account on its portal. You get a To-do. Open **Payouts to banks**.
+2. Call the company on the number on its record and read back the institution, the transit and the last four digits. When they match, press **Verified with the company**.
+3. From then on, a payout Finance approves on **Payouts** is deposited through Airwallex after the hold days. Nothing is sent without an approval.
+4. A payout approved before the bank account was verified, and a crew's tip share, wait under payouts to approve: press **Approve**.
+5. A company that changes its bank account is checked again before it is paid. A payout with no verified bank account stays a To-do to pay by Interac e-Transfer.
+6. **Turn off** stops every Airwallex payout at once; payouts then go by hand.
+
+> Watch out: never verify a bank account from an email or a text alone. A changed account is the most common fraud.
+
 ## Partner sites {#partner-sites}
 > blurb: Subcontractors' own branded sites, minimum prices and the platform fee.
 

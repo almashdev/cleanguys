@@ -2,12 +2,11 @@
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { createSignRequest } from '@almash/kit/esign';
-import { connectOnboarding } from '@almash/kit/payments';
-import { verifyTurnstile } from '@almash/kit/security';
+import { encryptField, fieldKeysFromEnv, last4, verifyTurnstile } from '@almash/kit/security';
 import { env } from '@/lib/env';
 import { server, showable } from '@/lib/db';
 import { esignDb } from '@/integrations/esign';
-import { payDb, payments, paymentsReady } from '@/integrations/payments';
+import { payments, paymentsReady } from '@/integrations/payments';
 import { domainEventFromFacts } from '@/integrations/subscriptions/core';
 import { subscriptions } from '@/integrations/subscriptions';
 import { domainPointsAtSite } from '@/server/domain';
@@ -97,17 +96,16 @@ export async function startSubAgreement(): Promise<SubState> {
   } catch (e) { if (isRedirect(e)) throw e; return { ok: false, message: showable(e) }; }
   redirect(go);
 }
-export async function startSubPayouts(): Promise<SubState> {
-  let go: string;
-  try {
-    // owner rule 2026-11-24: no payout accounts with a processor (Connect payouts are not offered): the team sends each payout by e-Transfer
-    if (payments().mode !== 'fake') return { ok: true, message: 'Nothing to set up: your payouts are sent by Interac e-Transfer to the email on your account.' };
-    const b = await subCall<{ party: { id: string; email: string; name: string }; account_id: string | null }>('sub_payout_party');
-    const r = await connectOnboarding(payments().adapter, payDb, { party: b.party, accountId: b.account_id, country: 'CA',
-      refreshUrl: `${env.siteOrigin}/subcontractor/onboarding`, returnUrl: `${env.siteOrigin}/subcontractor/payouts/return` });
-    go = r.url;
-  } catch (e) { if (isRedirect(e)) throw e; return { ok: false, message: showable(e) || 'Payout set-up is not available right now. Try again in a moment.' }; }
-  redirect(go);
+/** The company's bank account for payouts (REQ-088). The number is encrypted here before it reaches the database; only the
+ *  last four digits are ever shown again. An Admin verifies it before Airwallex pays it; until then payouts go by e-Transfer. */
+export async function saveSubBank(_: SubState, f: FormData): Promise<SubState> {
+  const digits = str(f, 'account_no', 30).replace(/\D/g, '');
+  let enc = '';
+  if (digits.length >= 7 && digits.length <= 12) {
+    try { enc = await encryptField(digits, fieldKeysFromEnv(process.env)); } catch { return { ok: false, message: 'Bank details cannot be saved right now. Try again in a moment.' }; }
+  }
+  return run('sub_bank_save', { account_holder: str(f, 'holder', 120), institution_no: str(f, 'institution_no', 3), transit_no: str(f, 'transit_no', 5), account_no: enc, account_last4: enc ? last4(digits) : '' },
+    'Saved. We check it with you before payouts use it.', ['/subcontractor', '/subcontractor/onboarding']);
 }
 
 // ------------------------------------------------------------------ jobs

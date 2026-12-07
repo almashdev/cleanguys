@@ -1,5 +1,6 @@
 import 'server-only';
-import { airwallexAdapter, airwallexApi, cardSetupFromEnv, type AirwallexAdapter, type CardSetup, type PaymentsDb } from '@almash/kit/payments';
+import { airwallexAdapter, airwallexApi, airwallexPayoutsApi, cardSetupFromEnv, runAirwallexPayouts, type AirwallexAdapter, type AirwallexPayoutsApi, type CardSetup, type PaymentsDb } from '@almash/kit/payments';
+import { decryptField, fieldKeysFromEnv } from '@almash/kit/security';
 import type { ServerName } from '@/lib/db/types';
 import { server } from '@/lib/db';
 
@@ -23,3 +24,19 @@ export const paymentsReady = (): boolean => { try { return payments().provider !
 export const airwallexOnly = (): AirwallexAdapter | null => { try { const p = payments(); return p.provider === 'airwallex' ? (p.adapter as AirwallexAdapter) : null; } catch { return null; } };
 /** The kit's flows reach the database through public.server only, by their kit_* names (migration 0034). */
 export const payDb: PaymentsDb = { rpc: <T>(fn: string, args?: Record<string, unknown>) => server(`kit_${fn}` as ServerName, args ?? {}) as Promise<T> };
+
+/** Subcontractor payouts through Airwallex (REQ-088, kit sql/airwallex-payout.sql.tmpl, migration 0074), only with the Airwallex
+ *  keys. A payout goes only once Finance or an Admin approved it for the company's verified bank account; every other payout
+ *  stays on the manual e-Transfer To do (0058). */
+const gp = globalThis as unknown as { __cgPayouts?: AirwallexPayoutsApi | null };
+function payoutsApi(): AirwallexPayoutsApi | null {
+  if (gp.__cgPayouts === undefined) {
+    const e = process.env;
+    gp.__cgPayouts = e.AIRWALLEX_CLIENT_ID && e.AIRWALLEX_API_KEY ? airwallexPayoutsApi({ clientId: e.AIRWALLEX_CLIENT_ID, apiKey: e.AIRWALLEX_API_KEY, env: e.AIRWALLEX_ENV === 'demo' ? 'demo' : 'prod' }) : null;
+  }
+  return gp.__cgPayouts;
+}
+export async function sendAirwallexPayouts(): Promise<void> {
+  const api = payoutsApi();
+  if (api) await runAirwallexPayouts(api, payDb, { decrypt: (stored) => decryptField(stored, fieldKeysFromEnv(process.env)) });
+}
