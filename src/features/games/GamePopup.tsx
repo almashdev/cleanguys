@@ -270,7 +270,7 @@ export function GamePopup({ trigger, path, seen, onDone, slim: slimAtFirst = fal
   try { visitNow = JSON.parse(sessionStorage.getItem('cg_game_visit') ?? 'null') as Visit | null; } catch { /* private mode */ }
   const againOk = !booking && play.again?.ok !== false && mayPlayAgain(memory(), visitNow, Date.now());
   if (slim && saved) return (
-    <section data-ak-card="" className="ccg ccg--two" role="region" aria-label="CleanGuys giveaway" data-testid="game" data-game={play.game} data-slim="true" data-repop="true" data-saved="true">
+    <section data-ak-card="" data-ak-kind="game" className="ccg ccg--two" role="region" aria-label="CleanGuys giveaway" data-testid="game" data-game={play.game} data-slim="true" data-repop="true" data-saved="true">
       <p className="ccg-two__text">{replay ? 'You still have another go' : waitingWords(play.prize)}
         <span>{replay ? 'One more game, on us.' : againOk ? 'Get your code, or play again: you keep the better prize.' : 'Get your code before it ends.'}</span></p>
       <button type="button" className="ccg-x ccg-x--dark" onClick={close} aria-label="Close the game" data-testid="game-close">×</button>
@@ -282,14 +282,14 @@ export function GamePopup({ trigger, path, seen, onDone, slim: slimAtFirst = fal
     </section>
   );
   if (slim) return (
-    <section data-ak-card="" className="ccg ccg--slim" role="region" aria-label="CleanGuys giveaway" data-testid="game" data-game={play.game} data-slim="true">
+    <section data-ak-card="" data-ak-kind="game" className="ccg ccg--slim" role="region" aria-label="CleanGuys giveaway" data-testid="game" data-game={play.game} data-slim="true">
       <p className="ccg-slim__text"><strong>Play for a discount</strong> <span>on your first clean</span></p>
       <button type="button" className="btn btn--primary btn--sm ccg-slim__go" onClick={() => setSlim(false)} data-testid="game-open">Play</button>
       <button type="button" className="ccg-x ccg-x--dark" onClick={close} aria-label="Close the game" data-testid="game-close">×</button>
     </section>
   );
   return (
-    <section data-ak-card="" className={`ccg${booking ? ' ccg--booking' : ''}`} role="dialog" aria-modal="false" aria-labelledby={`${id}-h`} aria-describedby={`${id}-d`} data-testid="game" data-game={play.game} data-context={context} data-saved={saved ? 'true' : undefined} data-preview={preview ? 'true' : undefined}>
+    <section data-ak-card="" data-ak-kind="game" className={`ccg${booking ? ' ccg--booking' : ''}`} role="dialog" aria-modal="false" aria-labelledby={`${id}-h`} aria-describedby={`${id}-d`} data-testid="game" data-game={play.game} data-context={context} data-saved={saved ? 'true' : undefined} data-preview={preview ? 'true' : undefined}>
       <header className="ccg-head">
         <div>
           <p className="ccg-kicker">{preview ? 'Preview of the giveaway' : booking ? 'A discount on this quote' : 'CleanGuys giveaway'}</p>
