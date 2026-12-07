@@ -7,17 +7,13 @@ import { versusContent } from '@/features/site-pages/seo';
 import { pageMeta } from '@/lib/meta';
 import { SITE } from '@/lib/site';
 import { facts, phoneDisplay } from '@/server/facts';
-import { gridBase } from '@/server/grid';
-import { parseVersus, servedMap } from '@/lib/seo/grid';
-import { placeBySlug } from '@/lib/seo/world';
+import { findVersus } from '@/server/grid';
+import { parseVersus } from '@/lib/seo/grid';
 
 // Service against service (almash REQ-071): what each covers, from the service catalogue, and how to book both on one visit.
 async function load(parts: string[]) {
-  const v = parseVersus(parts); if (!v) notFound();
-  const { cat, areas } = await gridBase();
-  const a = cat.services.find((s) => s.slug === v.a); const b = cat.services.find((s) => s.slug === v.b); if (!a || !b) notFound();
-  const place = v.place ? placeBySlug(v.place) : null; if (v.place && !place) notFound();
-  return { a, b, place, ok: !place || !!servedMap(areas).get(place.slug) };
+  const v = await findVersus(parts); if (!v) notFound();
+  return v;
 }
 const cut = (s: string, n: number) => (s.length <= n ? s : `${s.slice(0, n - 3).trimEnd()}...`);
 export async function versusMetadata(parts: string[]): Promise<Metadata> {

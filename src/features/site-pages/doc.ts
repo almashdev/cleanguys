@@ -16,10 +16,12 @@ export type FormSpec =
   | { kind: 'quote'; services: Option[]; service?: string; city?: string; propertyType?: 'residential' | 'commercial'; phone: string; phoneDisplay: string }
   | { kind: 'contact' }
   | { kind: 'apply'; services: Option[]; areas: Option[] }
-  | { kind: 'partner'; host: string; services: Option[]; chosen?: string };
+  | { kind: 'partner'; host: string; services: Option[]; chosen?: string }
+  /** App only: open a partner site by its address (the site finds a partner by the host it is served from). */
+  | { kind: 'partner_open' };
 
 export type Block =
-  | { type: 'hero'; eyebrow?: string; title: string; lead?: string; image?: string; imageAlt?: string; points?: string[]; actions?: Action[]; mark?: boolean; wash?: { src: string; alt: string }; tone?: 'light' | 'dark' }
+  | { type: 'hero'; eyebrow?: string; title: string; accent?: string; lead?: string; image?: string; imageAlt?: string; points?: string[]; actions?: Action[]; mark?: string; wash?: { src: string; alt: string; hint: string; label: string }; tone?: 'light' | 'dark' }
   | { type: 'heading'; text: string; level: 1 | 2 | 3; center?: boolean }
   | { type: 'text'; runs: Run[]; size?: 'lead' | 'body' | 'small'; center?: boolean }
   | { type: 'list'; items: Run[][]; ordered?: boolean }
@@ -38,16 +40,18 @@ export type Block =
   | { type: 'divider' };
 
 /** One page: what the screen title says, where it sits in the site, its blocks, and how it ends if it is not found. */
-export interface PageDoc { path: string; title: string; trail: Array<{ label: string; href?: string }>; blocks: Block[]; seo?: { description: string; noindex?: boolean } }
+/** A block, with an optional anchor name a link such as `#quote` scrolls to. */
+export type Blk = Block & { id?: string };
+export interface PageDoc { path: string; title: string; trail: Array<{ label: string; href?: string }>; blocks: Blk[]; seo?: { description: string; noindex?: boolean } }
 
 export const run = (t: string, o: Omit<Run, 't'> = {}): Run => ({ t, ...o });
 /** Plain text as one run. */
 export const plain = (t: string): Run[] => [{ t }];
-export const para = (t: string, size?: 'lead' | 'body' | 'small'): Block => ({ type: 'text', runs: plain(t), size });
-export const h2 = (text: string): Block => ({ type: 'heading', text, level: 2 });
-export const h3 = (text: string): Block => ({ type: 'heading', text, level: 3 });
+export const para = (t: string, size?: 'lead' | 'body' | 'small'): Blk => ({ type: 'text', runs: plain(t), size });
+export const h2 = (text: string, o: { id?: string; center?: boolean } = {}): Blk => ({ type: 'heading', text, level: 2, ...o });
+export const h3 = (text: string): Blk => ({ type: 'heading', text, level: 3 });
 /** The shell of a simple text page: the site's PageShell (breadcrumb trail, one title, an intro) as a hero block. */
-export const shell = (title: string, intro?: string): Block => ({ type: 'hero', title, lead: intro, tone: 'light' });
+export const shell = (title: string, intro?: string): Blk => ({ type: 'hero', title, lead: intro, tone: 'light' });
 export const trailOf = (items: Array<readonly [string, string?]>): PageDoc['trail'] => items.map(([label, href]) => ({ label, href }));
 /** An absolute address for a site image path. */
 export const img = (origin: string, path: string): string => (/^https?:\/\//.test(path) ? path : `${origin}${path}`);

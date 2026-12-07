@@ -9,22 +9,18 @@ import { gridContent, words, type Loaded } from '@/features/site-pages/seo';
 import { pageMeta } from '@/lib/meta';
 import { SITE } from '@/lib/site';
 import { facts, phoneDisplay } from '@/server/facts';
-import { gridBase } from '@/server/grid';
+import { findGrid } from '@/server/grid';
 import { seoPage } from '@/server/seo-page';
-import { parse, pathOf, servedMap, corePlaces, type Addr } from '@/lib/seo/grid';
-import { placeBySlug, placeLabel } from '@/lib/seo/world';
+import { parse, pathOf, corePlaces, type Addr } from '@/lib/seo/grid';
+import { placeLabel } from '@/lib/seo/world';
 
 // The grid pages (almash REQ-071): a service (or its everyday name), for a property type and/or a use case, in a place.
 // A place of the service area uses that area's real figures; a place outside it says coming soon and shows no quote form.
 const cut = (s: string, n: number) => (s.length <= n ? s : `${s.slice(0, n - 3).trimEnd()}...`);
 
 export async function loadGrid(a: Addr): Promise<Loaded> {
-  const { areas, cat } = await gridBase();
-  const t = cat.terms.find((x) => x.slug === a.term); const canon = t ? (t.canonical ?? t.slug) : a.term;
-  const svc = cat.services.find((s) => s.slug === canon); if (!svc) notFound();
-  const place = a.place ? placeBySlug(a.place) : null; if (a.place && !place) notFound();
-  const area = place ? servedMap(areas).get(place.slug) ?? null : null;
-  return { a, place, area, svc, alias: canon !== a.term, termName: a.term.replace(/-/g, ' '), areas };
+  const l = await findGrid(a); if (!l) notFound();
+  return l;
 }
 /** The pages that may be indexed: the service itself (with or without a property type) in a place of the service area, when the database gate for that area passes; or a service use-case page. */
 async function indexable(l: Loaded): Promise<boolean> {

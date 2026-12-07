@@ -5,17 +5,15 @@ import { VizBoard } from '@/features/seo/board';
 import { hubContent } from '@/features/site-pages/seo';
 import { pageMeta } from '@/lib/meta';
 import { SITE } from '@/lib/site';
-import { gridBase } from '@/server/grid';
-import { corePlaces, servedMap } from '@/lib/seo/grid';
-import { placeBySlug, placeLabel } from '@/lib/seo/world';
+import { findHub } from '@/server/grid';
+import { placeLabel } from '@/lib/seo/world';
 
 // almash REQ-071: the hub of one place. Indexed only inside the core (our service area and its places with facts); coming soon elsewhere.
 export const dynamic = 'force-dynamic';
 type P = { params: Promise<{ slug: string[] }> };
 const load = async (p: P['params']) => {
-  const s = (await p).slug; const place = s.length === 1 ? placeBySlug(s[0]!) : null; if (!place) notFound();
-  const { areas, cat } = await gridBase(); const area = servedMap(areas).get(place.slug) ?? null;
-  return { place, area, services: cat.services, core: corePlaces(areas).some((x) => x.slug === place.slug) };
+  const s = (await p).slug; const h = s.length === 1 ? await findHub(s[0]!) : null; if (!h) notFound();
+  return h;
 };
 export async function generateMetadata({ params }: P): Promise<Metadata> {
   const { place, area, core } = await load(params); const label = placeLabel(place);
