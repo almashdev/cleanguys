@@ -117,7 +117,7 @@ export function List<T>({ rows, render, keyOf, header, empty, onRefresh, filters
     <PullActionsList<T>
       data={rows} keyExtractor={keyOf} header={head}
       renderItem={({ item, index }) => <View style={{ paddingHorizontal: space.l }}><Reveal i={index}>{render(item, index)}</Reveal></View>}
-      ListEmptyComponent={<View style={{ paddingHorizontal: space.l }}><Empty title={empty} /></View>}
+      ListEmptyComponent={empty ? <View style={{ paddingHorizontal: space.l }}><Empty title={empty} /></View> : null}
       onRefresh={onRefresh} hasSearch={Boolean(onSearch)} onSearch={() => setShow(true)}
       actions={(filters?.options ?? []).slice(0, 4).map(([id, label]) => ({ id, label }))}
       onAction={(id) => filters?.onChange(id)}
@@ -129,7 +129,7 @@ export function List<T>({ rows, render, keyOf, header, empty, onRefresh, filters
  *  a choice or a switch. `need` is the word listed beside the button while it is empty. */
 export type F = { k: string; label: string; type?: 'text' | 'money' | 'int' | 'date' | 'time' | 'area' | 'select' | 'switch' | 'url'; options?: ReadonlyArray<readonly [string, string]>; init?: string | boolean; need?: string; max?: number; placeholder?: string };
 
-function Choice({ f, value, onChange }: { f: F; value: string; onChange: (v: string) => void }) {
+export function Choice({ f, value, onChange }: { f: F; value: string; onChange: (v: string) => void }) {
   const [open, setOpen] = useState(false);
   const shown = f.options?.find(([k]) => k === value)?.[1] ?? 'Choose';
   return (
@@ -224,4 +224,17 @@ export function useOpen() {
 /** A link to another staff screen. */
 export function Go({ title, detail, trailing, onPress }: { title: string; detail?: string; trailing?: string; onPress: () => void }) {
   return <Row title={title} detail={detail} trailing={trailing} onPress={onPress} />;
+}
+
+/** A list page: the title and line of the site page over a pull-actions list of its rows. */
+export function ListPage<T>({ title, sub, read, rows, top, ...list }: { title: string; sub?: string; read: { error: string | null; loading: boolean; reload: () => Promise<unknown> | void }; rows: T[]; top?: ReactNode }
+  & Omit<Parameters<typeof List<T>>[0], 'rows' | 'header' | 'onRefresh'>) {
+  const header = (
+    <View style={{ gap: space.m }}>
+      <H1>{title}</H1>
+      {sub ? <P quiet>{sub}</P> : null}
+      {read.error ? <><Note kind="bad">{read.error}</Note><Button kind="quiet" title="Try again" onPress={read.reload} /></> : read.loading ? <Skeleton lines={4} /> : top}
+    </View>
+  );
+  return <List<T> {...list} rows={read.error || read.loading ? [] : rows} header={header} onRefresh={read.reload} empty={read.error || read.loading ? '' : list.empty} />;
 }

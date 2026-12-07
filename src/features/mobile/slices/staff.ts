@@ -8,7 +8,7 @@ import { hubPost, ROLE_MAP, ROLES, type Role } from '@/server/session';
 import { newToken, storeFile, tokenHash } from '@/server/sub';
 import { payments } from '@/integrations/payments';
 import { documents } from '@/integrations/esign';
-import { ledgerTables, VIEWS } from '@/features/staff/ledger';
+import { ledgerCsv, ledgerTables, VIEWS } from '@/features/staff/ledger';
 import { bearerToken, readSignIn, type MobileRoute } from '../contract';
 import { done, fail, type MobileCtx, type MobileModule } from '../respond';
 
@@ -263,7 +263,9 @@ async function refundNow(r: Record<string, unknown>): Promise<{ ok: boolean; mes
 async function evidenceKeys(photos: unknown, jobId: string): Promise<{ ok: true; keys: string[] } | { ok: false; message: string }> {
   if (!UUID.test(jobId)) return { ok: false, message: 'That job was not found.' };
   const keys: string[] = [];
-  for (const b64 of (Array.isArray(photos) ? photos : []).filter((x): x is string => typeof x === 'string' && x.length > 0 && x.length <= 14_000_000).slice(0, 8)) {
+  const list = (Array.isArray(photos) ? photos : []).filter((x): x is string => typeof x === 'string' && x.length > 0).slice(0, 8);
+  if (list.some((x) => x.length > 14_000_000) || list.reduce((t, x) => t + x.length, 0) > 40_000_000) return { ok: false, message: 'The photos are too large. Send fewer or smaller photos.' };
+  for (const b64 of list) {
     const saved = await storeFile(new File([Buffer.from(b64, 'base64')], 'photo'), `evidence/${jobId}`, 'photo');
     if (!saved.ok) return saved;
     keys.push(saved.key);
@@ -353,7 +355,7 @@ export const module: MobileModule = {
       if (!spec || !p) return fail('Not found.', 'not_found', 404);
       const d = await door<unknown>(me, spec.call, spec.name as DoorNames[typeof spec.call], p);
       // the Accounting tables are the site's own (features/staff/ledger), so the app shows what the page shows
-      if (name === 'accounting' && d && typeof d === 'object') return done({ ...(d as object), tables: ledgerTables(d as Record<string, unknown>), views: VIEWS });
+      if (name === 'accounting' && d && typeof d === 'object') return done({ ...(d as object), tables: ledgerTables(d as Record<string, unknown>), csv: ledgerCsv(ledgerTables(d as Record<string, unknown>, true)), views: VIEWS });
       return done(d);
     });
     if (route === R.act) return staffDoor(ctx, (me) => act(me, v(obj(body), 'name', 40), obj(body).params));

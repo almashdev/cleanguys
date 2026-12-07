@@ -9,7 +9,7 @@ vi.mock('@/server/session', () => ({ hubPost: hub.post, ROLES: ['admin', 'sales'
 vi.mock('@/server/sub', () => ({ newToken: () => 'T'.repeat(43), tokenHash: (t: string) => `h:${t}`, storeFile: vi.fn() }));
 vi.mock('@/integrations/payments', () => ({ payments: () => ({ adapter: { refund: vi.fn() } }) }));
 vi.mock('@/integrations/esign', () => ({ documents: () => ({ get: vi.fn() }) }));
-vi.mock('@/features/staff/ledger', () => ({ VIEWS: { tb: 'Trial balance', gl: 'General ledger' }, ledgerTables: () => [] }));
+vi.mock('@/features/staff/ledger', () => ({ VIEWS: { tb: 'Trial balance', gl: 'General ledger' }, ledgerTables: () => [], ledgerCsv: () => '' }));
 
 import { ACTS, module, openFlow, readParams, sealFlow, staffDoor, staffSession, READS } from './staff';
 import { MOBILE_ROUTES, matchRoute } from '../contract';
