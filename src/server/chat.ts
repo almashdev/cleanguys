@@ -1,6 +1,5 @@
 import 'server-only';
-import { localModel, runAgent, STEP_SCHEMA, staffAction, visitorAction, type ChatDb, type StaffDb } from '@almash/kit/chat';
-import { env } from '@/lib/env';
+import { rulesAgent, staffAction, visitorAction, type ChatDb, type StaffDb } from '@almash/kit/chat';
 import { server } from '@/lib/db';
 import { cleanguysChat } from '@/features/chat/brand';
 import { facts, phoneDisplay } from './facts';
@@ -29,7 +28,7 @@ const staffDb: StaffDb = {
 
 const GREETING = 'Hi, this is the CleanGuys assistant. Ask about our services or the area we cover, or leave your details for a free quote.';
 
-/** One visitor request on the server's own model. A missing model address is a hand-over to staff, never an error page. */
+/** One visitor request, answered in plain code (kit rulesAgent, REQ-086): no model; what it cannot answer goes to staff. */
 export async function chatVisitor(body: J, headers: Headers): Promise<J> {
   const f = await facts();
   const rk = await rateKey(headers);
@@ -42,14 +41,10 @@ export async function chatVisitor(body: J, headers: Headers): Promise<J> {
       } catch (e) { return { ok: false, message: e instanceof Error ? e.message : 'not saved' }; }
     }
   });
-  const base = env.llmUrl;
   return visitorAction({
     db,
     greeting: () => GREETING,
-    answer: async (st, text) => {
-      if (!base) throw new Error('no local model is set up');
-      return runAgent(brand, localModel({ base, model: env.llmModel, schema: STEP_SCHEMA as unknown as Record<string, unknown> }), { history: st.history, text, page: st.page, item: st.item, name: st.name, email: st.email, phone: st.phone });
-    }
+    answer: async (st, text) => rulesAgent(brand, { history: st.history, text, page: st.page, item: st.item, name: st.name, email: st.email, phone: st.phone })
   }, body);
 }
 
