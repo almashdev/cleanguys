@@ -40,7 +40,7 @@ CLEANGUYS_LOCAL_DB=cleanguys_e2e E2E_BASE="http://localhost:$PORT" FAKE_HUB_URL=
 step "13a SEO pages never run off the screen (kit seo-overflow, 375 and 1440, must print 0 problems)"
 BASE_URL="http://localhost:$PORT" npx almash-seo-overflow --scope ".vz"
 step "13b floating parts never overlap (kit float-overlap, 375 and 1440, must print 0 problems)"
-BASE_URL="http://localhost:$PORT" npx almash-float-overlap --wait 4
+BASE_URL="http://localhost:$PORT" node node_modules/@almash/kit/bin/float-overlap.mjs --wait 4
 # REQ-789 (Dec 6): Lighthouse is a report, not a gate; LIGHTHOUSE=1 runs it
 if [ "${LIGHTHOUSE:-}" = 1 ]; then
 step "13b Lighthouse (LCP under 2.5 s, no layout shift, accessibility and SEO scores; budgets in .lighthouserc.json, port 3103)"
