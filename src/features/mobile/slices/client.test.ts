@@ -1,0 +1,69 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+// The client slice's refusal paths: a link that is not ours, a bad token, a limit, a bad signature, a delete without the word.
+const db = vi.hoisted(() => ({ calls: [] as string[], answer: (() => ({})) as (n: string, p: Record<string, unknown>) => unknown }));
+vi.mock('@/lib/db', async (orig) => ({ ...(await orig<object>()), server: vi.fn(async (name: string, p: Record<string, unknown> = {}) => { db.calls.push(name); return db.answer(name, p); }) }));
+vi.mock('@supabase/supabase-js', () => ({ createClient: () => ({ auth: { getUser: async () => ({ data: { user: { id: 'u1', email: 'dana@example.test', email_confirmed_at: '2026-11-01T00:00:00Z' } } }) } }) }));
+vi.mock('@/lib/runtime-env', () => ({ rt: (n: string) => (n === 'NEXT_PUBLIC_SUPABASE_URL' ? 'https://auth.example.test' : 'anon-key') }));
+vi.mock('@/integrations/payments', () => ({ payments: () => ({ provider: 'off' }), payDb: { rpc: async () => ({}) } }));
+vi.mock('@/integrations/esign', () => ({ esignDb: { rpc: async () => ({}) }, documents: () => ({ put: async () => undefined }) }));
+vi.mock('@/server/facts', () => ({ facts: async () => ({ support_phone: '+15550100', support_email: 'help@example.test', etransfer_email: 'pay@example.test', reviews_google_url: '' }), phoneDisplay: (x: string) => x }));
+vi.mock('@/server/legacy-portal', () => ({ withSignedUrls: async (x: unknown[]) => x, signedUrl: async () => null }));
+vi.mock('@/features/learn/server', () => ({ learn: { publicGuide: async () => null } }));
+vi.mock('@/lib/supabase/server', () => ({ createServiceClient: () => ({ auth: { admin: { deleteUser: async () => ({}) } } }) }));
+
+const TOKEN = '0b9c1f7e-6f5f-4c52-8d2f-5d9f0b7a1c11';
+const JWT = 'aaaaaaaaaa.bbbbbbbbbb.cccccccccc';
+const call = (method: 'GET' | 'POST', path: string, body: unknown = {}, signedIn = true) => import('@/app/api/m/v1/[...path]/route').then((m) => {
+  const req = new Request(`https://x.example.test/api/m/v1/${path}`, { method, body: method === 'POST' ? JSON.stringify(body) : undefined, headers: { 'x-real-ip': '203.0.113.9', ...(signedIn ? { authorization: `Bearer ${JWT}` } : {}) } });
+  const ctx = { params: Promise.resolve({ path: path.split('/') }) };
+  return method === 'GET' ? m.GET(req, ctx) : m.POST(req, ctx);
+});
+beforeEach(() => { db.calls = []; db.answer = (n) => (n === 'rate_check' ? { ok: true } : n === 'wl_token_site' ? { site: null } : {}); });
+
+describe('the client slice refuses what it must', () => {
+  it('answers 404 for a token that is not a link, before any database read', async () => {
+    const r = await call('GET', 'client/quote/not-a-token', {}, false);
+    expect(r.status).toBe(404);
+    expect(db.calls.filter((n) => n.startsWith('quote_'))).toEqual([]);
+  });
+  it('does not show a link made for a partner site', async () => {
+    db.answer = (n) => (n === 'wl_token_site' ? { site: 'partner-1' } : n === 'rate_check' ? { ok: true } : {});
+    const r = await call('GET', `client/invoice/${TOKEN}`, {}, false);
+    expect(r.status).toBe(404);
+    expect(db.calls).not.toContain('invoice_view');
+  });
+  it('stops a quote action over the hourly limit', async () => {
+    db.answer = (n) => (n === 'rate_check' ? { ok: false } : { site: null });
+    const r = await call('POST', `client/quote/${TOKEN}/decline`, { reason: 'x' }, false);
+    expect(r.status).toBe(429);
+    expect(db.calls).not.toContain('quote_decline');
+  });
+  it('wants a drawn signature with ink, and a tip to be chosen', async () => {
+    const link = 'A'.repeat(43);
+    const r = await call('POST', `client/sign/${link}`, { strokes: [[[1, 1]]], signed_name: 'Dana', consent: true }, false);
+    expect(r.status).toBe(400);
+    const t = await call('POST', `client/tip/${TOKEN}/pay`, { tip_choice: '0' }, false);
+    expect(t.status).toBe(400);
+    expect(db.calls).not.toContain('tip_begin');
+  });
+  it('needs the word DELETE and a sign-in before it deletes', async () => {
+    expect((await call('POST', 'client/delete', { confirm: 'no' })).status).toBe(400);
+    expect(db.calls).not.toContain('client_delete');
+    expect((await call('POST', 'client/delete', {}, false)).status).toBe(401);
+    const ok = await call('POST', 'client/delete', { confirm: 'delete' });
+    expect(ok.status).toBe(200);
+    expect(db.calls).toContain('client_delete');
+  });
+  it('refuses a cancel that is not confirmed and a job id that is not an id', async () => {
+    expect((await call('POST', `client/jobs/${TOKEN}/cancel`, { fee: 0 })).status).toBe(400);
+    expect((await call('GET', 'client/jobs/abc')).status).toBe(404);
+  });
+  it('starts a payment only with cards off, and gives the pay link', async () => {
+    const r = await call('POST', `client/invoice/${TOKEN}/pay`, { tip_choice: '15' }, false);
+    const j = (await r.json()) as { ok: boolean; data: { pay_token: string } };
+    expect(j.ok).toBe(true);
+    expect(j.data.pay_token).toMatch(/^[A-Za-z0-9_-]{20,64}$/);
+    expect(db.calls).toContain('invoice_pay_begin');
+  });
+});

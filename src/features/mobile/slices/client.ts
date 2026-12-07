@@ -1,3 +1,340 @@
-import { fail, type MobileModule } from '../respond';
+import { createClient as createSupabase } from '@supabase/supabase-js';
+import { CONSENT_TEXT, completeSignature, createSignRequest, signPage } from '@almash/kit/esign';
+import { eTransferSteps, isLinkToken, linkTokenHash, newLinkToken, payLinkFacts } from '@almash/kit/payments';
+import { cleanLead } from '@almash/kit/track';
+import { documents, esignDb } from '@/integrations/esign';
+import { payDb, payments } from '@/integrations/payments';
+import { env } from '@/lib/env';
+import { rt } from '@/lib/runtime-env';
+import { QUOTE_SERVICES } from '@/lib/quote-options';
+import { Refusal, server } from '@/lib/db';
+import { createServiceClient } from '@/lib/supabase/server';
+import { learn } from '@/features/learn/server';
+import { facts, phoneDisplay } from '@/server/facts';
+import { withSignedUrls, signedUrl } from '@/server/legacy-portal';
+import { clientIp, rateKey, rateKeyOf } from '@/server/request';
+import { bearerToken, type MobileRoute } from '../contract';
+import { fail, done, type MobileCtx, type MobileModule } from '../respond';
+import { guideBlocks } from '../guide-blocks';
+import { CHANGE_KINDS, UUID_TOKEN, hasInk, obj, readEmail, readSignUp, readStrokes, readTip, str } from '../client-read';
 
-export const module: MobileModule = { routes: [], handle: async () => fail('Not found.', 'not_found', 404) };
+// The client slice of the native app (REQ-094): every page of the site's /account, /quote, /q, /my-request, /pay, /invoice,
+// /sign, /review and /tip, as JSON. It calls the same public.server functions the site's pages and actions call, so the
+// database enforces every rule exactly as it does on the site; nothing here copies a query. A signed-in route reads the
+// verified email from ctx; a link route is open to anyone holding the private link token, as on the site.
+const r = (method: 'GET' | 'POST', path: string, auth: MobileRoute['auth'], perMinute: number, what: string): MobileRoute => ({ method, path, auth, perMinute, what });
+export const routes: readonly MobileRoute[] = [
+  r('POST', '/auth/sign-up', 'public', 5, 'Client: make an account with an email and a password'),
+  r('POST', '/auth/forgot', 'public', 5, 'Client: email a password reset link'),
+  r('POST', '/auth/email-link', 'public', 5, 'Client: email a sign-in link (the website sign-in)'),
+  r('GET', '/client/quote-options', 'public', 60, 'The quote form: services and the phone number'),
+  r('POST', '/client/quote-request', 'public', 5, 'The quote request form (signed out)'),
+  r('GET', '/client/request/:token', 'public', 60, 'A quote request by its private link'),
+  r('GET', '/client/quote/:token', 'public', 60, 'A quote by its private link'),
+  r('POST', '/client/quote/:token/code', 'public', 20, 'Apply a promo or prize code to a quote'),
+  r('POST', '/client/quote/:token/accept', 'public', 20, 'Accept a quote: the date and the terms, then the agreement'),
+  r('POST', '/client/quote/:token/decline', 'public', 20, 'Decline a quote'),
+  r('POST', '/client/quote/:token/deposit', 'public', 20, 'Start the deposit payment of a quote'),
+  r('GET', '/client/sign/:token', 'public', 60, 'An agreement to sign by its private link'),
+  r('POST', '/client/sign/:token', 'public', 20, 'Sign an agreement (drawn or typed)'),
+  r('GET', '/client/pay/:token', 'public', 60, 'A pay link: what is due and how to pay'),
+  r('GET', '/client/invoice/:token', 'public', 60, 'An invoice by its private link'),
+  r('POST', '/client/invoice/:token/pay', 'public', 20, 'Start the payment of an invoice'),
+  r('GET', '/client/tip/:token', 'public', 60, 'The tip page by its private link'),
+  r('POST', '/client/tip/:token/pay', 'public', 20, 'Start the payment of a tip'),
+  r('GET', '/client/review/:token', 'public', 60, 'The review page by its private link'),
+  r('POST', '/client/review/:token', 'public', 20, 'Save a review'),
+  r('GET', '/client/account', 'client', 120, 'The account: quotes, jobs, invoices, documents, updates, repeat visits'),
+  r('GET', '/client/jobs/:id', 'client', 120, 'One of my jobs with its money, photos and messages'),
+  r('POST', '/client/jobs/:id/change', 'client', 20, 'Ask to move the date or add hours'),
+  r('POST', '/client/jobs/:id/cancel', 'client', 10, 'Cancel a job'),
+  r('POST', '/client/jobs/:id/contact', 'client', 20, 'Someone else lets the crew in'),
+  r('POST', '/client/jobs/:id/rate', 'client', 20, 'Rate a finished job'),
+  r('POST', '/client/request', 'client', 5, 'Ask for a quote from the account'),
+  r('POST', '/client/profile', 'client', 20, 'Save my details'),
+  r('POST', '/client/repeat', 'client', 20, 'Pause, start or stop repeat visits'),
+  r('POST', '/client/delete', 'client', 3, 'Delete my account'),
+  r('GET', '/client/guide', 'client', 60, 'The client guide'),
+  r('GET', '/client/documents/:id', 'client', 30, 'A signed agreement: a short-lived link to the file')
+];
+
+const SLOW = 'That is a lot of tries in a short time. Wait a little and try again, or call us.';
+const NO_CARDS = 'Card payments are not available right now. Pay by Interac e-Transfer: reply to your email and we will send the details.';
+const supa = () => {
+  const url = rt('NEXT_PUBLIC_SUPABASE_URL'); const key = rt('NEXT_PUBLIC_SUPABASE_ANON_KEY');
+  return url && key ? createSupabase(url, key, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } }) : null;
+};
+const tokens = (s: { access_token: string; refresh_token: string; expires_in: number }) => ({ token: s.access_token, refresh_token: s.refresh_token, expires_in: s.expires_in });
+const notFound = (what: string) => fail(`${what} was not found.`, 'not_found', 404);
+const bad = (message: string) => fail(message, 'bad_request', 400);
+
+/** Hourly limit per caller on the shared database limiter, as the site's actions do (a salted key, never the address itself). */
+async function busy(req: Request, scope: string, max: number, who: string | null = null): Promise<boolean> {
+  const key = who ? await rateKeyOf(who) : await rateKey(req.headers);
+  if (!key) return false;
+  const x = await server<{ ok: boolean }>('rate_check', { key: `${scope}:${key}`, limit: max, window: '1 hour' }).catch(() => ({ ok: true }));
+  return !x.ok;
+}
+const slow = () => fail(SLOW, 'rate', 429);
+
+/** A link opened in this app belongs to CleanGuys: a link made for a partner company's site is not found here, as on the site. */
+async function ours(kind: 'quote' | 'invoice' | 'tip' | 'pay' | 'sign', token: string): Promise<boolean> {
+  const o = await server<{ site: string | null }>('wl_token_site', kind === 'pay' || kind === 'sign' ? { kind, token_sha256: await linkTokenHash(token).catch(() => '') } : { kind, token }).catch(() => ({ site: null }));
+  return !o.site;
+}
+const cardsOff = (): boolean => { try { return payments().provider === 'off'; } catch { return false; } };
+
+/** One pay link for a deposit, an invoice or a tip: the database makes it and the app opens the pay screen. Cards are off on the
+ *  site, so nothing is made at a card processor; with cards on, the card frame is the provider's own web page, which the app does not show. */
+async function payLink(name: 'deposit_begin' | 'invoice_pay_begin' | 'tip_begin', token: string, extra: Record<string, unknown> = {}): Promise<string> {
+  if (!cardsOff()) throw new Refusal(NO_CARDS, 'cards');
+  const link = newLinkToken();
+  await server(name, { ...extra, token, token_sha256: await linkTokenHash(link) });
+  return link;
+}
+
+const SERVICE = /^[a-z0-9-]{2,60}$/;
+/** The quote request, signed out: the same cleaning and the same database function as the site's form. The site's bot check is a
+ *  web widget the app cannot show; the route's per-minute limit, an hourly limit and the database's own limit stand in its place. */
+async function publicQuote(req: Request, body: unknown): Promise<Response> {
+  const o = obj(body);
+  const cleaned = cleanLead({ name: o.name, email: o.email, phone: o.phone, message: o.message, source: 'app', form: 'quote', consent_marketing: o.consent_marketing === true, brand: env.slug });
+  if (!cleaned.ok) return bad(cleaned.message);
+  const l = cleaned.lead; const service = str(o.service, 60);
+  if (!SERVICE.test(service)) return bad('Choose a service so we know what to quote.');
+  const date = str(o.preferred_date, 10);
+  if (date && !/^\d{4}-\d{2}-\d{2}$/.test(date)) return bad('Choose a day.');
+  if (await busy(req, 'app-quote', 10)) return slow();
+  try {
+    const x = await server<{ number: string; token: string; in_service_area: boolean | null }>('submit_quote_request', {
+      name: l.name, email: l.email, phone: l.phone, message: l.message, consent_marketing: l.consent_marketing, form: 'quote', service,
+      property_type: str(o.property_type, 20), address: str(o.address, 200), city: str(o.city, 80), postal: str(o.postal, 10), preferred_date: date, path: '/app', visitor: null, rate_key: await rateKey(req.headers) });
+    return done({ number: x.number, token: x.token, in_service_area: x.in_service_area ?? null,
+      message: x.in_service_area === false ? 'Thanks. That address is outside the area our crews cover today. We saved your request and will contact you if we can help.' : 'Thanks. We got your request and will send your quote within one business day.' });
+  } catch (e) { return e instanceof Refusal ? fail(e.message, 'refused', 422) : fail('Something went wrong and nothing was saved. Check your connection and try again, or call us.', 'refused', 500); }
+}
+
+async function sign(ctx: MobileCtx, token: string): Promise<Response> {
+  if (!isLinkToken(token) || !(await ours('sign', token))) return notFound('That signing link');
+  if (await busy(ctx.req, 'sign', 20)) return slow();
+  const o = obj(ctx.body);
+  const strokes = o.strokes === undefined || o.strokes === null ? null : readStrokes(o.strokes);
+  if (o.strokes !== undefined && o.strokes !== null && (!strokes || !hasInk(strokes))) return bad('Draw your signature to continue.');
+  const f = await signPage(esignDb, token).catch(() => null);
+  if (!f || f.status !== 'open') return fail('This signing link is no longer open. Start again from your quote.', 'refused', 422);
+  let drawnKey: string | null = null;
+  if (strokes) {
+    // the strokes are kept with the signature's evidence, in the same private store as the signed copy
+    drawnKey = `signatures/${(await linkTokenHash(token)).slice(0, 24)}-${Date.now()}.json`;
+    try { await documents().put(drawnKey, new TextEncoder().encode(JSON.stringify({ strokes, width: 1000, height: 400 })), 'application/json'); } catch { return fail('The signature did not save. Try again.', 'refused', 500); }
+  }
+  const x = await completeSignature(esignDb, token, f, { method: strokes ? 'drawn' : 'typed', drawnKey, signedName: str(o.signed_name, 200), consent: o.consent === true, contentSha256: str(o.content, 100),
+    ip: clientIp(ctx.req.headers), userAgent: (ctx.req.headers.get('user-agent') ?? '').slice(0, 300) });
+  return x.ok ? done({ signed: true }) : fail(x.message, 'refused', 422);
+}
+
+async function jobAnswer(ctx: MobileCtx, fn: () => Promise<unknown>, ok: string): Promise<Response> {
+  await fn();
+  return done({ message: ok });
+}
+
+async function handle(ctx: MobileCtx): Promise<Response> {
+  const { req, route, params, body, email } = ctx;
+  const o = obj(body);
+  const token = params.token ?? '';
+  const id = params.id ?? '';
+  const mine = email as string;
+  switch (`${route.method} ${route.path}`) {
+    // ------------------------------------------------------------------ the account's sign-in (the same sign-in service the site uses)
+    case 'POST /auth/sign-up': {
+      const b = readSignUp(body); if (!b.ok) return bad(b.message);
+      const s = supa(); if (!s) return fail('Sign-up is not available right now.', 'refused', 503);
+      const { data, error } = await s.auth.signUp({ email: b.v.email, password: b.v.password, options: { emailRedirectTo: `${env.siteOrigin}/auth/callback` } });
+      if (error) return fail(/password/i.test(error.message) ? error.message : 'We could not make the account. Check the email address and try again.', 'refused', 422);
+      return done({ tokens: data.session ? tokens(data.session) : null, message: data.session ? 'Your account is ready.' : 'Check your email. Open the link we sent to confirm your address, then sign in here.' });
+    }
+    case 'POST /auth/forgot': {
+      const e = readEmail(body); if (!e) return bad('Enter your email address.');
+      const s = supa(); if (!s) return fail('Password reset is not available right now.', 'refused', 503);
+      await s.auth.resetPasswordForEmail(e, { redirectTo: `${env.siteOrigin}/auth/callback` });
+      return done({ message: 'If that email has an account, a link to choose a new password is on its way.' });
+    }
+    case 'POST /auth/email-link': {
+      const e = readEmail(body); if (!e) return bad('Enter your email address.');
+      const s = supa(); if (!s) return fail('Sign-in is not available right now.', 'refused', 503);
+      const { error } = await s.auth.signInWithOtp({ email: e, options: { emailRedirectTo: `${env.siteOrigin}/auth/callback` } });
+      if (error) return fail(error.message, 'refused', 422);
+      return done({ message: `Check your email. We sent a sign-in link to ${e}.` });
+    }
+
+    // ------------------------------------------------------------------ the quote form and the request's status
+    case 'GET /client/quote-options': {
+      const f = await facts();
+      return done({ services: QUOTE_SERVICES, phone: f.support_phone, phone_display: phoneDisplay(f.support_phone) });
+    }
+    case 'POST /client/quote-request': return publicQuote(req, body);
+    case 'GET /client/request/:token': {
+      if (!UUID_TOKEN.test(token)) return notFound('That request');
+      const v = await server('my_request', { token });
+      return v ? done(v) : notFound('That request');
+    }
+
+    // ------------------------------------------------------------------ the quote
+    case 'GET /client/quote/:token': {
+      if (!UUID_TOKEN.test(token) || !(await ours('quote', token))) return notFound('That quote');
+      const q = await server('quote_view', { token });
+      return q ? done(q) : notFound('That quote');
+    }
+    case 'POST /client/quote/:token/code': {
+      if (!UUID_TOKEN.test(token) || !(await ours('quote', token))) return notFound('That quote');
+      if (await busy(req, 'code', 10)) return slow();
+      await server('quote_code', { token, code: str(o.code, 20) });
+      return done({ message: 'Code applied. Your new total is shown above.' });
+    }
+    case 'POST /client/quote/:token/accept': {
+      if (!UUID_TOKEN.test(token) || !(await ours('quote', token))) return notFound('That quote');
+      if (await busy(req, 'accept', 30)) return slow();
+      const b = await server<{ number: string; party_id: string; signer_name: string; signer_email: string; fields: Record<string, string | number>; site_id: string | null; company: string | null }>('quote_accept_begin',
+        { token, date: str(o.date, 10), terms: o.terms === true });
+      const x = await createSignRequest(esignDb, { kind: b.site_id ? 'partner_service_agreement' : 'service_agreement', subject: `quote:${b.number}`, partyId: b.party_id, signerName: b.signer_name, signerEmail: b.signer_email,
+        fields: b.fields, expiresIn: '2 days', footer: `${b.site_id ? b.company ?? 'Service' : 'CleanGuys'} quote ${b.number}` });
+      await server('quote_sign_link', { token, sign_request_id: x.id });
+      return done({ sign_token: x.token });
+    }
+    case 'POST /client/quote/:token/decline': {
+      if (!UUID_TOKEN.test(token) || !(await ours('quote', token))) return notFound('That quote');
+      if (await busy(req, 'decline', 10)) return slow();
+      await server('quote_decline', { token, reason: str(o.reason, 500) });
+      return done({ message: 'Thanks for letting us know. Your quote is closed, and you can ask for a new one any time.' });
+    }
+    case 'POST /client/quote/:token/deposit': {
+      if (!UUID_TOKEN.test(token) || !(await ours('quote', token))) return notFound('That quote');
+      if (await busy(req, 'pay', 20)) return slow();
+      return done({ pay_token: await payLink('deposit_begin', token) });
+    }
+
+    // ------------------------------------------------------------------ the agreement
+    case 'GET /client/sign/:token': {
+      if (!isLinkToken(token) || !(await ours('sign', token))) return notFound('That signing link');
+      const f = await signPage(esignDb, token).catch(() => null);
+      if (!f) return notFound('That signing link');
+      const [first, ...rest] = f.blocks[0]?.t === 'title' ? f.blocks : [{ t: 'title' as const, text: f.agreement.title }, ...f.blocks];
+      return done({ title: first!.text, blocks: rest, version: f.agreement.version, status: f.status, signer_name: f.signer_name, subject: f.subject, content_sha256: f.content_sha256, consent_text: CONSENT_TEXT });
+    }
+    case 'POST /client/sign/:token': return sign(ctx, token);
+
+    // ------------------------------------------------------------------ pay, invoice, tip, review
+    case 'GET /client/pay/:token': {
+      if (!isLinkToken(token) || !(await ours('pay', token))) return notFound('That payment link');
+      const f = await payLinkFacts(payDb, token);
+      if (!f) return notFound('That payment link');
+      const v = await server<{ reference: string; reason: string | null; amount_cents: number; what: 'deposit' | 'invoice' | 'tip' | null; service: string; job_number: string | null } | null>('pay_view', { token_sha256: await linkTokenHash(token) });
+      if (!v) return notFound('That payment link');
+      const fx = await facts();
+      const steps = eTransferSteps({ email: fx.etransfer_email, reference: v.job_number ?? v.reference, amountCents: v.amount_cents });
+      return done({ status: f.status, what: v.what, reason: v.reason, reference: v.reference, job_number: v.job_number, amount_cents: v.amount_cents, cards_off: cardsOff(),
+        etransfer: steps ? { email: steps.email, message: steps.message, amount: steps.amount, steps: steps.steps } : null, support_email: fx.support_email });
+    }
+    case 'GET /client/invoice/:token': {
+      if (!UUID_TOKEN.test(token) || !(await ours('invoice', token))) return notFound('That invoice');
+      const i = await server('invoice_view', { token });
+      return i ? done(i) : notFound('That invoice');
+    }
+    case 'POST /client/invoice/:token/pay': {
+      if (!UUID_TOKEN.test(token) || !(await ours('invoice', token))) return notFound('That invoice');
+      if (await busy(req, 'pay', 20)) return slow();
+      return done({ pay_token: await payLink('invoice_pay_begin', token, readTip(body)) });
+    }
+    case 'GET /client/tip/:token': {
+      if (!UUID_TOKEN.test(token) || !(await ours('tip', token))) return notFound('That tip link');
+      const t = await server('tip_page', { token });
+      return t ? done(t) : notFound('That tip link');
+    }
+    case 'POST /client/tip/:token/pay': {
+      if (!UUID_TOKEN.test(token) || !(await ours('tip', token))) return notFound('That tip link');
+      const tip = readTip(body);
+      if (!tip.tip && !tip.tip_pct) return bad('Choose a tip or type an amount.');
+      if (await busy(req, 'tip', 20)) return slow();
+      return done({ pay_token: await payLink('tip_begin', token, { ...tip, from: o.from === 'account' ? 'account' : 'link' }) });
+    }
+    case 'GET /client/review/:token': {
+      if (!UUID_TOKEN.test(token)) return notFound('That review link');
+      const [v, fx] = await Promise.all([server<{ missing?: boolean }>('review_view', { token }), facts()]);
+      return !v || v.missing ? notFound('That review link') : done({ ...v, google_url: fx.reviews_google_url || null });
+    }
+    case 'POST /client/review/:token': {
+      const stars = str(o.stars, 2);
+      if (!UUID_TOKEN.test(token)) return fail('This link is not valid any more. Ask us for a new one.', 'not_found', 404);
+      if (!/^[1-5]$/.test(stars)) return bad('Choose from 1 to 5 stars.');
+      if (await busy(req, 'review', 20)) return slow();
+      await server('review_save', { token, stars, note: str(o.note, 1000) });
+      return done({ message: 'Thank you. Your review is saved.' });
+    }
+
+    // ------------------------------------------------------------------ the signed-in account
+    case 'GET /client/account': return done(await server('client_account', { email: mine }));
+    case 'GET /client/jobs/:id': {
+      if (!UUID_TOKEN.test(id)) return notFound('That job');
+      const j = await server<{ photos: Array<{ id: string; type: string; url: string | null; storage_key: string | null }>; ics_token: string | null } | null>('client_job', { email: mine, id });
+      if (!j) return notFound('That job');
+      const photos = await withSignedUrls(j.photos).catch(() => []);
+      return done({ ...j, photos: photos.map((p) => ({ id: p.id, type: p.type, url: p.url })), ics_url: j.ics_token ? `${env.siteOrigin}/api/job-ics/${j.ics_token}` : null });
+    }
+    case 'POST /client/jobs/:id/change': {
+      if (!UUID_TOKEN.test(id)) return notFound('That job');
+      const kind = str(o.kind, 20);
+      if (!(CHANGE_KINDS as readonly string[]).includes(kind)) return bad('Choose what to change.');
+      return jobAnswer(ctx, () => server('job_change_ask', { email: mine, job_id: id, kind, date: str(o.date, 10), hours: str(o.hours, 3), note: str(o.note, 500) }), 'Request sent. Our dispatch team answers by email within one business day.');
+    }
+    case 'POST /client/jobs/:id/cancel': {
+      if (!UUID_TOKEN.test(id)) return notFound('That job');
+      if (o.confirm !== true) return bad('Tick the box to confirm the cancellation terms.');
+      return jobAnswer(ctx, () => server('job_cancel_client', { email: mine, job_id: id, confirm_fee_cents: Number(o.fee ?? -1), reason: str(o.reason, 300) }), 'Your job is cancelled. The details are on their way by email.');
+    }
+    case 'POST /client/jobs/:id/contact': {
+      if (!UUID_TOKEN.test(id)) return notFound('That job');
+      return jobAnswer(ctx, () => server('client_contact_save', { email: mine, job_id: id, name: str(o.name, 120), phone: str(o.phone, 30) }), 'Saved. The crew sees this contact on the day.');
+    }
+    case 'POST /client/jobs/:id/rate': {
+      if (!UUID_TOKEN.test(id)) return notFound('That job');
+      return jobAnswer(ctx, () => server('client_rate_job', { email: mine, job_id: id, stars: str(o.stars, 2), note: str(o.note, 1000) }), 'Thank you. Your rating is saved.');
+    }
+    case 'POST /client/request': {
+      const service = str(o.service, 60).replace(/_/g, '-');
+      if (!SERVICE.test(service)) return bad('Choose a service so we know what to quote.');
+      if (str(o.address, 200).length < 5) return bad('Enter the street address of the property.');
+      const date = str(o.preferred_date, 10);
+      if (date && !/^\d{4}-\d{2}-\d{2}$/.test(date)) return bad('Choose a day.');
+      const me = await server<{ customer: { name: string | null; phone: string | null } | null }>('client_account', { email: mine });
+      await server('submit_quote_request', { service, email: mine, name: me.customer?.name ?? '', phone: me.customer?.phone ?? '', address: str(o.address, 200), city: str(o.city, 80), preferred_date: date,
+        message: str(o.notes, 2000), path: '/account/request', source: 'account', rate_key: (await rateKey(req.headers)) ?? '' });
+      return done({ message: 'Thanks. We got your request and will send your quote by email within one business day.' });
+    }
+    case 'POST /client/profile': return jobAnswer(ctx, () => server('client_profile_save', { email: mine, name: str(o.name, 120), phone: str(o.phone, 30), address: str(o.address, 200), city: str(o.city, 80), texts_on: o.texts_on === true }), 'Saved.');
+    case 'POST /client/repeat': return jobAnswer(ctx, () => server('client_series_set', { email: mine, id: str(o.id, 40), status: str(o.status, 12), reason: str(o.reason, 300) }), 'Saved. Our dispatch team was told.');
+    case 'POST /client/delete': {
+      if (str(o.confirm, 20).toLowerCase() !== 'delete') return bad('Type DELETE to confirm.');
+      const t = bearerToken(req.headers.get('authorization'), 'client'); const s = supa();
+      const user = t && s ? (await s.auth.getUser(t)).data.user : null;
+      if (!user) return fail('Sign in again to continue.', 'auth', 401);
+      await server('client_delete', { email: mine });
+      // the sign-in itself is removed, as the site does after the details are cleared
+      await createServiceClient().auth.admin.deleteUser(user.id).catch(() => undefined);
+      return done({ message: 'Your account is deleted.' });
+    }
+    case 'GET /client/guide': {
+      const g = await learn.publicGuide('customer').catch(() => null);
+      if (!g) return done({ guide: null });
+      return done({ guide: { title: g.title, blurb: g.blurb, site: env.siteOrigin, sections: g.sections.map((s) => ({ slug: s.slug, title: s.title, blurb: s.blurb, blocks: guideBlocks(s.html) })) } });
+    }
+    case 'GET /client/documents/:id': {
+      if (!UUID_TOKEN.test(id)) return notFound('That document');
+      const d = await server<{ storage_key: string; filename: string } | null>('client_document', { email: mine, id });
+      const url = d ? await signedUrl(d.storage_key).catch(() => null) : null;
+      return d && url ? done({ url, filename: d.filename }) : notFound('That document');
+    }
+  }
+  return fail('Not found.', 'not_found', 404);
+}
+
+export const module: MobileModule = { routes, handle };
