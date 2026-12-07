@@ -23,7 +23,9 @@ const rowsOf = (q: Quote): Row[] => [...q.lines.map((l) => ({ label: l.label, ki
 /** The quote lines: work, type, quantity and price each; three empty rows to add more, as on the site. */
 function LinesEditor({ q, done }: { q: Quote; done: () => void }) {
   const [rows, setRows] = useState<Row[]>(() => rowsOf(q));
-  useEffect(() => { setRows(rowsOf(q)); }, [q]);
+  // a save brings new lines; the 30 second refresh with the same lines keeps what is being typed
+  const saved = JSON.stringify(q.lines);
+  useEffect(() => { setRows(rowsOf(q)); }, [saved]); // eslint-disable-line react-hooks/exhaustive-deps
   const set = (i: number, k: keyof Row, v: string) => setRows((o) => o.map((r, j) => (j === i ? { ...r, [k]: v } : r)));
   return (
     <>
