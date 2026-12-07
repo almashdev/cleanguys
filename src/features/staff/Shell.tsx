@@ -2,6 +2,7 @@ import Link from 'next/link';
 import type { Staff } from '@/server/session';
 import { MotionPauseToggle } from '@almash/kit/motion';
 import { StaffHelp } from '@/features/guide-me/Help';
+import { WhatsNew } from '@/features/whats-new/WhatsNew';
 
 // The one frame for the staff portal and the admin pages: the same menu for everyone, with the entries a role may use.
 const MENU: Array<{ href: string; label: string; roles?: string[] }> = [
@@ -63,6 +64,7 @@ export function StaffShell({ me, name, unread, children }: { me: Staff; name: st
             ))}
           </nav>
           <p className="text-sm text-slate-700">{name} · {me.role}</p>
+          <WhatsNew me={me} />
           <StaffHelp role={me.role} />
           <MotionPauseToggle className="mo-pause text-slate-700" />
           <form action="/sso/logout" method="post"><button type="submit" className="min-h-11 rounded-md border border-slate-300 bg-white px-3 text-sm font-semibold text-slate-800">Sign out</button></form>
