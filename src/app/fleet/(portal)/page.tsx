@@ -1,4 +1,5 @@
 import { createClient } from '@/lib/supabase/server'
+import { FLEET_COPY } from '@/features/site-pages/fleet'
 
 export default async function FleetDashboard() {
   const supabase = await createClient()
@@ -84,7 +85,7 @@ export default async function FleetDashboard() {
         <div className="bg-white rounded-xl border p-4">
           <h2 className="font-medium text-sm mb-3">Today&apos;s Jobs</h2>
           {!todayJobs?.length ? (
-            <p className="text-sm text-gray-500">No jobs today</p>
+            <p className="text-sm text-gray-500">{FLEET_COPY.noJobsToday}</p>
           ) : (
             <div className="space-y-2">
               {todayJobs.map((job: { id: string; job_number: string; service_type: string; status: string; service_address: Record<string, string> }) => (
@@ -107,7 +108,7 @@ export default async function FleetDashboard() {
         <div className="bg-white rounded-xl border p-4">
           <h2 className="font-medium text-sm mb-3">Upcoming Jobs</h2>
           {!upcomingJobs?.length ? (
-            <p className="text-sm text-gray-500">No upcoming jobs</p>
+            <p className="text-sm text-gray-500">{FLEET_COPY.noJobsUpcoming}</p>
           ) : (
             <div className="space-y-2">
               {upcomingJobs.map((job: { id: string; job_number: string; service_type: string; scheduled_date: string; service_address: Record<string, string> }) => (

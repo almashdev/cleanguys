@@ -1,4 +1,5 @@
 import { createClient } from '@/lib/supabase/server'
+import { earningRow, earningTotals, FLEET_COPY } from '@/features/site-pages/fleet'
 
 export default async function FleetEarningsPage() {
   const supabase = await createClient()
@@ -17,16 +18,8 @@ export default async function FleetEarningsPage() {
     .in('status', ['completed', 'invoiced', 'paid'])
     .order('scheduled_date', { ascending: false })
 
-  const paidJobs = (jobs ?? []).filter((j: { status: string }) => j.status === 'paid')
-  const totalEarnings = paidJobs.reduce((s: number, j: { fleet_payout_cad: number }) => s + (j.fleet_payout_cad ?? 0), 0)
-
   const now = new Date()
-  const thisMonthJobs = paidJobs.filter((j: { scheduled_date: string }) => {
-    if (!j.scheduled_date) return false
-    const d = new Date(j.scheduled_date)
-    return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear()
-  })
-  const thisMonthEarnings = thisMonthJobs.reduce((s: number, j: { fleet_payout_cad: number }) => s + (j.fleet_payout_cad ?? 0), 0)
+  const { total: totalEarnings, thisMonth: thisMonthEarnings } = earningTotals(jobs ?? [], `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`)
 
   return (
     <div className="space-y-6">
@@ -43,7 +36,7 @@ export default async function FleetEarningsPage() {
         </div>
       </div>
 
-      <p className="text-sm text-gray-600">Earnings are sent by Interac e-Transfer to the email on your account.</p>
+      <p className="text-sm text-gray-600">{FLEET_COPY.earningsNote}</p>
 
       <div className="bg-white rounded-xl border overflow-hidden">
         <table className="w-full text-sm">
@@ -69,8 +62,7 @@ export default async function FleetEarningsPage() {
               platform_fee_pct: number
               status: string
             }, i: number) => {
-              const gross = job.final_amount_cad ?? job.quoted_amount_cad ?? 0
-              const fee = gross * (job.platform_fee_pct ?? 7) / 100
+              const { gross, fee, net } = earningRow(job)
               return (
                 <tr key={i} className="hover:bg-gray-50">
                   <td className="px-4 py-3 font-medium">{job.job_number ?? 'Not set'}</td>
@@ -79,7 +71,7 @@ export default async function FleetEarningsPage() {
                   <td className="px-4 py-3 text-right">${gross.toFixed(2)}</td>
                   <td className="px-4 py-3 text-right text-red-600">-${fee.toFixed(2)}</td>
                   <td className="px-4 py-3 text-right font-medium">
-                    ${job.fleet_payout_cad ? job.fleet_payout_cad.toFixed(2) : (gross - fee).toFixed(2)}
+                    ${net.toFixed(2)}
                   </td>
                   <td className="px-4 py-3">
                     <span className={`text-xs px-2 py-0.5 rounded-full capitalize ${
@@ -94,7 +86,7 @@ export default async function FleetEarningsPage() {
           </tbody>
         </table>
         {!jobs?.length && (
-          <div className="text-center py-12 text-gray-500 text-sm">No completed jobs yet</div>
+          <div className="text-center py-12 text-gray-500 text-sm">{FLEET_COPY.noEarnings}</div>
         )}
       </div>
     </div>
