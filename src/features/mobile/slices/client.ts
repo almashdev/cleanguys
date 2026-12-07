@@ -9,6 +9,8 @@ import { rt } from '@/lib/runtime-env';
 import { QUOTE_SERVICES } from '@/lib/quote-options';
 import { Refusal, server } from '@/lib/db';
 import { createServiceClient } from '@/lib/supabase/server';
+import { INVOICE_STATUS, JOB_STATUS, JOB_STEPS, QUOTE_STATUS } from '@/features/client/labels';
+import { QUOTE_COPY } from '@/features/client/quote-copy';
 import { learn } from '@/features/learn/server';
 import { facts, phoneDisplay } from '@/server/facts';
 import { withSignedUrls, signedUrl } from '@/server/legacy-portal';
@@ -58,6 +60,8 @@ export const routes: readonly MobileRoute[] = [
   r('GET', '/client/documents/:id', 'client', 30, 'A signed agreement: a short-lived link to the file')
 ];
 
+/** The words for statuses, from the module the site's pages read, so the two never differ. */
+const labels = { job: JOB_STATUS, quote: QUOTE_STATUS, invoice: INVOICE_STATUS, steps: JOB_STEPS };
 const SLOW = 'That is a lot of tries in a short time. Wait a little and try again, or call us.';
 const NO_CARDS = 'Card payments are not available right now. Pay by Interac e-Transfer: reply to your email and we will send the details.';
 const supa = () => {
@@ -170,7 +174,7 @@ async function handle(ctx: MobileCtx): Promise<Response> {
     // ------------------------------------------------------------------ the quote form and the request's status
     case 'GET /client/quote-options': {
       const f = await facts();
-      return done({ services: QUOTE_SERVICES, phone: f.support_phone, phone_display: phoneDisplay(f.support_phone) });
+      return done({ services: QUOTE_SERVICES, copy: QUOTE_COPY, phone: f.support_phone, phone_display: phoneDisplay(f.support_phone) });
     }
     case 'POST /client/quote-request': return publicQuote(req, body);
     case 'GET /client/request/:token': {
@@ -272,13 +276,13 @@ async function handle(ctx: MobileCtx): Promise<Response> {
     }
 
     // ------------------------------------------------------------------ the signed-in account
-    case 'GET /client/account': return done(await server('client_account', { email: mine }));
+    case 'GET /client/account': return done({ ...(await server<Record<string, unknown>>('client_account', { email: mine })), labels });
     case 'GET /client/jobs/:id': {
       if (!UUID_TOKEN.test(id)) return notFound('That job');
       const j = await server<{ photos: Array<{ id: string; type: string; url: string | null; storage_key: string | null }>; ics_token: string | null } | null>('client_job', { email: mine, id });
       if (!j) return notFound('That job');
       const photos = await withSignedUrls(j.photos).catch(() => []);
-      return done({ ...j, photos: photos.map((p) => ({ id: p.id, type: p.type, url: p.url })), ics_url: j.ics_token ? `${env.siteOrigin}/api/job-ics/${j.ics_token}` : null });
+      return done({ ...j, photos: photos.map((p) => ({ id: p.id, type: p.type, url: p.url })), labels, ics_url: j.ics_token ? `${env.siteOrigin}/api/job-ics/${j.ics_token}` : null });
     }
     case 'POST /client/jobs/:id/change': {
       if (!UUID_TOKEN.test(id)) return notFound('That job');

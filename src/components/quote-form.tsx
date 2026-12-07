@@ -12,6 +12,7 @@ import { Textarea } from "@/components/ui/textarea"
 import { visitorIds } from "@/features/track/ids"
 import { Turnstile } from "@/features/forms/Turnstile"
 import { QUOTE_SERVICES } from "@/lib/quote-options"
+import { QUOTE_COPY } from "@/features/client/quote-copy"
 
 // The one quote request form (home, /quote, service, city and place pages). It posts to this site's own
 // /api/quote-request, which saves a lead and a quote request. A form that cannot send lists what is missing beside
@@ -179,7 +180,7 @@ export function QuoteForm({ defaultPropertyType, defaultService, defaultCity, pr
 
               <label className="flex items-start gap-3 text-base text-muted-foreground">
                 <input type="checkbox" name="offers" className="mt-1 h-5 w-5" />
-                <span>Email me seasonal reminders and offers from CleanGuys. You can unsubscribe at any time.</span>
+                <span>{QUOTE_COPY.offers}</span>
               </label>
 
               {problems.length > 0 && (
@@ -199,8 +200,8 @@ export function QuoteForm({ defaultPropertyType, defaultService, defaultCity, pr
 
           <div className="lg:col-span-1">
             <div className="bg-secondary rounded-2xl p-8 lg:sticky lg:top-28">
-              <h3 className="font-heading text-2xl font-bold text-secondary-foreground mb-4">Prefer to Call?</h3>
-              <p className="text-lg text-muted-foreground mb-6">We are happy to help. Give us a call and we will talk through your project.</p>
+              <h3 className="font-heading text-2xl font-bold text-secondary-foreground mb-4">{QUOTE_COPY.callTitle}</h3>
+              <p className="text-lg text-muted-foreground mb-6">{QUOTE_COPY.callBody}</p>
               <a href={`tel:${phone}`} className="flex w-full items-center justify-center gap-4 bg-primary text-primary-foreground rounded-xl p-6 hover:bg-primary/90 transition-colors min-h-14">
                 <Phone className="h-7 w-7" aria-hidden="true" />
                 <span className="text-2xl font-bold whitespace-nowrap">{phoneDisplay}</span>

@@ -1,17 +1,18 @@
 import { ShieldCheck, Building2, Calendar } from "lucide-react"
+import { QUOTE_COPY } from "@/features/client/quote-copy"
 
 const trustItems = [
   {
     icon: ShieldCheck,
-    text: "Fully Insured",
+    text: QUOTE_COPY.trust[0],
   },
   {
     icon: Building2,
-    text: "Residential & Commercial",
+    text: QUOTE_COPY.trust[1],
   },
   {
     icon: Calendar,
-    text: "Serving GTA Since 2018",
+    text: QUOTE_COPY.trust[2],
   },
 ]
 
