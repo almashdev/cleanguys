@@ -1,0 +1,13 @@
+import { Button, Note, Screen, Skeleton } from '@almash/kit/native-app/ui';
+import type { AuthMethod } from '../../slice';
+import { CodeSignIn } from '../partners/CodeSignIn';
+import { fleet, useFleetCopy } from './data';
+
+/** /fleet/login: the fleet portal sign-in. The site emails a magic link; the app emails a one-use code that is typed here. */
+function FleetSignInScreen({ onDone }: { onDone: () => void }) {
+  const { copy, err, retry } = useFleetCopy();
+  if (!copy) return <Screen>{err ? <><Note kind="warn">{err}</Note><Button kind="quiet" title="Try again" onPress={retry} /></> : <Skeleton lines={4} />}</Screen>;
+  return <CodeSignIn role="fleet" title={copy.copy.portal} blurb={copy.copy.signInBlurb} emailLabel={copy.copy.emailLabel} placeholder={copy.copy.emailPlaceholder} begin={fleet.begin} finish={fleet.finish} onDone={onDone} />;
+}
+export const FleetSignIn = FleetSignInScreen;
+export const fleetAuth: AuthMethod = { role: 'fleet', label: 'Fleet portal', blurb: 'Crew companies: dashboard, jobs, earnings and account.', Component: FleetSignInScreen, probe: async () => { const r = await fleet.home(); return r.ok || r.code !== 'auth'; } };

@@ -44,7 +44,6 @@
       "blockedPermissions": [
         "android.permission.RECORD_AUDIO",
         "android.permission.READ_EXTERNAL_STORAGE",
-        "android.permission.CAMERA",
         "android.permission.ACCESS_BACKGROUND_LOCATION"
       ],
       "intentFilters": [
@@ -94,6 +93,13 @@
         "expo-location",
         {
           "locationWhenInUsePermission": "CleanGuys records where you clock in and out of a job, only at the moment you press the button."
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "CleanGuys uses the camera to add before and after photos to a job.",
+          "photosPermission": "CleanGuys reads the photo you choose for a job or your company logo."
         }
       ]
     ],
