@@ -61,3 +61,18 @@ select pg_temp.d('pwa', 'admin_do', 'payout_switch', '{"on": false}');
 select test.eq('switched off: nothing is claimed', public.server('kit_payout_awx_claim', jsonb_build_object('p_id', (select id from y1))) ->> 'reason', 'Airwallex payouts are switched off');
 select pg_temp.d('pwa', 'admin_do', 'payout_switch', '{"on": true}');
 select test.throws('a browser role cannot read the bank table', $$set local role anon; select count(*) from app.payout_bank$$, 'permission denied');
+
+-- the switch goes off (no key) and on again: the hand To do came first, so Airwallex never claims it
+select public.server('kit_payout_awx_no_key', '{}');
+select test.eq('no key: the switch is off', (pg_temp.d('pwa', 'admin_read', 'payout_approvals') ->> 'on'), 'false');
+update app.payout set eligible_at = now() - interval '1 minute' where id = (select id from y1);
+select public.server('kit_payouts_manual_todos', '{"p_limit": 500}');
+select test.eq('switched off: the approved payout gets its hand To do', (select count(*) from app.todo where source = 'payout:' || (select id from y1) and done_at is null), 1::bigint);
+select pg_temp.d('pwa', 'admin_do', 'payout_switch', '{"on": true}');
+select test.eq('on again: never claimed while its hand To do is open', public.server('kit_payout_awx_claim', jsonb_build_object('p_id', (select id from y1))) ->> 'reason', 'A hand payment To do is open for it');
+-- a new bank account takes the approval off payouts tied to the old one
+insert into app.payout (id, party_id, reference, amount_cents, eligible_at) values ('00000000-0000-4000-8000-0000000000e1', (select id from cb), 'TIP-PW', 900, now() + interval '1 day');
+select pg_temp.d('pwa', 'admin_do', 'payout_approve', '{"id":"00000000-0000-4000-8000-0000000000e1"}');
+select public.server('sub_bank_save', jsonb_build_object('session', pg_temp.sha('sb'), 'account_holder', 'Bo Bank', 'institution_no', '010', 'transit_no', '54321', 'account_no', 'v1.ccc.ddd', 'account_last4', '9876'));
+select test.ok('a new bank account clears the old approval', (select approved_at is null and bank_id is null from app.payout where id = '00000000-0000-4000-8000-0000000000e1'));
+select test.throws('the Admin approval waits for the new account to be verified', $$select pg_temp.d('pwa', 'admin_do', 'payout_approve', '{"id":"00000000-0000-4000-8000-0000000000e1"}')$$, 'no verified');

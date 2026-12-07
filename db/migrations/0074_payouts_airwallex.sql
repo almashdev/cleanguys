@@ -325,6 +325,27 @@ end $$;
 create trigger payout_hand_todo_retire after update of approved_at on app.payout for each row
   when (new.approved_at is not null and old.approved_at is null) execute function app.payout_hand_todo_retire();
 
+-- Two guards on top of the kit template (fresh-eyes review): a payout whose hand-payment To do is open is never claimed for
+-- Airwallex (the switch went off and on again: the To do came first), and a new bank account takes the approval off the
+-- payouts tied to the old one, so they go back to an approval or a hand payment instead of waiting forever.
+select pg_temp.patch_fn('app.payout_awx_claim(uuid)'::regprocedure,
+  $old$  if r.attempts >= 5 then$old$,
+  $new$  if exists (select 1 from app.todo t where t.source = 'payout:' || r.id::text and t.done_at is null) then return jsonb_build_object('ok', false, 'reason', 'A hand payment To do is open for it'); end if;
+  if r.attempts >= 5 then$new$);
+select pg_temp.patch_fn('app.payout_bank_submit(uuid, jsonb)'::regprocedure,
+  $old$  update app.payout_bank set is_current = false where party_id = p_party and is_current;$old$,
+  $new$  update app.payout set approved_by = null, approved_at = null, bank_id = null, updated_at = now()
+   where bank_id in (select id from app.payout_bank where party_id = p_party and is_current) and status in ('pending', 'failed') and transfer_id is null;
+  update app.payout_bank set is_current = false where party_id = p_party and is_current;$new$);
+
+-- With no Airwallex key on the server the tick turns the switch off (nothing can be sent), so approved payouts get their
+-- hand To do instead of waiting. An Admin turns it on again once the key is there.
+create function app.payout_awx_no_key() returns void language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
+begin
+  update app.payout_switch set on_ = false where one and on_;
+  if found then insert into app.audit_log (actor, action, subject, detail) values ('tick', 'payout.switch', 'airwallex', '{"on": false, "why": "no key"}'::jsonb); end if;
+end $$;
+
 -- The payouts onboarding step: a bank account given here, or a payout account at a processor (test mode only).
 select pg_temp.patch_fn('app.sub_steps(public.cleanguys_fleets)'::regprocedure,
   $old$'payouts', exists (select 1 from app.connect_account a where a.party_id = f.id and a.payouts_enabled),$old$,
@@ -359,7 +380,11 @@ create function app.s_payout_approvals(p jsonb) returns jsonb language sql stabl
 create function app.d_payout_bank_verify(p jsonb) returns jsonb language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
 begin perform app.payout_bank_verify(app.actor(), (p ->> 'id')::uuid); perform app.live_bump(array['payouts', 'todos']); return jsonb_build_object('ok', true); end $$;
 create function app.d_payout_approve(p jsonb) returns jsonb language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
-begin perform app.payout_approve(app.actor(), (p ->> 'id')::uuid); perform app.live_bump(array['payouts', 'todos']); return jsonb_build_object('ok', true); end $$;
+declare v_job uuid := (select j.id from app.payout y join public.cleanguys_jobs j on j.job_number = y.reference where y.id = (p ->> 'id')::uuid);
+begin
+  if exists (select 1 from app.job_issue where job_id = v_job and status = 'open') then raise exception 'A problem on this job is still open. Answer it first.' using errcode = 'P0001'; end if;
+  if exists (select 1 from app.sub_flag where job_id = v_job and status = 'open' and severity = 'major') then raise exception 'A major quality flag on this job is open. Close it first.' using errcode = 'P0001'; end if;
+  perform app.payout_approve(app.actor(), (p ->> 'id')::uuid); perform app.live_bump(array['payouts', 'todos']); return jsonb_build_object('ok', true); end $$;
 create function app.d_payout_switch(p jsonb) returns jsonb language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
 begin perform app.payout_switch_set(app.actor(), coalesce((p ->> 'on')::boolean, false)); return jsonb_build_object('ok', true); end $$;
 
@@ -378,9 +403,10 @@ select pg_temp.patch_fn('public.server(text, jsonb)'::regprocedure, $old$    whe
     when 'kit_payout_awx_due' then return app.payout_awx_due();
     when 'kit_payout_awx_claim' then return app.payout_awx_claim((p ->> 'p_id')::uuid);
     when 'kit_payout_awx_beneficiary' then perform app.payout_awx_beneficiary((p ->> 'p_id')::uuid, p ->> 'p_beneficiary'); return '{}'::jsonb;
+    when 'kit_payout_awx_no_key' then perform app.payout_awx_no_key(); return '{}'::jsonb;
     when 'kit_payout_awx_result' then return to_jsonb(app.payout_awx_result((p ->> 'p_id')::uuid, p -> 'p'));$new$);
 
-revoke all on function app.sub_bank(jsonb), app.sub_bank_save(jsonb), app.payout_bank_todo_close(), app.payout_hand_todo_retire(), app.s_payout_approvals(jsonb), app.d_payout_bank_verify(jsonb), app.d_payout_approve(jsonb), app.d_payout_switch(jsonb) from public, anon, authenticated, service_role;
+revoke all on function app.sub_bank(jsonb), app.sub_bank_save(jsonb), app.payout_bank_todo_close(), app.payout_hand_todo_retire(), app.payout_awx_no_key(), app.s_payout_approvals(jsonb), app.d_payout_bank_verify(jsonb), app.d_payout_approve(jsonb), app.d_payout_switch(jsonb) from public, anon, authenticated, service_role;
 
 -- CleanGuys's server role has no direct grant (0059): the kit's grants to it are taken back; the tick goes through public.server.
 revoke all on app.payout_switch, app.payout_bank from service_role;

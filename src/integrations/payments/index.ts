@@ -38,5 +38,7 @@ function payoutsApi(): AirwallexPayoutsApi | null {
 }
 export async function sendAirwallexPayouts(): Promise<void> {
   const api = payoutsApi();
-  if (api) await runAirwallexPayouts(api, payDb, { decrypt: (stored) => decryptField(stored, fieldKeysFromEnv(process.env)) });
+  // no key: nothing can be sent, so the switch goes off and approved payouts get their hand To do
+  if (!api) { await payDb.rpc('payout_awx_no_key'); return; }
+  await runAirwallexPayouts(api, payDb, { decrypt: (stored) => decryptField(stored, fieldKeysFromEnv(process.env)) });
 }
