@@ -218,7 +218,7 @@ export function GameGate() {
   if (preview && PreviewPopup) return <PreviewPopup trigger="pages" path={path} seen={[]} preview={preview} onDone={() => { setPreview(null); announce(false); }} />;
   if (Popup && fired && !excludedPath(path)) return <Popup trigger={fired.why} slim={fired.slim} repop={fired.repop} start={fired.why === 'saved' ? start : undefined} path={path} seen={memory().seen ?? []} onDone={done} />;
   if (badge) return badge.again ? (
-    <section className="ccg ccg--saved ccg--two" role="region" aria-label="Your CleanGuys discount" data-testid="game-saved">
+    <section data-ak-card="" className="ccg ccg--saved ccg--two" role="region" aria-label="Your CleanGuys discount" data-testid="game-saved">
       <p className="ccg-two__text ccg-saved__text">{savedWords(badge)}</p>
       <button type="button" className="ccg-x ccg-x--dark" onClick={closeBadge} aria-label="Hide the saved discount" data-testid="game-saved-close">×</button>
       <div className="ccg-two__acts">
@@ -227,7 +227,7 @@ export function GameGate() {
       </div>
     </section>
   ) : (
-    <section className="ccg ccg--saved" role="region" aria-label="Your CleanGuys discount" data-testid="game-saved">
+    <section data-ak-card="" className="ccg ccg--saved" role="region" aria-label="Your CleanGuys discount" data-testid="game-saved">
       <p className="ccg-saved__text">{savedWords(badge)}</p>
       <button type="button" className="btn btn--primary btn--sm ccg-saved__go" onClick={() => openSaved()} data-testid="game-saved-open">Get my code</button>
       <button type="button" className="ccg-x ccg-x--dark" onClick={closeBadge} aria-label="Hide the saved discount" data-testid="game-saved-close">×</button>
