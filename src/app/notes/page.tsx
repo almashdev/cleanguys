@@ -8,5 +8,5 @@ import { publishedNotes } from '@/server/notes';
 export const dynamic = 'force-dynamic';
 export const generateMetadata = () => indexMeta(SITE, NOTES);
 export default async function Notes() {
-  return <div className="pt-28"><BlogIndex cfg={NOTES} posts={await publishedNotes()} /></div>;
+  return <div className="pt-28"><BlogIndex cfg={NOTES} posts={await publishedNotes()} seo={SITE} /></div>;
 }
