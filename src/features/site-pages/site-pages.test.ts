@@ -69,7 +69,7 @@ describe('page documents', () => {
   it('every page builds, has blocks and a title, and its text has no long dash', () => {
     for (const [name, d] of every()) {
       expect(d, name).toBeTruthy(); expect(d.title, name).toBeTruthy(); expect(d.blocks.length, name).toBeGreaterThan(0);
-      for (const t of d.blocks.flatMap(text)) expect(/—|–/.test(t), `${name}: ${t.slice(0, 40)}`).toBe(false);
+      for (const t of d.blocks.flatMap(text)) expect(/[\u2010-\u2015]/.test(t), `${name}: ${t.slice(0, 40)}`).toBe(false);
     }
   });
   it('every link is a site path, an anchor that exists, tel, mailto or an https address', () => {
@@ -168,7 +168,7 @@ describe('the public routes', () => {
     const { module } = await import('@/features/mobile/slices/public');
     const keys = module.routes.map((r) => `${r.method} ${r.path}`);
     expect(new Set(keys).size).toBe(keys.length);
-    for (const r of module.routes) { expect(r.auth).toBe('public'); expect(r.perMinute).toBeGreaterThan(0); expect(r.perMinute).toBeLessThanOrEqual(60); expect(MOBILE_ROUTES.some((x) => x.method === r.method && x.path === r.path)).toBe(false); expect(/—|–/.test(r.what)).toBe(false); }
+    for (const r of module.routes) { expect(r.auth).toBe('public'); expect(r.perMinute).toBeGreaterThan(0); expect(r.perMinute).toBeLessThanOrEqual(60); expect(MOBILE_ROUTES.some((x) => x.method === r.method && x.path === r.path)).toBe(false); expect(/[\u2010-\u2015]/.test(r.what)).toBe(false); }
     expect(matchRoute('GET', '/pages/services/window-cleaning/toronto', module.routes)?.route.path).toBe('/pages/services/:service/:place');
     expect(matchRoute('GET', '/pages/wl/pro.example.ca/services/windows', module.routes)?.params.host).toBe('pro.example.ca');
     expect(matchRoute('GET', '/pages/faq', module.routes)?.route.path).toBe('/pages/:slug');

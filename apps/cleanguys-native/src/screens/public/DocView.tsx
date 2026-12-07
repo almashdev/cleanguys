@@ -45,6 +45,7 @@ export function DocScreen({ path }: { path: string }) {
     const t = openTarget(href, allLinks, allScreens);
     if (t.kind === 'external') Linking.openURL(t.url).catch(() => {});
     else if (t.kind === 'screen') go(t.screen, t.params);
+    else if (t.kind === 'none') go('NeedAccount', { path: href });
     else if (t.kind === 'anchor' && doc) {
       const at = doc.blocks.findIndex((b) => b.id === t.id);
       if (at >= 0) list.current?.scrollToIndex({ index: at, animated: true, viewPosition: 0 });

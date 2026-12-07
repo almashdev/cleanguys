@@ -15,6 +15,7 @@ import { Home } from '../screens/public/Home';
 import { HowItWorks } from '../screens/public/HowItWorks';
 import { LinkExpired } from '../screens/public/LinkExpired';
 import { Location } from '../screens/public/Location';
+import { NeedAccount } from '../screens/public/NeedAccount';
 import { NotFound } from '../screens/public/NotFound';
 import { NotePost } from '../screens/public/NotePost';
 import { Notes } from '../screens/public/Notes';
@@ -54,7 +55,7 @@ export const slice: Slice = {
     HowItWorks: screen('How it works', HowItWorks), Guide: screen('Client guide', Guide), Privacy: screen('Privacy', Privacy), Terms: screen('Terms', Terms), Cancellation: screen('Cancellation policy', Cancellation),
     Blog: screen('Blog', Blog), BlogPost: screen('Blog', BlogPost), Notes: screen('Notes', Notes), NotePost: screen('Notes', NotePost), Places: screen('Where we work', Places), PlaceHub: screen('Place', PlaceHub),
     GetPage: screen('Service', GetPage), VersusPage: screen('Compare services', VersusPage), BecomeSubcontractor: screen('Become a subcontractor', BecomeSubcontractor), LinkExpired: screen('Link expired', LinkExpired),
-    Unsubscribe: screen('Unsubscribe', Unsubscribe), QuoteRequest: screen('Get a quote', QuoteRequest), Search: screen('Search', Search), NotFound: screen('Not found', NotFound),
+    Unsubscribe: screen('Unsubscribe', Unsubscribe), QuoteRequest: screen('Get a quote', QuoteRequest), Search: screen('Search', Search), NotFound: screen('Not found', NotFound), NeedAccount: screen('Sign in', NeedAccount),
     PartnerHome: screen('Partner site', PartnerHome), PartnerQuote: screen('Free quote', PartnerQuote), PartnerPrivacy: screen('Privacy', PartnerPrivacy), PartnerService: screen('Service', PartnerService)
   },
   // site paths this slice opens (the client's /quote, /account and the sign-in pages belong to their own slices)

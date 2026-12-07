@@ -20,7 +20,7 @@ export function Search() {
   const shown = useMemo(() => searchItems(items ?? [], q), [items, q]);
   if (!items && !err) return <Screen><Skeleton lines={6} /></Screen>;
   if (!items) return <Screen><Empty title="Search did not load" body={err ?? undefined} /><Button title="Try again" onPress={load} /></Screen>;
-  const open = (h: string) => { const t = openTarget(h, allLinks, allScreens); if (t.kind === 'screen') go(t.screen, t.params); else if (t.kind === 'external') Linking.openURL(t.url).catch(() => {}); };
+  const open = (h: string) => { const t = openTarget(h, allLinks, allScreens); if (t.kind === 'screen') go(t.screen, t.params); else if (t.kind === 'external') Linking.openURL(t.url).catch(() => {}); else go('NeedAccount', { path: h }); };
   return (
     <PullActionsList<SearchItem>
       data={shown} keyExtractor={(i) => i.h + i.t} onRefresh={load} hasSearch onSearch={() => input.current?.focus()}

@@ -15,7 +15,7 @@ export function WashReveal({ src, alt, hint, label }: { src: string; alt: string
   const pos = useRef(new Animated.Value(reduce ? REST : START)).current;
   const at = useRef(reduce ? REST : START);
   const [now, setNow] = useState(reduce ? REST : START);
-  const width = useRef(0);
+  const width = useRef(0); const left = useRef(0); const box = useRef<View>(null);
   const sweep = useRef<Animated.CompositeAnimation | null>(null);
   const set = (p: number) => { at.current = clamp(p); pos.setValue(at.current); };
 
@@ -28,11 +28,12 @@ export function WashReveal({ src, alt, hint, label }: { src: string; alt: string
   }, [reduce, w, pos]);
 
   const pan = useMemo(() => PanResponder.create({
-    onStartShouldSetPanResponder: () => true,
-    onMoveShouldSetPanResponder: (_e, g) => Math.abs(g.dx) > Math.abs(g.dy),
+    // a sideways drag moves the handle; a vertical one scrolls the page (the site's touch-action: pan-y)
+    onStartShouldSetPanResponder: () => false,
+    onMoveShouldSetPanResponder: (_e, g) => Math.abs(g.dx) > 4 && Math.abs(g.dx) > Math.abs(g.dy),
     onPanResponderTerminationRequest: () => false,
-    onPanResponderGrant: (e) => { sweep.current?.stop(); if (width.current) set(e.nativeEvent.locationX / width.current); },
-    onPanResponderMove: (e) => { if (width.current) set(e.nativeEvent.locationX / width.current); },
+    onPanResponderGrant: (_e, g) => { sweep.current?.stop(); box.current?.measureInWindow((x) => { left.current = x; if (width.current) set((g.moveX - x) / width.current); }); },
+    onPanResponderMove: (_e, g) => { if (width.current) set((g.moveX - left.current) / width.current); },
     onPanResponderRelease: () => setNow(at.current)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }), [pos]);
@@ -45,6 +46,7 @@ export function WashReveal({ src, alt, hint, label }: { src: string; alt: string
   return (
     <View style={{ gap: space.s }}>
       <View
+        ref={box}
         {...pan.panHandlers}
         onLayout={(e: LayoutChangeEvent) => { width.current = e.nativeEvent.layout.width; setW(e.nativeEvent.layout.width); }}
         accessible accessibilityRole="adjustable" accessibilityLabel={label} accessibilityValue={{ min: 0, max: 100, now: pct, text: `${pct} percent clean` }}
