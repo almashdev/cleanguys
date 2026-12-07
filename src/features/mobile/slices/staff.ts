@@ -1,3 +1,364 @@
-import { fail, type MobileModule } from '../respond';
+import { createHmac, timingSafeEqual } from 'node:crypto';
+import { applyCheck, HubKeys, rand, standing, verifyAssertion, type CheckReply, type StaffSession } from '@almash/kit/sso';
+import { requestHubCall } from '@almash/kit/comms';
+import { env } from '@/lib/env';
+import { door, server, type DoorCall } from '@/lib/db';
+import type { DoorNames } from '@/lib/db/types';
+import { hubPost, ROLE_MAP, ROLES, type Role } from '@/server/session';
+import { newToken, storeFile, tokenHash } from '@/server/sub';
+import { payments } from '@/integrations/payments';
+import { documents } from '@/integrations/esign';
+import { ledgerTables, VIEWS } from '@/features/staff/ledger';
+import { bearerToken, readSignIn, type MobileRoute } from '../contract';
+import { done, fail, type MobileCtx, type MobileModule } from '../respond';
 
-export const module: MobileModule = { routes: [], handle: async () => fail('Not found.', 'not_found', 404) };
+// Staff in the native app (REQ-094). Sign-in is the hub's, with its second step, never a password alone: the server
+// trades the hub's signed assertion (the same checks as /sso/callback) for an opaque token of 32 random bytes, and keeps
+// only its SHA-256 (app.staff_app_session, 0077). Every call reads that row, asks the hub every 5 minutes whether the
+// person is still active (the website's rule, kit sso), and reaches the data only through the door, so the database
+// checks the person, the second step and the role exactly as on the website. Sibling slices (staff ops, Admin) use
+// `staffSession` and `staffDoor`; docs/apps/native-slices.md "Staff sign-in".
+
+/** The signed-in staff member behind an app token. `id` and `aal` are what the door needs. */
+export interface AppStaff { id: string; aal: string; role: Role; sid: string; name: string; suspended: boolean; grace: boolean; token_sha256: string }
+interface Row { staff_id: string; sid: string; aal: string; role: string; name: string; sfa: number; mv: number; checked_at: number; expires_at: number; suspended: boolean }
+
+/** The staff member for this request (Authorization: Bearer <43 characters>), or null. A token the database or the hub
+ *  no longer accepts is ended here; while the hub does not answer, the session works for 30 minutes without money. */
+export async function staffSession(req: Request): Promise<AppStaff | null> {
+  const t = bearerToken(req.headers.get('authorization'), 'crew');
+  if (!t) return null;
+  const token_sha256 = tokenHash(t);
+  const r = await server<Row | null>('staff_app_session_state', { token_sha256 });
+  if (!r || !(ROLES as readonly string[]).includes(r.role) || r.aal !== 'aal2') return null;
+  const s: StaffSession = { sid: r.sid, staff_id: r.staff_id, role: r.role, functions: [], aal: r.aal, sfa: Number(r.sfa), mv: Number(r.mv), checked_at: Number(r.checked_at), exp: Number(r.expires_at) };
+  let grace = false;
+  const st = standing(s, false);
+  if (st.state === 'ended') return null;
+  if (st.state === 'check') {
+    try {
+      const next = applyCheck(s, (await hubPost('/internal/v1/sso/check', { sid: s.sid, biz: env.slug })) as CheckReply);
+      if (!next) { await server('staff_revoke', { sid: s.sid }); return null; }
+      await server('staff_app_session_checked', { token_sha256, sfa: next.sfa, mv: next.mv });
+    } catch {
+      if (standing(s, false, undefined, false).state === 'ended') return null;
+      grace = true;
+    }
+  }
+  return { id: r.staff_id, aal: r.aal, role: r.role as Role, sid: r.sid, name: r.name, suspended: r.suspended === true, grace, token_sha256 };
+}
+
+export const SUSPENDED = 'Your access to the staff portal is suspended. Ask for it back in Settings.';
+/** Answers a staff route: 401 when not signed in, refused when suspended (unless `suspended` allows it) or when the
+ *  route is for an Admin. `run` reads and writes only through `door(me, ...)`. */
+export async function staffDoor(ctx: Pick<MobileCtx, 'req'>, run: (me: AppStaff) => Promise<Response>, o: { admin?: boolean; suspended?: boolean } = {}): Promise<Response> {
+  const me = await staffSession(ctx.req);
+  if (!me) return fail('Sign in again to continue.', 'auth', 401);
+  if (me.suspended && !o.suspended) return fail(SUSPENDED, 'refused', 403);
+  if (o.admin && me.role !== 'admin') return fail('This needs an Admin.', 'refused', 403);
+  return run(me);
+}
+
+// ------------------------------------------------------------------ sign-in through the hub (email, password, second step)
+const obj = (b: unknown): Record<string, unknown> => (b && typeof b === 'object' && !Array.isArray(b) ? (b as Record<string, unknown>) : {});
+const FLOW_S = 600;
+const mac = (body: string) => createHmac('sha256', env.sessionSecret()).update(`staff-app-flow:${body}`).digest('base64url');
+/** The half-done sign-in the phone holds between the two steps: the hub's ticket and our nonce, signed, 10 minutes. */
+export function sealFlow(ticket: string, nonce: string, nowS = Math.floor(Date.now() / 1000)): string {
+  const body = Buffer.from(JSON.stringify({ t: ticket, n: nonce, e: nowS + FLOW_S })).toString('base64url');
+  return `${body}.${mac(body)}`;
+}
+export function openFlow(v: unknown, nowS = Math.floor(Date.now() / 1000)): { ticket: string; nonce: string } | null {
+  if (typeof v !== 'string' || v.length > 1200) return null;
+  const [body, sig, extra] = v.split('.');
+  if (!body || !sig || extra !== undefined) return null;
+  const want = Buffer.from(mac(body)); const got = Buffer.from(sig);
+  if (want.length !== got.length || !timingSafeEqual(want, got)) return null;
+  try {
+    const o = JSON.parse(Buffer.from(body, 'base64url').toString()) as { t?: unknown; n?: unknown; e?: unknown };
+    return typeof o.t === 'string' && typeof o.n === 'string' && typeof o.e === 'number' && o.e > nowS ? { ticket: o.t, nonce: o.n } : null;
+  } catch { return null; }
+}
+/** The hub's answer status from hubPost's error, to tell wrong details from a hub that is down or not ready. */
+const hubStatus = (e: unknown) => Number(/hub answered (\d{3})/.exec(e instanceof Error ? e.message : '')?.[1] ?? 0);
+const hubWords = (e: unknown, wrong: string) => {
+  const st = hubStatus(e);
+  if (st === 400 || st === 401 || st === 403) return fail(wrong, 'auth', 401);
+  if (st === 429) return fail('Too many tries. Wait a minute and try again.', 'rate', 429);
+  if (st === 404) return fail('Staff sign-in in the app opens soon. It needs the Almash hub update.', 'refused', 503);
+  return fail('The sign-in service did not answer. Try again in a moment.', 'refused', 503);
+};
+let keys: HubKeys | null = null;
+const hubKeys = () => (keys ??= new HubKeys(env.hubInternalUrl()));
+const PROBLEM: Record<string, string> = {
+  no_second_factor: 'Staff sign-in needs your second step. Turn it on in Almash, then sign in again.',
+  unknown_role: 'Your Almash account has no CleanGuys role yet. Ask an Admin to add you.'
+};
+
+async function begin(body: unknown): Promise<Response> {
+  const b = readSignIn(body); if (!b.ok) return fail(b.message, 'bad_request', 400);
+  const nonce = rand();
+  let r: { ticket?: unknown; second_step?: unknown };
+  try { r = (await hubPost('/internal/v1/sso/app/start', { biz: env.slug, email: b.v.email, password: b.v.password, nonce })) as typeof r; }
+  catch (e) { return hubWords(e, 'That email and password do not match your Almash account.'); }
+  if (typeof r?.ticket !== 'string' || !/^[A-Za-z0-9_-]{16,200}$/.test(r.ticket)) return fail('The sign-in service did not answer. Try again in a moment.', 'refused', 503);
+  return done({ flow: sealFlow(r.ticket, nonce), second_step: typeof r.second_step === 'string' ? r.second_step.slice(0, 200) : 'Enter the code from your authenticator app.' });
+}
+
+async function finish(body: unknown): Promise<Response> {
+  const o = obj(body);
+  const flow = openFlow(o.flow);
+  if (!flow) return fail('That sign-in took too long. Start again.', 'auth', 401);
+  const code = typeof o.code === 'string' ? o.code.replace(/\s/g, '') : '';
+  if (!/^[A-Za-z0-9-]{6,32}$/.test(code)) return fail('Enter the code from your second step.', 'bad_request', 400);
+  let r: { assertion?: unknown };
+  try { r = (await hubPost('/internal/v1/sso/app/verify', { biz: env.slug, ticket: flow.ticket, code })) as typeof r; }
+  catch (e) { return hubWords(e, 'That code did not work. Try the newest one.'); }
+  if (typeof r?.assertion !== 'string') return fail('That sign-in could not be confirmed. Start again.', 'auth', 401);
+  // the same checks as the website's /sso/callback: signature, audience, age, nonce, second step, role, single use
+  const v = await verifyAssertion(r.assertion, {
+    slug: env.slug, nonce: flow.nonce, roles: Object.keys(ROLE_MAP), keys: hubKeys(), issuer: env.hubIssuer,
+    jti: { remember: async (jti, expires) => (await server<{ fresh: boolean }>('sso_jti_remember', { jti, expires: expires.toISOString() })).fresh }
+  });
+  if (!v.ok) return fail(PROBLEM[v.reason] ?? 'That sign-in could not be confirmed. Start again.', 'auth', 401);
+  const c = v.claims;
+  const role = ROLE_MAP[c.role];
+  if (!role) return fail(PROBLEM.unknown_role!, 'auth', 401);
+  await server('staff_sync', { staff_id: c.sub, email: c.email, name: c.name, role, owner: c.owner, signed_in: true });
+  const token = newToken();
+  const device = typeof o.device === 'string' ? o.device.trim().slice(0, 80) : '';
+  const s = await server<{ expires_at: string; role: string; name: string }>('staff_app_session_start', { token_sha256: tokenHash(token), staff_id: c.sub, sid: c.sid, aal: c.aal, sfa: c.sfa, mv: c.mv, device });
+  return done({ token, role: s.role, name: s.name, functions: [s.role], expires_at: s.expires_at });
+}
+
+// ------------------------------------------------------------------ reads: the pages' own door reads, by name
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
+type Key = RegExp | 'int';
+/** Every read the app may make: the door call and name the site page uses, and the only parameters it passes. */
+export const READS: Record<string, { call: 'staff_read' | 'admin_read'; name: string; keys?: Record<string, Key> }> = {
+  overview: { call: 'staff_read', name: 'overview' }, todos: { call: 'staff_read', name: 'todos' }, activity: { call: 'staff_read', name: 'activity' },
+  alerts: { call: 'staff_read', name: 'alerts' }, whoami: { call: 'staff_read', name: 'whoami' },
+  jobs: { call: 'staff_read', name: 'jobs', keys: { filter: /^(unscheduled|open|done|cancelled|all)$/, q: /^[^\u0000-\u001f]{0,80}$/ } },
+  job: { call: 'staff_read', name: 'job', keys: { id: UUID } }, job_subs: { call: 'staff_read', name: 'job_subs', keys: { id: UUID } },
+  quotes: { call: 'staff_read', name: 'quotes', keys: { status: /^(open|accepted|expired|declined|all)$/ } }, quote: { call: 'staff_read', name: 'quote', keys: { id: UUID } },
+  leads: { call: 'staff_read', name: 'leads', keys: { who: /^(all|unassigned|mine)$/, status: /^(open|new|contacted|quoted|won|lost|all)$/ } }, lead: { call: 'staff_read', name: 'lead', keys: { id: UUID } },
+  disputes: { call: 'staff_read', name: 'disputes' }, dispute_pack: { call: 'staff_read', name: 'dispute_pack', keys: { id: UUID } },
+  subs: { call: 'staff_read', name: 'subs', keys: { filter: /^(all|applied|onboarding|active|paused)$/ } }, sub: { call: 'staff_read', name: 'sub', keys: { id: UUID } },
+  photo_checks: { call: 'staff_read', name: 'photo_checks', keys: { days: 'int' } }, sched_board: { call: 'staff_read', name: 'sched_board', keys: { from: DAY } },
+  payments: { call: 'staff_read', name: 'payments' }, sub_payouts: { call: 'staff_read', name: 'sub_payouts' },
+  accounting: { call: 'staff_read', name: 'accounting', keys: { view: new RegExp(`^(${Object.keys(VIEWS).join('|')})$`), from: DAY, to: DAY, account: /^\d{4}$/ } },
+  kpis: { call: 'staff_read', name: 'kpis', keys: { days: /^(7|30|90)$/ } }, tips: { call: 'staff_read', name: 'tips' }, reviews: { call: 'staff_read', name: 'reviews', keys: { max_stars: 'int' } },
+  approvals: { call: 'staff_read', name: 'approvals' }, listings: { call: 'staff_read', name: 'listings' }, incidents: { call: 'staff_read', name: 'incidents' },
+  promos: { call: 'admin_read', name: 'promos' }
+};
+/** The parameters a read may carry: only its listed keys, each matching its rule; anything else is dropped. */
+export function readParams(name: string, raw: unknown): Record<string, unknown> | null {
+  const spec = READS[name]; if (!spec) return null;
+  const p: Record<string, unknown> = {};
+  for (const [k, rule] of Object.entries(spec.keys ?? {})) {
+    const v = obj(raw)[k];
+    if (v === undefined || v === null || v === '') continue;
+    if (rule === 'int') { const n = Number(v); if (Number.isInteger(n) && n >= 0 && n <= 1000) p[k] = n; continue; }
+    if (typeof v === 'string' && rule.test(v)) p[k] = v.trim();
+  }
+  return p;
+}
+
+// ------------------------------------------------------------------ actions: the pages' server actions, by name
+type P = Record<string, unknown>;
+const str = (p: P, k: string, n = 4000) => (typeof p[k] === 'string' ? (p[k] as string).slice(0, n) : typeof p[k] === 'number' ? String(p[k]) : '');
+const v = (p: P, k: string, n = 300) => str(p, k, n).trim();
+const on = (p: P, k: string) => p[k] === true || p[k] === 'on' || p[k] === 'true';
+interface Act { call: DoorCall; name: string; params: (p: P) => P; done: string | ((p: P) => string); money?: 'grace' | 'refund'; returns?: 'id' }
+const a = (call: DoorCall, name: string, params: (p: P) => P, done: Act['done'], more: Partial<Act> = {}): Act => ({ call, name, params, done, ...more });
+const linesOf = (p: P) => (Array.isArray(p.lines) ? (p.lines as unknown[]) : []).slice(0, 30).map(obj)
+  .map((l) => ({ label: v(l, 'label', 120), kind: v(l, 'kind', 20) || 'service', quantity: v(l, 'quantity', 20) || '1', unit: v(l, 'unit', 20), service_slug: v(l, 'service_slug', 60) }))
+  .filter((l) => l.label || l.unit);
+/** Every action the app may run: the same door call, parameters and answer as the site's server action of that name
+ *  (src/server/actions/staff.ts and subs-staff.ts). The database checks the role, the limits and the rule. */
+export const ACTS: Record<string, Act> = {
+  claimLead: a('staff_do', 'lead_claim', (p) => ({ id: v(p, 'id') }), 'This lead is yours.'),
+  setLeadStatus: a('staff_do', 'lead_status', (p) => ({ id: v(p, 'id'), status: str(p, 'status'), next_step: str(p, 'next_step') }), 'Status saved.'),
+  addLeadNote: a('staff_do', 'lead_note', (p) => ({ id: v(p, 'id'), body: str(p, 'body') }), 'Note saved.'),
+  closeTodo: a('staff_do', 'todo_close', (p) => ({ id: v(p, 'id') }), 'Done.'),
+  draftQuote: a('staff_do', 'quote_draft', (p) => ({ request_id: v(p, 'request_id') }), 'Draft made.', { returns: 'id' }),
+  saveQuote: a('staff_do', 'quote_save', (p) => ({ id: v(p, 'id'), lines: linesOf(p), rush: on(p, 'rush'), code: str(p, 'code'), total: str(p, 'total'), note: str(p, 'note') }), 'Saved. The totals are worked out again.'),
+  sendQuote: a('staff_do', 'quote_send', (p) => ({ id: v(p, 'id') }), 'Sent. The client has the quote by email.'),
+  withdrawQuote: a('staff_do', 'quote_withdraw', (p) => ({ id: v(p, 'id'), reason: str(p, 'reason') }), 'Withdrawn. The client was told.'),
+  reopenQuote: a('staff_do', 'quote_reopen', (p) => ({ id: v(p, 'id') }), 'Reopened as a draft.'),
+  bookQuoteNow: a('staff_do', 'quote_book_now', (p) => ({ id: v(p, 'id'), reason: str(p, 'reason'), date: str(p, 'date') }), 'Booked. The job is on the Dispatch list.'),
+  scheduleJob: a('staff_do', 'job_schedule', (p) => ({ id: str(p, 'job_id'), fleet_id: str(p, 'fleet_id'), date: str(p, 'date'), start: str(p, 'start'), end: str(p, 'end'), force: on(p, 'force') }), 'Scheduled. The client and the company have the date by email.'),
+  repeatJob: a('staff_do', 'series_make', (p) => ({ id: str(p, 'job_id'), every_weeks: str(p, 'every_weeks'), until: str(p, 'until') }), 'The job repeats. The client was emailed; each visit is made ahead of time.'),
+  setSeries: a('staff_do', 'series_status', (p) => ({ id: v(p, 'id'), status: str(p, 'status'), reason: str(p, 'reason') }), 'Saved.'),
+  recordTip: a('staff_do', 'tip_record', (p) => ({ job_id: str(p, 'job_id'), amount: str(p, 'amount'), method: str(p, 'method'), note: str(p, 'note') }), 'Tip recorded and split.'),
+  markTipsPaid: a('staff_do', 'tip_staff_paid', (p) => ({ staff_id: str(p, 'staff_id') }), 'Marked as paid with pay.'),
+  overrideTip: a('admin_do', 'tip_override', (p) => ({ id: v(p, 'id'), shares: [
+    ...(str(p, 'crew') && Number(str(p, 'crew')) > 0 ? [{ kind: 'crew', fleet_id: str(p, 'crew_id'), amount: str(p, 'crew') }] : []),
+    ...(str(p, 'sales') && Number(str(p, 'sales')) > 0 ? [{ kind: 'sales', staff_id: str(p, 'sales_id'), amount: str(p, 'sales') }] : []),
+    ...(str(p, 'company') && Number(str(p, 'company')) > 0 ? [{ kind: 'company', amount: str(p, 'company') }] : [])] }), 'Split saved. Payouts follow the new split.'),
+  addExpense: a('staff_do', 'expense_add', (p) => ({ spent_on: str(p, 'spent_on'), account: str(p, 'account'), vendor: str(p, 'vendor'), amount: str(p, 'amount'), tax: str(p, 'tax'), paid_from: str(p, 'paid_from'), memo: str(p, 'memo') }), 'Expense recorded in the books.'),
+  postEntry: a('staff_do', 'ledger_entry', (p) => {
+    const o: Record<string, string> = {};
+    for (const k of ['action', 'id', 'posted_on', 'memo', 'ref']) o[k] = str(p, k, 300);
+    for (let i = 1; i <= 8; i++) for (const k of ['account', 'debit', 'credit']) o[`${k}_${i}`] = str(p, `${k}_${i}`, 20);
+    return o;
+  }, (p) => (p.action === 'reverse' ? 'Reversed with a new entry.' : 'Posted.')),
+  closeMonth: a('staff_do', 'ledger_period', (p) => ({ month: str(p, 'month'), action: str(p, 'action') }), (p) => (str(p, 'action') === 'reopen' ? 'Reopened.' : 'Closed.')),
+  addJobNote: a('staff_do', 'job_note', (p) => ({ id: str(p, 'job_id'), body: str(p, 'body') }), 'Note saved. The company sees it on the job.'),
+  makeInvoice: a('staff_do', 'invoice_make', (p) => ({ job_id: str(p, 'job_id') }), 'Invoice made and emailed to the client.'),
+  addCharge: a('staff_do', 'job_charge_add', (p) => ({ job_id: str(p, 'job_id'), label: str(p, 'label'), amount: str(p, 'amount'), kind: 'extra' }), 'Charge added and the client told.'),
+  answerChange: a('staff_do', 'job_change_decide', (p) => ({ id: v(p, 'id'), approve: str(p, 'answer') === 'approve', answer: str(p, 'note') }), 'Answered. The client was emailed.'),
+  cancelJobStaff: a('staff_do', 'job_cancel', (p) => ({ id: str(p, 'job_id'), reason: str(p, 'reason') }), 'Cancelled. The client was told and any refund is on Approvals.'),
+  askRefund: a('staff_do', 'refund_ask', (p) => ({ job_id: str(p, 'job_id'), payment_id: str(p, 'payment_id'), amount: str(p, 'amount'), reason: str(p, 'reason') }), 'Refund asked. {waiting}', { money: 'refund' }),
+  decideRefund: a('staff_do', 'refund_decide', (p) => ({ id: v(p, 'id'), approve: str(p, 'answer') === 'approve' }), 'Saved.', { money: 'refund' }),
+  recordPayment: a('staff_do', 'payment_manual', (p) => ({ job_id: str(p, 'job_id'), amount: str(p, 'amount'), method: str(p, 'method'), note: str(p, 'note') }), 'Payment recorded and a receipt emailed.', { money: 'grace' }),
+  savePromo: a('admin_do', 'promo_save', (p) => ({ code: str(p, 'code'), label: str(p, 'label'), percent: str(p, 'percent'), amount: str(p, 'amount'), starts_on: str(p, 'starts_on'), ends_on: str(p, 'ends_on'), max_uses: str(p, 'max_uses'), active: p.active !== 'off' }), 'Code saved.'),
+  addFee: a('staff_do', 'job_fee_add', (p) => ({ job_id: str(p, 'job_id'), kind: str(p, 'kind'), amount: str(p, 'amount'), minutes: str(p, 'minutes'), note: str(p, 'note') }), 'Fee added. It is billed once its evidence is attached.'),
+  removeFee: a('staff_do', 'job_fee_remove', (p) => ({ charge_id: str(p, 'charge_id') }), 'Fee removed.'),
+  attachEvidence: a('staff_do', 'fee_evidence_attach', (p) => ({ ...(str(p, 'claim_id') ? { claim_id: str(p, 'claim_id') } : { charge_id: str(p, 'charge_id') }), keys: p.keys, note: str(p, 'note'), all_job_photos: on(p, 'all_job_photos') ? 'true' : '' }), 'Evidence saved.'),
+  overrideEvidence: a('admin_do', 'fee_evidence_override', (p) => ({ charge_id: str(p, 'charge_id'), reason: str(p, 'reason') }), 'Overridden. The reason is in the audit log.'),
+  openClaim: a('staff_do', 'damage_claim_open', (p) => ({ job_id: str(p, 'job_id'), description: str(p, 'description'), reported_by: str(p, 'reported_by'), amount: str(p, 'amount') }), 'Claim opened. Add its photos, then decide it.'),
+  decideClaim: a('staff_do', 'damage_claim_decide', (p) => ({ id: v(p, 'id'), liable: str(p, 'liable'), amount: str(p, 'amount'), resolution: str(p, 'resolution'), ...(str(p, 'override_reason') ? { override_reason: str(p, 'override_reason') } : {}) }), 'Claim decided.'),
+  openDispute: a('staff_do', 'dispute_case_open', (p) => ({ job_id: str(p, 'job_id'), variant: str(p, 'variant'), reason: str(p, 'reason'), amount: str(p, 'amount'), due: str(p, 'due') }), 'Dispute opened.', { returns: 'id' }),
+  setDispute: a('staff_do', 'dispute_case_set', (p) => ({ id: v(p, 'id'), ...(str(p, 'status') ? { status: str(p, 'status') } : {}), ...('notes' in p ? { notes: str(p, 'notes') } : {}) }), 'Saved.'),
+  mergeLead: a('staff_do', 'lead_merge', (p) => ({ id: v(p, 'id'), ...(str(p, 'into') ? { into: str(p, 'into') } : {}) }), 'Merged.', { returns: 'id' }),
+  referLeadAsSub: a('staff_do', 'lead_refer_sub', (p) => ({ id: v(p, 'id') }), 'Sent. They have the application by email with their details filled in.'),
+  draftListing: a('staff_do', 'listing_draft', (p) => ({ service: str(p, 'service'), audience: str(p, 'audience'), channel: str(p, 'channel'), area: str(p, 'area') }), 'Draft written. Copy it to the site, then paste the live address here.'),
+  saveListing: a('staff_do', 'listing_save', (p) => ({ id: v(p, 'id'), ...('title' in p ? { title: str(p, 'title'), body: str(p, 'body', 4000) } : {}), ...(str(p, 'status') ? { status: str(p, 'status'), posted_url: str(p, 'posted_url') } : {}) }), 'Saved.'),
+  answerDataCheck: a('staff_do', 'data_check_answer', (p) => ({ key: str(p, 'key'), subject_id: str(p, 'subject_id'), answer: str(p, 'answer'), reason: str(p, 'reason') }), 'Saved.'),
+  remindDataCheck: a('staff_do', 'data_check_remind', (p) => ({ subject_id: str(p, 'subject_id') }), 'Reminder sent to the company.'),
+  // subs-staff.ts
+  decideSub: a('staff_do', 'sub_decide', (p) => ({ id: v(p, 'id', 40), approve: v(p, 'decision') === 'approve', reason: v(p, 'reason', 500) }), (p) => (v(p, 'decision') === 'approve' ? 'Approved. The company is emailed to set up its account.' : 'Declined. The company is emailed the reason.')),
+  reviewDocument: a('staff_do', 'sub_document_review', (p) => ({ id: v(p, 'id', 40), approve: v(p, 'decision') === 'approve', note: v(p, 'note', 500) }), (p) => (v(p, 'decision') === 'approve' ? 'Approved.' : 'Sent back with your note.')),
+  setSubStatus: a('staff_do', 'sub_status', (p) => ({ id: v(p, 'id', 40), status: v(p, 'status', 20), reason: v(p, 'reason', 300) }), 'Saved. The company is told.'),
+  offerJob: a('staff_do', 'job_offer', (p) => ({ id: v(p, 'job_id', 40), mode: v(p, 'mode', 20), payout: v(p, 'payout', 20), fleet_ids: v(p, 'mode', 20) === 'assigned' && v(p, 'fleet_id', 40) ? [v(p, 'fleet_id', 40)] : [] }),
+    (p) => (v(p, 'mode', 20) === 'assigned' ? 'Offered to that company. It is told by email, and by text when the job is soon.' : 'Offered to every matching company. The first to accept takes it.')),
+  withdrawJob: a('staff_do', 'job_offer_withdraw', (p) => ({ id: v(p, 'job_id', 40), reason: v(p, 'reason', 300) }), 'Taken back.'),
+  rateJob: a('staff_do', 'sub_rate', (p) => ({ id: v(p, 'job_id', 40), stars: v(p, 'stars', 1), note: v(p, 'note', 1000) }), 'Rating saved.'),
+  flagSub: a('staff_do', 'sub_flag', (p) => ({ fleet_id: v(p, 'fleet_id', 40) || null, job_id: v(p, 'job_id', 40) || null, kind: v(p, 'kind', 20), severity: v(p, 'severity', 10), note: v(p, 'note', 1000) }), 'Flag recorded. The company is told.'),
+  closeFlag: a('staff_do', 'sub_flag_close', (p) => ({ id: v(p, 'id', 40), answer: v(p, 'answer', 1000) }), 'Flag closed.'),
+  answerIssue: a('staff_do', 'job_issue_close', (p) => ({ id: v(p, 'id', 40), answer: v(p, 'answer', 1000) }), 'Answer sent.'),
+  decidePayout: a('staff_do', 'sub_payout_decide', (p) => ({ id: v(p, 'id', 40), decision: v(p, 'decision', 10), note: v(p, 'note', 300) }), (p) => (v(p, 'decision', 10) === 'approve' ? 'Approved. It is sent after the hold days.' : 'Saved.'))
+};
+
+const GRACE = 'Money actions wait until the sign-in service answers again.';
+/** A refund the door says is ready goes to the processor now (the same steps as the site's money action); the
+ *  webhook records it in the ledger as well. */
+async function refundNow(r: Record<string, unknown>): Promise<{ ok: boolean; message: string }> {
+  let ok = false, error = '';
+  try {
+    const out = await payments().adapter.refund({ paymentIntentId: (r.intent_id as string) ?? null, chargeId: (r.charge_id as string) ?? null, amountCents: Number(r.amount_cents), idempotencyKey: String(r.key), metadata: { reference: String(r.reference ?? ''), refund_ask_id: String(r.ask_id) } });
+    ok = out.status === 'succeeded' || out.status === 'pending';
+    error = out.failureReason ?? '';
+    await server('refund_result', { id: r.ask_id, ok, error, ...(ok ? { refund: { refund_id: out.id, intent_id: r.intent_id, charge_id: r.charge_id, amount: out.amountCents, status: out.status } } : {}) });
+  } catch (e) {
+    error = e instanceof Error ? e.message.slice(0, 200) : 'the processor did not answer';
+    await server('refund_result', { id: r.ask_id, ok: false, error }).catch(() => undefined);
+  }
+  return ok ? { ok: true, message: 'Refund sent. The client gets an email.' } : { ok: false, message: `The refund did not go through: ${error || 'try again'}.` };
+}
+
+/** Photos sent by the app (base64 JPEG or PNG), each read from its bytes and stored under a key the server makes. */
+async function evidenceKeys(photos: unknown, jobId: string): Promise<{ ok: true; keys: string[] } | { ok: false; message: string }> {
+  if (!UUID.test(jobId)) return { ok: false, message: 'That job was not found.' };
+  const keys: string[] = [];
+  for (const b64 of (Array.isArray(photos) ? photos : []).filter((x): x is string => typeof x === 'string' && x.length > 0 && x.length <= 14_000_000).slice(0, 8)) {
+    const saved = await storeFile(new File([Buffer.from(b64, 'base64')], 'photo'), `evidence/${jobId}`, 'photo');
+    if (!saved.ok) return saved;
+    keys.push(saved.key);
+  }
+  return { ok: true, keys };
+}
+
+async function act(me: AppStaff, name: string, raw: unknown): Promise<Response> {
+  const spec = Object.hasOwn(ACTS, name) ? ACTS[name] : undefined;
+  if (!spec) return fail('Not found.', 'not_found', 404);
+  const p = obj(raw);
+  if (spec.money && me.grace) return fail(GRACE, 'refused', 503);
+  if (name === 'attachEvidence') {
+    const up = await evidenceKeys(p.photos, str(p, 'job_id'));
+    if (!up.ok) return fail(up.message, 'refused', 422);
+    p.keys = up.keys;
+  }
+  const r = await door<Record<string, unknown> | null>(me, spec.call, spec.name as DoorNames[typeof spec.call], spec.params(p));
+  const words = typeof spec.done === 'function' ? spec.done(p) : spec.done;
+  if (spec.money === 'refund') {
+    if (r?.ready !== true) return done({ message: r?.declined ? 'Declined.' : words.replace('{waiting}', 'It waits for an Admin who did not ask for it.') });
+    const out = await refundNow(r);
+    return out.ok ? done({ message: out.message }) : fail(out.message, 'refused', 502);
+  }
+  return done({ message: words, ...(spec.returns === 'id' && typeof r?.id === 'string' ? { id: r.id } : {}) });
+}
+
+/** Call on the shared line: the hub places the call in its browser phone from the shared number (Sales: only a lead
+ *  they own). The answer is the hub's phone page, which the app opens. */
+async function callLead(me: AppStaff, raw: unknown): Promise<Response> {
+  const id = v(obj(raw), 'id', 40);
+  if (!UUID.test(id)) return fail('That lead was not found.', 'not_found', 404);
+  const t = await door<{ phone: string; name: string | null; about: { kind: string; id: string } }>(me, 'staff_read', 'lead_call', { id });
+  let base: string | null = null;
+  try { base = env.hubInternalUrl(); } catch { base = null; }
+  const k = env.toHub;
+  const r = await requestHubCall(base && k.keyId && k.secret ? { base, keyId: k.keyId, secret: k.secret } : null, { to: t.phone, staffId: me.id, about: t.about, name: t.name });
+  return r.ok ? done({ url: r.url }) : fail(r.message, 'refused', 422);
+}
+
+/** A private staff file (photos, evidence, company documents), the same keys the site's /staff/files serves. */
+const FILE = /^(sub-docs|job-photos|site-logos|evidence)\/[a-z0-9/-]+\.(jpg|png|pdf)$/;
+async function file(raw: unknown): Promise<Response> {
+  const key = v(obj(raw), 'key', 200);
+  if (!FILE.test(key)) return fail('That file was not found.', 'not_found', 404);
+  const f = await documents().get(key);
+  if (!f) return fail('That file was not found.', 'not_found', 404);
+  return done({ type: f.contentType, data: Buffer.from(f.body as Uint8Array).toString('base64') });
+}
+
+const r = (method: 'GET' | 'POST', path: string, perMinute: number, what: string): MobileRoute => ({ method, path, auth: 'module', perMinute, what });
+const R = {
+  begin: r('POST', '/staff/auth/begin', 10, 'Staff: email and password to the hub, which asks for the second step'),
+  finish: r('POST', '/staff/auth/finish', 10, 'Staff: the second-step code to an app token (hub assertion checked)'),
+  signOut: r('POST', '/staff/sign-out', 30, 'Staff: ends this phone\'s sign-in and its hub session'),
+  me: r('GET', '/staff/me', 120, 'Staff: who is signed in, the role, suspended or not'),
+  restore: r('POST', '/staff/restore', 5, 'Staff: a suspended person asks for access back'),
+  read: r('POST', '/staff/read', 120, 'Staff: one of the staff pages\' door reads, by name'),
+  act: r('POST', '/staff/act', 60, 'Staff: one of the staff pages\' actions, by name'),
+  call: r('POST', '/staff/call', 10, 'Staff: call a lead on the shared line'),
+  file: r('POST', '/staff/file', 60, 'Staff: a private file (photo, evidence, document)')
+};
+
+export const module: MobileModule = {
+  routes: Object.values(R),
+  async handle(ctx) {
+    const { route, body, req } = ctx;
+    if (route === R.begin) return begin(body);
+    if (route === R.finish) return finish(body);
+    if (route === R.signOut) {
+      const t = bearerToken(req.headers.get('authorization'), 'crew');
+      if (t) await server('staff_app_session_end', { token_sha256: tokenHash(t) });
+      return done({});
+    }
+    if (route === R.me) return staffDoor(ctx, async (me) => {
+      const st = me.suspended ? await server<{ suspended: boolean; reason?: string | null; requested_at?: string | null }>('staff_restore_request', { staff_id: me.id }) : null;
+      return done({ id: me.id, name: me.name, role: me.role, functions: [me.role], suspended: me.suspended, grace: me.grace, restore: st ? { reason: st.reason ?? null, requested_at: st.requested_at ?? null } : null });
+    }, { suspended: true });
+    if (route === R.restore) return staffDoor(ctx, async (me) => {
+      await server('staff_restore_request', { staff_id: me.id, ask: true });
+      return done({ message: 'Sent. An Admin was told and restores your access.' });
+    }, { suspended: true });
+    if (route === R.read) return staffDoor(ctx, async (me) => {
+      const name = v(obj(body), 'name', 40);
+      const spec = Object.hasOwn(READS, name) ? READS[name] : undefined;
+      const p = readParams(name, obj(body).params);
+      if (!spec || !p) return fail('Not found.', 'not_found', 404);
+      const d = await door<unknown>(me, spec.call, spec.name as DoorNames[typeof spec.call], p);
+      // the Accounting tables are the site's own (features/staff/ledger), so the app shows what the page shows
+      if (name === 'accounting' && d && typeof d === 'object') return done({ ...(d as object), tables: ledgerTables(d as Record<string, unknown>), views: VIEWS });
+      return done(d);
+    });
+    if (route === R.act) return staffDoor(ctx, (me) => act(me, v(obj(body), 'name', 40), obj(body).params));
+    if (route === R.call) return staffDoor(ctx, (me) => callLead(me, body));
+    if (route === R.file) return staffDoor(ctx, () => file(body));
+    return fail('Not found.', 'not_found', 404);
+  }
+};
