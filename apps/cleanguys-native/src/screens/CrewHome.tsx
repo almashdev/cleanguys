@@ -2,8 +2,9 @@ import { useCallback, useEffect, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, Text } from 'react-native';
 import { money, words, type CrewHome as Home, type CrewJobRow } from '../api';
 import { api } from '../session';
-import { Button, Card, Empty, Enter, H1, Note, P, Screen, Skeleton, success, useTheme } from '../ui';
-import { HIT } from '../theme';
+import { Button, Card, Empty, Reveal, H1, Note, P, Screen, Skeleton, success } from '@almash/kit/native-app/ui';
+import { useTheme } from '@almash/kit/native-app/theme';
+import { HIT } from '@almash/kit/native-app/theme';
 
 const when = (j: CrewJobRow) => [j.date, j.start ? j.start.slice(0, 5) : ''].filter(Boolean).join(' ');
 /** Today and what is next for a crew company, with job offers to accept or decline. */
@@ -17,18 +18,18 @@ export function CrewHomeScreen({ openJob }: { openJob: (id: string) => void }) {
     if (r.ok) { success(); load(); } else setErr(r.error);
   }
   const row = (j: CrewJobRow, i: number) => (
-    <Enter key={j.id} index={i}>
+    <Reveal key={j.id} i={i}>
       <Pressable accessibilityRole="link" style={{ minHeight: HIT }} onPress={() => openJob(j.id)}>
         <Card><Text numberOfLines={2} style={{ fontSize: 16, fontWeight: '600', color: c.text }}>{j.service}{j.city ? `, ${j.city}` : ''}</Text><P quiet>{words(j.status)}{when(j) ? `, ${when(j)}` : ''}{j.payout_cents ? `, ${money(j.payout_cents)}` : ''}</P></Card>
       </Pressable>
-    </Enter>
+    </Reveal>
   );
   return (
     <ScrollView refreshControl={<RefreshControl refreshing={false} onRefresh={load} />}>
       <Screen>
         <H1>{h ? h.company.name : 'Today'}</H1>
         {err ? <Note kind="bad">{err}</Note> : null}
-        {h === null && !err ? <Skeleton rows={3} /> : null}
+        {h === null && !err ? <Skeleton lines={3} /> : null}
         {h?.offers.map((o) => (
           <Card key={o.offer_id}>
             <Text style={{ fontSize: 16, fontWeight: '600', color: c.text }}>New job: {o.service}{o.city ? `, ${o.city}` : ''}</Text>

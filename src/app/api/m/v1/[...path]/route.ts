@@ -9,8 +9,10 @@ import { newToken, tokenHash } from '@/server/sub';
 import { services } from '@/lib/services';
 import {
   MOBILE_API_VERSION, MOBILE_MIN_BUILD, bearerToken, matchRoute, readBooking, readClock, readCrewEmail, readCrewStatus, readLinkToken, readOfferAnswer, readPush, readRefresh, readSignIn,
-  type MobileAnswer, type MobileRoute
+  type MobileRoute
 } from '@/features/mobile/contract';
+import { done, fail } from '@/features/mobile/respond';
+import { MODULES, MODULE_ROUTES } from '@/features/mobile/slices';
 
 // The native app's API (contract: src/features/mobile/contract.ts). Bearer tokens only, no cookie is ever read here. A
 // client's token is the sign-in service's access token, checked against the service on every call; a crew token is
@@ -24,9 +26,6 @@ const limited = async (req: Request, r: MobileRoute, who: string | null): Promis
   const key = r.auth === 'public' || !who ? await rateKey(req.headers) : await rateKeyOf(who);
   return (await rateHit(`m:${r.method}${r.path}`, key, r.perMinute, '1 minute')) ? null : 60 - (Math.floor(Date.now() / 1000) % 60);
 };
-const done = <T,>(data: T, status = 200) => Response.json({ ok: true, data } satisfies MobileAnswer<T>, { status, headers: { 'cache-control': 'no-store', 'x-robots-tag': 'noindex' } });
-const fail = (error: string, code: Extract<MobileAnswer<never>, { ok: false }>['code'], status: number, extra: Record<string, string> = {}) =>
-  Response.json({ ok: false, error, code } satisfies MobileAnswer<never>, { status, headers: { 'cache-control': 'no-store', 'x-robots-tag': 'noindex', ...extra } });
 
 const supa = () => {
   const url = rt('NEXT_PUBLIC_SUPABASE_URL'); const key = rt('NEXT_PUBLIC_SUPABASE_ANON_KEY');
@@ -41,9 +40,9 @@ const tokens = (s: { access_token: string; refresh_token: string; expires_in: nu
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 async function handle(req: Request, path: string[]): Promise<Response> {
-  const m = matchRoute(req.method, path.join('/'));
+  const m = matchRoute(req.method, path.join('/'), MODULE_ROUTES);
   if (!m) return fail('Not found.', 'not_found', 404);
-  const { route, id } = m;
+  const { route, id, params } = m;
   const build = Number(req.headers.get('x-cleanguys-build') ?? '0');
   if (route.path !== '/meta' && Number.isFinite(build) && build > 0 && build < MOBILE_MIN_BUILD) return fail('Update CleanGuys to keep going.', 'update_app', 426);
   const auth = req.headers.get('authorization');
@@ -66,6 +65,9 @@ async function handle(req: Request, path: string[]): Promise<Response> {
   const crew = <T = Record<string, unknown>>(name: Parameters<typeof server>[0], p: Record<string, unknown> = {}) => server<T>(name, { ...p, session });
 
   try {
+    // a route a slice module owns is answered by that module (it was matched above with the others)
+    const owner = MODULES.find((x) => x.routes.includes(route));
+    if (owner) return await owner.handle({ req, route, params, body, email, session });
     switch (`${route.method} ${route.path}`) {
       case 'GET /meta':
         return done({ version: MOBILE_API_VERSION, min_build: MOBILE_MIN_BUILD, site: env.siteOrigin, help: `${env.siteOrigin}/contact`, privacy: `${env.siteOrigin}/privacy`, terms: `${env.siteOrigin}/terms`,

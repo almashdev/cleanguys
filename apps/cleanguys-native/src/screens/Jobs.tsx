@@ -2,8 +2,9 @@ import { useCallback, useEffect, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, Text } from 'react-native';
 import { money, words, type Account } from '../api';
 import { api } from '../session';
-import { Card, Empty, Enter, H1, Note, P, Screen, Skeleton, useTheme } from '../ui';
-import { HIT } from '../theme';
+import { Card, Empty, Reveal, H1, Note, P, Screen, Skeleton } from '@almash/kit/native-app/ui';
+import { useTheme } from '@almash/kit/native-app/theme';
+import { HIT } from '@almash/kit/native-app/theme';
 
 /** The client's jobs, newest first, with what is open: a quote to review or an invoice to pay opens on the site. */
 export function Jobs({ openJob, openSite }: { openJob: (id: string) => void; openSite: (path: string) => void }) {
@@ -28,14 +29,14 @@ export function Jobs({ openJob, openSite }: { openJob: (id: string) => void; ope
             <Card><Text style={{ fontSize: 16, fontWeight: '600', color: c.text }}>Invoice {i.number}: {money(i.amount_cents)}</Text><P quiet>{i.due_date ? `Due ${i.due_date}.` : 'Open it to pay.'}</P></Card>
           </Pressable>
         ))}
-        {a === null && !err ? <Skeleton rows={3} /> : a && a.jobs.length === 0 && a.requests.length === 0
+        {a === null && !err ? <Skeleton lines={3} /> : a && a.jobs.length === 0 && a.requests.length === 0
           ? <Empty title="No jobs yet" body="Ask for a quote on the first tab. Your jobs and quotes show here." />
           : a?.jobs.map((j, i) => (
-            <Enter key={j.id} index={i}>
+            <Reveal key={j.id} i={i}>
               <Pressable accessibilityRole="link" style={{ minHeight: HIT }} onPress={() => openJob(j.id)}>
                 <Card><Text numberOfLines={2} style={{ fontSize: 16, fontWeight: '600', color: c.text }}>{j.service}</Text><P quiet>{words(j.status)}{j.date ? `, ${j.date}` : ''}</P></Card>
               </Pressable>
-            </Enter>))}
+            </Reveal>))}
         {a?.requests.length ? <><Text accessibilityRole="header" style={{ fontSize: 20, fontWeight: '600', color: c.text }}>Waiting for a quote</Text>
           {a.requests.map((r) => <Card key={r.number}><Text style={{ fontSize: 16, color: c.text }}>{r.service}</Text><P quiet>Request {r.number}</P></Card>)}</> : null}
       </Screen>

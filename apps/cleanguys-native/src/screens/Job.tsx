@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { ScrollView, Text } from 'react-native';
 import { money, words } from '../api';
 import { api } from '../session';
-import { Card, H1, Note, P, Screen, Skeleton, useTheme } from '../ui';
+import { Card, H1, Note, P, Screen, Skeleton } from '@almash/kit/native-app/ui';
+import { useTheme } from '@almash/kit/native-app/theme';
 
 type Money = { total_cents: number; paid_cents: number; balance_cents: number };
 type J = { job_number: string; status: string; service: string; date: string | null; start: string | null; crew: string | null; address: { line1?: string; city?: string } | null; money?: Money; updates?: Array<{ label: string; at: string }> };
@@ -14,7 +15,7 @@ export function Job({ id }: { id: string }) {
   return (
     <ScrollView>
       <Screen>
-        {err ? <Note kind="bad">{err}</Note> : j === null ? <Skeleton rows={3} /> : (
+        {err ? <Note kind="bad">{err}</Note> : j === null ? <Skeleton lines={3} /> : (
           <>
             <H1>{j.service}</H1>
             <Card><Text style={{ fontSize: 16, fontWeight: '600', color: c.text }}>{words(j.status)}</Text>

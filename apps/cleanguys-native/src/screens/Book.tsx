@@ -2,8 +2,9 @@ import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import type { Meta } from '../api';
 import { api } from '../session';
-import { Button, Card, Field, H1, Note, P, Screen, Skeleton, success, useTheme } from '../ui';
-import { HIT, space } from '../theme';
+import { Button, Card, Field, H1, Note, P, Screen, Skeleton, success } from '@almash/kit/native-app/ui';
+import { useTheme } from '@almash/kit/native-app/theme';
+import { HIT, space } from '@almash/kit/native-app/theme';
 
 const PROPERTY = [['house', 'House'], ['condo', 'Condo or townhouse'], ['commercial', 'Commercial']] as const;
 /** Ask for a quote: the same request as the website form. The team replies with the quote within one business day. */
@@ -23,7 +24,7 @@ export function Book({ meta, done }: { meta: Meta | null; done: () => void }) {
     if (!r.ok) { setErr(r.error); return; }
     setOk(r.data.message); success(); done();
   }
-  if (!meta) return <Screen><Skeleton rows={4} /></Screen>;
+  if (!meta) return <Screen><Skeleton lines={4} /></Screen>;
   return (
     <ScrollView keyboardShouldPersistTaps="handled">
       <Screen>

@@ -2,9 +2,11 @@
 // Native import, so it runs under node --test. Tokens are passed in; storage is session.ts's job.
 
 export const API_VERSION = 1;
-export type ApiError = { ok: false; error: string; code: 'auth' | 'not_found' | 'refused' | 'rate' | 'bad_request' | 'update_app' | 'offline' };
-export type Answer<T> = { ok: true; data: T } | ApiError;
-export type Who = 'public' | 'client' | 'crew';
+import { createClient, type Answer, type ApiError } from '@almash/kit/native-app/api-core';
+export type { Answer, ApiError };
+/** Who a call is made as. Each portal role has its own token (see session.ts); 'public' sends none. */
+export type Role = 'client' | 'crew' | 'staff' | 'fleet' | 'investor';
+export type Who = 'public' | Role;
 
 export interface Meta { version: number; min_build: number; site: string; help: string; privacy: string; terms: string; create_account: string; services: Array<{ slug: string; name: string; blurb: string }> }
 export interface Tokens { token: string; refresh_token: string; expires_in: number }
@@ -22,34 +24,27 @@ export interface Booking { service: string; property_type: string; address: stri
 
 type Fetch = (url: string, init: { method: string; headers: Record<string, string>; body?: string }) => Promise<{ status: number; json: () => Promise<unknown> }>;
 /** Where the tokens live. `refresh` gets a new client token after an expired one, or null when the person must sign in again. */
-export interface TokenStore { get(who: 'client' | 'crew'): Promise<string | null>; refresh(): Promise<string | null> }
+export interface TokenStore { get(who: Role): Promise<string | null>; refresh(): Promise<string | null> }
 
 export function createApi(base: string, build: number, store: TokenStore, f: Fetch = fetch as unknown as Fetch) {
-  async function once<T>(who: Who, method: 'GET' | 'POST', path: string, token: string | null, body?: unknown): Promise<Answer<T>> {
-    const headers: Record<string, string> = { accept: 'application/json', 'x-cleanguys-build': String(build) };
-    if (token) headers.authorization = `Bearer ${token}`;
-    if (body !== undefined) headers['content-type'] = 'application/json';
-    try {
-      const r = await f(`${base}${path}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
-      const j = (await r.json().catch(() => null)) as Answer<T> | null;
-      if (j && typeof j === 'object' && 'ok' in j) return j;
-      return { ok: false, code: 'refused', error: 'Something went wrong. Try again.' };
-    } catch {
-      return { ok: false, code: 'offline', error: 'No connection. Check your signal and try again.' };
-    }
-  }
+  const once = <T>(token: string | null, method: 'GET' | 'POST', path: string, body?: unknown): Promise<Answer<T>> => {
+    const c = createClient(base, build, 'x-cleanguys-build', async () => token, f);
+    return method === 'GET' ? c.get<T>(path) : c.post<T>(path, body);
+  };
   async function call<T>(who: Who, method: 'GET' | 'POST', path: string, body?: unknown): Promise<Answer<T>> {
     const token = who === 'public' ? null : await store.get(who);
-    const r = await once<T>(who, method, path, token, body);
+    const r = await once<T>(token, method, path, body);
     // a client token that ran out is renewed once, then the call is tried again
     if (!r.ok && r.code === 'auth' && who === 'client' && token) {
       const next = await store.refresh();
-      if (next) return once<T>(who, method, path, next, body);
+      if (next) return once<T>(next, method, path, body);
     }
     return r;
   }
   const seg = (s: string) => encodeURIComponent(s);
   return {
+    /** The typed call every portal slice builds on: src/api/<slice>.ts wraps it with its own routes. */
+    call,
     meta: () => call<Meta>('public', 'GET', '/meta'),
     signIn: (email: string, password: string) => call<Tokens>('public', 'POST', '/auth/sign-in', { email, password }),
     refresh: (refresh_token: string) => call<Tokens>('public', 'POST', '/auth/refresh', { refresh_token }),

@@ -3,7 +3,7 @@ import { Linking, ScrollView } from 'react-native';
 import * as Location from 'expo-location';
 import { money, words } from '../api';
 import { api } from '../session';
-import { Button, Card, H1, Note, P, Screen, Skeleton, success } from '../ui';
+import { Button, Card, H1, Note, P, Screen, Skeleton, success } from '@almash/kit/native-app/ui';
 
 type J = { job_number: string; status: string; service: string; date: string | null; start: string | null; end: string | null; address?: { line1?: string; city?: string; postal?: string } | null; notes?: string | null; payout_cents?: number | null;
   checklist?: Array<{ label: string }>; can_start?: boolean };
@@ -32,7 +32,7 @@ export function CrewJob({ id, site }: { id: string; site: string }) {
   return (
     <ScrollView>
       <Screen>
-        {j === null && !err ? <Skeleton rows={3} /> : null}
+        {j === null && !err ? <Skeleton lines={3} /> : null}
         {j ? (
           <>
             <H1>{j.service}</H1>

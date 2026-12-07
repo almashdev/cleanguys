@@ -2,26 +2,38 @@ import * as SecureStore from 'expo-secure-store';
 import * as LocalAuthentication from 'expo-local-authentication';
 import Constants from 'expo-constants';
 import { Platform } from 'react-native';
-import { createApi, type Tokens, type TokenStore } from './api';
+import { createApi, type Role, type Tokens, type TokenStore } from './api';
 
 // Tokens live in the Keychain or Keystore only (never AsyncStorage), readable only while the phone is unlocked, on this
 // phone only. A person is a client or a crew member, never both on one phone: `role` says which.
-const K = { client: 'cleanguys.client', refresh: 'cleanguys.refresh', crew: 'cleanguys.crew', role: 'cleanguys.role', lock: 'cleanguys.biometric' };
+const K = { refresh: 'cleanguys.refresh', roles: 'cleanguys.roles', lock: 'cleanguys.biometric', fns: 'cleanguys.fns', token: (r: Role) => `cleanguys.token.${r}` };
 const opts: SecureStore.SecureStoreOptions = { keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY };
-export type Role = 'client' | 'crew';
+export type { Role };
+const ROLES: Role[] = ['client', 'crew', 'staff', 'fleet', 'investor'];
 const get = (k: string) => SecureStore.getItemAsync(k, opts);
 const put = (k: string, v: string | null) => (v ? SecureStore.setItemAsync(k, v, opts) : SecureStore.deleteItemAsync(k, opts));
 
-export const getRole = async (): Promise<Role | null> => { const r = await get(K.role); return r === 'client' || r === 'crew' ? r : null; };
-export async function saveClient(t: Tokens): Promise<void> { await put(K.client, t.token); await put(K.refresh, t.refresh_token); await put(K.crew, null); await put(K.role, 'client'); }
-export async function saveCrew(token: string): Promise<void> { await put(K.crew, token); await put(K.client, null); await put(K.refresh, null); await put(K.role, 'crew'); }
-export async function clearAll(): Promise<void> { await Promise.all([K.client, K.refresh, K.crew, K.role].map((k) => put(k, null))); }
+/** The portals this phone is signed in to. One phone may hold several (a staff member who is also a client). */
+export async function getRoles(): Promise<Role[]> { const r = (await get(K.roles)) ?? ''; return ROLES.filter((x) => r.split(',').includes(x)); }
+async function setRoles(list: Role[]) { await put(K.roles, list.length ? list.join(',') : null); }
+/** Keep a role's token (the client's refresh token goes with it). */
+export async function saveToken(role: Role, token: string, refresh?: string): Promise<void> {
+  await put(K.token(role), token); if (role === 'client') await put(K.refresh, refresh ?? null);
+  await setRoles([...new Set([...(await getRoles()), role])]);
+}
+export const saveClient = (t: Tokens) => saveToken('client', t.token, t.refresh_token);
+export const saveCrew = (token: string) => saveToken('crew', token);
+export async function clearRole(role: Role): Promise<void> {
+  await put(K.token(role), null); if (role === 'client') await put(K.refresh, null);
+  await setRoles((await getRoles()).filter((x) => x !== role));
+}
+export async function clearAll(): Promise<void> { await Promise.all([...ROLES.map((r) => put(K.token(r), null)), put(K.refresh, null), put(K.roles, null), put(K.fns, null)]); }
 
 const extra = (Constants.expoConfig?.extra ?? {}) as { apiBase?: string; build?: number };
 const base = extra.apiBase ?? 'https://cleanguys.ca/api/m/v1';
 const build = extra.build ?? 1;
 const store: TokenStore = {
-  get: (who) => get(who === 'client' ? K.client : K.crew),
+  get: (who) => get(K.token(who)),
   async refresh() {
     const r = await get(K.refresh); if (!r) return null;
     const a = await createApi(base, build, { get: async () => null, refresh: async () => null }).refresh(r);
@@ -30,12 +42,13 @@ const store: TokenStore = {
   }
 };
 const raw = createApi(base, build, store);
-/** The phone alert calls take no role here: the role this phone signed in as picks the client or the crew route. */
+const pushRole = async (): Promise<'client' | 'crew'> => ((await getRoles()).includes('crew') ? 'crew' : 'client');
+/** The phone alert calls take no role here: a crew sign-in picks the crew route, anything else the client route. */
 export const api = {
   ...raw,
-  pushRegister: async (token: string, platform: 'ios' | 'android', device: string) => raw.pushRegister((await getRole()) ?? 'client', token, platform, device),
-  pushRemove: async (token: string | null) => raw.pushRemove((await getRole()) ?? 'client', token),
-  pushTest: async () => raw.pushTest((await getRole()) ?? 'client')
+  pushRegister: async (token: string, platform: 'ios' | 'android', device: string) => raw.pushRegister(await pushRole(), token, platform, device),
+  pushRemove: async (token: string | null) => raw.pushRemove(await pushRole(), token),
+  pushTest: async () => raw.pushTest(await pushRole())
 };
 export const platform: 'ios' | 'android' = Platform.OS === 'android' ? 'android' : 'ios';
 
@@ -56,3 +69,7 @@ export async function unlock(): Promise<boolean> {
   const r = await LocalAuthentication.authenticateAsync({ promptMessage: 'Unlock CleanGuys', fallbackLabel: 'Use passcode' });
   return r.success;
 }
+
+/** Extra role names the shell shows portals for (a staff sign-in lists its functions: admin, sales, dispatch, finance). */
+export async function getFunctions(): Promise<string[]> { return ((await get(K.fns)) ?? '').split(',').filter(Boolean); }
+export const saveFunctions = (list: string[]) => put(K.fns, list.length ? list.join(',') : null);
