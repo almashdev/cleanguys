@@ -3,6 +3,7 @@ import { KeyboardAvoidingView, Platform } from 'react-native';
 import { Button, Field, H1, Note, P, Screen, success } from '@almash/kit/native-app/ui';
 import { api, saveClient } from '../session';
 import type { AuthMethod } from '../slice';
+import { CrewSignIn } from './crew/CrewSignIn';
 
 /** Client sign-in: email and password. Account creation and password reset are native screens (the client slice). */
 function ClientSignIn({ onDone }: { onDone: () => void }) {
@@ -26,32 +27,6 @@ function ClientSignIn({ onDone }: { onDone: () => void }) {
         <Field label="Password" value={password} onChangeText={setPassword} secureTextEntry autoComplete="current-password" textContentType="password" enterKeyHint="go" onSubmitEditing={go} />
         {err ? <Note kind="bad">{err}</Note> : null}
         <Button title="Sign in" onPress={go} busy={busy} />
-      </Screen>
-    </KeyboardAvoidingView>
-  );
-}
-
-/** Crew sign-in: we email a one-use link that opens this app (App.tsx finishes it). */
-function CrewSignIn({ onDone: _ }: { onDone: () => void }) {
-  const [email, setEmail] = useState(''); const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState<string | null>(null); const [sent, setSent] = useState<string | null>(null);
-  async function go() {
-    if (!email.trim()) { setErr('Add your email address.'); return; }
-    setBusy(true); setErr(null); setSent(null);
-    const r = await api.crewBegin(email.trim());
-    setBusy(false);
-    if (!r.ok) { setErr(r.error); return; }
-    setSent(r.data.message);
-  }
-  return (
-    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <Screen>
-        <H1>Crew sign-in</H1>
-        <P quiet>Subcontractor companies: we email you a one-use link that opens this app.</P>
-        <Field label="Email" value={email} onChangeText={setEmail} keyboardType="email-address" autoComplete="email" textContentType="emailAddress" autoCapitalize="none" inputMode="email" enterKeyHint="go" onSubmitEditing={go} />
-        {err ? <Note kind="bad">{err}</Note> : null}
-        {sent ? <Note kind="ok">{sent}</Note> : null}
-        <Button title="Email me the link" onPress={go} busy={busy} />
       </Screen>
     </KeyboardAvoidingView>
   );

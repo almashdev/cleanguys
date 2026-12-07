@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { COPY } from '@/features/subs/copy';
 import { ActionForm } from '@/features/staff/ActionForm';
 import { Card, Empty, PageTitle } from '@/features/staff/ui';
 import { longDay } from '@/lib/money';
@@ -20,9 +21,9 @@ export default async function SubCalendar() {
   const today = new Date().toISOString().slice(0, 10);
   return (
     <>
-      <PageTitle title="Calendar" sub="Your hours, your time off and your next two weeks. Offers come only for times you are free, with travel time between jobs." />
+      <PageTitle title={COPY.calendar.title} sub={COPY.calendar.sub} />
       <div className="space-y-6">
-        <Card title="Next two weeks">
+        <Card title={COPY.calendar.nextTitle}>
           <ul className="grid gap-3 sm:grid-cols-2" data-testid="sub-calendar">{c.days.map((d) => (
             <li key={d.day} className="rounded-lg border border-slate-200 p-3 text-sm">
               <p className="font-semibold">{longDay(d.day)}</p>
@@ -30,8 +31,8 @@ export default async function SubCalendar() {
               {d.jobs.length ? <ul className="mt-1 space-y-1">{d.jobs.map((j) => <li key={j.id}><Link className="underline" href={`/subcontractor/jobs/${j.id}`}>{j.start ? j.start.slice(0, 5) : 'Any time'} · {j.job_number}</Link> · {j.service}{j.city ? `, ${j.city}` : ''}</li>)}</ul> : null}
             </li>))}</ul>
         </Card>
-        <Card title="Working hours">
-          <p className="mb-3 text-sm text-slate-700">{c.custom ? 'Your own hours.' : 'Standard hours until you save your own.'}</p>
+        <Card title={COPY.calendar.hoursTitle}>
+          <p className="mb-3 text-sm text-slate-700">{c.custom ? COPY.calendar.hoursCustom : COPY.calendar.hoursStandard}</p>
           <ActionForm action={saveHours} label="Save the hours">
             <fieldset className="w-full space-y-2"><legend className="sr-only">Days and hours</legend>{DAYS.map((name, d) => {
               const h = c.hours[String(d)];
@@ -45,16 +46,16 @@ export default async function SubCalendar() {
             <label className="text-sm font-semibold">Teams working at once<input type="number" name="teams" min={1} max={20} defaultValue={c.teams} className={`${input} w-24`} /></label>
           </ActionForm>
         </Card>
-        <Card title="Time off">
+        <Card title={COPY.calendar.offTitle}>
           {c.off.length ? <ul className="mb-4 space-y-2 text-sm">{c.off.map((o) => (
             <li key={o.id} className="flex flex-wrap items-center gap-3">{longDay(o.from)}{o.to !== o.from ? ` to ${longDay(o.to)}` : ''}{o.reason ? `: ${o.reason}` : ''}
-              <ActionForm action={removeTimeOff} label="Remove" tone="quiet" hidden={{ id: o.id }} /></li>))}</ul> : <Empty>No time off coming up.</Empty>}
+              <ActionForm action={removeTimeOff} label="Remove" tone="quiet" hidden={{ id: o.id }} /></li>))}</ul> : <Empty>{COPY.calendar.offEmpty}</Empty>}
           <div className="mt-3"><ActionForm action={addTimeOff} label="Add time off" tone="quiet">
             <label className="text-sm font-semibold">First day<input type="date" name="from" min={today} required className={input} /></label>
             <label className="text-sm font-semibold">Last day<input type="date" name="to" min={today} className={input} /></label>
             <label className="text-sm font-semibold">Why (optional)<input name="reason" maxLength={200} className={`${input} w-56`} /></label>
           </ActionForm></div>
-          <p className="mt-2 text-xs text-slate-700">A job you already have on those days stays yours; Dispatch are told at once so they can move it.</p>
+          <p className="mt-2 text-xs text-slate-700">{COPY.calendar.offNote}</p>
         </Card>
       </div>
     </>
