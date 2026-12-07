@@ -5,6 +5,7 @@ import { pageMeta } from '@/lib/meta';
 import { PAGES } from '@/lib/pages';
 import { SITE } from '@/lib/site';
 import { postDate, posts } from '@/server/blog';
+import { BLOG_PAGE } from '@/features/site-pages/copy';
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = pageMeta(SITE, PAGES.blog);
@@ -13,7 +14,7 @@ export const metadata: Metadata = pageMeta(SITE, PAGES.blog);
 export default async function Blog() {
   const list = await posts();
   return (
-    <PageShell title="Property care tips" intro="Guides and seasonal advice for looking after the outside of your home or business in the GTA." trail={[['Blog']]} path="/blog">
+    <PageShell title={BLOG_PAGE.title} intro={BLOG_PAGE.intro} trail={[['Blog']]} path="/blog">
       {list.length === 0 ? (
         <p className="text-lg text-muted-foreground">New guides are on the way. In the meantime, see <Link href="/services" className="text-primary underline">our exterior property services</Link> or <Link href="/faq" className="text-primary underline">read the questions and answers</Link>.</p>
       ) : (

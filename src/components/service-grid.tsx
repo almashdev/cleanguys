@@ -2,6 +2,7 @@ import Link from "next/link"
 import { Button } from "@/components/ui/button"
 import { ServiceCard } from "@/components/service-card"
 import { services } from "@/lib/services"
+import { SERVICES_HEAD } from "@/features/site-pages/copy"
 
 interface ServiceGridProps {
   compact?: boolean
@@ -17,10 +18,10 @@ export function ServiceGrid({ compact = false, showCTA = true, headingAs: Headin
         {/* Section Header */}
         <div className="text-center mb-16">
           <Heading className="font-heading text-4xl md:text-5xl lg:text-6xl font-bold text-foreground mb-6">
-            Our Services
+            {SERVICES_HEAD.title}
           </Heading>
           <p className="text-xl md:text-2xl text-muted-foreground max-w-3xl mx-auto">
-            Professional exterior property care for homes and businesses
+            {SERVICES_HEAD.lead}
           </p>
         </div>
 
@@ -41,7 +42,7 @@ export function ServiceGrid({ compact = false, showCTA = true, headingAs: Headin
         {showCTA && (
           <div className="mt-16 bg-primary rounded-2xl p-8 md:p-12 text-center">
             <CtaHeading className="font-heading text-2xl md:text-3xl font-bold text-primary-foreground mb-4">
-              Need multiple services? We can handle it all in one visit.
+              {SERVICES_HEAD.cta}
             </CtaHeading>
             <Button
               asChild

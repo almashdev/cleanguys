@@ -1,17 +1,17 @@
 import type { Metadata } from 'next';
 import { notFound, permanentRedirect } from 'next/navigation';
 import { faq, service as serviceLd } from '@almash/kit/seo';
-import type { VizStat } from '@almash/kit/seo-viz';
 import { Crumbs } from '@/components/crumbs';
 import { JsonLd } from '@/components/json-ld';
 import { QuoteForm } from '@/components/quote-form';
-import { dollars, linkSection, shortDate, VizBoard, VizFaq } from '@/features/seo/board';
+import { linkSection, VizBoard, VizFaq } from '@/features/seo/board';
+import { placeContent } from '@/features/site-pages/seo';
 import { kitText } from '@/features/kit/engine';
 import { pageMeta } from '@/lib/meta';
 import { getServiceBySlug } from '@/lib/services';
 import { SITE } from '@/lib/site';
 import { facts, phoneDisplay } from '@/server/facts';
-import { factSentence, seoPage } from '@/server/seo-page';
+import { seoPage } from '@/server/seo-page';
 
 // Family CG1, "service in place". Rendered on demand from one database read; nothing is pre-built. A synonym answers
 // a redirect to its group page, an unknown or switched-off term or place answers 404, and a page below the quality
@@ -40,15 +40,7 @@ export default async function PlacePage({ params }: Props) {
   const path = `/services/${pg.service.slug}/${pg.place.slug}`;
   const content = getServiceBySlug(pg.service.slug);
   const text = kitText({ path, service: pg.service.name, serviceSlug: pg.service.slug, place: pg.place.name, region: pg.place.region, parent: pg.place.parent_name, seasonal: pg.service.seasonal, includes: content?.includes ?? [] });
-  const qa = [
-    { question: `Does CleanGuys offer ${pg.service.name.toLowerCase()} in ${pg.place.name}?`, answer: `Yes. ${pg.place.name} is inside the CleanGuys service area. Send the quote request with your address and the form confirms coverage right away.` },
-    { question: `How do I get a price for ${pg.service.name.toLowerCase()} in ${pg.place.name}?`, answer: 'Fill in the quote request on this page. You get a request number by email and a written quote within one business day.' },
-    ...pg.facts.filter((x) => x.key === 'next_crew_date' || x.key === 'median_quote_cents' || x.key === 'distance_km').map((x) => ({
-      question: x.key === 'next_crew_date' ? `When is the next crew in ${pg.place.name}?` : x.key === 'median_quote_cents' ? `What does ${pg.service.name.toLowerCase()} cost in ${pg.place.name}?` : `How far is ${pg.place.name} from the CleanGuys crew base?`,
-      answer: factSentence(x, pg.place.name)
-    }))
-  ];
-  const dataAnswers = qa.length - 2;
+  const pc = placeContent(pg, text);
   return (
     <>
       <section className="bg-secondary pt-32 pb-12 md:pt-40 md:pb-16">
@@ -62,25 +54,16 @@ export default async function PlacePage({ params }: Props) {
       </section>
 
       <section className="bg-background py-12 md:py-16"><div className="mx-auto max-w-4xl space-y-8 px-4 sm:px-6 lg:px-8">
-        <VizBoard sections={[
-          { id: 'about', heading: `${pg.service.name} in ${pg.place.name}`, icon: 'sparkle', paras: text.paragraphs },
-          { id: 'steps', heading: 'How it works', icon: 'route', paras: text.steps },
-          ...(pg.facts.length ? [{ id: 'facts', heading: `${pg.service.name} in ${pg.place.name}: the local facts`, icon: 'pin', paras: pg.facts.map((x) => factSentence(x, pg.place.name)),
-            stats: pg.facts.filter((x) => x.key === 'median_quote_cents' || x.key === 'next_crew_date' || x.key === 'distance_km').map((x): VizStat => x.key === 'median_quote_cents' ? { value: dollars(Number(x.value)), label: `Median accepted quote in ${pg.place.name}`, key: true, icon: 'dollar' } : x.key === 'next_crew_date' ? { value: shortDate(String(x.value)), label: `Next crew in ${pg.place.name}`, key: true, icon: 'calendar' } : { value: String(x.value), unit: 'km', label: `${pg.place.name} from the crew base`, key: true, icon: 'route' }) }] : [])
-        ]} />
-        <VizFaq items={qa} title={`Questions about ${pg.service.name.toLowerCase()} in ${pg.place.name}`} />
-        <VizBoard idPrefix="vzl" sections={[linkSection('more', 'More from CleanGuys', [
-          ...(pg.service.has_page ? [{ href: `/services/${pg.service.slug}`, label: `${pg.service.name} across the GTA` }] : []),
-          ...(pg.place.has_page ? [{ href: `/locations/${pg.place.slug}`, label: `Exterior services in ${pg.place.name}` }] : []),
-          ...pg.nearby.map((n) => ({ href: `/services/${pg.service.slug}/${n.slug}`, label: `${pg.service.name} in ${n.name}` })),
-          ...pg.related.map((r) => ({ href: `/services/${r.slug}`, label: r.name }))])]} />
+        <VizBoard sections={pc.sections} />
+        <VizFaq items={pc.qa} title={pc.qaTitle} />
+        <VizBoard idPrefix="vzl" sections={[linkSection('more', 'More from CleanGuys', pc.more)]} />
       </div></section>
 
       <QuoteForm defaultService={pg.service.slug} defaultCity={pg.place.name} phone={f.support_phone} phoneDisplay={phoneDisplay(f.support_phone)} />
       <JsonLd nodes={[
         serviceLd(SITE, { name: `${pg.service.name} in ${pg.place.name}`, path, description: pg.service.summary, serviceType: pg.service.name, areaServed: [pg.place.name], fromPriceCents: pg.service.from_price_cents ?? undefined, currency: 'CAD' }),
         // FAQ markup only when at least three answers carry this page's own data
-        dataAnswers >= 3 ? faq(qa) : null
+        pc.dataAnswers >= 3 ? faq(pc.qa) : null
       ]} />
     </>
   );

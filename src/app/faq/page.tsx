@@ -7,13 +7,14 @@ import { HOME_FAQ, MORE_FAQ } from '@/lib/faq';
 import { pageMeta } from '@/lib/meta';
 import { PAGES } from '@/lib/pages';
 import { SITE } from '@/lib/site';
+import { FAQ_PAGE } from '@/features/site-pages/copy';
 
 export const metadata: Metadata = pageMeta(SITE, PAGES.faq);
 
 export default function Faq() {
   const items = [...HOME_FAQ, ...MORE_FAQ];
   return (
-    <PageShell title="Questions and answers" intro="The questions clients ask us most, answered plainly." trail={[['FAQ']]} path="/faq">
+    <PageShell title={FAQ_PAGE.title} intro={FAQ_PAGE.intro} trail={[['FAQ']]} path="/faq">
       <dl className="space-y-8">
         {items.map((q) => (
           <div key={q.question}>
