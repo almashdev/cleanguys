@@ -19,7 +19,7 @@ sort: 13
 | Services and areas | Tick what you do and the cities you work in, on the same form. Offers match these. |
 | Insurance proof | A photo or PDF of your liability insurance certificate and the date it expires. Press **Upload the insurance proof**. |
 | WSIB proof | Your WSIB clearance certificate and the date it expires. Press **Upload the WSIB proof**. |
-| Payout account | Press **Set up your payout account**. You enter your bank details on the payment provider's own secure page, never on our site. |
+| Bank account for payouts | Type the name on the account, the institution, transit and account numbers, then press **Save the bank account**. We keep the number encrypted and check it with you before payouts use it; until then payouts come by Interac e-Transfer. |
 | Subcontractor agreement | Press **Read and sign the agreement**, read it, type your name and sign. |
 
 > Tip: Dispatch check each document within one business day. When every step is done your company becomes active by itself and offers start.
@@ -64,7 +64,7 @@ sort: 13
 > blurb: Payouts per job, approved and sent to your bank.
 
 1. Open **Earnings**: what is on its way and what was sent, one line per job.
-2. A finished job's payout waits for approval. Once approved it is sent to your payout account after the hold days; you get an email when it is approved and when it is sent.
+2. A finished job's payout waits for approval. Once approved it is deposited to your bank account after the hold days; you get an email when it is approved and when it is sent.
 3. A payout waits while a problem or a serious quality concern on that job is open.
 
 ## Tips {#tips}

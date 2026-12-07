@@ -122,7 +122,7 @@ Every form on the site lands in **Leads**, newest first.
 CleanGuys does no work in house: every job is done by a subcontractor company. **Subcontractors** lists them, newest first, with a filter for **Applications**, **Setting up**, **Active** and **Paused**. Sales and Finance can read it; Dispatch answer.
 
 1. A new application opens a To-do. Open the company and press **Approve to onboard**, or write the reason and press **Decline**. Either way the company is emailed.
-2. An approved company signs in to its own portal and finishes five steps: business details, services and areas, insurance proof, WSIB proof, a payout account and the agreement signed online. The onboarding card shows which are left.
+2. An approved company signs in to its own portal and finishes five steps: business details, services and areas, insurance proof, WSIB proof, a bank account for payouts and the agreement signed online. The onboarding card shows which are left.
 3. Each uploaded document opens a To-do. Press **Open the file**, check the name and the expiry date, then **Approve**, or write what to fix and press **Send back**.
 4. When every step is done the company becomes active by itself and starts getting offers.
 5. Documents are watched: the company is reminded before one expires, and on the expiry day it is paused until a new one is approved.
@@ -147,7 +147,7 @@ CleanGuys does no work in house: every job is done by a subcontractor company. *
 1. Every finished job makes a payout line and a To-do. Open **Payouts**.
 2. Each line shows what the job brought in before tax, the company's payout and what CleanGuys keeps.
 3. Press the approve button. Finance approve up to their limit; an Admin approves above it. Nothing is approved while a problem or a major quality flag on the job is open.
-4. An approved payout is sent to the company's payout account after the hold days. The company is emailed when it is approved and when it is sent.
+4. An approved payout is deposited to the company's verified bank account through Airwallex after the hold days. A company whose bank account is not verified yet is paid by hand: a To-do asks for an Interac e-Transfer. The company is emailed when it is approved and when it is sent.
 5. Press **Hold** with a reason to wait (a client complaint, a check). Only an Admin can cancel a payout.
 
 ## Tips {#tips}

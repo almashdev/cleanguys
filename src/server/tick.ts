@@ -11,7 +11,7 @@ import { runPdfJobs, signedCopyHandler } from '@almash/kit/esign';
 import { documents, esignDb } from '@/integrations/esign';
 import { hubPost } from './session';
 import { queueManualPayouts, runPayouts } from '@almash/kit/payments';
-import { payDb, payments, paymentsReady } from '@/integrations/payments';
+import { payDb, payments, paymentsReady, sendAirwallexPayouts } from '@/integrations/payments';
 import { subscriptions } from '@/integrations/subscriptions';
 import { facts } from './facts';
 import { runPush } from './push';
@@ -182,7 +182,7 @@ export const JOBS: readonly Job[] = [
   { name: 'listings', every: 60, run: () => server('job_listings') },
   { name: 'disputes', every: 60, run: () => server('job_disputes') },
   // owner rule 2026-11-24: Connect payouts are not offered, so each payout due becomes an Admin To do (kit sql/manual-payout.sql.tmpl); the fake still pays out (tests)
-  { name: 'payouts', every: 60, run: async () => { if (paymentsReady() && payments().mode === 'fake') await runPayouts(payments().adapter, payDb); else await queueManualPayouts(payDb); } },
+  { name: 'payouts', every: 60, run: async () => { if (paymentsReady() && payments().mode === 'fake') { await runPayouts(payments().adapter, payDb); return; } try { await sendAirwallexPayouts(); } finally { await queueManualPayouts(payDb); } } },
   // CarmaCars release 50 port (0063): crash To dos with no report for 24 hours close; the Admins' daily email from 07:00
   { name: 'crash_sweep', every: 60, run: () => server('kit_crash_todos_sweep') },
   { name: 'admin_digest', every: 15, run: () => sendAdminDigests() }

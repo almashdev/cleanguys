@@ -2,16 +2,16 @@ import { ActionForm } from '@/features/staff/ActionForm';
 import { Card, Empty, PageTitle, Pill } from '@/features/staff/ui';
 import { docLabel, STEP_LABEL, subFile } from '@/features/subs/labels';
 import { longDay } from '@/lib/money';
-import { saveSubProfile, startSubAgreement, startSubPayouts, uploadSubDocument } from '@/server/actions/sub';
+import { saveSubBank, saveSubProfile, startSubAgreement, uploadSubDocument } from '@/server/actions/sub';
 import { subCall, type SubHome } from '@/server/sub';
 
 const input = 'mt-1 block min-h-11 w-full rounded-md border border-slate-300 bg-white px-2';
 const done = (ok: boolean) => <span className={`ml-2 rounded-full px-2 py-0.5 text-xs font-semibold ${ok ? 'bg-emerald-100 text-emerald-900' : 'bg-amber-100 text-amber-900'}`}>{ok ? 'Done' : 'To do'}</span>;
 
 // Onboarding and the account: business details, services and areas, insurance and WSIB proof with their expiry,
-// the payout account (set up with the payment provider, so no bank number is ever typed here) and the agreement.
+// the bank account for payouts (kept encrypted, verified by an Admin before Airwallex pays it) and the agreement.
 export default async function Onboarding({ searchParams }: { searchParams: Promise<{ signed?: string }> }) {
-  const [h, sp] = await Promise.all([subCall<SubHome>('sub_home'), searchParams]);
+  const [h, sp, bank] = await Promise.all([subCall<SubHome>('sub_home'), searchParams, subCall<{ holder: string; last4: string; verified: boolean } | null>('sub_bank')]);
   const c = h.company;
   const approved = !['applied', 'pending'].includes(c.status);
   return (
@@ -46,11 +46,18 @@ export default async function Onboarding({ searchParams }: { searchParams: Promi
               <label className="text-sm font-semibold">Expires on<input name="expires_on" type="date" required className={input} /></label>
             </ActionForm></div>)) : <p className="mt-3 text-sm">Uploads open once your application is approved.</p>}
         </Card>
-        <Card title="Payout account">
-          <p className="mb-3 text-sm text-slate-700">Payouts go straight to your bank through our payment provider. You enter your bank details on the provider's own secure page; they never pass through this site and are never stored here.</p>
-          {h.payouts_account?.payouts_enabled ? <p className="text-sm font-semibold text-emerald-800" role="status">Your payout account is ready.</p> : approved ? (
-            <ActionForm action={startSubPayouts} label={h.payouts_account ? 'Finish your payout account' : 'Set up your payout account'} />) : <p className="text-sm">This opens once your application is approved.</p>}
-          {h.payouts_account && !h.payouts_account.payouts_enabled && h.payouts_account.currently_due.length ? <p className="mt-2 text-sm text-slate-700">Still needed by the provider: {h.payouts_account.currently_due.length} item{h.payouts_account.currently_due.length === 1 ? '' : 's'}.</p> : null}
+        <Card title="Bank account for payouts">
+          <p className="mb-3 text-sm text-slate-700">{bank ? `${bank.holder}, account ending ${bank.last4}. ${bank.verified ? 'Verified: approved payouts are deposited here.' : 'We check it with you before payouts use it. Until then payouts come by Interac e-Transfer.'}` : 'Add the Canadian business bank account your payouts go to. Until it is checked, payouts come by Interac e-Transfer.'}</p>
+          {approved ? (
+            <ActionForm action={saveSubBank} label={bank ? 'Replace the bank account' : 'Save the bank account'}>
+              <div className="grid w-full gap-3 sm:grid-cols-2">
+                <label className="text-sm font-semibold sm:col-span-2">Name on the account<input name="holder" required minLength={2} maxLength={120} autoComplete="organization" className={input} /></label>
+                <label className="text-sm font-semibold">Institution number (3 digits)<input name="institution_no" required inputMode="numeric" pattern="\d{3}" className={input} /></label>
+                <label className="text-sm font-semibold">Transit number (5 digits)<input name="transit_no" required inputMode="numeric" pattern="\d{5}" className={input} /></label>
+                <label className="text-sm font-semibold sm:col-span-2">Account number (7 to 12 digits)<input name="account_no" required inputMode="numeric" pattern="[0-9 -]{7,16}" autoComplete="off" className={input} /></label>
+              </div>
+            </ActionForm>) : <p className="text-sm">This opens once your application is approved.</p>}
+          <p className="mt-3 text-sm text-slate-600">We keep the number encrypted and show only the last four digits. A new account is checked again before it is used.</p>
         </Card>
         <Card title="Subcontractor agreement">
           {c.agreement_signed_at ? <p className="text-sm font-semibold text-emerald-800">Signed. A copy is kept with your account.</p> : approved ? (
