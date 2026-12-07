@@ -12,19 +12,20 @@ The app is `apps/cleanguys-native` (Expo, React Native), bundle and package id `
 
 ## What the owner does (accounts and keys)
 
-Everything here is under Almash Corp, never another brand's account. Claude never types a password, a key or a code; paste secrets yourself. The company-wide steps (1, 2 and the Expo account) are done once for all brands; the Firebase and store records are per app.
+Everything here is under Almash Inc., never another brand's account. Claude never types a password, a key or a code; paste secrets yourself. The company-wide steps (1, 2 and the Expo account) are done once for all brands; the Firebase and store records are per app.
 
-1. **D-U-N-S number** for Almash Corp (free, about 5 business days). Skip if it exists.
+1. **D-U-N-S number** for Almash Inc. (free, about 5 business days). Skip if it exists.
 2. **Apple Developer Program**, organisation, 99 USD a year (once for all brands). Then App Store Connect: make the app record `CleanGuys`, bundle id `ca.cleanguys.app`. Tell Claude the 10 character Team ID.
 3. **Google Play Console**, organisation, 25 USD once (all brands). Make the app `CleanGuys`, package `ca.cleanguys.app`. After the first signed build, copy the app signing SHA-256 fingerprint (Play Console, Setup, App signing).
 4. **Expo account** (free, once): make an access token (expo.dev, Account settings, Access tokens) and add it as the GitHub secret `EXPO_TOKEN` on this repository.
 5. **Firebase** (console.firebase.google.com): make the project `cleanguys` with the Android app `ca.cleanguys.app` and the iPhone app `ca.cleanguys.app`. Upload the Apple push key (Apple Developer, Keys, Apple Push Notifications) to Firebase, Project settings, Cloud Messaging. Download `google-services.json`, `GoogleService-Info.plist` and the service account JSON (Project settings, Service accounts, Generate new private key).
 6. **Server env** (the Almash server's env file for cleanguys; paste yourself): `FCM_SERVICE_ACCOUNT` (the service account JSON on one line), `APPLE_TEAM_ID` (step 2), `ANDROID_CERT_SHA256` (step 3, comma separated if several). The next deploy picks them up.
 7. **GitHub secrets** for the build: the two Firebase files as `GOOGLE_SERVICES_JSON` and `GOOGLE_SERVICE_INFO_PLIST` (base64 of each file).
+8. **Store keys for submitting** (each store makes the key; paste them yourself as GitHub secrets, base64 of the file): App Store Connect, Users and Access, Integrations, App Store Connect API, make a key with the App Manager role: `APP_STORE_CONNECT_API_KEY` (the .p8 file), `ASC_KEY_ID`, `ASC_ISSUER_ID`. Google Play Console, Setup, API access: make a service account with the Release manager role: `PLAY_SERVICE_ACCOUNT_JSON`.
 
 ## Build and submit (Claude, once the steps above are done)
 
 1. Replace the icon files (`apps/cleanguys-native/assets/icon.png`, `apps/cleanguys-native/assets/splash.png`, `apps/cleanguys-native/assets/icon-foreground.png`) with the final artwork if it changed (icon 1024 pixels square, splash 2732).
 2. Run the workflow `apps-native` (Actions, Run workflow, platform `all`). It runs `eas build --profile production`.
-3. Submit: `eas submit` for each store, with the listing from `docs/apps/store-listing.md` and screenshots at 6.7 inch and 5.5 inch iPhone and a 7 inch tablet size for Android. Review notes: give the review team a test account (the owner makes it in Admin).
+3. Store pack: the listing text, graphics, review notes and the screenshot list are in `apps/cleanguys-native/store` (checked by `node node_modules/@almash/kit/bin/native-store-check.mjs`). Screenshots are taken on a phone from the first test build, as the demo account, into `store/screenshots/<device>/` (the list is in `store/screenshots.json`). Run the workflow again with Submit ticked: it sends the build to App Store Connect (TestFlight) and the Google Play internal track. Moving it to review and production release stays a click in each console. Review notes: give the review team a test account (the owner makes it in Admin).
 4. After approval, check on a real phone: sign in, turn alerts on (the test alert arrives), tap a link from an email (it opens the app), delete the account from Settings.
