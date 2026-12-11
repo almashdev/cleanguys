@@ -1,0 +1,219 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+// Staff pages in the app: the allow-lists, the refusal paths and the shapes the site's pages rely on.
+const m = vi.hoisted(() => ({ door: vi.fn(), server: vi.fn(), chat: vi.fn(), learn: { guides: vi.fn(), home: vi.fn(), section: vi.fn(), attempt: vi.fn(), seen: vi.fn() }, docAdd: vi.fn(), store: vi.fn(), shot: vi.fn(), me: { id: '0b9c1f7e-6f5f-4c52-8d2f-5d9f0b7a1c11', aal: 'aal2', role: 'sales' as string, suspended: false, grace: false } }));
+vi.mock('@/lib/db', () => ({ door: m.door, server: m.server }));
+vi.mock('@/lib/env', () => ({ env: { siteOrigin: 'https://cleanguys.test' } }));
+vi.mock('@/lib/schema-marker', () => ({ SCHEMA_MARKER: '0079' }));
+vi.mock('@/integrations/search', () => ({ gscConfig: () => ({ keys: null }) }));
+vi.mock('@/integrations/esign', () => ({ documents: () => ({ get: async () => ({ body: new Uint8Array([1, 2, 3]) }) }) }));
+vi.mock('@/server/chat', () => ({ chatStaff: m.chat }));
+vi.mock('@/server/bug-report', () => ({ storeBugReport: m.store, bugShot: m.shot }));
+vi.mock('@/server/company-document-file', () => ({ addCompanyDocumentVersion: m.docAdd }));
+vi.mock('@/server/grid', () => ({ gridCounts: async () => ({ indexed: 5 }) }));
+vi.mock('@/features/learn/server', () => ({ learn: m.learn }));
+vi.mock('./staff', () => ({
+  staffDoor: async (_c: unknown, run: (me: unknown) => Promise<Response>, o: { admin?: boolean } = {}) => {
+    if (o.admin && m.me.role !== 'admin') return Response.json({ ok: false, error: 'This needs an Admin.' }, { status: 403 });
+    return run(m.me);
+  }
+}));
+
+import { ACTS, READS, module, readParams } from './staff-ops';
+import { MOBILE_ROUTES, matchRoute } from '../contract';
+
+const call = async (path: string, body: unknown) => {
+  const x = matchRoute('POST', path, module.routes)!;
+  const res = await module.handle({ req: new Request(`https://cleanguys.test/api/m/v1${path}`, { method: 'POST' }), route: x.route, params: x.params, body, email: null, session: null });
+  return { status: res.status, json: (await res.json()) as { ok: boolean; data?: any; error?: string } };
+};
+beforeEach(() => { Object.values(m.learn).forEach((f) => f.mockReset()); m.door.mockReset(); m.server.mockReset(); m.chat.mockReset(); m.docAdd.mockReset(); m.store.mockReset(); m.shot.mockReset(); m.me.role = 'sales'; m.me.grace = false; });
+
+describe('routes', () => {
+  it('are unique, limited and owned by the module that checks the caller', () => {
+    const keys = module.routes.map((r) => `${r.method} ${r.path}`);
+    expect(new Set(keys).size).toBe(keys.length);
+    expect(module.routes.every((r) => r.auth === 'module' && r.perMinute > 0 && r.perMinute <= 240)).toBe(true);
+    expect(keys.some((k) => MOBILE_ROUTES.some((x) => `${x.method} ${x.path}` === k))).toBe(false);
+  });
+});
+
+describe('reads', () => {
+  it('know their name and only pass their own keys, each by its rule', () => {
+    expect(readParams('nope', {})).toBeNull();
+    expect(readParams('constructor', {})).toBeNull();
+    expect(readParams('messages', { id: 'x', extra: 1 })).toEqual({ id: '' });
+    expect(readParams('messages', { id: m.me.id })).toEqual({ id: m.me.id });
+    expect(readParams('visitors', { view: 'history' })).toEqual({ view: 'history' });
+    expect(readParams('visitors', { view: 'all' })).toEqual({ view: 'live' });
+    expect(readParams('search', { q: 'ab\ncd' })).toEqual({});
+    expect(Object.keys(READS).length).toBe(14);
+  });
+  it('run the door read the site page runs, with the caller as the person', async () => {
+    m.door.mockResolvedValue({ rows: [] });
+    const r = await call('/staff/ops/read', { name: 'unanswered', params: {} });
+    expect(r.json.ok).toBe(true);
+    expect(r.json.data.copy.title).toBe('Unanswered');
+    expect(m.door).toHaveBeenCalledWith(m.me, 'staff_read', 'unanswered', {});
+  });
+  it('send the page\'s words with its data, and how long each row has waited', async () => {
+    m.door.mockResolvedValue({ sla_minutes: 15, rows: [{ minutes: 75 }] });
+    const r = (await call('/staff/ops/read', { name: 'unanswered', params: {} })).json.data;
+    expect(r.copy.sub).toMatch(/Past 15 minutes/);
+    expect(r.data.rows[0].wait).toBe('1 h 15 min');
+    m.door.mockResolvedValue({ rows: [] });
+    expect((await call('/staff/ops/read', { name: 'company_documents', params: {} })).json.data.copy.kinds.length).toBe(8);
+  });
+  it('send Admin reads through admin_read, so the database refuses anyone else', async () => {
+    m.door.mockResolvedValue({ rows: [] });
+    await call('/staff/ops/read', { name: 'company_documents', params: {} });
+    expect(m.door).toHaveBeenCalledWith(m.me, 'admin_read', 'company_documents', {});
+  });
+  it('answer an unknown read 404 and a short search with nothing, without the database', async () => {
+    expect((await call('/staff/ops/read', { name: 'jobs', params: {} })).status).toBe(404);
+    expect((await call('/staff/ops/read', { name: 'search', params: { q: 'a' } })).json.data.data).toEqual([]);
+    expect(m.door).not.toHaveBeenCalled();
+  });
+  it('add the grid counts to the SEO read', async () => {
+    m.door.mockResolvedValue({ link: {} });
+    expect((await call('/staff/ops/read', { name: 'seo', params: {} })).json.data.data).toMatchObject({ grid: { indexed: 5 }, keys: false });
+  });
+});
+
+describe('actions', () => {
+  it('map to the site action\'s door call and words', async () => {
+    m.door.mockResolvedValue(null);
+    expect((await call('/staff/ops/act', { name: 'closeTodo', params: { id: 'abc' } })).json.data).toEqual({ message: 'Done.' });
+    expect(m.door).toHaveBeenLastCalledWith(m.me, 'staff_do', 'todo_close', { id: 'abc' });
+    await call('/staff/ops/act', { name: 'setNoticePref', params: { code: 'lead', email: true } });
+    expect(m.door).toHaveBeenLastCalledWith(m.me, 'staff_do', 'notice_pref_set', { code: 'lead', email: true });
+    await call('/staff/ops/act', { name: 'saveGamePrize', params: { key: 'k', label: 'L', weight: '5', active: false } });
+    expect(m.door).toHaveBeenLastCalledWith(m.me, 'admin_do', 'game_prize_save', { key: 'k', label: 'L', weight: 5, active: false });
+  });
+  it('snooze to tomorrow, about 24 hours on', async () => {
+    m.door.mockResolvedValue(null);
+    await call('/staff/ops/act', { name: 'snoozeTodo', params: { id: 'abc' } });
+    const until = new Date((m.door.mock.calls[0]![3] as { until: string }).until).getTime();
+    expect(Math.abs(until - Date.now() - 24 * 3600_000)).toBeLessThan(5000);
+  });
+  it('refuse a name not on the list and never reach the database', async () => {
+    expect((await call('/staff/ops/act', { name: 'deleteEverything', params: {} })).status).toBe(404);
+    expect((await call('/staff/ops/act', { name: '__proto__', params: {} })).status).toBe(404);
+    expect(m.door).not.toHaveBeenCalled();
+    expect(Object.keys(ACTS).length).toBe(11);
+  });
+  it('say "Now add its file" for a new company document and "Saved" for an edit', async () => {
+    m.door.mockResolvedValue(null);
+    expect((await call('/staff/ops/act', { name: 'saveCompanyDocument', params: { title: 'Lease' } })).json.data.message).toBe('Added. Now add its file.');
+    expect((await call('/staff/ops/act', { name: 'saveCompanyDocument', params: { id: 'x', title: 'Lease' } })).json.data.message).toBe('Saved.');
+  });
+});
+
+describe('while the hub is silent', () => {
+  it('Admin changes wait; staff actions go on', async () => {
+    m.me.role = 'admin'; m.me.grace = true;
+    for (const name of Object.keys(ACTS).filter((k) => ACTS[k]!.call === 'admin_do')) expect((await call('/staff/ops/act', { name, params: {} })).status).toBe(503);
+    expect((await call('/staff/ops/bugs', { op: 'update', id: '0b9c1f7e-6f5f-4c52-8d2f-5d9f0b7a1c11', status: 'fixed' })).status).toBe(503);
+    expect((await call('/staff/ops/docs', { op: 'add', document: '0b9c1f7e-6f5f-4c52-8d2f-5d9f0b7a1c11', data: 'aGk=' })).status).toBe(503);
+    expect(m.door).not.toHaveBeenCalled(); expect(m.server).not.toHaveBeenCalled(); expect(m.docAdd).not.toHaveBeenCalled();
+    m.door.mockResolvedValueOnce({});
+    expect((await call('/staff/ops/act', { name: 'closeTodo', params: { id: 'x' } })).status).toBe(200);
+  });
+});
+
+describe('chat', () => {
+  it('passes only the inbox actions, as the signed-in person', async () => {
+    m.chat.mockResolvedValue({ chats: [] });
+    expect((await call('/staff/ops/chat', { action: 'inbox', status: 'open' })).json.data).toMatchObject({ chats: [], copy: { title: 'Live chat' } });
+    expect(m.chat).toHaveBeenCalledWith(m.me.id, expect.objectContaining({ action: 'inbox', status: 'open' }));
+    expect((await call('/staff/ops/chat', { action: 'purge' })).status).toBe(404);
+    expect(m.chat).toHaveBeenCalledTimes(1);
+  });
+  it('shows a refusal in its words', async () => {
+    m.chat.mockResolvedValue({ ok: false, error: 'Not yours.' });
+    const r = await call('/staff/ops/chat', { action: 'take', id: 'x' });
+    expect(r.status).toBe(422); expect(r.json.error).toBe('Not yours.');
+  });
+});
+
+describe('academy', () => {
+  it('uses the signed-in person for every call and checks its input', async () => {
+    m.learn.section.mockResolvedValue({ slug: 'a-b' });
+    await call('/staff/ops/academy', { op: 'section', slug: 'a-b' });
+    expect(m.learn.section).toHaveBeenCalledWith(m.me.id, 'a-b');
+    expect((await call('/staff/ops/academy', { op: 'section', slug: '../x' })).status).toBe(404);
+    expect((await call('/staff/ops/academy', { op: 'attempt', slug: 'a-b', answers: [] })).status).toBe(400);
+    expect((await call('/staff/ops/academy', { op: 'attempt', slug: 'a-b', answers: [0, 'x'] })).status).toBe(400);
+    expect((await call('/staff/ops/academy', { op: 'seen', lesson: 'nope' })).status).toBe(404);
+    expect(m.learn.attempt).not.toHaveBeenCalled();
+    m.learn.attempt.mockResolvedValue({ passed: true });
+    expect((await call('/staff/ops/academy', { op: 'attempt', slug: 'a-b', answers: [0, 1, 2] })).json.data).toEqual({ passed: true });
+  });
+  it('turns a database failure into plain words', async () => {
+    m.learn.home.mockRejectedValue(new Error('relation "app.learn_x" does not exist'));
+    const r = await call('/staff/ops/academy', { op: 'home' });
+    expect(r.status).toBe(422); expect(r.json.error).toMatch(/nothing was saved/);
+  });
+});
+
+describe('bug reports', () => {
+  it('lets only an Admin set a status, and only a known one', async () => {
+    expect((await call('/staff/ops/bugs', { op: 'update', id: m.me.id, status: 'fixed' })).status).toBe(403);
+    m.me.role = 'admin';
+    expect((await call('/staff/ops/bugs', { op: 'update', id: m.me.id, status: 'deleted' })).status).toBe(400);
+    expect((await call('/staff/ops/bugs', { op: 'update', id: m.me.id, status: 'fixed', note: 'ok' })).json.data).toEqual({ message: 'Saved.' });
+    expect(m.server).toHaveBeenCalledWith('kit_bug_report_update', { p_by: m.me.id, p: { id: m.me.id, status: 'fixed', note: 'ok', fixed_in: '' } });
+  });
+  it('asks the database for the person\'s own reports', async () => {
+    m.server.mockResolvedValue({ reports: [] });
+    await call('/staff/ops/bugs', { op: 'list' });
+    expect(m.server).toHaveBeenCalledWith('kit_bug_reports_read', { p_by: m.me.id, p: {} });
+  });
+  it('refuses a report that says too little, and stores a good one through the site\'s code', async () => {
+    const short = await call('/staff/ops/bugs', { op: 'new', happened: 'bad', severity: 'annoying' });
+    expect(short.status).toBe(400); expect(m.store).not.toHaveBeenCalled();
+    m.store.mockResolvedValue({ id: 'i', number: 'BUG-1' });
+    const ok = await call('/staff/ops/bugs', { op: 'new', happened: 'The page did not open after I tapped Save.', severity: 'annoying' });
+    expect(ok.json.data.number).toBe('BUG-1');
+  });
+  it('returns a picture only when the database lets this person read it', async () => {
+    m.shot.mockResolvedValueOnce(null);
+    expect((await call('/staff/ops/bugs', { op: 'shot', id: m.me.id, n: 0 })).status).toBe(404);
+    expect((await call('/staff/ops/bugs', { op: 'shot', id: m.me.id, n: 9 })).status).toBe(404);
+    m.shot.mockResolvedValueOnce({ mime: 'image/png', body: new Uint8Array([1]) });
+    expect((await call('/staff/ops/bugs', { op: 'shot', id: m.me.id, n: 1 })).json.data).toEqual({ type: 'image/png', data: 'AQ==' });
+  });
+});
+
+describe('company documents', () => {
+  it('are for an Admin only', async () => {
+    expect((await call('/staff/ops/docs', { op: 'file', id: m.me.id })).status).toBe(403);
+    expect(m.door).not.toHaveBeenCalled();
+  });
+  it('checks the file in the one shared function and shows its words', async () => {
+    m.me.role = 'admin';
+    m.docAdd.mockResolvedValueOnce('Upload a PDF, PNG or JPEG file.');
+    const bad = await call('/staff/ops/docs', { op: 'add', document: m.me.id, data: 'AAAA' });
+    expect(bad.status).toBe(422); expect(bad.json.error).toBe('Upload a PDF, PNG or JPEG file.');
+    m.docAdd.mockResolvedValueOnce(null);
+    expect((await call('/staff/ops/docs', { op: 'add', document: m.me.id, data: 'AAAA', note: 'new lease' })).json.data).toEqual({ message: 'Saved as the new version.' });
+    expect(m.docAdd).toHaveBeenLastCalledWith(m.me, expect.any(Uint8Array), m.me.id, 'new lease');
+    expect((await call('/staff/ops/docs', { op: 'add', document: 'x', data: 'AAAA' })).status).toBe(404);
+    expect((await call('/staff/ops/docs', { op: 'add', document: m.me.id, data: '' })).status).toBe(400);
+  });
+  it('serves a version\'s file under a clean name', async () => {
+    m.me.role = 'admin';
+    m.door.mockResolvedValue({ key: 'company-documents/a.pdf', content_type: 'application/pdf', title: 'Lease 2026!', version: 2 });
+    const r = await call('/staff/ops/docs', { op: 'file', id: m.me.id });
+    expect(r.json.data).toMatchObject({ type: 'application/pdf', name: 'Lease-2026-v2.pdf', data: 'AQID' });
+  });
+});
+
+describe('the app\'s bug words', () => {
+  it('match the kit\'s labels, which the site page shows', async () => {
+    const { BUG_STATUS_LABEL, BUG_SEVERITY_LABEL } = await import('@almash/kit/bug-report');
+    const app = await import('../../../../apps/cleanguys-native/src/api/staff-ops');
+    expect(Object.fromEntries(app.BUG_STATUS)).toEqual(BUG_STATUS_LABEL);
+    expect(Object.fromEntries(app.BUG_SEVERITY)).toEqual(BUG_SEVERITY_LABEL);
+  });
+});

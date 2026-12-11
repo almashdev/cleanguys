@@ -1,5 +1,6 @@
 import Link from "next/link"
 import { locations } from "@/lib/locations"
+import { AREAS } from "@/features/site-pages/copy"
 
 export function ServiceAreas() {
   return (
@@ -8,7 +9,7 @@ export function ServiceAreas() {
         {/* Section Header */}
         <div className="text-center mb-12">
           <h2 className="font-heading text-4xl md:text-5xl lg:text-6xl font-bold text-secondary-foreground mb-6">
-            Proudly Serving Toronto and the GTA
+            {AREAS.title}
           </h2>
         </div>
 
@@ -27,7 +28,7 @@ export function ServiceAreas() {
 
         {/* Additional Note */}
         <p className="mt-10 text-center text-xl text-muted-foreground">
-          Don&apos;t see your area? Call us. We likely cover it.
+          {AREAS.note}
         </p>
       </div>
     </section>

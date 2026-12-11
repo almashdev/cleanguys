@@ -1,4 +1,5 @@
 'use client'
+import { ADMIN_COPY } from '@/features/admin/copy'
 
 import { useState } from 'react'
 
@@ -52,6 +53,7 @@ export default function AdminFleetsList({
     }
   }
 
+  const C = ADMIN_COPY.fleets
   const STATUS_COLORS: Record<string, string> = {
     active: 'bg-green-100 text-green-700',
     pending: 'bg-yellow-100 text-yellow-700',
@@ -79,13 +81,13 @@ export default function AdminFleetsList({
           <table className="w-full text-sm">
             <thead className="bg-gray-50 border-b">
               <tr>
-                <th className="text-left px-4 py-3 text-xs font-medium text-gray-500">Fleet</th>
-                <th className="text-left px-4 py-3 text-xs font-medium text-gray-500">Plan</th>
-                <th className="text-left px-4 py-3 text-xs font-medium text-gray-500">Status</th>
-                <th className="text-left px-4 py-3 text-xs font-medium text-gray-500">Fee %</th>
-                <th className="text-left px-4 py-3 text-xs font-medium text-gray-500">Rating</th>
-                <th className="text-left px-4 py-3 text-xs font-medium text-gray-500">Old payout account</th>
-                <th className="text-left px-4 py-3 text-xs font-medium text-gray-500">Actions</th>
+                <th className="text-left px-4 py-3 text-xs font-medium text-gray-500">{C.cols.fleet}</th>
+                <th className="text-left px-4 py-3 text-xs font-medium text-gray-500">{C.cols.plan}</th>
+                <th className="text-left px-4 py-3 text-xs font-medium text-gray-500">{C.cols.status}</th>
+                <th className="text-left px-4 py-3 text-xs font-medium text-gray-500">{C.cols.fee}</th>
+                <th className="text-left px-4 py-3 text-xs font-medium text-gray-500">{C.cols.rating}</th>
+                <th className="text-left px-4 py-3 text-xs font-medium text-gray-500">{C.cols.payout}</th>
+                <th className="text-left px-4 py-3 text-xs font-medium text-gray-500">{C.cols.actions}</th>
               </tr>
             </thead>
             <tbody className="divide-y">
@@ -117,7 +119,7 @@ export default function AdminFleetsList({
                           }}
                           className="text-blue-600 text-xs"
                         >
-                          Save
+                          {C.save}
                         </button>
                       </div>
                     ) : (
@@ -130,13 +132,13 @@ export default function AdminFleetsList({
                     )}
                   </td>
                   <td className="px-4 py-3 text-gray-600">
-                    {f.rating ? `${f.rating} (${f.review_count})` : 'Not set'}
+                    {f.rating ? `${f.rating} (${f.review_count})` : C.notSet}
                   </td>
                   <td className="px-4 py-3">
                     {f.stripe_account_id ? (
-                      <span className="text-xs text-green-600">Connected</span>
+                      <span className="text-xs text-green-600">{C.connected}</span>
                     ) : (
-                      <span className="text-xs text-gray-400">Not set</span>
+                      <span className="text-xs text-gray-400">{C.notSet}</span>
                     )}
                   </td>
                   <td className="px-4 py-3">
@@ -146,7 +148,7 @@ export default function AdminFleetsList({
                           onClick={() => updateFleet(f.id, { status: 'active' })}
                           className="text-green-600 text-xs hover:underline"
                         >
-                          Approve
+                          {C.approve}
                         </button>
                       )}
                       {f.status !== 'suspended' && (
@@ -154,7 +156,7 @@ export default function AdminFleetsList({
                           onClick={() => updateFleet(f.id, { status: 'suspended' })}
                           className="text-red-600 text-xs hover:underline"
                         >
-                          Suspend
+                          {C.suspend}
                         </button>
                       )}
                     </div>
@@ -163,7 +165,7 @@ export default function AdminFleetsList({
               ))}
             </tbody>
           </table>
-          {!fleetList.length && <div className="text-center py-12 text-gray-500 text-sm">No fleets</div>}
+          {!fleetList.length && <div className="text-center py-12 text-gray-500 text-sm">{C.empty}</div>}
         </div>
       )}
 
@@ -176,13 +178,13 @@ export default function AdminFleetsList({
                   <p className="font-medium">{a.business_name}</p>
                   <p className="text-sm text-gray-500">{a.contact_email} · {a.contact_phone}</p>
                   {a.services_offered?.length > 0 && (
-                    <p className="text-xs text-gray-500 mt-1">Services: {a.services_offered.join(', ')}</p>
+                    <p className="text-xs text-gray-500 mt-1">{C.services}: {a.services_offered.join(', ')}</p>
                   )}
                   {a.service_areas?.length > 0 && (
-                    <p className="text-xs text-gray-500">Areas: {a.service_areas.join(', ')}</p>
+                    <p className="text-xs text-gray-500">{C.areas}: {a.service_areas.join(', ')}</p>
                   )}
                   <p className="text-xs text-gray-500">
-                    {a.years_experience} yrs experience · Insurance: {a.insurance_confirmed ? 'Yes' : 'No'}
+                    {a.years_experience} {C.experience} · {C.insurance}: {a.insurance_confirmed ? 'Yes' : 'No'}
                   </p>
                 </div>
                 <div className="flex gap-2">
@@ -196,7 +198,7 @@ export default function AdminFleetsList({
               </div>
             </div>
           ))}
-          {!applications.length && <p className="text-sm text-gray-500">No pending applications</p>}
+          {!applications.length && <p className="text-sm text-gray-500">{C.applicationsEmpty}</p>}
         </div>
       )}
     </div>

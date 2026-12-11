@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { createBrowserClient } from '@/lib/supabase/client'
+import { FLEET_COPY } from '@/features/site-pages/fleet'
 
 export default function FleetLoginPage() {
   const [email, setEmail] = useState('')
@@ -31,8 +32,8 @@ export default function FleetLoginPage() {
   return (
     <div className="min-h-screen flex items-center justify-center bg-gray-50">
       <div className="bg-white p-8 rounded-xl shadow-sm border w-full max-w-sm">
-        <h1 className="text-xl font-semibold mb-2">Fleet Portal</h1>
-        <p className="text-sm text-gray-500 mb-6">Sign in with your email to continue</p>
+        <h1 className="text-xl font-semibold mb-2">{FLEET_COPY.portal}</h1>
+        <p className="text-sm text-gray-500 mb-6">{FLEET_COPY.signInBlurb}</p>
         {sent ? (
           <div className="text-center space-y-2">
             <p className="text-sm font-medium text-green-700">Check your email!</p>
@@ -48,7 +49,7 @@ export default function FleetLoginPage() {
                 onChange={e => setEmail(e.target.value)}
                 required
                 className="w-full border rounded-lg px-3 py-2 text-sm"
-                placeholder="you@yourfleet.com"
+                placeholder={FLEET_COPY.emailPlaceholder}
               />
             </div>
             {error && <p className="text-sm text-red-600">{error}</p>}

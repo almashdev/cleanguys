@@ -1,0 +1,21 @@
+{
+  "/admin": "AdminHome",
+  "/admin/academy": "AdminAcademy",
+  "/admin/audit": "AdminAudit",
+  "/admin/customers": "AdminCustomers",
+  "/admin/deck": "AdminDeck",
+  "/admin/financials": "AdminFinancials",
+  "/admin/fleets": "AdminFleets",
+  "/admin/investors": "AdminInvestors",
+  "/admin/invoices": "AdminInvoices",
+  "/admin/jobs": "AdminJobs",
+  "/admin/jobs/[id]": "AdminJob",
+  "/admin/logs": "AdminLogs",
+  "/admin/payouts": "AdminPayouts",
+  "/admin/quotes": "none: redirect to /staff/quotes (the app opens StaffQuotes)",
+  "/admin/self-healing": "AdminSelfHealing",
+  "/admin/services": "AdminServices",
+  "/admin/settings": "AdminSettings",
+  "/admin/sites": "AdminSites",
+  "/admin/staff-access": "AdminStaffAccess"
+}

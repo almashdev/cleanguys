@@ -5,6 +5,7 @@ import type { Issue } from '@/features/checks/DataCheckPopup';
 import { door, Refusal } from '@/lib/db';
 import { answerDataCheck, remindDataCheck } from '@/server/actions/staff';
 import { requireStaff } from '@/server/session';
+import { COPY } from '@/features/staff-ops/copy';
 
 interface Data { subs: Array<{ id: string; name: string; status: string; issues: Issue[] }>; clients: Array<{ id: string; name: string; job_id: string | null; issues: Issue[] }> }
 const input = 'mt-1 block min-h-11 rounded-md border border-slate-300 bg-white px-2';
@@ -27,16 +28,16 @@ export default async function DataChecks() {
   const can = me.role === 'admin' || me.role === 'dispatch' || me.role === 'finance';
   return (
     <>
-      <PageTitle title="Data checks" sub="Records with something that looks wrong: an address outside Ontario, insurance or WSIB missing, no payouts account, a phone number that is not valid. The same checks pop up on the company and job pages." />
+      <PageTitle title={COPY.dataChecks.title} sub={COPY.dataChecks.sub} />
       <div className="space-y-6">
         <Card title={`Subcontractor companies (${d.subs.length})`}>
-          {d.subs.length === 0 ? <Empty>Every company record looks right.</Empty> : <ul className="divide-y divide-slate-100" data-testid="dc-subs">{d.subs.map((s) => (
+          {d.subs.length === 0 ? <Empty>{COPY.dataChecks.subsEmpty}</Empty> : <ul className="divide-y divide-slate-100" data-testid="dc-subs">{d.subs.map((s) => (
             <li key={s.id} className="space-y-3 py-4 text-sm"><p><Link className="font-semibold underline" href={`/staff/subcontractors/${s.id}`}>{s.name}</Link> · {s.status}</p>
               {s.issues.map((i) => <div key={i.key} className="space-y-2"><p><span className="font-semibold">{i.label}.</span> {i.message} <span className="text-slate-700">{i.fix}</span></p><Answer issue={i} subject={s.id} /></div>)}
               {can ? <ActionForm action={remindDataCheck} label="Email the company what to fix" hidden={{ subject_id: s.id }} /> : null}</li>))}</ul>}
         </Card>
         <Card title={`Clients with a job coming (${d.clients.length})`}>
-          {d.clients.length === 0 ? <Empty>Every client record looks right.</Empty> : <ul className="divide-y divide-slate-100" data-testid="dc-clients">{d.clients.map((c) => (
+          {d.clients.length === 0 ? <Empty>{COPY.dataChecks.clientsEmpty}</Empty> : <ul className="divide-y divide-slate-100" data-testid="dc-clients">{d.clients.map((c) => (
             <li key={c.id} className="space-y-3 py-4 text-sm"><p>{c.job_id ? <Link className="font-semibold underline" href={`/staff/jobs/${c.job_id}`}>{c.name}</Link> : <span className="font-semibold">{c.name}</span>}</p>
               {c.issues.map((i) => <div key={i.key} className="space-y-2"><p><span className="font-semibold">{i.label}.</span> {i.message} <span className="text-slate-700">{i.fix}</span></p><Answer issue={i} subject={c.id} /></div>)}</li>))}</ul>}
         </Card>

@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createServiceClient } from '@/lib/supabase/server'
 import { door, showable } from '@/lib/db'
 import { staff } from '@/server/session'
+import { adminInvoiceStatus } from '@/features/admin/legacy'
 
 export async function GET() {
   const denied = await requireAdminApi()
@@ -29,19 +30,9 @@ export async function POST(request: NextRequest) {
 export async function PATCH(request: NextRequest) {
   const denied = await requireAdminApi()
   if (denied) return denied
-  const supabase = createServiceClient()
   const { id, status } = await request.json()
   // a payment is recorded in the ledger (with how it was paid, and a receipt to the client), never by a status flip
-  if (status === 'paid') return NextResponse.json({ error: 'Record the payment on the job in the staff portal (Jobs, Record the payment), so it is in the ledger and the client gets a receipt.' }, { status: 400 })
-  if (status !== 'void' && status !== 'sent') return NextResponse.json({ error: 'An invoice can be cancelled (void) or sent again.' }, { status: 400 })
-
-  const { data, error } = await supabase
-    .from('cleanguys_invoices')
-    .update({ status })
-    .eq('id', id)
-    .select()
-    .single()
-
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 })
-  return NextResponse.json(data)
+  const r = await adminInvoiceStatus(id, status)
+  if (r.error) return NextResponse.json({ error: r.error }, { status: r.status })
+  return NextResponse.json(r.data)
 }

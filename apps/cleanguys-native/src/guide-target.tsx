@@ -1,0 +1,29 @@
+import { createContext, useContext, useEffect, useRef, type ReactNode } from 'react';
+import { View, type GestureResponderEvent } from 'react-native';
+import { GuideRegistry, isTap } from './guide-core';
+
+// What a screen needs to take part in Guide me, apart from the overlay (src/guide.tsx): the registry of named elements (the
+// website's data-guide="..."), <GuidePage> for the page a screen stands for and <GuideTarget> for an element a step points at.
+export const registry = new GuideRegistry();
+export const Page = createContext<string | null>(null);
+
+/** Marks a screen or a tab as one of the website's pages, so a step that waits for that page knows where the person is. */
+export function GuidePage({ path, children }: { path: string; children: ReactNode }) { return <Page.Provider value={path}>{children}</Page.Provider>; }
+
+/** An element a step can point at (the website's data-guide="name"). `value` and `checked` let a step see a filled field. */
+export function GuideTarget({ name, page, value, checked, children }: { name: string; page?: string; value?: string; checked?: boolean; children: ReactNode }) {
+  const inherited = useContext(Page);
+  const ref = useRef<View>(null);
+  const h = useRef<ReturnType<GuideRegistry['add']> | null>(null);
+  const start = useRef<{ x: number; y: number } | null>(null);
+  useEffect(() => { h.current = registry.add(name, { page: page ?? inherited, value: value ?? null, checked: checked ?? false, handle: ref }); return () => { h.current?.remove(); h.current = null; }; }, [name, page, inherited]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { h.current?.set({ value: value ?? null, checked: checked ?? false }); }, [value, checked]);
+  return (
+    <View ref={ref} collapsable={false}
+      onTouchStart={(e: GestureResponderEvent) => { start.current = { x: e.nativeEvent.pageX, y: e.nativeEvent.pageY }; }}
+      onTouchEnd={(e: GestureResponderEvent) => { if (start.current && isTap(start.current, { x: e.nativeEvent.pageX, y: e.nativeEvent.pageY })) registry.click(name); start.current = null; }}>
+      {children}
+    </View>
+  );
+}
+

@@ -1,0 +1,25 @@
+import { View } from 'react-native';
+import { P } from '@almash/kit/native-app/ui';
+import { space } from '@almash/kit/native-app/theme';
+import { cad, spaced } from '../../api/admin';
+import { ListPage, Pill } from '../staff/parts';
+import { AdminForm, useAdminRead, type Copy } from './parts';
+
+// The site's /admin/invoices: every invoice, newest first. Mark Paid answers as the site does: a payment is recorded on
+// the job in the staff portal, so it is in the ledger and the client gets a receipt.
+interface Invoice { id: string; customer_email: string; amount_cad: number; status: string; due_date: string | null; cleanguys_jobs: { job_number: string; service_type: string } | null }
+
+export function AdminInvoices() {
+  const r = useAdminRead<{ rows: Invoice[]; copy: Copy }>('invoices'); const C = r.data?.copy ?? ({} as Copy); const cols = C.cols ?? {};
+  return (
+    <ListPage<Invoice> title={C.title ?? 'Invoices'} read={r} rows={r.data?.rows ?? []} keyOf={(i) => i.id} empty={C.empty ?? ''}
+      render={(inv) => (
+        <View style={{ gap: space.s, paddingVertical: space.s }}>
+          <P>{`${inv.cleanguys_jobs?.job_number ?? C.notSet} · ${spaced(inv.cleanguys_jobs?.service_type)}`}</P>
+          <P quiet>{`${inv.customer_email} · ${cols.amount} ${cad(inv.amount_cad)} · ${cols.due} ${inv.due_date ?? C.notSet}`}</P>
+          <Pill value={inv.status} />
+          {inv.status !== 'paid' ? <AdminForm name="invoiceStatus" label={C.markPaid} kind="quiet" hidden={{ id: inv.id, status: 'paid' }} onDone={r.reload} /> : null}
+        </View>
+      )} />
+  );
+}

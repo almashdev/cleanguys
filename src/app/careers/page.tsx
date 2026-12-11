@@ -3,6 +3,7 @@ import { PageShell } from '@/components/page-shell';
 import { pageMeta } from '@/lib/meta';
 import { PAGES } from '@/lib/pages';
 import { SITE } from '@/lib/site';
+import { CAREERS } from '@/features/site-pages/copy';
 import { CAREERS_HOME, openRoles } from '@/server/careers';
 
 export const dynamic = 'force-dynamic';
@@ -11,7 +12,7 @@ export const metadata: Metadata = pageMeta(SITE, PAGES.careers);
 export default async function Careers() {
   const { roles, reachable } = await openRoles();
   return (
-    <PageShell title="Careers at CleanGuys" intro="Join the team that keeps GTA homes and businesses looking their best. Applications are handled by Almash, our parent company." trail={[['Careers']]} path="/careers">
+    <PageShell title={CAREERS.title} intro={CAREERS.intro} trail={[['Careers']]} path="/careers">
       {roles.length === 0 ? (
         <div className="rounded-xl border border-border p-8">
           <h2 className="font-heading text-2xl font-bold text-foreground">{reachable ? 'No open roles today' : 'Open roles are on the Almash careers page'}</h2>

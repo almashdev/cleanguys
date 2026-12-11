@@ -1,10 +1,7 @@
 import Image from "next/image"
+import { ABOUT } from "@/features/site-pages/copy"
 
-const stats = [
-  { value: "8+", label: "Years in Business" },
-  { value: "2,500+", label: "Properties Served" },
-  { value: "20+", label: "Crews Available" },
-]
+const stats = ABOUT.stats
 
 interface AboutSectionProps {
   expanded?: boolean
@@ -19,37 +16,16 @@ export function AboutSection({ expanded = false }: AboutSectionProps) {
           {/* Text Content */}
           <div className={expanded ? "" : "order-1 lg:order-1"}>
             <Heading className="font-heading text-4xl md:text-5xl lg:text-6xl font-bold text-secondary-foreground mb-8">
-              About CleanGuys
+              {ABOUT.title}
             </Heading>
-            <p className="text-xl md:text-2xl text-muted-foreground leading-relaxed mb-6">
-              CleanGuys was founded in 2018 with one goal: deliver reliable
-              exterior property services that Toronto homeowners and businesses
-              can count on.
-            </p>
-            <p className="text-xl text-muted-foreground leading-relaxed mb-6">
-              What started with a commitment to quality has grown into a
-              full-service exterior maintenance company serving hundreds of
-              properties across the Greater Toronto Area.
-            </p>
+            <p className="text-xl md:text-2xl text-muted-foreground leading-relaxed mb-6">{ABOUT.p1}</p>
+            <p className="text-xl text-muted-foreground leading-relaxed mb-6">{ABOUT.p2}</p>
             {expanded && (
               <>
-                <p className="text-xl text-muted-foreground leading-relaxed mb-6">
-                  Our team takes pride in every job, treating each property as if
-                  it were our own. We believe in honest communication, reliable
-                  scheduling, and results you can see.
-                </p>
-                <p className="text-xl text-muted-foreground leading-relaxed mb-6">
-                  From small residential projects to large commercial contracts,
-                  CleanGuys has the experience and equipment to handle it all
-                  professionally and efficiently.
-                </p>
+                {ABOUT.more.map((t) => <p key={t} className="text-xl text-muted-foreground leading-relaxed mb-6">{t}</p>)}
               </>
             )}
-            <p className="text-xl text-muted-foreground leading-relaxed">
-              We handle everything outside: windows, gutters, driveways,
-              pressure washing, landscaping, and snow removal, so you don&apos;t
-              have to.
-            </p>
+            <p className="text-xl text-muted-foreground leading-relaxed">{ABOUT.p3}</p>
 
             {/* Stats */}
             <div className="mt-12 grid grid-cols-3 gap-8">
@@ -73,8 +49,8 @@ export function AboutSection({ expanded = false }: AboutSectionProps) {
             }`}
           >
             <Image
-              src="/images/team-work.jpg"
-              alt="CleanGuys team at work"
+              src={ABOUT.image}
+              alt={ABOUT.imageAlt}
               fill
               className="object-cover"
               sizes="(max-width: 1024px) 100vw, 50vw"

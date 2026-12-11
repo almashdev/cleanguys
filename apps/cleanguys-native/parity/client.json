@@ -1,0 +1,18 @@
+{
+  "/account": "ClientHome",
+  "/account/guide": "ClientGuide",
+  "/account/history": "ClientHistory",
+  "/account/jobs/[id]": "ClientJob",
+  "/account/login": "SignIn",
+  "/account/notifications": "ClientUpdates",
+  "/account/request": "ClientRequest",
+  "/account/settings": "AccountSettings",
+  "/invoice/[token]": "ClientInvoice",
+  "/my-request/[token]": "MyRequest",
+  "/pay/[token]": "ClientPay",
+  "/q/[token]": "ClientQuote",
+  "/quote": "ClientQuoteForm",
+  "/review/[token]": "ClientReview",
+  "/sign/[token]": "ClientSign",
+  "/tip/[token]": "ClientTip"
+}

@@ -9,8 +9,11 @@ import { newToken, tokenHash } from '@/server/sub';
 import { services } from '@/lib/services';
 import {
   MOBILE_API_VERSION, MOBILE_MIN_BUILD, bearerToken, matchRoute, readBooking, readClock, readCrewEmail, readCrewStatus, readLinkToken, readOfferAnswer, readPush, readRefresh, readSignIn,
-  type MobileAnswer, type MobileRoute
+  type MobileRoute
 } from '@/features/mobile/contract';
+import { done, fail, readBody } from '@/features/mobile/respond';
+import { ATTEST_DOWN, ATTEST_REFUSED, attestGate, newChallenge, registerKey } from '@/server/attest';
+import { MODULES, MODULE_ROUTES } from '@/features/mobile/slices';
 
 // The native app's API (contract: src/features/mobile/contract.ts). Bearer tokens only, no cookie is ever read here. A
 // client's token is the sign-in service's access token, checked against the service on every call; a crew token is
@@ -24,9 +27,6 @@ const limited = async (req: Request, r: MobileRoute, who: string | null): Promis
   const key = r.auth === 'public' || !who ? await rateKey(req.headers) : await rateKeyOf(who);
   return (await rateHit(`m:${r.method}${r.path}`, key, r.perMinute, '1 minute')) ? null : 60 - (Math.floor(Date.now() / 1000) % 60);
 };
-const done = <T,>(data: T, status = 200) => Response.json({ ok: true, data } satisfies MobileAnswer<T>, { status, headers: { 'cache-control': 'no-store', 'x-robots-tag': 'noindex' } });
-const fail = (error: string, code: Extract<MobileAnswer<never>, { ok: false }>['code'], status: number, extra: Record<string, string> = {}) =>
-  Response.json({ ok: false, error, code } satisfies MobileAnswer<never>, { status, headers: { 'cache-control': 'no-store', 'x-robots-tag': 'noindex', ...extra } });
 
 const supa = () => {
   const url = rt('NEXT_PUBLIC_SUPABASE_URL'); const key = rt('NEXT_PUBLIC_SUPABASE_ANON_KEY');
@@ -41,9 +41,9 @@ const tokens = (s: { access_token: string; refresh_token: string; expires_in: nu
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 async function handle(req: Request, path: string[]): Promise<Response> {
-  const m = matchRoute(req.method, path.join('/'));
+  const m = matchRoute(req.method, path.join('/'), MODULE_ROUTES);
   if (!m) return fail('Not found.', 'not_found', 404);
-  const { route, id } = m;
+  const { route, id, params } = m;
   const build = Number(req.headers.get('x-cleanguys-build') ?? '0');
   if (route.path !== '/meta' && Number.isFinite(build) && build > 0 && build < MOBILE_MIN_BUILD) return fail('Update CleanGuys to keep going.', 'update_app', 426);
   const auth = req.headers.get('authorization');
@@ -61,15 +61,38 @@ async function handle(req: Request, path: string[]): Promise<Response> {
   try { wait = await limited(req, route, route.auth === 'public' ? null : (email ?? session)); }
   catch { return fail('Not available right now. Try again in a minute.', 'refused', 503); }
   if (wait !== null) return fail('Too many tries. Wait a minute and try again.', 'rate', 429, { 'retry-after': String(wait) });
-  let body: unknown = {};
-  if (req.method === 'POST') { try { body = await req.json(); } catch { body = {}; } }
+  let body: unknown = {}; let raw = '';
+  if (req.method === 'POST') {
+    // a body is read only up to a cap, counted on the bytes that arrive: photos and files may be large, every other write is small
+    const cap = /photo|file|evidence|upload|logo|document|signature/.test(route.path) ? 45_000_000 : 1_000_000;
+    const text = await readBody(req, cap).catch(() => '');
+    if (text === null) return fail('That is too large to send.', 'bad_request', 413);
+    raw = text;
+    try { body = text ? JSON.parse(text) : {}; } catch { body = {}; }
+  }
+  if (route.attest) {
+    // a signed-out write: the phone check over the exact body first (src/server/attest.ts, the proof in `x-attest`)
+    const refused = await attestGate(route, raw, req.headers.get('x-attest')).catch(() => ATTEST_DOWN);
+    if (refused) return fail(refused, 'refused', 403);
+  }
   const crew = <T = Record<string, unknown>>(name: Parameters<typeof server>[0], p: Record<string, unknown> = {}) => server<T>(name, { ...p, session });
 
   try {
+    // a route a slice module owns is answered by that module (it was matched above with the others)
+    const owner = MODULES.find((x) => x.routes.includes(route));
+    if (owner) return await owner.handle({ req, route, params, body, email, session });
     switch (`${route.method} ${route.path}`) {
       case 'GET /meta':
         return done({ version: MOBILE_API_VERSION, min_build: MOBILE_MIN_BUILD, site: env.siteOrigin, help: `${env.siteOrigin}/contact`, privacy: `${env.siteOrigin}/privacy`, terms: `${env.siteOrigin}/terms`,
           create_account: `${env.siteOrigin}/account/login`, services: services.map((x) => ({ slug: x.slug, name: x.name, blurb: x.shortName })) });
+      case 'GET /attest/challenge': return done(newChallenge(new URL(req.url).searchParams.get('purpose')));
+      case 'POST /attest/register': {
+        // an iPhone's App Attest key, once per install; the kit checks Apple's chain before the key is kept
+        const r = await registerKey(body);
+        if (r.ok) return done({});
+        if (r.code === 'not_set_up') return fail('The phone check is not set up yet.', 'refused', 503);
+        return fail(r.code === 'bad_request' ? 'That is not a phone key.' : ATTEST_REFUSED, r.code === 'bad_request' ? 'bad_request' : 'refused', r.code === 'bad_request' ? 400 : 403);
+      }
       case 'POST /auth/sign-in': {
         const b = readSignIn(body); if (!b.ok) return fail(b.message, 'bad_request', 400);
         const s = supa(); if (!s) return fail('Sign-in is not available right now.', 'refused', 503);

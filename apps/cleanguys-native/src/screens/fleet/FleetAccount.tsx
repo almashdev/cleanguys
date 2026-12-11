@@ -1,0 +1,76 @@
+import { useEffect, useState } from 'react';
+import { View } from 'react-native';
+import { Button, Card, Field, H1, H2, Note, P, Photo, Screen, Skeleton, success } from '@almash/kit/native-app/ui';
+import { space } from '@almash/kit/native-app/theme';
+import { clearRole } from '../../session';
+import { Problem, useLoad } from '../partners/hooks';
+import { pickImage } from '../partners/media';
+import { fleetAlertsOff, fleetAlertsOn } from './alerts';
+import { fleet, useFleetCopy } from './data';
+
+const toggle = (list: string[], v: string) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
+/** /fleet/account: logo, business name, phone, services and areas, then payouts, phone alerts and sign out. */
+export function FleetAccount() {
+  const { copy } = useFleetCopy();
+  const { data: a, err, code, loading, reload } = useLoad(() => fleet.account());
+  const [name, setName] = useState(''); const [phone, setPhone] = useState(''); const [services, setServices] = useState<string[]>([]); const [areas, setAreas] = useState<string[]>([]);
+  const [logo, setLogo] = useState<string | null>(null); const [logoB64, setLogoB64] = useState<string | undefined>();
+  const [saving, setSaving] = useState(false); const [saved, setSaved] = useState(false); const [msg, setMsg] = useState<{ kind: 'ok' | 'bad' | 'warn'; text: string } | null>(null); const [out, setOut] = useState(false);
+  useEffect(() => { if (a) { setName(a.name); setPhone(a.phone); setServices(a.services); setAreas(a.service_areas); setLogo(a.logo_url); } }, [a]);
+
+  async function pickLogo() {
+    const p = await pickImage('library'); if (!p.ok) { if (p.message) setMsg({ kind: 'bad', text: p.message }); return; }
+    setLogoB64(p.base64); setLogo(`data:image/jpeg;base64,${p.base64}`);
+  }
+  async function save() {
+    if (!name.trim()) { setMsg({ kind: 'bad', text: 'Add your business name.' }); return; }
+    setSaving(true); setMsg(null);
+    const r = await fleet.saveAccount({ name: name.trim(), phone: phone.trim(), services, service_areas: areas, ...(logoB64 ? { logo_base64: logoB64 } : {}) }); setSaving(false);
+    if (r.ok) { success(); setSaved(true); setLogoB64(undefined); setTimeout(() => setSaved(false), 2000); } else setMsg({ kind: 'bad', text: r.error });
+  }
+  async function signOut() {
+    setOut(true); await fleetAlertsOff().catch(() => {}); await fleet.signOut(); await clearRole('fleet');
+    setMsg({ kind: 'ok', text: 'You are signed out of the fleet portal on this phone.' });
+  }
+  return (
+    <Screen>
+      <H1>Account</H1>
+      <Problem err={err} code={code} retry={reload} />
+      {a === null && loading ? <Skeleton lines={5} /> : null}
+      {a ? (
+        <>
+          <Card>
+            <H2>Profile</H2>
+            <View style={{ width: 96 }}><Photo uri={logo} alt="Logo" ratio={1} /></View>
+            <Button kind="quiet" title="Upload Logo" onPress={pickLogo} />
+            <Field label="Business Name" value={name} onChangeText={setName} maxLength={120} />
+            <Field label="Phone" value={phone} onChangeText={setPhone} keyboardType="phone-pad" textContentType="telephoneNumber" maxLength={40} />
+            <Field label="Email (managed by auth)" value={a.email} editable={false} />
+          </Card>
+          <Card>
+            <H2>Services Offered</H2>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>{(copy?.services ?? []).map((s) => <Button key={s} kind={services.includes(s) ? 'primary' : 'quiet'} title={s.replace(/_/g, ' ')} onPress={() => setServices(toggle(services, s))} />)}</View>
+          </Card>
+          <Card>
+            <H2>Service Areas</H2>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>{(copy?.areas ?? []).map((s) => <Button key={s} kind={areas.includes(s) ? 'primary' : 'quiet'} title={s} onPress={() => setAreas(toggle(areas, s))} />)}</View>
+          </Card>
+          {msg ? <Note kind={msg.kind}>{msg.text}</Note> : null}
+          <Button title={saved ? 'Saved!' : 'Save Changes'} onPress={save} busy={saving} />
+          <Card>
+            <H2>{copy?.copy.payoutsTitle ?? 'Payouts'}</H2>
+            <P>{copy?.copy.payoutsNote ?? ''}</P>
+            <P>{copy?.copy.planNote ?? ''}</P>
+          </Card>
+          <Card>
+            <H2>Phone alerts</H2>
+            <P quiet>Offers, assigned jobs and payouts, on this phone.</P>
+            <Button title="Turn alerts on" onPress={async () => { const r = await fleetAlertsOn(); setMsg({ kind: r.ok ? 'ok' : 'warn', text: r.message }); }} />
+            <Button kind="quiet" title="Stop alerts on this phone" onPress={async () => { await fleetAlertsOff(); setMsg({ kind: 'ok', text: 'Alerts are off for this phone.' }); }} />
+          </Card>
+          <Button kind="quiet" title="Sign out" onPress={signOut} busy={out} />
+        </>
+      ) : null}
+    </Screen>
+  );
+}

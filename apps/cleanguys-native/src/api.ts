@@ -2,9 +2,12 @@
 // Native import, so it runs under node --test. Tokens are passed in; storage is session.ts's job.
 
 export const API_VERSION = 1;
-export type ApiError = { ok: false; error: string; code: 'auth' | 'not_found' | 'refused' | 'rate' | 'bad_request' | 'update_app' | 'offline' };
-export type Answer<T> = { ok: true; data: T } | ApiError;
-export type Who = 'public' | 'client' | 'crew';
+import { createClient, type Answer, type ApiError } from '@almash/kit/native-app/api-core';
+import type { Proof } from '@almash/kit/attest';
+export type { Answer, ApiError };
+/** Who a call is made as. Each portal role has its own token (see session.ts); 'public' sends none. */
+export type Role = 'client' | 'crew' | 'staff' | 'fleet' | 'investor';
+export type Who = 'public' | Role;
 
 export interface Meta { version: number; min_build: number; site: string; help: string; privacy: string; terms: string; create_account: string; services: Array<{ slug: string; name: string; blurb: string }> }
 export interface Tokens { token: string; refresh_token: string; expires_in: number }
@@ -21,35 +24,50 @@ export interface CrewHome { company: { name: string; status: string }; offers: A
 export interface Booking { service: string; property_type: string; address: string; city: string; postal: string; preferred_date: string; message: string }
 
 type Fetch = (url: string, init: { method: string; headers: Record<string, string>; body?: string }) => Promise<{ status: number; json: () => Promise<unknown> }>;
+/** The signed-out writes that carry the phone check (the server marks the same routes `attest: true`). */
+export const ATTEST_PATHS: readonly string[] = ['/public/contact', '/public/quote', '/public/apply', '/public/partner-request', '/client/quote-request',
+  '/auth/sign-up', '/auth/forgot', '/auth/email-link', '/auth/crew/begin', '/fleet/auth/begin', '/investor/auth/begin', '/chat/open'];
+/** The server's side of the phone check: a one-use challenge, and (iPhone, once per install) keeping the App Attest key. */
+export interface AttestAsk {
+  challenge(purpose: 'register' | 'form'): Promise<{ challenge: string; project: string | null } | null>;
+  register(p: { keyId: string; attestation: string; challenge: string }): Promise<boolean>;
+}
+/** The phone's proof for the exact body text (src/attest.ts, the kit's attestBody), or null when it cannot give one. */
+export type Attest = (body: string, ask: AttestAsk) => Promise<Proof | null>;
 /** Where the tokens live. `refresh` gets a new client token after an expired one, or null when the person must sign in again. */
-export interface TokenStore { get(who: 'client' | 'crew'): Promise<string | null>; refresh(): Promise<string | null> }
+export interface TokenStore { get(who: Role): Promise<string | null>; refresh(): Promise<string | null> }
 
-export function createApi(base: string, build: number, store: TokenStore, f: Fetch = fetch as unknown as Fetch) {
-  async function once<T>(who: Who, method: 'GET' | 'POST', path: string, token: string | null, body?: unknown): Promise<Answer<T>> {
-    const headers: Record<string, string> = { accept: 'application/json', 'x-cleanguys-build': String(build) };
-    if (token) headers.authorization = `Bearer ${token}`;
-    if (body !== undefined) headers['content-type'] = 'application/json';
-    try {
-      const r = await f(`${base}${path}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
-      const j = (await r.json().catch(() => null)) as Answer<T> | null;
-      if (j && typeof j === 'object' && 'ok' in j) return j;
-      return { ok: false, code: 'refused', error: 'Something went wrong. Try again.' };
-    } catch {
-      return { ok: false, code: 'offline', error: 'No connection. Check your signal and try again.' };
-    }
+export function createApi(base: string, build: number, store: TokenStore, f: Fetch = fetch as unknown as Fetch, attest?: Attest) {
+  const once = <T>(token: string | null, method: 'GET' | 'POST', path: string, body?: unknown, header?: Record<string, string>): Promise<Answer<T>> => {
+    const send: Fetch = header ? (url, init) => f(url, { ...init, headers: { ...init.headers, ...header } }) : f;
+    const c = createClient(base, build, 'x-cleanguys-build', async () => token, send);
+    return method === 'GET' ? c.get<T>(path) : c.post<T>(path, body);
+  };
+  const ask: AttestAsk = {
+    challenge: async (purpose) => { const r = await once<{ challenge: string; project: string | null }>(null, 'GET', `/attest/challenge?purpose=${purpose}`); return r.ok ? r.data : null; },
+    register: async (p) => (await once<Record<string, never>>(null, 'POST', '/attest/register', p)).ok
+  };
+  /** A signed-out form: the phone's proof over a one-use challenge and the exact body text, sent in `x-attest`. The
+   *  client sends JSON.stringify(body), so the text proved here is the text sent. A phone without a proof sends none. */
+  async function proofHeader(body: unknown): Promise<Record<string, string> | undefined> {
+    const proof = attest ? await attest(JSON.stringify(body ?? {}), ask).catch(() => null) : null;
+    return proof ? { 'x-attest': JSON.stringify(proof) } : undefined;
   }
   async function call<T>(who: Who, method: 'GET' | 'POST', path: string, body?: unknown): Promise<Answer<T>> {
+    const header = who === 'public' && method === 'POST' && ATTEST_PATHS.includes(path) ? await proofHeader(body) : undefined;
     const token = who === 'public' ? null : await store.get(who);
-    const r = await once<T>(who, method, path, token, body);
+    const r = await once<T>(token, method, path, body, header);
     // a client token that ran out is renewed once, then the call is tried again
     if (!r.ok && r.code === 'auth' && who === 'client' && token) {
       const next = await store.refresh();
-      if (next) return once<T>(who, method, path, next, body);
+      if (next) return once<T>(next, method, path, body);
     }
     return r;
   }
   const seg = (s: string) => encodeURIComponent(s);
   return {
+    /** The typed call every portal slice builds on: src/api/<slice>.ts wraps it with its own routes. */
+    call,
     meta: () => call<Meta>('public', 'GET', '/meta'),
     signIn: (email: string, password: string) => call<Tokens>('public', 'POST', '/auth/sign-in', { email, password }),
     refresh: (refresh_token: string) => call<Tokens>('public', 'POST', '/auth/refresh', { refresh_token }),

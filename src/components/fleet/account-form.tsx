@@ -2,9 +2,7 @@
 
 import { useState } from 'react'
 import Image from 'next/image'
-
-const SERVICES = ['window_cleaning', 'pressure_washing', 'gutter_cleaning', 'snow_removal', 'other']
-const AREAS = ['Toronto', 'Mississauga', 'Brampton', 'Vaughan', 'Markham', 'Richmond Hill', 'Oakville', 'Etobicoke', 'Scarborough', 'North York']
+import { FLEET_AREAS as AREAS, FLEET_COPY, FLEET_SERVICES as SERVICES } from '@/features/site-pages/fleet'
 
 export default function FleetAccountForm({ fleet }: { fleet: Record<string, unknown> | null }) {
   const [name, setName] = useState((fleet?.name as string) ?? '')
@@ -133,9 +131,9 @@ export default function FleetAccountForm({ fleet }: { fleet: Record<string, unkn
 
       {/* Payouts (owner rule 2026-11-24: no card processor payouts; the team sends each payout by Interac e-Transfer) */}
       <div className="bg-white rounded-xl border p-4 space-y-2">
-        <h2 className="font-medium text-sm">Payouts</h2>
-        <p className="text-sm text-gray-600">Your earnings are sent by Interac e-Transfer to the email on this account. Nothing to set up.</p>
-        <p className="text-sm text-gray-600">Plan changes are made by the CleanGuys team: reply to any of our emails to change your plan.</p>
+        <h2 className="font-medium text-sm">{FLEET_COPY.payoutsTitle}</h2>
+        <p className="text-sm text-gray-600">{FLEET_COPY.payoutsNote}</p>
+        <p className="text-sm text-gray-600">{FLEET_COPY.planNote}</p>
       </div>
     </div>
   )

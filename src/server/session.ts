@@ -19,16 +19,32 @@ export const cookieFlags = () => (env.secureCookies ? '' : 'insecure');
 export const staffCookie = () => (env.secureCookies ? cookieName(env.slug) : 'cleanguys_staff');
 
 /** Sign a call to the hub's internal API. */
-export async function hubPost(path: string, body: unknown): Promise<unknown> {
+function hubFetch(path: string, body: unknown): Promise<Response> {
   const raw = JSON.stringify(body);
   const { keyId, secret } = env.toHub;
   if (!keyId || !secret) throw new Error('hub key missing');
-  const res = await fetch(env.hubInternalUrl().replace(/\/$/, '') + path, {
+  return fetch(env.hubInternalUrl().replace(/\/$/, '') + path, {
     method: 'POST', body: raw, signal: AbortSignal.timeout(4000),
     headers: { 'content-type': 'application/json', ...signRequest({ keyId, secret, method: 'POST', pathAndQuery: path, body: raw }) }
   });
+}
+export async function hubPost(path: string, body: unknown): Promise<unknown> {
+  const res = await hubFetch(path, body);
   if (!res.ok) throw new Error(`hub answered ${res.status}`);
   return res.json();
+}
+/** The hub's /internal/v1 answers come in an envelope `{ data, next_cursor, as_of }`: this is the `data`. */
+export const hubData = async (path: string, body: unknown): Promise<unknown> => {
+  const j = (await hubPost(path, body)) as { data?: unknown } | null;
+  return j && typeof j === 'object' && 'data' in j && 'as_of' in j ? j.data : j;
+};
+/** A hub call whose refusals matter: the `data` on success, else the HTTP status and the hub's problem code
+ *  (`{ error: { code } }`). It throws only when the hub cannot be reached. */
+export async function hubAsk<T>(path: string, body: unknown): Promise<{ ok: true; data: T } | { ok: false; status: number; code: string }> {
+  const res = await hubFetch(path, body);
+  const j = (await res.json().catch(() => null)) as { data?: T; error?: { code?: unknown } } | null;
+  if (res.ok) return { ok: true, data: (j?.data ?? null) as T };
+  return { ok: false, status: res.status, code: typeof j?.error?.code === 'string' ? j.error.code : '' };
 }
 
 export interface Staff { id: string; aal: string; role: Role; sid: string; session: StaffSession; grace: boolean; suspended: boolean }
@@ -46,7 +62,7 @@ async function read(): Promise<Staff | null> {
   if (st.state === 'ended') return null;
   if (st.state === 'check') {
     try {
-      const reply = (await hubPost('/internal/v1/sso/check', { sid: s.sid, biz: env.slug })) as CheckReply;
+      const reply = (await hubData('/internal/v1/sso/check', { sid: s.sid, biz: env.slug })) as CheckReply;
       const next = applyCheck(s, reply);
       if (!next) { await server('staff_revoke', { sid: s.sid }); return null; }
       session = next;

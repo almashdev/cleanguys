@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { Card, Empty, PageTitle } from '@/features/staff/ui';
 import { door, showable } from '@/lib/db';
 import { requireStaff } from '@/server/session';
+import { COPY } from '@/features/staff-ops/copy';
 
 // From CarmaCars Search: one box for leads, clients, quotes, jobs and crew companies.
 interface Hit { kind: string; title: string; sub: string; url: string }
@@ -13,12 +14,12 @@ export default async function StaffSearch({ searchParams }: { searchParams: Prom
   if (refused) return <><PageTitle title="Search" /><Empty>{refused}</Empty></>;
   return (
     <>
-      <PageTitle title="Search" sub="Find a lead, client, quote, job or crew company by name, email, phone or number." />
+      <PageTitle title={COPY.search.title} sub={COPY.search.sub} />
       <form action="/staff/search" className="mb-4 flex flex-wrap gap-2">
         <label className="min-w-0 flex-1"><span className="sr-only">Search</span><input name="q" defaultValue={q} maxLength={80} autoComplete="off" placeholder="Name, email, phone or number" className="min-h-11 w-full rounded-md border border-slate-300 px-3" /></label>
         <button type="submit" className="min-h-11 rounded-md bg-primary px-4 text-sm font-semibold text-primary-foreground">Search</button>
       </form>
-      {q.trim().length < 2 ? <Empty>Type at least two letters.</Empty> : (
+      {q.trim().length < 2 ? <Empty>{COPY.search.short}</Empty> : (
         <Card title={`${hits.length} found`}>
           {hits.length === 0 ? <Empty>Nothing matches “{q}”.</Empty> : (
             <ul className="divide-y divide-slate-100" data-testid="search-results">

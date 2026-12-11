@@ -1,0 +1,40 @@
+import { Card, H2, P, Button, Row, Reveal } from '@almash/kit/native-app/ui';
+import { money } from '../../api';
+import { useGo } from '../../nav';
+import { longDay, when, type Dashboard } from '../../api/crew';
+import { JobCard } from './JobCard';
+import { useOpenPath } from './links';
+import { flushNow, useWaiting } from './offline';
+import { crewApi, PageList, Result, useAct, useLoad, useSearch, Waiting } from './parts';
+
+/** Home (/subcontractor): the next thing first. Setting up: the steps left. Active: open offers, today, coming up, notices. */
+export function CrewHome() {
+  const go = useGo(); const openPath = useOpenPath();
+  const { data: d, err, offline, reload } = useLoad(() => crewApi.dashboard());
+  const act = useAct(); const q = useWaiting();
+  const open = (id: string) => go('CrewJob', { id });
+  const s = useSearch<Dashboard['today'][number]>([...(d?.today ?? []), ...(d?.upcoming ?? [])], (j) => `${j.job_number} ${j.service} ${j.city ?? ''}`);
+  if (!d) return <PageList items={[<Waiting key="w" err={err} offline={offline} retry={reload} />]} onRefresh={reload} />;
+  const c = d.copy; const st = d.company.status;
+  const today = s.shown.filter((j) => d.today.some((t) => t.id === j.id)); const upcoming = s.shown.filter((j) => !d.today.some((t) => t.id === j.id));
+  const items = [
+    ...(d.checks.length ? [<Card key="checks"><H2>{d.checks.some((i) => i.severity === 'blocking') ? 'Fix before going on: your company record' : 'Please check: your company record'}</H2>
+      {d.checks.map((i) => <P key={i.key}>{i.severity === 'blocking' ? 'Must fix: ' : ''}{i.message} {i.fix}</P>)}<Button kind="quiet" title="Open Account to fix these details" onPress={() => go('CrewOnboarding')} /></Card>] : []),
+    ...(q.waiting ? [<Card key="queue"><P>{q.waiting} {q.waiting === 1 ? 'change waits' : 'changes wait'} for a signal. They are sent by themselves.</P><Button kind="quiet" title="Send now" onPress={async () => { await flushNow(); await reload(); }} /></Card>] : []),
+    ...(st === 'onboarding' ? [<Card key="setup"><H2>{c.finishTitle ?? ''}</H2><P>{c.finish ?? ''}</P><Button title={c.finishButton ?? ''} onPress={() => go('CrewOnboarding')} /></Card>] : []),
+    ...(st === 'applied' || st === 'pending' ? [<Card key="app"><H2>{c.applicationTitle ?? ''}</H2><P>{c.application ?? ''}</P></Card>] : []),
+    ...(st === 'paused' ? [<Card key="paused"><H2>{c.pausedTitle ?? ''}</H2><P>{c.paused ?? ''}</P></Card>] : []),
+    <H2 key="oh">{c.offersTitle ?? ''}</H2>,
+    ...(d.offers.length ? d.offers.map((o, i) => <Reveal key={o.offer_id} i={i}><Row title={`${o.service} on ${longDay(o.date)}`} detail={`${o.area ?? o.city ?? ''} · payout ${money(o.offer_payout_cents)} · ${o.mode === 'assigned' ? 'offered to you' : 'first to accept'} · open until ${when(o.expires_at)}`} onPress={() => open(o.id)} /></Reveal>) : [<P key="oe" quiet>{c.offersEmpty}</P>]),
+    <H2 key="th">{c.todayTitle ?? ''}</H2>,
+    ...(today.length ? today.map((j, i) => <Reveal key={j.id} i={i}><JobCard j={j} open={open} /></Reveal>) : [<P key="te" quiet>{c.todayEmpty}</P>]),
+    <H2 key="uh">{c.upcomingTitle ?? ''}</H2>,
+    ...(upcoming.length ? upcoming.map((j, i) => <Reveal key={j.id} i={i}><JobCard j={j} open={open} /></Reveal>) : [<P key="ue" quiet>{c.upcomingEmpty}</P>]),
+    <H2 key="nh">{c.noticesTitle ?? ''}</H2>,
+    ...(d.unread ? [<Button key="mr" kind="quiet" title={c.markRead ?? ''} busy={act.busy === 'read'} onPress={() => act.run('read', () => crewApi.readNotices(), reload)} />] : []),
+    ...(d.notices.length ? d.notices.map((n) => <Row key={n.id} title={n.title} detail={when(n.at)} trailing={n.read ? '' : 'New'} onPress={() => { const p = n.url.startsWith('/') ? n.url : ''; if (p) openPath(p); }} />) : [<P key="ne" quiet>{c.noticesEmpty}</P>]),
+    <Result key="r" ok={act.ok} bad={act.bad} />
+  ];
+  return <PageList items={items} onRefresh={reload} header={s.bar} onSearch={s.show} actions={[{ id: 'calendar', label: 'Calendar' }, { id: 'earnings', label: 'Earnings' }, { id: 'account', label: 'Account' }]}
+    onAction={(id) => go(id === 'calendar' ? 'CrewCalendar' : id === 'earnings' ? 'CrewEarnings' : 'CrewOnboarding')} />;
+}

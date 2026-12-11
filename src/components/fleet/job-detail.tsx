@@ -1,5 +1,6 @@
 'use client'
 import { clockTo } from '@/lib/clock'
+import { FLEET_COPY } from '@/features/site-pages/fleet'
 
 import { useState, useRef } from 'react'
 import Image from 'next/image'
@@ -154,10 +155,10 @@ export default function FleetJobDetail({
         <div className="bg-white rounded-xl border p-4 space-y-3">
           <h2 className="font-medium text-sm">Actions</h2>
           {status === 'en_route' && beforePhotos.length === 0 && (
-            <p className="text-xs text-amber-600">Upload a before photo before marking started.</p>
+            <p className="text-xs text-amber-600">{FLEET_COPY.beforeFirst}</p>
           )}
           {status === 'in_progress' && afterPhotos.length === 0 && (
-            <p className="text-xs text-amber-600">Upload an after photo before marking completed.</p>
+            <p className="text-xs text-amber-600">{FLEET_COPY.afterFirst}</p>
           )}
           <button
             onClick={advanceStatus}
@@ -245,13 +246,13 @@ export default function FleetJobDetail({
               <p>{m.message}</p>
             </div>
           ))}
-          {!msgList.length && <p className="text-sm text-gray-400">No messages</p>}
+          {!msgList.length && <p className="text-sm text-gray-400">{FLEET_COPY.noMessages}</p>}
         </div>
         <div className="flex gap-2">
           <input
             value={newMessage}
             onChange={e => setNewMessage(e.target.value)}
-            placeholder="Message admin..."
+            placeholder={FLEET_COPY.messagePlaceholder}
             className="flex-1 border rounded-lg px-3 py-2 text-sm"
             onKeyDown={e => e.key === 'Enter' && sendMessage()}
           />

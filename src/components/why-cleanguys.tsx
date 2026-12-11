@@ -1,26 +1,27 @@
 import { ShieldCheck, MapPin, Building2, Clock } from "lucide-react"
 import { HouseIcon } from "@/components/logo"
+import { WHY } from "@/features/site-pages/copy"
 
 const features = [
   {
     icon: ShieldCheck,
-    title: "Fully Insured",
-    description: "Licensed and insured for all residential and commercial work",
+    title: WHY.items[0].title,
+    description: WHY.items[0].description,
   },
   {
     icon: MapPin,
-    title: "Serving GTA Since 2018",
-    description: "Over 8 years of trusted service across Toronto",
+    title: WHY.items[1].title,
+    description: WHY.items[1].description,
   },
   {
     icon: Building2,
-    title: "Residential & Commercial",
-    description: "From single homes to multi-location businesses",
+    title: WHY.items[2].title,
+    description: WHY.items[2].description,
   },
   {
     icon: Clock,
-    title: "Reliable Scheduling",
-    description: "We show up when we say we will. No surprises.",
+    title: WHY.items[3].title,
+    description: WHY.items[3].description,
   },
 ]
 
@@ -32,7 +33,7 @@ export function WhyCleanGuys() {
         <div className="text-center mb-16">
           <HouseIcon className="h-16 w-auto mx-auto mb-6" variant="teal" />
           <h2 className="font-heading text-4xl md:text-5xl lg:text-6xl font-bold text-secondary-foreground mb-6">
-            Why CleanGuys
+            {WHY.title}
           </h2>
         </div>
 

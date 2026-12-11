@@ -1,17 +1,18 @@
 import { ShieldCheck, Building2, Calendar } from "lucide-react"
+import { TRUST } from "@/features/site-pages/copy"
 
 const trustItems = [
   {
     icon: ShieldCheck,
-    text: "Fully Insured",
+    text: TRUST[0],
   },
   {
     icon: Building2,
-    text: "Residential & Commercial",
+    text: TRUST[1],
   },
   {
     icon: Calendar,
-    text: "Serving GTA Since 2018",
+    text: TRUST[2],
   },
 ]
 

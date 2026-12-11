@@ -1,0 +1,37 @@
+import { emptySlice, type Slice } from '../slice';
+import { CrewCalendar } from '../screens/crew/CrewCalendar';
+import { CrewEarnings } from '../screens/crew/CrewEarnings';
+import { CrewGuide } from '../screens/crew/CrewGuide';
+import { CrewHome } from '../screens/crew/CrewHome';
+import { CrewJob } from '../screens/crew/CrewJob';
+import { CrewJobs } from '../screens/crew/CrewJobs';
+import { CrewLead } from '../screens/crew/CrewLead';
+import { CrewMore } from '../screens/crew/CrewMore';
+import { CrewOnboarding } from '../screens/crew/CrewOnboarding';
+import { CrewSettings } from '../screens/crew/CrewSettings';
+import { CrewSite } from '../screens/crew/CrewSite';
+
+// The crew slice: every /subcontractor page (src/app/subcontractor) as a native screen. Words and data come from
+// /api/m/v1/crew/* (src/features/mobile/slices/crew.ts), which reads the same database functions and copy as the site.
+export const slice: Slice = {
+  ...emptySlice,
+  portals: [{ id: 'crew', label: 'Crew', role: 'crew', tabs: [
+    { id: 'today', label: 'Today', render: () => <CrewHome /> }, { id: 'jobs', label: 'Jobs', render: () => <CrewJobs /> },
+    { id: 'calendar', label: 'Calendar', render: () => <CrewCalendar /> }, { id: 'earnings', label: 'Earnings', render: () => <CrewEarnings /> }, { id: 'more', label: 'More', render: () => <CrewMore /> }] }],
+  screens: {
+    CrewHome: { title: 'Home', Component: () => <CrewHome /> },
+    CrewJobs: { title: 'Jobs', Component: () => <CrewJobs /> },
+    CrewJob: { title: 'Job', Component: ({ params }) => <CrewJob id={params.id ?? ''} /> },
+    CrewEarnings: { title: 'Earnings', Component: () => <CrewEarnings /> },
+    CrewCalendar: { title: 'Calendar', Component: () => <CrewCalendar /> },
+    CrewOnboarding: { title: 'Account', Component: () => <CrewOnboarding /> },
+    CrewGuide: { title: 'Guide', Component: () => <CrewGuide /> },
+    CrewSite: { title: 'My site', Component: () => <CrewSite /> },
+    CrewLead: { title: 'Request', Component: ({ params }) => <CrewLead id={params.id ?? ''} /> },
+    CrewSettings: { title: 'Settings', Component: () => <CrewSettings /> }
+  },
+  links: {
+    '/subcontractor': 'CrewHome', '/subcontractor/jobs': 'CrewJobs', '/subcontractor/jobs/:id': 'CrewJob', '/subcontractor/earnings': 'CrewEarnings', '/subcontractor/calendar': 'CrewCalendar',
+    '/subcontractor/onboarding': 'CrewOnboarding', '/subcontractor/guide': 'CrewGuide', '/subcontractor/site': 'CrewSite', '/subcontractor/site/leads/:id': 'CrewLead'
+  }
+};

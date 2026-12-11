@@ -1,4 +1,5 @@
 import { createClient } from '@/lib/supabase/server'
+import { FLEET_COPY, FLEET_JOB_FILTERS } from '@/features/site-pages/fleet'
 
 const STATUS_COLORS: Record<string, string> = {
   assigned: 'bg-cyan-100 text-cyan-700',
@@ -40,7 +41,7 @@ export default async function FleetJobsPage({
       <h1 className="text-xl font-semibold">Jobs</h1>
 
       <div className="flex gap-2 flex-wrap">
-        {['', 'assigned', 'scheduled', 'in_progress', 'completed', 'paid'].map(s => (
+        {FLEET_JOB_FILTERS.map(s => (
           <a
             key={s}
             href={s ? `/fleet/jobs?status=${s}` : '/fleet/jobs'}
@@ -97,7 +98,7 @@ export default async function FleetJobsPage({
           </a>
         ))}
         {!jobs?.length && (
-          <div className="text-center py-12 text-gray-500 text-sm">No jobs found</div>
+          <div className="text-center py-12 text-gray-500 text-sm">{FLEET_COPY.noJobs}</div>
         )}
       </div>
     </div>

@@ -1,0 +1,95 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Linking, Text, View, type FlatList } from 'react-native';
+import { Button, Empty, Pressy, Screen, Skeleton } from '@almash/kit/native-app/ui';
+import { PullActionsList } from '@almash/kit/native-app/PullActions';
+import { ThemeProvider, space, type, useTheme, type BrandTheme } from '@almash/kit/native-app/theme';
+import { brand } from '../../brand';
+import { openTarget, publicApi, type PageDoc } from '../../api/public';
+import { useGo } from '../../nav';
+import { allLinks, allScreens } from '../../slices';
+import { api } from '../../session';
+import { reopenCookies } from '../../cookies';
+import { BlockView } from './Blocks';
+
+// One page of the site as a native screen: fetch its page document, draw its blocks in a pull-down list (refresh, and the
+// tray: get a quote, search, contact), with loading, empty, error and offline states. Pages are kept for five minutes so
+// going back is instant; a pull refreshes.
+const pub = publicApi(api.call);
+const KEEP = 5 * 60_000;
+const kept = new Map<string, { doc: PageDoc; at: number }>();
+type State = { status: 'loading' } | { status: 'ok'; doc: PageDoc } | { status: 'error'; code: string; error: string };
+
+export function usePage(path: string) {
+  const first = kept.get(path); const [state, setState] = useState<State>(first ? { status: 'ok', doc: first.doc } : { status: 'loading' });
+  const load = useCallback(async (force = false) => {
+    const hit = kept.get(path);
+    if (hit && !force && Date.now() - hit.at < KEEP) { setState({ status: 'ok', doc: hit.doc }); return; }
+    const r = await pub.page(path);
+    if (r.ok) { kept.set(path, { doc: r.data, at: Date.now() }); setState({ status: 'ok', doc: r.data }); }
+    else setState((s) => (s.status === 'ok' ? s : { status: 'error', code: r.code, error: r.error }));
+  }, [path]);
+  useEffect(() => { setState(kept.get(path) ? { status: 'ok', doc: kept.get(path)!.doc } : { status: 'loading' }); load(); }, [path, load]);
+  return { state, reload: () => load(true) };
+}
+
+/** A partner site shows its own colour: a nested theme with the company's colour as the accent. */
+function partnerTheme(color: string, name: string): BrandTheme {
+  return { name, light: { ...brand.light, ink: color, ink2: color, accent: color }, dark: { ...brand.dark, ink: color, ink2: color, accent: color } };
+}
+
+export function DocScreen({ path }: { path: string }) {
+  const { state, reload } = usePage(path);
+  const go = useGo();
+  const list = useRef<FlatList<unknown>>(null);
+  const doc = state.status === 'ok' ? state.doc : null;
+  const open = useCallback((href: string) => {
+    const t = openTarget(href, allLinks, allScreens);
+    if (t.kind === 'external') Linking.openURL(t.url).catch(() => {});
+    else if (t.kind === 'screen') go(t.screen, t.params);
+    else if (t.kind === 'none') go('NeedAccount', { path: href });
+    else if (t.kind === 'anchor' && t.id === 'cookie-settings') reopenCookies();
+    else if (t.kind === 'anchor' && doc) {
+      const at = doc.blocks.findIndex((b) => b.id === t.id);
+      if (at >= 0) list.current?.scrollToIndex({ index: at, animated: true, viewPosition: 0 });
+    }
+  }, [go, doc]);
+  const actions = useMemo(() => [{ id: 'quote', label: 'Get a quote' }, { id: 'search', label: 'Search' }, { id: 'contact', label: 'Contact' }], []);
+  const run = (id: string) => { if (id === 'quote') go('QuoteRequest'); else if (id === 'search') go('Search'); else if (id === 'contact') go('Contact'); };
+
+  if (state.status === 'loading') return <Screen><Skeleton lines={8} /></Screen>;
+  if (state.status === 'error') {
+    const off = state.code === 'offline'; const missing = state.code === 'not_found';
+    return <Screen><Empty title={off ? 'You are offline' : missing ? 'Page not found' : 'This page did not load'} body={missing ? 'That page does not exist or has moved.' : state.error} /><Button title="Try again" onPress={reload} /><Button kind="quiet" title="Go to the home page" onPress={() => go('Home')} /></Screen>;
+  }
+  const d = state.doc;
+  const view = (
+    <PullActionsList<PageDoc['blocks'][number]>
+      {...({ ref: list } as object)}
+      data={d.blocks} keyExtractor={(_b, i) => String(i)} actions={actions} onAction={run} onRefresh={reload}
+      contentContainerStyle={{ padding: space.l, gap: space.m }} keyboardShouldPersistTaps="handled"
+      onScrollToIndexFailed={(e) => list.current?.scrollToOffset({ offset: e.averageItemLength * e.index, animated: true })}
+      header={d.trail.length ? <Trail trail={d.trail} open={open} /> : undefined}
+      renderItem={({ item, index }) => <BlockView b={item} open={open} i={Math.min(index, 4)} />}
+      ListEmptyComponent={<Empty title="Nothing here yet" body="Pull down to refresh." />}
+    />
+  );
+  return d.brand ? <ThemeProvider theme={partnerTheme(d.brand.color, d.brand.name)}>{view}</ThemeProvider> : view;
+}
+
+/** The breadcrumb row: Home / Services / Window Cleaning. */
+function Trail({ trail, open }: { trail: PageDoc['trail']; open: (href: string) => void }) {
+  const { c } = useTheme();
+  const home = trail[0]?.label === 'Home' ? trail[0].href ?? '/' : '/';
+  const rest = trail[0]?.label === 'Home' ? trail.slice(1) : trail;
+  return (
+    <View accessibilityLabel="Breadcrumb" style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', paddingHorizontal: space.l, paddingTop: space.m }}>
+      <Pressy label="Home" role="link" onPress={() => open(home)}><Text style={{ color: c.ink, fontSize: type.small, textDecorationLine: 'underline', paddingRight: space.xs }}>Home</Text></Pressy>
+      {rest.map((t, i) => (
+        <View key={t.label + i} style={{ flexDirection: 'row', alignItems: 'center' }}>
+          <Text style={{ color: c.text2, fontSize: type.small }}>{' / '}</Text>
+          {t.href && i < rest.length - 1 ? <Pressy label={t.label} role="link" onPress={() => open(t.href!)}><Text style={{ color: c.ink, fontSize: type.small, textDecorationLine: 'underline' }}>{t.label}</Text></Pressy> : <Text accessibilityState={{ selected: true }} style={{ color: c.text2, fontSize: type.small }}>{t.label}</Text>}
+        </View>
+      ))}
+    </View>
+  );
+}

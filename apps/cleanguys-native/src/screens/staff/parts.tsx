@@ -1,0 +1,262 @@
+// The building blocks of every staff screen, made only of kit components: one read per page (the site page's door
+// read, refreshed every 30 seconds so lists update live), one form per site action (the fields kept on a refusal and the
+// refusal shown in plain words beside the button), the status pills, tiles, filters and private photos.
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { AppState, Switch, Text, View } from 'react-native';
+import { dayClockTo } from '@almash/kit/time';
+import { Badge, Button, Card, Empty, Field, H1, H2, Note, P, Photo, Pressy, Reveal, Row, Screen, Sheet, Skeleton, success } from '@almash/kit/native-app/ui';
+import { PullActionsList } from '@almash/kit/native-app/PullActions';
+import { space, type, useTheme } from '@almash/kit/native-app/theme';
+import { api } from '../../session';
+import { confirmed, createStaffApi, missing, pill, type Confirm, type Done, type Params, type StaffMe } from '../../api/staff';
+import { matchLink } from '../../links';
+import { useGo } from '../../nav';
+import { allLinks, allScreens } from '../../slices';
+import { GuideTarget } from '../../guide-target';
+
+export const staff = createStaffApi(api.call);
+export const when = (iso: string | null | undefined) => (iso ? dayClockTo(iso) : '');
+
+let meCache: StaffMe | null = null;
+/** The signed-in staff member (role, suspended); read once per app run, again after a sign-in. */
+export function useMe(): StaffMe | null {
+  const [me, setMe] = useState<StaffMe | null>(meCache);
+  useEffect(() => { if (!meCache) staff.me().then((r) => { if (r.ok) { meCache = r.data; setMe(r.data); } }); }, []);
+  return me;
+}
+export const forgetMe = () => { meCache = null; };
+
+/** One of the site page's reads. Refreshes every 30 seconds while the app is open, and on demand. */
+export function useRead<T>(name: string, params: Record<string, string | number> = {}) {
+  const key = JSON.stringify(params);
+  const [data, setData] = useState<T | null>(null); const [error, setError] = useState<string | null>(null); const [loading, setLoading] = useState(true);
+  const live = useRef(true);
+  const load = useCallback(async () => {
+    const r = await staff.read<T>(name, JSON.parse(key) as Record<string, string | number>);
+    if (!live.current) return;
+    if (r.ok) { setData(r.data); setError(null); } else setError(r.error);
+    setLoading(false);
+  }, [name, key]);
+  useEffect(() => {
+    live.current = true; setLoading(true); Promise.resolve().then(load);
+    const t = setInterval(() => { if (AppState.currentState === 'active') load(); }, 30_000);
+    return () => { live.current = false; clearInterval(t); };
+  }, [load]);
+  return { data, error, loading, reload: load };
+}
+
+/** A staff page: title, the line under it, then its sections; a skeleton while loading, the refusal or the offline line
+ *  with a retry when the read failed. */
+export function Page({ title, sub, loading, error, reload, children }: { title: string; sub?: string; loading?: boolean; error?: string | null; reload?: () => void; children?: ReactNode }) {
+  return (
+    <Screen>
+      <H1>{title}</H1>
+      {sub ? <P quiet>{sub}</P> : null}
+      {error ? <><Note kind="bad">{error}</Note>{reload ? <Button kind="quiet" title="Try again" onPress={reload} /> : null}</> : loading ? <Skeleton lines={5} /> : children}
+    </Screen>
+  );
+}
+
+/** A titled card (the site's Card), faded in by its place on the page. */
+export function Section({ title, right, i = 0, children }: { title: string; right?: ReactNode; i?: number; children: ReactNode }) {
+  return <Reveal i={i}><Card><View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: space.s }}><H2>{title}</H2>{right}</View>{children}</Card></Reveal>;
+}
+
+const GOOD = new Set(['won', 'accepted', 'sent', 'paid', 'succeeded', 'active', 'approved', 'complete', 'closed', 'on', 'posted', 'renewed']);
+const BAD = new Set(['failed', 'lost', 'hot', 'cancelled', 'declined', 'suspended', 'needs_evidence', 'open']);
+const WARN = new Set(['new', 'requested', 'queued', 'waiting', 'held', 'pending', 'draft', 'paused', 'applied', 'warm', 'renew it']);
+/** A status as the site's pill: its words and a tone. */
+export function Pill({ value }: { value: string }) {
+  return <Badge kind={GOOD.has(value) ? 'ok' : BAD.has(value) ? 'bad' : WARN.has(value) ? 'warn' : 'accent'}>{pill(value)}</Badge>;
+}
+
+/** The site's tiles: a number and its label; a tile with `go` opens its page. */
+export function Tiles({ items }: { items: Array<{ label: string; value: string | number; go?: () => void }> }) {
+  return (
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
+      {items.map((t, i) => (
+        <View key={t.label} style={{ flexBasis: '47%', flexGrow: 1 }}>
+          <Reveal i={i}><Card onPress={t.go}><H1>{String(t.value)}</H1><P quiet>{t.label}</P></Card></Reveal>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+/** The site's filter links: one choice of several, the chosen one filled. */
+export function Chips({ options, value, onChange, label }: { options: ReadonlyArray<readonly [string, string]>; value: string; onChange: (v: string) => void; label: string }) {
+  const { c } = useTheme();
+  return (
+    <View accessibilityLabel={label} accessibilityRole="tablist" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
+      {options.map(([k, l]) => (
+        <Pressy key={k} role="tab" label={l} onPress={() => onChange(k)}>
+          <View style={{ paddingHorizontal: space.m, minHeight: 44, justifyContent: 'center', borderRadius: 999, borderWidth: 1, borderColor: c.line, backgroundColor: k === value ? c.ink : c.card }}>
+            <Text style={{ color: k === value ? c.onInk : c.text, fontSize: type.small, fontWeight: '600' }}>{l}</Text>
+          </View>
+        </Pressy>
+      ))}
+    </View>
+  );
+}
+
+/** A list of a page's rows with the kit's pull actions: pull to refresh, a short pull shows the search, a long pull
+ *  opens the filters. */
+export function List<T>({ rows, render, keyOf, header, empty, onRefresh, filters, search, onSearch }: {
+  rows: T[]; render: (row: T, i: number) => ReactNode; keyOf: (row: T) => string; header?: ReactNode; empty: string; onRefresh: () => Promise<unknown> | void;
+  filters?: { options: ReadonlyArray<readonly [string, string]>; value: string; onChange: (v: string) => void }; search?: string; onSearch?: (q: string) => void;
+}) {
+  const [show, setShow] = useState(Boolean(search));
+  const [q, setQ] = useState(search ?? '');
+  const head = (
+    <View style={{ padding: space.l, gap: space.m }}>
+      {header}
+      {onSearch && show ? <Field label="Search" value={q} onChangeText={setQ} returnKeyType="search" enterKeyHint="search" onSubmitEditing={() => onSearch(q.trim())} autoCapitalize="none" /> : null}
+      {filters ? <Chips label="Filter" {...filters} /> : null}
+    </View>
+  );
+  return (
+    <PullActionsList<T>
+      data={rows} keyExtractor={keyOf} header={head}
+      renderItem={({ item, index }) => <View style={{ paddingHorizontal: space.l }}><Reveal i={index}>{render(item, index)}</Reveal></View>}
+      ListEmptyComponent={empty ? <View style={{ paddingHorizontal: space.l }}><Empty title={empty} /></View> : null}
+      onRefresh={onRefresh} hasSearch={Boolean(onSearch)} onSearch={() => setShow(true)}
+      actions={(filters?.options ?? []).slice(0, 4).map(([id, label]) => ({ id, label }))}
+      onAction={(id) => filters?.onChange(id)}
+    />
+  );
+}
+
+/** One field of an action form, as the site's form field: text, money, a whole number, a date, a time, several lines,
+ *  a choice or a switch. `need` is the word listed beside the button while it is empty. */
+export type F = { k: string; label: string; type?: 'text' | 'money' | 'int' | 'date' | 'time' | 'area' | 'select' | 'switch' | 'url'; options?: ReadonlyArray<readonly [string, string]>; init?: string | boolean; need?: string; max?: number; placeholder?: string };
+
+export function Choice({ f, value, onChange }: { f: F; value: string; onChange: (v: string) => void }) {
+  const [open, setOpen] = useState(false);
+  const shown = f.options?.find(([k]) => k === value)?.[1] ?? 'Choose';
+  return (
+    <View style={{ gap: space.xs }}>
+      <P quiet>{f.label}</P>
+      <Button kind="quiet" title={shown} onPress={() => setOpen(true)} />
+      <Sheet open={open} onClose={() => setOpen(false)} title={f.label}>
+        {(f.options ?? []).map(([k, l]) => <Row key={k} title={l} trailing={k === value ? 'Chosen' : undefined} onPress={() => { onChange(k); setOpen(false); }} />)}
+      </Sheet>
+    </View>
+  );
+}
+
+const initOf = (fields: F[]) => Object.fromEntries(fields.map((f) => [f.k, f.init ?? (f.type === 'switch' ? false : f.type === 'select' ? (f.options?.[0]?.[0] ?? '') : '')]));
+
+/** The confirm step of a money action: the server's words and amount, Confirm or Cancel. Confirm sends once (busy). */
+export function ConfirmSheet({ ask, busy, onConfirm, onCancel }: { ask: Confirm | null; busy: boolean; onConfirm: () => void; onCancel: () => void }) {
+  return (
+    <Sheet open={ask !== null} onClose={onCancel} title="Check and confirm">
+      <View style={{ gap: space.m }}>
+        <P>{ask?.message ?? ''}</P>
+        <Button title="Confirm" busy={busy} onPress={onConfirm} />
+        <Button title="Cancel" kind="quiet" onPress={onCancel} />
+      </View>
+    </Sheet>
+  );
+}
+
+/** A site action as a native form: the hidden values, the fields, the button and the answer. A form that went through
+ *  is cleared and `onDone` reloads the page; a refusal keeps what was typed. */
+export function ActForm({ name, label, hidden = {}, fields = [], kind = 'primary', onDone, extra, guide }: {
+  name: string; label: string; guide?: string; hidden?: Record<string, string>; fields?: F[]; kind?: 'primary' | 'quiet'; onDone?: (d: Done) => void; extra?: () => Params;
+}) {
+  const [values, setValues] = useState<Record<string, string | boolean>>(() => initOf(fields));
+  const [busy, setBusy] = useState(false); const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [ask, setAsk] = useState<{ c: Confirm; params: Params } | null>(null);
+  const set = (k: string, v: string | boolean) => setValues((o) => ({ ...o, [k]: v }));
+  const need = missing(fields.filter((f) => f.need).map((f) => [f.k, f.need!] as [string, string]), values);
+  async function send(params: Params) {
+    if (busy) return;
+    setBusy(true); setMsg(null);
+    const r = await staff.act(name, params);
+    setBusy(false);
+    if (!r.ok) { setAsk(null); setMsg({ ok: false, text: r.error }); return; }
+    // a money action asks first: the same fields are sent again only after Confirm
+    if (r.data.confirm) { setAsk({ c: r.data.confirm, params }); return; }
+    setAsk(null); success(); setMsg({ ok: true, text: r.data.message }); setValues(initOf(fields)); onDone?.(r.data);
+  }
+  async function go() {
+    if (need.length) { setMsg({ ok: false, text: `Add ${need.join(' and ')}.` }); return; }
+    await send({ ...hidden, ...values, ...(extra ? extra() : {}) });
+  }
+  return (
+    <View style={{ gap: space.m }}>
+      {fields.map((f) => {
+        const val = values[f.k];
+        if (f.type === 'select') return <Choice key={f.k} f={f} value={String(val)} onChange={(v) => set(f.k, v)} />;
+        if (f.type === 'switch') return <SwitchRow key={f.k} label={f.label} value={val === true} onChange={(v) => set(f.k, v)} />;
+        return <Field key={f.k} label={f.label} value={String(val ?? '')} onChangeText={(t) => set(f.k, t)} maxLength={f.max ?? (f.type === 'area' ? 4000 : 300)}
+          multiline={f.type === 'area'} placeholder={f.placeholder ?? (f.type === 'date' ? 'YYYY-MM-DD' : f.type === 'time' ? 'HH:MM' : undefined)}
+          keyboardType={f.type === 'money' ? 'decimal-pad' : f.type === 'int' ? 'number-pad' : f.type === 'date' || f.type === 'time' ? 'numbers-and-punctuation' : f.type === 'url' ? 'url' : 'default'}
+          autoCapitalize={f.type === 'url' ? 'none' : 'sentences'} />;
+      })}
+      {guide ? <GuideTarget name={guide}><Button title={label} kind={kind} busy={busy} onPress={go} /></GuideTarget> : <Button title={label} kind={kind} busy={busy} onPress={go} />}
+      {msg ? <Note kind={msg.ok ? 'ok' : 'bad'}>{msg.text}</Note> : null}
+      <ConfirmSheet ask={ask?.c ?? null} busy={busy} onCancel={() => setAsk(null)} onConfirm={() => { if (ask) send(confirmed(ask.params, ask.c) as Params); }} />
+    </View>
+  );
+}
+
+export function SwitchRow({ label, value, onChange }: { label: string; value: boolean; onChange: (v: boolean) => void }) {
+  const { c } = useTheme();
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.m, minHeight: 44 }}>
+      <Text style={{ flex: 1, fontSize: type.body, color: c.text }}>{label}</Text>
+      <Switch value={value} onValueChange={onChange} accessibilityLabel={label} />
+    </View>
+  );
+}
+
+/** Label and value, as the site's definition lists. */
+export function Facts({ rows }: { rows: Array<[string, ReactNode]> }) {
+  return <View style={{ gap: space.s }}>{rows.map(([k, val]) => <View key={k}><P quiet>{k}</P>{typeof val === 'string' ? <P>{val}</P> : val}</View>)}</View>;
+}
+export function Lines({ items }: { items: string[] }) { return <View style={{ gap: space.xs }}>{items.map((t, i) => <P key={i}>{t}</P>)}</View>; }
+
+/** A private staff file (job photo, evidence, document): read through the staff API and shown here, never a site link. */
+export function FilePhoto({ fileKey, alt }: { fileKey: string; alt: string }) {
+  const [uri, setUri] = useState<string | null>(null); const [note, setNote] = useState<string | null>(null);
+  useEffect(() => {
+    staff.file(fileKey).then((r) => {
+      if (!r.ok) setNote(r.error);
+      else if (r.data.type.startsWith('image/')) setUri(`data:${r.data.type};base64,${r.data.data}`);
+      else setNote(`${alt}: a PDF on file.`);
+    });
+  }, [fileKey, alt]);
+  return note ? <P quiet>{note}</P> : <Photo uri={uri} alt={alt} />;
+}
+
+/** Opens a site path (a To-do's link, an activity's link, a menu entry) on its native screen, with its query as params.
+ *  Null when no slice has a screen for it yet. */
+export function useOpen() {
+  const go = useGo();
+  return (path: string | null | undefined): (() => void) | null => {
+    if (!path) return null;
+    const m = matchLink(path, allLinks);
+    if (!m || !allScreens[m.screen]) return null;
+    const q = Object.fromEntries((path.split('?')[1] ?? '').split('#')[0]!.split('&').filter(Boolean).map((x) => x.split('=').map(decodeURIComponent) as [string, string]));
+    return () => go(m.screen, { ...q, ...m.params });
+  };
+}
+
+/** A link to another staff screen. */
+export function Go({ title, detail, trailing, onPress }: { title: string; detail?: string; trailing?: string; onPress: () => void }) {
+  return <Row title={title} detail={detail} trailing={trailing} onPress={onPress} />;
+}
+
+/** A list page: the title and line of the site page over a pull-actions list of its rows. */
+export function ListPage<T>({ title, sub, read, rows, top, ...list }: { title: string; sub?: string; read: { error: string | null; loading: boolean; reload: () => Promise<unknown> | void }; rows: T[]; top?: ReactNode }
+  & Omit<Parameters<typeof List<T>>[0], 'rows' | 'header' | 'onRefresh'>) {
+  const header = (
+    <View style={{ gap: space.m }}>
+      <H1>{title}</H1>
+      {sub ? <P quiet>{sub}</P> : null}
+      {read.error ? <><Note kind="bad">{read.error}</Note><Button kind="quiet" title="Try again" onPress={read.reload} /></> : read.loading ? <Skeleton lines={4} /> : top}
+    </View>
+  );
+  return <List<T> {...list} rows={read.error || read.loading ? [] : rows} header={header} onRefresh={read.reload} empty={read.error || read.loading ? '' : list.empty} />;
+}

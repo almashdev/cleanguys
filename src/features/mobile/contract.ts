@@ -16,14 +16,19 @@ export const MOBILE_API_VERSION = 1;
 export const MOBILE_MIN_BUILD = 1;
 
 export type Method = 'GET' | 'POST';
-export type Who = 'public' | 'client' | 'crew';
-export interface MobileRoute { method: Method; path: string; auth: Who; perMinute: number; what: string }
+/** 'module': the route's slice module checks the caller itself (staff, partner and investor sign-ins), see slices/. */
+export type Who = 'public' | 'client' | 'crew' | 'module';
+/** `attest`: a signed-out write that needs the phone check (src/server/attest.ts) before it runs. `noAttest`: why a
+ *  signed-out write runs without it (read-only or consent-only); a test needs one of the two on every public form. */
+export interface MobileRoute { method: Method; path: string; auth: Who; perMinute: number; what: string; attest?: true; noAttest?: string }
 
 export const MOBILE_ROUTES: readonly MobileRoute[] = [
   { method: 'GET', path: '/meta', auth: 'public', perMinute: 60, what: 'API version, oldest supported build, services, support links' },
   { method: 'POST', path: '/auth/sign-in', auth: 'public', perMinute: 10, what: 'Client: email and password to a token' },
   { method: 'POST', path: '/auth/refresh', auth: 'public', perMinute: 20, what: 'Client: a refresh token to a new token' },
-  { method: 'POST', path: '/auth/crew/begin', auth: 'public', perMinute: 5, what: 'Crew: email a one-use sign-in link' },
+  { method: 'GET', path: '/attest/challenge', auth: 'public', perMinute: 30, what: 'A one-use challenge the phone signs before a signed-out form (?purpose=register for an iPhone key)' },
+  { method: 'POST', path: '/attest/register', auth: 'public', perMinute: 10, what: 'An iPhone keeps its App Attest key once per install (Apple\'s attestation checked)', noAttest: 'It is the phone check itself: Apple signs the key, and the challenge works once' },
+  { method: 'POST', path: '/auth/crew/begin', auth: 'public', perMinute: 5, what: 'Crew: email a one-use sign-in link', attest: true },
   { method: 'POST', path: '/auth/crew/finish', auth: 'public', perMinute: 10, what: 'Crew: the link\'s token to a session token' },
   { method: 'POST', path: '/auth/sign-out', auth: 'client', perMinute: 30, what: 'Client: ends this phone\'s sign-in' },
   { method: 'POST', path: '/crew/sign-out', auth: 'crew', perMinute: 30, what: 'Crew: ends this session' },
@@ -47,20 +52,25 @@ export const MOBILE_ROUTES: readonly MobileRoute[] = [
 /** A uuid or a short reference: letters, digits and dashes, at most 80 characters (one class, one bound). */
 const ID = /^[A-Za-z0-9-]{1,80}$/;
 
-/** The route for a method and a path under /api/m/v1, and the :id it carried. */
-export function matchRoute(method: string, path: string): { route: MobileRoute; id: string | null } | null {
+/** Any other path parameter (:token, :slug, :service ...): letters, digits, dash, underscore and dot, at most 128. */
+const PARAM = /^[A-Za-z0-9_.-]{1,128}$/;
+
+/** The route for a method and a path under /api/m/v1, the :id it carried, and every :param by name. Slice routes
+ *  (src/features/mobile/slices) are matched after the built-in ones. */
+export function matchRoute(method: string, path: string, extra: readonly MobileRoute[] = []): { route: MobileRoute; id: string | null; params: Record<string, string> } | null {
   const segs = path.replace(/\/+$/, '').split('/').filter(Boolean);
-  if (segs.length === 0 || segs.length > 4) return null;
-  for (const r of MOBILE_ROUTES) {
+  if (segs.length === 0 || segs.length > 6) return null;
+  for (const r of [...MOBILE_ROUTES, ...extra]) {
     if (r.method !== method.toUpperCase()) continue;
     const want = r.path.split('/').filter(Boolean);
     if (want.length !== segs.length) continue;
-    let id: string | null = null, ok = true;
+    const params: Record<string, string> = {}; let ok = true;
     for (let i = 0; i < want.length; i++) {
-      if (want[i] === ':id') { if (!ID.test(segs[i]!)) { ok = false; break; } id = segs[i]!; }
-      else if (want[i] !== segs[i]) { ok = false; break; }
+      const w = want[i]!;
+      if (w.startsWith(':')) { if (!(w === ':id' ? ID : PARAM).test(segs[i]!)) { ok = false; break; } params[w.slice(1)] = segs[i]!; }
+      else if (w !== segs[i]) { ok = false; break; }
     }
-    if (ok) return { route: r, id };
+    if (ok) return { route: r, id: params.id ?? null, params };
   }
   return null;
 }

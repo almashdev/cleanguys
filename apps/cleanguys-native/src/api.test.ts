@@ -79,3 +79,32 @@ test('phone alerts use the client routes for a client and the crew routes for a 
   assert.equal(seen[0]!.headers.authorization, 'Bearer client.tok');
   assert.equal(seen[1]!.headers.authorization, 'Bearer crew.tok');
 });
+
+test('a signed-out form sends the phone proof over the exact body in x-attest, and the proof can ask the server', async () => {
+  const seen: Seen[] = []; const bodies: string[] = [];
+  const api = createApi('https://x.test', 1, store(null, null), fake([{ status: 200, payload: { ok: true, data: { challenge: 'ch', project: '123456789' } } }], seen),
+    async (body, ask) => { bodies.push(body); const c = await ask.challenge('form'); return { platform: 'android', token: 'tok', challenge: c!.challenge }; });
+  await api.call('public', 'POST', '/public/quote', { name: 'Ana' });
+  assert.equal(seen[0]!.url, 'https://x.test/attest/challenge?purpose=form');
+  assert.deepEqual(bodies, ['{"name":"Ana"}']);
+  assert.equal(seen[1]!.body, bodies[0]);
+  assert.deepEqual(JSON.parse(seen[1]!.headers['x-attest']!), { platform: 'android', token: 'tok', challenge: 'ch' });
+});
+test('an iPhone key is registered through the server once the proof asks for it', async () => {
+  const seen: Seen[] = [];
+  const api = createApi('https://x.test', 1, store(null, null), fake([], seen),
+    async (_b, ask) => (await ask.register({ keyId: 'k', attestation: 'a', challenge: 'c' })) ? null : null);
+  await api.call('public', 'POST', '/chat/open', { action: 'open' });
+  assert.equal(seen[0]!.url, 'https://x.test/attest/register');
+  assert.deepEqual(JSON.parse(seen[0]!.body!), { keyId: 'k', attestation: 'a', challenge: 'c' });
+});
+test('a phone that cannot give a proof sends the form without one; other calls never ask', async () => {
+  const seen: Seen[] = []; let asked = 0;
+  const api = createApi('https://x.test', 1, store('a.b.c', null), fake([], seen), async () => { asked++; throw new Error('unsupported'); });
+  await api.call('public', 'POST', '/auth/forgot', { email: 'a@example.test' });
+  assert.deepEqual(JSON.parse(seen[0]!.body!), { email: 'a@example.test' });
+  assert.equal(seen[0]!.headers['x-attest'], undefined);
+  await api.call('public', 'POST', '/auth/sign-in', { email: 'a@example.test', password: 'x' });
+  await api.call('client', 'POST', '/bookings', {});
+  assert.equal(asked, 1);
+});

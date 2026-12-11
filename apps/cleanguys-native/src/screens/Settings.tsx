@@ -1,18 +1,21 @@
 import { useEffect, useState } from 'react';
-import { Linking, ScrollView, Switch, Text, View } from 'react-native';
-import * as WebBrowser from 'expo-web-browser';
+import { ScrollView, Switch, Text, View } from 'react-native';
 import type { Meta } from '../api';
+import { useGo } from '../nav';
+import { allScreens } from '../slices';
 import { biometricOn, setBiometric } from '../session';
 import { turnOffAlerts, turnOnAlerts } from '../push';
-import { Button, Card, H1, Note, P, Screen, useTheme } from '../ui';
-import { space } from '../theme';
+import { Button, Card, H1, Note, P, Screen } from '@almash/kit/native-app/ui';
+import { space, useTheme } from '@almash/kit/native-app/theme';
+import type { Role } from '../api';
 
-/** Unlock, help and legal links, the account page on the site (notification choices and deleting the account), sign out. */
-export function Settings({ meta, role, signOut }: { meta: Meta | null; role: 'client' | 'crew'; signOut: () => Promise<void> }) {
+/** This phone's settings for one sign-in: unlock, alerts, the role's own account screen (a slice's screen), help and legal screens, sign out. */
+const ACCOUNT: Record<Role, string> = { client: 'AccountSettings', crew: 'CrewSettings', staff: 'StaffSettings', fleet: 'FleetAccount', investor: 'InvestorSettings' };
+export function Settings({ meta: _meta, role, signOut }: { meta: Meta | null; role: Role; signOut: () => void | Promise<void> }) {
   const { c } = useTheme();
+  const go = useGo();
   const [bio, setBio] = useState(false); const [msg, setMsg] = useState<string | null>(null); const [busy, setBusy] = useState(false);
   useEffect(() => { biometricOn().then(setBio); }, []);
-  const site = meta?.site ?? 'https://cleanguys.ca';
   return (
     <ScrollView>
       <Screen>
@@ -29,12 +32,9 @@ export function Settings({ meta, role, signOut }: { meta: Meta | null; role: 'cl
           <Button kind="quiet" title="Stop alerts on this phone" onPress={async () => { await turnOffAlerts(); setMsg('Alerts are off for this phone.'); }} />
         </Card>
         <Card>
-          <P>{role === 'client' ? 'Your account' : 'Your company account'}</P>
-          <Button kind="quiet" title={role === 'client' ? 'Notification choices and account on the site' : 'Company details and payouts on the site'} onPress={() => WebBrowser.openBrowserAsync(`${site}${role === 'client' ? '/account/settings' : '/subcontractor'}`)} />
-          <Button kind="quiet" title="Help" onPress={() => Linking.openURL(meta?.help ?? `${site}/contact`)} />
-          <Button kind="quiet" title="Privacy" onPress={() => Linking.openURL(meta?.privacy ?? `${site}/privacy`)} />
-          <Button kind="quiet" title="Terms" onPress={() => Linking.openURL(meta?.terms ?? `${site}/terms`)} />
-          {role === 'client' ? <Button kind="quiet" title="Delete my account" onPress={() => Linking.openURL(`${site}/account/settings`)} /> : null}
+          <P>{role === 'client' ? 'Your account' : role === 'crew' ? 'Your company account' : 'Your sign-in'}</P>
+          {allScreens[ACCOUNT[role]] ? <Button kind="quiet" title="Account details, alerts and delete account" onPress={() => go(ACCOUNT[role])} /> : null}
+          {(['Contact', 'Privacy', 'Terms'] as const).filter((n) => allScreens[n]).map((n) => <Button key={n} kind="quiet" title={n === 'Contact' ? 'Help' : n} onPress={() => go(n)} />)}
         </Card>
         {msg ? <Note kind="warn">{msg}</Note> : null}
         <Button title="Sign out" busy={busy} onPress={async () => { setBusy(true); await signOut(); }} />

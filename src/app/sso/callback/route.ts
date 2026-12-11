@@ -1,7 +1,7 @@
 import { exchangeCode, HubKeys, newSession, readFlowCookie, seal, verifyAssertion } from '@almash/kit/sso';
 import { env } from '@/lib/env';
 import { server } from '@/lib/db';
-import { hubPost, ROLE_MAP, staffCookie } from '@/server/session';
+import { hubData, ROLE_MAP, staffCookie } from '@/server/session';
 
 // Steps 5 to 7 of hub sign-in: check the state, trade the code for the assertion on the private network, verify every
 // claim (signature, audience, age, nonce, second factor, role, single use), then start the CleanGuys session.
@@ -18,7 +18,7 @@ export async function GET(req: Request) {
   const ssoCookie = env.secureCookies ? '__Host-cleanguys_sso' : 'cleanguys_sso';
   const flow = readFlowCookie(cookieValue(req, ssoCookie), url.searchParams.get('state'));
   if (!flow) return refuse('state');
-  const assertion = await exchangeCode(hubPost, url.searchParams.get('code') ?? '');
+  const assertion = await exchangeCode(hubData, url.searchParams.get('code') ?? '');
   if (!assertion) return refuse('hub');
   const v = await verifyAssertion(assertion, {
     slug: env.slug, nonce: flow.nonce, roles: Object.keys(ROLE_MAP), keys: hubKeys(), issuer: env.hubIssuer,

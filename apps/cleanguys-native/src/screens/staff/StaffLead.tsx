@@ -1,0 +1,85 @@
+import { Linking, View } from 'react-native';
+import { Button, Card, Empty, Note, P } from '@almash/kit/native-app/ui';
+import { space } from '@almash/kit/native-app/theme';
+import { dollars } from '../../api/staff';
+import type { ScreenProps } from '../../slice';
+import { useGo } from '../../nav';
+import { ActForm, Facts, Go, Page, Pill, Section, staff, useRead, when } from './parts';
+import { useState } from 'react';
+
+// The site's /staff/leads/[id]: one lead. Take it, call it on the shared line, move its status, build the quote from
+// its request, note it, merge a repeat, or send a contractor the subcontractor application.
+interface Detail {
+  id: string; created_at: string; status: string; form: string; name: string | null; email: string | null; phone: string | null; city: string | null; postal: string | null; service: string | null;
+  source_detail: string | null; search_terms: string | null; landing: string | null; campaign: string | null; merged_into: string | null;
+  duplicate_of: { id: string; name: string | null; created_at: string; status: string } | null; repeats: Array<{ id: string; created_at: string; form: string }>;
+  owner_id: string | null; owner_name: string | null; in_service_area: boolean | null; message: string | null; next_step: string | null;
+  requests: Array<{ id: string; number: string; status: string; service: string; property_type: string; address: string | null; city: string | null; postal: string | null; in_service_area: boolean | null; preferred_date: string | null; notes: string | null; created_at: string; quote: { id: string; status: string; total_cents: number } | null }>;
+  notes: Array<{ id: string; body: string; at: string; by: string | null }>;
+  todos: Array<{ id: string; title: string; due_at: string | null; done_at: string | null }>;
+  history: Array<{ from: string | null; to: string; at: string; by: string | null }>;
+  visits: Array<{ at: string; kind: string; path: string }>;
+}
+const NEXT: Record<string, string[]> = { new: ['contacted', 'qualified', 'quoted', 'lost', 'spam'], contacted: ['qualified', 'quoted', 'won', 'lost'], qualified: ['quoted', 'won', 'lost'], quoted: ['won', 'lost'], lost: ['contacted'], spam: ['new'], won: [] };
+
+export function StaffLead({ params }: ScreenProps) {
+  const go = useGo();
+  const r = useRead<Detail | null>('lead', { id: params.id ?? '' }); const l = r.data;
+  const [calling, setCalling] = useState(false); const [callErr, setCallErr] = useState<string | null>(null);
+  if (!l) return <Page title="Lead" loading={r.loading} error={r.error ?? (r.loading ? null : 'That lead was not found.')} reload={r.reload} />;
+  const next = NEXT[l.status] ?? [];
+  const done = () => r.reload();
+  async function call() {
+    setCalling(true); setCallErr(null);
+    const a = await staff.callLead(l!.id); setCalling(false);
+    if (a.ok) Linking.openURL(a.data.url); else setCallErr(a.error);
+  }
+  return (
+    <Page title={l.name ?? 'No name given'} sub={`${l.form === 'quote' ? 'Quote request' : 'Message'} received ${when(l.created_at)}`}>
+      {l.duplicate_of && !l.merged_into ? (
+        <Card>
+          <Note kind="warn">This looks like a repeat of an earlier lead (same email or phone).</Note>
+          <Go title={`${l.duplicate_of.name ?? 'an earlier lead'}, received ${when(l.duplicate_of.created_at)}`} onPress={() => go('StaffLead', { id: l.duplicate_of!.id })} />
+          <ActForm name="mergeLead" label="Merge into the earlier lead" hidden={{ id: l.id }} onDone={(d) => go('StaffLead', { id: d.id ?? l.duplicate_of!.id })} />
+        </Card>) : null}
+      {l.repeats?.length ? <><P>This person wrote again:</P>{l.repeats.map((x, i) => <Go key={x.id} title={`repeat ${i + 1}, ${when(x.created_at)}`} onPress={() => go('StaffLead', { id: x.id })} />)}</> : null}
+      <Section title="Next step" right={<Pill value={l.status} />} i={0}>
+        {l.owner_id ? <P quiet>Owner: {l.owner_name}</P> : <ActForm name="claimLead" label="Take this lead" hidden={{ id: l.id }} onDone={done} />}
+        {l.phone && l.owner_id ? <><Button title="Call on the shared line" busy={calling} onPress={call} />{callErr ? <Note kind="bad">{callErr}</Note> : null}</> : null}
+        {next.length ? <ActForm name="setLeadStatus" label="Save status" hidden={{ id: l.id }} onDone={done} fields={[
+          { k: 'status', label: 'Move to', type: 'select', options: next.map((s) => [s, s] as const) }, { k: 'next_step', label: 'Next step (optional)', max: 200, init: l.next_step ?? '' }]} />
+          : <P quiet>This lead is closed as {l.status}.</P>}
+      </Section>
+      <Section title="Contact" i={1}>
+        <Facts rows={[
+          ['Phone', l.phone ? <Button kind="quiet" title={l.phone} onPress={() => Linking.openURL(`tel:${l.phone}`)} /> : 'Not given'],
+          ['Email', l.email ? <Button kind="quiet" title={l.email} onPress={() => Linking.openURL(`mailto:${l.email}`)} /> : 'Not given'],
+          ['City', [l.city, l.postal].filter(Boolean).join(', ') || 'Not given'],
+          ['Service area', l.in_service_area === true ? 'Inside' : l.in_service_area === false ? 'Outside the service area' : 'Not known yet']]} />
+        {l.message ? <Card><P>{l.message}</P></Card> : null}
+      </Section>
+      {l.requests.map((q, i) => (
+        <Section key={q.id} title={`Quote request ${q.number}`} right={<Pill value={q.status} />} i={i + 2}>
+          <Facts rows={[['Service', q.service], ['Property', q.property_type], ['Address', [q.address, q.city, q.postal].filter(Boolean).join(', ') || 'Not given'], ['Preferred date', q.preferred_date ?? 'Not given']]} />
+          {q.notes ? <Card><P>{q.notes}</P></Card> : null}
+          {q.quote ? <Go title={`Quote: ${q.quote.status === 'pending' ? 'draft' : q.quote.status}${q.quote.total_cents ? `, ${dollars(q.quote.total_cents)}` : ''}`} onPress={() => go('StaffQuote', { id: q.quote!.id })} />
+            : <ActForm name="draftQuote" label="Build the quote" hidden={{ request_id: q.id }} onDone={(d) => { done(); if (d.id) go('StaffQuote', { id: d.id }); }} />}
+        </Section>))}
+      <Section title="Notes" i={8}>
+        <ActForm name="addLeadNote" label="Save note" hidden={{ id: l.id }} onDone={done} fields={[{ k: 'body', label: 'Add a note', type: 'area', max: 2000, need: 'the note' }]} />
+        {l.notes.map((x) => <View key={x.id} style={{ gap: space.xs }}><P>{x.body}</P><P quiet>{`${x.by ?? 'Staff'} · ${when(x.at)}`}</P></View>)}
+      </Section>
+      <Section title="Where this lead came from" i={9}>
+        <Facts rows={[['Source', l.source_detail ?? 'Not known'], ['Search words', l.search_terms ?? 'Not given by the search site'], ['Landing page', l.landing ?? 'Not known'], ...(l.campaign ? [['Listing or campaign', l.campaign] as [string, string]] : [])]} />
+      </Section>
+      {l.email && l.owner_id && ['new', 'contacted', 'qualified'].includes(l.status) ? (
+        <Section title="A contractor, not a client?" i={10}>
+          <P quiet>If this person runs a crew and wants work, send them the subcontractor application with their details already filled in. The lead closes as referred.</P>
+          <ActForm name="referLeadAsSub" label="Send the application" kind="quiet" hidden={{ id: l.id }} onDone={done} />
+        </Section>) : null}
+      <Section title="To do" i={11}>{l.todos.length ? l.todos.map((t) => <P key={t.id}>{`${t.done_at ? 'Done: ' : ''}${t.title}${!t.done_at && t.due_at ? ` · due ${when(t.due_at)}` : ''}`}</P>) : <Empty title="No To-dos for this lead." />}</Section>
+      <Section title="History" i={12}>{l.history.length ? l.history.map((h, i) => <P key={i}>{`${h.from ?? 'start'} to ${h.to} · ${h.by ?? 'system'} · ${when(h.at)}`}</P>) : <Empty title="No status change yet." />}</Section>
+      <Section title="On the site" i={13}>{l.visits.length ? l.visits.slice(0, 15).map((v, i) => <P key={i}>{`${when(v.at)} ${v.kind.replace(/_/g, ' ')} ${v.path}`}</P>) : <Empty title="No visit is linked to this lead." />}</Section>
+    </Page>
+  );
+}

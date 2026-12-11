@@ -1,0 +1,92 @@
+// Staff routes of the CleanGuys API (server: src/features/mobile/slices/staff.ts in the site). Pure TypeScript, so it
+// runs under node --test: the caller passes `call` (api.call from session.ts). Reads and actions go by the site page's
+// own names; the server allows only its list and the database checks the role.
+import type { Answer } from '@almash/kit/native-app/api-core';
+
+type Call = <T>(who: 'public' | 'staff', method: 'GET' | 'POST', path: string, body?: unknown) => Promise<Answer<T>>;
+export type StaffRole = 'admin' | 'sales' | 'dispatch' | 'finance';
+export interface StaffMe { id: string; name: string; role: StaffRole; functions: string[]; suspended: boolean; grace: boolean; restore: { reason: string | null; requested_at: string | null } | null }
+export interface SignedIn { token: string; role: StaffRole; name: string; functions: string[]; expires_at: string }
+/** A money action's first answer: the words to confirm, the amount and a one-use id (server: slices/confirm.ts). */
+export interface Confirm { message: string; amount: string; confirm_id: string }
+/** What an action answers: the site's words, the new record's id when the site would open it, or a confirm step. */
+export interface Done { message: string; id?: string; confirm?: Confirm }
+/** The same fields again, confirmed: the second call of a money action. */
+export const confirmed = <T extends Record<string, unknown>>(params: T, c: Confirm) => ({ ...params, confirm: true, confirm_id: c.confirm_id, confirm_amount: c.amount });
+/** A form's values: text, a switch, a list of quote lines or photos. */
+export type Params = Record<string, string | boolean | string[] | Array<Record<string, string>>>;
+
+export function createStaffApi(call: Call) {
+  return {
+    /** Step one: a flow for the code, or `enrol` (words to show) when the account has no authenticator yet. */
+    begin: (email: string, password: string) => call<{ flow: string; second_step: string } | { enrol: string }>('public', 'POST', '/staff/auth/begin', { email, password }),
+    finish: (flow: string, code: string, device: string) => call<SignedIn>('public', 'POST', '/staff/auth/finish', { flow, code, device }),
+    signOut: () => call<Record<string, never>>('staff', 'POST', '/staff/sign-out', {}),
+    me: () => call<StaffMe>('staff', 'GET', '/staff/me'),
+    restore: () => call<{ message: string }>('staff', 'POST', '/staff/restore', {}),
+    read: <T>(name: string, params: Record<string, string | number> = {}) => call<T>('staff', 'POST', '/staff/read', { name, params }),
+    // evidence photos have their own route (a larger body, the fee checked before anything is stored)
+    act: (name: string, params: Params) => call<Done>('staff', 'POST', name === 'attachEvidence' ? '/staff/evidence' : '/staff/act', { name, params }),
+    callLead: (id: string) => call<{ url: string }>('staff', 'POST', '/staff/call', { id }),
+    file: (key: string) => call<{ type: string; data: string }>('staff', 'POST', '/staff/file', { key })
+  };
+}
+export type StaffApi = ReturnType<typeof createStaffApi>;
+
+/** Who may open which staff page: the site's menu (src/features/staff/Shell.tsx). No list: every role. */
+export const MENU: Array<{ href: string; label: string; roles?: StaffRole[] }> = [
+  { href: '/staff', label: 'Overview' },
+  { href: '/staff/todos', label: 'To do' },
+  { href: '/staff/live', label: 'Live' },
+  { href: '/staff/unanswered', label: 'Unanswered', roles: ['admin', 'sales', 'dispatch'] },
+  { href: '/staff/messages', label: 'Messages', roles: ['admin', 'sales', 'dispatch'] },
+  { href: '/staff/chat', label: 'Live chat', roles: ['admin', 'sales', 'dispatch'] },
+  { href: '/staff/search', label: 'Search', roles: ['admin', 'sales', 'dispatch', 'finance'] },
+  { href: '/staff/leads', label: 'Leads', roles: ['admin', 'sales'] },
+  { href: '/staff/listings', label: 'Listings', roles: ['admin', 'sales', 'dispatch'] },
+  { href: '/staff/quotes', label: 'Quotes', roles: ['admin', 'sales'] },
+  { href: '/staff/jobs', label: 'Jobs', roles: ['admin', 'sales', 'dispatch', 'finance'] },
+  { href: '/staff/schedule', label: 'Schedule', roles: ['admin', 'sales', 'dispatch', 'finance'] },
+  { href: '/staff/subcontractors', label: 'Subcontractors', roles: ['admin', 'dispatch', 'finance', 'sales'] },
+  { href: '/staff/reviews', label: 'Reviews', roles: ['admin', 'sales', 'dispatch'] },
+  { href: '/staff/company-documents', label: 'Company documents', roles: ['admin'] },
+  { href: '/staff/check-ins', label: 'Check-ins', roles: ['admin', 'dispatch'] },
+  { href: '/staff/incidents', label: 'Problems', roles: ['admin', 'dispatch'] },
+  { href: '/staff/kpis', label: 'Numbers', roles: ['admin', 'finance', 'sales'] },
+  { href: '/staff/payments', label: 'Payments', roles: ['admin', 'finance'] },
+  { href: '/staff/tips', label: 'Tips' },
+  { href: '/staff/payouts', label: 'Payouts', roles: ['admin', 'finance'] },
+  { href: '/staff/accounting', label: 'Accounting', roles: ['admin', 'finance'] },
+  { href: '/staff/approvals', label: 'Approvals', roles: ['admin', 'finance'] },
+  { href: '/staff/disputes', label: 'Disputes', roles: ['admin', 'finance'] },
+  { href: '/staff/data-checks', label: 'Data checks', roles: ['admin', 'dispatch', 'finance', 'sales'] },
+  { href: '/staff/visitors', label: 'Visitors', roles: ['admin', 'sales'] },
+  { href: '/staff/seo', label: 'SEO' },
+  { href: '/staff/games', label: 'Prize games', roles: ['admin', 'sales'] },
+  { href: '/staff/alerts', label: 'Alerts' },
+  { href: '/staff/guide', label: 'Guide' },
+  { href: '/staff/academy', label: 'Academy' },
+  { href: '/staff/work-chats', label: 'Work chats' },
+  { href: '/staff/bug-reports', label: 'Bug reports' },
+  { href: '/admin', label: 'Jobs and money', roles: ['admin'] },
+  { href: '/staff/promos', label: 'Promo codes', roles: ['admin'] }
+];
+export const menuFor = (role: StaffRole | null) => MENU.filter((m) => !m.roles || (role !== null && m.roles.includes(role)));
+/** The role may act as one of these (Admin may act as every role), as the pages' `can(...)`. */
+export const can = (role: StaffRole | null, ...roles: StaffRole[]) => role === 'admin' || (role !== null && roles.includes(role));
+
+/** Cents as dollars, the way CleanGuys writes money: "$1,130.00" (the site's lib/money). */
+export const dollars = (cents: number | null | undefined): string => `$${((cents ?? 0) / 100).toLocaleString('en-CA', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+/** "2026-11-20" as "Friday, November 20" (a calendar date, no time zone shift). */
+export const longDay = (d: string | null | undefined): string => {
+  if (!d || !/^\d{4}-\d{2}-\d{2}/.test(d)) return '';
+  return new Date(`${d.slice(0, 10)}T12:00:00Z`).toLocaleDateString('en-CA', { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC' });
+};
+/** "2026-11-20" moved by days. */
+export const shift = (d: string, days: number) => { const x = new Date(`${d}T12:00:00Z`); x.setUTCDate(x.getUTCDate() + days); return x.toISOString().slice(0, 10); };
+/** "quote_accepted" as the site's pill words. */
+export const pill = (s: string) => s.replace(/_/g, ' ');
+/** "1" of something, "2" of somethings. */
+export const n = (count: number, one: string, many = `${one}s`) => `${count} ${count === 1 ? one : many}`;
+/** What a form still needs before it can send, in the site's words ("Add the amount and the reason."). */
+export const missing = (need: Array<[string, string]>, values: Record<string, unknown>) => need.filter(([k]) => !String(values[k] ?? '').trim()).map(([, w]) => w);

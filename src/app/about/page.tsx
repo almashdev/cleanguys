@@ -8,6 +8,7 @@ import { AboutSection } from "@/components/about-section"
 import { WhyCleanGuys } from "@/components/why-cleanguys"
 import { ReviewsSection } from "@/components/reviews-section"
 import { ServiceAreas } from "@/components/service-areas"
+import { VALUES } from "@/features/site-pages/copy"
 
 export const metadata: Metadata = pageMeta(SITE, PAGES.about)
 
@@ -24,39 +25,16 @@ export default async function AboutPage() {
       <section className="py-20 md:py-28 bg-background">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <h2 className="font-heading text-3xl md:text-4xl lg:text-5xl font-bold text-foreground mb-12 text-center">
-            Our Values
+            {VALUES.title}
           </h2>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-            <div className="text-center p-8">
-              <h3 className="font-heading text-2xl font-semibold text-foreground mb-4">
-                Quality First
-              </h3>
-              <p className="text-lg text-muted-foreground leading-relaxed">
-                We never cut corners. Every job gets our full attention and
-                professional care, regardless of size.
-              </p>
-            </div>
-
-            <div className="text-center p-8">
-              <h3 className="font-heading text-2xl font-semibold text-foreground mb-4">
-                Honest Communication
-              </h3>
-              <p className="text-lg text-muted-foreground leading-relaxed">
-                Clear pricing, realistic timelines, and straightforward service.
-                We say what we mean and do what we say.
-              </p>
-            </div>
-
-            <div className="text-center p-8">
-              <h3 className="font-heading text-2xl font-semibold text-foreground mb-4">
-                Customer Focused
-              </h3>
-              <p className="text-lg text-muted-foreground leading-relaxed">
-                Your satisfaction drives everything we do. We&apos;re not happy
-                until you&apos;re happy with the results.
-              </p>
-            </div>
+            {VALUES.items.map((v) => (
+              <div key={v.title} className="text-center p-8">
+                <h3 className="font-heading text-2xl font-semibold text-foreground mb-4">{v.title}</h3>
+                <p className="text-lg text-muted-foreground leading-relaxed">{v.body}</p>
+              </div>
+            ))}
           </div>
         </div>
       </section>
