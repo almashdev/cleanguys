@@ -345,3 +345,6 @@ html[data-motion="reduced"] .fx-float, html[data-motion="reduced"] .fx-shimmer {
 
 /* Button motion (kit ui/button-motion.css): brand colours. html:root beats the kit default :root whatever the import order. */
 html:root { --bm-ledge: oklch(0.36 0.09 193 / 0.85); --bm-glow: rgb(255 255 255 / 0.28); --bm-glow-ghost: oklch(0.52 0.11 193 / 0.1); --bm-switch-on: oklch(0.52 0.11 193); --bm-switch-off: rgb(0 0 0 / 0.28); --bm-focus: oklch(0.52 0.11 193); }
+
+/* the kit cookie bar (REQ-096) takes the brand tokens */
+:root { --ck-bg: var(--background); --ck-fg: var(--foreground); --ck-accent: var(--primary); --ck-accent-fg: var(--primary-foreground); --ck-border: var(--border); }
