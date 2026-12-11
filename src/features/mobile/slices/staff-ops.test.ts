@@ -196,3 +196,12 @@ describe('company documents', () => {
     expect(r.json.data).toMatchObject({ type: 'application/pdf', name: 'Lease-2026-v2.pdf', data: 'AQID' });
   });
 });
+
+describe('the app\'s bug words', () => {
+  it('match the kit\'s labels, which the site page shows', async () => {
+    const { BUG_STATUS_LABEL, BUG_SEVERITY_LABEL } = await import('@almash/kit/bug-report');
+    const app = await import('../../../../apps/cleanguys-native/src/api/staff-ops');
+    expect(Object.fromEntries(app.BUG_STATUS)).toEqual(BUG_STATUS_LABEL);
+    expect(Object.fromEntries(app.BUG_SEVERITY)).toEqual(BUG_SEVERITY_LABEL);
+  });
+});

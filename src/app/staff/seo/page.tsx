@@ -45,28 +45,28 @@ export default async function SeoPage({ searchParams }: { searchParams: Promise<
             </>
           ) : (
             <>
-              <p className="text-sm text-slate-700">{s.link.status === 'error' ? 'Google no longer accepts the connection. Connect again.' : 'Not connected. Once connected, the site reads clicks, searches and index coverage once a day and sends the sitemap.'}</p>
+              <p className="text-sm text-slate-700">{s.link.status === 'error' ? COPY.seo.errorHelp : COPY.seo.notConnected}</p>
               {s.link.last_error && <p className="mt-2 text-sm font-semibold text-red-800">{s.link.last_error}</p>}
               {admin && keys && s.vault && <form action="/staff/seo/connect" method="post" className="mt-3"><button type="submit" className="min-h-11 rounded-md bg-primary px-4 text-sm font-semibold text-primary-foreground">Connect Google Search Console</button></form>}
-              {admin && !keys && <p className="mt-2 text-sm text-slate-700">Owner step: add the Google client id and secret to the server. The Connect button appears here after that.</p>}
-              {admin && keys && !s.vault && <p className="mt-2 text-sm text-slate-700">The database vault is not available here, so the token cannot be stored. It is available on the Almash server.</p>}
-              {!admin && <p className="mt-2 text-sm text-slate-700">An Admin connects Google.</p>}
+              {admin && !keys && <p className="mt-2 text-sm text-slate-700">{COPY.seo.needsKeys}</p>}
+              {admin && keys && !s.vault && <p className="mt-2 text-sm text-slate-700">{COPY.seo.needsVault}</p>}
+              {!admin && <p className="mt-2 text-sm text-slate-700">{COPY.seo.needsAdmin}</p>}
             </>)}
         </Card>
         {grid ? <Card title="Grid pages"><p className="text-sm">{grid.indexed.toLocaleString('en-CA')} grid pages are in the sitemaps. The address rules can serve {grid.total.toLocaleString('en-CA')} pages: {grid.terms} service names, {grid.properties} property types, every use case, in {grid.places.toLocaleString('en-CA')} places. Places outside the service area say coming soon and stay out of search.</p></Card> : null}
         <Card title="Index coverage">
-          {Object.keys(s.coverage).length === 0 ? <Empty>No page inspected yet. A few pages are inspected each day once Google is connected.</Empty> : (
+          {Object.keys(s.coverage).length === 0 ? <Empty>{COPY.seo.coverageEmpty}</Empty> : (
             <ul className="flex flex-wrap gap-3 text-sm">{Object.entries(s.coverage).map(([b, n]) => <li key={b} className="rounded-lg bg-slate-50 px-3 py-2"><span className="font-semibold">{n}</span> {BUCKET[b] ?? b}</li>)}</ul>)}
           {s.not_indexed.length > 0 && <table className="mt-4 w-full"><thead><tr><th className={th}>Page</th><th className={th}>Google says</th><th className={th}>Checked</th></tr></thead><tbody>{s.not_indexed.map((p) => <tr key={p.path}><td className={td}><Link href={p.path} className="underline">{p.path}</Link></td><td className={td}>{p.state}</td><td className={td}>{when(p.inspected_at)}</td></tr>)}</tbody></table>}
         </Card>
         <Card title="Top pages">
-          {s.pages.length === 0 ? <Empty>No figures yet.</Empty> : <table className="w-full"><thead><tr><th className={th}>Page</th><th className={th}>Clicks</th><th className={th}>Shown</th><th className={th}>Click rate</th><th className={th}>Position</th></tr></thead><tbody>{s.pages.map((p) => <tr key={p.path}><td className={td}><Link href={p.path} className="underline">{p.path}</Link></td><td className={td}>{p.clicks}</td><td className={td}>{p.impressions}</td><td className={td}>{pct(p.ctr)}</td><td className={td}>{pos(p.position)}</td></tr>)}</tbody></table>}
+          {s.pages.length === 0 ? <Empty>{COPY.seo.noFigures}</Empty> : <table className="w-full"><thead><tr><th className={th}>Page</th><th className={th}>Clicks</th><th className={th}>Shown</th><th className={th}>Click rate</th><th className={th}>Position</th></tr></thead><tbody>{s.pages.map((p) => <tr key={p.path}><td className={td}><Link href={p.path} className="underline">{p.path}</Link></td><td className={td}>{p.clicks}</td><td className={td}>{p.impressions}</td><td className={td}>{pct(p.ctr)}</td><td className={td}>{pos(p.position)}</td></tr>)}</tbody></table>}
         </Card>
         <Card title="Top searches">
-          {s.queries.length === 0 ? <Empty>No figures yet.</Empty> : <table className="w-full"><thead><tr><th className={th}>Search</th><th className={th}>Page</th><th className={th}>Clicks</th><th className={th}>Shown</th><th className={th}>Position</th></tr></thead><tbody>{s.queries.map((p, i) => <tr key={i}><td className={td}>{p.query}</td><td className={td}>{p.page}</td><td className={td}>{p.clicks}</td><td className={td}>{p.impressions}</td><td className={td}>{pos(p.position)}</td></tr>)}</tbody></table>}
+          {s.queries.length === 0 ? <Empty>{COPY.seo.noFigures}</Empty> : <table className="w-full"><thead><tr><th className={th}>Search</th><th className={th}>Page</th><th className={th}>Clicks</th><th className={th}>Shown</th><th className={th}>Position</th></tr></thead><tbody>{s.queries.map((p, i) => <tr key={i}><td className={td}>{p.query}</td><td className={td}>{p.page}</td><td className={td}>{p.clicks}</td><td className={td}>{p.impressions}</td><td className={td}>{pos(p.position)}</td></tr>)}</tbody></table>}
         </Card>
         <Card title="Pages worth writing again">
-          {s.rewrite.length === 0 ? <Empty>None right now. A page lands here when it ranks at position 8 to 20, or is shown often and rarely clicked.</Empty> : <table className="w-full"><thead><tr><th className={th}>Page</th><th className={th}>Why</th><th className={th}>Shown</th><th className={th}>Position</th><th className={th}>Searches</th></tr></thead><tbody>{s.rewrite.map((p) => <tr key={p.path}><td className={td}><Link href={p.path} className="underline">{p.path}</Link></td><td className={td}>{p.reason === 'position' ? 'Close to page one' : 'Shown, rarely clicked'}</td><td className={td}>{p.impressions}</td><td className={td}>{pos(p.position)}</td><td className={td}>{p.queries.map((x) => x.query).join(', ')}</td></tr>)}</tbody></table>}
+          {s.rewrite.length === 0 ? <Empty>{COPY.seo.rewriteEmpty}</Empty> : <table className="w-full"><thead><tr><th className={th}>Page</th><th className={th}>Why</th><th className={th}>Shown</th><th className={th}>Position</th><th className={th}>Searches</th></tr></thead><tbody>{s.rewrite.map((p) => <tr key={p.path}><td className={td}><Link href={p.path} className="underline">{p.path}</Link></td><td className={td}>{p.reason === 'position' ? 'Close to page one' : 'Shown, rarely clicked'}</td><td className={td}>{p.impressions}</td><td className={td}>{pos(p.position)}</td><td className={td}>{p.queries.map((x) => x.query).join(', ')}</td></tr>)}</tbody></table>}
         </Card>
       </div>
     </>

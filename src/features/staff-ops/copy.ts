@@ -17,7 +17,10 @@ export const COPY = {
   alerts: { title: 'Alerts', sub: 'New requests, waiting leads and hot visitors.', empty: 'No alerts yet. You are told here the moment a request arrives.',
     prefs: 'Every notice shows here in the portal. Choose which ones also come by email. Notices about money, security and access always come.' },
   visitors: { title: 'Visitors', sub: 'Who is on the site and how ready they look. No third-party tracker is involved.' },
-  seo: { title: 'SEO', sub: 'What Google shows of the site, read once a day, and the pages worth writing again.' },
+  seo: { title: 'SEO', sub: 'What Google shows of the site, read once a day, and the pages worth writing again.',
+    notConnected: 'Not connected. Once connected, the site reads clicks, searches and index coverage once a day and sends the sitemap.', errorHelp: 'Google no longer accepts the connection. Connect again.',
+    needsAdmin: 'An Admin connects Google.', needsKeys: 'Owner step: add the Google client id and secret to the server. The Connect button appears here after that.', needsVault: 'The database vault is not available here, so the token cannot be stored. It is available on the Almash server.',
+    coverageEmpty: 'No page inspected yet. A few pages are inspected each day once Google is connected.', noFigures: 'No figures yet.', rewriteEmpty: 'None right now. A page lands here when it ranks at position 8 to 20, or is shown often and rarely clicked.' },
   companyDocuments: { title: 'Company documents', sub: 'Articles, insurance, WSIB, licences, the lease and agreements. Add a new version instead of replacing a file: the old ones stay in the history.', empty: 'No company documents yet.' },
   bugReports: { title: 'Bug reports', subAdmin: 'Everything staff sent with Report a bug, newest first. New ones are in the Almash hub inbox too.', subStaff: 'The bugs you reported, newest first, and where each one stands.', empty: 'No bug reports yet.' },
   noAccess: { title: 'This page is for Admins' }

@@ -5,12 +5,14 @@ import type { Answer } from '@almash/kit/native-app/api-core';
 
 type Call = <T>(who: 'public' | 'staff', method: 'GET' | 'POST', path: string, body?: unknown) => Promise<Answer<T>>;
 export type Vals = Record<string, string | boolean | number>;
+/** The page's words that the server sends with its data (the site's own module, src/features/staff-ops/copy.ts). */
+export type Copy = Record<string, string>;
 export interface Done { message: string; id?: string; number?: string }
 
 export function createStaffOpsApi(call: Call) {
   const post = <T>(path: string, body: unknown) => call<T>('staff', 'POST', path, body);
   return {
-    read: <T>(name: string, params: Record<string, string> = {}) => post<T>('/staff/ops/read', { name, params }),
+    read: <T, C = Copy>(name: string, params: Record<string, string> = {}) => post<{ copy: C; data: T }>('/staff/ops/read', { name, params }),
     act: (name: string, params: Vals) => post<Done>('/staff/ops/act', { name, params }),
     chat: <T>(body: Record<string, unknown>) => post<T>('/staff/ops/chat', body),
     academy: <T>(body: Record<string, unknown>) => post<T>('/staff/ops/academy', body),

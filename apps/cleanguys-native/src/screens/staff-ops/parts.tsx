@@ -11,7 +11,7 @@ import * as DocumentPicker from 'expo-document-picker';
 import { Button, Card, Field, H2, Note, P, Row, success } from '@almash/kit/native-app/ui';
 import { space, type, useTheme } from '@almash/kit/native-app/theme';
 import { api } from '../../session';
-import { createStaffOpsApi, type Done, type FileData, type Vals } from '../../api/staff-ops';
+import { createStaffOpsApi, type Copy, type Done, type FileData, type Vals } from '../../api/staff-ops';
 import { guideBlocks, type GuideBlock, type Run } from '../../api/crew-guide';
 import { missing } from '../../api/staff';
 import { Choice, SwitchRow, type F } from '../staff/parts';
@@ -23,15 +23,15 @@ export const SITE = new URL(extra.apiBase ?? 'https://cleanguys.ca/api/m/v1').or
 
 /** One of the site page's reads. It runs again every `every` seconds while the screen is open and the app is in front
  *  (the live pages), and on demand. Params are fixed per call: change the `params` object's content to read again. */
-export function useOps<T>(name: string, params: Record<string, string> = {}, every = 15, enabled = true) {
+export function useOps<T, C = Copy>(name: string, params: Record<string, string> = {}, every = 15, enabled = true) {
   const key = JSON.stringify(params);
   const focused = useIsFocused();
-  const [data, setData] = useState<T | null>(null); const [error, setError] = useState<string | null>(null); const [loading, setLoading] = useState(enabled);
+  const [data, setData] = useState<T | null>(null); const [copy, setCopy] = useState<C>({} as C); const [error, setError] = useState<string | null>(null); const [loading, setLoading] = useState(enabled);
   const live = useRef(true);
   const load = useCallback(async () => {
-    const r = await ops.read<T>(name, JSON.parse(key) as Record<string, string>);
+    const r = await ops.read<T, C>(name, JSON.parse(key) as Record<string, string>);
     if (!live.current) return;
-    if (r.ok) { setData(r.data); setError(null); } else setError(r.error);
+    if (r.ok) { setData(r.data.data); setCopy(r.data.copy); setError(null); } else setError(r.error);
     setLoading(false);
   }, [name, key]);
   useEffect(() => {
@@ -41,7 +41,7 @@ export function useOps<T>(name: string, params: Record<string, string> = {}, eve
     const t = focused && every > 0 ? setInterval(() => { if (AppState.currentState === 'active') load(); }, every * 1000) : null;
     return () => { live.current = false; if (t) clearInterval(t); };
   }, [load, every, focused, enabled]);
-  return { data, error, loading, reload: load };
+  return { data, copy, error, loading, reload: load };
 }
 
 /** A site action as a native form: the hidden values, the fields, the button and the answer. A form that went through is
