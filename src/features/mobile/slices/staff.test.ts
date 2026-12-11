@@ -1,0 +1,162 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+// Staff in the app: the token, the hub check, the door and the allow-lists. Every refusal path is here.
+const db = vi.hoisted(() => ({ server: vi.fn(), door: vi.fn() }));
+const hub = vi.hoisted(() => ({ post: vi.fn() }));
+vi.mock('@/lib/db', () => ({ server: db.server, door: db.door }));
+vi.mock('@/lib/env', () => ({ env: { slug: 'cleanguys', hubIssuer: 'https://hub.example.test', sessionSecret: () => 'x'.repeat(40), hubInternalUrl: () => 'https://hub.example.test', toHub: {} } }));
+vi.mock('@/server/session', () => ({ hubPost: hub.post, ROLES: ['admin', 'sales', 'dispatch', 'finance'], ROLE_MAP: { admin: 'admin', sales: 'sales' } }));
+vi.mock('@/server/sub', () => ({ newToken: () => 'T'.repeat(43), tokenHash: (t: string) => `h:${t}`, storeFile: vi.fn() }));
+vi.mock('@/integrations/payments', () => ({ payments: () => ({ adapter: { refund: vi.fn() } }) }));
+vi.mock('@/integrations/esign', () => ({ documents: () => ({ get: vi.fn() }) }));
+vi.mock('@/features/staff/ledger', () => ({ VIEWS: { tb: 'Trial balance', gl: 'General ledger' }, ledgerTables: () => [], ledgerCsv: () => '' }));
+
+import { ACTS, module, openFlow, readParams, sealFlow, staffDoor, staffSession, READS } from './staff';
+import { MOBILE_ROUTES, matchRoute } from '../contract';
+
+const TOKEN = 'A'.repeat(43);
+const req = (auth: string | null = `Bearer ${TOKEN}`) => new Request('https://cleanguys.test/api/m/v1/staff/me', { headers: auth ? { authorization: auth } : {} });
+const now = () => Math.floor(Date.now() / 1000);
+const row = (o: Record<string, unknown> = {}) => ({ staff_id: '0b9c1f7e-6f5f-4c52-8d2f-5d9f0b7a1c11', sid: 'sid-1', aal: 'aal2', role: 'sales', name: 'Ada Appleby', sfa: now(), mv: 1, checked_at: now(), expires_at: now() + 3600, suspended: false, ...o });
+const call = async (path: string, body: unknown, auth: string | null = `Bearer ${TOKEN}`) => {
+  const m = matchRoute('POST', path, module.routes)!;
+  const res = await module.handle({ req: new Request(`https://cleanguys.test/api/m/v1${path}`, { method: 'POST', headers: auth ? { authorization: auth } : {} }), route: m.route, params: m.params, body, email: null, session: null });
+  return { status: res.status, json: (await res.json()) as { ok: boolean; data?: Record<string, unknown>; error?: string; code?: string } };
+};
+beforeEach(() => { db.server.mockReset(); db.door.mockReset(); hub.post.mockReset(); });
+
+describe('staffSession', () => {
+  it('has no one without a well formed bearer token, and never asks the database then', async () => {
+    expect(await staffSession(req(null))).toBeNull();
+    expect(await staffSession(req('Bearer short'))).toBeNull();
+    expect(await staffSession(req(`Basic ${TOKEN}`))).toBeNull();
+    expect(db.server).not.toHaveBeenCalled();
+  });
+  it('looks the token up by its hash only', async () => {
+    db.server.mockResolvedValueOnce(row());
+    const me = await staffSession(req());
+    expect(db.server).toHaveBeenCalledWith('staff_app_session_state', { token_sha256: `h:${TOKEN}` });
+    expect(me).toMatchObject({ role: 'sales', aal: 'aal2', grace: false, suspended: false });
+  });
+  it('refuses an unknown token, an unknown role and a session without the second step', async () => {
+    db.server.mockResolvedValueOnce(null); expect(await staffSession(req())).toBeNull();
+    db.server.mockResolvedValueOnce(row({ role: 'owner' })); expect(await staffSession(req())).toBeNull();
+    db.server.mockResolvedValueOnce(row({ aal: 'aal1' })); expect(await staffSession(req())).toBeNull();
+    db.server.mockResolvedValueOnce(row({ expires_at: now() - 1 })); expect(await staffSession(req())).toBeNull();
+  });
+  it('asks the hub after 5 minutes and ends the session the hub no longer knows', async () => {
+    db.server.mockResolvedValueOnce(row({ checked_at: now() - 400 })).mockResolvedValue({});
+    hub.post.mockResolvedValueOnce({ active: false });
+    expect(await staffSession(req())).toBeNull();
+    expect(db.server).toHaveBeenCalledWith('staff_revoke', { sid: 'sid-1' });
+  });
+  it('records a good hub check', async () => {
+    db.server.mockResolvedValueOnce(row({ checked_at: now() - 400 })).mockResolvedValue({});
+    hub.post.mockResolvedValueOnce({ active: true, sfa: 123, mv: 1 });
+    expect((await staffSession(req()))?.grace).toBe(false);
+    expect(db.server).toHaveBeenCalledWith('staff_app_session_checked', { token_sha256: `h:${TOKEN}`, sfa: 123, mv: 1 });
+  });
+  it('keeps working without money for 30 minutes while the hub is silent, then ends', async () => {
+    hub.post.mockRejectedValue(new Error('hub answered 502'));
+    db.server.mockResolvedValueOnce(row({ checked_at: now() - 600 }));
+    expect((await staffSession(req()))?.grace).toBe(true);
+    db.server.mockResolvedValueOnce(row({ checked_at: now() - 2000 }));
+    expect(await staffSession(req())).toBeNull();
+  });
+});
+
+describe('staffDoor', () => {
+  const ok = vi.fn(async () => new Response('{}'));
+  it('answers 401 when not signed in', async () => { db.server.mockResolvedValueOnce(null); expect((await staffDoor({ req: req() }, ok)).status).toBe(401); expect(ok).not.toHaveBeenCalled(); });
+  it('refuses a suspended person except where allowed', async () => {
+    db.server.mockResolvedValueOnce(row({ suspended: true })); expect((await staffDoor({ req: req() }, ok)).status).toBe(403);
+    db.server.mockResolvedValueOnce(row({ suspended: true })); expect((await staffDoor({ req: req() }, ok, { suspended: true })).status).toBe(200);
+  });
+  it('refuses a non-Admin on an Admin route', async () => { db.server.mockResolvedValueOnce(row()); expect((await staffDoor({ req: req() }, ok, { admin: true })).status).toBe(403); });
+});
+
+describe('the sign-in flow', () => {
+  it('opens only an untouched, unexpired flow', () => {
+    const f = sealFlow('ticket-1234567890abcdef', 'nonce-1');
+    expect(openFlow(f)).toEqual({ ticket: 'ticket-1234567890abcdef', nonce: 'nonce-1' });
+    expect(openFlow(`${f}x`)).toBeNull();
+    expect(openFlow(`${Buffer.from(JSON.stringify({ t: 'other', n: 'nonce-1', e: now() + 600 })).toString('base64url')}.${f.split('.')[1]}`)).toBeNull();
+    expect(openFlow(sealFlow('t', 'n', now() - 601))).toBeNull();
+    expect(openFlow(123)).toBeNull();
+  });
+  it('tells wrong details from a hub that is not ready', async () => {
+    hub.post.mockRejectedValueOnce(new Error('hub answered 401'));
+    expect((await call('/staff/auth/begin', { email: 'a@example.test', password: 'pw' }, null)).json.code).toBe('auth');
+    hub.post.mockRejectedValueOnce(new Error('hub answered 404'));
+    const r = await call('/staff/auth/begin', { email: 'a@example.test', password: 'pw' }, null);
+    expect([r.status, r.json.code]).toEqual([503, 'refused']);
+    expect((await call('/staff/auth/begin', { email: '', password: '' }, null)).status).toBe(400);
+  });
+  it('never gives a token without a valid flow, a code and a verified assertion', async () => {
+    expect((await call('/staff/auth/finish', { flow: 'nope', code: '123456' }, null)).status).toBe(401);
+    expect((await call('/staff/auth/finish', { flow: sealFlow('ticket-1234567890abcdef', 'n'), code: '1' }, null)).status).toBe(400);
+    hub.post.mockResolvedValueOnce({ assertion: 'not.a.jws' });
+    const r = await call('/staff/auth/finish', { flow: sealFlow('ticket-1234567890abcdef', 'n'), code: '123456' }, null);
+    expect(r.status).toBe(401);
+    expect(db.server).not.toHaveBeenCalledWith('staff_app_session_start', expect.anything());
+  });
+});
+
+describe('reads and actions', () => {
+  it('passes only listed parameters that match their rule', () => {
+    expect(readParams('jobs', { filter: 'open', q: 'Pat', extra: 'x' })).toEqual({ filter: 'open', q: 'Pat' });
+    expect(readParams('jobs', { filter: 'drop table' })).toEqual({});
+    expect(readParams('job', { id: '../x' })).toEqual({});
+    expect(readParams('reviews', { max_stars: '2' })).toEqual({ max_stars: 2 });
+    expect(readParams('settings', {})).toBeNull();
+  });
+  it('refuses a read or an action that is not on the list', async () => {
+    db.server.mockResolvedValue(row());
+    expect((await call('/staff/read', { name: 'settings' })).status).toBe(404);
+    expect((await call('/staff/read', { name: 'toString' })).status).toBe(404);
+    expect((await call('/staff/act', { name: 'setting_set', params: {} })).status).toBe(404);
+    expect((await call('/staff/act', { name: 'constructor', params: {} })).status).toBe(404);
+    expect(db.door).not.toHaveBeenCalled();
+  });
+  it('reads through the door as the signed-in person', async () => {
+    db.server.mockResolvedValue(row()); db.door.mockResolvedValueOnce([{ id: 'j' }]);
+    const r = await call('/staff/read', { name: 'jobs', params: { filter: 'open' } });
+    expect(r.json.data).toEqual([{ id: 'j' }]);
+    expect(db.door).toHaveBeenCalledWith(expect.objectContaining({ id: row().staff_id, aal: 'aal2' }), 'staff_read', 'jobs', { filter: 'open' });
+  });
+  it('acts through the door with the site action\'s door name and words', async () => {
+    db.server.mockResolvedValue(row()); db.door.mockResolvedValueOnce({});
+    const r = await call('/staff/act', { name: 'claimLead', params: { id: 'abc' } });
+    expect(r.json.data).toEqual({ message: 'This lead is yours.' });
+    expect(db.door).toHaveBeenCalledWith(expect.anything(), 'staff_do', 'lead_claim', { id: 'abc' });
+  });
+  it('holds money actions while the hub is silent', async () => {
+    hub.post.mockRejectedValue(new Error('hub answered 502'));
+    db.server.mockResolvedValue(row({ checked_at: now() - 600 }));
+    for (const name of ['askRefund', 'decideRefund', 'recordPayment']) expect((await call('/staff/act', { name, params: {} })).status).toBe(503);
+    expect(db.door).not.toHaveBeenCalled();
+  });
+  it('a refund over the limit waits for another Admin', async () => {
+    db.server.mockResolvedValue(row()); db.door.mockResolvedValueOnce({ ready: false });
+    expect((await call('/staff/act', { name: 'askRefund', params: { job_id: 'j', amount: '5' } })).json.data).toEqual({ message: 'Refund asked. It waits for an Admin who did not ask for it.' });
+  });
+  it('a suspended person reaches only who-am-I and the restore request', async () => {
+    db.server.mockResolvedValue(row({ suspended: true }));
+    expect((await call('/staff/read', { name: 'overview' })).status).toBe(403);
+    expect((await call('/staff/act', { name: 'closeTodo', params: { id: 'x' } })).status).toBe(403);
+    expect((await call('/staff/restore', {})).status).toBe(200);
+  });
+  it('serves only private file keys of the known shapes', async () => {
+    db.server.mockResolvedValue(row());
+    expect((await call('/staff/file', { key: '../../etc/passwd' })).status).toBe(404);
+    expect((await call('/staff/file', { key: 'public/x.jpg' })).status).toBe(404);
+  });
+  it('lists each read and action once, and every route is module-checked, limited and unique', () => {
+    expect(Object.keys(READS).length).toBeGreaterThan(20);
+    expect(Object.values(ACTS).every((x) => ['staff_do', 'admin_do'].includes(x.call))).toBe(true);
+    expect(module.routes.every((r) => r.auth === 'module' && r.perMinute > 0 && r.perMinute <= 120)).toBe(true);
+    for (const r of module.routes) expect(matchRoute(r.method, r.path)).toBeNull();
+    expect(new Set(module.routes.map((r) => r.path)).size).toBe(module.routes.length);
+    expect(MOBILE_ROUTES.length).toBeGreaterThan(0);
+  });
+});

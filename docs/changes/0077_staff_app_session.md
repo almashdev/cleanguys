@@ -1,0 +1,3 @@
+# 0077: Staff sign-in in the native app (REQ-094)
+
+Adds `app.staff_app_session`: the SHA-256 of each staff app token (never the token), the hub session id, the second-step facts (aal2, sfa, mv) and an expiry. `public.server` gains `staff_app_session_start`, `staff_app_session_state`, `staff_app_session_checked` and `staff_app_session_end`. An expired token, a revoked hub session, a person revoked since the sign-in or a person no longer active ends the token at once; a suspended person is refused by the door, as on the website. New setting `staff_app_session_hours` (default 12, the website's session length). The app side is `src/features/mobile/slices/staff.ts` (`staffSession`, `staffDoor`). Genuinely new (no CarmaCars source): the CarmaCars app was a web shell.

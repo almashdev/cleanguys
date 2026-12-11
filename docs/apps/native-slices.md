@@ -36,3 +36,46 @@ route handler.
   `saveToken(role, token)` in `src/session.ts`; staff also `saveFunctions([...])` (admin, sales, dispatch, finance).
 - Tests: API wrappers (pure, `node --test`), server handlers and contract (vitest), one render-free test per screen type
   where logic exists. Targeted tests only; the full suite runs once on the combined branch.
+
+## Staff sign-in
+
+Staff sign in on the phone with their Almash account and its second step (2FA); a password alone never gives a token.
+
+1. `POST /staff/auth/begin` `{ email, password }`: the server sends them with a fresh nonce to the hub (signed internal
+   call). The phone gets a signed, 10 minute `flow` and the words for the second step.
+2. `POST /staff/auth/finish` `{ flow, code, device }`: the server sends the code to the hub and checks the hub's assertion
+   exactly as `/sso/callback` does (`verifyAssertion`: signature, audience, age, nonce, aal2, known role, single use),
+   maps the role with `ROLE_MAP`, runs `staff_sync`, and answers `{ token, role, name, functions, expires_at }`. The token
+   is 32 random bytes; only its SHA-256 is kept (`app.staff_app_session`, migration 0077) with the hub `sid`, `sfa`, `mv`
+   and an expiry (setting `staff_app_session_hours`, default 12 like the website). The app keeps it with
+   `saveToken('staff', token)` and `saveFunctions(functions)`.
+3. Every call: `staffSession(req)` reads the row by the token's hash. Expired, revoked hub session, person revoked since
+   the sign-in or not active: the row is deleted at once. Every 5 minutes it asks the hub (`/internal/v1/sso/check`); an
+   inactive answer revokes the session. A silent hub gives 30 minutes of grace with money actions refused, then ends.
+   A suspended person reaches only `GET /staff/me` and `POST /staff/restore`.
+4. `POST /staff/sign-out` deletes the row and revokes its hub session.
+
+For sibling slices (`src/features/mobile/slices/staff.ts`):
+
+- `staffSession(req): Promise<AppStaff | null>`: `{ id, aal, role, sid, name, suspended, grace, token_sha256 }`. `id` and
+  `aal` are what `door()` needs.
+- `staffDoor(ctx, run, { admin?, suspended? })`: answers 401 when not signed in, refuses a suspended person (unless
+  `suspended: true`) and a non-Admin on an `admin: true` route, else returns `run(me)`. Inside `run`, read and write only
+  with `door(me, ...)`. Money actions also refuse while `me.grace`.
+- App side: `createStaffApi(api.call)` in `src/api/staff.ts`; `staff`, `useMe`, `useRead`, `ActForm`, `List`, `Page`,
+  `Section`, `Pill`, `Tiles`, `FilePhoto` and `useOpen` in `src/screens/staff/parts.tsx`. The Staff portal's More tab lists
+  every page of the site's staff menu whose path a slice maps in `links` (for example `'/staff/todos': 'StaffTodos'`), so
+  a sibling's screens appear there by adding their links.
+- Generic routes: `POST /staff/read { name, params }` runs one of the staff pages' door reads (`READS`, each with its
+  allowed parameters) and `POST /staff/act { name, params }` one of the pages' server actions (`ACTS`, same door name,
+  parameters and words as `src/server/actions/staff.ts` and `subs-staff.ts`). A name not on the list answers 404.
+
+What the hub (almashdev/almash) must add for step 1 and 2 (until then step 1 answers "Staff sign-in in the app opens
+soon"), both signed internal calls like `/internal/v1/sso/exchange` and rate limited per account:
+
+- `POST /internal/v1/sso/app/start` `{ biz, email, password, nonce }`: checks the password and that the person has a role
+  in `biz`; answers 200 `{ ticket, second_step }` (`ticket` 16 to 200 characters of `A-Za-z0-9_-`, one use, 10 minutes;
+  `second_step` the words to show, for example "Enter the code from your authenticator app"), 401 on wrong details.
+- `POST /internal/v1/sso/app/verify` `{ biz, ticket, code }`: checks the second step (TOTP or a recovery code) and answers
+  200 `{ assertion }`, the same EdDSA assertion as the exchange (aud `biz`, the nonce from start, aal2, sid, sfa, mv, jti),
+  401 on a wrong code. The session it starts is the one `/internal/v1/sso/check` answers for.
