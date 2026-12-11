@@ -4,6 +4,7 @@ import { Card, Empty, PageTitle, when } from '@/features/staff/ui';
 import { door, showable } from '@/lib/db';
 import { saveGamePrize, useGameCode } from '@/server/actions/staff';
 import { requireStaff } from '@/server/session';
+import { COPY } from '@/features/staff-ops/copy';
 
 // Prize games (migration 0024): the codes visitors claimed (Admin and Sales), and the prize table (Admin).
 interface Claim { code: string; first_name: string; email: string; phone: string | null; prize: string; claimed_at: string; expires_at: string; used_at: string | null; lead_id: string | null }
@@ -18,10 +19,10 @@ export default async function Games() {
   const total = prizes ? prizes.prizes.filter((p) => p.active).reduce((a, p) => a + p.weight, 0) : 0;
   return (
     <>
-      <PageTitle title="Prize games" sub="Codes won in the site's games, newest first. Each claim is also a lead with a To-do to call." />
+      <PageTitle title={COPY.games.title} sub={COPY.games.sub} />
       {refused ? <Empty>{refused}</Empty> : (
         <Card title={`${claims.length} codes`}>
-          {claims.length === 0 ? <Empty>No codes claimed yet.</Empty> : (
+          {claims.length === 0 ? <Empty>{COPY.games.empty}</Empty> : (
             <ul className="divide-y divide-slate-100">
               {claims.map((c) => (
                 <li key={c.code} className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm">
@@ -39,7 +40,7 @@ export default async function Games() {
       )}
       {prizes ? (
         <Card title={`Prizes · ${prizes.plays_30d} plays and ${prizes.claims_30d} codes in 30 days`}>
-          <p className="mb-3 text-sm text-slate-700">The chance of a prize is its weight out of the total of the prizes on ({total}). Another go never gives a code: it starts a second game. Timing and the games on are in Settings.</p>
+          <p className="mb-3 text-sm text-slate-700">{COPY.games.prizes.replace('{total}', String(total))}</p>
           <ul className="divide-y divide-slate-100">
             {prizes.prizes.map((z) => (
               <li key={z.key} className="py-3">

@@ -1,11 +1,11 @@
 import Link from 'next/link';
+import { COPY, sla, wait } from '@/features/staff-ops/copy';
 import { Card, Empty, PageTitle, when } from '@/features/staff/ui';
 import { door, showable } from '@/lib/db';
 import { requireStaff } from '@/server/session';
 
 // From CarmaCars Unanswered (1061): every new lead and every text with no reply, oldest first, late ones marked.
 interface Row { kind: 'lead' | 'text'; ref: string; who: string; since: string; preview: string; url: string; minutes: number; late: boolean; phone: string | null }
-const wait = (m: number) => (m < 60 ? `${m} min` : m < 1440 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${Math.floor(m / 1440)} days`);
 export default async function Unanswered() {
   const me = await requireStaff('/staff/unanswered');
   let v: { sla_minutes: number; rows: Row[] }, refused = '';
@@ -14,9 +14,9 @@ export default async function Unanswered() {
   const late = v.rows.filter((r) => r.late).length;
   return (
     <>
-      <PageTitle title="Unanswered" sub={`Every new lead and every customer text with no reply, oldest first. Past ${v.sla_minutes} minutes a lead is late.`} />
+      <PageTitle title="Unanswered" sub={sla(v.sla_minutes)} />
       <Card title={`${v.rows.length} waiting${late ? `, ${late} late` : ''}`}>
-        {v.rows.length === 0 ? <Empty>Every lead and text is answered.</Empty> : (
+        {v.rows.length === 0 ? <Empty>{COPY.unanswered.empty}</Empty> : (
           <ul className="divide-y divide-slate-100" data-testid="unanswered">
             {v.rows.map((r) => (
               <li key={`${r.kind}-${r.ref}`} className="flex flex-wrap items-center justify-between gap-3 py-3">

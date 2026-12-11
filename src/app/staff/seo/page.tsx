@@ -7,6 +7,7 @@ import { env } from '@/lib/env';
 import { disconnectGsc } from '@/server/actions/staff';
 import { requireStaff } from '@/server/session';
 import { gridCounts } from '@/server/grid';
+import { BUCKET, COPY, pct, pos } from '@/features/staff-ops/copy';
 
 interface Seo { link: { status: string; account_email: string | null; property: string | null; last_sync_at: string | null; last_error: string | null; window_start: string | null; window_end: string | null
     clicks: number; impressions: number; ctr: number | null; position: number | null; sitemap_at: string | null; inspected_last: number }
@@ -15,9 +16,6 @@ interface Seo { link: { status: string; account_email: string | null; property: 
   queries: Array<{ query: string; page: string; clicks: number; impressions: number; position: number | null }>
   coverage: Record<string, number>; not_indexed: Array<{ path: string; state: string; inspected_at: string }>
   rewrite: Array<{ path: string; reason: string; impressions: number; position: number | null; queries: Array<{ query: string }> }> }
-const pct = (n: number | null) => (n === null ? '' : `${(n * 100).toFixed(1)}%`);
-const pos = (n: number | null) => (n === null ? '' : Number(n).toFixed(1));
-const BUCKET: Record<string, string> = { indexed: 'Indexed', crawled: 'Crawled, not indexed', discovered: 'Found, not crawled', unknown: 'Unknown to Google', other: 'Other' };
 const th = 'px-2 py-2 text-left text-xs font-semibold uppercase tracking-wide text-slate-700';
 const td = 'px-2 py-2 align-top text-sm';
 
@@ -31,7 +29,7 @@ export default async function SeoPage({ searchParams }: { searchParams: Promise<
   const connected = s.link.status === 'connected';
   return (
     <>
-      <PageTitle title="SEO" sub="What Google shows of the site, read once a day, and the pages worth writing again." />
+      <PageTitle title={COPY.seo.title} sub={COPY.seo.sub} />
       {q.gsc === 'ok' && <p role="status" className="mb-4 rounded-lg bg-emerald-50 p-3 text-sm font-medium text-emerald-900">Google Search Console is connected. The first figures arrive within a day.</p>}
       {q.gsc && q.gsc !== 'ok' && <p role="alert" className="mb-4 rounded-lg bg-red-50 p-3 text-sm font-semibold text-red-800">{q.gsc === 'scope' ? 'Google did not get permission to read Search Console. Connect again and leave the Search Console box ticked.' : q.gsc === 'vault' ? 'The token could not be stored. The database vault is not available.' : 'Google did not finish the connection. Try again.'}</p>}
       <div className="space-y-5">

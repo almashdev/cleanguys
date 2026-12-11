@@ -5,10 +5,10 @@ import { Card, Empty, PageTitle, Pill, when } from '@/features/staff/ui';
 import { door, showable } from '@/lib/db';
 import { addCompanyDocumentFile, saveCompanyDocument } from '@/server/actions/company-documents';
 import { requireStaff } from '@/server/session';
+import { COPY, KINDS } from '@/features/staff-ops/copy';
 
 // From CarmaCars Company documents (REQ-068, row D11): the company's own papers, every version kept. Admin only. A document with an end
 // date tells the Admins 30 days, 7 days and on the day before it ends.
-const KINDS: Array<[string, string]> = [['articles', 'Articles of incorporation'], ['insurance', 'Insurance'], ['wsib', 'WSIB'], ['licence', 'Licence or permit'], ['agreement', 'Agreement'], ['lease', 'Lease'], ['tax', 'Tax'], ['other', 'Other']];
 interface Doc { id: string; kind: string; title: string; notes: string | null; expires_on: string | null; archived: boolean; version: number; days_left: number | null;
   current: { id: string; size_bytes: number; created_at: string; note: string | null } | null; history: Array<{ id: string; version: number; created_at: string; note: string | null }> }
 const input = 'min-h-11 rounded-md border border-slate-300 px-3 text-sm font-normal';
@@ -26,10 +26,10 @@ export default async function CompanyDocuments() {
     <label className="text-sm font-semibold">Notes (optional)<br /><input name="notes" maxLength={2000} defaultValue={r?.notes ?? ''} className={`${input} mt-1 w-56`} /></label></>);
   return (
     <>
-      <PageTitle title="Company documents" sub="Articles, insurance, WSIB, licences, the lease and agreements. Add a new version instead of replacing a file: the old ones stay in the history." />
+      <PageTitle title={COPY.companyDocuments.title} sub={COPY.companyDocuments.sub} />
       {ending.length > 0 ? <p role="status" className="mb-4 rounded-lg border border-red-300 bg-red-50 p-4 text-sm text-red-900">{ending.length === 1 ? 'One document ends' : `${ending.length} documents end`} within 30 days: {ending.map((r) => r.title).join(', ')}.</p> : null}
       <Card title="Add a document"><ActionForm action={saveCompanyDocument} label="Add document">{fields()}</ActionForm></Card>
-      {d.rows.length === 0 ? <div className="mt-4"><Empty>No company documents yet.</Empty></div> : (
+      {d.rows.length === 0 ? <div className="mt-4"><Empty>{COPY.companyDocuments.empty}</Empty></div> : (
         <ul className="mt-4 flex flex-col gap-3" data-testid="company-documents">
           {d.rows.map((r) => (
             <li key={r.id} className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4">

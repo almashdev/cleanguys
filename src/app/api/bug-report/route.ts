@@ -1,6 +1,5 @@
-import { readBugReport, bugShotKey } from '@almash/kit/bug-report';
-import { documents } from '@/integrations/esign';
-import { server } from '@/lib/db';
+import { readBugReport } from '@almash/kit/bug-report';
+import { bugShot, storeBugReport } from '@/server/bug-report';
 import { staff } from '@/server/session';
 import { SCHEMA_MARKER } from '@/lib/schema-marker';
 
@@ -11,7 +10,6 @@ export const dynamic = 'force-dynamic';
 const H = { 'cache-control': 'private, no-store' };
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const words = (e: unknown, d: string) => (e instanceof Error ? e.message.replace(/^.*?ERROR:\s*/, '') : d);
-type Shot = { path: string; mime: string; bytes: number; kind: string };
 
 export async function POST(req: Request) {
   const me = await staff();
@@ -20,13 +18,7 @@ export async function POST(req: Request) {
   const r = await readBugReport(await req.formData().catch(() => null), { origin: `https://${host}`, portals: ['staff'], schema: SCHEMA_MARKER, userAgent: req.headers.get('user-agent') });
   if (!r.ok) return Response.json({ ok: false, message: r.message }, { status: r.status, headers: H });
   try {
-    const shots: Shot[] = [];
-    for (const s of r.shots) {
-      const path = bugShotKey(r.report.id, s.ext);
-      await documents().put(path, s.bytes, s.mime);
-      shots.push({ path, mime: s.mime, bytes: s.bytes.length, kind: s.kind });
-    }
-    const out = await server<{ id: string; number: string }>('kit_bug_report_create', { p_by: me.id, p: { ...r.report, portal: 'staff', screenshots: shots } });
+    const out = await storeBugReport(me.id, r);
     return Response.json({ ok: true, data: out }, { headers: H });
   } catch (e) {
     return Response.json({ ok: false, message: words(e, 'The report was not sent.') }, { status: 400, headers: H });
@@ -39,10 +31,8 @@ export async function GET(req: Request) {
   if (!UUID.test(id) || !Number.isInteger(n) || n < 0 || n > 5) return new Response('Unknown picture.', { status: 400, headers: H });
   const me = await staff();
   if (!me || me.suspended) return new Response('Sign in again.', { status: 401, headers: H });
-  const b = await server<{ screenshots?: Shot[] } | null>('kit_bug_reports_read', { p_by: me.id, p: { id } }).catch(() => null);
-  const shot = b?.screenshots?.[n];
-  const got = shot && /^bug-reports\//.test(shot.path) ? await documents().get(shot.path) : null;
-  if (!shot || !got) return new Response('No such picture.', { status: 404, headers: H });
-  return new Response(Buffer.from(got.body), { headers: { 'content-type': ['image/png', 'image/jpeg', 'image/webp'].includes(shot.mime) ? shot.mime : 'application/octet-stream', ...H,
+  const got = await bugShot(me.id, id, n);
+  if (!got) return new Response('No such picture.', { status: 404, headers: H });
+  return new Response(Buffer.from(got.body), { headers: { 'content-type': got.mime, ...H,
     'x-content-type-options': 'nosniff', 'content-security-policy': "default-src 'none'; sandbox" } });
 }

@@ -4,6 +4,7 @@ import { Card, Empty, PageTitle, when } from '@/features/staff/ui';
 import { door } from '@/lib/db';
 import { closeTodo, snoozeTodo } from '@/server/actions/staff';
 import { requireStaff } from '@/server/session';
+import { COPY } from '@/features/staff-ops/copy';
 
 interface Todo { id: string; title: string; detail: string | null; due_at: string | null; url: string | null; overdue: boolean; assignee_name: string | null; role: string | null }
 export default async function Todos() {
@@ -11,9 +12,9 @@ export default async function Todos() {
   const todos = await door<Todo[]>(me, 'staff_read', 'todos');
   return (
     <>
-      <PageTitle title="To do" sub="Follow-ups open by themselves when a request arrives and close by themselves when it is handled." />
+      <PageTitle title={COPY.todos.title} sub={COPY.todos.sub} />
       <Card title={`${todos.length} open`}>
-        {todos.length === 0 ? <Empty>All clear. The next request opens a To-do here.</Empty> : (
+        {todos.length === 0 ? <Empty>{COPY.todos.empty}</Empty> : (
           <ul className="divide-y divide-slate-100">
             {todos.map((t) => (
               <li key={t.id} className="flex flex-wrap items-center justify-between gap-3 py-3">

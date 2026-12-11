@@ -5,6 +5,7 @@ import { BUG_SEVERITY_LABEL, BUG_STATUS_LABEL } from '@almash/kit/bug-report';
 import { Card, Empty, PageTitle, Pill, when } from '@/features/staff/ui';
 import { server } from '@/lib/db';
 import { requireStaff } from '@/server/session';
+import { COPY } from '@/features/staff-ops/copy';
 
 export const metadata = { title: 'Bug reports', robots: { index: false, follow: false } };
 type Log = { at: string; kind: string; msg: string; status?: number };
@@ -59,11 +60,11 @@ export default async function BugReports({ searchParams }: { searchParams: Promi
   const r = await server<{ reports: Row[] }>('kit_bug_reports_read', { p_by: me.id, p: {} });
   return (
     <>
-      <PageTitle title="Bug reports" sub={admin ? 'Everything staff sent with Report a bug, newest first. New ones are in the Almash hub inbox too.' : 'The bugs you reported, newest first, and where each one stands.'} />
+      <PageTitle title={COPY.bugReports.title} sub={admin ? COPY.bugReports.subAdmin : COPY.bugReports.subStaff} />
       <Card title={`${r.reports.length} reports`}>
         {r.reports.length ? <div className="overflow-x-auto"><table className="w-full text-sm"><thead><tr className="text-left"><th className="p-2">Report</th><th className="p-2">How bad</th><th className="p-2">What happened</th><th className="p-2">Status</th><th className="p-2">Sent</th></tr></thead><tbody>
           {r.reports.map((b) => <tr key={b.id} className="border-t border-slate-100"><td className="p-2"><Link href={`/staff/bug-reports?id=${b.id}`} className="font-semibold underline" data-guide="bug-report-row">{b.number}</Link></td><td className="p-2">{BUG_SEVERITY_LABEL[b.severity]}</td><td className="break-words p-2">{b.happened}</td><td className="p-2"><Pill value={b.status} /></td><td className="whitespace-nowrap p-2">{when(b.created_at)}</td></tr>)}
-        </tbody></table></div> : <Empty>No bug reports yet.</Empty>}
+        </tbody></table></div> : <Empty>{COPY.bugReports.empty}</Empty>}
       </Card>
     </>
   );

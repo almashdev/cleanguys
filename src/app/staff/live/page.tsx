@@ -1,6 +1,7 @@
 import { Card, PageTitle, Tile, TILE_GRID } from '@/features/staff/ui';
 import { door } from '@/lib/db';
 import { requireStaff } from '@/server/session';
+import { COPY } from '@/features/staff-ops/copy';
 
 // From CarmaCars Live: what is happening this minute. The page refreshes by itself (the staff layout polls the topics).
 interface Now { visitors: number; hot_visitors: number; leads_waiting: number; texts_waiting: number; open_todos: number; jobs_today: number; jobs_in_progress: number; crews_clocked_in: number; open_problems: number; unread_alerts: number }
@@ -10,7 +11,7 @@ export default async function LiveNow() {
   const show = me.role === 'admin' || me.role === 'sales' || me.role === 'dispatch';
   return (
     <>
-      <PageTitle title="Live" sub="What is happening right now. It updates by itself." />
+      <PageTitle title={COPY.live.title} sub={COPY.live.sub} />
       <div className="space-y-6">
         <Card title="On the site"><div className={TILE_GRID}><Tile label="Visitors now" value={n.visitors} href="/staff/visitors" /><Tile label="Ready to buy" value={n.hot_visitors} href="/staff/visitors" /></div></Card>
         <Card title="Waiting for us"><div className={TILE_GRID}>

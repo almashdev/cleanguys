@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { Card, Empty, PageTitle, Pill, when } from '@/features/staff/ui';
 import { door, showable } from '@/lib/db';
 import { requireStaff } from '@/server/session';
+import { COPY } from '@/features/staff-ops/copy';
 
 interface Visitors { on_site_now: number; live_minutes: number; rows: Array<{ sid: string; first_at: string; last_at: string; landing: string | null; last_path: string | null; device: string | null; referrer: string | null; from_ad: boolean; pages: number; score: number; level: string; reasons: string[]; live: boolean; lead_id: string | null; name: string | null }> }
 export default async function VisitorsPage({ searchParams }: { searchParams: Promise<{ view?: string }> }) {
@@ -11,7 +12,7 @@ export default async function VisitorsPage({ searchParams }: { searchParams: Pro
   try { v = await door<Visitors>(me, 'staff_read', 'visitors', { view }); } catch (e) { refused = showable(e); }
   return (
     <>
-      <PageTitle title="Visitors" sub="Who is on the site and how ready they look. No third-party tracker is involved." />
+      <PageTitle title={COPY.visitors.title} sub={COPY.visitors.sub} />
       {refused || !v ? <Empty>{refused}</Empty> : (
         <Card title={view === 'live' ? `${v.on_site_now} on the site now` : 'Last 30 days'} action={<p className="flex gap-1 text-sm">
           <Link href="/staff/visitors" className={`inline-flex min-h-9 items-center rounded-full px-3 ${view === 'live' ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-800'}`}>Live now</Link>
