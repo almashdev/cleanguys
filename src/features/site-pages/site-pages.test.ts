@@ -168,7 +168,8 @@ describe('the public routes', () => {
     const { module } = await import('@/features/mobile/slices/public');
     const keys = module.routes.map((r) => `${r.method} ${r.path}`);
     expect(new Set(keys).size).toBe(keys.length);
-    for (const r of module.routes) { expect(r.auth).toBe('public'); expect(r.perMinute).toBeGreaterThan(0); expect(r.perMinute).toBeLessThanOrEqual(60); expect(MOBILE_ROUTES.some((x) => x.method === r.method && x.path === r.path)).toBe(false); expect(/[\u2010-\u2015]/.test(r.what)).toBe(false); }
+    const own = (r: { path: string }) => r.path === '/guide-me'; // Guide me checks its own caller (staff or client token)
+    for (const r of module.routes) { expect(r.auth).toBe(own(r) ? 'module' : 'public'); expect(r.perMinute).toBeGreaterThan(0); expect(r.perMinute).toBeLessThanOrEqual(r.path === '/chat' || own(r) ? 120 : 60); expect(MOBILE_ROUTES.some((x) => x.method === r.method && x.path === r.path)).toBe(false); expect(/[\u2010-\u2015]/.test(r.what)).toBe(false); }
     expect(matchRoute('GET', '/pages/services/window-cleaning/toronto', module.routes)?.route.path).toBe('/pages/services/:service/:place');
     expect(matchRoute('GET', '/pages/wl/pro.example.ca/services/windows', module.routes)?.params.host).toBe('pro.example.ca');
     expect(matchRoute('GET', '/pages/faq', module.routes)?.route.path).toBe('/pages/:slug');

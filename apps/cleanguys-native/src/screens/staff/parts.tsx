@@ -12,6 +12,7 @@ import { createStaffApi, missing, pill, type Done, type Params, type StaffMe } f
 import { matchLink } from '../../links';
 import { useGo } from '../../nav';
 import { allLinks, allScreens } from '../../slices';
+import { GuideTarget } from '../../guide-target';
 
 export const staff = createStaffApi(api.call);
 export const when = (iso: string | null | undefined) => (iso ? dayClockTo(iso) : '');
@@ -147,8 +148,8 @@ const initOf = (fields: F[]) => Object.fromEntries(fields.map((f) => [f.k, f.ini
 
 /** A site action as a native form: the hidden values, the fields, the button and the answer. A form that went through
  *  is cleared and `onDone` reloads the page; a refusal keeps what was typed. */
-export function ActForm({ name, label, hidden = {}, fields = [], kind = 'primary', onDone, extra }: {
-  name: string; label: string; hidden?: Record<string, string>; fields?: F[]; kind?: 'primary' | 'quiet'; onDone?: (d: Done) => void; extra?: () => Params;
+export function ActForm({ name, label, hidden = {}, fields = [], kind = 'primary', onDone, extra, guide }: {
+  name: string; label: string; guide?: string; hidden?: Record<string, string>; fields?: F[]; kind?: 'primary' | 'quiet'; onDone?: (d: Done) => void; extra?: () => Params;
 }) {
   const [values, setValues] = useState<Record<string, string | boolean>>(() => initOf(fields));
   const [busy, setBusy] = useState(false); const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -173,7 +174,7 @@ export function ActForm({ name, label, hidden = {}, fields = [], kind = 'primary
           keyboardType={f.type === 'money' ? 'decimal-pad' : f.type === 'int' ? 'number-pad' : f.type === 'date' || f.type === 'time' ? 'numbers-and-punctuation' : f.type === 'url' ? 'url' : 'default'}
           autoCapitalize={f.type === 'url' ? 'none' : 'sentences'} />;
       })}
-      <Button title={label} kind={kind} busy={busy} onPress={go} />
+      {guide ? <GuideTarget name={guide}><Button title={label} kind={kind} busy={busy} onPress={go} /></GuideTarget> : <Button title={label} kind={kind} busy={busy} onPress={go} />}
       {msg ? <Note kind={msg.ok ? 'ok' : 'bad'}>{msg.text}</Note> : null}
     </View>
   );

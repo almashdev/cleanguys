@@ -5,6 +5,7 @@ import { dateTo, homeParts, longDay } from '../../api/client';
 import { money } from '../../api';
 import { useGo } from '../../nav';
 import { ListScreen, Loaded, Msg, SummaryCard, cl, useAct, useLoad, type ListItem } from './parts';
+import { GuideTarget } from '../../guide-target';
 
 const GROUPS = [{ id: 'pay', label: 'To pay' }, { id: 'quotes', label: 'Quotes' }, { id: 'jobs', label: 'Your jobs' }, { id: 'repeat', label: 'Repeat visits' }, { id: 'docs', label: 'Documents' }, { id: 'updates', label: 'Updates' }];
 
@@ -23,9 +24,9 @@ export function ClientHome() {
       items.push(head('quotes', 'Quotes'));
       quotes.forEach((q) => items.push({ key: `q-${q.number}`, group: 'quotes', text: `${q.service} quote ${q.number}`, node: <SummaryCard title={q.service} detail={`Quote ${q.number}${q.expires_at ? `, open until ${dateTo(q.expires_at)}` : ''}`} right={`${money(q.total_cents)}, ${L.quote[q.status] ?? q.status}`} onPress={() => go('ClientQuote', { token: q.token })} /> }));
       a.requests.forEach((r) => items.push({ key: `r-${r.number}`, group: 'quotes', text: `${r.service} request ${r.number}`, node: <SummaryCard title={r.service} detail={`Request ${r.number}, we are preparing your quote`} /> }));
-      if (!quotes.length && !a.requests.length) items.push(none('quotes', <View style={{ gap: space.s }}><P>No open quote.</P><Button kind="quiet" title="Ask for a quote" onPress={() => go('ClientRequest')} /></View>));
+      if (!quotes.length && !a.requests.length) items.push(none('quotes', <View style={{ gap: space.s }}><P>No open quote.</P><GuideTarget name="client-ask-quote" page="/account"><Button kind="quiet" title="Ask for a quote" onPress={() => go('ClientRequest')} /></GuideTarget></View>));
       items.push(head('jobs', 'Your jobs'));
-      jobs.forEach((j) => items.push({ key: `j-${j.id}`, group: 'jobs', text: `${j.service} job ${j.job_number}`, node: <SummaryCard title={j.service} detail={`Job ${j.job_number}, ${j.date ? longDay(j.date) : j.preferred_date ? `asked for ${longDay(j.preferred_date)}` : 'date to be confirmed'}`} right={L.job[j.status] ?? j.status} onPress={() => go('ClientJob', { id: j.id })} /> }));
+      jobs.forEach((j, n) => items.push({ key: `j-${j.id}`, group: 'jobs', text: `${j.service} job ${j.job_number}`, node: <GuideTarget name={n === 0 ? 'client-job-open' : `client-job-${n}`} page="/account"><SummaryCard title={j.service} detail={`Job ${j.job_number}, ${j.date ? longDay(j.date) : j.preferred_date ? `asked for ${longDay(j.preferred_date)}` : 'date to be confirmed'}`} right={L.job[j.status] ?? j.status} onPress={() => go('ClientJob', { id: j.id })} /></GuideTarget> }));
       if (!jobs.length) items.push(none('jobs', <View style={{ gap: space.s }}><P>No job booked right now. Past jobs are in History.</P></View>));
       if (a.series?.length) {
         items.push(head('repeat', 'Repeat visits'));

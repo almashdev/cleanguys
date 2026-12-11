@@ -32,8 +32,8 @@ test('the signed-out quote form says what is missing', () => {
   assert.deepEqual(quoteMissing({ name: 'Dana', phone: '', email: 'a@b.ca', service: 'x' }), []);
 });
 test('every private link opens its screen', () => {
-  for (const [path, screen, params] of [['/q/abc', 'ClientQuote', { token: 'abc' }], ['/pay/xyz', 'ClientPay', { token: 'xyz' }], ['/invoice/i1', 'ClientInvoice', { token: 'i1' }], ['/sign/s1?q=t', 'ClientSign', { token: 's1' }],
-    ['/review/r1', 'ClientReview', { token: 'r1' }], ['/tip/t1', 'ClientTip', { token: 't1' }], ['/my-request/m1', 'MyRequest', { token: 'm1' }], ['/account/jobs/j9', 'ClientJob', { id: 'j9' }], ['/quote?code=CGabc123', 'ClientQuoteForm', {}], ['/account/settings', 'AccountSettings', {}]] as const) {
+  for (const [path, screen, params] of [['/q/abc', 'ClientQuote', { token: 'abc' }], ['/pay/xyz', 'ClientPay', { token: 'xyz' }], ['/invoice/i1', 'ClientInvoice', { token: 'i1' }], ['/sign/s1?q=t', 'ClientSign', { q: 't', token: 's1' }],
+    ['/review/r1', 'ClientReview', { token: 'r1' }], ['/tip/t1', 'ClientTip', { token: 't1' }], ['/my-request/m1', 'MyRequest', { token: 'm1' }], ['/account/jobs/j9', 'ClientJob', { id: 'j9' }], ['/quote?code=CGabc123', 'ClientQuoteForm', { code: 'CGabc123' }], ['/account/settings', 'AccountSettings', {}]] as const) {
     assert.deepEqual(matchLink(path, links), { screen, params }, path);
   }
   assert.equal(matchLink('/account/jobs', links), null);

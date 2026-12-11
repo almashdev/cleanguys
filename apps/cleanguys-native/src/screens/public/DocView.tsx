@@ -8,6 +8,7 @@ import { openTarget, publicApi, type PageDoc } from '../../api/public';
 import { useGo } from '../../nav';
 import { allLinks, allScreens } from '../../slices';
 import { api } from '../../session';
+import { reopenCookies } from '../../cookies';
 import { BlockView } from './Blocks';
 
 // One page of the site as a native screen: fetch its page document, draw its blocks in a pull-down list (refresh, and the
@@ -46,6 +47,7 @@ export function DocScreen({ path }: { path: string }) {
     if (t.kind === 'external') Linking.openURL(t.url).catch(() => {});
     else if (t.kind === 'screen') go(t.screen, t.params);
     else if (t.kind === 'none') go('NeedAccount', { path: href });
+    else if (t.kind === 'anchor' && t.id === 'cookie-settings') reopenCookies();
     else if (t.kind === 'anchor' && doc) {
       const at = doc.blocks.findIndex((b) => b.id === t.id);
       if (at >= 0) list.current?.scrollToIndex({ index: at, animated: true, viewPosition: 0 });

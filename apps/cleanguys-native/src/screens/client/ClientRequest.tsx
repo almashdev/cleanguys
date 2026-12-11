@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Button, Card, Field, H1, P } from '@almash/kit/native-app/ui';
 import { isDay } from '../../api/client';
 import { Choice, Form, Msg, cl, useAct, useLoad } from './parts';
+import { GuideTarget } from '../../guide-target';
 
 /** Ask for a quote from the account: the website's form (service, address, city, day, notes), with the client's own details filled in. */
 export function ClientRequest() {
@@ -22,11 +23,11 @@ export function ClientRequest() {
         <Field label="Service address" value={f.address} onChangeText={set('address')} placeholder="123 Main St" autoComplete="street-address" textContentType="streetAddressLine1" />
         <Field label="City" value={f.city} onChangeText={set('city')} placeholder="Toronto" textContentType="addressCity" />
         <Field label="Preferred date (optional, 2026-12-04)" value={f.preferred_date} onChangeText={set('preferred_date')} keyboardType="numbers-and-punctuation" />
-        <Field label="Notes (optional)" value={f.notes} onChangeText={set('notes')} multiline placeholder="Any specific instructions or details..." />
+        <GuideTarget name="client-request-notes" value={f.notes}><Field label="Notes (optional)" value={f.notes} onChangeText={set('notes')} multiline placeholder="Any specific instructions or details..." /></GuideTarget>
       </Card>
       <Msg m={act.msg} />
       {done ? <P quiet>You can follow it on the Home tab.</P> : null}
-      <Button title="Submit request" onPress={send} busy={act.busy} disabled={!opts.data} />
+      <GuideTarget name="client-request-send"><Button title="Submit request" onPress={send} busy={act.busy} disabled={!opts.data} /></GuideTarget>
     </Form>
   );
 }

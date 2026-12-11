@@ -37,7 +37,7 @@ function LinesEditor({ q, done }: { q: Quote; done: () => void }) {
           <Field label={`Line ${i + 1} quantity`} value={l.quantity} onChangeText={(t) => set(i, 'quantity', t)} keyboardType="decimal-pad" />
           <Field label={`Line ${i + 1} price each ($)`} value={l.unit} onChangeText={(t) => set(i, 'unit', t)} keyboardType="decimal-pad" />
         </Card>))}
-      <ActForm name="saveQuote" label="Save the quote" hidden={{ id: q.id }} onDone={done} extra={() => ({ lines: rows.map((r) => ({ ...r, service_slug: '' })) })} fields={[
+      <ActForm name="saveQuote" guide="quote-save" label="Save the quote" hidden={{ id: q.id }} onDone={done} extra={() => ({ lines: rows.map((r) => ({ ...r, service_slug: '' })) })} fields={[
         { k: 'rush', label: 'Rush (surcharge before tax)', type: 'switch', init: q.rush }, { k: 'code', label: 'Promo or prize code', max: 20, init: q.discount_code ?? '' },
         { k: 'total', label: 'Hand-set price before tax ($, optional)', type: 'money', init: q.override_cents ? cents(q.override_cents) : '' },
         { k: 'note', label: 'Note for the client (optional)', type: 'area', max: 1000, init: q.note ?? '' }]} />
@@ -65,7 +65,7 @@ export function StaffQuote({ params }: ScreenProps) {
           ['HST', dollars(q.tax_cents)], ['Total', dollars(q.total_cents)], ['Deposit to book', q.deposit_cents ? dollars(q.deposit_cents) : 'None (under the deposit amount)']]} />
       </Section>
       <Section title="Send and book" i={2}>
-        {q.status === 'pending' ? <ActForm name="sendQuote" label={q.sent_at ? 'Send the changed quote' : 'Send to the client'} hidden={{ id: q.id }} onDone={done} /> : null}
+        {q.status === 'pending' ? <ActForm name="sendQuote" guide="quote-send" label={q.sent_at ? 'Send the changed quote' : 'Send to the client'} hidden={{ id: q.id }} onDone={done} /> : null}
         {q.status === 'sent' ? <P quiet>{`Sent ${when(q.sent_at)}, open until ${when(q.expires_at)}. ${q.signed_at ? `Signed ${when(q.signed_at)}${q.deposit_cents ? ', deposit not paid yet' : ''}.` : 'Not signed yet.'}`}</P> : null}
         {q.status === 'accepted' ? <Go title={`Booked as job ${q.job_number}${q.chosen_date ? ` for ${longDay(q.chosen_date)}` : ''}`} detail={q.booked_by ? `Booked by ${q.booked_by}: ${q.book_reason}` : undefined} onPress={() => go('StaffJob', { id: q.job_id ?? '' })} /> : null}
         {q.status === 'declined' ? <P>{`Declined${q.decline_reason ? `: ${q.decline_reason}` : ''}.`}</P> : null}

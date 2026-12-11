@@ -22,6 +22,8 @@ import { publishedNote, publishedNotes } from '@/server/notes';
 import { rateHit, rateKey } from '@/server/request';
 import { seoPage } from '@/server/seo-page';
 import type { PartnerSite } from '@/server/partner';
+import { chatAnswer } from '@/features/chat/mobile';
+import { guideMeAnswer } from '@/features/guide-me/mobile';
 import { done, fail, type MobileCtx, type MobileModule } from '../respond';
 import type { MobileRoute } from '../contract';
 
@@ -46,7 +48,12 @@ const routes: readonly MobileRoute[] = [
   form('/public/contact', 'Send the contact form', 5),
   form('/public/quote', 'Send a quote request without signing in', 5),
   form('/public/apply', 'Send a subcontractor application', 3),
-  form('/public/partner-request', 'Send a quote request to a partner site', 5)
+  form('/public/partner-request', 'Send a quote request to a partner site', 5),
+  form('/public/cookie-choice', 'Keep the cookie choice of this phone', 20),
+  page('/public/referral/:from', 'What a Sales referral already knows about the applicant'),
+  form('/chat', 'Live chat, the visitor side: open, poll, send, a person, contact details', 120),
+  { method: 'GET', path: '/guide-me', auth: 'module', perMinute: 60, what: 'Guide me: the setting and the run to resume (staff, or a client with ?as=client)' },
+  { method: 'POST', path: '/guide-me', auth: 'module', perMinute: 120, what: 'Guide me: keep it on, start, step and end a run' }
 ];
 
 const notFound = () => fail('That page was not found.', 'not_found', 404);
@@ -95,7 +102,14 @@ async function staticPage(slug: string, ctx: MobileCtx): Promise<Response> {
 }
 
 async function handlePage(ctx: MobileCtx): Promise<Response> {
-  const p = ctx.params; const c = await site();
+  const p = ctx.params;
+  if (ctx.route.path === '/guide-me') return guideMeAnswer(ctx.req, 'GET', null);
+  if (ctx.route.path === '/public/referral/:from') {
+    // good once, for 30 days; a token that is no uuid knows nothing (the site's referralPrefill)
+    if (!/^[0-9a-f-]{36}$/.test(p.from!)) return done(null);
+    return done(await server('sub_referral_prefill', { token: p.from! }).catch(() => null));
+  }
+  const c = await site();
   switch (ctx.route.path) {
     case '/pages/:slug': return staticPage(p.slug!, ctx);
     case '/pages/services/:service': { const d = serviceDoc(c, p.service!); return d ? done(d) : notFound(); }
@@ -127,9 +141,22 @@ async function handlePage(ctx: MobileCtx): Promise<Response> {
 }
 const textOf = (pg: Awaited<ReturnType<typeof seoPage>>) => kitText({ path: `/services/${pg.service.slug}/${pg.place.slug}`, service: pg.service.name, serviceSlug: pg.service.slug, place: pg.place.name, region: pg.place.region, parent: pg.place.parent_name, seasonal: pg.service.seasonal, includes: getServiceBySlug(pg.service.slug)?.includes ?? [] });
 
+/** The choice of the cookie notice, kept per phone like the website's `cookie_choice_set` (a uuid and one of two words). */
+async function cookieChoice(body: unknown, key: string | null): Promise<Response> {
+  const o = body && typeof body === 'object' ? (body as Record<string, unknown>) : {};
+  const vid = typeof o.vid === 'string' && /^[0-9a-f-]{36}$/i.test(o.vid) ? o.vid : null;
+  if (!vid || (o.choice !== 'analytics' && o.choice !== 'essential')) return fail('Choose essential only or accept.', 'bad_request', 400);
+  if (!(await rateHit('m:cookie-choice', key, 30, '1 hour'))) return fail('Too many tries. Wait a while and try again.', 'rate', 429, { 'retry-after': '600' });
+  await server('cookie_choice_set', { vid, choice: o.choice });
+  return done({ ok: true });
+}
+
 /** The forms: read and clean the body, take the hourly limit, then pass it to the function the website form calls. */
 async function handleForm(ctx: MobileCtx): Promise<Response> {
+  if (ctx.route.path === '/chat') return chatAnswer(ctx.req, ctx.body);
+  if (ctx.route.path === '/guide-me') return guideMeAnswer(ctx.req, 'POST', ctx.body);
   const key = await rateKey(ctx.req.headers);
+  if (ctx.route.path === '/public/cookie-choice') return cookieChoice(ctx.body, key);
   if (!(await rateHit(`m:public-form:${ctx.route.path}`, key, 12, '1 hour'))) return fail('Too many tries. Wait a while and try again.', 'rate', 429, { 'retry-after': '600' });
   const r = readPublicForm(ctx.route.path, ctx.body);
   if (!r.ok) return fail(r.message, 'bad_request', 400);
@@ -143,7 +170,7 @@ async function handleForm(ctx: MobileCtx): Promise<Response> {
       return out.ok ? done({ message: out.message, number: out.number ?? null, token: out.token ?? null, in_service_area: out.inServiceArea ?? null }) : fail(out.message, 'refused', 422);
     }
     case 'apply': {
-      await server('sub_apply', { ...v.fields, rate_key: key, from: '', referrer: '', utm: {} });
+      await server('sub_apply', { ...v.fields, rate_key: key, from: v.fields.from, referrer: v.fields.referrer, utm: v.fields.utm });
       return done({ message: 'Thanks. We got your application and reply within two business days. Check your email for the receipt.' });
     }
     case 'partner': {
