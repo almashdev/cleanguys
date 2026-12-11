@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Animated, Easing, Image, Text, View } from 'react-native';
+import { Animated, Easing, Text, View } from 'react-native';
 import { Button, Card, H1, H2, P, Photo, Pressy, Reveal, Row } from '@almash/kit/native-app/ui';
 import { HIT, radius, space, type, useTheme } from '@almash/kit/native-app/theme';
 import type { Action, Blk, Run } from '../../api/public';
 import { FormBlock } from './forms';
 import { WashReveal } from './WashReveal';
+import { HeroMark } from './HeroMark';
 
 // The block renderer: every page document block as native UI with the site's motion (Reveal rise, press squash, the
 // floating bubbles and the self-washing photo of the home hero). Taps go through `open`, which DocView resolves to a
@@ -51,7 +52,7 @@ function Hero({ b, open, i }: { b: Extract<Blk, { type: 'hero' }>; open: Open; i
     <View style={{ gap: space.m }}>
       {b.wash ? <Bubbles /> : null}
       {b.image ? <Reveal i={i}><Photo uri={b.image} alt={b.imageAlt ?? b.title} ratio={16 / 10} /></Reveal> : null}
-      {b.mark ? <Reveal i={0}><Image source={{ uri: b.mark }} accessibilityLabel="CleanGuys" resizeMode="contain" style={{ width: 140, height: 52 }} /></Reveal> : null}
+      {b.mark ? <Reveal i={0}><HeroMark /></Reveal> : null}
       {b.eyebrow ? <Reveal i={1}><View style={{ alignSelf: 'flex-start', backgroundColor: c.surface, borderRadius: 999, paddingHorizontal: space.m, paddingVertical: space.xs }}><Text style={{ color: c.ink, fontWeight: '600', fontSize: type.small }}>{b.eyebrow}</Text></View></Reveal> : null}
       <Reveal i={2}>
         {rich

@@ -8,6 +8,7 @@ import { useGo } from '../../nav';
 import { takePhoto } from '../crew/files';
 import { Choice, ListPage, Page, Pill, Section, useMe, when } from '../staff/parts';
 import { ops, OpsForm } from './parts';
+import { GuideTarget } from '../../guide-target';
 
 // The site's /staff/bug-reports: an Admin sees every report and sets its status; staff see their own. The report form
 // is the site's Report a bug, with up to three pictures from the phone's photos.
@@ -31,13 +32,13 @@ function Report({ done }: { done: () => void }) {
     if (!r.ok) { setBad(r.error); return; }
     setOk(r.data.message); setShots([]); setVals({ happened: '', expected: '', steps: '', severity: 'annoying' }); done();
   }
-  if (!open) return <Button kind="quiet" title="Report a bug" onPress={() => setOpen(true)} />;
+  if (!open) return <GuideTarget name="bug-report-open" page="/staff/bug-reports"><Button kind="quiet" title="Report a bug" onPress={() => setOpen(true)} /></GuideTarget>;
   return (
     <Card>
       <ReportFields vals={vals} set={setVals} />
       <Button kind="quiet" title={`Add a picture (${shots.length} of 3)`} onPress={add} disabled={shots.length >= 3} />
-      <Button title="Send the report" busy={busy} onPress={send} />
-      {bad ? <Note kind="bad">{bad}</Note> : null}{ok ? <Note kind="ok">{ok}</Note> : null}
+      <GuideTarget name="bug-report-send"><Button title="Send the report" busy={busy} onPress={send} /></GuideTarget>
+      {bad ? <Note kind="bad">{bad}</Note> : null}{ok ? <GuideTarget name="bug-report-sent"><Note kind="ok">{ok}</Note></GuideTarget> : null}
     </Card>
   );
 }
@@ -45,10 +46,10 @@ function ReportFields({ vals, set }: { vals: { happened: string; expected: strin
   const on = (k: keyof typeof vals) => (t: string) => set({ ...vals, [k]: t });
   return (
     <View style={{ gap: space.m }}>
-      <Field label="What happened (at least 10 characters)" value={vals.happened} onChangeText={on('happened')} multiline maxLength={4000} />
+      <GuideTarget name="bug-report-happened" value={vals.happened}><Field label="What happened (at least 10 characters)" value={vals.happened} onChangeText={on('happened')} multiline maxLength={4000} /></GuideTarget>
       <Field label="What did you expect (optional)" value={vals.expected} onChangeText={on('expected')} multiline maxLength={2000} />
       <Field label="Steps to repeat it (optional)" value={vals.steps} onChangeText={on('steps')} multiline maxLength={4000} />
-      <Choice f={{ k: 'severity', label: 'How bad is it', type: 'select', options: BUG_SEVERITY }} value={vals.severity} onChange={on('severity')} />
+      <GuideTarget name="bug-report-severity" checked={!!vals.severity}><Choice f={{ k: 'severity', label: 'How bad is it', type: 'select', options: BUG_SEVERITY }} value={vals.severity} onChange={on('severity')} /></GuideTarget>
     </View>
   );
 }
@@ -87,10 +88,10 @@ function Triage({ b, onDone }: { b: BugRow; onDone: () => void }) {
   }
   return (
     <View style={{ gap: space.m }}>
-      <Choice f={{ k: 'status', label: 'Status', type: 'select', options: BUG_STATUS }} value={status} onChange={setStatus} />
+      <GuideTarget name="bug-report-status"><Choice f={{ k: 'status', label: 'Status', type: 'select', options: BUG_STATUS }} value={status} onChange={setStatus} /></GuideTarget>
       <Field label="Notes" value={note} onChangeText={setNote} multiline maxLength={8000} />
       <Field label="Fixed in" value={fixed} onChangeText={setFixed} maxLength={40} />
-      <Button title="Save" busy={busy} onPress={save} />
+      <GuideTarget name="bug-report-save"><Button title="Save" busy={busy} onPress={save} /></GuideTarget>
       {msg ? <Note kind={msg.ok ? 'ok' : 'bad'}>{msg.text}</Note> : null}
     </View>
   );
@@ -107,11 +108,11 @@ export function StaffBugReports({ params }: ScreenProps) {
     <ListPage<BugRow> title={copy.title ?? 'Bug reports'} sub={me?.role === 'admin' ? copy.subAdmin : copy.subStaff} read={{ error: err, loading, reload: load }} rows={rows} keyOf={(x) => x.id} empty={copy.empty ?? ''}
       top={<><P quiet>{`${rows.length} reports`}</P><Report done={load} /></>}
       render={(x) => (
-        <Card onPress={() => go('StaffBugReports', { id: x.id })}>
+        <GuideTarget name={x.id === rows[0]?.id ? 'bug-report-row' : `bug-report-row-${x.id}`} page="/staff/bug-reports"><Card onPress={() => go('StaffBugReports', { id: x.id })}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: space.s }}><P>{x.number}</P><Pill value={x.status} /></View>
           <P quiet>{`${label(BUG_SEVERITY, x.severity)} · ${when(x.created_at)}`}</P>
           <P>{x.happened}</P>
-        </Card>
+        </Card></GuideTarget>
       )} />
   );
 }

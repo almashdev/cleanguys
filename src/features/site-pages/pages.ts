@@ -207,7 +207,7 @@ export function moreDoc(): PageDoc {
   const skip = new Set(['/', '/services']);
   return page('/more', 'More', [], [
     shell('More from CleanGuys'),
-    { type: 'links', items: [...FOOTER_LINKS.filter((l) => !skip.has(l.href)).map((l) => ({ label: l.label, href: l.href })), { label: 'Notes', href: '/notes' }, { label: 'How it works', href: '/how-it-works' }, { label: 'Cancellation policy', href: '/cancellation-policy' }, { label: 'Search the site', href: '/search' }, { label: 'Privacy policy', href: '/privacy' }, { label: 'Terms of use', href: '/terms' }] },
+    { type: 'links', id: 'cookie-settings', items: [...FOOTER_LINKS.filter((l) => !skip.has(l.href)).map((l) => ({ label: l.label, href: l.href })), { label: 'Notes', href: '/notes' }, { label: 'How it works', href: '/how-it-works' }, { label: 'Cancellation policy', href: '/cancellation-policy' }, { label: 'Search the site', href: '/search' }, { label: 'Privacy policy', href: '/privacy' }, { label: 'Terms of use', href: '/terms' }, { label: 'Cookie settings', href: '#cookie-settings' }] },
     h2('Open a partner site'), para('A subcontractor company can have its own booking site. Enter its address to open it here.'), { type: 'form', form: { kind: 'partner_open' } }
   ]);
 }

@@ -15,6 +15,7 @@ import { refreshAlerts } from './src/push';
 import { matchLink } from './src/links';
 import { allAuth, allLinks, allPortals, allScreens } from './src/slices';
 import { AccountTab } from './src/screens/AccountTab';
+import { Overlays } from './src/overlays';
 import { clientAuth, crewAuth } from './src/screens/SignIn';
 
 const SITE = 'https://cleanguys.ca';
@@ -44,6 +45,7 @@ function Main({ roles, fns, meta, refresh }: { roles: Role[]; fns: string[]; met
           {({ route }) => { const d = allScreens[route.params.screen]; return d ? <d.Component params={route.params.params} /> : null; }}
         </S.Screen>
       </S.Navigator>
+      <Overlays roles={roles} fns={fns} />
     </NavigationContainer>
   );
 }

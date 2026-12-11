@@ -1,10 +1,11 @@
-import { useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { ScrollView, Switch, Text, View } from 'react-native';
 import { Button, Card, Field, H2, Note, P, Row, Sheet, success } from '@almash/kit/native-app/ui';
 import { space, useTheme } from '@almash/kit/native-app/theme';
 import type { Answer } from '../../api';
 import { nextDays, publicApi, quoteProblems, type FormDone, type FormSpec, type Option } from '../../api/public';
 import { api } from '../../session';
+import { extrasApi } from '../../api/extras';
 
 // The public forms, native: the quote request, the contact message, the subcontractor application, a partner site's quote
 // request and the partner address box. They post to the same routes the signed-out site forms reach (server:
@@ -121,10 +122,25 @@ function ContactForm() {
 }
 
 // ---- subcontractor application ------------------------------------------------------------------------------------------
+/** The deep link's referral and tracked-link tags for the application (?from=...&utm_source=...), set by the screen. */
+export const ApplyTracking = createContext<{ from: string; utm: Record<string, string> }>({ from: '', utm: {} });
 function ApplyForm({ spec }: { spec: Extract<FormSpec, { kind: 'apply' }> }) {
-  const { v, set } = useForm({ company: '', contact: '', email: '', phone: '', years: '', crew: '', about: '' });
+  const { v, set, setV } = useForm({ company: '', contact: '', email: '', phone: '', years: '', crew: '', about: '' });
   const [svc, setSvc] = useState<string[]>([]); const [areas, setAreas] = useState<string[]>([]);
   const s = useSend();
+  const track = useContext(ApplyTracking);
+  // a referral from Sales fills in what we already know; what the person has typed already is never overwritten
+  useEffect(() => {
+    if (!track.from) return;
+    let live = true;
+    extrasApi(api.call).referral(track.from).then((r) => {
+      const d = r.ok ? r.data : null; if (!live || !d) return;
+      setV((x) => ({ ...x, contact: x.contact || d.contact || '', email: x.email || d.email || '', phone: x.phone || d.phone || '' }));
+      if (d.service && spec.services.some((o) => o.slug === d.service)) setSvc((l) => (l.includes(d.service!) ? l : [...l, d.service!]));
+      if (d.area && spec.areas.some((o) => o.slug === d.area)) setAreas((l) => (l.includes(d.area!) ? l : [...l, d.area!]));
+    }).catch(() => undefined);
+    return () => { live = false; };
+  }, [track.from]); // eslint-disable-line react-hooks/exhaustive-deps
   const flip = (list: string[], set: (l: string[]) => void, slug: string) => set(list.includes(slug) ? list.filter((x) => x !== slug) : [...list, slug]);
   if (s.done) return <Card><P>{s.done.message}</P></Card>;
   const check = [...(!v.company.trim() || !v.contact.trim() ? ['Add your company name and your name.'] : []), ...(!v.email.trim() || !v.phone.trim() ? ['Add your email address and phone number.'] : [])];
@@ -143,7 +159,7 @@ function ApplyForm({ spec }: { spec: Extract<FormSpec, { kind: 'apply' }> }) {
       {group('Areas you work in', spec.areas, areas, setAreas)}
       <Field label="Tell us about your company (optional)" value={v.about} onChangeText={set('about')} multiline maxLength={1000} />
       <Problems list={s.problems} />
-      <Button title="Send my application" busy={s.busy} onPress={() => s.send(check, () => pub.apply({ company: v.company, contact: v.contact, email: v.email, phone: v.phone, services: svc, areas, years: v.years, crew_size: v.crew, about: v.about }))} />
+      <Button title="Send my application" busy={s.busy} onPress={() => s.send(check, () => pub.apply({ company: v.company, contact: v.contact, email: v.email, phone: v.phone, services: svc, areas, years: v.years, crew_size: v.crew, about: v.about, from: track.from, utm: track.utm, referrer: 'app' }))} />
     </Stack>
   );
 }

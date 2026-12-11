@@ -4,6 +4,7 @@ import { dollars, longDay, n } from '../../api/staff';
 import type { ScreenProps } from '../../slice';
 import { useGo } from '../../nav';
 import { Go, ListPage, useRead } from './parts';
+import { GuideTarget } from '../../guide-target';
 
 // The site's /staff/jobs: the Dispatch list. Booked jobs that still need a crew and a date first, then everything open.
 interface Row { id: string; job_number: string; status: string; service: string; client: string | null; city: string | null; date: string | null; preferred_date: string | null; crew: string | null; total_cents: number; waiting_changes: number }
@@ -20,7 +21,7 @@ export function StaffJobs({ params }: Partial<ScreenProps>) {
       filters={{ options: FILTERS, value: filter, onChange: setFilter }} search={q} onSearch={setQ}
       top={<><P quiet>Pull down to find a job: job number, client, email, phone, street.</P><P>{`${n(rows.length, 'job')}${q ? ` matching "${q}"` : ''}`}</P>{q ? <Button kind="quiet" title="Clear" onPress={() => setQ('')} /> : null}</>}
       empty="No jobs here." keyOf={(j) => j.id}
-      render={(j) => <Go title={`${j.job_number} · ${j.client ?? 'Client'}`} trailing={j.status.replace(/_/g, ' ')} onPress={() => go('StaffJob', { id: j.id })}
-        detail={[j.service + (j.city ? ` · ${j.city}` : ''), j.date ? longDay(j.date) : j.preferred_date ? `asks for ${longDay(j.preferred_date)}` : 'no date yet', j.crew ?? 'no crew yet', dollars(j.total_cents), j.waiting_changes ? `${j.waiting_changes} change asked` : null].filter(Boolean).join(' · ')} />} />
+      render={(j) => <GuideTarget name={j.id === rows[0]?.id ? 'job-open' : `job-open-${j.id}`} page="/staff/jobs"><Go title={`${j.job_number} · ${j.client ?? 'Client'}`} trailing={j.status.replace(/_/g, ' ')} onPress={() => go('StaffJob', { id: j.id })}
+        detail={[j.service + (j.city ? ` · ${j.city}` : ''), j.date ? longDay(j.date) : j.preferred_date ? `asks for ${longDay(j.preferred_date)}` : 'no date yet', j.crew ?? 'no crew yet', dollars(j.total_cents), j.waiting_changes ? `${j.waiting_changes} change asked` : null].filter(Boolean).join(' · ')} /></GuideTarget>} />
   );
 }
