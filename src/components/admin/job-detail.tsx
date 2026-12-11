@@ -1,13 +1,11 @@
 'use client'
+import { ADMIN_COPY, JOB_STATUSES } from '@/features/admin/copy'
 import { dayClockTo } from '@/lib/clock'
 
 import { useState } from 'react'
 import Image from 'next/image'
 
-const STATUSES = [
-  'requested', 'quoted', 'quote_accepted', 'scheduled', 'assigned',
-  'en_route', 'in_progress', 'completed', 'invoiced', 'paid', 'cancelled',
-]
+const C = ADMIN_COPY.job
 
 interface Fleet { id: string; name: string }
 interface Photo { id: string; url: string; photo_type: string; uploaded_at: string }
@@ -76,7 +74,7 @@ export default function AdminJobDetail({
     <div className="space-y-6">
       <div className="flex items-center gap-4">
         <h1 className="text-xl font-semibold">
-          Job {(job.job_number as string) ?? (job.id as string).slice(0, 8)}
+          {C.title} {(job.job_number as string) ?? (job.id as string).slice(0, 8)}
         </h1>
         <span className="text-sm text-gray-500 capitalize bg-gray-100 px-2 py-0.5 rounded-full">
           {(job.status as string).replace(/_/g, ' ')}
@@ -87,36 +85,36 @@ export default function AdminJobDetail({
         <div className="lg:col-span-2 space-y-4">
           {/* Job Info */}
           <div className="bg-white rounded-xl border p-4 space-y-3">
-            <h2 className="font-medium text-sm">Job Details</h2>
+            <h2 className="font-medium text-sm">{C.details}</h2>
             <div className="grid grid-cols-2 gap-3 text-sm">
               <div>
-                <p className="text-gray-500 text-xs">Service Type</p>
+                <p className="text-gray-500 text-xs">{C.serviceType}</p>
                 <p className="capitalize">{(job.service_type as string).replace(/_/g, ' ')}</p>
               </div>
               <div>
-                <p className="text-gray-500 text-xs">Customer</p>
+                <p className="text-gray-500 text-xs">{C.customer}</p>
                 <p>{job.customer_email as string}</p>
               </div>
               <div>
-                <p className="text-gray-500 text-xs">Address</p>
+                <p className="text-gray-500 text-xs">{C.address}</p>
                 <p>{addr?.line1}, {addr?.city}</p>
               </div>
               <div>
-                <p className="text-gray-500 text-xs">Scheduled</p>
-                <p>{(job.scheduled_date as string) ?? 'Not set'} {(job.scheduled_time_start as string) ?? ''}</p>
+                <p className="text-gray-500 text-xs">{C.scheduled}</p>
+                <p>{(job.scheduled_date as string) ?? C.notSet} {(job.scheduled_time_start as string) ?? ''}</p>
               </div>
               <div>
-                <p className="text-gray-500 text-xs">Quoted</p>
-                <p>{job.quoted_amount_cad ? `$${job.quoted_amount_cad}` : 'Not set'}</p>
+                <p className="text-gray-500 text-xs">{C.quoted}</p>
+                <p>{job.quoted_amount_cad ? `$${job.quoted_amount_cad}` : C.notSet}</p>
               </div>
               <div>
-                <p className="text-gray-500 text-xs">Final Amount</p>
-                <p>{job.final_amount_cad ? `$${job.final_amount_cad}` : 'Not set'}</p>
+                <p className="text-gray-500 text-xs">{C.final}</p>
+                <p>{job.final_amount_cad ? `$${job.final_amount_cad}` : C.notSet}</p>
               </div>
             </div>
             {Boolean(job.notes) && (
               <div>
-                <p className="text-gray-500 text-xs mb-1">Customer Notes</p>
+                <p className="text-gray-500 text-xs mb-1">{C.customerNotes}</p>
                 <p className="text-sm">{job.notes as string}</p>
               </div>
             )}
@@ -124,28 +122,28 @@ export default function AdminJobDetail({
 
           {/* Admin controls */}
           <div className="bg-white rounded-xl border p-4 space-y-3">
-            <h2 className="font-medium text-sm">Admin Controls</h2>
+            <h2 className="font-medium text-sm">{C.controls}</h2>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="text-xs text-gray-500 block mb-1">Status</label>
+                <label className="text-xs text-gray-500 block mb-1">{C.status}</label>
                 <select
                   value={status}
                   onChange={e => setStatus(e.target.value)}
                   className="w-full border rounded-lg px-3 py-2 text-sm"
                 >
-                  {STATUSES.map(s => (
+                  {JOB_STATUSES.map(s => (
                     <option key={s} value={s}>{s.replace(/_/g, ' ')}</option>
                   ))}
                 </select>
               </div>
               <div>
-                <label className="text-xs text-gray-500 block mb-1">Assign Fleet</label>
+                <label className="text-xs text-gray-500 block mb-1">{C.fleet}</label>
                 <select
                   value={fleetId}
                   onChange={e => setFleetId(e.target.value)}
                   className="w-full border rounded-lg px-3 py-2 text-sm"
                 >
-                  <option value="">Unassigned</option>
+                  <option value="">{C.unassigned}</option>
                   {fleets.map(f => (
                     <option key={f.id} value={f.id}>{f.name}</option>
                   ))}
@@ -153,7 +151,7 @@ export default function AdminJobDetail({
               </div>
             </div>
             <div>
-              <label className="text-xs text-gray-500 block mb-1">Internal Notes</label>
+              <label className="text-xs text-gray-500 block mb-1">{C.internalNotes}</label>
               <textarea
                 value={internalNotes}
                 onChange={e => setInternalNotes(e.target.value)}
@@ -167,14 +165,14 @@ export default function AdminJobDetail({
                 disabled={saving} title={saving ? 'One moment: this is still working.' : undefined}
                 className="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-blue-700 disabled:opacity-50"
               >
-                {saving ? 'Saving...' : 'Save Changes'}
+                {saving ? C.saving : C.save}
               </button>
               {status === 'completed' && (
                 <button
                   onClick={createInvoice}
                   className="bg-green-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-green-700"
                 >
-                  Create Invoice
+                  {C.createInvoice}
                 </button>
               )}
             </div>
@@ -183,7 +181,7 @@ export default function AdminJobDetail({
           {/* Photos */}
           {photos.length > 0 && (
             <div className="bg-white rounded-xl border p-4">
-              <h2 className="font-medium text-sm mb-3">Photos</h2>
+              <h2 className="font-medium text-sm mb-3">{C.photos}</h2>
               <div className="grid grid-cols-3 gap-2">
                 {photos.map(p => (
                   <div key={p.id} className="space-y-1">
@@ -200,14 +198,14 @@ export default function AdminJobDetail({
           {/* Line Items */}
           {items.length > 0 && (
             <div className="bg-white rounded-xl border p-4">
-              <h2 className="font-medium text-sm mb-3">Line Items</h2>
+              <h2 className="font-medium text-sm mb-3">{C.items}</h2>
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b">
-                    <th className="text-left py-1 text-xs text-gray-500">Description</th>
-                    <th className="text-right py-1 text-xs text-gray-500">Qty</th>
-                    <th className="text-right py-1 text-xs text-gray-500">Unit Price</th>
-                    <th className="text-right py-1 text-xs text-gray-500">Total</th>
+                    <th className="text-left py-1 text-xs text-gray-500">{C.itemCols.description}</th>
+                    <th className="text-right py-1 text-xs text-gray-500">{C.itemCols.qty}</th>
+                    <th className="text-right py-1 text-xs text-gray-500">{C.itemCols.unit}</th>
+                    <th className="text-right py-1 text-xs text-gray-500">{C.itemCols.total}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y">
@@ -229,12 +227,12 @@ export default function AdminJobDetail({
           {/* Time entries */}
           {timeEntries.length > 0 && (
             <div className="bg-white rounded-xl border p-4">
-              <h2 className="font-medium text-sm mb-3">Time Entries</h2>
+              <h2 className="font-medium text-sm mb-3">{C.time}</h2>
               <div className="space-y-2 text-sm">
                 {timeEntries.map(t => (
                   <div key={t.id} className="text-xs text-gray-600">
-                    <p>In: {t.clock_in ? dayClockTo(t.clock_in) : 'Not set'}</p>
-                    <p>Out: {t.clock_out ? dayClockTo(t.clock_out) : 'Not set'}</p>
+                    <p>{C.timeIn}: {t.clock_in ? dayClockTo(t.clock_in) : C.notSet}</p>
+                    <p>{C.timeOut}: {t.clock_out ? dayClockTo(t.clock_out) : C.notSet}</p>
                     {t.duration_mins && <p>{t.duration_mins} min</p>}
                   </div>
                 ))}
@@ -244,7 +242,7 @@ export default function AdminJobDetail({
 
           {/* Messages */}
           <div className="bg-white rounded-xl border p-4 flex flex-col">
-            <h2 className="font-medium text-sm mb-3">Messages</h2>
+            <h2 className="font-medium text-sm mb-3">{C.messages}</h2>
             <div className="space-y-2 max-h-64 overflow-y-auto mb-3">
               {msgList.map(m => (
                 <div
@@ -257,13 +255,13 @@ export default function AdminJobDetail({
                   <p>{m.message}</p>
                 </div>
               ))}
-              {!msgList.length && <p className="text-sm text-gray-400">No messages yet</p>}
+              {!msgList.length && <p className="text-sm text-gray-400">{C.messagesEmpty}</p>}
             </div>
             <div className="flex gap-2">
               <input
                 value={newMessage}
                 onChange={e => setNewMessage(e.target.value)}
-                placeholder="Type a message..."
+                placeholder={C.messagePlaceholder}
                 className="flex-1 border rounded-lg px-3 py-2 text-sm"
                 onKeyDown={e => e.key === 'Enter' && sendMessage()}
               />
@@ -271,7 +269,7 @@ export default function AdminJobDetail({
                 onClick={sendMessage}
                 className="bg-blue-600 text-white px-3 py-2 rounded-lg text-sm"
               >
-                Send
+                {C.send}
               </button>
             </div>
           </div>

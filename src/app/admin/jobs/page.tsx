@@ -1,5 +1,8 @@
-import { createServiceClient } from '@/lib/supabase/server'
 import Link from 'next/link'
+import { ADMIN_COPY, JOB_FILTERS } from '@/features/admin/copy'
+import { adminJobs } from '@/features/admin/legacy'
+
+const C = ADMIN_COPY.jobs
 
 const STATUS_COLORS: Record<string, string> = {
   requested: 'bg-yellow-100 text-yellow-700',
@@ -21,33 +24,22 @@ export default async function AdminJobsPage({
   searchParams: Promise<{ status?: string; fleet?: string }>
 }) {
   const params = await searchParams
-  const supabase = createServiceClient()
-
-  let query = supabase
-    .from('cleanguys_jobs')
-    .select('*, cleanguys_fleets(name)')
-    .order('created_at', { ascending: false })
-    .limit(100)
-
-  if (params.status) query = query.eq('status', params.status)
-  if (params.fleet) query = query.eq('fleet_id', params.fleet)
-
-  const { data: jobs } = await query
+  const jobs = await adminJobs(params)
 
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <h1 className="text-xl font-semibold">Jobs</h1>
+        <h1 className="text-xl font-semibold">{C.title}</h1>
         <Link
           href="/admin/jobs/new"
           className="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-blue-700"
         >
-          New Job
+          {C.newJob}
         </Link>
       </div>
 
       <div className="flex gap-2 flex-wrap">
-        {['', 'requested', 'scheduled', 'in_progress', 'completed', 'invoiced', 'paid', 'cancelled'].map(s => (
+        {JOB_FILTERS.map(s => (
           <Link
             key={s}
             href={s ? `/admin/jobs?status=${s}` : '/admin/jobs'}
@@ -57,7 +49,7 @@ export default async function AdminJobsPage({
                 : 'bg-white text-gray-600 border-gray-200 hover:border-gray-400'
             }`}
           >
-            {s || 'All'}
+            {s || C.all}
           </Link>
         ))}
       </div>
@@ -66,27 +58,17 @@ export default async function AdminJobsPage({
         <table className="w-full text-sm">
           <thead className="bg-gray-50 border-b">
             <tr>
-              <th className="text-left px-4 py-3 text-xs font-medium text-gray-500">Job #</th>
-              <th className="text-left px-4 py-3 text-xs font-medium text-gray-500">Service</th>
-              <th className="text-left px-4 py-3 text-xs font-medium text-gray-500">Customer</th>
-              <th className="text-left px-4 py-3 text-xs font-medium text-gray-500">Fleet</th>
-              <th className="text-left px-4 py-3 text-xs font-medium text-gray-500">Date</th>
-              <th className="text-left px-4 py-3 text-xs font-medium text-gray-500">Status</th>
-              <th className="text-left px-4 py-3 text-xs font-medium text-gray-500">Amount</th>
+              <th className="text-left px-4 py-3 text-xs font-medium text-gray-500">{C.cols.number}</th>
+              <th className="text-left px-4 py-3 text-xs font-medium text-gray-500">{C.cols.service}</th>
+              <th className="text-left px-4 py-3 text-xs font-medium text-gray-500">{C.cols.customer}</th>
+              <th className="text-left px-4 py-3 text-xs font-medium text-gray-500">{C.cols.fleet}</th>
+              <th className="text-left px-4 py-3 text-xs font-medium text-gray-500">{C.cols.date}</th>
+              <th className="text-left px-4 py-3 text-xs font-medium text-gray-500">{C.cols.status}</th>
+              <th className="text-left px-4 py-3 text-xs font-medium text-gray-500">{C.cols.amount}</th>
             </tr>
           </thead>
           <tbody className="divide-y">
-            {jobs?.map((job: {
-              id: string
-              job_number: string
-              service_type: string
-              customer_email: string
-              cleanguys_fleets: { name: string } | null
-              scheduled_date: string | null
-              status: string
-              quoted_amount_cad: number | null
-              final_amount_cad: number | null
-            }) => (
+            {jobs.map((job) => (
               <tr key={job.id} className="hover:bg-gray-50">
                 <td className="px-4 py-3">
                   <Link href={`/admin/jobs/${job.id}`} className="text-blue-600 hover:underline font-medium">
@@ -95,8 +77,8 @@ export default async function AdminJobsPage({
                 </td>
                 <td className="px-4 py-3 capitalize">{job.service_type.replace('_', ' ')}</td>
                 <td className="px-4 py-3 text-gray-600">{job.customer_email}</td>
-                <td className="px-4 py-3 text-gray-600">{job.cleanguys_fleets?.name ?? 'Not set'}</td>
-                <td className="px-4 py-3 text-gray-600">{job.scheduled_date ?? 'Not set'}</td>
+                <td className="px-4 py-3 text-gray-600">{job.cleanguys_fleets?.name ?? C.notSet}</td>
+                <td className="px-4 py-3 text-gray-600">{job.scheduled_date ?? C.notSet}</td>
                 <td className="px-4 py-3">
                   <span className={`px-2 py-0.5 rounded-full text-xs font-medium capitalize ${STATUS_COLORS[job.status] ?? ''}`}>
                     {job.status.replace('_', ' ')}
@@ -107,14 +89,14 @@ export default async function AdminJobsPage({
                     ? `$${job.final_amount_cad}`
                     : job.quoted_amount_cad
                     ? `$${job.quoted_amount_cad}`
-                    : 'Not set'}
+                    : C.notSet}
                 </td>
               </tr>
             ))}
           </tbody>
         </table>
-        {!jobs?.length && (
-          <div className="text-center py-12 text-gray-500 text-sm">No jobs found</div>
+        {!jobs.length && (
+          <div className="text-center py-12 text-gray-500 text-sm">{C.empty}</div>
         )}
       </div>
     </div>

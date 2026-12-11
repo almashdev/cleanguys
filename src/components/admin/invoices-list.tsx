@@ -1,4 +1,5 @@
 'use client'
+import { ADMIN_COPY } from '@/features/admin/copy'
 
 import { useState } from 'react'
 
@@ -12,6 +13,8 @@ interface Invoice {
   created_at: string
   cleanguys_jobs: { job_number: string; service_type: string } | null
 }
+
+const C = ADMIN_COPY.invoices
 
 const STATUS_COLORS: Record<string, string> = {
   pending: 'bg-yellow-100 text-yellow-700',
@@ -40,19 +43,19 @@ export default function AdminInvoicesList({ invoices }: { invoices: Invoice[] })
       <table className="w-full text-sm">
         <thead className="bg-gray-50 border-b">
           <tr>
-            <th className="text-left px-4 py-3 text-xs font-medium text-gray-500">Job</th>
-            <th className="text-left px-4 py-3 text-xs font-medium text-gray-500">Customer</th>
-            <th className="text-left px-4 py-3 text-xs font-medium text-gray-500">Amount</th>
-            <th className="text-left px-4 py-3 text-xs font-medium text-gray-500">Status</th>
-            <th className="text-left px-4 py-3 text-xs font-medium text-gray-500">Due</th>
-            <th className="text-left px-4 py-3 text-xs font-medium text-gray-500">Actions</th>
+            <th className="text-left px-4 py-3 text-xs font-medium text-gray-500">{C.cols.job}</th>
+            <th className="text-left px-4 py-3 text-xs font-medium text-gray-500">{C.cols.customer}</th>
+            <th className="text-left px-4 py-3 text-xs font-medium text-gray-500">{C.cols.amount}</th>
+            <th className="text-left px-4 py-3 text-xs font-medium text-gray-500">{C.cols.status}</th>
+            <th className="text-left px-4 py-3 text-xs font-medium text-gray-500">{C.cols.due}</th>
+            <th className="text-left px-4 py-3 text-xs font-medium text-gray-500">{C.cols.actions}</th>
           </tr>
         </thead>
         <tbody className="divide-y">
           {list.map(inv => (
             <tr key={inv.id} className="hover:bg-gray-50">
               <td className="px-4 py-3">
-                <p className="font-medium">{inv.cleanguys_jobs?.job_number ?? 'Not set'}</p>
+                <p className="font-medium">{inv.cleanguys_jobs?.job_number ?? C.notSet}</p>
                 <p className="text-xs text-gray-500 capitalize">
                   {inv.cleanguys_jobs?.service_type?.replace(/_/g, ' ')}
                 </p>
@@ -64,14 +67,14 @@ export default function AdminInvoicesList({ invoices }: { invoices: Invoice[] })
                   {inv.status}
                 </span>
               </td>
-              <td className="px-4 py-3 text-gray-600">{inv.due_date ?? 'Not set'}</td>
+              <td className="px-4 py-3 text-gray-600">{inv.due_date ?? C.notSet}</td>
               <td className="px-4 py-3">
                 {inv.status !== 'paid' && (
                   <button
                     onClick={() => markPaid(inv.id)}
                     className="text-green-600 text-xs hover:underline"
                   >
-                    Mark Paid
+                    {C.markPaid}
                   </button>
                 )}
               </td>
@@ -79,7 +82,7 @@ export default function AdminInvoicesList({ invoices }: { invoices: Invoice[] })
           ))}
         </tbody>
       </table>
-      {!list.length && <div className="text-center py-12 text-gray-500 text-sm">No invoices</div>}
+      {!list.length && <div className="text-center py-12 text-gray-500 text-sm">{C.empty}</div>}
     </div>
   )
 }

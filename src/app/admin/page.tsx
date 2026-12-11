@@ -1,53 +1,22 @@
-import { createServiceClient } from '@/lib/supabase/server'
 import { TILE_GRID } from '@/features/staff/ui';
+import { ADMIN_COPY } from '@/features/admin/copy';
+import { adminDashboard } from '@/features/admin/legacy';
+
+const C = ADMIN_COPY.dashboard;
 
 export default async function AdminDashboard() {
-  const supabase = createServiceClient()
-
-  const today = new Date().toISOString().split('T')[0]
-  const firstOfMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString()
-
-  const [
-    { count: activeJobs },
-    { count: pendingRequests },
-    { count: completedToday },
-    { data: revenueData },
-    { data: attentionJobs },
-    { data: upcomingJobs },
-  ] = await Promise.all([
-    supabase.from('cleanguys_jobs').select('*', { count: 'exact', head: true })
-      .in('status', ['scheduled', 'assigned', 'en_route', 'in_progress']),
-    supabase.from('cleanguys_jobs').select('*', { count: 'exact', head: true })
-      .eq('status', 'requested'),
-    supabase.from('cleanguys_jobs').select('*', { count: 'exact', head: true })
-      .eq('status', 'completed').eq('scheduled_date', today),
-    supabase.from('cleanguys_invoices').select('amount_cad')
-      .eq('status', 'paid').gte('paid_at', firstOfMonth),
-    supabase.from('cleanguys_jobs').select('*, cleanguys_fleets(name)')
-      .in('status', ['requested', 'quoted'])
-      .order('created_at', { ascending: true })
-      .limit(10),
-    supabase.from('cleanguys_jobs').select('*, cleanguys_fleets(name)')
-      .gte('scheduled_date', today)
-      .in('status', ['scheduled', 'assigned'])
-      .order('scheduled_date', { ascending: true })
-      .limit(10),
-  ])
-
-  const revenueThisMonth = (revenueData ?? []).reduce(
-    (sum: number, inv: { amount_cad: number }) => sum + (inv.amount_cad ?? 0), 0
-  )
+  const d = await adminDashboard()
 
   const stats = [
-    { label: 'Active Jobs', value: activeJobs ?? 0 },
-    { label: 'Pending Requests', value: pendingRequests ?? 0 },
-    { label: 'Completed Today', value: completedToday ?? 0 },
-    { label: 'Revenue This Month', value: `$${revenueThisMonth.toFixed(2)}` },
+    { label: C.active, value: d.active },
+    { label: C.pending, value: d.pending },
+    { label: C.completedToday, value: d.completedToday },
+    { label: C.revenue, value: `$${d.revenue.toFixed(2)}` },
   ]
 
   return (
     <div className="space-y-6">
-      <h1 className="text-xl font-semibold">Dashboard</h1>
+      <h1 className="text-xl font-semibold">{C.title}</h1>
 
       <div className={`${TILE_GRID} lg:grid-cols-4`}>
         {stats.map(s => (
@@ -60,12 +29,12 @@ export default async function AdminDashboard() {
 
       <div className="grid lg:grid-cols-2 gap-6">
         <div className="bg-white rounded-xl border p-4">
-          <h2 className="font-medium text-sm mb-3">Jobs Needing Attention</h2>
-          {!attentionJobs?.length ? (
-            <p className="text-sm text-gray-500">All clear</p>
+          <h2 className="font-medium text-sm mb-3">{C.attention}</h2>
+          {!d.attention.length ? (
+            <p className="text-sm text-gray-500">{C.attentionEmpty}</p>
           ) : (
             <div className="space-y-2">
-              {attentionJobs.map((job: { id: string; job_number: string; service_type: string; status: string; customer_email: string }) => (
+              {d.attention.map((job) => (
                 <a
                   key={job.id}
                   href={`/admin/jobs/${job.id}`}
@@ -85,12 +54,12 @@ export default async function AdminDashboard() {
         </div>
 
         <div className="bg-white rounded-xl border p-4">
-          <h2 className="font-medium text-sm mb-3">Upcoming Jobs</h2>
-          {!upcomingJobs?.length ? (
-            <p className="text-sm text-gray-500">No upcoming jobs</p>
+          <h2 className="font-medium text-sm mb-3">{C.upcoming}</h2>
+          {!d.upcoming.length ? (
+            <p className="text-sm text-gray-500">{C.upcomingEmpty}</p>
           ) : (
             <div className="space-y-2">
-              {upcomingJobs.map((job: { id: string; job_number: string; service_type: string; scheduled_date: string; cleanguys_fleets: { name: string } | null }) => (
+              {d.upcoming.map((job) => (
                 <a
                   key={job.id}
                   href={`/admin/jobs/${job.id}`}
@@ -101,7 +70,7 @@ export default async function AdminDashboard() {
                     <span className="text-xs text-gray-500">{job.scheduled_date}</span>
                   </div>
                   <p className="text-gray-500 text-xs mt-0.5">
-                    {job.service_type} · {job.cleanguys_fleets?.name ?? 'Unassigned'}
+                    {job.service_type} · {job.cleanguys_fleets?.name ?? C.unassigned}
                   </p>
                 </a>
               ))}
