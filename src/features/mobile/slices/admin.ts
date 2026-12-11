@@ -4,7 +4,8 @@ import { crawlerVerdict, healSections, type HealStatus } from '@almash/kit/heal'
 import type { EmailRuleRow } from '@almash/kit/ui';
 import { door, server, type DoorCall } from '@/lib/db';
 import type { DoorNames } from '@/lib/db/types';
-import { ADMIN_COPY, ADMIN_NAV, JOB_FILTERS, JOB_STATUSES, SERVICE_UNITS } from '@/features/admin/copy';
+import { ADMIN_COPY, ADMIN_NAV, JOB_FILTERS, JOB_STATUSES, SERVICE_UNITS, sitesSub, staffAccessSub } from '@/features/admin/copy';
+import { dollars } from '@/lib/money';
 import { adminCustomers, adminDashboard, adminFinancials, adminFleetPatch, adminFleets, adminInvoiceStatus, adminInvoices, adminJob, adminJobMessage, adminJobPatch, adminJobs, adminServiceCreate, adminServicePatch, adminServices } from '@/features/admin/legacy';
 import { learn } from '@/features/learn/server';
 import { investorDeps } from '@/server/investor';
@@ -64,8 +65,11 @@ export const READS: Record<string, (me: AppStaff, p: P) => Promise<unknown>> = {
     const [settings, legal, emailRules] = await Promise.all([door(me, 'admin_read', 'settings'), door(me, 'admin_read', 'legal'), server<EmailRuleRow[]>('kit_admin_email_rules_read', { p_by: me.id })]);
     return { settings, legal, emailRules, copy: ADMIN_COPY.settings };
   },
-  sites: async (me) => ({ ...(await door<P>(me, 'admin_read', 'wl_sites')), copy: ADMIN_COPY.sites }),
-  staff_access: async (me) => ({ ...(await door<P>(me, 'admin_read', 'staff_access')), copy: ADMIN_COPY.staffAccess }),
+  sites: async (me) => {
+    const d = await door<{ fee_pct: number; root: string; domain_price_cents: number; grace_days: number }>(me, 'admin_read', 'wl_sites');
+    return { ...d, sub: sitesSub(d.fee_pct, d.root, dollars(d.domain_price_cents), d.grace_days), copy: ADMIN_COPY.sites };
+  },
+  staff_access: async (me) => { const d = await door<{ days: number }>(me, 'admin_read', 'staff_access'); return { ...d, sub: staffAccessSub(d.days), copy: ADMIN_COPY.staffAccess }; },
   heal: async (me) => {
     const status = await server<HealStatus>('kit_heal_status', { p_by: me.id });
     return { ...status, ...healSections(status), verdict: status.crawlers ? crawlerVerdict(status.crawlers) : null };
