@@ -80,6 +80,18 @@ describe('the older pages', () => {
     await call('/admin/act', { name: 'fleetSave', params: { id: JOB, platform_fee_pct: '9', owner_email: 'x@example.test' } });
     expect(leg.adminFleetPatch).toHaveBeenCalledWith(JOB, { platform_fee_pct: 9 });
   });
+  it('an application is approved or declined through the staff door, a decline needs a reason, a bad id never reaches the database', async () => {
+    db.door.mockResolvedValue({ ok: true });
+    expect((await call('/admin/act', { name: 'applicationDecide', params: { id: 'nope', decision: 'approve' } })).status).toBe(422);
+    expect((await call('/admin/act', { name: 'applicationDecide', params: { id: JOB, decision: 'maybe' } })).status).toBe(422);
+    const noReason = await call('/admin/act', { name: 'applicationDecide', params: { id: JOB, decision: 'decline', reason: ' ' } });
+    expect(noReason.status).toBe(422); expect(noReason.json.error).toBe('Write the reason. It goes to the applicant.');
+    expect(db.door).not.toHaveBeenCalled();
+    expect((await call('/admin/act', { name: 'applicationDecide', params: { id: JOB, decision: 'approve' } })).json.ok).toBe(true);
+    expect(db.door).toHaveBeenLastCalledWith(expect.anything(), 'staff_do', 'sub_decide', { id: JOB, approve: true, reason: '' });
+    await call('/admin/act', { name: 'applicationDecide', params: { id: JOB, decision: 'decline', reason: 'No insurance' } });
+    expect(db.door).toHaveBeenLastCalledWith(expect.anything(), 'staff_do', 'sub_decide', { id: JOB, approve: false, reason: 'No insurance' });
+  });
   it('Mark Paid answers with the site\'s words: a payment goes in the ledger', async () => {
     leg.adminInvoiceStatus.mockResolvedValueOnce({ data: null, error: 'Record the payment on the job in the staff portal.', status: 400 });
     const r = await call('/admin/act', { name: 'invoiceStatus', params: { id: JOB, status: 'paid' } });

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
-import { Button, Card, Field, H1, H2, Note, P, Photo, Screen, Skeleton, success } from '@almash/kit/native-app/ui';
+import { Button, Card, Field, H1, H2, Note, P, Photo, Skeleton, success } from '@almash/kit/native-app/ui';
+import { Screen } from '../../guide-scroll';
 import { space } from '@almash/kit/native-app/theme';
 import { clearRole } from '../../session';
 import { Problem, useLoad } from '../partners/hooks';

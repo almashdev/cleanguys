@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Text, View } from 'react-native';
-import { Button, Card, Field, H1, H2, P, Screen } from '@almash/kit/native-app/ui';
+import { Button, Card, Field, H1, H2, P } from '@almash/kit/native-app/ui';
+import { Screen } from '../../guide-scroll';
 import { radius, space, type, useTheme } from '@almash/kit/native-app/theme';
 import { addressLine, dateTo, isDay, longDay, type QuoteView } from '../../api/client';
 import { money } from '../../api';

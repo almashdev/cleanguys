@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform } from 'react-native';
-import { Button, Field, H1, Note, P, Screen } from '@almash/kit/native-app/ui';
+import { Button, Field, H1, Note, P } from '@almash/kit/native-app/ui';
+import { Screen } from '../../guide-scroll';
 import { api } from '../../session';
 
 /** Crew sign-in (/subcontractor/sign-in and /subcontractor/sign-in/[token]): we email a one-use link that opens this app; App.tsx finishes it with its token. */

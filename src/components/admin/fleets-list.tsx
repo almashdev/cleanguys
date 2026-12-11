@@ -2,6 +2,8 @@
 import { ADMIN_COPY } from '@/features/admin/copy'
 
 import { useState } from 'react'
+import { ActionForm } from '@/features/staff/ActionForm'
+import { decideApplication } from '@/server/actions/subs-staff'
 
 interface Fleet {
   id: string
@@ -22,11 +24,9 @@ interface Application {
   business_name: string
   contact_email: string
   contact_phone: string | null
-  services_offered: string[]
-  service_areas: string[]
+  services_offered: string[] | null
+  service_areas: string[] | null
   years_experience: number | null
-  insurance_confirmed: boolean
-  status: string
   created_at: string
 }
 
@@ -177,24 +177,22 @@ export default function AdminFleetsList({
                 <div>
                   <p className="font-medium">{a.business_name}</p>
                   <p className="text-sm text-gray-500">{a.contact_email} · {a.contact_phone}</p>
-                  {a.services_offered?.length > 0 && (
+                  {a.services_offered?.length ? (
                     <p className="text-xs text-gray-500 mt-1">{C.services}: {a.services_offered.join(', ')}</p>
-                  )}
-                  {a.service_areas?.length > 0 && (
+                  ) : null}
+                  {a.service_areas?.length ? (
                     <p className="text-xs text-gray-500">{C.areas}: {a.service_areas.join(', ')}</p>
-                  )}
+                  ) : null}
                   <p className="text-xs text-gray-500">
-                    {a.years_experience} {C.experience} · {C.insurance}: {a.insurance_confirmed ? 'Yes' : 'No'}
+                    {a.years_experience ?? 0} {C.experience}
                   </p>
                 </div>
-                <div className="flex gap-2">
-                  <button className="bg-green-600 text-white px-3 py-1.5 rounded-lg text-xs font-medium">
-                    Approve
-                  </button>
-                  <button className="bg-red-50 text-red-600 px-3 py-1.5 rounded-lg text-xs font-medium">
-                    Decline
-                  </button>
-                </div>
+              </div>
+              <div className="mt-3 space-y-3">
+                <ActionForm action={decideApplication} label={C.approveApplication} hidden={{ id: a.id, decision: 'approve' }} />
+                <ActionForm action={decideApplication} label={C.decline} tone="quiet" hidden={{ id: a.id, decision: 'decline' }}>
+                  <label className="text-sm font-semibold">{C.reason}<input name="reason" maxLength={500} className="mt-1 block w-80 max-w-full rounded-md border border-border px-3 py-2 text-sm font-normal" /></label>
+                </ActionForm>
               </div>
             </div>
           ))}

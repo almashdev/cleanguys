@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, Text, View } from 'react-native';
 import { useIsFocused } from '@react-navigation/native';
-import { Badge, Button, Card, Empty, Field, H1, Note, P, Row, Screen, Skeleton } from '@almash/kit/native-app/ui';
+import { Badge, Button, Card, Empty, Field, H1, Note, P, Row, Skeleton } from '@almash/kit/native-app/ui';
+import { Screen } from '../../guide-scroll';
 import { space, type, useTheme } from '@almash/kit/native-app/theme';
 import { CHAT_FILTERS, CHAT_WORDS, type ChatRow, type ChatThread, type Copy } from '../../api/staff-ops';
 import type { ScreenProps } from '../../slice';

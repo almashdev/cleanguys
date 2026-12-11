@@ -1,4 +1,5 @@
-import { Card, H1, P, Screen } from '@almash/kit/native-app/ui';
+import { Card, H1, P } from '@almash/kit/native-app/ui';
+import { Screen } from '../../guide-scroll';
 import { longDay } from '../../api/client';
 import { Facts, Loaded, cl, useLoad } from './parts';
 

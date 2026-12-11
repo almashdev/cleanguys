@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Button, H1, Note, P, Screen, Skeleton, success } from '@almash/kit/native-app/ui';
+import { Button, H1, Note, P, Skeleton, success } from '@almash/kit/native-app/ui';
+import { Screen } from '../../guide-scroll';
 import { forgetMe, staff, useMe } from './parts';
 
 // The site's /staff-restore: the only page a suspended staff member can open. Why the access stopped and one button to

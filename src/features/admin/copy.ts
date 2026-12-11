@@ -32,7 +32,7 @@ export const SERVICE_UNITS = ['per_visit', 'per_sqft', 'per_hour', 'quote_requir
 export const ADMIN_COPY = {
   dashboard: { title: 'Dashboard', active: 'Active Jobs', pending: 'Pending Requests', completedToday: 'Completed Today', revenue: 'Revenue This Month',
     attention: 'Jobs Needing Attention', attentionEmpty: 'All clear', upcoming: 'Upcoming Jobs', upcomingEmpty: 'No upcoming jobs', unassigned: 'Unassigned' },
-  jobs: { title: 'Jobs', newJob: 'New Job', all: 'All', empty: 'No jobs found', notSet: 'Not set',
+  jobs: { title: 'Jobs', all: 'All', empty: 'No jobs found', notSet: 'Not set',
     cols: { number: 'Job #', service: 'Service', customer: 'Customer', fleet: 'Fleet', date: 'Date', status: 'Status', amount: 'Amount' } },
   job: { title: 'Job', details: 'Job Details', serviceType: 'Service Type', customer: 'Customer', address: 'Address', scheduled: 'Scheduled', quoted: 'Quoted', final: 'Final Amount',
     customerNotes: 'Customer Notes', controls: 'Admin Controls', status: 'Status', fleet: 'Assign Fleet', unassigned: 'Unassigned', internalNotes: 'Internal Notes',
@@ -44,7 +44,7 @@ export const ADMIN_COPY = {
   financials: { title: 'Financials', total: 'Total Revenue (All Time)', outstanding: 'Outstanding', fees: 'Platform Fees (This Month)', payouts: 'Fleet Payouts (This Month)',
     recent: 'Recent Payments', empty: 'No payments yet', notSet: 'Not set' },
   fleets: { title: 'Fleets', fleetsTab: 'fleets', applicationsTab: 'applications', empty: 'No fleets', applicationsEmpty: 'No pending applications', notSet: 'Not set',
-    connected: 'Connected', approve: 'Approve', suspend: 'Suspend', save: 'Save', services: 'Services', areas: 'Areas', experience: 'yrs experience', insurance: 'Insurance',
+    connected: 'Connected', approve: 'Approve', suspend: 'Suspend', save: 'Save', services: 'Services', areas: 'Areas', experience: 'yrs experience', approveApplication: 'Approve to onboard', decline: 'Decline', reason: 'Reason the applicant reads',
     cols: { fleet: 'Fleet', plan: 'Plan', status: 'Status', fee: 'Fee %', rating: 'Rating', payout: 'Old payout account', actions: 'Actions' } },
   invoices: { title: 'Invoices', empty: 'No invoices', notSet: 'Not set', markPaid: 'Mark Paid',
     cols: { job: 'Job', customer: 'Customer', amount: 'Amount', status: 'Status', due: 'Due', actions: 'Actions' } },

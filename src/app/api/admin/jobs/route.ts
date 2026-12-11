@@ -1,5 +1,5 @@
 import { requireAdminApi } from '@/lib/admin-auth'
-import { NextRequest, NextResponse } from 'next/server'
+import { NextResponse } from 'next/server'
 import { createServiceClient } from '@/lib/supabase/server'
 
 export async function GET() {
@@ -11,28 +11,5 @@ export async function GET() {
     .select('*, cleanguys_fleets(name)')
     .order('created_at', { ascending: false })
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
-  return NextResponse.json(data)
-}
-
-export async function POST(request: NextRequest) {
-  const denied = await requireAdminApi()
-  if (denied) return denied
-  const supabase = createServiceClient()
-  const body = await request.json()
-
-  // Generate job number
-  const { count } = await supabase
-    .from('cleanguys_jobs')
-    .select('*', { count: 'exact', head: true })
-  const jobNumber = `CG-${new Date().getFullYear()}-${String((count ?? 0) + 1).padStart(4, '0')}`
-
-  const { data, error } = await supabase
-    .from('cleanguys_jobs')
-    .insert({ ...body, job_number: jobNumber })
-    .select()
-    .single()
-
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 })
-
   return NextResponse.json(data)
 }

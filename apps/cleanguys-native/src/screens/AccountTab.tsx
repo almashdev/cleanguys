@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Button, Card, H1, P, Screen } from '@almash/kit/native-app/ui';
+import { Button, Card, H1, P } from '@almash/kit/native-app/ui';
+import { Screen } from '../guide-scroll';
 import type { AuthMethod } from '../slice';
 import { Settings } from './Settings';
 import type { Meta } from '../api';

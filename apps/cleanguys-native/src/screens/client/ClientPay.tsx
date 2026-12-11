@@ -1,5 +1,6 @@
 import { Linking } from 'react-native';
-import { Button, Card, H1, H2, P, Screen } from '@almash/kit/native-app/ui';
+import { Button, Card, H1, H2, P } from '@almash/kit/native-app/ui';
+import { Screen } from '../../guide-scroll';
 import { money } from '../../api';
 import { Facts, Loaded, cl, useBack, useLoad, useReloadOnFocus } from './parts';
 

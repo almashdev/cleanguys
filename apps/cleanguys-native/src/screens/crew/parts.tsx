@@ -7,6 +7,7 @@ import { Button, Card, Field, H2, Note, P, Row, Sheet, Skeleton, success } from 
 import { space, type, useTheme } from '@almash/kit/native-app/theme';
 import { api } from '../../session';
 import { createCrewApi } from '../../api/crew';
+import { guideScroll } from '../../guide-scroll';
 
 /** The crew API on this phone's crew sign-in. */
 export const crewApi = createCrewApi(api.call);
@@ -48,7 +49,7 @@ export function PageList({ items, onRefresh, actions, onAction, onSearch, header
   const { c } = useTheme();
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
-      <PullActionsList<ReactNode> data={items} keyExtractor={(_, i) => String(i)} renderItem={({ item }) => <>{item}</>} onRefresh={onRefresh} actions={actions} onAction={onAction ?? (() => {})} hasSearch={!!onSearch} onSearch={onSearch}
+      <PullActionsList<ReactNode> renderScrollComponent={guideScroll} data={items} keyExtractor={(_, i) => String(i)} renderItem={({ item }) => <>{item}</>} onRefresh={onRefresh} actions={actions} onAction={onAction ?? (() => {})} hasSearch={!!onSearch} onSearch={onSearch}
         header={header} contentContainerStyle={{ padding: space.l, gap: space.m }} keyboardShouldPersistTaps="handled" />
     </View>
   );

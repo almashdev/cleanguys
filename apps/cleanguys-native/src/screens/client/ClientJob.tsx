@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Linking, Text, View } from 'react-native';
-import { Badge, Button, Card, Field, H1, H2, P, Photo, Screen } from '@almash/kit/native-app/ui';
+import { Badge, Button, Card, Field, H1, H2, P, Photo } from '@almash/kit/native-app/ui';
+import { Screen } from '../../guide-scroll';
 import { space, type, useTheme } from '@almash/kit/native-app/theme';
 import { addressLine, dateTo, hhmm, isDay, jobStep, longDay, type JobView } from '../../api/client';
 import { money } from '../../api';

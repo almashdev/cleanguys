@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Button, Card, Field, H1, H2, P, Screen } from '@almash/kit/native-app/ui';
+import { Button, Card, Field, H1, H2, P } from '@almash/kit/native-app/ui';
+import { Screen } from '../../guide-scroll';
 import { useBack, Check, Choice, Loaded, Msg, cl, useAct, useLoad } from './parts';
 import { SignaturePad, type Strokes } from './SignaturePad';
 
