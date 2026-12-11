@@ -1,0 +1,10 @@
+name: ipad-shots
+# iPad screenshots of the native app from the shared workflow in almashdev/almash (REQ-100). Manual run; the pictures are the `shots` artifact.
+on: workflow_dispatch
+jobs:
+  shots:
+    uses: almashdev/almash/.github/workflows/native-shots.yml@main
+    with:
+      app_dir: apps/cleanguys-native
+      scheme: cleanguys
+      screens: '[{"name":"home","path":""},{"name":"services","path":"services"},{"name":"how-it-works","path":"how-it-works"},{"name":"faq","path":"faq"},{"name":"contact","path":"contact"},{"name":"commercial","path":"commercial"}]'
