@@ -98,7 +98,7 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "CleanGuys attaches the insurance and WSIB proof you choose.",
+          "photosPermission": "CleanGuys attaches the photo or proof you choose: job photos, your company logo, insurance and WSIB.",
           "cameraPermission": "CleanGuys takes the before and after photos of a job."
         }
       ],

@@ -1,1 +1,8 @@
-{}
+{
+  "/fleet": "FleetHome",
+  "/fleet/account": "FleetAccount",
+  "/fleet/earnings": "FleetEarnings",
+  "/fleet/jobs": "FleetJobs",
+  "/fleet/jobs/[id]": "FleetJob",
+  "/fleet/login": "FleetSignIn"
+}
