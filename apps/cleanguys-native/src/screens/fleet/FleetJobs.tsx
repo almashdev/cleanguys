@@ -37,7 +37,7 @@ export function FleetJobs() {
         data={rows} keyExtractor={(j) => j.id} header={header} actions={ACTIONS} hasSearch onSearch={() => setSearching(true)} onRefresh={reload}
         onAction={(id) => { if (id === 'search') setSearching(true); else setSheet(true); }}
         renderItem={({ item, index }) => <View style={{ paddingHorizontal: space.l, paddingBottom: space.m }}><Reveal i={index}><JobRow j={item} open={() => go('FleetJob', { id: item.id })} /></Reveal></View>}
-        ListEmptyComponent={data ? <Empty title={copy?.copy.noJobs ?? 'No jobs found'} /> : null}
+        ListEmptyComponent={data ? <Empty title={copy?.copy.noJobs ?? 'No jobs found'} /> : undefined}
       />
       <Sheet open={sheet} onClose={() => setSheet(false)} title="Filter by status">{chips(() => setSheet(false))}</Sheet>
     </>

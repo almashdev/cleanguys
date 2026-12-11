@@ -120,7 +120,7 @@ export function List<T>({ rows, render, keyOf, header, empty, onRefresh, filters
     <PullActionsList<T> renderScrollComponent={guideScroll}
       data={rows} keyExtractor={keyOf} header={head}
       renderItem={({ item, index }) => <View style={{ paddingHorizontal: space.l }}><Reveal i={index}>{render(item, index)}</Reveal></View>}
-      ListEmptyComponent={empty ? <View style={{ paddingHorizontal: space.l }}><Empty title={empty} /></View> : null}
+      ListEmptyComponent={empty ? <View style={{ paddingHorizontal: space.l }}><Empty title={empty} /></View> : undefined}
       onRefresh={onRefresh} hasSearch={Boolean(onSearch)} onSearch={() => setShow(true)}
       actions={(filters?.options ?? []).slice(0, 4).map(([id, label]) => ({ id, label }))}
       onAction={(id) => filters?.onChange(id)}

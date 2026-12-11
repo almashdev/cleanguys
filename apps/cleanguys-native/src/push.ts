@@ -1,6 +1,6 @@
 import * as Notifications from 'expo-notifications';
 import * as Device from 'expo-device';
-import messaging from '@react-native-firebase/messaging';
+import { getMessaging, getToken, onTokenRefresh, registerDeviceForRemoteMessages } from '@react-native-firebase/messaging';
 import { api, platform } from './session';
 
 // Phone alerts: the site sends through Firebase Cloud Messaging on both platforms (@almash/kit/push; iPhone through
@@ -9,8 +9,8 @@ import { api, platform } from './session';
 Notifications.setNotificationHandler({ handleNotification: async () => ({ shouldShowBanner: true, shouldShowList: true, shouldPlaySound: false, shouldSetBadge: true }) });
 
 async function fcmToken(): Promise<string> {
-  if (platform === 'ios') await messaging().registerDeviceForRemoteMessages();
-  return messaging().getToken();
+  if (platform === 'ios') await registerDeviceForRemoteMessages(getMessaging());
+  return getToken(getMessaging());
 }
 const device = () => Device.modelName ?? 'Phone';
 
@@ -30,7 +30,7 @@ export async function refreshAlerts(): Promise<void> {
   const p = await Notifications.getPermissionsAsync();
   if (p.granted && Device.isDevice) await api.pushRegister(await fcmToken(), platform, device());
   stopRefresh?.();
-  stopRefresh = messaging().onTokenRefresh((t) => { void api.pushRegister(t, platform, device()); });
+  stopRefresh = onTokenRefresh(getMessaging(), (t: string) => { void api.pushRegister(t, platform, device()); });
 }
 export async function turnOffAlerts(): Promise<void> {
   const t = Device.isDevice ? await fcmToken().catch(() => null) : null;

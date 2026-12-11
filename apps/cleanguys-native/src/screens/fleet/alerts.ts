@@ -1,12 +1,12 @@
 import * as Notifications from 'expo-notifications';
 import * as Device from 'expo-device';
-import messaging from '@react-native-firebase/messaging';
+import { getMessaging, getToken, registerDeviceForRemoteMessages } from '@react-native-firebase/messaging';
 import { platform } from '../../session';
 import { fleet } from './data';
 
 // Phone alerts for a fleet sign-in: the same Firebase road as the crew's (src/push.ts), on the fleet routes.
 const device = () => Device.modelName ?? 'Phone';
-async function fcmToken(): Promise<string> { if (platform === 'ios') await messaging().registerDeviceForRemoteMessages(); return messaging().getToken(); }
+async function fcmToken(): Promise<string> { if (platform === 'ios') await registerDeviceForRemoteMessages(getMessaging()); return getToken(getMessaging()); }
 export async function fleetAlertsOn(): Promise<{ ok: boolean; message: string }> {
   if (!Device.isDevice) return { ok: false, message: 'Alerts work on a phone, not a simulator.' };
   const cur = await Notifications.getPermissionsAsync();

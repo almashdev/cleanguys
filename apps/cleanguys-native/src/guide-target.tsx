@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useRef, type ReactNode } from 'react';
+import type { ViewRef } from './rn-types';
 import { View, type GestureResponderEvent } from 'react-native';
 import { GuideRegistry, isTap } from './guide-core';
 
@@ -16,7 +17,7 @@ export function GuidePage({ path, children }: { path: string; children: ReactNod
 export function GuideTarget({ name, page, value, checked, children }: { name: string; page?: string; value?: string; checked?: boolean; children: ReactNode }) {
   const inherited = useContext(Page);
   const scroll = useContext(ScrollCtx);
-  const ref = useRef<View>(null);
+  const ref = useRef<ViewRef>(null);
   const h = useRef<ReturnType<GuideRegistry['add']> | null>(null);
   const start = useRef<{ x: number; y: number } | null>(null);
   useEffect(() => { h.current = registry.add(name, { page: page ?? inherited, value: value ?? null, checked: checked ?? false, handle: ref, scroll }); return () => { h.current?.remove(); h.current = null; }; }, [name, page, inherited, scroll]); // eslint-disable-line react-hooks/exhaustive-deps

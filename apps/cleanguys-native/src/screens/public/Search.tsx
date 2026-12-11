@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { InputRef } from '../../rn-types';
 import { Linking, type TextInput } from 'react-native';
 import { Button, Empty, Field, Row, Skeleton } from '@almash/kit/native-app/ui';
 import { Screen } from '../../guide-scroll';
@@ -16,7 +17,7 @@ const GROUPS: Record<string, string> = { pages: 'Page', services: 'Service', hel
 export function Search() {
   const go = useGo();
   const [items, setItems] = useState<SearchItem[] | null>(null); const [err, setErr] = useState<string | null>(null); const [q, setQ] = useState('');
-  const input = useRef<TextInput>(null);
+  const input = useRef<InputRef>(null);
   const load = useCallback(async () => { const r = await pub.search(); if (r.ok) { setItems(r.data.items); setErr(null); } else setErr(r.error); }, []);
   useEffect(() => { load(); }, [load]);
   const shown = useMemo(() => searchItems(items ?? [], q), [items, q]);

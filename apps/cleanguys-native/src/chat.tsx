@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import type { ScrollRef } from './rn-types';
 import { ActivityIndicator, Animated, AppState, Easing, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import { Button, Field, Note, P, Pressy } from '@almash/kit/native-app/ui';
 import { HIT, motion, radius, space, type, useTheme } from '@almash/kit/native-app/theme';
@@ -22,7 +23,7 @@ export function ChatLauncher({ page, bottom }: { page: string; bottom: number })
   const openRef = useRef(open); openRef.current = open;
   const [text, setText] = useState(''); const [contact, setContact] = useState('');
   const [busy, setBusy] = useState(false); const [error, setError] = useState('');
-  const log = useRef<ScrollView>(null); const typed = useRef(0);
+  const log = useRef<ScrollRef>(null); const typed = useRef(0);
   const [active, setActive] = useState(AppState.currentState === 'active');
   const pop = useRef(new Animated.Value(reduce ? 1 : 0)).current;
 
