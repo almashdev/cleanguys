@@ -8,7 +8,7 @@ import { Badge, Button, Card, Empty, Field, H1, H2, Note, P, Photo, Pressy, Reve
 import { PullActionsList } from '@almash/kit/native-app/PullActions';
 import { space, type, useTheme } from '@almash/kit/native-app/theme';
 import { api } from '../../session';
-import { createStaffApi, missing, pill, type Done, type Params, type StaffMe } from '../../api/staff';
+import { confirmed, createStaffApi, missing, pill, type Confirm, type Done, type Params, type StaffMe } from '../../api/staff';
 import { matchLink } from '../../links';
 import { useGo } from '../../nav';
 import { allLinks, allScreens } from '../../slices';
@@ -145,6 +145,19 @@ export function Choice({ f, value, onChange }: { f: F; value: string; onChange: 
 
 const initOf = (fields: F[]) => Object.fromEntries(fields.map((f) => [f.k, f.init ?? (f.type === 'switch' ? false : f.type === 'select' ? (f.options?.[0]?.[0] ?? '') : '')]));
 
+/** The confirm step of a money action: the server's words and amount, Confirm or Cancel. Confirm sends once (busy). */
+export function ConfirmSheet({ ask, busy, onConfirm, onCancel }: { ask: Confirm | null; busy: boolean; onConfirm: () => void; onCancel: () => void }) {
+  return (
+    <Sheet open={ask !== null} onClose={onCancel} title="Check and confirm">
+      <View style={{ gap: space.m }}>
+        <P>{ask?.message ?? ''}</P>
+        <Button title="Confirm" busy={busy} onPress={onConfirm} />
+        <Button title="Cancel" kind="quiet" onPress={onCancel} />
+      </View>
+    </Sheet>
+  );
+}
+
 /** A site action as a native form: the hidden values, the fields, the button and the answer. A form that went through
  *  is cleared and `onDone` reloads the page; a refusal keeps what was typed. */
 export function ActForm({ name, label, hidden = {}, fields = [], kind = 'primary', onDone, extra }: {
@@ -152,15 +165,22 @@ export function ActForm({ name, label, hidden = {}, fields = [], kind = 'primary
 }) {
   const [values, setValues] = useState<Record<string, string | boolean>>(() => initOf(fields));
   const [busy, setBusy] = useState(false); const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [ask, setAsk] = useState<{ c: Confirm; params: Params } | null>(null);
   const set = (k: string, v: string | boolean) => setValues((o) => ({ ...o, [k]: v }));
   const need = missing(fields.filter((f) => f.need).map((f) => [f.k, f.need!] as [string, string]), values);
+  async function send(params: Params) {
+    if (busy) return;
+    setBusy(true); setMsg(null);
+    const r = await staff.act(name, params);
+    setBusy(false);
+    if (!r.ok) { setAsk(null); setMsg({ ok: false, text: r.error }); return; }
+    // a money action asks first: the same fields are sent again only after Confirm
+    if (r.data.confirm) { setAsk({ c: r.data.confirm, params }); return; }
+    setAsk(null); success(); setMsg({ ok: true, text: r.data.message }); setValues(initOf(fields)); onDone?.(r.data);
+  }
   async function go() {
     if (need.length) { setMsg({ ok: false, text: `Add ${need.join(' and ')}.` }); return; }
-    setBusy(true); setMsg(null);
-    const r = await staff.act(name, { ...hidden, ...values, ...(extra ? extra() : {}) });
-    setBusy(false);
-    if (!r.ok) { setMsg({ ok: false, text: r.error }); return; }
-    success(); setMsg({ ok: true, text: r.data.message }); setValues(initOf(fields)); onDone?.(r.data);
+    await send({ ...hidden, ...values, ...(extra ? extra() : {}) });
   }
   return (
     <View style={{ gap: space.m }}>
@@ -175,6 +195,7 @@ export function ActForm({ name, label, hidden = {}, fields = [], kind = 'primary
       })}
       <Button title={label} kind={kind} busy={busy} onPress={go} />
       {msg ? <Note kind={msg.ok ? 'ok' : 'bad'}>{msg.text}</Note> : null}
+      <ConfirmSheet ask={ask?.c ?? null} busy={busy} onCancel={() => setAsk(null)} onConfirm={() => { if (ask) send(confirmed(ask.params, ask.c) as Params); }} />
     </View>
   );
 }

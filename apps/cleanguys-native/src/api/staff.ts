@@ -7,8 +7,12 @@ type Call = <T>(who: 'public' | 'staff', method: 'GET' | 'POST', path: string, b
 export type StaffRole = 'admin' | 'sales' | 'dispatch' | 'finance';
 export interface StaffMe { id: string; name: string; role: StaffRole; functions: string[]; suspended: boolean; grace: boolean; restore: { reason: string | null; requested_at: string | null } | null }
 export interface SignedIn { token: string; role: StaffRole; name: string; functions: string[]; expires_at: string }
-/** What an action answers: the site's words, and the new record's id when the site would open it. */
-export interface Done { message: string; id?: string }
+/** A money action's first answer: the words to confirm, the amount and a one-use id (server: slices/confirm.ts). */
+export interface Confirm { message: string; amount: string; confirm_id: string }
+/** What an action answers: the site's words, the new record's id when the site would open it, or a confirm step. */
+export interface Done { message: string; id?: string; confirm?: Confirm }
+/** The same fields again, confirmed: the second call of a money action. */
+export const confirmed = <T extends Record<string, unknown>>(params: T, c: Confirm) => ({ ...params, confirm: true, confirm_id: c.confirm_id, confirm_amount: c.amount });
 /** A form's values: text, a switch, a list of quote lines or photos. */
 export type Params = Record<string, string | boolean | string[] | Array<Record<string, string>>>;
 
@@ -20,7 +24,8 @@ export function createStaffApi(call: Call) {
     me: () => call<StaffMe>('staff', 'GET', '/staff/me'),
     restore: () => call<{ message: string }>('staff', 'POST', '/staff/restore', {}),
     read: <T>(name: string, params: Record<string, string | number> = {}) => call<T>('staff', 'POST', '/staff/read', { name, params }),
-    act: (name: string, params: Params) => call<Done>('staff', 'POST', '/staff/act', { name, params }),
+    // evidence photos have their own route (a larger body, the fee checked before anything is stored)
+    act: (name: string, params: Params) => call<Done>('staff', 'POST', name === 'attachEvidence' ? '/staff/evidence' : '/staff/act', { name, params }),
     callLead: (id: string) => call<{ url: string }>('staff', 'POST', '/staff/call', { id }),
     file: (key: string) => call<{ type: string; data: string }>('staff', 'POST', '/staff/file', { key })
   };

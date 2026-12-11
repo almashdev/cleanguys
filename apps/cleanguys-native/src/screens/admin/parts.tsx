@@ -7,8 +7,8 @@ import { Button, Field, Note, success } from '@almash/kit/native-app/ui';
 import { space } from '@almash/kit/native-app/theme';
 import { api } from '../../session';
 import { createAdminApi, type AdminParams } from '../../api/admin';
-import { missing } from '../../api/staff';
-import { Choice, SwitchRow, type F } from '../staff/parts';
+import { confirmed, missing, type Confirm } from '../../api/staff';
+import { Choice, ConfirmSheet, SwitchRow, type F } from '../staff/parts';
 
 export const admin = createAdminApi(api.call);
 /** The words of a page, as the server sends them with its data (src/features/admin/copy.ts in the site). */
@@ -42,17 +42,24 @@ export function AdminForm({ name, label, hidden = {}, fields = [], kind = 'prima
 }) {
   const [values, setValues] = useState<Record<string, string | boolean>>(() => initOf(fields));
   const [busy, setBusy] = useState(false); const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [ask, setAsk] = useState<{ c: Confirm; params: AdminParams } | null>(null);
   const set = (k: string, v: string | boolean) => setValues((o) => ({ ...o, [k]: v }));
   const need = missing(fields.filter((f) => f.need).map((f) => [f.k, f.need!] as [string, string]), values);
+  async function send(params: AdminParams) {
+    if (busy) return;
+    setBusy(true); setMsg(null);
+    const r = await admin.act(name, params);
+    setBusy(false);
+    if (!r.ok) { setAsk(null); setMsg({ ok: false, text: r.error }); return; }
+    // a payout action asks first: the same fields are sent again only after Confirm
+    if (r.data.confirm) { setAsk({ c: r.data.confirm, params }); return; }
+    setAsk(null); success(); setMsg({ ok: true, text: r.data.message }); if (!keep) setValues(initOf(fields)); onDone?.();
+  }
   async function go() {
     if (need.length) { setMsg({ ok: false, text: `Add ${need.join(' and ')}.` }); return; }
     const more = extra ? extra() : {};
     if (more === null) return;
-    setBusy(true); setMsg(null);
-    const r = await admin.act(name, { ...hidden, ...values, ...more });
-    setBusy(false);
-    if (!r.ok) { setMsg({ ok: false, text: r.error }); return; }
-    success(); setMsg({ ok: true, text: r.data.message }); if (!keep) setValues(initOf(fields)); onDone?.();
+    await send({ ...hidden, ...values, ...more });
   }
   return (
     <View style={{ gap: space.m }}>
@@ -67,6 +74,7 @@ export function AdminForm({ name, label, hidden = {}, fields = [], kind = 'prima
       })}
       <Button title={label} kind={kind} busy={busy} onPress={go} />
       {msg ? <Note kind={msg.ok ? 'ok' : 'bad'}>{msg.text}</Note> : null}
+      <ConfirmSheet ask={ask?.c ?? null} busy={busy} onCancel={() => setAsk(null)} onConfirm={() => { if (ask) send(confirmed(ask.params, ask.c)); }} />
     </View>
   );
 }

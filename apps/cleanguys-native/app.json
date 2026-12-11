@@ -26,7 +26,10 @@
         "NSFaceIDUsageDescription": "CleanGuys uses Face ID to unlock your account on this phone.",
         "NSLocationWhenInUseUsageDescription": "CleanGuys records where you clock in and out of a job, only at the moment you press the button."
       },
-      "googleServicesFile": "./GoogleService-Info.plist"
+      "googleServicesFile": "./GoogleService-Info.plist",
+      "entitlements": {
+        "com.apple.developer.devicecheck.appattest-environment": "production"
+      }
     },
     "android": {
       "package": "ca.cleanguys.app",
@@ -54,7 +57,612 @@
             {
               "scheme": "https",
               "host": "cleanguys.ca",
-              "pathPrefix": "/subcontractor/sign-in"
+              "path": "/subcontractor/sign-in"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
+              "pathPattern": "/subcontractor/sign-in/.*"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
+              "path": "/account"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
+              "path": "/account/request"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
+              "path": "/account/history"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
+              "path": "/account/notifications"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
+              "path": "/account/guide"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
+              "path": "/account/settings"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
+              "pathPattern": "/account/jobs/.*"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
+              "path": "/quote"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
+              "pathPattern": "/my-request/.*"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
+              "pathPattern": "/q/.*"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
+              "pathPattern": "/sign/.*"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
+              "pathPattern": "/pay/.*"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
+              "pathPattern": "/invoice/.*"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
+              "pathPattern": "/review/.*"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
+              "pathPattern": "/tip/.*"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
+              "path": "/subcontractor"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
+              "path": "/subcontractor/jobs"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
+              "pathPattern": "/subcontractor/jobs/.*"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
+              "path": "/subcontractor/earnings"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
+              "path": "/subcontractor/calendar"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
+              "path": "/subcontractor/onboarding"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
+              "path": "/subcontractor/guide"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
+              "path": "/subcontractor/site"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
+              "pathPattern": "/subcontractor/site/leads/.*"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
+              "pathPattern": "/fleet/jobs/.*"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
+              "path": "/fleet/account"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
+              "path": "/investor/documents"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
+              "path": "/investor/updates"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
+              "path": "/services"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
+              "pathPattern": "/services/.*"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
+              "pathPattern": "/services/.*/.*"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
+              "pathPattern": "/locations/.*"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
+              "path": "/commercial"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
+              "path": "/about"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
+              "path": "/careers"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
+              "path": "/contact"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
+              "path": "/faq"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
+              "path": "/how-it-works"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
+              "path": "/guide"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
+              "path": "/privacy"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
+              "path": "/terms"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
+              "path": "/cancellation-policy"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
+              "path": "/blog"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
+              "pathPattern": "/blog/.*"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
+              "path": "/notes"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
+              "pathPattern": "/notes/.*"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
+              "path": "/in"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
+              "pathPattern": "/in/.*"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
+              "pathPattern": "/get/.*"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
+              "pathPattern": "/versus/.*"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
+              "path": "/become-a-subcontractor"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
+              "path": "/link-expired"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
+              "path": "/unsubscribe"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
+              "path": "/search"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
+              "pathPattern": "/wl/.*"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
+              "pathPattern": "/wl/.*/quote"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
+              "pathPattern": "/wl/.*/privacy"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
+              "pathPattern": "/wl/.*/services/.*"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
+              "pathPattern": "/wl/.*/missing"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
+              "path": "/staff-restore"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
+              "path": "/staff"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
+              "path": "/staff/jobs"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
+              "pathPattern": "/staff/jobs/.*"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
+              "path": "/staff/quotes"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
+              "pathPattern": "/staff/quotes/.*"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
+              "path": "/staff/leads"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
+              "pathPattern": "/staff/leads/.*"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
+              "path": "/staff/disputes"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
+              "pathPattern": "/staff/disputes/.*"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
+              "path": "/staff/subcontractors"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
+              "pathPattern": "/staff/subcontractors/.*"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
+              "path": "/staff/check-ins"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
+              "path": "/staff/schedule"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
+              "path": "/staff/payments"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
+              "path": "/staff/payouts"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
+              "path": "/staff/accounting"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
+              "path": "/staff/kpis"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
+              "path": "/staff/tips"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
+              "path": "/staff/reviews"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
+              "path": "/staff/approvals"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
+              "path": "/staff/promos"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
+              "path": "/staff/listings"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
+              "path": "/staff/incidents"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
+              "path": "/staff/unanswered"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
+              "path": "/staff/bug-reports"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
+              "path": "/staff/no-access"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
+              "path": "/staff/company-documents"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
+              "path": "/staff/seo"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
+              "path": "/staff/messages"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
+              "path": "/staff/work-chats"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
+              "path": "/staff/chat"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
+              "path": "/staff/todos"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
+              "path": "/staff/data-checks"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
+              "path": "/staff/search"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
+              "path": "/staff/games"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
+              "path": "/staff/guide"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
+              "path": "/staff/live"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
+              "path": "/staff/alerts"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
+              "path": "/staff/academy"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
+              "pathPattern": "/staff/academy/.*"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
+              "path": "/staff/visitors"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
+              "path": "/admin"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
+              "path": "/admin/jobs"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
+              "pathPattern": "/admin/jobs/.*"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
+              "path": "/admin/quotes"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
+              "path": "/admin/customers"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
+              "path": "/admin/financials"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
+              "path": "/admin/fleets"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
+              "path": "/admin/invoices"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
+              "path": "/admin/services"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
+              "path": "/admin/audit"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
+              "path": "/admin/logs"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
+              "path": "/admin/payouts"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
+              "path": "/admin/settings"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
+              "path": "/admin/sites"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
+              "path": "/admin/staff-access"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
+              "path": "/admin/self-healing"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
+              "path": "/admin/academy"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
+              "path": "/admin/deck"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
+              "path": "/admin/investors"
             }
           ],
           "category": [

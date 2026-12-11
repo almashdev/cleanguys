@@ -3,6 +3,7 @@ import * as LocalAuthentication from 'expo-local-authentication';
 import Constants from 'expo-constants';
 import { Platform } from 'react-native';
 import { createApi, type Role, type Tokens, type TokenStore } from './api';
+import { attest } from './attest';
 
 // Tokens live in the Keychain or Keystore only (never AsyncStorage), readable only while the phone is unlocked, on this
 // phone only. A person is a client or a crew member, never both on one phone: `role` says which.
@@ -41,7 +42,7 @@ const store: TokenStore = {
     await saveClient(a.data); return a.data.token;
   }
 };
-const raw = createApi(base, build, store);
+const raw = createApi(base, build, store, undefined, attest);
 const pushRole = async (): Promise<'client' | 'crew'> => ((await getRoles()).includes('crew') ? 'crew' : 'client');
 /** The phone alert calls take no role here: a crew sign-in picks the crew route, anything else the client route. */
 export const api = {

@@ -59,9 +59,16 @@ For sibling slices (`src/features/mobile/slices/staff.ts`):
 
 - `staffSession(req): Promise<AppStaff | null>`: `{ id, aal, role, sid, name, suspended, grace, token_sha256 }`. `id` and
   `aal` are what `door()` needs.
-- `staffDoor(ctx, run, { admin?, suspended? })`: answers 401 when not signed in, refuses a suspended person (unless
-  `suspended: true`) and a non-Admin on an `admin: true` route, else returns `run(me)`. Inside `run`, read and write only
-  with `door(me, ...)`. Money actions also refuse while `me.grace`.
+- `staffDoor(ctx, run, { admin?, suspended? })`: answers 401 when not signed in, 429 past the person's own per-minute
+  limit for the route, refuses a suspended person (unless `suspended: true`) and a non-Admin on an `admin: true` route,
+  else returns `run(me)`. Inside `run`, read and write only with `door(me, ...)`. While `me.grace` (hub silent), money
+  actions and every Admin change (`admin_do`, the Admin portal's actions) are refused.
+- Money actions (askRefund, decideRefund, recordPayment, bookQuoteNow, approvePayout, switchPayouts) take two calls
+  (`slices/confirm.ts`): the first answers `{ message, confirm: { message, amount, confirm_id } }` and changes nothing; the
+  second repeats the fields with `confirm: true`, `confirm_id` and `confirm_amount`. Each confirm id works once. The app's
+  `ActForm` and `AdminForm` show the "Check and confirm" sheet.
+- Signed-out writes are `attest: true` routes: the route handler checks the phone (`src/server/attest.ts`) before the
+  module runs. A new signed-out write gets `attest: true` and its path in the app's `ATTEST_PATHS` (a test compares them).
 - App side: `createStaffApi(api.call)` in `src/api/staff.ts`; `staff`, `useMe`, `useRead`, `ActForm`, `List`, `Page`,
   `Section`, `Pill`, `Tiles`, `FilePhoto` and `useOpen` in `src/screens/staff/parts.tsx`. The Staff portal's More tab lists
   every page of the site's staff menu whose path a slice maps in `links` (for example `'/staff/todos': 'StaffTodos'`), so

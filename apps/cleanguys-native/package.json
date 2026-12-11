@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@almash/kit": "github:almashdev/almash#kit-v0.17.0",
+    "@expo/app-integrity": "0.1.10",
     "@react-native-firebase/app": "23.4.0",
     "@react-native-firebase/messaging": "23.4.0",
     "@react-navigation/bottom-tabs": "7.4.7",

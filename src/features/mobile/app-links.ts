@@ -2,12 +2,45 @@
 // files the stores read from cleanguys.ca/.well-known. Pure (app-links.test.ts). With no Apple Team ID or Android
 // fingerprint set the files answer 404, so the site never claims a link it cannot back.
 export const APP_ID = 'ca.cleanguys.app';
-/** The pages the app opens: the crew sign-in link from the email (the Android filter in app.json says the same). Everything else stays in the browser. */
-export const APP_PATHS = ['/subcontractor/sign-in', '/subcontractor/sign-in/*'];
+/** Every site path the app opens as its own screen: the crew sign-in link from the email and each pattern of the slices'
+ *  `links` (apps/cleanguys-native/src/slices). ':name' is one path segment, '*' the rest of the path. app-links.test.ts
+ *  checks this list against the slices and against the Android filters in app.json. */
+export const APP_PATHS: readonly string[] = [
+  '/subcontractor/sign-in', '/subcontractor/sign-in/*',
+  // client: the account, the quote form and every private link page from an email or a text
+  '/account', '/account/request', '/account/history', '/account/notifications', '/account/guide', '/account/settings', '/account/jobs/:id',
+  '/quote', '/my-request/:token', '/q/:token', '/sign/:token', '/pay/:token', '/invoice/:token', '/review/:token', '/tip/:token',
+  // crew
+  '/subcontractor', '/subcontractor/jobs', '/subcontractor/jobs/:id', '/subcontractor/earnings', '/subcontractor/calendar', '/subcontractor/onboarding',
+  '/subcontractor/guide', '/subcontractor/site', '/subcontractor/site/leads/:id',
+  // fleet and investor
+  '/fleet/jobs/:id', '/fleet/account', '/investor/documents', '/investor/updates',
+  // public pages
+  '/services', '/services/:service', '/services/:service/:place', '/locations/:city', '/commercial', '/about', '/careers', '/contact', '/faq',
+  '/how-it-works', '/guide', '/privacy', '/terms', '/cancellation-policy', '/blog', '/blog/:slug', '/notes', '/notes/:slug', '/in', '/in/:place',
+  '/get/*', '/versus/*', '/become-a-subcontractor', '/link-expired', '/unsubscribe', '/search',
+  '/wl/:host', '/wl/:host/quote', '/wl/:host/privacy', '/wl/:host/services/:slug', '/wl/:host/missing',
+  // staff, staff pages and Admin
+  '/staff-restore', '/staff', '/staff/jobs', '/staff/jobs/:id', '/staff/quotes', '/staff/quotes/:id', '/staff/leads', '/staff/leads/:id', '/staff/disputes',
+  '/staff/disputes/:id', '/staff/subcontractors', '/staff/subcontractors/:id', '/staff/check-ins', '/staff/schedule', '/staff/payments', '/staff/payouts',
+  '/staff/accounting', '/staff/kpis', '/staff/tips', '/staff/reviews', '/staff/approvals', '/staff/promos', '/staff/listings', '/staff/incidents',
+  '/staff/unanswered', '/staff/bug-reports', '/staff/no-access', '/staff/company-documents', '/staff/seo', '/staff/messages', '/staff/work-chats',
+  '/staff/chat', '/staff/todos', '/staff/data-checks', '/staff/search', '/staff/games', '/staff/guide', '/staff/live', '/staff/alerts', '/staff/academy',
+  '/staff/academy/:slug', '/staff/visitors',
+  '/admin', '/admin/jobs', '/admin/jobs/:id', '/admin/quotes', '/admin/customers', '/admin/financials', '/admin/fleets', '/admin/invoices', '/admin/services',
+  '/admin/audit', '/admin/logs', '/admin/payouts', '/admin/settings', '/admin/sites', '/admin/staff-access', '/admin/self-healing', '/admin/academy',
+  '/admin/deck', '/admin/investors'
+];
+
+/** A pattern as Apple matches it: a parameter is any text ('*' matches across slashes, so it also covers the rest). */
+export const applePattern = (p: string) => p.split('/').map((s) => (s.startsWith(':') ? '*' : s)).join('/');
+/** A pattern as an Android intent filter matches it: an exact `path`, or a `pathPattern` with '.*' for each parameter. */
+export const androidData = (p: string): { scheme: 'https'; host: 'cleanguys.ca'; path?: string; pathPattern?: string } =>
+  /[:*]/.test(p) ? { scheme: 'https', host: 'cleanguys.ca', pathPattern: p.split('/').map((s) => (s.startsWith(':') || s === '*' ? '.*' : s)).join('/') } : { scheme: 'https', host: 'cleanguys.ca', path: p };
 
 export function appleAssociation(teamId: string | undefined): object | null {
   if (!teamId || !/^[A-Z0-9]{10}$/.test(teamId)) return null;
-  return { applinks: { details: [{ appIDs: [`${teamId}.${APP_ID}`], components: APP_PATHS.map((p) => ({ '/': p })) }] } };
+  return { applinks: { details: [{ appIDs: [`${teamId}.${APP_ID}`], components: APP_PATHS.map((p) => ({ '/': applePattern(p) })) }] } };
 }
 
 export function assetLinks(fingerprints: string | undefined): object[] | null {

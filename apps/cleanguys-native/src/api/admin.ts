@@ -2,6 +2,7 @@
 // runs under node --test: the caller passes `call` (api.call from session.ts). Reads and actions go by the site page's
 // own names; the server allows only its list, checks the Admin, and the database checks the rule.
 import type { Answer } from '@almash/kit/native-app/api-core';
+import type { Done } from './staff';
 
 type Call = <T>(who: 'staff', method: 'POST', path: string, body?: unknown) => Promise<Answer<T>>;
 /** A form's values: text, a switch, or a PDF as base64. */
@@ -12,7 +13,7 @@ export interface AdminOpen { kind: 'pdf' | 'link'; url: string }
 export function createAdminApi(call: Call) {
   return {
     read: <T>(name: string, params: Record<string, string> = {}) => call<T>('staff', 'POST', '/admin/read', { name, params }),
-    act: (name: string, params: AdminParams) => call<{ message: string }>('staff', 'POST', '/admin/act', { name, params }),
+    act: (name: string, params: AdminParams) => call<Done>('staff', 'POST', '/admin/act', { name, params }),
     version: (id: string) => call<AdminOpen>('staff', 'POST', '/admin/investors/version', { id })
   };
 }

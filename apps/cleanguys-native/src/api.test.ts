@@ -79,3 +79,22 @@ test('phone alerts use the client routes for a client and the crew routes for a 
   assert.equal(seen[0]!.headers.authorization, 'Bearer client.tok');
   assert.equal(seen[1]!.headers.authorization, 'Bearer crew.tok');
 });
+
+test('a signed-out form asks for a challenge and sends the phone proof over the challenge and the route', async () => {
+  const seen: Seen[] = []; const asked: Array<[string, string | null]> = [];
+  const api = createApi('https://x.test', 1, store(null, null), fake([{ status: 200, payload: { ok: true, data: { challenge: 'ch.sig', project: '123456789' } } }], seen),
+    async (data, project) => { asked.push([data, project]); return { platform: 'android', token: 'tok' }; });
+  await api.call('public', 'POST', '/public/quote', { name: 'Ana' });
+  assert.equal(seen[0]!.url, 'https://x.test/attest/challenge');
+  assert.deepEqual(asked, [['ch.sig|POST /public/quote', '123456789']]);
+  assert.deepEqual(JSON.parse(seen[1]!.body!), { name: 'Ana', _attest: { platform: 'android', token: 'tok', challenge: 'ch.sig' } });
+});
+test('a phone that cannot give a proof sends the form without one; other calls never ask', async () => {
+  const seen: Seen[] = [];
+  const api = createApi('https://x.test', 1, store('a.b.c', null), fake([{ status: 200, payload: { ok: true, data: { challenge: 'ch', project: null } } }], seen), async () => { throw new Error('unsupported'); });
+  await api.call('public', 'POST', '/auth/forgot', { email: 'a@example.test' });
+  assert.deepEqual(JSON.parse(seen[1]!.body!), { email: 'a@example.test' });
+  await api.call('public', 'POST', '/auth/sign-in', { email: 'a@example.test', password: 'x' });
+  await api.call('client', 'POST', '/bookings', {});
+  assert.equal(seen.filter((s) => s.url.endsWith('/attest/challenge')).length, 1);
+});
