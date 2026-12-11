@@ -680,8 +680,7 @@
         "expo-build-properties",
         {
           "ios": {
-            "useFrameworks": "dynamic",
-          "deploymentTarget": "16.4"
+            "useFrameworks": "static"
           }
         }
       ],
