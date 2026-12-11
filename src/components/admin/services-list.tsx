@@ -1,4 +1,5 @@
 'use client'
+import { ADMIN_COPY, SERVICE_UNITS } from '@/features/admin/copy'
 
 import { useState } from 'react'
 
@@ -12,7 +13,8 @@ interface Service {
   active: boolean
 }
 
-const UNITS = ['per_visit', 'per_sqft', 'per_hour', 'quote_required']
+const UNITS = SERVICE_UNITS
+const C = ADMIN_COPY.services
 
 export default function AdminServicesList({ services }: { services: Service[] }) {
   const [list, setList] = useState(services)
@@ -57,23 +59,23 @@ export default function AdminServicesList({ services }: { services: Service[] })
         onClick={() => setShowNew(true)}
         className="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-blue-700"
       >
-        Add Service
+        {C.add}
       </button>
 
       {showNew && (
         <div className="bg-white rounded-xl border p-4 space-y-3">
-          <h3 className="font-medium text-sm">New Service</h3>
+          <h3 className="font-medium text-sm">{C.newTitle}</h3>
           <div className="grid grid-cols-2 gap-3">
-            <input placeholder="Name" value={newService.name} onChange={e => setNewService(p => ({ ...p, name: e.target.value }))} className="border rounded-lg px-3 py-2 text-sm" />
-            <input placeholder="Base Price" type="number" value={newService.base_price_cad} onChange={e => setNewService(p => ({ ...p, base_price_cad: e.target.value }))} className="border rounded-lg px-3 py-2 text-sm" />
+            <input placeholder={C.name} value={newService.name} onChange={e => setNewService(p => ({ ...p, name: e.target.value }))} className="border rounded-lg px-3 py-2 text-sm" />
+            <input placeholder={C.basePrice} type="number" value={newService.base_price_cad} onChange={e => setNewService(p => ({ ...p, base_price_cad: e.target.value }))} className="border rounded-lg px-3 py-2 text-sm" />
             <select value={newService.unit} onChange={e => setNewService(p => ({ ...p, unit: e.target.value }))} className="border rounded-lg px-3 py-2 text-sm">
               {UNITS.map(u => <option key={u} value={u}>{u}</option>)}
             </select>
-            <input placeholder="Description" value={newService.description} onChange={e => setNewService(p => ({ ...p, description: e.target.value }))} className="border rounded-lg px-3 py-2 text-sm" />
+            <input placeholder={C.description} value={newService.description} onChange={e => setNewService(p => ({ ...p, description: e.target.value }))} className="border rounded-lg px-3 py-2 text-sm" />
           </div>
           <div className="flex gap-2">
-            <button onClick={createService} className="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm">Save</button>
-            <button onClick={() => setShowNew(false)} className="text-gray-500 text-sm">Cancel</button>
+            <button onClick={createService} className="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm">{C.save}</button>
+            <button onClick={() => setShowNew(false)} className="text-gray-500 text-sm">{C.cancel}</button>
           </div>
         </div>
       )}
@@ -82,11 +84,11 @@ export default function AdminServicesList({ services }: { services: Service[] })
         <table className="w-full text-sm">
           <thead className="bg-gray-50 border-b">
             <tr>
-              <th className="text-left px-4 py-3 text-xs font-medium text-gray-500">Name</th>
-              <th className="text-left px-4 py-3 text-xs font-medium text-gray-500">Base Price</th>
-              <th className="text-left px-4 py-3 text-xs font-medium text-gray-500">Unit</th>
-              <th className="text-left px-4 py-3 text-xs font-medium text-gray-500">Active</th>
-              <th className="text-left px-4 py-3 text-xs font-medium text-gray-500">Actions</th>
+              <th className="text-left px-4 py-3 text-xs font-medium text-gray-500">{C.cols.name}</th>
+              <th className="text-left px-4 py-3 text-xs font-medium text-gray-500">{C.cols.price}</th>
+              <th className="text-left px-4 py-3 text-xs font-medium text-gray-500">{C.cols.unit}</th>
+              <th className="text-left px-4 py-3 text-xs font-medium text-gray-500">{C.cols.active}</th>
+              <th className="text-left px-4 py-3 text-xs font-medium text-gray-500">{C.cols.actions}</th>
             </tr>
           </thead>
           <tbody className="divide-y">
@@ -109,22 +111,22 @@ export default function AdminServicesList({ services }: { services: Service[] })
                       <input type="checkbox" role="switch" className="switch" checked={editing.active} onChange={e => setEditing(p => p ? { ...p, active: e.target.checked } : p)} />
                     </td>
                     <td className="px-4 py-2 flex gap-2">
-                      <button onClick={saveEdit} className="text-blue-600 text-xs">Save</button>
-                      <button onClick={() => setEditing(null)} className="text-gray-500 text-xs">Cancel</button>
+                      <button onClick={saveEdit} className="text-blue-600 text-xs">{C.save}</button>
+                      <button onClick={() => setEditing(null)} className="text-gray-500 text-xs">{C.cancel}</button>
                     </td>
                   </>
                 ) : (
                   <>
                     <td className="px-4 py-3 font-medium">{s.name}</td>
-                    <td className="px-4 py-3 text-gray-600">{s.base_price_cad ? `$${s.base_price_cad}` : 'Not set'}</td>
+                    <td className="px-4 py-3 text-gray-600">{s.base_price_cad ? `$${s.base_price_cad}` : C.notSet}</td>
                     <td className="px-4 py-3 text-gray-600 text-xs">{s.unit}</td>
                     <td className="px-4 py-3">
                       <span className={`text-xs px-2 py-0.5 rounded-full ${s.active ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-500'}`}>
-                        {s.active ? 'Active' : 'Inactive'}
+                        {s.active ? C.active : C.inactive}
                       </span>
                     </td>
                     <td className="px-4 py-3">
-                      <button onClick={() => setEditing(s)} className="text-blue-600 text-xs hover:underline">Edit</button>
+                      <button onClick={() => setEditing(s)} className="text-blue-600 text-xs hover:underline">{C.edit}</button>
                     </td>
                   </>
                 )}

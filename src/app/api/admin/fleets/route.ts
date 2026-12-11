@@ -1,6 +1,7 @@
 import { requireAdminApi } from '@/lib/admin-auth'
 import { NextRequest, NextResponse } from 'next/server'
 import { createServiceClient } from '@/lib/supabase/server'
+import { adminFleetPatch } from '@/features/admin/legacy'
 
 export async function GET() {
   const denied = await requireAdminApi()
@@ -17,17 +18,8 @@ export async function GET() {
 export async function PATCH(request: NextRequest) {
   const denied = await requireAdminApi()
   if (denied) return denied
-  const supabase = createServiceClient()
   const { id, status, platform_fee_pct, ...rest } = await request.json()
-
-  const { data, error } = await supabase
-    .from('cleanguys_fleets')
-    .update({ status, platform_fee_pct, ...rest })
-    .eq('id', id)
-    .select()
-    .single()
-
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 })
-
+  const { data, error } = await adminFleetPatch(id, { status, platform_fee_pct, ...rest })
+  if (error) return NextResponse.json({ error }, { status: 500 })
   return NextResponse.json(data)
 }
