@@ -10,7 +10,7 @@ export interface Place {
   lat: number | null; lng: number | null; population: number | null; facts: boolean;
 }
 
-const DIR = path.join(process.cwd(), 'node_modules', '@almash', 'kit', 'data', 'world-places');
+export const DIR = path.join(process.cwd(), 'node_modules', '@almash', 'kit', 'data', 'world-places');
 export interface PlaceIndex {
   all: Place[]; bySlug: Map<string, Place>;
   nearby(p: Place, n?: number): Place[]; nearestCity(p: Place): Place | null; children(p: Place, n?: number): Place[];
