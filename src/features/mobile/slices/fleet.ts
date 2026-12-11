@@ -1,6 +1,5 @@
 import { Refusal, server } from '@/lib/db';
 import type { ServerName } from '@/lib/db/types';
-import { env } from '@/lib/env';
 import { THEME } from '@/emails/theme';
 import { signedUrl, storePrivate, withSignedUrls } from '@/server/legacy-portal';
 import { rateKey, rateKeyOf, rateHit } from '@/server/request';

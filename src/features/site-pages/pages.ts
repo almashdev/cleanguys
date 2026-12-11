@@ -10,7 +10,7 @@ import { PAGES } from '@/lib/pages';
 import { QUOTE_SERVICES } from '@/lib/quote-options';
 import { getOtherServices, getServiceBySlug, services } from '@/lib/services';
 import { ABOUT, AREAS, FOOTER_LINKS, BLOG_PAGE, CAREERS, COMMERCIAL, CONTACT, FAQ_PAGE, HERO, HOW, LINK_EXPIRED, QUOTE, REVIEWS, SERVICES_HEAD, SUB, TRUST, UNSUBSCRIBE, VALUES, WHY } from './copy';
-import { h2, h3, img, mail, para, plain, run, shell, tel, trailOf, wa, type Action, type Blk, type Card, type PageDoc, type Run } from './doc';
+import { h2, h3, img, para, plain, run, shell, tel, trailOf, wa, type Action, type Blk, type Card, type PageDoc, type Run } from './doc';
 import { htmlToBlocks } from './html';
 import { CANCEL, cancelItems, type Policy } from './policy';
 

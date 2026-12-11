@@ -3,7 +3,7 @@ import type { VizSection } from '@almash/kit/seo-viz';
 import type { KitText } from '@/features/kit/engine';
 import { dollars } from '@/lib/money';
 import type { Area } from '@/lib/seo/grid';
-import { type Place, type PlaceIndex, placeIndex, placeLabel } from '@/lib/seo/world';
+import { type Place, type PlaceIndex, placeIndex } from '@/lib/seo/world';
 import type { PartnerSite } from '@/server/partner';
 import type { SeoPage } from '@/server/seo-page';
 import { h2, para, shell, trailOf, run, tel, type Blk, type PageDoc } from './doc';

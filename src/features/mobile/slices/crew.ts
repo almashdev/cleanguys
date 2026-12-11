@@ -180,7 +180,7 @@ async function handle(ctx: MobileCtx): Promise<Response> {
         if (!saved.ok) return fail(saved.message, 'refused', 422);
         logo = saved.key;
       }
-      const { logo: _l, ...rest } = b;
+      const rest = Object.fromEntries(Object.entries(b).filter(([k]) => k !== 'logo'));
       const res = await call<{ missing?: string[] }>('wl_site_save', { ...rest, logo_key: logo });
       return ok(res.missing?.length ? COPY.site.savedMissing(res.missing) : COPY.site.saved);
     }
