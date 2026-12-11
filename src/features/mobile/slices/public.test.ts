@@ -10,9 +10,9 @@ vi.mock('@/server/capture', () => ({ captureForm: (...a: unknown[]) => capture(.
 vi.mock('@/lib/db', async (orig) => ({ ...(await orig<typeof import('@/lib/db')>()), server: (...a: unknown[]) => db(...(a as [string])) }));
 
 const call = async (path: string, body: unknown) => {
-  const { module } = await import('./public');
-  const route = module.routes.find((r) => r.path === path)!;
-  const res = await module.handle({ req: new Request(`https://x.test/api/m/v1${path}`, { method: 'POST' }), route, params: {}, body, email: null, session: null });
+  const { mobileModule: mod } = await import('./public');
+  const route = mod.routes.find((r) => r.path === path)!;
+  const res = await mod.handle({ req: new Request(`https://x.test/api/m/v1${path}`, { method: 'POST' }), route, params: {}, body, email: null, session: null });
   return { status: res.status, json: (await res.json()) as { ok: boolean; error?: string; code?: string; data?: Record<string, unknown> } };
 };
 beforeEach(() => { hit.mockReset(); hit.mockResolvedValue(true); capture.mockClear(); db.mockClear(); });
@@ -38,11 +38,11 @@ describe('the public form routes', () => {
     expect(kind).toBe('contact'); expect(body.path).toBe('/app'); expect(opts).toEqual({ appForm: true }); expect(body.turnstile).toBeUndefined();
   });
   it('mark every signed-out form as needing the phone check, or give the reason it needs none', async () => {
-    const { module } = await import('./public');
-    const forms = module.routes.filter((r) => r.method === 'POST' && r.auth === 'public');
+    const { mobileModule: mod } = await import('./public');
+    const forms = mod.routes.filter((r) => r.method === 'POST' && r.auth === 'public');
     expect(forms.every((r) => r.attest === true ? !r.noAttest : (r.noAttest ?? '').length > 20)).toBe(true);
     expect(forms.filter((r) => !r.attest).map((r) => r.path).sort()).toEqual(['/chat', '/public/cookie-choice']);
-    expect(module.routes.filter((r) => r.method === 'GET').some((r) => r.attest)).toBe(false);
+    expect(mod.routes.filter((r) => r.method === 'GET').some((r) => r.attest)).toBe(false);
   });
   it('turn a refusal of the quote capture into a refused answer', async () => {
     capture.mockResolvedValueOnce({ ok: false, message: 'Enter a valid email address.' } as never);
@@ -57,7 +57,7 @@ describe('the public form routes', () => {
 
 describe('the app routes for chat, cookies, referral and Guide me', () => {
   const run = async (method: 'GET' | 'POST', path: string, body: unknown, params: Record<string, string> = {}, headers: Record<string, string> = {}) => {
-    const { module: mod } = await import('./public');
+    const { mobileModule: mod } = await import('./public');
     const route = mod.routes.find((r) => r.method === method && r.path === path)!;
     const res = await mod.handle({ req: new Request(`https://x.test/api/m/v1${path}`, { method, headers }), route, params, body, email: null, session: null });
     return { status: res.status, json: (await res.json()) as { ok: boolean; error?: string; code?: string; data?: Record<string, unknown> | null } };

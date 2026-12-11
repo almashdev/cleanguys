@@ -404,7 +404,7 @@ const R = {
   file: r('POST', '/staff/file', 60, 'Staff: a private file (photo, evidence, document)')
 };
 
-export const module: MobileModule = {
+export const mobileModule: MobileModule = {
   routes: Object.values(R),
   async handle(ctx) {
     const { route, body, req } = ctx;

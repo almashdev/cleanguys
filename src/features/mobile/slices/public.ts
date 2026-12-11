@@ -189,7 +189,7 @@ async function handleForm(ctx: MobileCtx): Promise<Response> {
   }
 }
 
-export const module: MobileModule = {
+export const mobileModule: MobileModule = {
   routes,
   handle: async (ctx) => (ctx.route.method === 'GET' ? handlePage(ctx) : handleForm(ctx))
 };

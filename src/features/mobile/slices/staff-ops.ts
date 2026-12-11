@@ -188,7 +188,7 @@ const R = {
   docs: r('/staff/ops/docs', 30, 'Admin: company documents (one version\'s file, a new version)')
 };
 
-export const module: MobileModule = {
+export const mobileModule: MobileModule = {
   routes: Object.values(R),
   async handle(ctx) {
     const { route, body } = ctx;

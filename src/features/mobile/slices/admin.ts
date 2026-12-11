@@ -243,7 +243,7 @@ const R = {
   version: r('/admin/investors/version', 20, 'Admin: open one version of an investor document')
 };
 
-export const module: MobileModule = {
+export const mobileModule: MobileModule = {
   routes: Object.values(R),
   async handle(ctx: MobileCtx) {
     const { route, body } = ctx;
