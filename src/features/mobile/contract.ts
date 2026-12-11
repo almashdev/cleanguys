@@ -18,13 +18,15 @@ export const MOBILE_MIN_BUILD = 1;
 export type Method = 'GET' | 'POST';
 /** 'module': the route's slice module checks the caller itself (staff, partner and investor sign-ins), see slices/. */
 export type Who = 'public' | 'client' | 'crew' | 'module';
-export interface MobileRoute { method: Method; path: string; auth: Who; perMinute: number; what: string }
+/** `attest`: a signed-out write that needs the phone check (src/server/attest.ts) before it runs. */
+export interface MobileRoute { method: Method; path: string; auth: Who; perMinute: number; what: string; attest?: true }
 
 export const MOBILE_ROUTES: readonly MobileRoute[] = [
   { method: 'GET', path: '/meta', auth: 'public', perMinute: 60, what: 'API version, oldest supported build, services, support links' },
   { method: 'POST', path: '/auth/sign-in', auth: 'public', perMinute: 10, what: 'Client: email and password to a token' },
   { method: 'POST', path: '/auth/refresh', auth: 'public', perMinute: 20, what: 'Client: a refresh token to a new token' },
-  { method: 'POST', path: '/auth/crew/begin', auth: 'public', perMinute: 5, what: 'Crew: email a one-use sign-in link' },
+  { method: 'GET', path: '/attest/challenge', auth: 'public', perMinute: 30, what: 'A one-use challenge the phone signs before a signed-out form' },
+  { method: 'POST', path: '/auth/crew/begin', auth: 'public', perMinute: 5, what: 'Crew: email a one-use sign-in link', attest: true },
   { method: 'POST', path: '/auth/crew/finish', auth: 'public', perMinute: 10, what: 'Crew: the link\'s token to a session token' },
   { method: 'POST', path: '/auth/sign-out', auth: 'client', perMinute: 30, what: 'Client: ends this phone\'s sign-in' },
   { method: 'POST', path: '/crew/sign-out', auth: 'crew', perMinute: 30, what: 'Crew: ends this session' },

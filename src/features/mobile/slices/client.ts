@@ -24,13 +24,13 @@ import { CHANGE_KINDS, UUID_TOKEN, hasInk, obj, readEmail, readSignUp, readStrok
 // /sign, /review and /tip, as JSON. It calls the same public.server functions the site's pages and actions call, so the
 // database enforces every rule exactly as it does on the site; nothing here copies a query. A signed-in route reads the
 // verified email from ctx; a link route is open to anyone holding the private link token, as on the site.
-const r = (method: 'GET' | 'POST', path: string, auth: MobileRoute['auth'], perMinute: number, what: string): MobileRoute => ({ method, path, auth, perMinute, what });
+const r = (method: 'GET' | 'POST', path: string, auth: MobileRoute['auth'], perMinute: number, what: string, attest?: true): MobileRoute => ({ method, path, auth, perMinute, what, ...(attest ? { attest } : {}) });
 export const routes: readonly MobileRoute[] = [
-  r('POST', '/auth/sign-up', 'public', 5, 'Client: make an account with an email and a password'),
-  r('POST', '/auth/forgot', 'public', 5, 'Client: email a password reset link'),
-  r('POST', '/auth/email-link', 'public', 5, 'Client: email a sign-in link (the website sign-in)'),
+  r('POST', '/auth/sign-up', 'public', 5, 'Client: make an account with an email and a password', true),
+  r('POST', '/auth/forgot', 'public', 5, 'Client: email a password reset link', true),
+  r('POST', '/auth/email-link', 'public', 5, 'Client: email a sign-in link (the website sign-in)', true),
   r('GET', '/client/quote-options', 'public', 60, 'The quote form: services and the phone number'),
-  r('POST', '/client/quote-request', 'public', 5, 'The quote request form (signed out)'),
+  r('POST', '/client/quote-request', 'public', 5, 'The quote request form (signed out)', true),
   r('GET', '/client/request/:token', 'public', 60, 'A quote request by its private link'),
   r('GET', '/client/quote/:token', 'public', 60, 'A quote by its private link'),
   r('POST', '/client/quote/:token/code', 'public', 20, 'Apply a promo or prize code to a quote'),
@@ -99,7 +99,8 @@ async function payLink(name: 'deposit_begin' | 'invoice_pay_begin' | 'tip_begin'
 
 const SERVICE = /^[a-z0-9-]{2,60}$/;
 /** The quote request, signed out: the same cleaning and the same database function as the site's form. The site's bot check is a
- *  web widget the app cannot show; the route's per-minute limit, an hourly limit and the database's own limit stand in its place. */
+ *  web widget the app cannot show; this `attest` route passed the phone check instead, then the route's per-minute limit, an
+ *  hourly limit and the database's own limit apply. */
 async function publicQuote(req: Request, body: unknown): Promise<Response> {
   const o = obj(body);
   const cleaned = cleanLead({ name: o.name, email: o.email, phone: o.phone, message: o.message, source: 'app', form: 'quote', consent_marketing: o.consent_marketing === true, brand: env.slug });

@@ -29,11 +29,16 @@ describe('the public form routes', () => {
     const r = await call('/public/quote', { name: 'Ana', email: 'a@b.ca', service: 'snow-removal', company_website: 'http://spam.test' });
     expect(r.json.ok).toBe(true); expect(capture).not.toHaveBeenCalled(); expect(db).not.toHaveBeenCalled();
   });
-  it('pass a good contact message to the same function the site form calls, with no bot check and the app path', async () => {
+  it('pass a good contact message to the same function the site form calls, as an app form with the app path', async () => {
     const r = await call('/public/contact', { name: 'Ana', email: 'a@b.ca', message: 'hello there' });
     expect(r.json.ok).toBe(true);
-    const [kind, body, , opts] = capture.mock.calls[0] as unknown as [string, Record<string, unknown>, Headers, { signedIn: boolean }];
-    expect(kind).toBe('contact'); expect(body.path).toBe('/app'); expect(opts.signedIn).toBe(true); expect(body.turnstile).toBeUndefined();
+    const [kind, body, , opts] = capture.mock.calls[0] as unknown as [string, Record<string, unknown>, Headers, { signedIn?: boolean; appForm?: boolean }];
+    expect(kind).toBe('contact'); expect(body.path).toBe('/app'); expect(opts).toEqual({ appForm: true }); expect(body.turnstile).toBeUndefined();
+  });
+  it('mark every form as a signed-out write that needs the phone check', async () => {
+    const { module } = await import('./public');
+    expect(module.routes.filter((r) => r.method === 'POST').every((r) => r.attest === true)).toBe(true);
+    expect(module.routes.filter((r) => r.method === 'GET').some((r) => r.attest)).toBe(false);
   });
   it('turn a refusal of the quote capture into a refused answer', async () => {
     capture.mockResolvedValueOnce({ ok: false, message: 'Enter a valid email address.' } as never);

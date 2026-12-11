@@ -27,11 +27,11 @@ import type { MobileRoute } from '../contract';
 
 // The public pages of the site, for the native app (REQ-094). Every page is a page document built by
 // src/features/site-pages from the same data the website page reads; the forms post through the same server functions
-// the website forms use. A native app has no browser bot check: like the signed-in /bookings route, the forms here skip
-// the Turnstile check (the honeypot field is still read) and add the route's per-minute limit plus an hourly limit per
-// salted address (a few tries, then a wait).
+// the website forms use. A native app has no browser bot check: the forms here are `attest`
+// routes, which the route handler lets through only after the phone check (src/server/attest.ts) in place of Turnstile.
+// Then the honeypot field, the route's per-minute limit and an hourly limit per salted address apply.
 const page = (path: string, what: string): MobileRoute => ({ method: 'GET', path, auth: 'public', perMinute: 60, what });
-const form = (path: string, what: string, perMinute: number): MobileRoute => ({ method: 'POST', path, auth: 'public', perMinute, what });
+const form = (path: string, what: string, perMinute: number): MobileRoute => ({ method: 'POST', path, auth: 'public', perMinute, what, attest: true });
 const routes: readonly MobileRoute[] = [
   page('/pages/:slug', 'A public page by name (home, services, about, faq, blog, guide, privacy, get, versus and more)'),
   page('/pages/services/:service', 'One service page'),
@@ -138,8 +138,8 @@ async function handleForm(ctx: MobileCtx): Promise<Response> {
   if (v.company_website) return done({ message: 'Thanks. We got your request.' });
   switch (v.kind) {
     case 'contact': case 'quote': {
-      // the bot check of the website form does not exist in the app; `signedIn` is how /bookings tells captureForm the same
-      const out = await captureForm(v.kind, { ...v.fields, path: '/app' }, ctx.req.headers, { signedIn: true });
+      // the phone check of this `attest` route stands in for the website's Turnstile
+      const out = await captureForm(v.kind, { ...v.fields, path: '/app' }, ctx.req.headers, { appForm: true });
       return out.ok ? done({ message: out.message, number: out.number ?? null, token: out.token ?? null, in_service_area: out.inServiceArea ?? null }) : fail(out.message, 'refused', 422);
     }
     case 'apply': {

@@ -13,10 +13,10 @@ import { codeEmail, codeHash, newCode, newSessionToken, normCode, sessionToken, 
 // bearer token: the code and the token are stored as SHA-256 only (app.sub_login, app.sub_session), so suspending a company
 // ends the app too. Every call passes the session's hash; the database finds the company and checks each id against it
 // (migration 0077). Routes are `module`: this file checks the caller and answers 401 when not signed in.
-const R = (method: 'GET' | 'POST', path: string, auth: MobileRoute['auth'], perMinute: number, what: string): MobileRoute => ({ method, path, auth, perMinute, what });
+const R = (method: 'GET' | 'POST', path: string, auth: MobileRoute['auth'], perMinute: number, what: string, attest?: true): MobileRoute => ({ method, path, auth, perMinute, what, ...(attest ? { attest } : {}) });
 export const routes: readonly MobileRoute[] = [
   R('GET', '/fleet/copy', 'public', 60, 'Fleet portal: words, service and area lists'),
-  R('POST', '/fleet/auth/begin', 'public', 5, 'Fleet: email a one-use sign-in code'),
+  R('POST', '/fleet/auth/begin', 'public', 5, 'Fleet: email a one-use sign-in code', true),
   R('POST', '/fleet/auth/finish', 'public', 10, 'Fleet: the code to a session token'),
   R('POST', '/fleet/sign-out', 'module', 30, 'Fleet: ends this session'),
   R('GET', '/fleet/home', 'module', 120, 'Fleet dashboard: earnings, today and upcoming jobs'),
@@ -88,8 +88,8 @@ async function handle(ctx: MobileCtx): Promise<Response> {
   if (!token) return fail('Sign in again to continue.', 'auth', 401);
   const session = sha256Hex(token);
   try {
-    // writes are also limited per session, so one phone cannot flood a company's jobs
-    if (route.method === 'POST' && !(await rateHit(`m:fleet:${route.path}`, await rateKeyOf(session), route.perMinute, '1 minute'))) return fail('Too many tries. Wait a minute and try again.', 'rate', 429);
+    // every call is also limited per session, so one phone cannot flood a company's jobs
+    if (!(await rateHit(`m:fleet:${route.path}`, await rateKeyOf(session), route.perMinute, '1 minute'))) return fail('Too many tries. Wait a minute and try again.', 'rate', 429);
     switch (key) {
       case 'POST /fleet/sign-out': await server('sub_logout', { session }); return done({});
       case 'GET /fleet/home': {

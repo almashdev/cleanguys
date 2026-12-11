@@ -11,7 +11,8 @@ import {
   MOBILE_API_VERSION, MOBILE_MIN_BUILD, bearerToken, matchRoute, readBooking, readClock, readCrewEmail, readCrewStatus, readLinkToken, readOfferAnswer, readPush, readRefresh, readSignIn,
   type MobileRoute
 } from '@/features/mobile/contract';
-import { done, fail } from '@/features/mobile/respond';
+import { done, fail, readBody } from '@/features/mobile/respond';
+import { ATTEST_DOWN, attestGate, newChallenge } from '@/server/attest';
 import { MODULES, MODULE_ROUTES } from '@/features/mobile/slices';
 
 // The native app's API (contract: src/features/mobile/contract.ts). Bearer tokens only, no cookie is ever read here. A
@@ -62,10 +63,17 @@ async function handle(req: Request, path: string[]): Promise<Response> {
   if (wait !== null) return fail('Too many tries. Wait a minute and try again.', 'rate', 429, { 'retry-after': String(wait) });
   let body: unknown = {};
   if (req.method === 'POST') {
-    // a body is read only up to a cap: photos and files may be large, every other write is small
+    // a body is read only up to a cap, counted on the bytes that arrive: photos and files may be large, every other write is small
     const cap = /photo|file|evidence|upload|logo|document|signature/.test(route.path) ? 45_000_000 : 1_000_000;
-    if (Number(req.headers.get('content-length') ?? '0') > cap) return fail('That is too large to send.', 'bad_request', 413);
-    try { body = await req.json(); } catch { body = {}; }
+    const text = await readBody(req, cap).catch(() => '');
+    if (text === null) return fail('That is too large to send.', 'bad_request', 413);
+    try { body = text ? JSON.parse(text) : {}; } catch { body = {}; }
+  }
+  if (route.attest) {
+    // a signed-out write: the phone check first (src/server/attest.ts), then the proof is dropped from the body
+    const refused = await attestGate(route, body).catch(() => ATTEST_DOWN);
+    if (refused) return fail(refused, 'refused', 403);
+    if (body && typeof body === 'object') delete (body as Record<string, unknown>)._attest;
   }
   const crew = <T = Record<string, unknown>>(name: Parameters<typeof server>[0], p: Record<string, unknown> = {}) => server<T>(name, { ...p, session });
 
@@ -77,6 +85,7 @@ async function handle(req: Request, path: string[]): Promise<Response> {
       case 'GET /meta':
         return done({ version: MOBILE_API_VERSION, min_build: MOBILE_MIN_BUILD, site: env.siteOrigin, help: `${env.siteOrigin}/contact`, privacy: `${env.siteOrigin}/privacy`, terms: `${env.siteOrigin}/terms`,
           create_account: `${env.siteOrigin}/account/login`, services: services.map((x) => ({ slug: x.slug, name: x.name, blurb: x.shortName })) });
+      case 'GET /attest/challenge': return done({ challenge: newChallenge(), project: env.playProjectNumber });
       case 'POST /auth/sign-in': {
         const b = readSignIn(body); if (!b.ok) return fail(b.message, 'bad_request', 400);
         const s = supa(); if (!s) return fail('Sign-in is not available right now.', 'refused', 503);

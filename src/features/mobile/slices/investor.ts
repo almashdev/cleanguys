@@ -1,6 +1,7 @@
 import { documentGet, fileSize, investorCookie, investorMe, investorLibrary, investorNoticesRead, longDate, shownKinds, versionLine, type InvestorMe, type Library } from '@almash/kit/investor';
 import { Refusal } from '@/lib/db';
 import { BUSINESS, investorDeps, investorFeedItems } from '@/server/investor';
+import { rateHit, rateKeyOf } from '@/server/request';
 import { fail, done, type MobileCtx, type MobileModule } from '../respond';
 import type { MobileRoute } from '../contract';
 import { codeEmail, codeHash, newCode, newSessionToken, normCode, sessionToken, sha256Hex } from './partner-code';
@@ -10,9 +11,9 @@ import { codeEmail, codeHash, newCode, newSessionToken, normCode, sessionToken, 
 // token: the code and the token are stored as SHA-256 only (app.investor_link, app.investor_session), with their expiry,
 // exactly as the website's link and cookie are. Pausing or ending an investor ends the app at once. Routes are `module`:
 // this file checks the caller and answers 401 when not signed in. No migration: the existing calls cover it.
-const R = (method: 'GET' | 'POST', path: string, auth: MobileRoute['auth'], perMinute: number, what: string): MobileRoute => ({ method, path, auth, perMinute, what });
+const R = (method: 'GET' | 'POST', path: string, auth: MobileRoute['auth'], perMinute: number, what: string, attest?: true): MobileRoute => ({ method, path, auth, perMinute, what, ...(attest ? { attest } : {}) });
 export const routes: readonly MobileRoute[] = [
-  R('POST', '/investor/auth/begin', 'public', 5, 'Investor: email a one-use sign-in code'),
+  R('POST', '/investor/auth/begin', 'public', 5, 'Investor: email a one-use sign-in code', true),
   R('POST', '/investor/auth/finish', 'public', 10, 'Investor: the code to a session token'),
   R('POST', '/investor/sign-out', 'module', 30, 'Investor: ends this session'),
   R('GET', '/investor/home', 'module', 120, 'Investor dashboard: name, latest documents, updates'),
@@ -58,6 +59,8 @@ async function handle(ctx: MobileCtx): Promise<Response> {
     const token = sessionToken(req.headers.get('authorization'));
     const me = token ? await investorMe(d, token) : null;
     if (!token || !me) return fail('Sign in again to continue.', 'auth', 401);
+    // each signed-in investor has their own limit per route, on top of the address limit of the route handler
+    if (!(await rateHit(`m:investor:${route.path}`, await rateKeyOf(sha256Hex(token)), route.perMinute, '1 minute'))) return fail('Too many tries. Wait a minute and try again.', 'rate', 429);
     switch (key) {
       case 'POST /investor/sign-out': await d.call('sign_out', { session: sha256Hex(token) }).catch(() => undefined); return done({});
       case 'GET /investor/me': return done(meView(me));
