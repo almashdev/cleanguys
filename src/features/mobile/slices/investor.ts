@@ -90,4 +90,4 @@ async function handle(ctx: MobileCtx): Promise<Response> {
   }
 }
 
-export const module: MobileModule = { routes, handle };
+export const mobileModule: MobileModule = { routes, handle };

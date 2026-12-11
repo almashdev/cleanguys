@@ -19,21 +19,21 @@ vi.mock('./staff', () => ({
   }
 }));
 
-import { ACTS, READS, module, readParams } from './staff-ops';
+import { ACTS, READS, mobileModule as mod, readParams } from './staff-ops';
 import { MOBILE_ROUTES, matchRoute } from '../contract';
 
 const call = async (path: string, body: unknown) => {
-  const x = matchRoute('POST', path, module.routes)!;
-  const res = await module.handle({ req: new Request(`https://cleanguys.test/api/m/v1${path}`, { method: 'POST' }), route: x.route, params: x.params, body, email: null, session: null });
+  const x = matchRoute('POST', path, mod.routes)!;
+  const res = await mod.handle({ req: new Request(`https://cleanguys.test/api/m/v1${path}`, { method: 'POST' }), route: x.route, params: x.params, body, email: null, session: null });
   return { status: res.status, json: (await res.json()) as { ok: boolean; data?: any; error?: string } };
 };
 beforeEach(() => { Object.values(m.learn).forEach((f) => f.mockReset()); m.door.mockReset(); m.server.mockReset(); m.chat.mockReset(); m.docAdd.mockReset(); m.store.mockReset(); m.shot.mockReset(); m.me.role = 'sales'; m.me.grace = false; });
 
 describe('routes', () => {
   it('are unique, limited and owned by the module that checks the caller', () => {
-    const keys = module.routes.map((r) => `${r.method} ${r.path}`);
+    const keys = mod.routes.map((r) => `${r.method} ${r.path}`);
     expect(new Set(keys).size).toBe(keys.length);
-    expect(module.routes.every((r) => r.auth === 'module' && r.perMinute > 0 && r.perMinute <= 240)).toBe(true);
+    expect(mod.routes.every((r) => r.auth === 'module' && r.perMinute > 0 && r.perMinute <= 240)).toBe(true);
     expect(keys.some((k) => MOBILE_ROUTES.some((x) => `${x.method} ${x.path}` === k))).toBe(false);
   });
 });

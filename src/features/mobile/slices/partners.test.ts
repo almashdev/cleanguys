@@ -24,8 +24,8 @@ vi.mock('@/server/investor', () => ({
 const docGet = vi.fn();
 vi.mock('@almash/kit/investor', async (orig) => ({ ...(await orig<object>()), documentGet: (...a: unknown[]) => docGet(...a) }));
 
-import { module as fleet, readAccount, readCode, readEmail, readGps, readImage, readStatus } from './fleet';
-import { module as investor } from './investor';
+import { mobileModule as fleet, readAccount, readCode, readEmail, readGps, readImage, readStatus } from './fleet';
+import { mobileModule as investor } from './investor';
 import { codeHash, newCode, normCode, newSessionToken, sessionToken, sha256Hex } from './partner-code';
 import type { MobileCtx } from '../respond';
 

@@ -22,23 +22,23 @@ vi.mock('./staff', () => ({
   }
 }));
 
-import { ACTS, READS, module, settingValue } from './admin';
+import { ACTS, READS, mobileModule as mod, settingValue } from './admin';
 import { matchRoute } from '../contract';
 
 const ADMIN = { id: '0b9c1f7e-6f5f-4c52-8d2f-5d9f0b7a1c11', aal: 'aal2', role: 'admin', grace: false, suspended: false };
 const JOB = '1c2d3e4f-0000-4000-8000-000000000001';
 const call = async (path: string, body: unknown) => {
-  const m = matchRoute('POST', path, module.routes)!;
-  const res = await module.handle({ req: new Request(`https://cleanguys.test/api/m/v1${path}`, { method: 'POST' }), route: m.route, params: m.params, body, email: null, session: null });
+  const m = matchRoute('POST', path, mod.routes)!;
+  const res = await mod.handle({ req: new Request(`https://cleanguys.test/api/m/v1${path}`, { method: 'POST' }), route: m.route, params: m.params, body, email: null, session: null });
   return { status: res.status, json: (await res.json()) as { ok: boolean; data?: Record<string, unknown>; error?: string } };
 };
 beforeEach(() => { vi.clearAllMocks(); who.me = ADMIN; who.opts = []; });
 
 describe('who gets in', () => {
   it('every route is checked by the module and asks for an Admin', async () => {
-    expect(module.routes.every((r) => r.auth === 'module' && r.method === 'POST')).toBe(true);
-    for (const r of module.routes) await call(r.path, {});
-    expect(who.opts).toEqual(module.routes.map(() => ({ admin: true })));
+    expect(mod.routes.every((r) => r.auth === 'module' && r.method === 'POST')).toBe(true);
+    for (const r of mod.routes) await call(r.path, {});
+    expect(who.opts).toEqual(mod.routes.map(() => ({ admin: true })));
   });
   it('answers 401 without a sign-in and 403 for another role, before any data is read', async () => {
     who.me = null; expect((await call('/admin/read', { name: 'logs' })).status).toBe(401);

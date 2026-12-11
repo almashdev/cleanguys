@@ -165,15 +165,15 @@ describe('the public forms', () => {
 
 describe('the public routes', () => {
   it('are public, limited, not the built-in ones, and each one matches', async () => {
-    const { module } = await import('@/features/mobile/slices/public');
-    const keys = module.routes.map((r) => `${r.method} ${r.path}`);
+    const { mobileModule: mod } = await import('@/features/mobile/slices/public');
+    const keys = mod.routes.map((r) => `${r.method} ${r.path}`);
     expect(new Set(keys).size).toBe(keys.length);
     const own = (r: { path: string }) => r.path === '/guide-me'; // Guide me checks its own caller (staff or client token)
-    for (const r of module.routes) { expect(r.auth).toBe(own(r) ? 'module' : 'public'); expect(r.perMinute).toBeGreaterThan(0); expect(r.perMinute).toBeLessThanOrEqual(r.path === '/chat' || own(r) ? 120 : 60); expect(MOBILE_ROUTES.some((x) => x.method === r.method && x.path === r.path)).toBe(false); expect(/[\u2010-\u2015]/.test(r.what)).toBe(false); }
-    expect(matchRoute('GET', '/pages/services/window-cleaning/toronto', module.routes)?.route.path).toBe('/pages/services/:service/:place');
-    expect(matchRoute('GET', '/pages/wl/pro.example.ca/services/windows', module.routes)?.params.host).toBe('pro.example.ca');
-    expect(matchRoute('GET', '/pages/faq', module.routes)?.route.path).toBe('/pages/:slug');
-    expect(matchRoute('POST', '/public/contact', module.routes)?.route.perMinute).toBeLessThanOrEqual(5);
-    expect(matchRoute('GET', '/pages/../me', module.routes)).toBeNull();
+    for (const r of mod.routes) { expect(r.auth).toBe(own(r) ? 'module' : 'public'); expect(r.perMinute).toBeGreaterThan(0); expect(r.perMinute).toBeLessThanOrEqual(r.path === '/chat' || own(r) ? 120 : 60); expect(MOBILE_ROUTES.some((x) => x.method === r.method && x.path === r.path)).toBe(false); expect(/[\u2010-\u2015]/.test(r.what)).toBe(false); }
+    expect(matchRoute('GET', '/pages/services/window-cleaning/toronto', mod.routes)?.route.path).toBe('/pages/services/:service/:place');
+    expect(matchRoute('GET', '/pages/wl/pro.example.ca/services/windows', mod.routes)?.params.host).toBe('pro.example.ca');
+    expect(matchRoute('GET', '/pages/faq', mod.routes)?.route.path).toBe('/pages/:slug');
+    expect(matchRoute('POST', '/public/contact', mod.routes)?.route.perMinute).toBeLessThanOrEqual(5);
+    expect(matchRoute('GET', '/pages/../me', mod.routes)).toBeNull();
   });
 });

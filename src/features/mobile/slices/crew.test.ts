@@ -7,19 +7,19 @@ vi.mock('@/features/learn/server', () => ({ learn: { publicGuide: async () => nu
 vi.mock('@/features/subs/glue', () => ({ bankParams: async () => ({ ok: true, p: {} }), cancelDomainWith: vi.fn(), checkDomainWith: vi.fn(), colourRefusal: (c: string) => (c === '#ffffff' ? 'too light' : /^#[0-9a-f]{6}$/.test(c) ? null : 'bad colour'), startAgreement: vi.fn(), subscribeDomainWith: vi.fn() }));
 vi.mock('@/server/sub', () => ({ storeFile: vi.fn(async () => ({ ok: false, message: 'The file type is not allowed.' })) }));
 
-import { module } from './crew';
+import { mobileModule as mod } from './crew';
 import { MAX_BASE64, readBytes, readDocument, readFileKey, readHours, readPhoto, readReply, readTimeOff } from './crew-read';
 
 const ctx = (method: 'GET' | 'POST', path: string, body: unknown = {}, params: Record<string, string> = {}, url = 'https://x.test/api/m/v1' + path) => {
-  const route = module.routes.find((r) => r.method === method && r.path === path)!;
+  const route = mod.routes.find((r) => r.method === method && r.path === path)!;
   return { req: new Request(url), route, params, body, email: null, session: 'S'.repeat(64) };
 };
-const run = async (c: ReturnType<typeof ctx>) => { const r = await module.handle(c); return { status: r.status, json: await r.json() as { ok: boolean; error?: string; code?: string } }; };
+const run = async (c: ReturnType<typeof ctx>) => { const r = await mod.handle(c); return { status: r.status, json: await r.json() as { ok: boolean; error?: string; code?: string } }; };
 const UUID = '0b7a3c52-1d4e-4f6a-9b8c-2a3d4e5f6071';
 beforeEach(() => { calls.length = 0; });
 
 describe('crew routes', () => {
-  it('every route needs a crew session and has a rate limit', () => { for (const r of module.routes) { expect(r.auth).toBe('crew'); expect(r.perMinute).toBeGreaterThan(0); } });
+  it('every route needs a crew session and has a rate limit', () => { for (const r of mod.routes) { expect(r.auth).toBe('crew'); expect(r.perMinute).toBeGreaterThan(0); } });
   it('reads send the session to the database function, never an email', async () => {
     await run(ctx('GET', '/crew/earnings'));
     expect(calls[0]![0]).toBe('sub_earnings'); expect(calls[0]![1].session).toBe('S'.repeat(64)); expect(calls[0]![1]).not.toHaveProperty('email');

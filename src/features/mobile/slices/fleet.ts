@@ -171,4 +171,4 @@ async function handle(ctx: MobileCtx): Promise<Response> {
     return fail('Something went wrong. Try again.', 'refused', 500);
   }
 }
-export const module: MobileModule = { routes, handle };
+export const mobileModule: MobileModule = { routes, handle };

@@ -211,4 +211,4 @@ async function handle(ctx: MobileCtx): Promise<Response> {
   return fail('Not found.', 'not_found', 404);
 }
 
-export const module: MobileModule = { routes, handle };
+export const mobileModule: MobileModule = { routes, handle };

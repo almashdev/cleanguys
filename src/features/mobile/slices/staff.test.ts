@@ -14,7 +14,7 @@ vi.mock('@/integrations/payments', () => ({ payments: () => ({ adapter: { refund
 vi.mock('@/integrations/esign', () => ({ documents: () => ({ get: vi.fn() }) }));
 vi.mock('@/features/staff/ledger', () => ({ VIEWS: { tb: 'Trial balance', gl: 'General ledger' }, ledgerTables: () => [], ledgerCsv: () => '' }));
 
-import { ACTS, module, openFlow, readParams, sealFlow, staffDoor, staffSession, READS } from './staff';
+import { ACTS, mobileModule as mod, openFlow, readParams, sealFlow, staffDoor, staffSession, READS } from './staff';
 import { MOBILE_ROUTES, matchRoute } from '../contract';
 
 const TOKEN = 'A'.repeat(43);
@@ -22,8 +22,8 @@ const req = (auth: string | null = `Bearer ${TOKEN}`) => new Request('https://cl
 const now = () => Math.floor(Date.now() / 1000);
 const row = (o: Record<string, unknown> = {}) => ({ staff_id: '0b9c1f7e-6f5f-4c52-8d2f-5d9f0b7a1c11', sid: 'sid-1', aal: 'aal2', role: 'sales', name: 'Ada Appleby', sfa: now(), mv: 1, checked_at: now(), expires_at: now() + 3600, suspended: false, ...o });
 const call = async (path: string, body: unknown, auth: string | null = `Bearer ${TOKEN}`) => {
-  const m = matchRoute('POST', path, module.routes)!;
-  const res = await module.handle({ req: new Request(`https://cleanguys.test/api/m/v1${path}`, { method: 'POST', headers: auth ? { authorization: auth } : {} }), route: m.route, params: m.params, body, email: null, session: null });
+  const m = matchRoute('POST', path, mod.routes)!;
+  const res = await mod.handle({ req: new Request(`https://cleanguys.test/api/m/v1${path}`, { method: 'POST', headers: auth ? { authorization: auth } : {} }), route: m.route, params: m.params, body, email: null, session: null });
   return { status: res.status, json: (await res.json()) as { ok: boolean; data?: Record<string, unknown>; error?: string; code?: string } };
 };
 /** The database double for a signed-in person: the session row, and a one-use memory for confirm ids. */
@@ -75,7 +75,7 @@ describe('staffSession', () => {
 
 describe('staffDoor', () => {
   const ok = vi.fn(async () => new Response('{}'));
-  const ctx = () => ({ req: req(), route: module.routes.find((r) => r.path === '/staff/read')! });
+  const ctx = () => ({ req: req(), route: mod.routes.find((r) => r.path === '/staff/read')! });
   it('limits each signed-in person per route, after the sign-in', async () => {
     db.server.mockResolvedValueOnce(row()); lim.hit.mockResolvedValueOnce(false);
     expect((await staffDoor(ctx(), ok)).status).toBe(429);
@@ -243,9 +243,9 @@ describe('reads and actions', () => {
   it('lists each read and action once, and every route is module-checked, limited and unique', () => {
     expect(Object.keys(READS).length).toBeGreaterThan(20);
     expect(Object.values(ACTS).every((x) => ['staff_do', 'admin_do'].includes(x.call))).toBe(true);
-    expect(module.routes.every((r) => r.auth === 'module' && r.perMinute > 0 && r.perMinute <= 120)).toBe(true);
-    for (const r of module.routes) expect(matchRoute(r.method, r.path)).toBeNull();
-    expect(new Set(module.routes.map((r) => r.path)).size).toBe(module.routes.length);
+    expect(mod.routes.every((r) => r.auth === 'module' && r.perMinute > 0 && r.perMinute <= 120)).toBe(true);
+    for (const r of mod.routes) expect(matchRoute(r.method, r.path)).toBeNull();
+    expect(new Set(mod.routes.map((r) => r.path)).size).toBe(mod.routes.length);
     expect(MOBILE_ROUTES.length).toBeGreaterThan(0);
   });
 });

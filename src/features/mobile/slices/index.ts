@@ -1,12 +1,12 @@
 import type { MobileModule } from '../respond';
-import { module as pub } from './public';
-import { module as client } from './client';
-import { module as crew } from './crew';
-import { module as fleet } from './fleet';
-import { module as investor } from './investor';
-import { module as staff } from './staff';
-import { module as staffOps } from './staff-ops';
-import { module as admin } from './admin';
+import { mobileModule as pub } from './public';
+import { mobileModule as client } from './client';
+import { mobileModule as crew } from './crew';
+import { mobileModule as fleet } from './fleet';
+import { mobileModule as investor } from './investor';
+import { mobileModule as staff } from './staff';
+import { mobileModule as staffOps } from './staff-ops';
+import { mobileModule as admin } from './admin';
 
 /** Every slice module, in match order. The route handler asks the module that owns a matched route to answer it. */
 export const MODULES: readonly MobileModule[] = [pub, client, crew, fleet, investor, staff, staffOps, admin];
