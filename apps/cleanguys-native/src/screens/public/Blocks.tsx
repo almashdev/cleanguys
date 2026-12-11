@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Animated, Easing, Text, View } from 'react-native';
 import { Button, Card, H1, H2, P, Photo, Pressy, Reveal, Row } from '@almash/kit/native-app/ui';
 import { HIT, radius, space, type, useTheme } from '@almash/kit/native-app/theme';
+import { useLayout } from '@almash/kit/native-app/Layout';
 import type { Action, Blk, Run } from '../../api/public';
 import { FormBlock } from './forms';
 import { WashReveal } from './WashReveal';
@@ -69,10 +70,12 @@ function Hero({ b, open, i }: { b: Extract<Blk, { type: 'hero' }>; open: Open; i
 
 function CardsBlock({ b, open }: { b: Extract<Blk, { type: 'cards' }>; open: Open }) {
   const { c } = useTheme();
+  const cols = useLayout().columns;
   return (
-    <View style={{ gap: space.m }}>
+    <View style={{ gap: space.m, flexDirection: cols > 1 ? 'row' : 'column', flexWrap: 'wrap' }}>
       {b.items.map((it, i) => (
-        <Reveal key={`${it.title}${i}`} i={i}>
+        <View key={`${it.title}${i}`} style={{ width: cols > 1 ? `${100 / cols - 2}%` : '100%', flexGrow: 1 }}>
+        <Reveal i={i}>
           <Card onPress={it.href ? () => open(it.href!) : undefined}>
             {it.image && b.layout !== 'compact' ? <Photo uri={it.image} alt={it.title} ratio={16 / 9} /> : null}
             {it.badge ? <Text style={{ color: c.text2, fontSize: type.small }}>{it.badge}</Text> : null}
@@ -81,6 +84,7 @@ function CardsBlock({ b, open }: { b: Extract<Blk, { type: 'cards' }>; open: Ope
             {it.cta ? <Text style={{ color: c.ink, fontWeight: '600', fontSize: type.body }}>{it.cta}</Text> : null}
           </Card>
         </Reveal>
+        </View>
       ))}
     </View>
   );
