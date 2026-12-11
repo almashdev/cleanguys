@@ -5,6 +5,7 @@ import { PAGES } from "@/lib/pages"
 import { SITE } from "@/lib/site"
 import { TrustBar } from "@/components/trust-bar"
 import { QuoteForm } from "@/components/quote-form"
+import { QUOTE_COPY } from "@/features/client/quote-copy"
 
 export const metadata: Metadata = pageMeta(SITE, PAGES.quote)
 
@@ -20,11 +21,10 @@ export default async function QuotePage({ searchParams }: { searchParams: Promis
           <Crumbs trail={[["Get a quote"]]} path="/quote" />
           <div className="text-center mt-6">
             <h1 className="font-heading text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-bold text-secondary-foreground">
-              Get Your Free Estimate
+              {QUOTE_COPY.title}
             </h1>
             <p className="mt-6 text-xl md:text-2xl text-muted-foreground max-w-3xl mx-auto">
-              Tell us about your property and the services you need.
-              We will get back to you within 1 business day.
+              {QUOTE_COPY.intro}
             </p>
           </div>
         </div>
