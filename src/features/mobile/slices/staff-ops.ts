@@ -11,6 +11,7 @@ import { bugShot, storeBugReport } from '@/server/bug-report';
 import { addCompanyDocumentVersion } from '@/server/company-document-file';
 import { gridCounts } from '@/server/grid';
 import { learn } from '@/features/learn/server';
+import { BUCKET, COPY, KINDS, sla, wait } from '@/features/staff-ops/copy';
 import type { MobileRoute } from '../contract';
 import { done, fail, type MobileModule } from '../respond';
 import { staffDoor, type AppStaff } from './staff';
@@ -27,24 +28,32 @@ const trim = (p: Record<string, unknown>, k: string, n = 300) => str(p, k, n).tr
 const yes = (p: Record<string, unknown>, k: string) => p[k] === true || p[k] === 'on' || p[k] === 'true';
 
 // ------------------------------------------------------------------ reads
-interface Read { call: 'staff_read' | 'admin_read'; name: string; keys?: Record<string, RegExp>; defaults?: Record<string, unknown> }
+interface Read { call: 'staff_read' | 'admin_read'; name: string; copy: keyof typeof COPY; keys?: Record<string, RegExp>; defaults?: Record<string, unknown> }
 /** Every read the app may make, with the door call the site page uses and the only parameters it passes. */
 export const READS: Record<string, Read> = {
-  unanswered: { call: 'staff_read', name: 'unanswered' },
-  messages: { call: 'staff_read', name: 'messages', keys: { id: UUID }, defaults: { id: '' } },
-  work_chats: { call: 'staff_read', name: 'work_chats' },
-  todos: { call: 'staff_read', name: 'todos' },
-  data_issues: { call: 'staff_read', name: 'data_issues' },
-  search: { call: 'staff_read', name: 'search', keys: { q: /^[^\u0000-\u001f]{0,80}$/ } },
-  game_claims: { call: 'staff_read', name: 'game_claims' },
-  game_prizes: { call: 'admin_read', name: 'game_prizes' },
-  live_now: { call: 'staff_read', name: 'live_now' },
-  alerts: { call: 'staff_read', name: 'alerts' },
-  notice_prefs: { call: 'staff_read', name: 'notice_prefs' },
-  visitors: { call: 'staff_read', name: 'visitors', keys: { view: /^(live|history)$/ }, defaults: { view: 'live' } },
-  seo: { call: 'staff_read', name: 'seo' },
-  company_documents: { call: 'admin_read', name: 'company_documents' }
+  unanswered: { call: 'staff_read', name: 'unanswered', copy: 'unanswered' },
+  messages: { call: 'staff_read', name: 'messages', copy: 'messages', keys: { id: UUID }, defaults: { id: '' } },
+  work_chats: { call: 'staff_read', name: 'work_chats', copy: 'workChats' },
+  todos: { call: 'staff_read', name: 'todos', copy: 'todos' },
+  data_issues: { call: 'staff_read', name: 'data_issues', copy: 'dataChecks' },
+  search: { call: 'staff_read', name: 'search', copy: 'search', keys: { q: /^[^\u0000-\u001f]{0,80}$/ } },
+  game_claims: { call: 'staff_read', name: 'game_claims', copy: 'games' },
+  game_prizes: { call: 'admin_read', name: 'game_prizes', copy: 'games' },
+  live_now: { call: 'staff_read', name: 'live_now', copy: 'live' },
+  alerts: { call: 'staff_read', name: 'alerts', copy: 'alerts' },
+  notice_prefs: { call: 'staff_read', name: 'notice_prefs', copy: 'alerts' },
+  visitors: { call: 'staff_read', name: 'visitors', copy: 'visitors', keys: { view: /^(live|history)$/ }, defaults: { view: 'live' } },
+  seo: { call: 'staff_read', name: 'seo', copy: 'seo' },
+  company_documents: { call: 'admin_read', name: 'company_documents', copy: 'companyDocuments' }
 };
+/** The words the site page shows around its data, sent with the data so the app and the site read one module. */
+export function copyFor(name: string, d: unknown): Record<string, unknown> {
+  const c: Record<string, unknown> = { ...COPY[READS[name]!.copy] };
+  if (name === 'unanswered') c.sub = sla(Number((d as { sla_minutes?: number })?.sla_minutes) || 0);
+  if (name === 'seo') c.buckets = BUCKET;
+  if (name === 'company_documents') c.kinds = KINDS;
+  return c;
+}
 /** The parameters a read may carry: only its listed keys, each matching its rule, over the page's defaults. */
 export function readParams(name: string, raw: unknown): Record<string, unknown> | null {
   const spec = Object.hasOwn(READS, name) ? READS[name] : undefined; if (!spec) return null;
@@ -87,7 +96,7 @@ async function chat(me: AppStaff, raw: unknown): Promise<Response> {
   if (!CHAT.has(str(b, 'action', 20))) return fail('Not found.', 'not_found', 404);
   const body = { action: b.action, status: str(b, 'status', 12), id: str(b, 'id', 60), body: str(b, 'body', 2000), after: Number(b.after) || 0, limit: Math.min(100, Number(b.limit) || 50) };
   const out = await chatStaff(me.id, body);
-  return out.ok === false ? fail(String(out.error ?? 'That did not work.').slice(0, 200), 'refused', 422) : done(out);
+  return out.ok === false ? fail(String(out.error ?? 'That did not work.').slice(0, 200), 'refused', 422) : done(body.action === 'inbox' ? { ...out, copy: COPY.chat } : out);
 }
 
 async function academy(me: AppStaff, raw: unknown): Promise<Response> {
@@ -110,7 +119,7 @@ const b64 = (s: string) => new Uint8Array(Buffer.from(s, 'base64'));
 /** The base64 pictures of a bug report, each at most 5 MB as the site's form allows. */
 async function bugs(me: AppStaff, raw: unknown): Promise<Response> {
   const b = obj(raw); const op = str(b, 'op', 8);
-  if (op === 'list') return done(await server('kit_bug_reports_read', { p_by: me.id, p: {} }));
+  if (op === 'list') return done({ ...(await server<object>('kit_bug_reports_read', { p_by: me.id, p: {} })), copy: COPY.bugReports });
   if (op === 'one' || op === 'shot' || op === 'update') {
     const id = trim(b, 'id', 40);
     if (!UUID.test(id)) return fail('That report was not found.', 'not_found', 404);
@@ -184,10 +193,11 @@ export const module: MobileModule = {
       const p = readParams(name, obj(body).params); const spec = Object.hasOwn(READS, name) ? READS[name] : undefined;
       if (!spec || !p) return fail('Not found.', 'not_found', 404);
       // the site page asks for a search only from two letters
-      if (name === 'search' && trim(p, 'q', 80).length < 2) return done([]);
-      const d = await door<unknown>(me, spec.call, spec.name as DoorNames[typeof spec.call], p);
-      if (name === 'seo') return done({ ...(d as object), grid: await gridCounts().catch(() => null), keys: !!gscConfig(env.siteOrigin).keys });
-      return done(d);
+      if (name === 'search' && trim(p, 'q', 80).length < 2) return done({ copy: copyFor(name, null), data: [] });
+      let d = await door<unknown>(me, spec.call, spec.name as DoorNames[typeof spec.call], p);
+      if (name === 'seo') d = { ...(d as object), grid: await gridCounts().catch(() => null), keys: !!gscConfig(env.siteOrigin).keys };
+      if (name === 'unanswered') d = { ...(d as { rows: Array<{ minutes: number }> }), rows: (d as { rows: Array<{ minutes: number }> }).rows.map((x) => ({ ...x, wait: wait(x.minutes) })) };
+      return done({ copy: copyFor(name, d), data: d });
     });
     if (route === R.act) return staffDoor(ctx, (me) => act(me, trim(obj(body), 'name', 40), obj(body).params));
     if (route === R.chat) return staffDoor(ctx, (me) => chat(me, body));

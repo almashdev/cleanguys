@@ -53,7 +53,16 @@ describe('reads', () => {
     m.door.mockResolvedValue({ rows: [] });
     const r = await call('/staff/ops/read', { name: 'unanswered', params: {} });
     expect(r.json.ok).toBe(true);
+    expect(r.json.data.copy.title).toBe('Unanswered');
     expect(m.door).toHaveBeenCalledWith(m.me, 'staff_read', 'unanswered', {});
+  });
+  it('send the page\'s words with its data, and how long each row has waited', async () => {
+    m.door.mockResolvedValue({ sla_minutes: 15, rows: [{ minutes: 75 }] });
+    const r = (await call('/staff/ops/read', { name: 'unanswered', params: {} })).json.data;
+    expect(r.copy.sub).toMatch(/Past 15 minutes/);
+    expect(r.data.rows[0].wait).toBe('1 h 15 min');
+    m.door.mockResolvedValue({ rows: [] });
+    expect((await call('/staff/ops/read', { name: 'company_documents', params: {} })).json.data.copy.kinds.length).toBe(8);
   });
   it('send Admin reads through admin_read, so the database refuses anyone else', async () => {
     m.door.mockResolvedValue({ rows: [] });
@@ -62,12 +71,12 @@ describe('reads', () => {
   });
   it('answer an unknown read 404 and a short search with nothing, without the database', async () => {
     expect((await call('/staff/ops/read', { name: 'jobs', params: {} })).status).toBe(404);
-    expect((await call('/staff/ops/read', { name: 'search', params: { q: 'a' } })).json.data).toEqual([]);
+    expect((await call('/staff/ops/read', { name: 'search', params: { q: 'a' } })).json.data.data).toEqual([]);
     expect(m.door).not.toHaveBeenCalled();
   });
   it('add the grid counts to the SEO read', async () => {
     m.door.mockResolvedValue({ link: {} });
-    expect((await call('/staff/ops/read', { name: 'seo', params: {} })).json.data).toMatchObject({ grid: { indexed: 5 }, keys: false });
+    expect((await call('/staff/ops/read', { name: 'seo', params: {} })).json.data.data).toMatchObject({ grid: { indexed: 5 }, keys: false });
   });
 });
 
@@ -103,7 +112,7 @@ describe('actions', () => {
 describe('chat', () => {
   it('passes only the inbox actions, as the signed-in person', async () => {
     m.chat.mockResolvedValue({ chats: [] });
-    expect((await call('/staff/ops/chat', { action: 'inbox', status: 'open' })).json.data).toEqual({ chats: [] });
+    expect((await call('/staff/ops/chat', { action: 'inbox', status: 'open' })).json.data).toMatchObject({ chats: [], copy: { title: 'Live chat' } });
     expect(m.chat).toHaveBeenCalledWith(m.me.id, expect.objectContaining({ action: 'inbox', status: 'open' }));
     expect((await call('/staff/ops/chat', { action: 'purge' })).status).toBe(404);
     expect(m.chat).toHaveBeenCalledTimes(1);
