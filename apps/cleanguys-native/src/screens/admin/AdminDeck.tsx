@@ -1,5 +1,6 @@
 import { useRef } from 'react';
 import { ScrollView, View } from 'react-native';
+import type { ScrollRef } from '../../rn-types';
 import { Card, H1, H2, P, Reveal } from '@almash/kit/native-app/ui';
 import { Screen } from '../../guide-scroll';
 import { space } from '@almash/kit/native-app/theme';
@@ -24,7 +25,7 @@ function Body({ s, updates }: { s: Slide; updates: Update[] }) {
 
 export function AdminDeck() {
   const r = useAdminRead<Data>('deck'); const d = r.data;
-  const scroll = useRef<ScrollView>(null); const at = useRef<Record<string, number>>({});
+  const scroll = useRef<ScrollRef>(null); const at = useRef<Record<string, number>>({});
   if (!d) return <Page title="Investor deck" {...r} />;
   const n = d.deck.slides.length;
   return (

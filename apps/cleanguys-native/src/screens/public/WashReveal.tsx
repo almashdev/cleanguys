@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, Image, PanResponder, Text, View, type LayoutChangeEvent } from 'react-native';
+import type { ViewRef } from '../../rn-types';
 import { HIT, radius, space, type, useTheme } from '@almash/kit/native-app/theme';
 
 // The home hero's before and after (the site's WashReveal): one photo, grimy on the left of the handle and clean on the
@@ -15,7 +16,7 @@ export function WashReveal({ src, alt, hint, label }: { src: string; alt: string
   const pos = useRef(new Animated.Value(reduce ? REST : START)).current;
   const at = useRef(reduce ? REST : START);
   const [now, setNow] = useState(reduce ? REST : START);
-  const width = useRef(0); const left = useRef(0); const box = useRef<View>(null);
+  const width = useRef(0); const left = useRef(0); const box = useRef<ViewRef>(null);
   const sweep = useRef<Animated.CompositeAnimation | null>(null);
   const set = (p: number) => { at.current = clamp(p); pos.setValue(at.current); };
 

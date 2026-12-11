@@ -1,4 +1,5 @@
 import { useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import type { ViewRef } from './rn-types';
 import { Animated, Easing, Pressable, Text, View, useWindowDimensions } from 'react-native';
 import { NavigationContainerRefContext } from '@react-navigation/native';
 import { back as goBack, canNext, currentStep, flowsFor, next as goNext, onPage, pageFirst, place, progress, routeMatches, skip as goSkip, startFor, startRun, sync, type Box, type Flow, type Run, type Step } from '@almash/kit/guide-me';
@@ -23,7 +24,7 @@ type View_ = { flow: Flow; run: Run; as: As } | null;
 type Ui = { key: string; here: boolean; nextOk: boolean; ring: Box | null };
 
 const measure = (name: string): Promise<Box | null> => new Promise((resolve) => {
-  const ref = registry.first(name)?.handle as { current: View | null } | null | undefined;
+  const ref = registry.first(name)?.handle as { current: ViewRef | null } | null | undefined;
   if (!ref?.current) return resolve(null);
   ref.current.measureInWindow((px, py, w, h) => resolve(w > 0 && h > 0 ? { x: px - 4, y: py - 4, w: w + 8, h: h + 8 } : null));
 });
@@ -32,7 +33,7 @@ const measure = (name: string): Promise<Box | null> => new Promise((resolve) => 
 async function reveal(name: string, animated: boolean): Promise<boolean> {
   const it = registry.first(name); const sc = registry.scrollOf(it?.scroll ?? null);
   const box = await measure(name);
-  const host = sc?.handle as { current: (View & { scrollTo?: (o: { y: number; animated: boolean }) => void }) | null } | undefined;
+  const host = sc?.handle as { current: (ViewRef & { scrollTo?: (o: { y: number; animated: boolean }) => void }) | null } | undefined;
   if (!sc || !box || !host?.current) return false;
   const view = await new Promise<{ y: number; h: number } | null>((resolve) => host.current!.measureInWindow((_x, y, _w, h) => resolve(h > 0 ? { y, h } : null)));
   const to = view ? scrollOffset({ target: { y: box.y, h: box.h }, view, offset: sc.y, content: sc.content }) : null;

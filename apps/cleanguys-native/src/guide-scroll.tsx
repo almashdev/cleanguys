@@ -1,4 +1,5 @@
 import { forwardRef, useCallback, useEffect, useRef, useState, type ReactElement } from 'react';
+import type { ScrollRef } from './rn-types';
 import { ScrollView, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewProps } from 'react-native';
 import { Screen as KitScreen } from '@almash/kit/native-app/ui';
 import { space } from '@almash/kit/native-app/theme';
@@ -7,12 +8,12 @@ import { registry, ScrollCtx } from './guide-target';
 // A scrolling container that takes part in Guide me: it tells the registry where it is scrolled and how tall its content
 // is, and the targets inside it name it, so a step whose element is off screen can scroll it into view before the ring
 // is drawn (src/guide.tsx). Screens use `Screen` below in place of the kit's; lists pass `guideScroll` as renderScrollComponent.
-export const GuideScroll = forwardRef<ScrollView, ScrollViewProps>(function GuideScroll(props, outer) {
+export const GuideScroll = forwardRef<ScrollRef, ScrollViewProps>(function GuideScroll(props, outer) {
   const [id] = useState(() => registry.newScrollId());
-  const inner = useRef<ScrollView | null>(null);
+  const inner = useRef<ScrollRef | null>(null);
   const h = useRef<ReturnType<typeof registry.addScroll> | null>(null);
   useEffect(() => { h.current = registry.addScroll(id, inner); return () => { h.current?.remove(); h.current = null; }; }, [id]);
-  const set = useCallback((n: ScrollView | null) => { inner.current = n; if (typeof outer === 'function') outer(n); else if (outer) outer.current = n; }, [outer]);
+  const set = useCallback((n: ScrollRef | null) => { inner.current = n; if (typeof outer === 'function') outer(n); else if (outer) outer.current = n; }, [outer]);
   return (
     <ScrollCtx.Provider value={id}>
       <ScrollView {...props} ref={set} scrollEventThrottle={props.scrollEventThrottle ?? 16}
