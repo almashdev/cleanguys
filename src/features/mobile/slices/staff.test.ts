@@ -2,13 +2,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 // Staff in the app: the token, the hub check, the door and the allow-lists. Every refusal path is here.
 const db = vi.hoisted(() => ({ server: vi.fn(), door: vi.fn() }));
-const hub = vi.hoisted(() => ({ post: vi.fn() }));
+const hub = vi.hoisted(() => ({ post: vi.fn(), ask: vi.fn() }));
 const lim = vi.hoisted(() => ({ hit: vi.fn(async () => true), store: vi.fn() }));
 const used = vi.hoisted(() => new Set<string>());
 vi.mock('@/server/request', () => ({ rateHit: lim.hit, rateKeyOf: async (w: string) => `k:${w}` }));
 vi.mock('@/lib/db', () => ({ server: db.server, door: db.door }));
 vi.mock('@/lib/env', () => ({ env: { slug: 'cleanguys', hubIssuer: 'https://hub.example.test', sessionSecret: () => 'x'.repeat(40), hubInternalUrl: () => 'https://hub.example.test', toHub: {} } }));
-vi.mock('@/server/session', () => ({ hubPost: hub.post, ROLES: ['admin', 'sales', 'dispatch', 'finance'], ROLE_MAP: { admin: 'admin', sales: 'sales' } }));
+vi.mock('@/server/session', () => ({ hubData: hub.post, hubAsk: hub.ask, ROLES: ['admin', 'sales', 'dispatch', 'finance'], ROLE_MAP: { admin: 'admin', sales: 'sales' } }));
 vi.mock('@/server/sub', () => ({ newToken: () => 'T'.repeat(43), tokenHash: (t: string) => `h:${t}`, storeFile: lim.store }));
 vi.mock('@/integrations/payments', () => ({ payments: () => ({ adapter: { refund: vi.fn() } }) }));
 vi.mock('@/integrations/esign', () => ({ documents: () => ({ get: vi.fn() }) }));
@@ -31,7 +31,7 @@ const signedIn = (o: Record<string, unknown> = {}) => db.server.mockImplementati
   if (name === 'sso_jti_remember') return { fresh: used.has(p.jti!) ? false : (used.add(p.jti!), true) };
   return row(o);
 });
-beforeEach(() => { db.server.mockReset(); db.door.mockReset(); hub.post.mockReset(); lim.hit.mockReset(); lim.hit.mockResolvedValue(true); lim.store.mockReset(); used.clear(); });
+beforeEach(() => { db.server.mockReset(); db.door.mockReset(); hub.post.mockReset(); hub.ask.mockReset(); lim.hit.mockReset(); lim.hit.mockResolvedValue(true); lim.store.mockReset(); used.clear(); });
 
 describe('staffSession', () => {
   it('has no one without a well formed bearer token, and never asks the database then', async () => {
@@ -98,25 +98,50 @@ describe('the sign-in flow', () => {
     expect(openFlow(sealFlow('t', 'n', now() - 601))).toBeNull();
     expect(openFlow(123)).toBeNull();
   });
-  it('tells wrong details from a hub that is not ready', async () => {
-    hub.post.mockRejectedValueOnce(new Error('hub answered 401'));
-    expect((await call('/staff/auth/begin', { email: 'a@example.test', password: 'pw' }, null)).json.code).toBe('auth');
-    hub.post.mockRejectedValueOnce(new Error('hub answered 404'));
-    const r = await call('/staff/auth/begin', { email: 'a@example.test', password: 'pw' }, null);
-    expect([r.status, r.json.code]).toEqual([503, 'refused']);
+  it('sends the hub the real contract: biz, email, password and a 16 to 48 character nonce', async () => {
+    hub.ask.mockResolvedValueOnce({ ok: true, data: { ticket: 'ticket-1234567890abcdef', second_step: 'Enter the code from your authenticator app, or a recovery code.' } });
+    const r = await call('/staff/auth/begin', { email: 'Ada@Example.test', password: 'pw' }, null);
+    const [path, sent] = hub.ask.mock.calls[0] as [string, Record<string, string>];
+    expect(path).toBe('/internal/v1/sso/app/start');
+    expect(Object.keys(sent).sort()).toEqual(['biz', 'email', 'nonce', 'password']);
+    expect(sent.biz).toBe('cleanguys'); expect(sent.nonce).toMatch(/^[A-Za-z0-9_-]{16,48}$/);
+    expect(openFlow(r.json.data!.flow)).toEqual({ ticket: 'ticket-1234567890abcdef', nonce: sent.nonce });
+    expect(r.json.data!.second_step).toBe('Enter the code from your authenticator app, or a recovery code.');
+  });
+  it('turns each refusal of the hub start into plain words, and tells wrong details from a hub that is not ready', async () => {
+    const begin = async (status: number, code: string) => { hub.ask.mockResolvedValueOnce({ ok: false, status, code }); return call('/staff/auth/begin', { email: 'a@example.test', password: 'pw' }, null); };
+    let r = await begin(401, 'bad_credentials'); expect([r.status, r.json.code]).toEqual([401, 'auth']);
+    r = await begin(409, 'enrol_on_web'); expect([r.status, r.json.ok]).toEqual([200, true]); expect(r.json.data).toEqual({ enrol: expect.stringMatching(/authenticator app on the Almash sign-in page/) });
+    r = await begin(429, 'rate_limited'); expect([r.status, r.json.code]).toEqual([429, 'rate']);
+    r = await begin(401, 'bad_signature'); expect([r.status, r.json.code]).toEqual([503, 'refused']);
+    r = await begin(404, ''); expect([r.status, r.json.code]).toEqual([503, 'refused']);
+    hub.ask.mockRejectedValueOnce(new Error('offline'));
+    r = await call('/staff/auth/begin', { email: 'a@example.test', password: 'pw' }, null); expect(r.status).toBe(503);
     expect((await call('/staff/auth/begin', { email: '', password: '' }, null)).status).toBe(400);
+  });
+  it('keeps the sign-in after a wrong or used code, and ends it after too many or a lost ticket', async () => {
+    const finish = async (status: number, code: string) => { hub.ask.mockResolvedValueOnce({ ok: false, status, code }); return call('/staff/auth/finish', { flow: sealFlow('ticket-1234567890abcdef', 'n'.repeat(22)), code: '123456' }, null); };
+    let r = await finish(401, 'bad_code'); expect([r.status, r.json.code]).toEqual([401, 'refused']);
+    r = await finish(401, 'code_reused'); expect(r.json.code).toBe('refused');
+    r = await finish(401, 'sign_in_ended'); expect([r.json.code, r.json.error]).toEqual(['auth', 'Too many wrong codes. Start the sign-in again.']);
+    r = await finish(401, 'bad_ticket'); expect(r.json.code).toBe('auth');
+    r = await finish(403, 'no_access'); expect([r.status, r.json.code]).toEqual([403, 'auth']);
+    r = await finish(403, 'invalid_code'); expect(r.json.code).toBe('auth');
+    r = await finish(429, 'rate_limited'); expect(r.json.code).toBe('rate');
+    expect(hub.ask.mock.calls[0]).toEqual(['/internal/v1/sso/app/verify', { biz: 'cleanguys', ticket: 'ticket-1234567890abcdef', code: '123456' }]);
+    expect(db.server).not.toHaveBeenCalledWith('staff_app_session_start', expect.anything());
   });
   it('takes at most 10 codes for one sign-in', async () => {
     lim.hit.mockResolvedValueOnce(false);
     const r = await call('/staff/auth/finish', { flow: sealFlow('ticket-1234567890abcdef', 'n'), code: '123456' }, null);
     expect(r.status).toBe(429);
     expect(lim.hit).toHaveBeenCalledWith('m:staff-finish-ticket', 'k:ticket-1234567890abcdef', 10, '1 hour');
-    expect(hub.post).not.toHaveBeenCalled();
+    expect(hub.ask).not.toHaveBeenCalled();
   });
   it('never gives a token without a valid flow, a code and a verified assertion', async () => {
     expect((await call('/staff/auth/finish', { flow: 'nope', code: '123456' }, null)).status).toBe(401);
     expect((await call('/staff/auth/finish', { flow: sealFlow('ticket-1234567890abcdef', 'n'), code: '1' }, null)).status).toBe(400);
-    hub.post.mockResolvedValueOnce({ assertion: 'not.a.jws' });
+    hub.ask.mockResolvedValueOnce({ ok: true, data: { assertion: 'not.a.jws' } });
     const r = await call('/staff/auth/finish', { flow: sealFlow('ticket-1234567890abcdef', 'n'), code: '123456' }, null);
     expect(r.status).toBe(401);
     expect(db.server).not.toHaveBeenCalledWith('staff_app_session_start', expect.anything());

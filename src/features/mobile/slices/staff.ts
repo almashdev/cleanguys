@@ -4,7 +4,7 @@ import { requestHubCall } from '@almash/kit/comms';
 import { env } from '@/lib/env';
 import { door, server, type DoorCall } from '@/lib/db';
 import type { DoorNames } from '@/lib/db/types';
-import { hubPost, ROLE_MAP, ROLES, type Role } from '@/server/session';
+import { hubAsk, hubData, ROLE_MAP, ROLES, type Role } from '@/server/session';
 import { newToken, storeFile, tokenHash } from '@/server/sub';
 import { payments } from '@/integrations/payments';
 import { documents } from '@/integrations/esign';
@@ -40,7 +40,7 @@ export async function staffSession(req: Request): Promise<AppStaff | null> {
   if (st.state === 'ended') return null;
   if (st.state === 'check') {
     try {
-      const next = applyCheck(s, (await hubPost('/internal/v1/sso/check', { sid: s.sid, biz: env.slug })) as CheckReply);
+      const next = applyCheck(s, (await hubData('/internal/v1/sso/check', { sid: s.sid, biz: env.slug })) as CheckReply);
       if (!next) { await server('staff_revoke', { sid: s.sid }); return null; }
       await server('staff_app_session_checked', { token_sha256, sfa: next.sfa, mv: next.mv });
     } catch {
@@ -84,15 +84,37 @@ export function openFlow(v: unknown, nowS = Math.floor(Date.now() / 1000)): { ti
     return typeof o.t === 'string' && typeof o.n === 'string' && typeof o.e === 'number' && o.e > nowS ? { ticket: o.t, nonce: o.n } : null;
   } catch { return null; }
 }
-/** The hub's answer status from hubPost's error, to tell wrong details from a hub that is down or not ready. */
-const hubStatus = (e: unknown) => Number(/hub answered (\d{3})/.exec(e instanceof Error ? e.message : '')?.[1] ?? 0);
-const hubWords = (e: unknown, wrong: string) => {
-  const st = hubStatus(e);
-  if (st === 400 || st === 401 || st === 403) return fail(wrong, 'auth', 401);
-  if (st === 429) return fail('Too many tries. Wait a minute and try again.', 'rate', 429);
-  if (st === 404) return fail('Staff sign-in in the app opens soon. It needs the Almash hub update.', 'refused', 503);
-  return fail('The sign-in service did not answer. Try again in a moment.', 'refused', 503);
+// The hub's app sign-in (almash hub /internal/v1/sso/app/start and /verify, signed like /sso/exchange). Each refusal
+// code of the hub, in plain words. Code `auth`: the half-done sign-in is over and the phone goes back to step one; the
+// others keep it, so the person can try another code.
+const DOWN = () => fail('The sign-in service did not answer. Try again in a moment.', 'refused', 503);
+const START_WORDS: Record<string, { words: string; code: 'auth' | 'refused' | 'rate' | 'bad_request'; status: number }> = {
+  bad_credentials: { words: 'That email and password do not match your Almash account, or the account is locked. Try again in 15 minutes if it keeps failing.', code: 'auth', status: 401 },
+  rate_limited: { words: 'Too many tries. Try again within the hour.', code: 'rate', status: 429 },
+  bad_request: { words: 'Enter your email and password.', code: 'bad_request', status: 400 }
 };
+const VERIFY_WORDS: Record<string, { words: string; code: 'auth' | 'refused' | 'rate' | 'bad_request'; status: number }> = {
+  bad_code: { words: 'That code is not right. Try the newest code from your app.', code: 'refused', status: 401 },
+  code_reused: { words: 'That code was already used. Wait for the next one.', code: 'refused', status: 401 },
+  sign_in_ended: { words: 'Too many wrong codes. Start the sign-in again.', code: 'auth', status: 401 },
+  bad_ticket: { words: 'The sign-in has ended. Start again.', code: 'auth', status: 401 },
+  no_access: { words: 'This Almash account has no access to CleanGuys. Ask an Admin to add you.', code: 'auth', status: 403 },
+  rate_limited: { words: 'Too many tries. Wait a minute and try again.', code: 'rate', status: 429 },
+  bad_request: { words: 'Enter the code from your authenticator app, or a recovery code.', code: 'bad_request', status: 400 }
+};
+/** A hub refusal as our answer. 404: the hub has no app sign-in yet; another 401 or 403 (a key the hub does not know)
+ *  or anything else is the service, never the person's details. */
+const hubRefusal = (r: { status: number; code: string }, words: typeof START_WORDS) => {
+  const w = Object.hasOwn(words, r.code) ? words[r.code] : undefined;
+  if (w) return fail(w.words, w.code, w.status);
+  if (r.status === 404) return fail('Staff sign-in in the app is not available yet. It needs the Almash hub update.', 'refused', 503);
+  // the code was right but the hub could not finish (invalid_code, refused): only a new sign-in helps
+  if (r.status === 403 && words === VERIFY_WORDS) return fail('Sign-in could not finish. Start again.', 'auth', 401);
+  return DOWN();
+};
+export const ENROL = 'Set up your authenticator app on the Almash sign-in page on the web first. Then sign in here with the code it shows.';
+/** The nonce the hub binds to the sign-in: 16 to 48 characters of A-Za-z0-9_- (the hub's rule). */
+export const NONCE = /^[A-Za-z0-9_-]{16,48}$/;
 let keys: HubKeys | null = null;
 const hubKeys = () => (keys ??= new HubKeys(env.hubInternalUrl()));
 const PROBLEM: Record<string, string> = {
@@ -103,11 +125,16 @@ const PROBLEM: Record<string, string> = {
 async function begin(body: unknown): Promise<Response> {
   const b = readSignIn(body); if (!b.ok) return fail(b.message, 'bad_request', 400);
   const nonce = rand();
-  let r: { ticket?: unknown; second_step?: unknown };
-  try { r = (await hubPost('/internal/v1/sso/app/start', { biz: env.slug, email: b.v.email, password: b.v.password, nonce })) as typeof r; }
-  catch (e) { return hubWords(e, 'That email and password do not match your Almash account.'); }
-  if (typeof r?.ticket !== 'string' || !/^[A-Za-z0-9_-]{16,200}$/.test(r.ticket)) return fail('The sign-in service did not answer. Try again in a moment.', 'refused', 503);
-  return done({ flow: sealFlow(r.ticket, nonce), second_step: typeof r.second_step === 'string' ? r.second_step.slice(0, 200) : 'Enter the code from your authenticator app.' });
+  if (!NONCE.test(nonce)) return DOWN();
+  let r: Awaited<ReturnType<typeof hubAsk<{ ticket?: unknown; second_step?: unknown }>>>;
+  try { r = await hubAsk('/internal/v1/sso/app/start', { biz: env.slug, email: b.v.email, password: b.v.password, nonce }); }
+  catch { return DOWN(); }
+  // no authenticator yet: not a wrong answer but a step to do first, so the phone shows it as a message, not an error
+  if (!r.ok && r.code === 'enrol_on_web') return done({ enrol: ENROL });
+  if (!r.ok) return hubRefusal(r, START_WORDS);
+  const d = r.data;
+  if (typeof d?.ticket !== 'string' || !/^[A-Za-z0-9_-]{16,200}$/.test(d.ticket)) return DOWN();
+  return done({ flow: sealFlow(d.ticket, nonce), second_step: typeof d.second_step === 'string' ? d.second_step.slice(0, 200) : 'Enter the code from your authenticator app, or a recovery code.' });
 }
 
 async function finish(body: unknown): Promise<Response> {
@@ -116,11 +143,14 @@ async function finish(body: unknown): Promise<Response> {
   if (!flow) return fail('That sign-in took too long. Start again.', 'auth', 401);
   // at most 10 codes for one sign-in, whatever address they come from
   if (!(await rateHit('m:staff-finish-ticket', await rateKeyOf(flow.ticket), 10, '1 hour'))) return fail('Too many tries for this sign-in. Start again.', 'rate', 429);
+  // an authenticator code or a recovery code (the hub reads at most 64 characters)
   const code = typeof o.code === 'string' ? o.code.replace(/\s/g, '') : '';
-  if (!/^[A-Za-z0-9-]{6,32}$/.test(code)) return fail('Enter the code from your second step.', 'bad_request', 400);
-  let r: { assertion?: unknown };
-  try { r = (await hubPost('/internal/v1/sso/app/verify', { biz: env.slug, ticket: flow.ticket, code })) as typeof r; }
-  catch (e) { return hubWords(e, 'That code did not work. Try the newest one.'); }
+  if (!/^[A-Za-z0-9-]{6,64}$/.test(code)) return fail('Enter the code from your authenticator app, or a recovery code.', 'bad_request', 400);
+  let h: Awaited<ReturnType<typeof hubAsk<{ assertion?: unknown }>>>;
+  try { h = await hubAsk('/internal/v1/sso/app/verify', { biz: env.slug, ticket: flow.ticket, code }); }
+  catch { return DOWN(); }
+  if (!h.ok) return hubRefusal(h, VERIFY_WORDS);
+  const r = h.data;
   if (typeof r?.assertion !== 'string') return fail('That sign-in could not be confirmed. Start again.', 'auth', 401);
   // the same checks as the website's /sso/callback: signature, audience, age, nonce, second step, role, single use
   const v = await verifyAssertion(r.assertion, {

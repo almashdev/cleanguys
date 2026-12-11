@@ -18,14 +18,16 @@ export const MOBILE_MIN_BUILD = 1;
 export type Method = 'GET' | 'POST';
 /** 'module': the route's slice module checks the caller itself (staff, partner and investor sign-ins), see slices/. */
 export type Who = 'public' | 'client' | 'crew' | 'module';
-/** `attest`: a signed-out write that needs the phone check (src/server/attest.ts) before it runs. */
-export interface MobileRoute { method: Method; path: string; auth: Who; perMinute: number; what: string; attest?: true }
+/** `attest`: a signed-out write that needs the phone check (src/server/attest.ts) before it runs. `noAttest`: why a
+ *  signed-out write runs without it (read-only or consent-only); a test needs one of the two on every public form. */
+export interface MobileRoute { method: Method; path: string; auth: Who; perMinute: number; what: string; attest?: true; noAttest?: string }
 
 export const MOBILE_ROUTES: readonly MobileRoute[] = [
   { method: 'GET', path: '/meta', auth: 'public', perMinute: 60, what: 'API version, oldest supported build, services, support links' },
   { method: 'POST', path: '/auth/sign-in', auth: 'public', perMinute: 10, what: 'Client: email and password to a token' },
   { method: 'POST', path: '/auth/refresh', auth: 'public', perMinute: 20, what: 'Client: a refresh token to a new token' },
-  { method: 'GET', path: '/attest/challenge', auth: 'public', perMinute: 30, what: 'A one-use challenge the phone signs before a signed-out form' },
+  { method: 'GET', path: '/attest/challenge', auth: 'public', perMinute: 30, what: 'A one-use challenge the phone signs before a signed-out form (?purpose=register for an iPhone key)' },
+  { method: 'POST', path: '/attest/register', auth: 'public', perMinute: 10, what: 'An iPhone keeps its App Attest key once per install (Apple\'s attestation checked)', noAttest: 'It is the phone check itself: Apple signs the key, and the challenge works once' },
   { method: 'POST', path: '/auth/crew/begin', auth: 'public', perMinute: 5, what: 'Crew: email a one-use sign-in link', attest: true },
   { method: 'POST', path: '/auth/crew/finish', auth: 'public', perMinute: 10, what: 'Crew: the link\'s token to a session token' },
   { method: 'POST', path: '/auth/sign-out', auth: 'client', perMinute: 30, what: 'Client: ends this phone\'s sign-in' },

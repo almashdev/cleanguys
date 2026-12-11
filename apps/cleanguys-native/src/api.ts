@@ -3,6 +3,7 @@
 
 export const API_VERSION = 1;
 import { createClient, type Answer, type ApiError } from '@almash/kit/native-app/api-core';
+import type { Proof } from '@almash/kit/attest';
 export type { Answer, ApiError };
 /** Who a call is made as. Each portal role has its own token (see session.ts); 'public' sends none. */
 export type Role = 'client' | 'crew' | 'staff' | 'fleet' | 'investor';
@@ -25,29 +26,37 @@ export interface Booking { service: string; property_type: string; address: stri
 type Fetch = (url: string, init: { method: string; headers: Record<string, string>; body?: string }) => Promise<{ status: number; json: () => Promise<unknown> }>;
 /** The signed-out writes that carry the phone check (the server marks the same routes `attest: true`). */
 export const ATTEST_PATHS: readonly string[] = ['/public/contact', '/public/quote', '/public/apply', '/public/partner-request', '/client/quote-request',
-  '/auth/sign-up', '/auth/forgot', '/auth/email-link', '/auth/crew/begin', '/fleet/auth/begin', '/investor/auth/begin'];
-/** The phone's proof for `data` (src/attest.ts: Apple App Attest or Google Play Integrity), or null when the phone cannot give one. */
-export type Proof = { platform: 'ios'; key_id: string; attestation: string } | { platform: 'android'; token: string };
-export type Attest = (data: string, project: string | null) => Promise<Proof | null>;
+  '/auth/sign-up', '/auth/forgot', '/auth/email-link', '/auth/crew/begin', '/fleet/auth/begin', '/investor/auth/begin', '/chat/open'];
+/** The server's side of the phone check: a one-use challenge, and (iPhone, once per install) keeping the App Attest key. */
+export interface AttestAsk {
+  challenge(purpose: 'register' | 'form'): Promise<{ challenge: string; project: string | null } | null>;
+  register(p: { keyId: string; attestation: string; challenge: string }): Promise<boolean>;
+}
+/** The phone's proof for the exact body text (src/attest.ts, the kit's attestBody), or null when it cannot give one. */
+export type Attest = (body: string, ask: AttestAsk) => Promise<Proof | null>;
 /** Where the tokens live. `refresh` gets a new client token after an expired one, or null when the person must sign in again. */
 export interface TokenStore { get(who: Role): Promise<string | null>; refresh(): Promise<string | null> }
 
 export function createApi(base: string, build: number, store: TokenStore, f: Fetch = fetch as unknown as Fetch, attest?: Attest) {
-  const once = <T>(token: string | null, method: 'GET' | 'POST', path: string, body?: unknown): Promise<Answer<T>> => {
-    const c = createClient(base, build, 'x-cleanguys-build', async () => token, f);
+  const once = <T>(token: string | null, method: 'GET' | 'POST', path: string, body?: unknown, header?: Record<string, string>): Promise<Answer<T>> => {
+    const send: Fetch = header ? (url, init) => f(url, { ...init, headers: { ...init.headers, ...header } }) : f;
+    const c = createClient(base, build, 'x-cleanguys-build', async () => token, send);
     return method === 'GET' ? c.get<T>(path) : c.post<T>(path, body);
   };
-  /** A signed-out form: a one-use challenge from the server, the phone's proof over the challenge and the route, sent as `_attest`. */
-  async function withProof(path: string, body: unknown): Promise<unknown> {
-    const c = await once<{ challenge: string; project: string | null }>(null, 'GET', '/attest/challenge');
-    if (!c.ok || !attest) return body;
-    const proof = await attest(`${c.data.challenge}|POST ${path}`, c.data.project).catch(() => null);
-    return proof ? { ...(body && typeof body === 'object' ? body : {}), _attest: { ...proof, challenge: c.data.challenge } } : body;
+  const ask: AttestAsk = {
+    challenge: async (purpose) => { const r = await once<{ challenge: string; project: string | null }>(null, 'GET', `/attest/challenge?purpose=${purpose}`); return r.ok ? r.data : null; },
+    register: async (p) => (await once<Record<string, never>>(null, 'POST', '/attest/register', p)).ok
+  };
+  /** A signed-out form: the phone's proof over a one-use challenge and the exact body text, sent in `x-attest`. The
+   *  client sends JSON.stringify(body), so the text proved here is the text sent. A phone without a proof sends none. */
+  async function proofHeader(body: unknown): Promise<Record<string, string> | undefined> {
+    const proof = attest ? await attest(JSON.stringify(body ?? {}), ask).catch(() => null) : null;
+    return proof ? { 'x-attest': JSON.stringify(proof) } : undefined;
   }
   async function call<T>(who: Who, method: 'GET' | 'POST', path: string, body?: unknown): Promise<Answer<T>> {
-    if (attest && who === 'public' && method === 'POST' && ATTEST_PATHS.includes(path)) body = await withProof(path, body);
+    const header = who === 'public' && method === 'POST' && ATTEST_PATHS.includes(path) ? await proofHeader(body) : undefined;
     const token = who === 'public' ? null : await store.get(who);
-    const r = await once<T>(token, method, path, body);
+    const r = await once<T>(token, method, path, body, header);
     // a client token that ran out is renewed once, then the call is tried again
     if (!r.ok && r.code === 'auth' && who === 'client' && token) {
       const next = await store.refresh();

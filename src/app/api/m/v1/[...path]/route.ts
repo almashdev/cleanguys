@@ -12,7 +12,7 @@ import {
   type MobileRoute
 } from '@/features/mobile/contract';
 import { done, fail, readBody } from '@/features/mobile/respond';
-import { ATTEST_DOWN, attestGate, newChallenge } from '@/server/attest';
+import { ATTEST_DOWN, ATTEST_REFUSED, attestGate, newChallenge, registerKey } from '@/server/attest';
 import { MODULES, MODULE_ROUTES } from '@/features/mobile/slices';
 
 // The native app's API (contract: src/features/mobile/contract.ts). Bearer tokens only, no cookie is ever read here. A
@@ -61,19 +61,19 @@ async function handle(req: Request, path: string[]): Promise<Response> {
   try { wait = await limited(req, route, route.auth === 'public' ? null : (email ?? session)); }
   catch { return fail('Not available right now. Try again in a minute.', 'refused', 503); }
   if (wait !== null) return fail('Too many tries. Wait a minute and try again.', 'rate', 429, { 'retry-after': String(wait) });
-  let body: unknown = {};
+  let body: unknown = {}; let raw = '';
   if (req.method === 'POST') {
     // a body is read only up to a cap, counted on the bytes that arrive: photos and files may be large, every other write is small
     const cap = /photo|file|evidence|upload|logo|document|signature/.test(route.path) ? 45_000_000 : 1_000_000;
     const text = await readBody(req, cap).catch(() => '');
     if (text === null) return fail('That is too large to send.', 'bad_request', 413);
+    raw = text;
     try { body = text ? JSON.parse(text) : {}; } catch { body = {}; }
   }
   if (route.attest) {
-    // a signed-out write: the phone check first (src/server/attest.ts), then the proof is dropped from the body
-    const refused = await attestGate(route, body).catch(() => ATTEST_DOWN);
+    // a signed-out write: the phone check over the exact body first (src/server/attest.ts, the proof in `x-attest`)
+    const refused = await attestGate(route, raw, req.headers.get('x-attest')).catch(() => ATTEST_DOWN);
     if (refused) return fail(refused, 'refused', 403);
-    if (body && typeof body === 'object') delete (body as Record<string, unknown>)._attest;
   }
   const crew = <T = Record<string, unknown>>(name: Parameters<typeof server>[0], p: Record<string, unknown> = {}) => server<T>(name, { ...p, session });
 
@@ -85,7 +85,14 @@ async function handle(req: Request, path: string[]): Promise<Response> {
       case 'GET /meta':
         return done({ version: MOBILE_API_VERSION, min_build: MOBILE_MIN_BUILD, site: env.siteOrigin, help: `${env.siteOrigin}/contact`, privacy: `${env.siteOrigin}/privacy`, terms: `${env.siteOrigin}/terms`,
           create_account: `${env.siteOrigin}/account/login`, services: services.map((x) => ({ slug: x.slug, name: x.name, blurb: x.shortName })) });
-      case 'GET /attest/challenge': return done({ challenge: newChallenge(), project: env.playProjectNumber });
+      case 'GET /attest/challenge': return done(newChallenge(new URL(req.url).searchParams.get('purpose')));
+      case 'POST /attest/register': {
+        // an iPhone's App Attest key, once per install; the kit checks Apple's chain before the key is kept
+        const r = await registerKey(body);
+        if (r.ok) return done({});
+        if (r.code === 'not_set_up') return fail('The phone check is not set up yet.', 'refused', 503);
+        return fail(r.code === 'bad_request' ? 'That is not a phone key.' : ATTEST_REFUSED, r.code === 'bad_request' ? 'bad_request' : 'refused', r.code === 'bad_request' ? 400 : 403);
+      }
       case 'POST /auth/sign-in': {
         const b = readSignIn(body); if (!b.ok) return fail(b.message, 'bad_request', 400);
         const s = supa(); if (!s) return fail('Sign-in is not available right now.', 'refused', 503);

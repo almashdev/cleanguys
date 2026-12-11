@@ -37,9 +37,11 @@ describe('the public form routes', () => {
     const [kind, body, , opts] = capture.mock.calls[0] as unknown as [string, Record<string, unknown>, Headers, { signedIn?: boolean; appForm?: boolean }];
     expect(kind).toBe('contact'); expect(body.path).toBe('/app'); expect(opts).toEqual({ appForm: true }); expect(body.turnstile).toBeUndefined();
   });
-  it('mark every form as a signed-out write that needs the phone check', async () => {
+  it('mark every signed-out form as needing the phone check, or give the reason it needs none', async () => {
     const { module } = await import('./public');
-    expect(module.routes.filter((r) => r.method === 'POST').every((r) => r.attest === true)).toBe(true);
+    const forms = module.routes.filter((r) => r.method === 'POST' && r.auth === 'public');
+    expect(forms.every((r) => r.attest === true ? !r.noAttest : (r.noAttest ?? '').length > 20)).toBe(true);
+    expect(forms.filter((r) => !r.attest).map((r) => r.path).sort()).toEqual(['/chat', '/public/cookie-choice']);
     expect(module.routes.filter((r) => r.method === 'GET').some((r) => r.attest)).toBe(false);
   });
   it('turn a refusal of the quote capture into a refused answer', async () => {
@@ -91,8 +93,14 @@ describe('the app routes for chat, cookies, referral and Guide me', () => {
     const p = await run('POST', '/guide-me', { op: 'pref', on: true }, {}, { authorization: 'Bearer nope' });
     expect(p.status).toBe(401); expect(db).not.toHaveBeenCalled();
   });
+  it('opens a chat only on the route with the phone check', async () => {
+    const r = await run('POST', '/chat', { action: 'open', vid: '11111111-2222-4333-8444-555555555555' });
+    expect(r.status).toBe(400); expect(hit).not.toHaveBeenCalled();
+  });
   it('stops chat at the site limit before the assistant runs', async () => {
     hit.mockResolvedValue(false);
+    const o = await run('POST', '/chat/open', { action: 'poll', vid: '11111111-2222-4333-8444-555555555555' });
+    expect(o.status).toBe(429);
     const r = await run('POST', '/chat', { action: 'send', token: 'a'.repeat(64), text: 'hello' });
     expect(r.status).toBe(429); expect(r.json.code).toBe('rate');
   });

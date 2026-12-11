@@ -11,14 +11,17 @@ import { forgetMe, staff } from './parts';
 export function StaffSignIn({ onDone }: { onDone: () => void }) {
   const [email, setEmail] = useState(''); const [password, setPassword] = useState(''); const [code, setCode] = useState('');
   const [flow, setFlow] = useState<{ flow: string; second_step: string } | null>(null);
-  const [busy, setBusy] = useState(false); const [err, setErr] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false); const [err, setErr] = useState<string | null>(null); const [enrol, setEnrol] = useState<string | null>(null);
+  const [recovery, setRecovery] = useState(false);
   async function first() {
     const need = [...(email.trim() ? [] : ['your email address']), ...(password ? [] : ['your password'])];
     if (need.length) { setErr(`Add ${need.join(' and ')}.`); return; }
-    setBusy(true); setErr(null);
+    setBusy(true); setErr(null); setEnrol(null);
     const r = await staff.begin(email.trim(), password);
     setBusy(false);
     if (!r.ok) { setErr(r.error); return; }
+    // no authenticator on the account yet: a step to do on the web first, shown as a message
+    if ('enrol' in r.data) { setEnrol(r.data.enrol); return; }
     setPassword(''); setFlow(r.data);
   }
   async function second() {
@@ -27,7 +30,8 @@ export function StaffSignIn({ onDone }: { onDone: () => void }) {
     setBusy(true); setErr(null);
     const r = await staff.finish(flow.flow, code.trim(), Device.modelName ?? 'Phone');
     setBusy(false);
-    if (!r.ok) { setErr(r.error); if (r.code === 'auth') { setFlow(null); setCode(''); } return; }
+    // a wrong or used code keeps the sign-in for another try; `auth` (too many codes, ended, no access) starts again
+    if (!r.ok) { setErr(r.error); setCode(''); if (r.code === 'auth') setFlow(null); return; }
     await saveToken('staff', r.data.token); await saveFunctions(r.data.functions); forgetMe(); success(); onDone();
   }
   return (
@@ -38,15 +42,17 @@ export function StaffSignIn({ onDone }: { onDone: () => void }) {
         {flow ? (
           <>
             <P>{flow.second_step}</P>
-            <Field label="Code" value={code} onChangeText={setCode} keyboardType="number-pad" autoComplete="one-time-code" textContentType="oneTimeCode" enterKeyHint="go" onSubmitEditing={second} maxLength={32} />
+            <Field label={recovery ? 'Recovery code' : 'Code'} value={code} onChangeText={setCode} keyboardType={recovery ? 'default' : 'number-pad'} autoCapitalize="none" autoComplete={recovery ? 'off' : 'one-time-code'} textContentType={recovery ? 'none' : 'oneTimeCode'} enterKeyHint="go" onSubmitEditing={second} maxLength={64} />
             {err ? <Note kind="bad">{err}</Note> : null}
             <Button title="Sign in" onPress={second} busy={busy} />
-            <Button kind="quiet" title="Start again" onPress={() => { setFlow(null); setCode(''); setErr(null); }} />
+            <Button kind="quiet" title={recovery ? 'Use the code from my app' : 'Use a recovery code'} onPress={() => { setRecovery(!recovery); setCode(''); }} />
+            <Button kind="quiet" title="Start again" onPress={() => { setFlow(null); setCode(''); setErr(null); setRecovery(false); }} />
           </>
         ) : (
           <>
             <Field label="Almash email" value={email} onChangeText={setEmail} keyboardType="email-address" autoComplete="email" textContentType="emailAddress" autoCapitalize="none" inputMode="email" enterKeyHint="next" />
             <Field label="Password" value={password} onChangeText={setPassword} secureTextEntry autoComplete="current-password" textContentType="password" enterKeyHint="go" onSubmitEditing={first} />
+            {enrol ? <Note kind="warn">{enrol}</Note> : null}
             {err ? <Note kind="bad">{err}</Note> : null}
             <Button title="Staff: sign in with Almash" onPress={first} busy={busy} />
           </>

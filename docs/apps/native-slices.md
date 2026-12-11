@@ -42,8 +42,10 @@ route handler.
 Staff sign in on the phone with their Almash account and its second step (2FA); a password alone never gives a token.
 
 1. `POST /staff/auth/begin` `{ email, password }`: the server sends them with a fresh nonce to the hub (signed internal
-   call). The phone gets a signed, 10 minute `flow` and the words for the second step.
-2. `POST /staff/auth/finish` `{ flow, code, device }`: the server sends the code to the hub and checks the hub's assertion
+   call). The phone gets a signed, 10 minute `flow` and the words for the second step, or `{ enrol }` (words the phone
+   shows as a message) when the account has no authenticator yet.
+2. `POST /staff/auth/finish` `{ flow, code, device }`: `code` is the authenticator code or a recovery code (6 to 64
+   letters, digits and dashes). The server sends it to the hub and checks the hub's assertion
    exactly as `/sso/callback` does (`verifyAssertion`: signature, audience, age, nonce, aal2, known role, single use),
    maps the role with `ROLE_MAP`, runs `staff_sync`, and answers `{ token, role, name, functions, expires_at }`. The token
    is 32 random bytes; only its SHA-256 is kept (`app.staff_app_session`, migration 0077) with the hub `sid`, `sfa`, `mv`
@@ -67,8 +69,10 @@ For sibling slices (`src/features/mobile/slices/staff.ts`):
   (`slices/confirm.ts`): the first answers `{ message, confirm: { message, amount, confirm_id } }` and changes nothing; the
   second repeats the fields with `confirm: true`, `confirm_id` and `confirm_amount`. Each confirm id works once. The app's
   `ActForm` and `AdminForm` show the "Check and confirm" sheet.
-- Signed-out writes are `attest: true` routes: the route handler checks the phone (`src/server/attest.ts`) before the
-  module runs. A new signed-out write gets `attest: true` and its path in the app's `ATTEST_PATHS` (a test compares them).
+- Signed-out writes are `attest: true` routes: the route handler checks the phone (`src/server/attest.ts`, on
+  `@almash/kit/attest`) over the exact body text and the `x-attest` header before the module runs. A new signed-out
+  write gets `attest: true` and its path in the app's `ATTEST_PATHS` (a test compares them), or `noAttest: '<reason>'`
+  when it is read-only or consent-only (the cookie choice; chat calls that need the token of a checked `/chat/open`).
 - App side: `createStaffApi(api.call)` in `src/api/staff.ts`; `staff`, `useMe`, `useRead`, `ActForm`, `List`, `Page`,
   `Section`, `Pill`, `Tiles`, `FilePhoto` and `useOpen` in `src/screens/staff/parts.tsx`. The Staff portal's More tab lists
   every page of the site's staff menu whose path a slice maps in `links` (for example `'/staff/todos': 'StaffTodos'`), so
@@ -77,12 +81,23 @@ For sibling slices (`src/features/mobile/slices/staff.ts`):
   allowed parameters) and `POST /staff/act { name, params }` one of the pages' server actions (`ACTS`, same door name,
   parameters and words as `src/server/actions/staff.ts` and `subs-staff.ts`). A name not on the list answers 404.
 
-What the hub (almashdev/almash) must add for step 1 and 2 (until then step 1 answers "Staff sign-in in the app opens
-soon"), both signed internal calls like `/internal/v1/sso/exchange` and rate limited per account:
+The hub's side (almash hub, `hub/src/app/internal/v1/sso/app/`), both signed with the business key like
+`/internal/v1/sso/exchange` (`hubAsk` in `src/server/session.ts`). Answers come in the hub envelope `{ data, next_cursor,
+as_of }`, refusals as `{ error: { code, message } }`; `hubAsk` returns the `data`, or the status and the code. The table
+says what the phone gets; app code `auth` sends the phone back to step 1, the others keep the code step open.
 
-- `POST /internal/v1/sso/app/start` `{ biz, email, password, nonce }`: checks the password and that the person has a role
-  in `biz`; answers 200 `{ ticket, second_step }` (`ticket` 16 to 200 characters of `A-Za-z0-9_-`, one use, 10 minutes;
-  `second_step` the words to show, for example "Enter the code from your authenticator app"), 401 on wrong details.
-- `POST /internal/v1/sso/app/verify` `{ biz, ticket, code }`: checks the second step (TOTP or a recovery code) and answers
-  200 `{ assertion }`, the same EdDSA assertion as the exchange (aud `biz`, the nonce from start, aal2, sid, sfa, mv, jti),
-  401 on a wrong code. The session it starts is the one `/internal/v1/sso/check` answers for.
+| Hub call | Hub answer | Phone gets |
+|---|---|---|
+| `POST /internal/v1/sso/app/start` `{ biz, email, password, nonce }` (nonce 16 to 48 of `A-Za-z0-9_-`) | 200 `{ ticket, second_step }` | `{ flow, second_step }` |
+| | 401 `bad_credentials` | 401 `auth`: email and password do not match, or the account is locked |
+| | 409 `enrol_on_web` | 200 `{ enrol }`: set up the authenticator on the Almash sign-in page first |
+| | 429 `rate_limited` | 429 `rate` |
+| | 404, another 401 (key), 5xx, no answer | 503 `refused`: the service did not answer |
+| `POST /internal/v1/sso/app/verify` `{ biz, ticket, code }` | 200 `{ assertion }` | `{ token, role, name, functions, expires_at }` after `verifyAssertion` |
+| | 401 `bad_code`, `code_reused` | 401 `refused`: try the newest code |
+| | 401 `sign_in_ended`, `bad_ticket` | 401 `auth`: start again |
+| | 403 `no_access`, other 403 | 403 or 401 `auth`: no access, or start again |
+| | 429 `rate_limited` | 429 `rate` |
+
+The hub's `/internal/v1/sso/check` and `/sso/exchange` answers also come in the envelope: `hubData` opens it for the
+website's `/sso/callback`, the website session check and the app session check.

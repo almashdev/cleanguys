@@ -34,6 +34,8 @@ import type { MobileRoute } from '../contract';
 // Then the honeypot field, the route's per-minute limit and an hourly limit per salted address apply.
 const page = (path: string, what: string): MobileRoute => ({ method: 'GET', path, auth: 'public', perMinute: 60, what });
 const form = (path: string, what: string, perMinute: number): MobileRoute => ({ method: 'POST', path, auth: 'public', perMinute, what, attest: true });
+/** A signed-out write without the phone check, with the reason it needs none. */
+const plain = (path: string, what: string, perMinute: number, noAttest: string): MobileRoute => ({ method: 'POST', path, auth: 'public', perMinute, what, noAttest });
 const routes: readonly MobileRoute[] = [
   page('/pages/:slug', 'A public page by name (home, services, about, faq, blog, guide, privacy, get, versus and more)'),
   page('/pages/services/:service', 'One service page'),
@@ -49,9 +51,10 @@ const routes: readonly MobileRoute[] = [
   form('/public/quote', 'Send a quote request without signing in', 5),
   form('/public/apply', 'Send a subcontractor application', 3),
   form('/public/partner-request', 'Send a quote request to a partner site', 5),
-  form('/public/cookie-choice', 'Keep the cookie choice of this phone', 20),
+  plain('/public/cookie-choice', 'Keep the cookie choice of this phone', 20, 'Consent only: one of two words for a random visitor id, no person or message, 30 an hour per address'),
   page('/public/referral/:from', 'What a Sales referral already knows about the applicant'),
-  form('/chat', 'Live chat, the visitor side: open, poll, send, a person, contact details', 120),
+  form('/chat/open', 'Live chat, the visitor side: open a conversation', 20),
+  plain('/chat', 'Live chat, the visitor side: poll, send, a person, contact details', 120, 'Works only with the token of a chat opened through /chat/open, which has the phone check; polled every few seconds'),
   { method: 'GET', path: '/guide-me', auth: 'module', perMinute: 60, what: 'Guide me: the setting and the run to resume (staff, or a client with ?as=client)' },
   { method: 'POST', path: '/guide-me', auth: 'module', perMinute: 120, what: 'Guide me: keep it on, start, step and end a run' }
 ];
@@ -153,7 +156,12 @@ async function cookieChoice(body: unknown, key: string | null): Promise<Response
 
 /** The forms: read and clean the body, take the hourly limit, then pass it to the function the website form calls. */
 async function handleForm(ctx: MobileCtx): Promise<Response> {
-  if (ctx.route.path === '/chat') return chatAnswer(ctx.req, ctx.body);
+  // a conversation opens only on the checked route; the other chat calls need its token
+  if (ctx.route.path === '/chat/open') return chatAnswer(ctx.req, { ...(ctx.body && typeof ctx.body === 'object' ? ctx.body : {}), action: 'open' });
+  if (ctx.route.path === '/chat') {
+    if ((ctx.body as { action?: unknown } | null)?.action === 'open') return fail('Open the chat again.', 'bad_request', 400);
+    return chatAnswer(ctx.req, ctx.body);
+  }
   if (ctx.route.path === '/guide-me') return guideMeAnswer(ctx.req, 'POST', ctx.body);
   const key = await rateKey(ctx.req.headers);
   if (ctx.route.path === '/public/cookie-choice') return cookieChoice(ctx.body, key);

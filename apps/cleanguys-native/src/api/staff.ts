@@ -18,7 +18,8 @@ export type Params = Record<string, string | boolean | string[] | Array<Record<s
 
 export function createStaffApi(call: Call) {
   return {
-    begin: (email: string, password: string) => call<{ flow: string; second_step: string }>('public', 'POST', '/staff/auth/begin', { email, password }),
+    /** Step one: a flow for the code, or `enrol` (words to show) when the account has no authenticator yet. */
+    begin: (email: string, password: string) => call<{ flow: string; second_step: string } | { enrol: string }>('public', 'POST', '/staff/auth/begin', { email, password }),
     finish: (flow: string, code: string, device: string) => call<SignedIn>('public', 'POST', '/staff/auth/finish', { flow, code, device }),
     signOut: () => call<Record<string, never>>('staff', 'POST', '/staff/sign-out', {}),
     me: () => call<StaffMe>('staff', 'GET', '/staff/me'),
