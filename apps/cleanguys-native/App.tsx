@@ -6,6 +6,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import * as Linking from 'expo-linking';
 import { ThemeProvider, useTheme } from '@almash/kit/native-app/theme';
+import { Frame } from '@almash/kit/native-app/Layout';
 import { PortalShell } from '@almash/kit/native-app/PortalShell';
 import { Button, H1, Note, Screen, Skeleton } from '@almash/kit/native-app/ui';
 import { linkToken, type Meta } from './src/api';
@@ -40,9 +41,9 @@ function Main({ roles, fns, meta, refresh }: { roles: Role[]; fns: string[]; met
   return (
     <NavigationContainer linking={linking} theme={{ ...base, colors: { ...base.colors, primary: c.ink, background: c.bg, card: c.card, text: c.text, border: c.line } }}>
       <S.Navigator>
-        <S.Screen name="Home" options={{ headerShown: false }}>{() => <PortalShell portals={portals} roles={[...roles, ...fns]} />}</S.Screen>
+        <S.Screen name="Home" options={{ headerShown: false }}>{() => <Frame><PortalShell portals={portals} roles={[...roles, ...fns]} /></Frame>}</S.Screen>
         <S.Screen name="Page" options={({ route }) => ({ title: allScreens[route.params.screen]?.title ?? '' })}>
-          {({ route }) => { const d = allScreens[route.params.screen]; return d ? <d.Component params={route.params.params} /> : null; }}
+          {({ route }) => { const d = allScreens[route.params.screen]; return d ? <Frame><d.Component params={route.params.params} /></Frame> : null; }}
         </S.Screen>
       </S.Navigator>
       <Overlays roles={roles} fns={fns} />
