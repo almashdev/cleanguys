@@ -1,0 +1,87 @@
+import { useState } from 'react';
+import { Linking } from 'react-native';
+import { Badge, Button, Card, Field, H1, H2, P, Photo, Reveal, Row } from '@almash/kit/native-app/ui';
+import { money, words } from '../../api';
+import { COLOURS, isHex, priceText, when, type SitePage } from '../../api/crew';
+import { useGo } from '../../nav';
+import { takePhoto, usePrivatePhoto } from './files';
+import { Missing, PageList, Pick, Result, crewApi, useAct, useLoad, useSearch, Waiting } from './parts';
+
+const state = (v: string | null) => (v === 'active' ? 'on' : v === 'canceling' ? 'cancelled, on until the month ends' : v === 'past_due' ? 'payment failed' : v === 'ended' ? 'ended' : 'not subscribed');
+
+function Domain({ d, done }: { d: SitePage; done: () => void }) {
+  const s = d.site!; const dm = s.domain; const a = useAct(); const c = d.copy;
+  const [name, setName] = useState(dm.name ?? '');
+  const paying = dm.status === 'active' || dm.status === 'canceling' || dm.status === 'past_due';
+  return (
+    <Card><H2>{c.domainTitle ?? ''}</H2><Badge>{paying ? (dm.live ? 'live' : 'paused') : 'draft'}</Badge>
+      <P quiet>{`Your free address is ${s.free_origin}. ${c.domainFree}`}</P>
+      <Button kind="quiet" title="Open the free address" onPress={() => Linking.openURL(s.free_origin)} />
+      <Field label="Your domain" value={name} onChangeText={setName} placeholder="yourcompany.ca" autoCapitalize="none" maxLength={200} />
+      <Button kind="quiet" title={dm.name ? 'Save the domain' : 'Add a domain'} busy={a.busy === 'dom'} onPress={() => a.run('dom', () => crewApi.setDomain(name.trim()), done)} />
+      {dm.name && !dm.verified ? <><P>{c.domainRecord}</P><P>{`CNAME · ${dm.name} · ${dm.target}`}</P><P quiet>{c.domainAlias}</P><Button title="Check my domain" busy={a.busy === 'chk'} onPress={() => a.run('chk', () => crewApi.checkDomain(), done)} /></> : null}
+      {dm.name && dm.verified && !paying ? <><P>{c.domainSubscribe}</P><Button title={`Subscribe for ${c.price}`} busy={a.busy === 'sub'} onPress={() => a.run('sub', () => crewApi.subscribeDomain(), (r) => { Linking.openURL((r as { url: string }).url); })} /></> : null}
+      {dm.name && paying ? <><P>Own domain: {state(dm.status)}.{dm.status === 'past_due' && dm.grace_until ? ` Update your card by ${when(dm.grace_until)} or your site goes back to the free address.` : ''}{dm.status === 'canceling' && dm.period_end ? ` On until ${when(dm.period_end)}.` : ''}</P>
+        {dm.status !== 'canceling' ? <Button kind="quiet" title="Cancel the monthly payment" busy={a.busy === 'cx'} onPress={() => a.run('cx', () => crewApi.cancelDomain(), done)} /> : null}</> : null}
+      {dm.name && dm.status === 'ended' ? <P quiet>{c.domainEnded}</P> : null}
+      <Result ok={a.ok} bad={a.bad} />
+    </Card>
+  );
+}
+
+function Brand({ d, done }: { d: SitePage; done: () => void }) {
+  const s = d.site; const a = useAct(); const c = d.copy;
+  const [f, setF] = useState({ brand_name: s?.brand_name ?? '', slug: s?.slug ?? '', color: s?.color ?? '#1e40af', phone: s?.phone ?? '', email: s?.email ?? '', tagline: s?.tagline ?? '', about: s?.about ?? '' });
+  const [prices, setPrices] = useState<Record<string, string>>(Object.fromEntries(d.services.map((v) => [v.slug, v.from_cents ? (v.from_cents / 100).toFixed(2) : ''])));
+  const [logo, setLogo] = useState<string | null>(null); const [msg, setMsg] = useState<string | null>(null);
+  const cur = usePrivatePhoto(s?.logo_key ?? null);
+  const key = (k: keyof typeof f) => (v: string) => setF({ ...f, [k]: v });
+  const badPrice = d.services.some((v) => prices[v.slug]?.trim() && !priceText(prices[v.slug]!));
+  const miss = [...(f.brand_name.trim() ? [] : ['the name clients know you by']), ...(/^[a-z0-9-]+$/.test(f.slug.toLowerCase()) ? [] : ['a site name (small letters, numbers and dashes)']), ...(isHex(f.color) ? [] : ['the main colour as six digits, like #1e40af']), ...(/^[^\s@]+@[^\s@]+$/.test(f.email) ? [] : ['the email clients write to'])];
+  return (
+    <Card><H2>{(s ? c.brandTitle : c.setupTitle) ?? ''}</H2>
+      <Field label="Name clients know you by" value={f.brand_name} onChangeText={key('brand_name')} maxLength={60} />
+      <Field label={`Site name (small letters and dashes)${d.root ? ` for name.${d.root}` : ''}`} value={f.slug} onChangeText={key('slug')} maxLength={40} autoCapitalize="none" />
+      <Field label="Main colour (six digits, like #1e40af)" value={f.color} onChangeText={key('color')} maxLength={7} autoCapitalize="none" />
+      <Pick label="Or choose a colour" value={COLOURS.find(([, h]) => h === f.color.toLowerCase())?.[1] ?? ''} options={COLOURS.map(([n, h]) => [h, n] as [string, string])} onChange={key('color')} />
+      <Field label="Phone on the site" value={f.phone} onChangeText={key('phone')} keyboardType="phone-pad" />
+      <Field label="Email clients write to" value={f.email} onChangeText={key('email')} keyboardType="email-address" autoCapitalize="none" />
+      <Field label="One line about you" value={f.tagline} onChangeText={key('tagline')} maxLength={120} />
+      <Field label="About your company" value={f.about} onChangeText={key('about')} multiline maxLength={1500} />
+      {cur.uri ? <Photo uri={cur.uri} alt="Your logo" ratio={2} /> : null}
+      <Button kind="quiet" title={logo ? 'Logo chosen: choose another' : 'Logo (PNG or JPG, optional)'} onPress={async () => { const r = await takePhoto('library'); if (!r) return; if ('error' in r) setMsg(r.error); else { setMsg(null); setLogo(r.data); } }} />
+      {msg ? <P>{msg}</P> : null}
+      <H2>{c.pricesLegend ?? ''}</H2>
+      {d.services.map((v) => (
+        <Field key={v.slug} label={`${v.name} from ($)${v.floor_cents ? `, lowest allowed ${money(v.floor_cents)}` : `, ${c.noFloor}`}`} value={prices[v.slug] ?? ''} onChangeText={(t) => setPrices({ ...prices, [v.slug]: t })} inputMode="decimal" maxLength={12} />))}
+      <Missing list={miss} />{badPrice ? <P>Write each price as dollars, like 120.50.</P> : null}
+      <Button title="Save the site" disabled={miss.length > 0 || badPrice} busy={a.busy === 'save'}
+        onPress={() => a.run('save', () => crewApi.saveSite({ ...f, color: f.color.toLowerCase(), prices: d.services.map((v) => ({ service: v.slug, from: priceText(prices[v.slug] ?? '') })), ...(logo ? { logo } : {}) }), async () => { setLogo(null); done(); })} />
+      <Result ok={a.ok} bad={a.bad} />
+    </Card>
+  );
+}
+
+/** My site (/subcontractor/site): the company's own booking site: status, own domain, brand and prices, and the requests from it. */
+export function CrewSite() {
+  const go = useGo();
+  const { data: d, err, offline, reload } = useLoad(() => crewApi.site());
+  const a = useAct(); const [only, setOnly] = useState<'all' | 'new'>('all');
+  const s = useSearch(d?.leads ?? [], (l) => `${l.number} ${l.name} ${l.service} ${l.city ?? ''}`);
+  if (!d) return <PageList items={[<Waiting key="w" err={err} offline={offline} retry={reload} />]} onRefresh={reload} />;
+  const c = d.copy; const site = d.site;
+  if (!d.on) return <PageList items={[<H1 key="t">{c.title}</H1>, <P key="o">{c.off}</P>]} onRefresh={reload} />;
+  if (!['active', 'paused'].includes(d.company_status)) return <PageList items={[<H1 key="t">{c.title}</H1>, <P key="o">{c.notReady}</P>]} onRefresh={reload} />;
+  const leads = s.shown.filter((l) => only === 'all' || l.status === 'new');
+  const items = [
+    <H1 key="t">{c.title}</H1>, <P key="s" quiet>{c.sub}</P>,
+    ...(site ? [<Card key="st"><H2>{c.statusTitle ?? ''}</H2><Badge>{words(site.status)}</Badge>
+      {site.status === 'live' ? <><P>{`Live at ${site.origin}${site.live_at ? ` since ${when(site.live_at)}` : ''}.`}</P><Button kind="quiet" title="Open your site" onPress={() => Linking.openURL(site.origin)} /></> : site.status === 'paused' ? <P>{`Paused: ${site.paused_reason}`}</P> : <P>{c.draft}</P>}
+      {site.status === 'live' ? <Button kind="quiet" title={c.offline ?? ''} busy={a.busy === 'pub'} onPress={() => a.run('pub', () => crewApi.publish(false), reload)} /> : site.status === 'draft' ? <Button title={c.live ?? ''} busy={a.busy === 'pub'} onPress={() => a.run('pub', () => crewApi.publish(true), reload)} /> : null}
+      <Result ok={a.ok} bad={a.bad} /></Card>, <Domain key="dom" d={d} done={reload} />] : []),
+    <Brand key="brand" d={d} done={reload} />,
+    <H2 key="lh">{c.leadsTitle ?? ''}</H2>,
+    ...(leads.length ? leads.map((l, i) => <Reveal key={l.id} i={i}><Row title={`${l.number} · ${l.name}`} detail={[l.service, l.city, when(l.created_at), l.quote ? `quote ${money(l.quote.total_cents)}` : ''].filter(Boolean).join(' · ')} trailing={words(l.status)} onPress={() => go('CrewLead', { id: l.id })} /></Reveal>) : [<P key="le" quiet>{s.searching || only !== 'all' ? 'No request matches.' : c.leadsEmpty}</P>])
+  ];
+  return <PageList items={items} onRefresh={reload} header={s.bar} onSearch={s.show} actions={[{ id: 'new', label: 'New requests' }, { id: 'all', label: 'All' }]} onAction={(id) => setOnly(id as 'all' | 'new')} />;
+}

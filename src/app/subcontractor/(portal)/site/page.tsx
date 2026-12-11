@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { COPY } from '@/features/subs/copy';
 import { ActionForm } from '@/features/staff/ActionForm';
 import { Card, Empty, PageTitle, Pill, when } from '@/features/staff/ui';
 import { dollars } from '@/lib/money';
@@ -54,15 +55,15 @@ function DomainCard({ d, s }: { d: Site; s: NonNullable<Site['site']> }) {
 export default async function MySite() {
   const d = await subCall<Site>('wl_site_get');
   const s = d.site;
-  if (!d.on) return <><PageTitle title="My site" /><Empty>Partner sites are switched off right now.</Empty></>;
-  if (!['active', 'paused'].includes(d.company_status)) return <><PageTitle title="My site" /><Empty>Your own booking site opens once your onboarding is done.</Empty></>;
+  if (!d.on) return <><PageTitle title="My site" /><Empty>{COPY.site.off}</Empty></>;
+  if (!['active', 'paused'].includes(d.company_status)) return <><PageTitle title="My site" /><Empty>{COPY.site.notReady}</Empty></>;
   return (
     <>
-      <PageTitle title="My site" sub={`Your own booking site in your name and colours. Clients book you at your prices; ${d.fee_pct} percent of the price before tax is kept as the platform fee on jobs booked there.`} />
+      <PageTitle title="My site" sub={COPY.site.sub(d.fee_pct)} />
       <div className="space-y-6">
         {s ? (
           <Card title="Status" action={<Pill value={s.status} />}>
-            {s.status === 'live' ? <p className="text-sm">Live at <a className="font-semibold underline" href={s.origin} target="_blank" rel="noopener">{s.origin}</a>{s.live_at ? ` since ${when(s.live_at)}` : ''}.</p> : s.status === 'paused' ? <p className="text-sm">Paused: {s.paused_reason}</p> : <p className="text-sm">A draft: visitors cannot see it yet.</p>}
+            {s.status === 'live' ? <p className="text-sm">Live at <a className="font-semibold underline" href={s.origin} target="_blank" rel="noopener">{s.origin}</a>{s.live_at ? ` since ${when(s.live_at)}` : ''}.</p> : s.status === 'paused' ? <p className="text-sm">Paused: {s.paused_reason}</p> : <p className="text-sm">{COPY.site.draft}</p>}
             <div className="mt-4">{s.status === 'live' ? <ActionForm action={publishSite} label="Take the site offline" tone="quiet" hidden={{ live: 'no' }} /> : s.status === 'draft' ? <ActionForm action={publishSite} label="Put the site live" hidden={{ live: 'yes' }} /> : null}</div>
           </Card>) : null}
         {s ? <DomainCard d={d} s={s} /> : null}
@@ -86,8 +87,8 @@ export default async function MySite() {
             </fieldset>
           </ActionForm>
         </Card>
-        <Card title={`Requests from your site (${d.leads.length})`}>
-          {d.leads.length === 0 ? <Empty>No request yet. They arrive here and by email.</Empty> : (
+        <Card title={COPY.site.leadsTitle(d.leads.length)}>
+          {d.leads.length === 0 ? <Empty>{COPY.site.leadsEmpty}</Empty> : (
             <ul className="divide-y divide-slate-100" data-testid="site-leads">{d.leads.map((l) => (
               <li key={l.id} className="flex flex-wrap items-center justify-between gap-3 py-3"><span><Link href={`/subcontractor/site/leads/${l.id}`} className="font-semibold underline">{l.number} · {l.name}</Link> <span className="text-sm text-slate-700">{l.service}{l.city ? ` · ${l.city}` : ''} · {when(l.created_at)}{l.quote ? ` · quote ${dollars(l.quote.total_cents)}` : ''}</span></span><Pill value={l.status} /></li>))}</ul>)}
         </Card>

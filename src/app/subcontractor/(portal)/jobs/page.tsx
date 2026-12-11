@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { COPY } from '@/features/subs/copy';
 import { Card, Empty, PageTitle, Pill } from '@/features/staff/ui';
 import { dollars, longDay } from '@/lib/money';
 import { subCall, type SubJobRow } from '@/server/sub';
@@ -8,10 +9,10 @@ export default async function SubJobs() {
   const d = await subCall<{ open: SubJobRow[]; done: SubJobRow[] }>('sub_jobs');
   return (
     <>
-      <PageTitle title="Jobs" sub="Your schedule, soonest first. Open a job for the address, the checklist and the photos." />
+      <PageTitle title={COPY.jobs.title} sub={COPY.jobs.sub} />
       <div className="space-y-6">
-        <Card title={`Schedule (${d.open.length})`}>
-          {d.open.length === 0 ? <Empty>No job booked. Open offers are on the home page.</Empty> : (
+        <Card title={COPY.jobs.scheduleTitle(d.open.length)}>
+          {d.open.length === 0 ? <Empty>{COPY.jobs.scheduleEmpty}</Empty> : (
             <ul className="divide-y divide-slate-100" data-testid="sub-schedule">{d.open.map((j) => (
               <li key={j.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
                 <div><Link href={`/subcontractor/jobs/${j.id}`} className="font-semibold underline">{j.job_number} · {j.service}</Link>
@@ -19,8 +20,8 @@ export default async function SubJobs() {
                 <Pill value={j.status} />
               </li>))}</ul>)}
         </Card>
-        <Card title="Done">
-          {d.done.length === 0 ? <Empty>No finished job yet.</Empty> : <ul className="space-y-1 text-sm">{d.done.map((j) => <li key={j.id}><Link href={`/subcontractor/jobs/${j.id}`} className="underline">{j.job_number}</Link> · {j.service} · {longDay(j.date)} · <Pill value={j.status} /></li>)}</ul>}
+        <Card title={COPY.jobs.doneTitle}>
+          {d.done.length === 0 ? <Empty>{COPY.jobs.doneEmpty}</Empty> : <ul className="space-y-1 text-sm">{d.done.map((j) => <li key={j.id}><Link href={`/subcontractor/jobs/${j.id}`} className="underline">{j.job_number}</Link> · {j.service} · {longDay(j.date)} · <Pill value={j.status} /></li>)}</ul>}
         </Card>
       </div>
     </>

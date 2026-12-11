@@ -1,1 +1,13 @@
-{}
+{
+  "/subcontractor": "CrewHome",
+  "/subcontractor/calendar": "CrewCalendar",
+  "/subcontractor/earnings": "CrewEarnings",
+  "/subcontractor/guide": "CrewGuide",
+  "/subcontractor/jobs": "CrewJobs",
+  "/subcontractor/jobs/[id]": "CrewJob",
+  "/subcontractor/onboarding": "CrewOnboarding",
+  "/subcontractor/sign-in": "CrewSignIn",
+  "/subcontractor/sign-in/[token]": "CrewSignIn",
+  "/subcontractor/site": "CrewSite",
+  "/subcontractor/site/leads/[id]": "CrewLead"
+}
