@@ -6,3 +6,4 @@
 7e9555f1851f9af29a1f2ae7919a63b5886bf47d:packages/kit/src/payments/adapter.test.ts:stripe-access-token:77
 7e9555f1851f9af29a1f2ae7919a63b5886bf47d:packages/kit/src/payments/adapter.test.ts:stripe-access-token:89
 c3bce00be46173b1060cbce1d34c8a6489f09d30:packages/kit/src/auth/totp.test.ts:generic-api-key:6
+80c47c7b35768d7411cc2d03b3e60895a997a003:src/features/mobile/slices/client.test.ts:generic-api-key:15
