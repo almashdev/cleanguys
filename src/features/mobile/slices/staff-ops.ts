@@ -81,10 +81,12 @@ export const ACTS: Record<string, Act> = {
   disconnectGsc: a('admin_do', 'gsc_disconnect', () => ({}), 'Google is disconnected.'),
   saveCompanyDocument: a('admin_do', 'company_document_save', (p) => ({ id: str(p, 'id'), title: str(p, 'title'), kind: str(p, 'kind') || 'other', notes: str(p, 'notes'), expires_on: str(p, 'expires_on'), archived: str(p, 'archived') }), 'Saved.')
 };
+const GRACE_ADMIN = 'Admin changes wait until the sign-in service answers again.';
 async function act(me: AppStaff, name: string, raw: unknown): Promise<Response> {
   const spec = Object.hasOwn(ACTS, name) ? ACTS[name] : undefined;
   if (!spec) return fail('Not found.', 'not_found', 404);
   const p = obj(raw);
+  if (me.grace && spec.call === 'admin_do') return fail(GRACE_ADMIN, 'refused', 503);
   await door(me, spec.call, spec.name as DoorNames[typeof spec.call], spec.params(p));
   return done({ message: name === 'saveCompanyDocument' && !trim(p, 'id') ? 'Added. Now add its file.' : spec.done });
 }
@@ -130,6 +132,7 @@ async function bugs(me: AppStaff, raw: unknown): Promise<Response> {
       return got ? done({ type: got.mime, data: Buffer.from(got.body).toString('base64') }) : fail('No such picture.', 'not_found', 404);
     }
     if (me.role !== 'admin') return fail('This needs an Admin.', 'refused', 403);
+    if (me.grace) return fail(GRACE_ADMIN, 'refused', 503);
     const status = trim(b, 'status', 20);
     if (!(BUG_STATUSES as readonly string[]).includes(status)) return fail('Choose a status.', 'bad_request', 400);
     await server('kit_bug_report_update', { p_by: me.id, p: { id, status, note: str(b, 'note', 8000), fixed_in: str(b, 'fixed_in', 40) } });
@@ -163,6 +166,7 @@ async function docs(me: AppStaff, raw: unknown): Promise<Response> {
     return done({ type: f.content_type, name, data: Buffer.from(got.body as Uint8Array).toString('base64') });
   }
   if (op === 'add') {
+    if (me.grace) return fail(GRACE_ADMIN, 'refused', 503);
     const document = trim(b, 'document', 40); const data = str(b, 'data', DOC_MAX + 1);
     if (!UUID.test(document)) return fail('That document was not found.', 'not_found', 404);
     if (!data) return fail('Choose a PDF, PNG or JPEG file first.', 'bad_request', 400);

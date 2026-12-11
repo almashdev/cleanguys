@@ -7,6 +7,7 @@ const leg = vi.hoisted(() => ({ adminJobPatch: vi.fn(), adminJobMessage: vi.fn()
 const kit = vi.hoisted(() => ({ adminSaveDocument: vi.fn(), adminVersionGet: vi.fn() }));
 const who = vi.hoisted(() => ({ me: null as null | Record<string, unknown>, opts: [] as unknown[] }));
 vi.mock('@/lib/db', () => ({ server: db.server, door: db.door }));
+vi.mock('@/lib/env', () => ({ env: { sessionSecret: () => 'a'.repeat(40) } }));
 vi.mock('@/features/admin/legacy', () => ({ ...leg, adminDashboard: vi.fn(), adminJobs: vi.fn(), adminCustomers: vi.fn(), adminFinancials: vi.fn(), adminFleets: vi.fn(), adminInvoices: vi.fn(), adminServices: vi.fn() }));
 vi.mock('@/features/learn/server', () => ({ learn: { admin: vi.fn(), save: vi.fn() } }));
 vi.mock('@/server/investor', () => ({ investorDeps: () => ({ brand: { origin: 'https://cleanguys.example.test' } }) }));
@@ -98,14 +99,29 @@ describe('door actions and money', () => {
   });
   it('money actions wait while the hub is silent', async () => {
     who.me = { ...ADMIN, grace: true };
-    for (const name of ['approvePayout', 'switchPayouts', 'verifyPayoutBank']) expect((await call('/admin/act', { name, params: { id: JOB, on: 'true' } })).status).toBe(503);
+    for (const name of Object.keys(ACTS)) expect((await call('/admin/act', { name, params: { id: JOB, on: 'true', key: 'k', value: 'v' } })).status).toBe(503);
     expect(db.door).not.toHaveBeenCalled();
   });
-  it('approves a payout through the door with the site\'s words', async () => {
-    db.door.mockResolvedValueOnce({});
-    const r = await call('/admin/act', { name: 'approvePayout', params: { id: JOB } });
+  it('approves a payout through the door with the site\'s words, after the Admin confirms its amount once', async () => {
+    const used = new Set<string>();
+    db.server.mockImplementation(async (_n: string, p: { jti: string }) => ({ fresh: used.has(p.jti) ? false : (used.add(p.jti), true) }));
+    db.door.mockResolvedValue({ waiting: [{ id: JOB, amount_cents: 48000, company: 'Maple Crew' }] });
+    const first = await call('/admin/act', { name: 'approvePayout', params: { id: JOB } });
+    const c = first.json.data?.confirm as { amount: string; confirm_id: string; message: string };
+    expect(c).toMatchObject({ amount: '480.00', message: 'Approve the payout of $480.00 to Maple Crew? It is sent through Airwallex after the hold.' });
+    expect(db.door).not.toHaveBeenCalledWith(ADMIN, 'admin_do', 'payout_approve', expect.anything());
+    const params = { id: JOB, confirm: true, confirm_id: c.confirm_id, confirm_amount: '480.00' };
+    const r = await call('/admin/act', { name: 'approvePayout', params });
     expect(db.door).toHaveBeenCalledWith(ADMIN, 'admin_do', 'payout_approve', { id: JOB });
     expect(r.json.data?.message).toBe('Approved. It is sent through Airwallex after the hold.');
+    expect((await call('/admin/act', { name: 'approvePayout', params })).status).toBe(409);
+    expect(db.door.mock.calls.filter((x) => x[2] === 'payout_approve')).toHaveLength(1);
+  });
+  it('switching payouts confirms the new state; a payout no longer waiting is refused', async () => {
+    expect((await call('/admin/act', { name: 'switchPayouts', params: { on: 'false' } })).json.data?.confirm).toMatchObject({ amount: 'off' });
+    db.door.mockResolvedValueOnce({ waiting: [] });
+    expect((await call('/admin/act', { name: 'approvePayout', params: { id: JOB } })).status).toBe(404);
+    expect(db.door).not.toHaveBeenCalledWith(ADMIN, 'admin_do', expect.anything(), expect.anything());
   });
   it('a minimum price that is not dollars is refused before the door', async () => {
     expect((await call('/admin/act', { name: 'saveFloor', params: { slug: 'gutters', floor: 'cheap' } })).status).toBe(422);

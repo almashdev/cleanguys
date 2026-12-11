@@ -9,8 +9,11 @@ import { newToken, storeFile, tokenHash } from '@/server/sub';
 import { payments } from '@/integrations/payments';
 import { documents } from '@/integrations/esign';
 import { ledgerCsv, ledgerTables, VIEWS } from '@/features/staff/ledger';
+import { dollars } from '@/lib/money';
+import { rateHit, rateKeyOf } from '@/server/request';
 import { bearerToken, readSignIn, type MobileRoute } from '../contract';
 import { done, fail, type MobileCtx, type MobileModule } from '../respond';
+import { confirmStep, echo, typedCents } from './confirm';
 
 // Staff in the native app (REQ-094). Sign-in is the hub's, with its second step, never a password alone: the server
 // trades the hub's signed assertion (the same checks as /sso/callback) for an opaque token of 32 random bytes, and keeps
@@ -49,11 +52,13 @@ export async function staffSession(req: Request): Promise<AppStaff | null> {
 }
 
 export const SUSPENDED = 'Your access to the staff portal is suspended. Ask for it back in Settings.';
-/** Answers a staff route: 401 when not signed in, refused when suspended (unless `suspended` allows it) or when the
- *  route is for an Admin. `run` reads and writes only through `door(me, ...)`. */
-export async function staffDoor(ctx: Pick<MobileCtx, 'req'>, run: (me: AppStaff) => Promise<Response>, o: { admin?: boolean; suspended?: boolean } = {}): Promise<Response> {
+/** Answers a staff route: 401 when not signed in, 429 past the person's own limit for the route, refused when suspended
+ *  (unless `suspended` allows it) or when the route is for an Admin. `run` reads and writes only through `door(me, ...)`. */
+export async function staffDoor(ctx: Pick<MobileCtx, 'req' | 'route'>, run: (me: AppStaff) => Promise<Response>, o: { admin?: boolean; suspended?: boolean } = {}): Promise<Response> {
   const me = await staffSession(ctx.req);
   if (!me) return fail('Sign in again to continue.', 'auth', 401);
+  // per person after the sign-in, on top of the address limit of the route handler
+  if (!(await rateHit(`m:staff:${ctx.route.path}`, await rateKeyOf(me.id), ctx.route.perMinute, '1 minute'))) return fail('Too many tries. Wait a minute and try again.', 'rate', 429);
   if (me.suspended && !o.suspended) return fail(SUSPENDED, 'refused', 403);
   if (o.admin && me.role !== 'admin') return fail('This needs an Admin.', 'refused', 403);
   return run(me);
@@ -109,6 +114,8 @@ async function finish(body: unknown): Promise<Response> {
   const o = obj(body);
   const flow = openFlow(o.flow);
   if (!flow) return fail('That sign-in took too long. Start again.', 'auth', 401);
+  // at most 10 codes for one sign-in, whatever address they come from
+  if (!(await rateHit('m:staff-finish-ticket', await rateKeyOf(flow.ticket), 10, '1 hour'))) return fail('Too many tries for this sign-in. Start again.', 'rate', 429);
   const code = typeof o.code === 'string' ? o.code.replace(/\s/g, '') : '';
   if (!/^[A-Za-z0-9-]{6,32}$/.test(code)) return fail('Enter the code from your second step.', 'bad_request', 400);
   let r: { assertion?: unknown };
@@ -243,6 +250,30 @@ export const ACTS: Record<string, Act> = {
 };
 
 const GRACE = 'Money actions wait until the sign-in service answers again.';
+const GRACE_ADMIN = 'Admin changes wait until the sign-in service answers again.';
+
+/** What the person confirms before a money action runs (confirm.ts): the amount now, from the form or the database. */
+type Ask = { value: string; words: string } | Response;
+const typed = (p: P, words: (d: string) => string): Ask => {
+  const c = typedCents(p.amount);
+  return c === null ? fail('Write the amount in dollars, like 25.00.', 'bad_request', 400) : { value: echo(c), words: words(dollars(c)) };
+};
+export const CONFIRMS: Record<string, (me: AppStaff, p: P) => Promise<Ask>> = {
+  askRefund: async (_me, p) => typed(p, (d) => `Ask for a refund of ${d} to the client?`),
+  recordPayment: async (_me, p) => typed(p, (d) => `Record a payment of ${d}? The client gets a receipt by email.`),
+  decideRefund: async (me, p) => {
+    const rows = await door<Array<{ id: string; amount_cents: number; status: string }>>(me, 'staff_read', 'approvals', {});
+    const a = (Array.isArray(rows) ? rows : []).find((x) => x.id === v(p, 'id') && x.status === 'waiting');
+    if (!a) return fail('That refund is not waiting for a decision.', 'not_found', 404);
+    const d = dollars(a.amount_cents);
+    return { value: echo(a.amount_cents), words: str(p, 'answer') === 'approve' ? `Approve and send the refund of ${d}?` : `Decline the refund of ${d}?` };
+  },
+  bookQuoteNow: async (me, p) => {
+    const q = UUID.test(v(p, 'id')) ? await door<{ total_cents?: number } | null>(me, 'staff_read', 'quote', { id: v(p, 'id') }) : null;
+    if (!q) return fail('That quote was not found.', 'not_found', 404);
+    return { value: echo(Number(q.total_cents) || 0), words: `Book this quote of ${dollars(Number(q.total_cents) || 0)} without the client's signature?` };
+  }
+};
 /** A refund the door says is ready goes to the processor now (the same steps as the site's money action); the
  *  webhook records it in the ledger as well. */
 async function refundNow(r: Record<string, unknown>): Promise<{ ok: boolean; message: string }> {
@@ -277,12 +308,13 @@ async function act(me: AppStaff, name: string, raw: unknown): Promise<Response> 
   const spec = Object.hasOwn(ACTS, name) ? ACTS[name] : undefined;
   if (!spec) return fail('Not found.', 'not_found', 404);
   const p = obj(raw);
-  if (spec.money && me.grace) return fail(GRACE, 'refused', 503);
-  if (name === 'attachEvidence') {
-    const up = await evidenceKeys(p.photos, str(p, 'job_id'));
-    if (!up.ok) return fail(up.message, 'refused', 422);
-    p.keys = up.keys;
-  }
+  if (me.grace && spec.money) return fail(GRACE, 'refused', 503);
+  if (me.grace && spec.call === 'admin_do') return fail(GRACE_ADMIN, 'refused', 503);
+  // evidence photos come only through /staff/evidence, which checks the fee or claim before it stores them
+  if (name === 'attachEvidence') return fail('Not found.', 'not_found', 404);
+  const ask = Object.hasOwn(CONFIRMS, name) ? await CONFIRMS[name]!(me, p) : null;
+  if (ask instanceof Response) return ask;
+  if (ask) { const stop = await confirmStep({ action: name, staff: me.id, params: p, value: ask.value, words: ask.words }); if (stop) return stop; }
   const r = await door<Record<string, unknown> | null>(me, spec.call, spec.name as DoorNames[typeof spec.call], spec.params(p));
   const words = typeof spec.done === 'function' ? spec.done(p) : spec.done;
   if (spec.money === 'refund') {
@@ -291,6 +323,18 @@ async function act(me: AppStaff, name: string, raw: unknown): Promise<Response> 
     return out.ok ? done({ message: out.message }) : fail(out.message, 'refused', 502);
   }
   return done({ message: words, ...(spec.returns === 'id' && typeof r?.id === 'string' ? { id: r.id } : {}) });
+}
+
+/** Evidence for a fee or a damage claim: the door checks the role and the fee or claim and names its job before any photo
+ *  is stored; the photos go under that job, then the same door call as the site's action records them. */
+async function evidence(me: AppStaff, raw: unknown): Promise<Response> {
+  const p = obj(raw); const spec = ACTS.attachEvidence!;
+  const target = str(p, 'claim_id') ? { claim_id: str(p, 'claim_id') } : { charge_id: str(p, 'charge_id') };
+  const chk = await door<{ job_id?: unknown } | null>(me, 'staff_do', 'fee_evidence_attach', { ...target, check_only: 'true' });
+  const up = await evidenceKeys(p.photos, typeof chk?.job_id === 'string' ? chk.job_id : '');
+  if (!up.ok) return fail(up.message, 'refused', 422);
+  await door(me, spec.call, spec.name as DoorNames[typeof spec.call], spec.params({ ...p, keys: up.keys }));
+  return done({ message: 'Evidence saved.' });
 }
 
 /** Call on the shared line: the hub places the call in its browser phone from the shared number (Sales: only a lead
@@ -325,6 +369,7 @@ const R = {
   restore: r('POST', '/staff/restore', 5, 'Staff: a suspended person asks for access back'),
   read: r('POST', '/staff/read', 120, 'Staff: one of the staff pages\' door reads, by name'),
   act: r('POST', '/staff/act', 60, 'Staff: one of the staff pages\' actions, by name'),
+  evidence: r('POST', '/staff/evidence', 20, 'Staff: photos and a note as evidence for a fee or a damage claim'),
   call: r('POST', '/staff/call', 10, 'Staff: call a lead on the shared line'),
   file: r('POST', '/staff/file', 60, 'Staff: a private file (photo, evidence, document)')
 };
@@ -359,6 +404,7 @@ export const module: MobileModule = {
       return done(d);
     });
     if (route === R.act) return staffDoor(ctx, (me) => act(me, v(obj(body), 'name', 40), obj(body).params));
+    if (route === R.evidence) return staffDoor(ctx, (me) => evidence(me, obj(body).params));
     if (route === R.call) return staffDoor(ctx, (me) => callLead(me, body));
     if (route === R.file) return staffDoor(ctx, () => file(body));
     return fail('Not found.', 'not_found', 404);

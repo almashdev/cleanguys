@@ -14,6 +14,7 @@ import updates from '@/content/deck-updates.json';
 import type { MobileRoute } from '../contract';
 import { done, fail, type MobileCtx, type MobileModule } from '../respond';
 import { staffDoor, type AppStaff } from './staff';
+import { confirmStep, echo } from './confirm';
 
 // The Admin portal in the native app (REQ-094; site: /admin/**). Every route is for a signed-in Admin with the second
 // step (staffDoor with admin: true, as the site's requireAdmin). Reads and writes are the site pages' own: the door reads
@@ -27,7 +28,7 @@ const str = (p: P, k: string, n = 300) => (typeof p[k] === 'string' ? (p[k] as s
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const id = (p: P, k = 'id') => { const v = str(p, k, 40); return UUID.test(v) ? v : ''; };
 const NOT_SAVED = 'That was not saved. Try again.';
-const GRACE = 'Money actions wait until the sign-in service answers again.';
+const GRACE = 'Admin changes and money actions wait until the sign-in service answers again.';
 /** A form for the kit's server functions, which read FormData as the website's forms send it. */
 const form = (o: Record<string, string | Blob | undefined>) => { const f = new FormData(); for (const [k, v] of Object.entries(o)) if (v !== undefined) f.set(k, v); return f; };
 
@@ -95,7 +96,19 @@ export function settingValue(raw: string, nullable: boolean): unknown {
   return raw;
 }
 const money = (s: string) => { const n = Number(s); return s !== '' && Number.isFinite(n) && n >= 0 && n < 1e7 ? n : null; };
-const MONEY_ACTS = new Set(['switchPayouts', 'verifyPayoutBank', 'approvePayout']);
+/** What the Admin confirms before a payout action runs (confirm.ts): the amount from the database, or the switch's new state. */
+type Ask = { value: string; words: string } | Response;
+export const CONFIRMS: Record<string, (me: AppStaff, p: P) => Promise<Ask>> = {
+  approvePayout: async (me, p) => {
+    const d = await door<{ waiting?: Array<{ id: string; amount_cents: number; company?: string | null }> }>(me, 'admin_read', 'payout_approvals');
+    const w = (d?.waiting ?? []).find((x) => x.id === str(p, 'id', 40));
+    if (!w) return fail('That payout is not waiting for approval.', 'not_found', 404);
+    return { value: echo(w.amount_cents), words: `Approve the payout of ${dollars(w.amount_cents)}${w.company ? ` to ${w.company}` : ''}? It is sent through Airwallex after the hold.` };
+  },
+  switchPayouts: async (_me, p) => (str(p, 'on', 5) === 'true'
+    ? { value: 'on', words: 'Turn payouts on? Approved payouts start to go out through Airwallex.' }
+    : { value: 'off', words: 'Turn payouts off? Nothing more is sent until they are turned on again.' })
+};
 const MAX_PDF_B64 = 28_000_000;
 
 export const ACTS: Record<string, (me: AppStaff, p: P) => Promise<Out>> = {
@@ -195,8 +208,13 @@ async function act(me: AppStaff, raw: unknown): Promise<Response> {
   const name = str(obj(raw), 'name', 40);
   const fn = Object.hasOwn(ACTS, name) ? ACTS[name] : undefined;
   if (!fn) return fail('Not found.', 'not_found', 404);
-  if (MONEY_ACTS.has(name) && me.grace) return fail(GRACE, 'refused', 503);
-  const r = await fn(me, obj(obj(raw).params));
+  // while the hub is silent nothing an Admin changes runs: settings, roles and access, money, everything on this list
+  if (me.grace) return fail(GRACE, 'refused', 503);
+  const p = obj(obj(raw).params);
+  const ask = Object.hasOwn(CONFIRMS, name) ? await CONFIRMS[name]!(me, p) : null;
+  if (ask instanceof Response) return ask;
+  if (ask) { const stop = await confirmStep({ action: name, staff: me.id, params: p, value: ask.value, words: ask.words }); if (stop) return stop; }
+  const r = await fn(me, p);
   return 'refused' in r ? fail(r.refused, 'refused', 422) : done(r);
 }
 /** One version of an investor document for an Admin: the site's own route decides (a 5-minute signed link, or the deck's link). */

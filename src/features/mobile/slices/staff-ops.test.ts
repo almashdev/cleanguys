@@ -27,7 +27,7 @@ const call = async (path: string, body: unknown) => {
   const res = await module.handle({ req: new Request(`https://cleanguys.test/api/m/v1${path}`, { method: 'POST' }), route: x.route, params: x.params, body, email: null, session: null });
   return { status: res.status, json: (await res.json()) as { ok: boolean; data?: any; error?: string } };
 };
-beforeEach(() => { Object.values(m.learn).forEach((f) => f.mockReset()); m.door.mockReset(); m.server.mockReset(); m.chat.mockReset(); m.docAdd.mockReset(); m.store.mockReset(); m.shot.mockReset(); m.me.role = 'sales'; });
+beforeEach(() => { Object.values(m.learn).forEach((f) => f.mockReset()); m.door.mockReset(); m.server.mockReset(); m.chat.mockReset(); m.docAdd.mockReset(); m.store.mockReset(); m.shot.mockReset(); m.me.role = 'sales'; m.me.grace = false; });
 
 describe('routes', () => {
   it('are unique, limited and owned by the module that checks the caller', () => {
@@ -106,6 +106,18 @@ describe('actions', () => {
     m.door.mockResolvedValue(null);
     expect((await call('/staff/ops/act', { name: 'saveCompanyDocument', params: { title: 'Lease' } })).json.data.message).toBe('Added. Now add its file.');
     expect((await call('/staff/ops/act', { name: 'saveCompanyDocument', params: { id: 'x', title: 'Lease' } })).json.data.message).toBe('Saved.');
+  });
+});
+
+describe('while the hub is silent', () => {
+  it('Admin changes wait; staff actions go on', async () => {
+    m.me.role = 'admin'; m.me.grace = true;
+    for (const name of Object.keys(ACTS).filter((k) => ACTS[k]!.call === 'admin_do')) expect((await call('/staff/ops/act', { name, params: {} })).status).toBe(503);
+    expect((await call('/staff/ops/bugs', { op: 'update', id: '0b9c1f7e-6f5f-4c52-8d2f-5d9f0b7a1c11', status: 'fixed' })).status).toBe(503);
+    expect((await call('/staff/ops/docs', { op: 'add', document: '0b9c1f7e-6f5f-4c52-8d2f-5d9f0b7a1c11', data: 'aGk=' })).status).toBe(503);
+    expect(m.door).not.toHaveBeenCalled(); expect(m.server).not.toHaveBeenCalled(); expect(m.docAdd).not.toHaveBeenCalled();
+    m.door.mockResolvedValueOnce({});
+    expect((await call('/staff/ops/act', { name: 'closeTodo', params: { id: 'x' } })).status).toBe(200);
   });
 });
 

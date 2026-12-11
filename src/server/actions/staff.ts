@@ -170,7 +170,13 @@ export async function removeFee(_: ActionState, f: FormData) { return act('staff
 export async function attachEvidence(_: ActionState, f: FormData): Promise<ActionState> {
   const s = await staff();
   if (!s) return { ok: false, message: 'Your session has ended. Sign in again.' };
-  const up = await evidenceKeys(f, str(f, 'job_id'));
+  // the door checks the role and the fee or claim and names its job before any photo is stored (0079)
+  let jobId = '';
+  try {
+    const chk = await door<{ job_id?: unknown } | null>(s, 'staff_do', 'fee_evidence_attach', { ...(str(f, 'claim_id') ? { claim_id: str(f, 'claim_id') } : { charge_id: str(f, 'charge_id') }), check_only: 'true' });
+    jobId = typeof chk?.job_id === 'string' ? chk.job_id : '';
+  } catch (e) { return { ok: false, message: showable(e) }; }
+  const up = await evidenceKeys(f, jobId);
   if (!up.ok) return up;
   return act('staff_do', 'fee_evidence_attach', { ...(str(f, 'claim_id') ? { claim_id: str(f, 'claim_id') } : { charge_id: str(f, 'charge_id') }), keys: up.keys, note: str(f, 'note'),
     all_job_photos: f.get('all_job_photos') === 'on' ? 'true' : '' }, 'Evidence saved.', jobPaths(f));
