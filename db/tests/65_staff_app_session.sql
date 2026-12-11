@@ -1,5 +1,5 @@
 select test.suite('65 staff app session');
--- 0077: a staff member's app token is kept only as its SHA-256; it ends at once on expiry, revocation, sign-out or a person who left.
+-- 0078: a staff member's app token is kept only as its SHA-256; it ends at once on expiry, revocation, sign-out or a person who left.
 create function pg_temp.sha(p text) returns text language sql as $$ select encode(sha256(convert_to(p, 'UTF8')), 'hex') $$;
 insert into app.staff (id, email, name, role, owner, active) values
   (test.id('staff:app1'), 'app-one@example.test', 'Ada Appleby', 'sales', false, true),

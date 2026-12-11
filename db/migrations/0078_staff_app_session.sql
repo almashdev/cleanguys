@@ -1,4 +1,4 @@
--- 0077 Staff sign-in in the native app (REQ-094). The app has no cookie: after the hub sign-in with its second step, the
+-- 0078 Staff sign-in in the native app (REQ-094). The app has no cookie: after the hub sign-in with its second step, the
 -- server gives the phone an opaque token of 32 random bytes and keeps only its SHA-256 here, with the hub session id
 -- (sid), the second-step facts (aal, sfa, mv) and an expiry. Every app request reads the row: an expired token, a
 -- revoked hub session, a person revoked since the sign-in or a person no longer active ends it at once (the row is

@@ -14,7 +14,7 @@ import { done, fail, type MobileCtx, type MobileModule } from '../respond';
 
 // Staff in the native app (REQ-094). Sign-in is the hub's, with its second step, never a password alone: the server
 // trades the hub's signed assertion (the same checks as /sso/callback) for an opaque token of 32 random bytes, and keeps
-// only its SHA-256 (app.staff_app_session, 0077). Every call reads that row, asks the hub every 5 minutes whether the
+// only its SHA-256 (app.staff_app_session, 0078). Every call reads that row, asks the hub every 5 minutes whether the
 // person is still active (the website's rule, kit sso), and reaches the data only through the door, so the database
 // checks the person, the second step and the role exactly as on the website. Sibling slices (staff ops, Admin) use
 // `staffSession` and `staffDoor`; docs/apps/native-slices.md "Staff sign-in".
