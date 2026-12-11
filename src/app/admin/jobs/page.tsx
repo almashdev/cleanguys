@@ -28,15 +28,7 @@ export default async function AdminJobsPage({
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <h1 className="text-xl font-semibold">{C.title}</h1>
-        <Link
-          href="/admin/jobs/new"
-          className="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-blue-700"
-        >
-          {C.newJob}
-        </Link>
-      </div>
+      <h1 className="text-xl font-semibold">{C.title}</h1>
 
       <div className="flex gap-2 flex-wrap">
         {JOB_FILTERS.map(s => (

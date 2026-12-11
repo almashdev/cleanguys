@@ -1,12 +1,14 @@
 import { useNavigation } from '@react-navigation/native';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { KeyboardAvoidingView, Platform, Text, View } from 'react-native';
-import { Button, Card, Empty, Field, H2, Note, P, Pressy, Reveal, Screen, Sheet, Skeleton, success } from '@almash/kit/native-app/ui';
+import { Button, Card, Empty, Field, H2, Note, P, Pressy, Reveal, Sheet, Skeleton, success } from '@almash/kit/native-app/ui';
+import { Screen } from '../../guide-scroll';
 import { PullActionsList } from '@almash/kit/native-app/PullActions';
 import { HIT, radius, space, type, useTheme } from '@almash/kit/native-app/theme';
 import type { Answer } from '../../api';
 import { makeClientApi } from '../../api/client';
 import { api } from '../../session';
+import { guideScroll } from '../../guide-scroll';
 
 /** The client slice's API, on the app's one api client (tokens, refresh and the offline answer are its job). */
 export const cl = makeClientApi(api.call);
@@ -102,7 +104,7 @@ export function ListScreen({ items, groups, onNew, newLabel, onRefresh, header, 
   const { c } = useTheme();
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
-      <PullActionsList<ListItem>
+      <PullActionsList<ListItem> renderScrollComponent={guideScroll}
         data={shown} keyExtractor={(i) => i.key} onRefresh={onRefresh} hasSearch onSearch={() => setShowSearch(true)}
         actions={[{ id: 'search', label: 'Search' }, ...(onNew ? [{ id: 'new', label: newLabel ?? 'New' }] : []), { id: 'filter', label: 'Filter' }]}
         onAction={(id) => { if (id === 'search') setShowSearch(true); else if (id === 'new') onNew?.(); else if (id === 'filter') setSheet(true); }}

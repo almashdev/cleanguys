@@ -1,5 +1,6 @@
 import { RefreshControl, ScrollView, Text } from 'react-native';
-import { Card, Empty, H1, P, Reveal, Screen, Skeleton, Badge } from '@almash/kit/native-app/ui';
+import { Card, Empty, H1, P, Reveal, Skeleton, Badge } from '@almash/kit/native-app/ui';
+import { Screen } from '../../guide-scroll';
 import { useTheme } from '@almash/kit/native-app/theme';
 import { money } from '../../api';
 import { plain } from '../../api/fleet';

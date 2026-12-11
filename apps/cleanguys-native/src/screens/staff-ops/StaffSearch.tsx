@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Button, Card, Empty, Field, H1, Note, P, Row, Screen } from '@almash/kit/native-app/ui';
+import { Button, Card, Empty, Field, H1, Note, P, Row } from '@almash/kit/native-app/ui';
+import { Screen } from '../../guide-scroll';
 import type { Copy, Hit } from '../../api/staff-ops';
 import type { ScreenProps } from '../../slice';
 import { useOpen } from '../staff/parts';

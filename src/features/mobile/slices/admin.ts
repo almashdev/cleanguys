@@ -138,6 +138,14 @@ export const ACTS: Record<string, (me: AppStaff, p: P) => Promise<Out>> = {
     if (!Object.keys(body).length) return { refused: NOT_SAVED };
     return legacy(await adminFleetPatch(fleetId, body), 'Saved.');
   },
+  // /admin/fleets: answer an application (server/actions/subs-staff.ts decideApplication, the same sub_decide rule as the staff portal)
+  applicationDecide: async (me, p) => {
+    const fleetId = id(p); const approve = str(p, 'decision', 10) === 'approve'; const reason = str(p, 'reason', 500);
+    if (!fleetId) return { refused: 'That application was not found.' };
+    if (str(p, 'decision', 10) !== 'approve' && str(p, 'decision', 10) !== 'decline') return { refused: 'Choose approve or decline.' };
+    if (!approve && reason.length < 3) return { refused: 'Write the reason. It goes to the applicant.' };
+    return doorAct(me, 'staff_do', 'sub_decide', { id: fleetId, approve, reason }, approve ? 'Approved. The company is emailed to set up its account.' : 'Declined. The company is emailed the reason.');
+  },
   // /admin/services: add a service or change one
   serviceCreate: async (_me, p) => {
     const unit = str(p, 'unit', 20); const name = str(p, 'name', 120);

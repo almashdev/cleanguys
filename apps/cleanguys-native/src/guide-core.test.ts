@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { startRun, sync, next, flowsFor, type Flow } from '@almash/kit/guide-me';
-import { GuideRegistry, isTap, pathFor, probeOf } from './guide-core.ts';
+import { GuideRegistry, isTap, pathFor, probeOf, scrollOffset } from './guide-core.ts';
 
 const links = { '/account': 'ClientHome', '/account/jobs/:id': 'ClientJob', '/get/*': 'GetPage', '/staff/quotes/:id': 'StaffQuote' };
 const flow: Flow = { id: 'f', title: 'Check', summary: 's', who: ['client'], start: '/account', steps: [
@@ -42,3 +42,23 @@ test('a client sees the client flows and no staff flows', () => {
   assert.deepEqual(flowsFor([flow, staff], { admin: true, functions: ['admin'], people: null }).map((x) => x.id), ['g']);
 });
 test('a drag is not a tap', () => { assert.equal(isTap({ x: 0, y: 0 }, { x: 3, y: 4 }), true); assert.equal(isTap({ x: 0, y: 0 }, { x: 0, y: 40 }), false); });
+test('a target below the view scrolls it into the middle, above it back up, and one in view stays', () => {
+  const view = { y: 100, h: 600 };
+  assert.equal(scrollOffset({ target: { y: 900, h: 60 }, view, offset: 0 }), 530);
+  assert.equal(scrollOffset({ target: { y: 20, h: 60 }, view, offset: 800 }), 450);
+  assert.equal(scrollOffset({ target: { y: 300, h: 60 }, view, offset: 120 }), null);
+});
+test('the scroll stays inside the content and a target taller than the view shows its top', () => {
+  const view = { y: 100, h: 600 };
+  assert.equal(scrollOffset({ target: { y: 900, h: 60 }, view, offset: 0, content: 800 }), 200);
+  assert.equal(scrollOffset({ target: { y: -500, h: 60 }, view, offset: 300 }), 0);
+  assert.equal(scrollOffset({ target: { y: 1000, h: 800 }, view, offset: 50 }), 926);
+  assert.equal(scrollOffset({ target: { y: 124, h: 800 }, view, offset: 50 }), null);
+  assert.equal(scrollOffset({ target: { y: 900, h: 60 }, view, offset: 200, content: 800 }), null);
+});
+test('the registry names the scroller of a target and forgets it when it goes', () => {
+  const r = new GuideRegistry(); const id = r.newScrollId(); const s = r.addScroll(id, { ok: 1 });
+  r.add('field', { scroll: id }); s.set({ y: 40, content: 900 });
+  assert.deepEqual(r.scrollOf(r.first('field')!.scroll), { handle: { ok: 1 }, y: 40, content: 900 });
+  s.remove(); assert.equal(r.scrollOf(id), null); assert.equal(r.scrollOf(null), null);
+});

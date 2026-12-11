@@ -69,13 +69,17 @@ export async function adminFinancials() {
   return { totalRevenue, outstanding, platformFees, fleetPayouts, recent };
 }
 
+export interface FleetApplication { id: string; business_name: string; contact_email: string; contact_phone: string | null; services_offered: string[] | null; service_areas: string[] | null; years_experience: number | null; created_at: string }
+
+/** The crews, and the applications still waiting: the companies the apply form (app.sub_apply) added with status applied.
+ *  An answer goes through the staff door (sub_decide), the same rule the staff portal uses. */
 export async function adminFleets() {
   const supabase = createServiceClient();
-  const [{ data: fleets }, { data: applications }] = await Promise.all([
-    supabase.from('cleanguys_fleets').select('*').order('created_at', { ascending: false }),
-    supabase.from('cleanguys_fleet_applications').select('*').eq('status', 'pending').order('created_at')
-  ]);
-  return { fleets: fleets ?? [], applications: applications ?? [] };
+  const { data } = await supabase.from('cleanguys_fleets').select('*').order('created_at', { ascending: false });
+  const fleets = data ?? [];
+  const applications: FleetApplication[] = fleets.filter((f) => f.status === 'applied' || f.status === 'pending').reverse()
+    .map((f) => ({ id: f.id, business_name: f.name, contact_email: f.owner_email, contact_phone: f.phone, services_offered: f.services, service_areas: f.service_areas, years_experience: f.years_experience, created_at: f.created_at }));
+  return { fleets, applications };
 }
 
 export async function adminInvoices() {

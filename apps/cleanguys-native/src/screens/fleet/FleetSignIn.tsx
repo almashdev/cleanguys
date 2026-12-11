@@ -1,4 +1,5 @@
-import { Button, Note, Screen, Skeleton } from '@almash/kit/native-app/ui';
+import { Button, Note, Skeleton } from '@almash/kit/native-app/ui';
+import { Screen } from '../../guide-scroll';
 import type { AuthMethod } from '../../slice';
 import { CodeSignIn } from '../partners/CodeSignIn';
 import { fleet, useFleetCopy } from './data';

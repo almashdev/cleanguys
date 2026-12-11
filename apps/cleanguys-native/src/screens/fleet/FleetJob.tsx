@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { Linking, RefreshControl, ScrollView, View } from 'react-native';
 import * as Location from 'expo-location';
-import { Button, Card, Empty, Field, H1, H2, Badge, Note, P, Photo, Reveal, Screen, Sheet, Skeleton, success } from '@almash/kit/native-app/ui';
+import { Button, Card, Empty, Field, H1, H2, Badge, Note, P, Photo, Reveal, Sheet, Skeleton, success } from '@almash/kit/native-app/ui';
+import { Screen } from '../../guide-scroll';
 import { space } from '@almash/kit/native-app/theme';
 import { mapsQuery, plain, type FleetJob as Job } from '../../api/fleet';
 import type { ScreenProps } from '../../slice';

@@ -8,6 +8,7 @@ import { plain, place, type FleetJobRow } from '../../api/fleet';
 import { Problem, useLoad } from '../partners/hooks';
 import { JobRow } from './JobRow';
 import { fleet, useFleetCopy } from './data';
+import { guideScroll } from '../../guide-scroll';
 
 const ACTIONS = [{ id: 'search', label: 'Search' }, { id: 'filter', label: 'Filter' }];
 /** /fleet/jobs: every job of the company, newest first, with the site's status filter. Pull down: refresh, search, filter. */
@@ -32,7 +33,7 @@ export function FleetJobs() {
   );
   return (
     <>
-      <PullActionsList<FleetJobRow>
+      <PullActionsList<FleetJobRow> renderScrollComponent={guideScroll}
         data={rows} keyExtractor={(j) => j.id} header={header} actions={ACTIONS} hasSearch onSearch={() => setSearching(true)} onRefresh={reload}
         onAction={(id) => { if (id === 'search') setSearching(true); else setSheet(true); }}
         renderItem={({ item, index }) => <View style={{ paddingHorizontal: space.l, paddingBottom: space.m }}><Reveal i={index}><JobRow j={item} open={() => go('FleetJob', { id: item.id })} /></Reveal></View>}

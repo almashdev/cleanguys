@@ -5,7 +5,8 @@ import { useGo } from '../nav';
 import { allScreens } from '../slices';
 import { biometricOn, setBiometric } from '../session';
 import { turnOffAlerts, turnOnAlerts } from '../push';
-import { Button, Card, H1, Note, P, Screen } from '@almash/kit/native-app/ui';
+import { Button, Card, H1, Note, P } from '@almash/kit/native-app/ui';
+import { Screen } from '../guide-scroll';
 import { space, useTheme } from '@almash/kit/native-app/theme';
 import type { Role } from '../api';
 

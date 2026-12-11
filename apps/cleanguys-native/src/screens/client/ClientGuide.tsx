@@ -1,5 +1,6 @@
 import { Text, View } from 'react-native';
-import { Card, H1, H2, P, Photo, Screen, Empty, Badge } from '@almash/kit/native-app/ui';
+import { Card, H1, H2, P, Photo, Empty, Badge } from '@almash/kit/native-app/ui';
+import { Screen } from '../../guide-scroll';
 import { radius, space, type, useTheme } from '@almash/kit/native-app/theme';
 import type { GuideBlock } from '../../api/client';
 import { Loaded, cl, useLoad } from './parts';

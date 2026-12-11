@@ -1,4 +1,5 @@
-import { Button, Empty, Screen } from '@almash/kit/native-app/ui';
+import { Button, Empty } from '@almash/kit/native-app/ui';
+import { Screen } from '../../guide-scroll';
 import { useGo } from '../../nav';
 import type { ScreenProps } from '../../slice';
 

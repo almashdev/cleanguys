@@ -17,10 +17,13 @@ async function act<C extends DoorCall>(call: C, name: DoorNames[C], p: Record<st
 const v = (f: FormData, k: string, n = 300) => String(f.get(k) ?? '').trim().slice(0, n);
 const subPaths = (id: string) => ['/staff/subcontractors', `/staff/subcontractors/${id}`];
 
-export async function decideSub(_: State, f: FormData) {
+const decide = (f: FormData, paths: string[]) => {
   const approve = v(f, 'decision') === 'approve';
-  return act('staff_do', 'sub_decide', { id: v(f, 'id', 40), approve, reason: v(f, 'reason', 500) }, approve ? 'Approved. The company is emailed to set up its account.' : 'Declined. The company is emailed the reason.', subPaths(v(f, 'id', 40)));
-}
+  return act('staff_do', 'sub_decide', { id: v(f, 'id', 40), approve, reason: v(f, 'reason', 500) }, approve ? 'Approved. The company is emailed to set up its account.' : 'Declined. The company is emailed the reason.', paths);
+};
+export async function decideSub(_: State, f: FormData) { return decide(f, subPaths(v(f, 'id', 40))); }
+/** The Admin's crews page answers an application with the same rule (the database refuses an answered one or a decline without a reason). */
+export async function decideApplication(_: State, f: FormData) { return decide(f, ['/admin/fleets', ...subPaths(v(f, 'id', 40))]); }
 export async function reviewDocument(_: State, f: FormData) {
   const approve = v(f, 'decision') === 'approve';
   return act('staff_do', 'sub_document_review', { id: v(f, 'id', 40), approve, note: v(f, 'note', 500) }, approve ? 'Approved.' : 'Sent back with your note.', subPaths(v(f, 'fleet_id', 40)));

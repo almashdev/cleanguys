@@ -1,5 +1,6 @@
 import { RefreshControl, ScrollView } from 'react-native';
-import { H1, P, Screen, Skeleton } from '@almash/kit/native-app/ui';
+import { H1, P, Skeleton } from '@almash/kit/native-app/ui';
+import { Screen } from '../../guide-scroll';
 import { Problem, useLoad } from '../partners/hooks';
 import { investor } from './data';
 import { DocRows } from './Parts';

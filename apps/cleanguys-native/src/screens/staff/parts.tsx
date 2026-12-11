@@ -4,7 +4,8 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { AppState, Switch, Text, View } from 'react-native';
 import { dayClockTo } from '@almash/kit/time';
-import { Badge, Button, Card, Empty, Field, H1, H2, Note, P, Photo, Pressy, Reveal, Row, Screen, Sheet, Skeleton, success } from '@almash/kit/native-app/ui';
+import { Badge, Button, Card, Empty, Field, H1, H2, Note, P, Photo, Pressy, Reveal, Row, Sheet, Skeleton, success } from '@almash/kit/native-app/ui';
+import { Screen } from '../../guide-scroll';
 import { PullActionsList } from '@almash/kit/native-app/PullActions';
 import { space, type, useTheme } from '@almash/kit/native-app/theme';
 import { api } from '../../session';
@@ -13,6 +14,7 @@ import { matchLink } from '../../links';
 import { useGo } from '../../nav';
 import { allLinks, allScreens } from '../../slices';
 import { GuideTarget } from '../../guide-target';
+import { guideScroll } from '../../guide-scroll';
 
 export const staff = createStaffApi(api.call);
 export const when = (iso: string | null | undefined) => (iso ? dayClockTo(iso) : '');
@@ -115,7 +117,7 @@ export function List<T>({ rows, render, keyOf, header, empty, onRefresh, filters
     </View>
   );
   return (
-    <PullActionsList<T>
+    <PullActionsList<T> renderScrollComponent={guideScroll}
       data={rows} keyExtractor={keyOf} header={head}
       renderItem={({ item, index }) => <View style={{ paddingHorizontal: space.l }}><Reveal i={index}>{render(item, index)}</Reveal></View>}
       ListEmptyComponent={empty ? <View style={{ paddingHorizontal: space.l }}><Empty title={empty} /></View> : null}

@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Button, Card, H1, Note, P, Screen, Skeleton } from '@almash/kit/native-app/ui';
+import { Button, Card, H1, Note, P, Skeleton } from '@almash/kit/native-app/ui';
+import { Screen } from '../../guide-scroll';
 import { clearRole, saveFunctions } from '../../session';
 import { useGo } from '../../nav';
 import { forgetMe, staff, useMe } from './parts';

@@ -4,7 +4,7 @@ import { NavigationContainerRefContext } from '@react-navigation/native';
 import { back as goBack, canNext, currentStep, flowsFor, next as goNext, onPage, pageFirst, place, progress, routeMatches, skip as goSkip, startFor, startRun, sync, type Box, type Flow, type Run, type Step } from '@almash/kit/guide-me';
 import { Button, P, Pressy } from '@almash/kit/native-app/ui';
 import { HIT, motion, radius, space, type, useTheme } from '@almash/kit/native-app/theme';
-import { pathFor, probeOf } from './guide-core';
+import { pathFor, probeOf, scrollOffset } from './guide-core';
 import { registry } from './guide-target';
 import { extrasApi, type GuideState } from './api/extras';
 import { matchLink } from './links';
@@ -28,6 +28,20 @@ const measure = (name: string): Promise<Box | null> => new Promise((resolve) => 
   ref.current.measureInWindow((px, py, w, h) => resolve(w > 0 && h > 0 ? { x: px - 4, y: py - 4, w: w + 8, h: h + 8 } : null));
 });
 
+/** Scroll the container a step's element sits in until the element is in view (once; the person's own scrolling is left alone). */
+async function reveal(name: string, animated: boolean): Promise<boolean> {
+  const it = registry.first(name); const sc = registry.scrollOf(it?.scroll ?? null);
+  const box = await measure(name);
+  const host = sc?.handle as { current: (View & { scrollTo?: (o: { y: number; animated: boolean }) => void }) | null } | undefined;
+  if (!sc || !box || !host?.current) return false;
+  const view = await new Promise<{ y: number; h: number } | null>((resolve) => host.current!.measureInWindow((_x, y, _w, h) => resolve(h > 0 ? { y, h } : null)));
+  const to = view ? scrollOffset({ target: { y: box.y, h: box.h }, view, offset: sc.y, content: sc.content }) : null;
+  if (to === null) return true;
+  host.current.scrollTo?.({ y: to, animated });
+  await new Promise((r) => setTimeout(r, animated ? 350 : 60));
+  return true;
+}
+
 export function GuideOverlay({ roles, fns, bottom }: { roles: string[]; fns: string[]; bottom: number }) {
   const { c, reduce } = useTheme();
   const nav = useContext(NavigationContainerRefContext);
@@ -44,6 +58,7 @@ export function GuideOverlay({ roles, fns, bottom }: { roles: string[]; fns: str
   const [ui, setUi] = useState<Ui | null>(null);
   const [cardH, setCardH] = useState(170);
   const viewRef = useRef<View_>(null); viewRef.current = view;
+  const revealed = useRef('');
   const version = useSyncExternalStore(registry.subscribe, () => registry.version, () => 0);
 
   const admin = fns.includes('admin');
@@ -123,10 +138,12 @@ export function GuideOverlay({ roles, fns, bottom }: { roles: string[]; fns: str
     } else if (o.run !== v.run) setView({ ...v, run: o.run });
     const s = currentStep(v.flow, o.run); if (!s) return;
     const here = onPage(s, pr, BASE);
+    const stepKey = `${v.flow.id}:${o.run.index}`;
+    if (here && s.target && registry.has(s.target) && revealed.current !== stepKey && await reveal(s.target, !reduce)) revealed.current = stepKey;
     const ring = here && s.target && registry.has(s.target) ? await measure(s.target) : null;
-    const next: Ui = { key: `${v.flow.id}:${o.run.index}`, here, nextOk: canNext(s, pr, BASE), ring };
+    const next: Ui = { key: stepKey, here, nextOk: canNext(s, pr, BASE), ring };
     setUi((old) => (old && old.key === next.key && old.here === next.here && old.nextOk === next.nextOk && JSON.stringify(old.ring) === JSON.stringify(next.ring) ? old : next));
-  }, [path, finish, post]);
+  }, [path, finish, post, reduce]);
   useEffect(() => { if (!view) return; void look(); const t = setInterval(() => { void look(); }, 800); return () => clearInterval(t); }, [view, look, version, path]);
 
   // the done note goes by itself

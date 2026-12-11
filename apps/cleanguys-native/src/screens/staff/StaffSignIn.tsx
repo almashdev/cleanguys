@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform } from 'react-native';
 import * as Device from 'expo-device';
-import { Button, Field, H1, Note, P, Screen, success } from '@almash/kit/native-app/ui';
+import { Button, Field, H1, Note, P, success } from '@almash/kit/native-app/ui';
+import { Screen } from '../../guide-scroll';
 import { saveFunctions, saveToken } from '../../session';
 import { forgetMe, staff } from './parts';
 

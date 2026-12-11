@@ -1,6 +1,7 @@
 import { useRef } from 'react';
 import { ScrollView, View } from 'react-native';
-import { Card, H1, H2, P, Reveal, Screen } from '@almash/kit/native-app/ui';
+import { Card, H1, H2, P, Reveal } from '@almash/kit/native-app/ui';
+import { Screen } from '../../guide-scroll';
 import { space } from '@almash/kit/native-app/theme';
 import { Chips, Page } from '../staff/parts';
 import { useAdminRead } from './parts';

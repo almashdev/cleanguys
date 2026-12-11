@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Linking } from 'react-native';
-import { Button, Card, Field, H1, P, Screen } from '@almash/kit/native-app/ui';
+import { Button, Card, Field, H1, P } from '@almash/kit/native-app/ui';
+import { Screen } from '../../guide-scroll';
 import { Choice, Loaded, Msg, cl, useAct, useLoad } from './parts';
 
 /** The page behind the "how did we do" email: one to five stars and a note. Saving again changes the review. */

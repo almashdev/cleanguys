@@ -1,4 +1,5 @@
-import { Empty, H1, Screen, Button } from '@almash/kit/native-app/ui';
+import { Empty, H1, Button } from '@almash/kit/native-app/ui';
+import { Screen } from '../../guide-scroll';
 import { useOpen } from '../staff/parts';
 
 // The site's /staff/no-access: the page a role without the page lands on.

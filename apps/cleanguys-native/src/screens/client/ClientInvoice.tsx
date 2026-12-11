@@ -1,6 +1,7 @@
 import { useState } from 'react';
 
-import { Button, Card, H1, P, Screen } from '@almash/kit/native-app/ui';
+import { Button, Card, H1, P } from '@almash/kit/native-app/ui';
+import { Screen } from '../../guide-scroll';
 import { dateTo, longDay } from '../../api/client';
 import { money } from '../../api';
 import { useGo } from '../../nav';
