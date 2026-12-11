@@ -98,4 +98,4 @@ select pg_temp.patch_fn('public.server(text, jsonb)'::regprocedure, $old$    whe
     when 'staff_app_session_checked' then return app.staff_app_session_checked(p);
     when 'staff_app_session_end' then return app.staff_app_session_end(p);$new$);
 
-update app.schema_marker set version = 77, applied_at = now();
+update app.schema_marker set version = 78, applied_at = now();

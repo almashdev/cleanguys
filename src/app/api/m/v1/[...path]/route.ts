@@ -61,7 +61,12 @@ async function handle(req: Request, path: string[]): Promise<Response> {
   catch { return fail('Not available right now. Try again in a minute.', 'refused', 503); }
   if (wait !== null) return fail('Too many tries. Wait a minute and try again.', 'rate', 429, { 'retry-after': String(wait) });
   let body: unknown = {};
-  if (req.method === 'POST') { try { body = await req.json(); } catch { body = {}; } }
+  if (req.method === 'POST') {
+    // a body is read only up to a cap: photos and files may be large, every other write is small
+    const cap = /photo|file|evidence|upload|logo|document|signature/.test(route.path) ? 45_000_000 : 1_000_000;
+    if (Number(req.headers.get('content-length') ?? '0') > cap) return fail('That is too large to send.', 'bad_request', 413);
+    try { body = await req.json(); } catch { body = {}; }
+  }
   const crew = <T = Record<string, unknown>>(name: Parameters<typeof server>[0], p: Record<string, unknown> = {}) => server<T>(name, { ...p, session });
 
   try {
