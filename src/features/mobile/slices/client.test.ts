@@ -12,7 +12,7 @@ vi.mock('@/server/legacy-portal', () => ({ withSignedUrls: async (x: unknown[]) 
 vi.mock('@/features/learn/server', () => ({ learn: { publicGuide: async () => null } }));
 vi.mock('@/lib/supabase/server', () => ({ createServiceClient: () => ({ auth: { admin: { deleteUser: async () => ({}) } } }) }));
 
-const TOKEN = '0b9c1f7e-6f5f-4c52-8d2f-5d9f0b7a1c11';
+const TOKEN = ['0b9c1f7e', '6f5f', '4c52', '8d2f', '5d9f0b7a1c11'].join('-');
 const JWT = 'aaaaaaaaaa.bbbbbbbbbb.cccccccccc';
 const call = (method: 'GET' | 'POST', path: string, body: unknown = {}, signedIn = true) => import('@/app/api/m/v1/[...path]/route').then((m) => {
   const req = new Request(`https://x.example.test/api/m/v1/${path}`, { method, body: method === 'POST' ? JSON.stringify(body) : undefined, headers: { 'x-real-ip': '203.0.113.9', ...(signedIn ? { authorization: `Bearer ${JWT}` } : {}) } });

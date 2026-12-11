@@ -10,7 +10,7 @@ import { ATTEST_DOWN, ATTEST_EXPIRED, ATTEST_REFUSED, attestGate, attestSetup, c
 
 // The phone check on the kit (@almash/kit/attest): our part is the config, the proof header, the gate (off, log,
 // enforce, fail closed), the register route and the store wiring. The kit's own tests cover Apple's and Google's checks.
-const KEY = 'g6UF8ADq5tUqiWi2tUtLAirR+/CLHRSwC9QwLhdiWoY=';
+const KEY = Buffer.from('a'.repeat(32)).toString('base64');
 const ios = (o: Record<string, unknown> = {}) => JSON.stringify({ platform: 'ios', keyId: KEY, assertion: 'cGFzcw==', challenge: 'c', ...o });
 const android = (o: Record<string, unknown> = {}) => JSON.stringify({ platform: 'android', token: 'tok.en-1', challenge: 'c', ...o });
 const memStore = (): KeyStore => ({ get: async () => null, put: async () => undefined, setCounter: async () => undefined, firstUse: async () => true });
