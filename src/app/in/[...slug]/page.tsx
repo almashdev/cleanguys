@@ -1,5 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
+import { redirectIfRetired } from '@almash/kit/src/seo/removed-pages-next.ts';
+import { retiredSlug } from '@/lib/seo/retired';
 import { Crumbs } from '@/components/crumbs';
 import { VizBoard } from '@/features/seo/board';
 import { hubContent } from '@/features/site-pages/seo';
@@ -12,7 +14,7 @@ import { placeLabel } from '@/lib/seo/world';
 export const dynamic = 'force-dynamic';
 type P = { params: Promise<{ slug: string[] }> };
 const load = async (p: P['params']) => {
-  const s = (await p).slug; const h = s.length === 1 ? await findHub(s[0]!) : null; if (!h) notFound();
+  const s = (await p).slug; const h = s.length === 1 ? await findHub(s[0]!) : null; if (!h) { redirectIfRetired(`/in/${s.join('/')}`, retiredSlug); notFound(); }
   return h;
 };
 export async function generateMetadata({ params }: P): Promise<Metadata> {

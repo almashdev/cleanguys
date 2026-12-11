@@ -1,5 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
+import { redirectIfRetired } from '@almash/kit/src/seo/removed-pages-next.ts';
+import { retiredSlug } from '@/lib/seo/retired';
 import { faq, service as serviceLd } from '@almash/kit/seo';
 import { Crumbs } from '@/components/crumbs';
 import { JsonLd } from '@/components/json-ld';
@@ -19,7 +21,7 @@ import { placeLabel } from '@/lib/seo/world';
 const cut = (s: string, n: number) => (s.length <= n ? s : `${s.slice(0, n - 3).trimEnd()}...`);
 
 export async function loadGrid(a: Addr): Promise<Loaded> {
-  const l = await findGrid(a); if (!l) notFound();
+  const l = await findGrid(a); if (!l) { redirectIfRetired(pathOf(a), retiredSlug); notFound(); }
   return l;
 }
 /** The pages that may be indexed: the service itself (with or without a property type) in a place of the service area, when the database gate for that area passes; or a service use-case page. */

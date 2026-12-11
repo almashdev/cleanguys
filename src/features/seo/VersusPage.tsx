@@ -1,5 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
+import { redirectIfRetired } from '@almash/kit/src/seo/removed-pages-next.ts';
+import { retiredSlug } from '@/lib/seo/retired';
 import { Crumbs } from '@/components/crumbs';
 import { QuoteForm } from '@/components/quote-form';
 import { VizBoard } from '@/features/seo/board';
@@ -12,7 +14,7 @@ import { parseVersus } from '@/lib/seo/grid';
 
 // Service against service (almash REQ-071): what each covers, from the service catalogue, and how to book both on one visit.
 async function load(parts: string[]) {
-  const v = await findVersus(parts); if (!v) notFound();
+  const v = await findVersus(parts); if (!v) { redirectIfRetired(`/versus/${parts.join('/')}`, retiredSlug); notFound(); }
   return v;
 }
 const cut = (s: string, n: number) => (s.length <= n ? s : `${s.slice(0, n - 3).trimEnd()}...`);
