@@ -15,4 +15,4 @@ export type CookieChoice = 'analytics' | 'essential' | null;
 export function cookieChoice(): CookieChoice {
   try { const c = localStorage.getItem('cg_cookies'); return c === 'analytics' || c === 'essential' ? c : null; } catch { return null; }
 }
-export function setCookieChoice(c: 'analytics' | 'essential') { try { localStorage.setItem('cg_cookies', c); } catch { /* private mode */ } window.dispatchEvent(new Event('cg:cookies')); }
+export function setCookieChoice(c: 'analytics' | 'essential') { try { localStorage.setItem('cg_cookies', c); } catch { /* private mode */ } window.dispatchEvent(new Event('cg:cookies')); window.dispatchEvent(new Event('almash:consent')); }

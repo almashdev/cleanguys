@@ -1,4 +1,6 @@
+import '@almash/kit/lens/lens.css';
 import Link from 'next/link';
+import { LensPanel } from '@almash/kit/lens';
 import { Card, Empty, PageTitle, Pill, when } from '@/features/staff/ui';
 import { door, showable } from '@/lib/db';
 import { requireStaff } from '@/server/session';
@@ -38,6 +40,8 @@ export default async function VisitorsPage({ searchParams }: { searchParams: Pro
           )}
         </Card>
       )}
+      {/* Lens (REQ-103): Admin and Sales see the clicks, replays and heat maps and can watch a live visitor's page */}
+      {me.role === 'admin' || me.role === 'sales' ? <Card title="Lens"><LensPanel admin={me.role === 'admin'} /></Card> : null}
     </>
   );
 }

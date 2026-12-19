@@ -20,7 +20,8 @@
     "node_modules/@almash/kit/src/ledger",
     "node_modules/@almash/kit/src/games",
     "node_modules/@almash/kit/src/motion",
-    "node_modules/@almash/kit/src/loader"
+    "node_modules/@almash/kit/src/loader",
+    "node_modules/@almash/kit/src/lens"
   ],
   "ignoreLabels": [
     "Pay Now"

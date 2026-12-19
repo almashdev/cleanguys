@@ -16,6 +16,7 @@ import {
   Globe,
   HeartPulse,
   MessageSquareWarning,
+  ScanEye,
 } from 'lucide-react'
 
 const navItems = [
@@ -31,6 +32,7 @@ const navItems = [
   { href: '/admin/services', label: 'Services', icon: Wrench },
   { href: '/admin/self-healing', label: 'Self-healing', icon: HeartPulse },
   { href: '/admin/reply-channels', label: 'Reply channels', icon: MessageSquareWarning },
+  { href: '/admin/lens', label: 'Lens', icon: ScanEye },
 ]
 
 export default function AdminSidebar() {

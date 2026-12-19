@@ -16,6 +16,7 @@ import { AdminSites } from '../screens/admin/AdminSites';
 import { AdminStaffAccess } from '../screens/admin/AdminStaffAccess';
 import { AdminSelfHealing } from '../screens/admin/AdminSelfHealing';
 import { AdminReplyChannels } from '../screens/admin/AdminReplyChannels';
+import { AdminLens } from '../screens/admin/AdminLens';
 import { AdminAcademy } from '../screens/admin/AdminAcademy';
 import { AdminDeck } from '../screens/admin/AdminDeck';
 import { AdminInvestors } from '../screens/admin/AdminInvestors';
@@ -47,6 +48,7 @@ export const slice: Slice = {
     AdminStaffAccess: { title: 'Staff access', Component: () => <AdminStaffAccess /> },
     AdminSelfHealing: { title: 'Self-healing', Component: () => <AdminSelfHealing /> },
     AdminReplyChannels: { title: 'Reply channels', Component: () => <AdminReplyChannels /> },
+    AdminLens: { title: 'Lens', Component: () => <AdminLens /> },
     AdminAcademy: { title: 'Academy setup', Component: () => <AdminAcademy /> },
     AdminDeck: { title: 'Investor deck', Component: () => <AdminDeck /> },
     AdminInvestors: { title: 'Investors', Component: () => <AdminInvestors /> }
@@ -55,6 +57,6 @@ export const slice: Slice = {
     '/admin': 'AdminHome', '/admin/jobs': 'AdminJobs', '/admin/jobs/:id': 'AdminJob', '/admin/quotes': 'StaffQuotes', '/admin/customers': 'AdminCustomers',
     '/admin/financials': 'AdminFinancials', '/admin/fleets': 'AdminFleets', '/admin/invoices': 'AdminInvoices', '/admin/services': 'AdminServices',
     '/admin/audit': 'AdminAudit', '/admin/logs': 'AdminLogs', '/admin/payouts': 'AdminPayouts', '/admin/settings': 'AdminSettings', '/admin/sites': 'AdminSites',
-    '/admin/staff-access': 'AdminStaffAccess', '/admin/self-healing': 'AdminSelfHealing', '/admin/reply-channels': 'AdminReplyChannels', '/admin/academy': 'AdminAcademy', '/admin/deck': 'AdminDeck', '/admin/investors': 'AdminInvestors'
+    '/admin/staff-access': 'AdminStaffAccess', '/admin/self-healing': 'AdminSelfHealing', '/admin/reply-channels': 'AdminReplyChannels', '/admin/lens': 'AdminLens', '/admin/academy': 'AdminAcademy', '/admin/deck': 'AdminDeck', '/admin/investors': 'AdminInvestors'
   }
 };
