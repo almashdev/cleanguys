@@ -1,6 +1,7 @@
 import type { BrandChat, Faq } from '@almash/kit/chat';
 import { HOME_FAQ, MORE_FAQ } from '@/lib/faq';
 import { QUOTE_SERVICES } from '@/lib/quote-options';
+import { HOLD } from './topics';
 
 // The live chat assistant of CleanGuys (kit chat, from CarmaCars). It answers from the site's own facts and FAQ and never
 // quotes a price: a quote is written by staff. Everything it may state is in `facts`; anything else goes to a person.
@@ -29,6 +30,8 @@ export function cleanguysChat(d: ChatDeps): BrandChat {
     ].join('\n'),
     allowed: () => ({ cents: [], percents: [] }),
     neverSay: ['a price', 'a discount', 'a booked date'],
+    // Instant reply (REQ-103): a damage or payment question reads a fixed answer at once, then a person replies.
+    hold: HOLD,
     faqs: faqsFrom([...HOME_FAQ, ...MORE_FAQ]),
     tools: {
       list_services: { description: 'Lists the services CleanGuys offers. No args.', run: async () => ({ ok: true, note: `Services: ${serviceNames}.` }) }
