@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react"
 import Link from "next/link"
+import { AppleRelayNote } from "@almash/kit/forms/relay-note"
 import { Phone, MessageCircle } from "lucide-react"
 import { emitTrack } from "@almash/kit/track/emit"
 import { HouseIcon } from "@/components/logo"
@@ -127,6 +128,7 @@ export function QuoteForm({ defaultPropertyType, defaultService, defaultCity, pr
                 <div>
                   <Label htmlFor="email" className="text-lg font-medium mb-2 block">Email address</Label>
                   <Input type="email" id="email" name="email" autoComplete="email" className="text-lg py-6" placeholder="you@example.com" />
+                  <AppleRelayNote inputId="email" className="text-sm text-muted-foreground" />
                 </div>
               </div>
               <p className="-mt-3 text-base text-muted-foreground">Give us a phone number, an email address, or both.</p>

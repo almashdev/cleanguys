@@ -1,6 +1,7 @@
 'use client';
 import './games.css';
 import Link from 'next/link';
+import { AppleRelayNote } from '@almash/kit/forms/relay-note';
 import { MuteButton, buzz, confetti, play as sfx } from '@almash/kit/fx';
 import { lazy, Suspense, useEffect, useId, useRef, useState, type ComponentType } from 'react';
 import { GAME_LOADERS, type GameLoader } from '@almash/kit/games/GameStage';
@@ -330,6 +331,7 @@ export function GamePopup({ trigger, path, seen, onDone, slim: slimAtFirst = fal
               <input className="input" id={`${id}-email`} name="email" type="email" inputMode="email" autoComplete="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })}
                 aria-invalid={err('email') ? true : undefined} aria-describedby={err('email') ? `${id}-email-e` : undefined} /></label>
             {err('email') && <p className="ccg-err" id={`${id}-email-e`}>{err('email')}</p>}
+            <AppleRelayNote inputId={`${id}-email`} className="ccg-hint" />
             <label className="ccg-field" htmlFor={`${id}-phone`}><span>Mobile <em>(optional, for a faster quote)</em></span>
               <input className="input" id={`${id}-phone`} name="phone" type="tel" inputMode="tel" autoComplete="tel" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })}
                 aria-invalid={err('phone') ? true : undefined} aria-describedby={err('phone') ? `${id}-phone-e` : undefined} /></label>

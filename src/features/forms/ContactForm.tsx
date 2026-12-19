@@ -1,5 +1,6 @@
 'use client';
 import { useState } from 'react';
+import { AppleRelayNote } from '@almash/kit/forms/relay-note';
 import { visitorIds } from '@/features/track/ids';
 import { Turnstile } from './Turnstile';
 
@@ -34,7 +35,7 @@ export function ContactForm() {
       <div><label htmlFor="c_name" className="text-lg font-medium">Name</label><input id="c_name" name="name" autoComplete="name" className={field} /></div>
       <div className="grid gap-5 sm:grid-cols-2">
         <div><label htmlFor="c_phone" className="text-lg font-medium">Phone number</label><input id="c_phone" name="phone" type="tel" autoComplete="tel" className={field} /></div>
-        <div><label htmlFor="c_email" className="text-lg font-medium">Email address</label><input id="c_email" name="email" type="email" autoComplete="email" className={field} /></div>
+        <div><label htmlFor="c_email" className="text-lg font-medium">Email address</label><input id="c_email" name="email" type="email" autoComplete="email" className={field} /><AppleRelayNote inputId="c_email" className="text-sm" /></div>
       </div>
       <div><label htmlFor="c_message" className="text-lg font-medium">Message</label><textarea id="c_message" name="message" rows={5} maxLength={2000} className={field} /></div>
       <Turnstile action="contact" />
