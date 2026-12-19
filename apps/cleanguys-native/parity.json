@@ -20,6 +20,7 @@
   "/admin/invoices": "AdminInvoices",
   "/admin/jobs": "AdminJobs",
   "/admin/jobs/[id]": "AdminJob",
+  "/admin/lens": "AdminLens",
   "/admin/logs": "AdminLogs",
   "/admin/payouts": "AdminPayouts",
   "/admin/quotes": "none: redirect to /staff/quotes (the app opens StaffQuotes)",

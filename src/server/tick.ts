@@ -187,7 +187,9 @@ export const JOBS: readonly Job[] = [
   { name: 'crash_sweep', every: 60, run: () => server('kit_crash_todos_sweep') },
   { name: 'admin_digest', every: 15, run: () => sendAdminDigests() },
   // REQ-108 (0082): a message with no reply in 10 minutes opens one To do
-  { name: 'reply-watch', every: 1, run: () => server('job_reply_watch') }
+  { name: 'reply-watch', every: 1, run: () => server('job_reply_watch') },
+  // Lens (0084): recordings, clicks and frames past the keep days go once an hour
+  { name: 'lens', every: 60, run: () => server('job_lens_housekeeping') }
 ];
 
 /** The Admin's daily email (kit sql/admin-email-quiet.sql.tmpl): one per Admin with lines waiting, from 07:00 Toronto. */

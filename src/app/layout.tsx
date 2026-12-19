@@ -17,6 +17,7 @@ import { JsonLd } from "@/components/json-ld"
 import { Beacon } from "@/features/track/Beacon"
 import { PublicChat } from "@/features/chat/PublicChat"
 import { CookieNotice } from "@/features/track/CookieNotice"
+import { Lens } from "@/features/track/Lens"
 import { GameGate } from "@/features/games/GameGate"
 import { StaleGuard } from "@/lib/client-error/StaleGuard"
 import { pageMeta } from "@/lib/meta"
@@ -96,6 +97,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
         <Footer />
         {f.cookie_notice_on ? <CookieNotice /> : null}
         <Beacon />
+        {f.cookie_notice_on ? <Lens /> : null}
         <PublicChat />
         <GameGate />
         <MotionRuntime hooks={MOTION_HOOKS} /><ButtonMotion />

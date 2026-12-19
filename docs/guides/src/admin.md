@@ -90,6 +90,11 @@ An active subcontractor can turn on its own booking site, in its name, logo and 
 
 **Reply channels** lists each way customers write to us (now the live chat). For each one it shows when the last message came in, when the last reply went out, who answered this week (code, the assistant or a person) and how many messages waited past the window. A message with no reply in 10 minutes also opens a To do for Admins. Answer the guest, and the row is good again.
 
+## Lens {#lens}
+> blurb: Where people click and get stuck, replays, heat maps and a live visitor's page.
+
+**Lens** shows what visitors do on the public pages, for the last 7, 30 or 90 days. **Overview** lists the pages with rage clicks (three fast clicks in one spot) and dead clicks (a click that gets no answer), and where visits came from, with AI answer engines named. **Recordings** replays a page with the visitor's cursor and scrolling. **Heat maps** shows where people click and how far down they read, for phones and computers apart. **Live** lists visitors on the site now: press **Watch page** to see the page they have open for up to 10 minutes; each watch is in the audit log. **Settings** turns Lens or live watching off and sets the share of visits with a replay and the days kept (30). Lens records only visitors who press OK on the cookie notice, never what anyone types, and never a signed-in client or a quote, pay or account page. Sales sees the same on **Visitors**.
+
 ## The academy and the investor deck {#academy}
 > blurb: Training for every role, and the deck for investors.
 

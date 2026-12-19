@@ -73,6 +73,7 @@ export const READS: Record<string, (me: AppStaff, p: P) => Promise<unknown>> = {
   },
   staff_access: async (me) => { const d = await door<{ days: number }>(me, 'admin_read', 'staff_access'); return { ...d, sub: staffAccessSub(d.days), copy: ADMIN_COPY.staffAccess }; },
   replyChannels: async (me) => ({ rows: await door<ReplyChannelRow[]>(me, 'admin_read', 'reply_channels'), copy: ADMIN_COPY.replyChannels }),
+  lens: async (me) => ({ overview: await door(me, 'staff_read', 'lens', { name: 'lens_overview', p: { days: 7 } }), copy: ADMIN_COPY.lens }),
   heal: async (me) => {
     const status = await server<HealStatus>('kit_heal_status', { p_by: me.id });
     return { ...status, ...healSections(status), verdict: status.crawlers ? crawlerVerdict(status.crawlers) : null };
