@@ -23,6 +23,7 @@
   "/admin/logs": "AdminLogs",
   "/admin/payouts": "AdminPayouts",
   "/admin/quotes": "none: redirect to /staff/quotes (the app opens StaffQuotes)",
+  "/admin/reply-channels": "AdminReplyChannels",
   "/admin/self-healing": "AdminSelfHealing",
   "/admin/services": "AdminServices",
   "/admin/settings": "AdminSettings",

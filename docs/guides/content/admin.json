@@ -72,6 +72,14 @@
       "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\"><b class=\"gd-ui\">Settings</b> groups every value an Admin may change: the business details, email, leads and follow-up, limits, visitors, services and prices, search pages, careers, privacy and reviews. Change a value and press <b class=\"gd-ui\">Save</b>. Changes apply at once and are recorded in the audit log.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\"><b class=\"gd-ui\">Logs</b> shows what the site did by itself, newest first: <b class=\"gd-ui\">Emails</b>, <b class=\"gd-ui\">Scheduled tasks</b>, <b class=\"gd-ui\">Site checks</b>, <b class=\"gd-ui\">Page errors</b> and <b class=\"gd-ui\">Bug reports</b>.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">3</span><div class=\"gd-t\"><b class=\"gd-ui\">Audit</b> shows who did what. Entries cannot be changed or removed.</div></li></ol></div>"
     },
     {
+      "slug": "reply-channels",
+      "kind": "chapter",
+      "title": "Reply channels",
+      "blurb": "Each way customers write to us, and who waits too long.",
+      "body_md": "**Reply channels** lists each way customers write to us (now the live chat). For each one it shows when the last message came in, when the last reply went out, who answered this week (code, the assistant or a person) and how many messages waited past the window. A message with no reply in 10 minutes also opens a To do for Admins. Answer the guest, and the row is good again.",
+      "html": "<p class=\"gd-p\"><b class=\"gd-ui\">Reply channels</b> lists each way customers write to us (now the live chat). For each one it shows when the last message came in, when the last reply went out, who answered this week (code, the assistant or a person) and how many messages waited past the window. A message with no reply in 10 minutes also opens a To do for Admins. Answer the guest, and the row is good again.</p>"
+    },
+    {
       "slug": "academy",
       "kind": "chapter",
       "title": "The academy and the investor deck",

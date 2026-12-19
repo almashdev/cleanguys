@@ -185,7 +185,9 @@ export const JOBS: readonly Job[] = [
   { name: 'payouts', every: 60, run: async () => { if (paymentsReady() && payments().mode === 'fake') { await runPayouts(payments().adapter, payDb); return; } try { await sendAirwallexPayouts(); } finally { await queueManualPayouts(payDb); } } },
   // CarmaCars release 50 port (0063): crash To dos with no report for 24 hours close; the Admins' daily email from 07:00
   { name: 'crash_sweep', every: 60, run: () => server('kit_crash_todos_sweep') },
-  { name: 'admin_digest', every: 15, run: () => sendAdminDigests() }
+  { name: 'admin_digest', every: 15, run: () => sendAdminDigests() },
+  // REQ-108 (0082): a message with no reply in 10 minutes opens one To do
+  { name: 'reply-watch', every: 1, run: () => server('job_reply_watch') }
 ];
 
 /** The Admin's daily email (kit sql/admin-email-quiet.sql.tmpl): one per Admin with lines waiting, from 07:00 Toronto. */

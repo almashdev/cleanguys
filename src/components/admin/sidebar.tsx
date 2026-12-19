@@ -15,6 +15,7 @@ import {
   ClipboardList,
   Globe,
   HeartPulse,
+  MessageSquareWarning,
 } from 'lucide-react'
 
 const navItems = [
@@ -29,6 +30,7 @@ const navItems = [
   { href: '/admin/financials', label: 'Financials', icon: DollarSign },
   { href: '/admin/services', label: 'Services', icon: Wrench },
   { href: '/admin/self-healing', label: 'Self-healing', icon: HeartPulse },
+  { href: '/admin/reply-channels', label: 'Reply channels', icon: MessageSquareWarning },
 ]
 
 export default function AdminSidebar() {
