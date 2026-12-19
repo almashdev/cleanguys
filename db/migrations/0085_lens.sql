@@ -1,4 +1,4 @@
--- 0084 REQ-103 (reference platform REQ-1096, REQ-1097): Lens from the kit (sql/lens.sql.tmpl, kit 0.41.0). Clicks, rage and dead clicks, scroll depth,
+-- 0085 REQ-103 (reference platform REQ-1096, REQ-1097): Lens from the kit (sql/lens.sql.tmpl, kit 0.41.1). Clicks, rage and dead clicks, scroll depth,
 -- masked page copies with a replay, heat maps, the channel of each visit (AI answer engines named) and a Watch page on a live
 -- visitor, for Admin and Sales. Only visitors who accept analytics, public pages only, nothing typed; a signed-in person keeps clicks only.
 -- The recorder reaches it through public.server (lens_state, lens_ingest, job_lens_housekeeping), staff through the door (staff_read:lens, staff_do:lens).
@@ -7,7 +7,8 @@
 -- channel a visit came from (AI answer engines named) and a staff member watching the page a live visitor has open.
 -- Recorded only after the visitor accepts analytics (the recorder checks the cookie choice), on public pages only, never what
 -- a person types: the page copy is masked in the browser and cleaned again when staff read it. A signed-in person keeps
--- clicks and scrolling only: no page copy and no live view. Nothing here is reachable by the browser roles: the brand's
+-- clicks and scrolling only: no page copy and no live view. Page copies are capped: 12 a tab, 20 an hour a visitor, the
+-- setting's megabytes an hour for the site (default 200), and in all (default 2048, the oldest deleted first each hour). Nothing here is reachable by the browser roles: the brand's
 -- /api/lens and /api/staff/lens routes call these functions as service_role (kit lens/server.ts), which may only read the tables.
 -- Apply after platform, signals and alerts. The brand runs app.lens_housekeeping() once an hour from its tick.
 
@@ -17,10 +18,12 @@ create table app.lens_setting (
   sample_percent integer not null default 20 check (sample_percent between 0 and 100),
   keep_days      integer not null default 30 check (keep_days between 7 and 180),
   live_enabled   boolean not null default true,
+  copy_hour_mb   integer not null default 200 check (copy_hour_mb between 1 and 5000),
+  copy_total_mb  integer not null default 2048 check (copy_total_mb between 1 and 100000),
   updated_at     timestamptz not null default now()
 );
 insert into app.lens_setting default values;
-comment on table app.lens_setting is 'Lens: on or off, the share of visits whose page copy and replay are kept, days kept, live watching on or off. An Admin changes it in Lens.';
+comment on table app.lens_setting is 'Lens: on or off, the share of visits whose page copy and replay are kept, days kept, live watching on or off, and the most page copies kept in one hour and in all (MB). An Admin changes it in Lens.';
 
 create table app.lens_session (
   id          uuid primary key,
@@ -82,6 +85,7 @@ create table app.lens_recording (
 );
 create index lens_recording_page on app.lens_recording (path, device, at desc);
 create index lens_recording_session on app.lens_recording (session_id);
+create index lens_recording_at on app.lens_recording (at desc);
 comment on table app.lens_recording is 'Lens: the masked copy of a page (gzip) with the cursor and scroll track of that view. Inputs emptied, emails and phone numbers hidden, no scripts.';
 
 create table app.lens_watch (
@@ -136,18 +140,29 @@ declare
   c jsonb;
   n_c integer := 0; n_r integer := 0; n_d integer := 0;
   v_have integer;
+  v_got uuid;
   v_z bytea;
   v_track jsonb := case when jsonb_typeof(p -> 'track') = 'array' then p -> 'track' else '[]'::jsonb end;
+  v_uuid constant text := '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$';
 begin
   select * into ps from app.lens_setting;
   if not coalesce(ps.enabled, false) then return jsonb_build_object('on', false); end if;
-  if coalesce(p ->> 'sid', '') !~ '^[0-9a-f-]{36}$' or length(coalesce(v_visitor, '')) not between 8 and 64 then return jsonb_build_object('on', true, 'watch', false); end if;
+  if coalesce(p ->> 'sid', '') !~ v_uuid or length(coalesce(v_visitor, '')) not between 8 and 64 then return jsonb_build_object('on', true, 'watch', false); end if;
   -- live frames come only while a staff member watches; everything else is paced per visitor
   if not coalesce((p ->> 'live')::boolean, false) and not app.rate_limit('lens:' || v_visitor, 900, interval '1 hour') then return jsonb_build_object('on', true, 'watch', false); end if;
   v_sid := (p ->> 'sid')::uuid;
-  insert into app.lens_session (id, visitor, signed_in, channel, grp, last_path)
-  values (v_sid, v_visitor, v_signed, coalesce(p ->> 'channel', 'direct'), coalesce(p ->> 'grp', 'direct'), left(p ->> 'path', 300))
-  on conflict (id) do update set last_seen = now(), last_path = excluded.last_path, signed_in = app.lens_session.signed_in or excluded.signed_in;
+  -- a tab id belongs to the visitor who sent it first: another visitor sending the same id gets a session of its own (made
+  -- from the id and its visitor key, so its later batches land together) and never writes into the first one
+  for i in 1 .. 2 loop
+    insert into app.lens_session as ls (id, visitor, signed_in, channel, grp, last_path)
+    values (v_sid, v_visitor, v_signed, coalesce(p ->> 'channel', 'direct'), coalesce(p ->> 'grp', 'direct'), left(p ->> 'path', 300))
+    on conflict (id) do update set last_seen = now(), last_path = excluded.last_path, signed_in = ls.signed_in or excluded.signed_in
+      where ls.visitor = excluded.visitor
+    returning ls.id into v_got;
+    exit when v_got is not null;
+    if i = 2 then return jsonb_build_object('on', true, 'watch', false); end if;
+    v_sid := md5(v_sid::text || ':' || v_visitor)::uuid;
+  end loop;
   -- a signed-in person's pages carry their name and their own records: clicks and scrolling only, never a page copy
   if v_signed or (select signed_in from app.lens_session where id = v_sid) then p := p - 'z'; end if;
   v_watch := ps.live_enabled and not v_signed and exists (select 1 from app.lens_watch w where w.session_id = v_sid and w.until > now());
@@ -163,7 +178,7 @@ begin
     return jsonb_build_object('on', true, 'watch', v_watch);
   end if;
   if coalesce((p ->> 'poll')::boolean, false) then return jsonb_build_object('on', true, 'watch', v_watch); end if;
-  if coalesce(p ->> 'pv', '') !~ '^[0-9a-f-]{36}$' or coalesce(p ->> 'path', '') !~ '^/[^ ]*$' or v_dev not in ('phone', 'tablet', 'desktop') then
+  if coalesce(p ->> 'pv', '') !~ v_uuid or coalesce(p ->> 'path', '') !~ '^/[^ ]*$' or v_dev not in ('phone', 'tablet', 'desktop') then
     return jsonb_build_object('on', true, 'watch', v_watch);
   end if;
   for c in select * from jsonb_array_elements(case when jsonb_typeof(p -> 'clicks') = 'array' then p -> 'clicks' else '[]'::jsonb end) loop
@@ -185,7 +200,17 @@ begin
   if p ? 'z' then
     v_z := decode(p ->> 'z', 'base64');
     select count(*) into v_have from app.lens_recording r where r.session_id = v_sid;
+    -- a copy is kept only within the caps: 12 a tab, 20 an hour a visitor, and the setting's megabytes an hour for the site
     if length(v_z) > 2 and get_byte(v_z, 0) = 31 and get_byte(v_z, 1) = 139 and (v_have < 12 or exists (select 1 from app.lens_recording r where r.view_id = v_view)) then
+      if (select coalesce(sum(length(r.html)), 0) from app.lens_recording r where r.at > now() - interval '1 hour') + length(v_z) > ps.copy_hour_mb::bigint * 1048576 then
+        v_z := null;
+      elsif not app.rate_limit('lens_z:' || v_visitor, 20, interval '1 hour') then
+        v_z := null;
+      end if;
+    else
+      v_z := null;
+    end if;
+    if v_z is not null then
       insert into app.lens_recording (view_id, session_id, path, device, vw, vh, doc_h, html, track)
       values (v_view, v_sid, left(p ->> 'path', 300), v_dev, (p ->> 'vw')::int, (p ->> 'vh')::int, (p ->> 'dh')::int, v_z, v_track)
       on conflict (view_id) do update set html = excluded.html, doc_h = excluded.doc_h, at = now(),
@@ -198,17 +223,18 @@ begin
 end $$;
 
 -- ================================================================ staff reads and actions
--- Lens is for Admins (and the owner) and Sales: an active staff member with one of those roles. The brand's route checks the
--- same and the second step.
-create function app.lens_staff_ok(p_by uuid) returns void
+-- Lens is for Admins (and the owner) and Sales: an active staff member with one of those roles, after the second step
+-- (p_aal 'aal2', as app.door). The brand's route checks the same.
+create function app.lens_staff_ok(p_by uuid, p_aal text) returns void
 language plpgsql stable security definer set search_path = app, pg_temp as $$
 begin
+  if p_aal is distinct from 'aal2' then raise exception 'Confirm your second step to continue.' using errcode = '42501'; end if;
   if not exists (select 1 from app.staff s where s.id = p_by and s.active and (s.owner or s.role in ('admin', 'sales'))) then
     raise exception 'You do not have access.' using errcode = '42501';
   end if;
 end $$;
 
-create function app.lens_read(p_by uuid, p_name text, p jsonb default '{}'::jsonb) returns jsonb
+create function app.lens_read(p_by uuid, p_aal text, p_name text, p jsonb default '{}'::jsonb) returns jsonb
 language plpgsql stable security definer set search_path = app, pg_temp as $$
 declare
   v_since timestamptz := now() - make_interval(days => least(greatest(coalesce(nullif(p ->> 'days', '')::int, 7), 1), 90));
@@ -221,7 +247,7 @@ declare
   w app.lens_watch;
   f app.lens_frame;
 begin
-  perform app.lens_staff_ok(p_by);
+  perform app.lens_staff_ok(p_by, p_aal);
   if p_name = 'lens_overview' then
     return jsonb_build_object(
       'days', extract(day from now() - v_since)::int,
@@ -303,21 +329,22 @@ begin
       'z', case when f.html is not null and f.html_seq > coalesce(nullif(p ->> 'since', '')::bigint, -1) then encode(f.html, 'base64') end,
       'stale', f.at < now() - interval '15 seconds');
   elsif p_name = 'lens_settings' then
-    return (select jsonb_build_object('enabled', enabled, 'sample_percent', sample_percent, 'keep_days', keep_days, 'live_enabled', live_enabled, 'updated_at', updated_at) from app.lens_setting);
+    return (select jsonb_build_object('enabled', enabled, 'sample_percent', sample_percent, 'keep_days', keep_days, 'live_enabled', live_enabled,
+      'copy_hour_mb', copy_hour_mb, 'copy_total_mb', copy_total_mb, 'updated_at', updated_at) from app.lens_setting);
   end if;
   raise exception 'Unknown read %', p_name using errcode = '22023';
 end $$;
 
-create function app.lens_do(p_by uuid, p_name text, p jsonb default '{}'::jsonb) returns jsonb
+create function app.lens_do(p_by uuid, p_aal text, p_name text, p jsonb default '{}'::jsonb) returns jsonb
 language plpgsql security definer set search_path = app, pg_temp as $$
 declare
   ps app.lens_setting;
   s app.lens_session;
-  v_sid uuid := case when coalesce(p ->> 'session', '') ~ '^[0-9a-f-]{36}$' then (p ->> 'session')::uuid end;
+  v_sid uuid := case when coalesce(p ->> 'session', '') ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then (p ->> 'session')::uuid end;
   v_until timestamptz := now() + interval '10 minutes';
   v_new boolean;
 begin
-  perform app.lens_staff_ok(p_by);
+  perform app.lens_staff_ok(p_by, p_aal);
   select * into ps from app.lens_setting;
   if p_name = 'lens_watch' then
     if not ps.live_enabled then raise exception 'Watching live visitors is off in the Lens settings.' using errcode = '22023'; end if;
@@ -335,6 +362,7 @@ begin
     return jsonb_build_object('ok', true, 'until', v_until);
   elsif p_name = 'lens_unwatch' then
     update app.lens_watch set until = now() where session_id = v_sid and until > now();
+    if found then insert into app.audit_log (actor, action, subject, detail) values (p_by::text, 'lens_unwatch', v_sid::text, '{}'::jsonb); end if;
     delete from app.lens_frame where session_id = v_sid;
     return jsonb_build_object('ok', true);
   elsif p_name = 'lens_settings_set' then
@@ -344,6 +372,8 @@ begin
       sample_percent = coalesce((p ->> 'sample_percent')::int, sample_percent),
       keep_days = coalesce((p ->> 'keep_days')::int, keep_days),
       live_enabled = coalesce((p ->> 'live_enabled')::boolean, live_enabled),
+      copy_hour_mb = coalesce((p ->> 'copy_hour_mb')::int, copy_hour_mb),
+      copy_total_mb = coalesce((p ->> 'copy_total_mb')::int, copy_total_mb),
       updated_at = now()
      where id;
     insert into app.audit_log (actor, action, subject, detail) values (p_by::text, 'lens_settings_set', 'lens_setting', p);
@@ -358,7 +388,8 @@ create function app.lens_housekeeping() returns jsonb
 language plpgsql security definer set search_path = app, pg_temp as $$
 declare
   v_keep integer := (select keep_days from app.lens_setting);
-  n_sessions integer; n_watch integer;
+  v_cap bigint := (select copy_total_mb from app.lens_setting)::bigint * 1048576;
+  n_sessions integer; n_watch integer; n_copies integer;
 begin
   delete from app.lens_session where last_seen < now() - make_interval(days => v_keep);
   get diagnostics n_sessions = row_count;
@@ -366,7 +397,11 @@ begin
   delete from app.lens_watch where until < now() - interval '1 hour';
   get diagnostics n_watch = row_count;
   delete from app.lens_frame f where not exists (select 1 from app.lens_watch w where w.session_id = f.session_id and w.until > now());
-  return jsonb_build_object('sessions', n_sessions, 'watches', n_watch);
+  -- past the setting's total, the oldest page copies go first (their clicks and views stay until the keep days)
+  delete from app.lens_recording where view_id in (
+    select x.view_id from (select r.view_id, sum(length(r.html)) over (order by r.at desc, r.view_id desc) as upto from app.lens_recording r) x where x.upto > v_cap);
+  get diagnostics n_copies = row_count;
+  return jsonb_build_object('sessions', n_sessions, 'watches', n_watch, 'copies', n_copies);
 end $$;
 
 do $$
@@ -388,7 +423,7 @@ begin
     execute format('revoke all on app.%I from service_role', t);
   end loop;
 end $$;
-revoke all on function app.lens_state(), app.lens_ingest(jsonb), app.lens_staff_ok(uuid), app.lens_read(uuid, text, jsonb), app.lens_do(uuid, text, jsonb), app.lens_housekeeping() from service_role;
+revoke all on function app.lens_state(), app.lens_ingest(jsonb), app.lens_staff_ok(uuid, text), app.lens_read(uuid, text, text, jsonb), app.lens_do(uuid, text, text, jsonb), app.lens_housekeeping() from service_role;
 create function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) returns void language plpgsql as $$
 declare d text := pg_get_functiondef(p_sig);
 begin
@@ -402,6 +437,6 @@ select pg_temp.patch_fn('public.server(text, jsonb)'::regprocedure, $old$    whe
     when 'job_lens_housekeeping' then return app.lens_housekeeping();$new$);
 select pg_temp.patch_fn('app.door(uuid, text, text, text, jsonb)'::regprocedure, $old$    when 'admin_read:reply_channels' then return app.reply_channel_matrix();$old$,
   $new$    when 'admin_read:reply_channels' then return app.reply_channel_matrix();
-    when 'staff_read:lens' then perform app.require_role('sales'); return app.lens_read(p_staff, p ->> 'name', coalesce(p -> 'p', '{}'::jsonb));
-    when 'staff_do:lens' then perform app.require_role('sales'); return app.lens_do(p_staff, p ->> 'name', coalesce(p -> 'p', '{}'::jsonb));$new$);
-update app.schema_marker set version = 84, applied_at = now();
+    when 'staff_read:lens' then perform app.require_role('sales'); return app.lens_read(p_staff, p_aal, p ->> 'name', coalesce(p -> 'p', '{}'::jsonb));
+    when 'staff_do:lens' then perform app.require_role('sales'); return app.lens_do(p_staff, p_aal, p ->> 'name', coalesce(p -> 'p', '{}'::jsonb));$new$);
+update app.schema_marker set version = 85, applied_at = now();

@@ -1,4 +1,5 @@
 'use client';
+import { AppleRelayNote } from '@almash/kit/forms/relay-note';
 import { ClientForm } from '@/features/client/ClientForm';
 import { field, labelCls } from '@/features/client/fields';
 import { useEffect, useRef, useState } from 'react';
@@ -29,7 +30,8 @@ export function ApplyForm({ services, areas }: { services: Array<{ slug: string;
       <div className="grid gap-4 sm:grid-cols-2">
         <label className={labelCls}>Company name<input name="company" required maxLength={120} autoComplete="organization" className={field} /></label>
         <label className={labelCls}>Your name<input name="contact" required maxLength={120} autoComplete="name" className={field} /></label>
-        <label className={labelCls}>Email<input name="email" type="email" required autoComplete="email" className={field} /></label>
+        <label className={labelCls}>Email<input id="sa-email" name="email" type="email" required autoComplete="email" className={field} /></label>
+        <AppleRelayNote inputId="sa-email" className="text-sm" />
         <label className={labelCls}>Phone<input name="phone" type="tel" required autoComplete="tel" className={field} /></label>
         <label className={labelCls}>Years in business<input name="years" inputMode="numeric" maxLength={2} className={field} /></label>
         <label className={labelCls}>People on your crew<input name="crew_size" inputMode="numeric" maxLength={3} className={field} /></label>

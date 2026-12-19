@@ -1,4 +1,5 @@
 'use client';
+import { AppleRelayNote } from '@almash/kit/forms/relay-note';
 import { ClientForm } from '@/features/client/ClientForm';
 import { field, labelCls } from '@/features/client/fields';
 import { partnerRequest } from '@/server/actions/partner';
@@ -10,7 +11,8 @@ export function RequestForm({ services, chosen }: { services: Array<{ slug: stri
       <label className={labelCls}>Service<select name="service" required defaultValue={chosen ?? ''} className={field}><option value="">Choose a service</option>{services.map((s) => <option key={s.slug} value={s.slug}>{s.name}</option>)}</select></label>
       <div className="grid gap-4 sm:grid-cols-2">
         <label className={labelCls}>Your name<input name="name" required maxLength={120} autoComplete="name" className={field} /></label>
-        <label className={labelCls}>Email<input name="email" type="email" required autoComplete="email" className={field} /></label>
+        <label className={labelCls}>Email<input id="pr-email" name="email" type="email" required autoComplete="email" className={field} /></label>
+        <AppleRelayNote inputId="pr-email" className="text-sm" />
         <label className={labelCls}>Phone (optional)<input name="phone" type="tel" autoComplete="tel" className={field} /></label>
         <label className={labelCls}>Preferred date (optional)<input name="preferred_date" type="date" className={field} /></label>
         <label className={`${labelCls} sm:col-span-2`}>Property address<input name="address" required maxLength={200} autoComplete="street-address" className={field} /></label>

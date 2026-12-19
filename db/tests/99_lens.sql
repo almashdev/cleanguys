@@ -1,4 +1,4 @@
--- REQ-103 Lens (0084, kit 0.41.0): the recorder goes through public.server, Sales reads and watches through the door, Dispatch may not, a signed-in client keeps clicks only.
+-- REQ-103 Lens (0085, kit 0.41.1): the recorder goes through public.server, Sales reads and watches through the door, Dispatch may not, a signed-in client keeps clicks only.
 select test.suite('lens');
 insert into app.staff (id, email, name, role, owner, active) values
   ('00000000-0000-4000-8000-0000000103e1', 'lens-sales@example.test', 'Lena Sales', 'sales', false, true),
@@ -17,3 +17,5 @@ select test.throws('a signed-in client is never watched', $$select app.door('000
 select test.eq('a signed-in client has no page copy', (select count(*) from app.lens_recording where session_id = '10000000-0000-4000-8000-0000000103e2'), 0::bigint);
 select test.eq('the watch is in the audit log', (select count(*) from app.audit_log where action = 'lens_watch'), 1::bigint);
 select test.eq('browser roles cannot call the recorder', has_function_privilege('anon', 'app.lens_ingest(jsonb)', 'execute'), false);
+select test.throws('Lens through the door needs the second step', $$select app.lens_read('00000000-0000-4000-8000-0000000103e1', 'aal1', 'lens_overview', '{}')$$, 'second step');
+select test.ok('the newest privacy policy names Lens', (select body_md like '%## Page analytics%' from app.legal_text where slug = 'privacy' order by version desc limit 1));

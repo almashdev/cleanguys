@@ -6,7 +6,7 @@ import { LENS_SKIP } from '@/lib/lens-skip';
 import { rateKey } from './request';
 import { staff } from './session';
 
-// Lens (REQ-103, kit 0.41.0): the recorder's route and the staff route. The recorder reaches the database through
+// Lens (REQ-103, kit 0.41.1): the recorder's route and the staff route. The recorder reaches the database through
 // public.server, staff through the door (staff_read:lens, staff_do:lens: Admin and Sales, second step checked there).
 // A client, subcontractor, investor or staff cookie means a signed-in person: clicks only, no page copy, never watched live.
 const SIGNED = /^(sb-[a-z0-9]+-auth-token(\.\d+)?|(__Host-)?cg_sub|__Host-cleanguys_sso|cleanguys_staff|(__Host-)?cleanguys-investor)=/;
@@ -21,5 +21,5 @@ export async function lensStaff() {
   const ok = s && !s.suspended && s.aal === 'aal2' && (s.role === 'admin' || s.role === 'sales') ? s : null;
   const rpc: LensRpc = async <T,>(fn: string, a: Record<string, unknown>) =>
     door<T>(ok!, fn === 'lens_read' ? 'staff_read' : 'staff_do', 'lens', { name: a.p_name, p: a.p });
-  return createLensStaff({ rpc, staff: async () => (ok ? { id: ok.id } : null), stale: lensIngest.stale });
+  return createLensStaff({ rpc, staff: async () => (ok ? { id: ok.id, aal: ok.aal } : null), stale: lensIngest.stale });
 }

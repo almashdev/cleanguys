@@ -17,6 +17,8 @@ sort: 12
 
 > Tip: The seasonal reminders box is optional. Leaving it empty never stops us answering you.
 
+> Tip: An Apple Hide My Email address may not get our messages. Use your real email address or give us your phone number.
+
 ## Follow your request {#my-request}
 > blurb: The private page in your confirmation email.
 

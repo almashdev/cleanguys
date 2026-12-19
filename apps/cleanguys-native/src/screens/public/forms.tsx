@@ -6,6 +6,10 @@ import type { Answer } from '../../api';
 import { nextDays, publicApi, quoteProblems, type FormDone, type FormSpec, type Option } from '../../api/public';
 import { api } from '../../session';
 import { extrasApi } from '../../api/extras';
+import { APPLE_RELAY_NOTE, isAppleRelay } from '@almash/kit/forms/apple-relay';
+
+/** An Apple Hide My Email address may not get our emails: say so under the field (REQ-103). */
+const RelayNote = ({ email }: { email: string }) => (isAppleRelay(email) ? <Note kind="warn">{APPLE_RELAY_NOTE}</Note> : null);
 
 // The public forms, native: the quote request, the contact message, the subcontractor application, a partner site's quote
 // request and the partner address box. They post to the same routes the signed-out site forms reach (server:
@@ -83,6 +87,7 @@ function QuoteForm({ spec, open }: { spec: Extract<FormSpec, { kind: 'quote' }>;
       <Field label="Full name" value={v.name} onChangeText={set('name')} autoComplete="name" textContentType="name" placeholder="Your full name" />
       <Field label="Phone number" value={v.phone} onChangeText={set('phone')} keyboardType="phone-pad" autoComplete="tel" textContentType="telephoneNumber" placeholder="(416) 555-0123" />
       <Field label="Email address" value={v.email} onChangeText={set('email')} keyboardType="email-address" autoCapitalize="none" autoComplete="email" textContentType="emailAddress" placeholder="you@example.com" />
+      <RelayNote email={v.email} />
       <P quiet>Give us a phone number, an email address, or both.</P>
       <View style={{ flexDirection: 'row', gap: space.s }}>
         <View style={{ flex: 1 }}><Button kind={commercial ? 'quiet' : 'primary'} title="Residential" onPress={() => setCommercial(false)} /></View>
@@ -114,6 +119,7 @@ function ContactForm() {
       <Field label="Name" value={v.name} onChangeText={set('name')} autoComplete="name" textContentType="name" />
       <Field label="Phone number" value={v.phone} onChangeText={set('phone')} keyboardType="phone-pad" autoComplete="tel" textContentType="telephoneNumber" />
       <Field label="Email address" value={v.email} onChangeText={set('email')} keyboardType="email-address" autoCapitalize="none" autoComplete="email" textContentType="emailAddress" />
+      <RelayNote email={v.email} />
       <Field label="Message" value={v.message} onChangeText={set('message')} multiline maxLength={2000} />
       <Problems list={s.problems} />
       <Button title="Send message" busy={s.busy} onPress={() => s.send(check, () => pub.contact({ name: v.name, email: v.email, phone: v.phone, message: v.message }))} />
@@ -152,6 +158,7 @@ function ApplyForm({ spec }: { spec: Extract<FormSpec, { kind: 'apply' }> }) {
       <Field label="Company name" value={v.company} onChangeText={set('company')} autoComplete="organization" />
       <Field label="Your name" value={v.contact} onChangeText={set('contact')} autoComplete="name" textContentType="name" />
       <Field label="Email" value={v.email} onChangeText={set('email')} keyboardType="email-address" autoCapitalize="none" autoComplete="email" textContentType="emailAddress" />
+      <RelayNote email={v.email} />
       <Field label="Phone" value={v.phone} onChangeText={set('phone')} keyboardType="phone-pad" autoComplete="tel" textContentType="telephoneNumber" />
       <Field label="Years in business" value={v.years} onChangeText={set('years')} keyboardType="number-pad" maxLength={2} />
       <Field label="People on your crew" value={v.crew} onChangeText={set('crew')} keyboardType="number-pad" maxLength={3} />
@@ -175,6 +182,7 @@ function PartnerForm({ spec }: { spec: Extract<FormSpec, { kind: 'partner' }> })
       <Pick label="Service" value={v.service} empty="Choose a service" onPick={set('service')} options={spec.services.map((x) => ({ value: x.slug, label: x.name }))} />
       <Field label="Your name" value={v.name} onChangeText={set('name')} autoComplete="name" textContentType="name" />
       <Field label="Email" value={v.email} onChangeText={set('email')} keyboardType="email-address" autoCapitalize="none" autoComplete="email" textContentType="emailAddress" />
+      <RelayNote email={v.email} />
       <Field label="Phone (optional)" value={v.phone} onChangeText={set('phone')} keyboardType="phone-pad" autoComplete="tel" textContentType="telephoneNumber" />
       <DatePick label="Preferred date (optional)" value={v.date} onPick={set('date')} />
       <Field label="Property address" value={v.address} onChangeText={set('address')} autoComplete="street-address" textContentType="streetAddressLine1" />
