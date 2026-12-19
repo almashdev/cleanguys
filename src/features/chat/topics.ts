@@ -1,4 +1,4 @@
-// Live chat instant reply (REQ-103; kit chat, CarmaCars REQ-1145). A damage or payment question reads a fixed answer at once,
+// Live chat instant reply (REQ-103; kit chat). A damage or payment question reads a fixed answer at once,
 // then a person replies. "Is CleanGuys insured?" stays an FAQ answer (src/lib/faq.ts), so it needs no hold line here.
 // No line states a price, a promise or a contact.
 import type { Escalation } from '@almash/kit/chat';
