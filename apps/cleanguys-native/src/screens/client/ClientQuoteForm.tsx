@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { Linking } from 'react-native';
 import * as ExpoLinking from 'expo-linking';
-import { Badge, Button, Card, Field, H1, H2, P } from '@almash/kit/native-app/ui';
+import { Badge, Button, Card, Field, H1, H2, Note, P } from '@almash/kit/native-app/ui';
+import { APPLE_RELAY_NOTE, isAppleRelay } from '@almash/kit/forms/apple-relay';
 import { isDay, quoteMissing } from '../../api/client';
 import { useGo } from '../../nav';
 import { Check, Choice, Form, Loaded, Msg, cl, useAct, useLoad } from './parts';
@@ -36,6 +37,7 @@ export function ClientQuoteForm() {
           <Field label="Full name (required)" value={f.name} onChangeText={set('name')} autoComplete="name" textContentType="name" placeholder="Your full name" />
           <Field label="Phone number" value={f.phone} onChangeText={set('phone')} keyboardType="phone-pad" autoComplete="tel" textContentType="telephoneNumber" placeholder="(416) 555-0123" />
           <Field label="Email address" value={f.email} onChangeText={set('email')} keyboardType="email-address" autoCapitalize="none" autoComplete="email" textContentType="emailAddress" placeholder="you@example.com" />
+          {isAppleRelay(f.email) ? <Note kind="warn">{APPLE_RELAY_NOTE}</Note> : null}
           <P quiet>Give us a phone number, an email address, or both.</P>
           <Choice label="Property type" value={f.property_type} options={[{ value: 'house', label: 'Residential' }, { value: 'commercial', label: 'Commercial' }]} onChange={set('property_type')} />
           <Choice label="Service needed (required)" value={f.service} options={opt.services.map((s) => ({ value: s.slug, label: s.name }))} onChange={set('service')} />
