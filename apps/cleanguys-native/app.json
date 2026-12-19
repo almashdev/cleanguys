@@ -652,6 +652,11 @@
             {
               "scheme": "https",
               "host": "cleanguys.ca",
+              "path": "/admin/reply-channels"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
               "path": "/admin/academy"
             },
             {

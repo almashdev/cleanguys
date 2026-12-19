@@ -85,6 +85,11 @@ An active subcontractor can turn on its own booking site, in its name, logo and 
 2. **Logs** shows what the site did by itself, newest first: **Emails**, **Scheduled tasks**, **Site checks**, **Page errors** and **Bug reports**.
 3. **Audit** shows who did what. Entries cannot be changed or removed.
 
+## Reply channels {#reply-channels}
+> blurb: Each way customers write to us, and who waits too long.
+
+**Reply channels** lists each way customers write to us (now the live chat). For each one it shows when the last message came in, when the last reply went out, who answered this week (code, the assistant or a person) and how many messages waited past the window. A message with no reply in 10 minutes also opens a To do for Admins. Answer the guest, and the row is good again.
+
 ## The academy and the investor deck {#academy}
 > blurb: Training for every role, and the deck for investors.
 

@@ -2,6 +2,7 @@ import { adminArchive, adminRead, adminSaveDocument, adminSaveInvestor, adminSen
 import { learnError, parseAdminChange, scenesText, type DeckUpdate } from '@almash/kit/learn';
 import { crawlerVerdict, healSections, type HealStatus } from '@almash/kit/heal';
 import type { EmailRuleRow } from '@almash/kit/ui';
+import type { ReplyChannelRow } from '@almash/kit/reply-watch/model';
 import { door, server, type DoorCall } from '@/lib/db';
 import type { DoorNames } from '@/lib/db/types';
 import { ADMIN_COPY, ADMIN_NAV, JOB_FILTERS, JOB_STATUSES, SERVICE_UNITS, sitesSub, staffAccessSub } from '@/features/admin/copy';
@@ -71,6 +72,7 @@ export const READS: Record<string, (me: AppStaff, p: P) => Promise<unknown>> = {
     return { ...d, sub: sitesSub(d.fee_pct, d.root, dollars(d.domain_price_cents), d.grace_days), copy: ADMIN_COPY.sites };
   },
   staff_access: async (me) => { const d = await door<{ days: number }>(me, 'admin_read', 'staff_access'); return { ...d, sub: staffAccessSub(d.days), copy: ADMIN_COPY.staffAccess }; },
+  replyChannels: async (me) => ({ rows: await door<ReplyChannelRow[]>(me, 'admin_read', 'reply_channels'), copy: ADMIN_COPY.replyChannels }),
   heal: async (me) => {
     const status = await server<HealStatus>('kit_heal_status', { p_by: me.id });
     return { ...status, ...healSections(status), verdict: status.crawlers ? crawlerVerdict(status.crawlers) : null };

@@ -28,7 +28,7 @@ export const APP_PATHS: readonly string[] = [
   '/staff/chat', '/staff/todos', '/staff/data-checks', '/staff/search', '/staff/games', '/staff/guide', '/staff/live', '/staff/alerts', '/staff/academy',
   '/staff/academy/:slug', '/staff/visitors',
   '/admin', '/admin/jobs', '/admin/jobs/:id', '/admin/quotes', '/admin/customers', '/admin/financials', '/admin/fleets', '/admin/invoices', '/admin/services',
-  '/admin/audit', '/admin/logs', '/admin/payouts', '/admin/settings', '/admin/sites', '/admin/staff-access', '/admin/self-healing', '/admin/academy',
+  '/admin/audit', '/admin/logs', '/admin/payouts', '/admin/settings', '/admin/sites', '/admin/staff-access', '/admin/self-healing', '/admin/reply-channels', '/admin/academy',
   '/admin/deck', '/admin/investors'
 ];
 
