@@ -11,7 +11,7 @@ PIDS=()
 cleanup() { for p in "${PIDS[@]:-}"; do [ -n "$p" ] && kill "$p" 2>/dev/null || true; done; }
 trap cleanup EXIT
 
-step "1 text check"; bash scripts/check-text.sh; npm run -s learn:check
+step "1 text check"; bash scripts/check-text.sh; npm run -s learn:check; npm run -s check:old-features
 step "check-in wording"; node node_modules/@almash/kit/bin/check-checkin-wording.mjs
 step "2 lint"; npx eslint --max-warnings=0 src tests scripts
 step "3 types"; npx tsc --noEmit
