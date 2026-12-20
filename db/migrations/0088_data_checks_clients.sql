@@ -24,6 +24,9 @@ declare c public.cleanguys_customers; v jsonb;
 begin
   select * into c from public.cleanguys_customers where id = (p ->> 'subject_id')::uuid;
   if c.id is null then raise exception 'That client was not found.' using errcode = 'P0001'; end if;
+  if not exists (select 1 from public.cleanguys_jobs j where j.customer_id = c.id and j.status not in ('cancelled', 'completed', 'invoiced', 'paid')) then
+    raise exception 'This client has no job coming.' using errcode = 'P0001'; end if;
+  if btrim(coalesce(c.email, '')) = '' then raise exception 'This client has no email address.' using errcode = 'P0001'; end if;
   if exists (select 1 from app.notification_outbox o where o.dedupe_key = 'client_fix_details:' || c.id || ':' || current_date) then
     raise exception 'A reminder went out today. Try again tomorrow.' using errcode = 'P0001'; end if;
   delete from app.data_check_answer a using app.data_check k where a.key = k.key and k.subject = 'client' and a.subject_id = c.id and a.answer = 'later';
