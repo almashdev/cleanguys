@@ -216,7 +216,10 @@ export async function saveListing(_: ActionState, f: FormData) {
 export async function answerDataCheck(_: ActionState, f: FormData) {
   return act('staff_do', 'data_check_answer', { key: str(f, 'key'), subject_id: str(f, 'subject_id'), answer: str(f, 'answer'), reason: str(f, 'reason') }, 'Saved.', ['/staff/data-checks', '/staff/subcontractors', '/staff/jobs']);
 }
-export async function remindDataCheck(_: ActionState, f: FormData) { return act('staff_do', 'data_check_remind', { subject_id: str(f, 'subject_id') }, 'Reminder sent to the company.', ['/staff/data-checks']); }
+export async function remindDataCheck(_: ActionState, f: FormData) {
+  const client = str(f, 'subject') === 'client';
+  return act('staff_do', 'data_check_remind', { subject_id: str(f, 'subject_id'), subject: client ? 'client' : 'sub' }, client ? 'Reminder sent to the client.' : 'Reminder sent to the company.', ['/staff/data-checks', '/staff/jobs']);
+}
 export async function confirmWorkChat(_: ActionState, f: FormData) {
   return act('staff_do', 'work_chat_confirm', { grp: str(f, 'grp'), joined: f.get('joined') === 'on', tag_set: f.get('tag_set') === 'on' }, 'Saved. Welcome to the group.', ['/staff/work-chats']);
 }

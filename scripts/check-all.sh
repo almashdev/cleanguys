@@ -16,6 +16,7 @@ step "check-in wording"; node node_modules/@almash/kit/bin/check-checkin-wording
 step "2 lint"; npx eslint --max-warnings=0 src tests scripts
 step "3 types"; npx tsc --noEmit
 step "4 migration guard"; node node_modules/@almash/kit/bin/check-migrations.mjs
+step "4b notification registry (REQ-030)"; node node_modules/@almash/kit/bin/check-notification-registry.mjs
 step "5 unit tests (schema marker, page metadata, emails, writing kit, ledger package, mobile contract)"; npm test --silent
 step "5b native app (unit tests)"; (cd apps/cleanguys-native && npm test --silent)
 step "6 database suite"; bash scripts/test-db.sh
