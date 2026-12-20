@@ -180,6 +180,7 @@ export const JOBS: readonly Job[] = [
   { name: 'staff_inactivity', dailyAt: '06:30', run: () => server('job_staff_inactivity') },
   { name: 'academy_nudges', every: 60, run: () => server('job_academy_nudges') },
   { name: 'listings', every: 60, run: () => server('job_listings') },
+  { name: 'social_plan', dailyAt: '07:15', run: () => server('job_social_plan') },
   { name: 'disputes', every: 60, run: () => server('job_disputes') },
   // owner rule 2026-11-24: Connect payouts are not offered, so each payout due becomes an Admin To do (kit sql/manual-payout.sql.tmpl); the fake still pays out (tests)
   { name: 'payouts', every: 60, run: async () => { if (paymentsReady() && payments().mode === 'fake') { await runPayouts(payments().adapter, payDb); return; } try { await sendAirwallexPayouts(); } finally { await queueManualPayouts(payDb); } } },

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" version="1.2" baseProfile="tiny-ps" viewBox="0 0 180 180" width="180" height="180">
+<title>CleanGuys</title>
+<rect width="180" height="180" fill="#ffffff"/>
+<path d="M27 94 L90 38 L152 94 M27 94 H46 V146 M152 94 H134 V146 M110 56 V42 H130 V74" fill="none" stroke="#000000" stroke-width="6" stroke-linejoin="miter" stroke-linecap="square"/>
+<path d="M90 128 C70 113 62 104 65 95 C67 86 81 82 90 93 C99 82 113 86 115 95 C118 104 110 113 90 128 Z" fill="#019a97"/>
+</svg>

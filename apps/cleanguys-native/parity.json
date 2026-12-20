@@ -104,6 +104,7 @@
   "/staff/schedule": "StaffSchedule",
   "/staff/search": "StaffSearch",
   "/staff/seo": "StaffSeo",
+  "/staff/social": "StaffSocial",
   "/staff/subcontractors": "StaffSubs",
   "/staff/subcontractors/[id]": "StaffSub",
   "/staff/tips": "StaffTips",

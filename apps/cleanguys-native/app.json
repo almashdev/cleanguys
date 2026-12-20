@@ -477,6 +477,11 @@
             {
               "scheme": "https",
               "host": "cleanguys.ca",
+              "path": "/staff/social"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
               "path": "/staff/incidents"
             },
             {

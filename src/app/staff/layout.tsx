@@ -20,5 +20,5 @@ export default async function StaffLayout({ children }: { children: React.ReactN
     gateAllows(path, LEARN) ? null : learn.gate(me.id).catch(() => null),
     door<{ name: string }>(me, 'staff_read', 'whoami'), door<{ unread: number }>(me, 'staff_read', 'alerts').catch(() => ({ unread: 0 }))]);
   if (gate?.blocked) redirect(LEARN.academy);
-  return <StaffShell me={me} name={who.name} unread={alerts.unread}><Live topics={['leads', 'todos', 'alerts', 'visitors', 'activity', 'quotes', 'jobs', 'approvals', 'subs', 'payouts', 'sites', 'listings', 'disputes']} />{children}</StaffShell>;
+  return <StaffShell me={me} name={who.name} unread={alerts.unread}><Live topics={['leads', 'todos', 'alerts', 'visitors', 'activity', 'quotes', 'jobs', 'approvals', 'subs', 'payouts', 'sites', 'listings', 'disputes', 'social']} />{children}</StaffShell>;
 }

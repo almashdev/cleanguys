@@ -107,6 +107,7 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `staff_restore_requested` | staff | staff | A staff member asks for access back | yes |
 | `staff_access_restored` | staff | staff | Your CleanGuys portal access is back | yes |
 | `staff_academy_nudge` | staff | staff | Your CleanGuys academy is waiting | yes |
+| `staff_social_plan_ready` | staff | staff | The social plan is ready to approve | yes |
 | `staff_dispute_opened` | staff | staff | A dispute was opened | yes |
 | `staff_dispute_due` | staff | staff | A dispute answer is due | yes |
 | `staff_fee_evidence` | staff | staff | A fee waits for its evidence | yes |

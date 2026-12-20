@@ -213,6 +213,14 @@ export async function draftListing(_: ActionState, f: FormData) {
 export async function saveListing(_: ActionState, f: FormData) {
   return act('staff_do', 'listing_save', { id: id(f), ...(f.has('title') ? { title: str(f, 'title'), body: String(f.get('body') ?? '').slice(0, 4000) } : {}), ...(str(f, 'status') ? { status: str(f, 'status'), posted_url: str(f, 'posted_url') } : {}) }, 'Saved.', ['/staff/listings', '/staff/todos']);
 }
+export async function decideSocialPost(_: ActionState, f: FormData) {
+  const what = str(f, 'do');
+  const p: Record<string, unknown> = { id: id(f), do: what };
+  if (what === 'save') p.caption = String(f.get('caption') ?? '').slice(0, 2200);
+  if (what === 'posted') p.url = str(f, 'url');
+  const done: Record<string, string> = { save: 'Saved as a draft: approve it again.', regenerate: 'Written again. Read it, then approve it.', approve: 'Approved.', approve_all: 'Every draft is approved.', reject: 'Set aside.', posted: 'Marked as posted.' };
+  return act('staff_do', 'social_decide', p, done[what] ?? 'Saved.', ['/staff/social', '/staff/todos']);
+}
 export async function answerDataCheck(_: ActionState, f: FormData) {
   return act('staff_do', 'data_check_answer', { key: str(f, 'key'), subject_id: str(f, 'subject_id'), answer: str(f, 'answer'), reason: str(f, 'reason') }, 'Saved.', ['/staff/data-checks', '/staff/subcontractors', '/staff/jobs']);
 }
