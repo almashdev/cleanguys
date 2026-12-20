@@ -39,7 +39,8 @@ export default async function DataChecks() {
         <Card title={`Clients with a job coming (${d.clients.length})`}>
           {d.clients.length === 0 ? <Empty>{COPY.dataChecks.clientsEmpty}</Empty> : <ul className="divide-y divide-slate-100" data-testid="dc-clients">{d.clients.map((c) => (
             <li key={c.id} className="space-y-3 py-4 text-sm"><p>{c.job_id ? <Link className="font-semibold underline" href={`/staff/jobs/${c.job_id}`}>{c.name}</Link> : <span className="font-semibold">{c.name}</span>}</p>
-              {c.issues.map((i) => <div key={i.key} className="space-y-2"><p><span className="font-semibold">{i.label}.</span> {i.message} <span className="text-slate-700">{i.fix}</span></p><Answer issue={i} subject={c.id} /></div>)}</li>))}</ul>}
+              {c.issues.map((i) => <div key={i.key} className="space-y-2"><p><span className="font-semibold">{i.label}.</span> {i.message} <span className="text-slate-700">{i.fix}</span></p><Answer issue={i} subject={c.id} /></div>)}
+              {can ? <ActionForm action={remindDataCheck} label="Email the client what to fix" hidden={{ subject_id: c.id, subject: 'client' }} /> : null}</li>))}</ul>}
         </Card>
       </div>
     </>

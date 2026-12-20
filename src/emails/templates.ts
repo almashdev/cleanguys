@@ -112,6 +112,7 @@ export const CATALOGUE = defineTemplates({
   subcontractor_referral_invite: { category: 'transactional', subject: 'Your CleanGuys subcontractor application, filled in' },
   subcontractor_damage_claim: { category: 'transactional', subject: 'A damage claim on your CleanGuys job' },
   subcontractor_fix_details: { category: 'transactional', subject: 'Details to fix on your CleanGuys company record' },
+  client_fix_details: { category: 'transactional', subject: 'Details to check before your CleanGuys job' },
   admin_digest: { category: 'staff', subject: 'Your CleanGuys daily summary' }
 });
 
@@ -501,6 +502,8 @@ Object.assign(TEMPLATES, {
     rows: rowsOf([['Claim', v.claim_number], ['Job', v.job_number], ['Amount', v.amount]]), cta: 'Open the job' }),
   subcontractor_fix_details: (v, b) => sub({ v, b, subject: 'Details to fix on your CleanGuys company record', preheader: 'It takes a few minutes in the portal.', heading: 'Please fix these details',
     lines: ['Our team found details on your company record that need fixing. Until they are fixed, some job offers may not reach you.', s(v.items)].filter(Boolean), cta: 'Open the portal' }),
+  client_fix_details: (v, b) => simple({ kind: 'client', v, b, subject: 'Details to check before your CleanGuys job', preheader: 'A quick check so the crew can reach you on the day.', heading: 'Please check these details',
+    lines: ['Before your job, our team found details on your account to check. Please update them, or reply to this email if they are right.', s(v.items)].filter(Boolean), cta: ['Open my account', v.url ?? '/account'] }),
 } satisfies Record<string, Template>);
 
 // The Admin's daily email (0063, kit sql/admin-email-quiet.sql.tmpl): the staff emails held back since the last one, one

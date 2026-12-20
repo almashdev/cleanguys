@@ -114,6 +114,7 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `subcontractor_referral_invite` | subcontractor | transactional | Your CleanGuys subcontractor application, filled in | yes |
 | `subcontractor_damage_claim` | subcontractor | transactional | A damage claim on your CleanGuys job | yes |
 | `subcontractor_fix_details` | subcontractor | transactional | Details to fix on your CleanGuys company record | yes |
+| `client_fix_details` | client | transactional | Staff send a client with a job coming the details to check (data checks, once a day at most) | yes (db/migrations/0088_data_checks_clients.sql) |
 | `admin_digest` | admin | staff | Your CleanGuys daily summary | yes |
 | `staff_company_document_due` | staff | staff | A company document ends in 30, 7 or 0 days (Admin) | yes |
 | `investor_sign_in` | investor | account | An investor asks to sign in | yes (kit investor/email.ts) |
@@ -128,4 +129,4 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 - Verified: Texts leave through the hub gateway on the shared line in six brands (AdRunners, BuyBack, CleanGuys, Boook, Ajar, Zillions). TokenRocket and PiggyBank have no text queue. The shared Quo/Twilio line itself is REQ-065, not started: it needs the Quo key and a Twilio account from the owner, so texts cannot reach phones yet.
 - Verified: No brand has the CarmaCars staff alert rule table (who, tier, topic, enabled) or per-role routing; staff mail goes to a generic staff list.
 - Verified: Investor portal emails (sign_in, invite, document_updated, kit investor/email.ts) are sent in every brand but are in no brand catalogue, so no registry lists them.
-- Verified: No check fails a build when an event has no registry entry (REQ-030 not started).
+- Done (Dec 20): `npm run check:registry` (kit 0.42.0 `almash-check-notification-registry`) fails the build when a catalogue email has no row here (REQ-030); `db/tests/99_notification_matrix.sql` fails when a catalogued event has no audience or channel, or a code the database queues is not catalogued (REQ-035).
