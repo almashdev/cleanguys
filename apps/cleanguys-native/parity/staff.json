@@ -14,6 +14,7 @@
   "/staff/leads": "StaffLeads",
   "/staff/leads/[id]": "StaffLead",
   "/staff/listings": "StaffListings",
+  "/staff/social": "StaffSocial",
   "/staff/payments": "StaffPayments",
   "/staff/payouts": "StaffPayouts",
   "/staff/promos": "StaffPromos",

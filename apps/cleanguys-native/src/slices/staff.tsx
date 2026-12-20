@@ -26,6 +26,7 @@ import { StaffReviews } from '../screens/staff/StaffReviews';
 import { StaffApprovals } from '../screens/staff/StaffApprovals';
 import { StaffPromos } from '../screens/staff/StaffPromos';
 import { StaffListings } from '../screens/staff/StaffListings';
+import { StaffSocial } from '../screens/staff/StaffSocial';
 import { StaffIncidents } from '../screens/staff/StaffIncidents';
 import { staff, useMe } from '../screens/staff/parts';
 
@@ -68,7 +69,8 @@ export const slice: Slice = {
     StaffApprovals: { title: 'Approvals', Component: () => <Gate><StaffApprovals /></Gate> },
     StaffPromos: { title: 'Promo codes', Component: () => <Gate><StaffPromos /></Gate> },
     StaffListings: { title: 'Listings', Component: () => <Gate><StaffListings /></Gate> },
+    StaffSocial: { title: 'Social plan', Component: () => <Gate><StaffSocial /></Gate> },
     StaffIncidents: { title: 'Problems on jobs', Component: () => <Gate><StaffIncidents /></Gate> }
   },
-  links: { '/staff-restore': 'StaffRestore', '/staff': 'StaffHome', '/staff/jobs': 'StaffJobs', '/staff/jobs/:id': 'StaffJob', '/staff/quotes': 'StaffQuotes', '/staff/quotes/:id': 'StaffQuote', '/staff/leads': 'StaffLeads', '/staff/leads/:id': 'StaffLead', '/staff/disputes': 'StaffDisputes', '/staff/disputes/:id': 'StaffDispute', '/staff/subcontractors': 'StaffSubs', '/staff/subcontractors/:id': 'StaffSub', '/staff/check-ins': 'StaffCheckIns', '/staff/schedule': 'StaffSchedule', '/staff/payments': 'StaffPayments', '/staff/payouts': 'StaffPayouts', '/staff/accounting': 'StaffAccounting', '/staff/kpis': 'StaffKpis', '/staff/tips': 'StaffTips', '/staff/reviews': 'StaffReviews', '/staff/approvals': 'StaffApprovals', '/staff/promos': 'StaffPromos', '/staff/listings': 'StaffListings', '/staff/incidents': 'StaffIncidents' }
+  links: { '/staff-restore': 'StaffRestore', '/staff': 'StaffHome', '/staff/jobs': 'StaffJobs', '/staff/jobs/:id': 'StaffJob', '/staff/quotes': 'StaffQuotes', '/staff/quotes/:id': 'StaffQuote', '/staff/leads': 'StaffLeads', '/staff/leads/:id': 'StaffLead', '/staff/disputes': 'StaffDisputes', '/staff/disputes/:id': 'StaffDispute', '/staff/subcontractors': 'StaffSubs', '/staff/subcontractors/:id': 'StaffSub', '/staff/check-ins': 'StaffCheckIns', '/staff/schedule': 'StaffSchedule', '/staff/payments': 'StaffPayments', '/staff/payouts': 'StaffPayouts', '/staff/accounting': 'StaffAccounting', '/staff/kpis': 'StaffKpis', '/staff/tips': 'StaffTips', '/staff/reviews': 'StaffReviews', '/staff/approvals': 'StaffApprovals', '/staff/promos': 'StaffPromos', '/staff/listings': 'StaffListings', '/staff/social': 'StaffSocial', '/staff/incidents': 'StaffIncidents' }
 };

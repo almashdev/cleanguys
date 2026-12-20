@@ -23,7 +23,7 @@ export const APP_PATHS: readonly string[] = [
   // staff, staff pages and Admin
   '/staff-restore', '/staff', '/staff/jobs', '/staff/jobs/:id', '/staff/quotes', '/staff/quotes/:id', '/staff/leads', '/staff/leads/:id', '/staff/disputes',
   '/staff/disputes/:id', '/staff/subcontractors', '/staff/subcontractors/:id', '/staff/check-ins', '/staff/schedule', '/staff/payments', '/staff/payouts',
-  '/staff/accounting', '/staff/kpis', '/staff/tips', '/staff/reviews', '/staff/approvals', '/staff/promos', '/staff/listings', '/staff/incidents',
+  '/staff/accounting', '/staff/kpis', '/staff/tips', '/staff/reviews', '/staff/approvals', '/staff/promos', '/staff/listings', '/staff/social', '/staff/incidents',
   '/staff/unanswered', '/staff/bug-reports', '/staff/no-access', '/staff/company-documents', '/staff/seo', '/staff/messages', '/staff/work-chats',
   '/staff/chat', '/staff/todos', '/staff/data-checks', '/staff/search', '/staff/games', '/staff/guide', '/staff/live', '/staff/alerts', '/staff/academy',
   '/staff/academy/:slug', '/staff/visitors',

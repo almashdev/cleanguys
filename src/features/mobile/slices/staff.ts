@@ -186,7 +186,7 @@ export const READS: Record<string, { call: 'staff_read' | 'admin_read'; name: st
   payments: { call: 'staff_read', name: 'payments' }, sub_payouts: { call: 'staff_read', name: 'sub_payouts' },
   accounting: { call: 'staff_read', name: 'accounting', keys: { view: new RegExp(`^(${Object.keys(VIEWS).join('|')})$`), from: DAY, to: DAY, account: /^\d{4}$/ } },
   kpis: { call: 'staff_read', name: 'kpis', keys: { days: /^(7|30|90)$/ } }, tips: { call: 'staff_read', name: 'tips' }, reviews: { call: 'staff_read', name: 'reviews', keys: { max_stars: 'int' } },
-  approvals: { call: 'staff_read', name: 'approvals' }, listings: { call: 'staff_read', name: 'listings' }, incidents: { call: 'staff_read', name: 'incidents' },
+  approvals: { call: 'staff_read', name: 'approvals' }, listings: { call: 'staff_read', name: 'listings' }, social: { call: 'staff_read', name: 'social', keys: { month: DAY } }, incidents: { call: 'staff_read', name: 'incidents' },
   promos: { call: 'admin_read', name: 'promos' }
 };
 /** The parameters a read may carry: only its listed keys, each matching its rule; anything else is dropped. */
@@ -263,6 +263,7 @@ export const ACTS: Record<string, Act> = {
   referLeadAsSub: a('staff_do', 'lead_refer_sub', (p) => ({ id: v(p, 'id') }), 'Sent. They have the application by email with their details filled in.'),
   draftListing: a('staff_do', 'listing_draft', (p) => ({ service: str(p, 'service'), audience: str(p, 'audience'), channel: str(p, 'channel'), area: str(p, 'area') }), 'Draft written. Copy it to the site, then paste the live address here.'),
   saveListing: a('staff_do', 'listing_save', (p) => ({ id: v(p, 'id'), ...('title' in p ? { title: str(p, 'title'), body: str(p, 'body', 4000) } : {}), ...(str(p, 'status') ? { status: str(p, 'status'), posted_url: str(p, 'posted_url') } : {}) }), 'Saved.'),
+  decideSocial: a('staff_do', 'social_decide', (p) => ({ id: v(p, 'id'), do: v(p, 'do', 20), ...(v(p, 'do') === 'save' ? { caption: str(p, 'caption', 2200) } : {}), ...(v(p, 'do') === 'posted' ? { url: v(p, 'url') } : {}) }), 'Saved.'),
   answerDataCheck: a('staff_do', 'data_check_answer', (p) => ({ key: str(p, 'key'), subject_id: str(p, 'subject_id'), answer: str(p, 'answer'), reason: str(p, 'reason') }), 'Saved.'),
   remindDataCheck: a('staff_do', 'data_check_remind', (p) => ({ subject_id: str(p, 'subject_id') }), 'Reminder sent to the company.'),
   // subs-staff.ts
