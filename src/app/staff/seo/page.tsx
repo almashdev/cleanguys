@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { ActionForm } from '@/features/staff/ActionForm';
 import { Card, Empty, PageTitle, when } from '@/features/staff/ui';
+import { rewriteReasonText } from '@almash/kit/seo';
 import { gscConfig } from '@/integrations/search';
 import { door } from '@/lib/db';
 import { env } from '@/lib/env';
@@ -66,7 +67,7 @@ export default async function SeoPage({ searchParams }: { searchParams: Promise<
           {s.queries.length === 0 ? <Empty>{COPY.seo.noFigures}</Empty> : <table className="w-full"><thead><tr><th className={th}>Search</th><th className={th}>Page</th><th className={th}>Clicks</th><th className={th}>Shown</th><th className={th}>Position</th></tr></thead><tbody>{s.queries.map((p, i) => <tr key={i}><td className={td}>{p.query}</td><td className={td}>{p.page}</td><td className={td}>{p.clicks}</td><td className={td}>{p.impressions}</td><td className={td}>{pos(p.position)}</td></tr>)}</tbody></table>}
         </Card>
         <Card title="Pages worth writing again">
-          {s.rewrite.length === 0 ? <Empty>{COPY.seo.rewriteEmpty}</Empty> : <table className="w-full"><thead><tr><th className={th}>Page</th><th className={th}>Why</th><th className={th}>Shown</th><th className={th}>Position</th><th className={th}>Searches</th></tr></thead><tbody>{s.rewrite.map((p) => <tr key={p.path}><td className={td}><Link href={p.path} className="underline">{p.path}</Link></td><td className={td}>{p.reason === 'position' ? 'Close to page one' : 'Shown, rarely clicked'}</td><td className={td}>{p.impressions}</td><td className={td}>{pos(p.position)}</td><td className={td}>{p.queries.map((x) => x.query).join(', ')}</td></tr>)}</tbody></table>}
+          {s.rewrite.length === 0 ? <Empty>{COPY.seo.rewriteEmpty}</Empty> : <table className="w-full"><thead><tr><th className={th}>Page</th><th className={th}>Why</th><th className={th}>Shown</th><th className={th}>Position</th><th className={th}>Searches</th></tr></thead><tbody>{s.rewrite.map((p) => <tr key={p.path}><td className={td}><Link href={p.path} className="underline">{p.path}</Link></td><td className={td}>{rewriteReasonText(p.reason)}</td><td className={td}>{p.impressions}</td><td className={td}>{pos(p.position)}</td><td className={td}>{p.queries.map((x) => x.query).join(', ')}</td></tr>)}</tbody></table>}
         </Card>
       </div>
     </>
