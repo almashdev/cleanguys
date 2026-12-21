@@ -12,7 +12,7 @@ select test.eq('a signed-in person gets no game on the site', pg_temp.start('111
 
 -- a play: the prize is drawn by the database, one of the games, the prize table to draw
 create temp table p1 as select pg_temp.start('11111111-1111-4111-8111-111111111111') as j;
-select test.ok('a play starts with a token, a game and a prize', (select (j ->> 'ok')::boolean and length(j ->> 'token') = 64 and j -> 'prize' ? 'label' and j ->> 'game' in ('wheel', 'scratch', 'blackjack', 'cups', 'plinko', 'pack', 'coin', 'dice', 'slots', 'drop', 'mystery') from p1));
+select test.ok('a play starts with a token, a game and a prize', (select (j ->> 'ok')::boolean and length(j ->> 'token') = 64 and j -> 'prize' ? 'label' and j ->> 'game' in ('wheel', 'scratch', 'blackjack', 'cups', 'plinko', 'pack', 'coin', 'dice', 'slots', 'drop', 'mystery', 'jar') from p1));
 select test.ok('every active prize is listed for the wheel', (select jsonb_array_length(j -> 'prizes') = (select count(*) from app.game_prize where active and weight > 0) from p1));
 select test.eq('the same browser gets the same play back', (select pg_temp.start('11111111-1111-4111-8111-111111111111') ->> 'token'), (select j ->> 'token' from p1));
 select test.eq('a play is not shown as saved before it is revealed', (select pg_temp.start('11111111-1111-4111-8111-111111111111') ->> 'saved'), null);
@@ -74,5 +74,6 @@ update app.settings set value = 'false' where key = 'game_on';
 select test.eq('off in Settings: no game', pg_temp.start('66666666-6666-4666-8666-666666666666') ->> 'reason', 'off');
 update app.settings set value = 'true' where key = 'game_on';
 select test.ok('the game tables are closed to the browser roles', not has_table_privilege('anon', 'app.game_play', 'select') and not has_table_privilege('authenticated', 'app.game_claim', 'select'));
+select test.ok('the cookie jar is on by default', 'jar' = any (app.game_kinds_on()));
 update app.settings set value = '"wheel, dice"' where key = 'game_kinds';
 select test.eq('games typed as one line in Settings still work', (select array_agg(k order by k) from unnest(app.game_kinds_on()) k), array['dice', 'wheel']);

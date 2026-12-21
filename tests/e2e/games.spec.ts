@@ -37,7 +37,7 @@ test('a visitor plays, wins and gets a code: a lead, a To-do and the code email'
     await expect(page.getByTestId('game')).toHaveCount(0);
   } finally {
     sql(`update app.game_prize set active = true where key = 'again'`);
-    sql(`update app.settings set value = '["wheel","scratch","blackjack","cups","plinko","pack","coin","dice","slots","drop","mystery"]' where key = 'game_kinds'`);
+    sql(`update app.settings set value = '["wheel","scratch","blackjack","cups","plinko","pack","coin","dice","slots","drop","mystery","jar"]' where key = 'game_kinds'`);
   }
 });
 

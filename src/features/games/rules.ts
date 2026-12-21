@@ -5,9 +5,9 @@
 
 export { type PrizeWord, wheelSlices, wheelStop, plinkoSlots, plinkoPath, handValue, deck, settle, cupSwaps, shortScale, packCards, tearProgress, TORN, slotStrip, slotStops, dieFace, coinFlip } from '@almash/kit/games/play';
 // the games' show helpers live in the kit (REQ-078); this file keeps the brand's triggers and memory
-export type GameKind = 'wheel' | 'scratch' | 'blackjack' | 'cups' | 'plinko' | 'pack' | 'coin' | 'dice' | 'slots' | 'drop' | 'mystery';
+export type GameKind = 'wheel' | 'scratch' | 'blackjack' | 'cups' | 'plinko' | 'pack' | 'coin' | 'dice' | 'slots' | 'drop' | 'mystery' | 'jar';
 /** The games, in the database's order (app.game_kinds; 0100 adds the last five). */
-export const GAMES: GameKind[] = ['wheel', 'scratch', 'blackjack', 'cups', 'plinko', 'pack', 'coin', 'dice', 'slots', 'drop', 'mystery'];
+export const GAMES: GameKind[] = ['wheel', 'scratch', 'blackjack', 'cups', 'plinko', 'pack', 'coin', 'dice', 'slots', 'drop', 'mystery', 'jar'];
 /** The browser's settings (app.game_cfg): the first show (page views, any page, since 0100: the key keeps its old name
  *  car_pages; or seconds on the site; exit intent), the re-show after a close (page views since the close or seconds
  *  since the close, whichever first), the most shows in one visit and in one day in this browser

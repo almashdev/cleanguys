@@ -278,7 +278,7 @@ describe('0171: the card comes back, and the replay prize', () => {
   });
 });
 
-describe('the rotation (0100: eleven games, never the same twice in a row)', () => {
+describe('the rotation (0100: twelve games, never the same twice in a row)', () => {
   it('every game once before one repeats, and never the same twice in a row', () => {
     let seen: GameKind[] = [];
     const order: GameKind[] = [];
@@ -292,8 +292,8 @@ describe('the rotation (0100: eleven games, never the same twice in a row)', () 
   });
   it('a full round starts again, never with the last one shown', () => {
     const all = GAMES.slice(0, -1);
-    assert.deepEqual(addSeen(all, 'mystery'), ['mystery']);
-    assert.deepEqual(unseen(['mystery'], GAMES), GAMES.filter((g) => g !== 'mystery'));
+    assert.deepEqual(addSeen(all, 'jar'), ['jar']);
+    assert.deepEqual(unseen(['jar'], GAMES), GAMES.filter((g) => g !== 'jar'));
     // the browser lost its round: still not the last game
     assert.ok(!unseen([], GAMES, 'coin').includes('coin'));
     assert.ok(!unseen(GAMES, GAMES, 'dice').includes('dice'));
@@ -467,7 +467,7 @@ describe('the card pack (0081)', () => {
     assert.equal(tearProgress(0, 50, 0), 0);
     assert.ok(tearProgress(0, 130, 200) >= TORN);
   });
-  it('the pack is in the round of games', () => assert.ok(GAMES.includes('pack') && GAMES.length === 11));
+  it('the pack is in the round of games', () => assert.ok(GAMES.includes('pack') && GAMES.length === 12));
 });
 
 describe('the claim form', () => {

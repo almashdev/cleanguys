@@ -94,3 +94,13 @@
 - Owner: "Follow this everywhere". A date is the day the facts changed, never a stamp; find old pages that still win clicks, fix what changed, answer the next question, then the date moves.
 - Rule: a blog post's updated_at moves only when its title, excerpt or body changes. A post with 3 or more clicks in 28 days and no content change for 180 days is queued for a rewrite with reason stale.
 - Done when: merged, deployed, and /staff/seo lists a stale post with the reason "Still clicked, content not changed for 180 days".
+
+### A cookie jar guessing game (platform REQ-111, CarmaCars REQ-1250)
+- Status: in progress
+- Proof: db/migrations/0092_cookie_jar_game.sql (game_kinds_on, game_kinds setting), src/features/games/rules.ts and GamePopup.tsx; kit 0.45.1 games/Jar
+- Test: db/tests/15_games.sql, tests/e2e/games.spec.ts
+- Asked: Dec 16 2026 (owner, relayed Dec 21)
+- Owner: "Add in a game about guessing how many cookies are in the cookie jar, and add it to all Almash businesses as well."
+- Rule: the jar is one of the discount games; the database still draws the prize; every play wins.
+- Done when: deployed and the jar can show on the live site.
+
