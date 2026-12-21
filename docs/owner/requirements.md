@@ -85,3 +85,12 @@
 - Owner: "Make sure that's done every single time from now on"
 - Rule: a place the 5B cap cut (every place outside Ontario's cities and neighbourhoods, REQ-084) answers a permanent redirect (Next.js sends 308) to the same page on its nearest served place; a place with no served parent goes to Canada; redirected addresses are never in a sitemap (sitemaps list served places only); no chains. Any later cut ships with its redirect.
 - Done when: merged, deployed, and a cut place URL on live answers a permanent redirect.
+
+### Fresh pages for Google's January 2027 core update (platform REQ-110, CarmaCars REQ-1229)
+- Status: in progress
+- Proof: db/migrations/0091_content_freshness.sql (blog_post date trigger, stale reason, content_dates in gsc_sync_begin); src/app/staff/seo/page.tsx (rewriteReasonText); kit 0.44.2
+- Test: db/tests/99_content_freshness.sql
+- Asked: Dec 21 2026 (owner, via the coordinator: "Follow this everywhere", on a post about Google's January 2027 freshness update)
+- Owner: "Follow this everywhere". A date is the day the facts changed, never a stamp; find old pages that still win clicks, fix what changed, answer the next question, then the date moves.
+- Rule: a blog post's updated_at moves only when its title, excerpt or body changes. A post with 3 or more clicks in 28 days and no content change for 180 days is queued for a rewrite with reason stale.
+- Done when: merged, deployed, and /staff/seo lists a stale post with the reason "Still clicked, content not changed for 180 days".
