@@ -64,7 +64,7 @@ const THEME: GameThemeValue = {
 const K = GAME_LOADERS;
 const LOAD: Record<GameKind, GameLoader> = {
   wheel: K.wheel, scratch: () => import('./games/Scratch'), blackjack: K.blackjack, cups: K.cups, plinko: K.plinko, pack: K.pack,
-  coin: K.coin, dice: K.dice, slots: K.slots, drop: K.drop, mystery: K.mystery
+  coin: K.coin, dice: K.dice, slots: K.slots, drop: K.drop, mystery: K.mystery, jar: K.jar
 };
 /** The games' code, fetched ahead (idle time) so a game opens at once. */
 export function preloadGames() { for (const f of Object.values(LOAD)) void f().catch(() => undefined); }
@@ -79,7 +79,8 @@ const GAMES: Record<GameKind, { title: string; pitch: string; C: ComponentType<G
   dice: { title: 'Roll to win', pitch: 'Roll the dice. Every roll wins a discount.', C: lazy(LOAD.dice) },
   slots: { title: 'Pull to win', pitch: 'Pull the lever on the CleanGuys slot machine. Every spin wins a discount.', C: lazy(LOAD.slots) },
   drop: { title: 'Prize drop', pitch: 'Turn the handle for a prize capsule. Every capsule holds a discount.', C: lazy(LOAD.drop) },
-  mystery: { title: 'Pick a box', pitch: 'Pick one of three mystery boxes. Every box holds a discount.', C: lazy(LOAD.mystery) }
+  mystery: { title: 'Pick a box', pitch: 'Pick one of three mystery boxes. Every box holds a discount.', C: lazy(LOAD.mystery) },
+  jar: { title: 'Guess the cookies', pitch: 'Guess how many cookies are in the jar. Every guess wins a discount.', C: lazy(LOAD.jar) }
 };
 const COLOURS = ['#009B9B', '#000000', '#ffffff', '#5FD3D3', '#ffd23f', '#6ec6ff'];
 /** A rare prize: a burst of confetti over the card (never with reduced motion). */
