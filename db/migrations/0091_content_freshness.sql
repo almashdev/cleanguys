@@ -35,3 +35,5 @@ select pg_temp.patch_fn('app.gsc_sync_finish(jsonb)'::regprocedure, $o$(x ->> 'r
 select pg_temp.patch_fn('app.gsc_sync_begin(jsonb)'::regprocedure, $o$'inspect_max', app.setting_int('gsc_inspect_max', 40), 'rewrite_on', true,$o$,
   $n$'inspect_max', app.setting_int('gsc_inspect_max', 40), 'rewrite_on', true,
     'content_dates', coalesce((select jsonb_object_agg('/blog/' || b.slug, to_char(b.updated_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"')) from app.blog_post b where b.published_at is not null), '{}'::jsonb),$n$);
+
+update app.schema_marker set version = 91, applied_at = now();
