@@ -74,14 +74,15 @@ export function gridContent(l: Loaded, pg: SeoPage | null, path: string, idx: Pl
     ...dataFacts.map((x) => ({ question: x.key === 'next_crew_date' ? `When is the next crew in ${area!.name}?` : x.key === 'median_quote_cents' ? `What does ${svc.name.toLowerCase()} cost in ${area!.name}?` : `How far is ${area!.name} from the crew base?`, answer: factSentence(x, area!.name) }))
   ];
   const dist = place && place.lat !== null && place.lng !== null ? Math.round(km(place.lat, place.lng, DOWNTOWN[0], DOWNTOWN[1])) : null;
+  const local = place && ok ? localBoard(place, idx) : { sections: [], sources: [], own: false };
   const placeStats: VizStat[] = [
-    ...(place?.population ? [{ value: pop(place.population), label: `People in ${place.name} (GeoNames)`, icon: 'users' }] : []),
+    ...(place?.population && !local.own ? [{ value: pop(place.population), label: `People in ${place.name} (GeoNames)`, icon: 'users' }] : []),
     ...dataFacts.map((x): VizStat => x.key === 'median_quote_cents' ? { value: dollars(Number(x.value)), label: `Median accepted quote in ${area!.name}`, key: true, icon: 'dollar' } : x.key === 'next_crew_date' ? { value: shortDate(String(x.value)), label: `Next crew in ${area!.name}`, key: true, icon: 'calendar' } : { value: String(x.value), unit: 'km', label: `${area!.name} from the crew base`, key: true, icon: 'route' }),
     ...(dist !== null ? [{ value: String(dist), unit: 'km', label: 'From downtown Toronto', icon: 'pin' }] : [])
   ];
   const placeParas = place ? [
     ...(ok ? [] : ['This place is outside our service area. Service here is coming soon.']),
-    `${place.name} is ${place.kind === 'country' ? 'a country' : place.kind === 'region' ? `in ${place.country}` : `in ${place.region || place.country}`}${place.population ? `, with a population of about ${pop(place.population)} (GeoNames)` : ''}.`,
+    `${place.name} is ${place.kind === 'country' ? 'a country' : place.kind === 'region' ? `in ${place.country}` : `in ${place.region || place.country}`}${place.population && !local.own ? `, with a population of about ${pop(place.population)} (GeoNames)` : ''}.`,
     ...(ok && area ? [area.name === place.name ? `${place.name} is one of our service areas.` : `${place.name} is served from our ${area.name} area.`] : []),
     ...dataFacts.map((x) => factSentence(x, area!.name)),
     ...(dist !== null ? [`${place!.name} is about ${dist} km from downtown Toronto${ok ? ', so the crew plans the trip in with the rest of the day' : ''}.`] : []),
@@ -95,7 +96,6 @@ export function gridContent(l: Loaded, pg: SeoPage | null, path: string, idx: Pl
     ...USE_CASES.filter((u) => u.slug !== a.use).map((u) => ({ href: `/get/${svc.slug}${a.property ? `/${a.property}` : ''}${a.mods.map((m) => `/${m}`).join('')}/for/${u.slug}${a.place ? `/in/${a.place}` : ''}`, label: `${svc.name}: ${u.name.toLowerCase()}` })),
     ...MOD_DIMS.flatMap((d) => (a.mods.length >= MAX_MODS && !a.mods.some((m) => modBySlug(m)!.dim === MOD_DIMS.indexOf(d)) ? [] : d.options).filter((o) => !a.mods.includes(o.slug)).slice(0, 2).map((o) => { const next = [...a.mods.filter((m) => modBySlug(m)!.dim !== MOD_DIMS.indexOf(d)), o.slug].sort((x, y) => modBySlug(x)!.dim - modBySlug(y)!.dim); return { href: pathOf({ ...a, mods: next }), label: `${svc.name}: ${o.name.toLowerCase()}` }; }))
   ];
-  const local = place && ok ? localBoard(place, idx) : { sections: [], sources: [] };
   const sections: VizSection[] = [
     ...(w.use ? [{ id: 'use', heading: `${w.use.name}: how to plan it`, icon: 'calendar', paras: [w.use.plan, ...w.use.tips] }] : []),
     ...(w.mods.length ? [{ id: 'mods', heading: `What to know: ${w.mods.map((m) => m.name.toLowerCase()).join(', ')}`, icon: 'wrench', paras: w.mods.map((m) => m.note) }] : []),

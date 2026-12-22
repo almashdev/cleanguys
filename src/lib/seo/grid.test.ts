@@ -55,6 +55,8 @@ describe('the service area', () => {
   it('a neighbourhood never claims the figures of a city as its own', () => {
     const b = localBoard(placeBySlug('canada-ontario-agincourt-north')!); const people = b.sections.find((s) => s.id === 'people')!;
     expect(people.heading).toContain('the nearest city'); expect(people.paras.join(' ')).not.toContain('Agincourt North');
+    expect(b.own).toBe(false); expect(b.sections.some((s) => s.id === 'bylaws')).toBe(false);
+    expect(localBoard(placeBySlug('canada-ontario-toronto')!).own).toBe(true);
   });
   it('counts are arithmetic, addresses decode without repeats', () => {
     const services = ['gutter-cleaning', 'window-cleaning'];
