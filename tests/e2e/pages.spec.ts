@@ -111,6 +111,8 @@ test('grid pages: served place has a quote form, a place outside the area says c
   await page.goto('/get/window-cleaning/in/canada-ontario-toronto');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Window Cleaning in Toronto');
   await expect(page.locator('#quote')).toBeVisible();
+  await expect(page.locator('link[rel="canonical"]')).toHaveCount(1);
+  await expect(page.getByText('Statistics Canada').first()).toBeVisible();
   await page.goto('/get/window-cleaning/in/canada-ontario-thunder-bay');
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
   await expect(page.getByText(/coming soon/i).first()).toBeVisible();
@@ -118,6 +120,12 @@ test('grid pages: served place has a quote form, a place outside the area says c
   for (const p of ['/get/window-cleaning', '/get/window-cleaning/in/atlantis', '/get/boat-storage/in/canada', '/get/window-cleaning/for/pirates', '/versus/window-cleaning/gutter-cleaning', '/in/atlantis']) expect((await request.get(p)).status(), p).toBe(404);
   const idx = await (await request.get('/sitemap-grid.xml')).text();
   expect(idx).toContain('<sitemapindex'); expect(idx).toContain('/sitemaps/core-1.xml');
-  expect(await (await request.get('/sitemaps/core-1.xml')).text()).toContain('/get/');
+  // every address the sitemap lists may be indexed: a listed page never says noindex
+  const listed = [...(await (await request.get('/sitemaps/core-1.xml')).text()).matchAll(/<loc>https?:\/\/[^/]+(\/get\/[^<]+)<\/loc>/g)].map((m) => m[1]!);
+  expect(listed.length).toBeGreaterThan(100);
+  for (const at of [0, 0.25, 0.5, 0.75, 0.999]) {
+    const p = listed[Math.floor(at * listed.length)]!; await page.goto(p);
+    await expect(page.locator('meta[name="robots"][content*="noindex"]'), p).toHaveCount(0); await expect(page.locator('link[rel="canonical"]'), p).toHaveCount(1);
+  }
   expect(await (await request.get('/robots.txt')).text()).toMatch(/Sitemap: .*\/sitemap-grid\.xml/);
 });

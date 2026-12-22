@@ -17,6 +17,7 @@ export function vizToBlocks(sections: VizSection[]): Blk[] {
     out.push(h2(s.heading, { id: s.id }));
     for (const p of s.paras) out.push(para(p));
     if (s.stats?.length) out.push({ type: 'stats', items: s.stats.map((x) => ({ value: x.unit ? `${x.value} ${x.unit}` : x.value, label: x.label })) });
+    if (s.chart) out.push({ type: 'table', head: [s.chart.caption, ''], rows: s.chart.bars.map((b) => [b.label, b.text ?? String(b.value)]) });
     if (s.table) out.push({ type: 'table', head: s.table.head, rows: s.table.rows });
     if (s.links?.length) out.push({ type: 'chips', items: s.links.map((l) => ({ label: l.label, href: l.href })) });
   }
@@ -41,7 +42,7 @@ export function gridDoc(c: Ctx, l: Loaded, pg: SeoPage | null, path: string, idx
     path, title: g.heading, trail: trailOf(g.crumbs),
     blocks: [
       { type: 'hero', title: g.heading, lead: g.lead, actions: g.ok ? [{ label: g.cta, href: '#quote', kind: 'primary' }] : undefined },
-      ...vizToBlocks(g.sections), ...faqBlocks(g.qa, g.qaTitle), ...vizToBlocks([{ id: 'more', heading: 'More from CleanGuys', paras: [], links: g.more }]),
+      ...vizToBlocks(g.sections), ...(g.sources.length ? [para(`Sources: ${g.sources.join('; ')}.`)] : []), ...faqBlocks(g.qa, g.qaTitle), ...vizToBlocks([{ id: 'more', heading: 'More from CleanGuys', paras: [], links: g.more }]),
       ...(g.ok ? quoteSection(c, { service: l.svc.slug, city: l.area?.name ?? l.place?.name, propertyType: l.a.property === 'commercial' ? 'commercial' : l.a.property ? 'residential' : undefined }) : [])
     ]
   };
