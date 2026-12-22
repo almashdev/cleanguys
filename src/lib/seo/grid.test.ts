@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { MOD_DIMS, MOD_VARIANTS, PROPERTY_TYPES, USE_CASES, addressable, casePaths, coreBases, coreCount, coreUrl, corePlaces, parse, parseVersus, pathOf, servedMap } from './grid';
-import { placeIndex } from './world';
+import { MOD_DIMS, MOD_VARIANTS, PROPERTY_TYPES, USE_CASES, addressable, casePaths, coreBases, coreCount, coreUrl, corePlaces, gridPlaces, parse, parseVersus, pathOf, servedMap } from './grid';
+import { localBoard } from './local';
+import { placeBySlug, placeIndex } from './world';
 
 const row = (slug: string, cc: string, admin1: string, feature: 'country' | 'region' | 'city' | 'neighbourhood', name: string, lat: number | null, lng: number | null, population: number | null, id: number) => ({ slug, country: cc, admin1, feature, name, lat, lng, population, geonameId: id });
 const rows = [
@@ -45,6 +46,17 @@ describe('the service area', () => {
   it('the core holds Canada, Ontario and the served places', () => {
     const c = corePlaces(areas);
     expect(c.length).toBeGreaterThan(2);
+  });
+  it('a /get page is listed only in a served place with local figures, never in Canada or Ontario as a whole', () => {
+    const list = gridPlaces(areas); const g = list.map((p) => p.slug);
+    expect(g).toContain('canada-ontario-toronto'); expect(g).not.toContain('canada'); expect(g).not.toContain('canada-ontario');
+    for (const p of list) expect(localBoard(p).sections.length, p.slug).toBeGreaterThan(3);
+  });
+  it('a neighbourhood never claims the figures of a city as its own', () => {
+    const b = localBoard(placeBySlug('canada-ontario-agincourt-north')!); const people = b.sections.find((s) => s.id === 'people')!;
+    expect(people.heading).toContain('the nearest city'); expect(people.paras.join(' ')).not.toContain('Agincourt North');
+    expect(b.own).toBe(false); expect(b.sections.some((s) => s.id === 'bylaws')).toBe(false);
+    expect(localBoard(placeBySlug('canada-ontario-toronto')!).own).toBe(true);
   });
   it('counts are arithmetic, addresses decode without repeats', () => {
     const services = ['gutter-cleaning', 'window-cleaning'];

@@ -130,6 +130,8 @@ All families also carry: the writing kit text (250 to 600 words, banks written f
 
 Program settings (Admin > Settings > Search, Admin only, audited): `place_quality_gate` (on), `seo_min_facts` (8), `service_radius_km` (60), `seo_quote_median_min` (5), `search_scope` (Core at launch), one index switch per family, one enable switch per region.
 
+**The /get grid (REQ-071, Dec 22 2026).** A service page in a place is indexed and listed when the place is served and has published local figures (`gridPlaces`). It does not wait for a crew date. The gate above still decides the /services/<service>/<place> pages.
+
 **Rollout (Ontario first, matching CarmaCars' decision in mig `2402`: "Keep it to every neighborhood in Ontario"; other regions stay loaded but switched off).**
 
 | Stage | What is in the sitemap | Go to the next stage when (Search Console, 28-day window) | When it does not hold |

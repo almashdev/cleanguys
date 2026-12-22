@@ -4,6 +4,7 @@
 import type { VizLink, VizSection, VizStat } from '@almash/kit/seo-viz';
 import type { KitText } from '@/features/kit/engine';
 import { DOWNTOWN, km, MAX_MODS, MOD_DIMS, modBySlug, pathOf, ptBySlug, PROPERTY_TYPES, ucBySlug, USE_CASES, type Addr, type Area } from '@/lib/seo/grid';
+import { localBoard } from '@/lib/seo/local';
 import { placeIndex, placeLabel, type Place, type PlaceIndex } from '@/lib/seo/world';
 import type { SeoFact, SeoPage } from '@/server/seo-page';
 import { factSentence } from '@/server/seo-page';
@@ -44,17 +45,19 @@ export function placeContent(pg: SeoPage, text: KitText): PlaceContent {
 
 // ---- /get/... ---------------------------------------------------------------------------------------------------------
 export interface Loaded { a: Addr; place: Place | null; area: Area | null; svc: { slug: string; name: string; summary: string; seasonal: boolean; from_price_cents: number | null }; alias: boolean; termName: string; areas: Area[] }
+/** "a house", "an office". */
+export const withArticle = (name: string) => `${/^[aeiou]/i.test(name) ? 'an' : 'a'} ${name.toLowerCase()}`;
 export const words = (l: Loaded) => {
   const pt = l.a.property ? ptBySlug(l.a.property) : null; const use = l.a.use ? ucBySlug(l.a.use) : null;
   const name = l.alias ? l.termName.replace(/^./, (c) => c.toUpperCase()) : l.svc.name;
   const mods = l.a.mods.map((m) => modBySlug(m)!.mod);
   const tag = mods.length ? `, ${mods.map((m) => m.name.toLowerCase()).join(', ')}` : '';
-  const core = `${name}${pt ? ` for a ${pt.name.toLowerCase()}` : ''}${tag}`;
+  const core = `${name}${pt ? ` for ${withArticle(pt.name)}` : ''}${tag}`;
   const loc = l.place ? ` in ${l.place.name}` : '';
   const title = [`${core}${use ? `: ${use.name}` : ''}${loc}`, `${core}${loc}`, `${name}${tag}${loc}`, `${name}${loc}`, name].find((t) => t.length <= 60 && t.length >= 20) ?? cut(`${name}${loc}`, 60);
   return { pt, use, mods, name, core, title };
 };
-export interface GridContent { ok: boolean; where: string; heading: string; lead: string; sections: VizSection[]; qa: Qa[]; qaTitle: string; more: VizLink[]; dataFacts: SeoFact[]; stem: string; cta: string; crumbs: Array<readonly [string, string?]> }
+export interface GridContent { sources: string[]; ok: boolean; where: string; heading: string; lead: string; sections: VizSection[]; qa: Qa[]; qaTitle: string; more: VizLink[]; dataFacts: SeoFact[]; stem: string; cta: string; crumbs: Array<readonly [string, string?]> }
 export function gridContent(l: Loaded, pg: SeoPage | null, path: string, idx: PlaceIndex = placeIndex()): GridContent {
   const a = l.a; const w = words(l); const { svc, place, area } = l; const ok = !place || !!area;
   const near = place ? idx.nearby(place, 8) : [];
@@ -67,18 +70,19 @@ export function gridContent(l: Loaded, pg: SeoPage | null, path: string, idx: Pl
     { question: `Does CleanGuys offer ${w.name.toLowerCase()}${where}?`, answer: place ? (ok ? `Yes. ${place.name} is inside the CleanGuys service area${area && area.name !== place.name ? `, in ${area.name}` : ''}. Send the quote request with your address and the form confirms it.` : `Not yet. ${place.name} is outside our service area, and service there is coming soon. Today we work in the Greater Toronto Area.`) : 'Yes, across the Greater Toronto Area. Send the quote request with your address.' },
     ...(w.use ? [{ question: `Is this a good fit for ${w.use.audience}?`, answer: w.use.plan }] : []),
     ...w.mods.map((m, i) => ({ question: `How does ${MOD_DIMS[modBySlug(a.mods[i]!)!.dim]!.label.toLowerCase()} affect ${w.name.toLowerCase()}?`, answer: m.note })),
-    ...(w.pt ? [{ question: `What should a ${w.pt.name.toLowerCase()} owner tell you?`, answer: w.pt.note }] : []),
+    ...(w.pt ? [{ question: `What should the owner of ${withArticle(w.pt.name)} tell you?`, answer: w.pt.note }] : []),
     ...dataFacts.map((x) => ({ question: x.key === 'next_crew_date' ? `When is the next crew in ${area!.name}?` : x.key === 'median_quote_cents' ? `What does ${svc.name.toLowerCase()} cost in ${area!.name}?` : `How far is ${area!.name} from the crew base?`, answer: factSentence(x, area!.name) }))
   ];
   const dist = place && place.lat !== null && place.lng !== null ? Math.round(km(place.lat, place.lng, DOWNTOWN[0], DOWNTOWN[1])) : null;
+  const local = place && ok ? localBoard(place, idx) : { sections: [], sources: [], own: false };
   const placeStats: VizStat[] = [
-    ...(place?.population ? [{ value: pop(place.population), label: `People in ${place.name} (GeoNames)`, icon: 'users' }] : []),
+    ...(place?.population && !local.own ? [{ value: pop(place.population), label: `People in ${place.name} (GeoNames)`, icon: 'users' }] : []),
     ...dataFacts.map((x): VizStat => x.key === 'median_quote_cents' ? { value: dollars(Number(x.value)), label: `Median accepted quote in ${area!.name}`, key: true, icon: 'dollar' } : x.key === 'next_crew_date' ? { value: shortDate(String(x.value)), label: `Next crew in ${area!.name}`, key: true, icon: 'calendar' } : { value: String(x.value), unit: 'km', label: `${area!.name} from the crew base`, key: true, icon: 'route' }),
     ...(dist !== null ? [{ value: String(dist), unit: 'km', label: 'From downtown Toronto', icon: 'pin' }] : [])
   ];
   const placeParas = place ? [
     ...(ok ? [] : ['This place is outside our service area. Service here is coming soon.']),
-    `${place.name} is ${place.kind === 'country' ? 'a country' : place.kind === 'region' ? `in ${place.country}` : `in ${place.region || place.country}`}${place.population ? `, with a population of about ${pop(place.population)} (GeoNames)` : ''}.`,
+    `${place.name} is ${place.kind === 'country' ? 'a country' : place.kind === 'region' ? `in ${place.country}` : `in ${place.region || place.country}`}${place.population && !local.own ? `, with a population of about ${pop(place.population)} (GeoNames)` : ''}.`,
     ...(ok && area ? [area.name === place.name ? `${place.name} is one of our service areas.` : `${place.name} is served from our ${area.name} area.`] : []),
     ...dataFacts.map((x) => factSentence(x, area!.name)),
     ...(dist !== null ? [`${place!.name} is about ${dist} km from downtown Toronto${ok ? ', so the crew plans the trip in with the rest of the day' : ''}.`] : []),
@@ -88,18 +92,19 @@ export function gridContent(l: Loaded, pg: SeoPage | null, path: string, idx: Pl
     { href: `/services/${svc.slug}`, label: `${svc.name} across the GTA` },
     ...(place ? [{ href: `/in/${place.slug}`, label: `Exterior services in ${place.name}` }] : []),
     ...(place ? near.map((n) => ({ href: `${stem}/in/${n.slug}`, label: `${w.name} in ${n.name}` })) : []),
-    ...PROPERTY_TYPES.filter((p) => p.slug !== a.property).map((p) => ({ href: `/get/${svc.slug}/${p.slug}${a.mods.map((m) => `/${m}`).join('')}${a.use ? `/for/${a.use}` : ''}${a.place ? `/in/${a.place}` : ''}`, label: `${svc.name} for a ${p.name.toLowerCase()}` })),
+    ...PROPERTY_TYPES.filter((p) => p.slug !== a.property).map((p) => ({ href: `/get/${svc.slug}/${p.slug}${a.mods.map((m) => `/${m}`).join('')}${a.use ? `/for/${a.use}` : ''}${a.place ? `/in/${a.place}` : ''}`, label: `${svc.name} for ${withArticle(p.name)}` })),
     ...USE_CASES.filter((u) => u.slug !== a.use).map((u) => ({ href: `/get/${svc.slug}${a.property ? `/${a.property}` : ''}${a.mods.map((m) => `/${m}`).join('')}/for/${u.slug}${a.place ? `/in/${a.place}` : ''}`, label: `${svc.name}: ${u.name.toLowerCase()}` })),
     ...MOD_DIMS.flatMap((d) => (a.mods.length >= MAX_MODS && !a.mods.some((m) => modBySlug(m)!.dim === MOD_DIMS.indexOf(d)) ? [] : d.options).filter((o) => !a.mods.includes(o.slug)).slice(0, 2).map((o) => { const next = [...a.mods.filter((m) => modBySlug(m)!.dim !== MOD_DIMS.indexOf(d)), o.slug].sort((x, y) => modBySlug(x)!.dim - modBySlug(y)!.dim); return { href: pathOf({ ...a, mods: next }), label: `${svc.name}: ${o.name.toLowerCase()}` }; }))
   ];
   const sections: VizSection[] = [
     ...(w.use ? [{ id: 'use', heading: `${w.use.name}: how to plan it`, icon: 'calendar', paras: [w.use.plan, ...w.use.tips] }] : []),
     ...(w.mods.length ? [{ id: 'mods', heading: `What to know: ${w.mods.map((m) => m.name.toLowerCase()).join(', ')}`, icon: 'wrench', paras: w.mods.map((m) => m.note) }] : []),
-    ...(w.pt ? [{ id: 'property', heading: `For a ${w.pt.name.toLowerCase()}`, icon: 'home', paras: [w.pt.note] }] : []),
-    ...(place ? [{ id: 'place', heading: ok ? `${svc.name} in ${place.name}` : `About ${place.name}`, icon: 'pin', paras: placeParas, stats: placeStats, links: [...hoods.map((n) => ({ href: `${stem}/in/${n.slug}`, label: `${w.name} in ${n.name}` }))] }] : [])
+    ...(w.pt ? [{ id: 'property', heading: `For ${withArticle(w.pt.name)}`, icon: 'home', paras: [w.pt.note] }] : []),
+    ...(place ? [{ id: 'place', heading: ok ? `${svc.name} in ${place.name}` : `About ${place.name}`, icon: 'pin', paras: placeParas, stats: placeStats, links: [...hoods.map((n) => ({ href: `${stem}/in/${n.slug}`, label: `${w.name} in ${n.name}` }))] }] : []),
+    ...local.sections
   ];
   const crumbs: Array<readonly [string, string?]> = [['Services', '/services'], [svc.name, `/services/${svc.slug}`], place ? [place.name] : [w.core]];
-  return { ok, where, heading: `${w.core}${where}`, lead: `${svc.summary}${w.use ? ` For ${w.use.audience}.` : ''}`, sections, qa, qaTitle: `Questions about ${w.name.toLowerCase()}${where}`, more, dataFacts, stem, cta: `Get a Free Estimate${where}`, crumbs };
+  return { sources: local.sources, ok, where, heading: `${w.core}${where}`, lead: `${svc.summary}${w.use ? ` For ${w.use.audience}.` : ''}`, sections, qa, qaTitle: `Questions about ${w.name.toLowerCase()}${where}`, more, dataFacts, stem, cta: `Get a Free Estimate${where}`, crumbs };
 }
 
 // ---- /in/<place> ------------------------------------------------------------------------------------------------------

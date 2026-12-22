@@ -13,7 +13,7 @@ import { SITE } from '@/lib/site';
 import { facts, phoneDisplay } from '@/server/facts';
 import { findGrid } from '@/server/grid';
 import { seoPage } from '@/server/seo-page';
-import { parse, pathOf, corePlaces, type Addr } from '@/lib/seo/grid';
+import { parse, pathOf, gridPlaces, type Addr } from '@/lib/seo/grid';
 import { placeLabel } from '@/lib/seo/world';
 
 // The grid pages (almash REQ-071): a service (or its everyday name), for a property type and/or a use case, in a place.
@@ -24,13 +24,12 @@ export async function loadGrid(a: Addr): Promise<Loaded> {
   const l = await findGrid(a); if (!l) { redirectIfRetired(pathOf(a), retiredSlug); notFound(); }
   return l;
 }
-/** The pages that may be indexed: the service itself (with or without a property type) in a place of the service area, when the database gate for that area passes; or a service use-case page. */
-async function indexable(l: Loaded): Promise<boolean> {
+/** The pages that may be indexed: the service itself (with or without a property type) in a place the sitemap lists (gridPlaces: served, with published local figures); or a service use-case page. */
+function indexable(l: Loaded): boolean {
   if (l.alias || l.a.mods.length) return false;
   if (l.a.place) {
     if (l.a.use || !l.place || !l.area) return false;
-    if (!corePlaces(l.areas).some((p) => p.slug === l.place!.slug)) return false;
-    return (await seoPage(l.svc.slug, l.area.slug)).indexable;
+    return gridPlaces(l.areas).some((p) => p.slug === l.place!.slug);
   }
   return !!l.a.use && !l.a.property;
 }
@@ -40,7 +39,7 @@ export async function gridMetadata(parts: string[]): Promise<Metadata> {
   const l = await loadGrid(a); const w = words(l); const ok = !a.place || !!l.area;
   const where = l.place ? ` in ${placeLabel(l.place)}` : '';
   const description = cut(`${w.core}${w.use ? ` for ${w.use.audience}` : ''}${where}. ${ok ? `${l.svc.summary} Get a written quote within one business day.` : 'This place is outside our service area. Service there is coming soon.'}`, 160);
-  return pageMeta(SITE, { title: w.title, description: description.length < 70 ? `${description} Serving the Greater Toronto Area.` : description, path: pathOf(a), noindex: !(await indexable(l)) });
+  return pageMeta(SITE, { title: w.title, description: description.length < 70 ? `${description} Serving the Greater Toronto Area.` : description, path: pathOf(a), noindex: !indexable(l) });
 }
 
 export async function GridPage({ parts }: { parts: string[] }) {
@@ -61,6 +60,7 @@ export async function GridPage({ parts }: { parts: string[] }) {
       </section>
       <section className="bg-background py-12 md:py-16"><div className="mx-auto max-w-4xl space-y-8 px-4 sm:px-6 lg:px-8">
         <VizBoard sections={c.sections} />
+        {c.sources.length ? <p className="text-sm text-muted-foreground">Sources: {c.sources.join('; ')}.</p> : null}
         <VizFaq items={c.qa} title={c.qaTitle} />
         <VizBoard idPrefix="vzl" sections={[linkSection('more', 'More from CleanGuys', c.more)]} />
       </div></section>

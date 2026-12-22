@@ -5,9 +5,10 @@
 // Nothing here is stored: a page is built from the service catalogue, the service area table, the use-case table and the
 // world place set when it is asked for, so the addressable count is arithmetic. Indexing (the long-tail gate, as CarmaCars
 // REQ-667): a service, with or without a property type, in a place of our service area that has a position and a
-// population, is indexable (and only when the database gate for that area passes). Every other combination is served at
+// population, is indexable when it has published local figures to show (gridPlaces). Every other combination is served at
 // once with `noindex, follow`. A place outside the service area says coming soon, with no invented facts.
 import { placeIndex, type Place, type PlaceIndex } from './world.ts';
+import { figuresPlace } from './local.ts';
 
 export interface Area { slug: string; name: string; region: string; kind?: string; has_page?: boolean }
 export interface PropertyType { slug: string; name: string; plural: string; note: string }
@@ -151,9 +152,17 @@ export function corePlaces(areas: readonly Area[]): Place[] {
 export const CORE_FILE = 50_000;
 /** The base addresses of the core: each service alone and with each property type. */
 export const coreBases = (services: readonly string[]): string[] => services.flatMap((s) => [`/get/${s}`, ...PROPERTY_TYPES.map((p) => `/get/${s}/${p.slug}`)]);
-export const coreCount = (services: readonly string[], areas: readonly Area[]): number => coreBases(services).length * corePlaces(areas).length;
+let gridCache: { of: Place[]; list: Place[] } | null = null;
+/** The places a /get page is indexed in: served, with published local figures to show. The page's own index rule and the
+ *  sitemap both read this list, so a listed page is never noindex. (Canada and Ontario have hubs only.) */
+export function gridPlaces(areas: readonly Area[]): Place[] {
+  const core = corePlaces(areas);
+  if (gridCache?.of !== core) { const m = servedMap(areas); gridCache = { of: core, list: core.filter((p) => m.has(p.slug) && figuresPlace(p)) }; }
+  return gridCache.list;
+}
+export const coreCount = (services: readonly string[], areas: readonly Area[]): number => coreBases(services).length * gridPlaces(areas).length;
 export const coreFiles = (services: readonly string[], areas: readonly Area[]): number => Math.ceil(coreCount(services, areas) / CORE_FILE);
-export const coreUrl = (services: readonly string[], areas: readonly Area[], i: number): string => { const b = coreBases(services), c = corePlaces(areas); return `${b[i % b.length]}/in/${c[Math.floor(i / b.length)]!.slug}`; };
+export const coreUrl = (services: readonly string[], areas: readonly Area[], i: number): string => { const b = coreBases(services), c = gridPlaces(areas); return `${b[i % b.length]}/in/${c[Math.floor(i / b.length)]!.slug}`; };
 export const casePaths = (services: readonly string[]): string[] => services.flatMap((s) => USE_CASES.map((u) => `/get/${s}/for/${u.slug}`));
 export const versusPairs = (services: readonly string[]): Array<[string, string]> => { const s = [...services].sort(); return s.flatMap((a, i) => s.slice(i + 1).map((b) => [a, b] as [string, string])); };
 /** How many addresses the grammar can serve: terms (services and their everyday names) x (1 + property types) x modifier combinations x (1 + use cases) x (1 + places), plus the service pairs in every place. */
