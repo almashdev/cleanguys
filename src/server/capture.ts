@@ -1,5 +1,5 @@
 import 'server-only';
-import { cleanLead } from '@almash/kit/track';
+import { cleanLead, pageField } from '@almash/kit/track';
 import { verifyTurnstile } from '@almash/kit/security';
 import { env } from '@/lib/env';
 import { Refusal, server } from '@/lib/db';
@@ -25,7 +25,7 @@ export async function captureForm(kind: 'quote' | 'contact', body: Record<string
   const p = {
     name: l.name, email: l.email, phone: l.phone, message: l.message, consent_marketing: l.consent_marketing, form: kind,
     service: str(body.service, 60), property_type: str(body.property_type, 20), address: str(body.address, 200), city: str(body.city, 80), postal: str(body.postal, 10),
-    preferred_date: str(body.preferred_date, 10), path: str(body.path, 300).split('?')[0], visitor: UUID.test(str(body.visitor, 40)) ? str(body.visitor, 40) : null,
+    preferred_date: str(body.preferred_date, 10), path: pageField(body.path) ?? '', visitor: UUID.test(str(body.visitor, 40)) ? str(body.visitor, 40) : null,
     rate_key: await rateKey(headers)
   };
   try {

@@ -1,4 +1,5 @@
 'use server';
+import { pageField } from '@almash/kit/track';
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { verifyTurnstile } from '@almash/kit/security';
@@ -31,7 +32,7 @@ export async function applySub(_: SubState, f: FormData): Promise<SubState> {
   try {
     await server('sub_apply', { company: str(f, 'company', 120), contact: str(f, 'contact', 120), email: str(f, 'email', 200), phone: str(f, 'phone', 40), services: all(f, 'services'),
       areas: all(f, 'areas'), years: str(f, 'years', 3), crew_size: str(f, 'crew_size', 4), about: str(f, 'about', 1000), rate_key: await rateKey(h),
-      from: str(f, 'from', 40), referrer: str(f, 'referrer', 300), utm: utmOf(str(f, 'utm', 400)) });
+      from: str(f, 'from', 40), referrer: pageField(f.get('referrer')) ?? '', utm: utmOf(str(f, 'utm', 400)) });
   } catch (e) { return { ok: false, message: showable(e) }; }
   return { ok: true, message: 'Thanks. We got your application and reply within two business days. Check your email for the receipt.' };
 }

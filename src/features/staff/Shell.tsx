@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import type { Staff } from '@/server/session';
 import { MotionPauseToggle } from '@almash/kit/motion';
+import { VoiceEnhancer } from '@almash/kit/dictation/enhancer';
 import { StaffHelp } from '@/features/guide-me/Help';
 import { WhatsNew } from '@/features/whats-new/WhatsNew';
 
@@ -74,6 +75,7 @@ export function StaffShell({ me, name, unread, children }: { me: Staff; name: st
       </div>
       {/* .pmain: the part RouteProgress swaps for the next page's skeleton, so the menu stays put */}
       <div className="pmain staff-frame mx-auto max-w-7xl px-4 py-6">{children}</div>
+      <VoiceEnhancer buttonClass="min-h-9 rounded-md border border-slate-300 bg-white px-3 text-sm font-semibold text-slate-800" />
     </div>
   );
 }

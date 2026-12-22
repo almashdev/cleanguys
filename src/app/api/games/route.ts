@@ -1,3 +1,4 @@
+import { pageField } from '@almash/kit/track';
 import { server } from '@/lib/db';
 import { createClient } from '@/lib/supabase/server';
 import { rateKey } from '@/server/request';
@@ -32,7 +33,7 @@ export async function POST(req: Request) {
       if (typeof q.vid !== 'string' || !UUID.test(q.vid)) return Response.json({ ok: false, reason: 'bad ids' }, { status: 400, headers: H });
       const seen = Array.isArray(q.seen) ? q.seen.filter((x): x is string => typeof x === 'string' && /^[a-z]{3,12}$/.test(x)).slice(0, 11) : [];
       const tok = (k: string) => (typeof q[k] === 'string' && TOKEN.test(q[k] as string) ? { [k]: q[k] } : {});
-      const p = { vid: q.vid, sid: typeof q.sid === 'string' && UUID.test(q.sid) ? q.sid : undefined, device: str(q.device, 10), path: str(q.path, 300), seen,
+      const p = { vid: q.vid, sid: typeof q.sid === 'string' && UUID.test(q.sid) ? q.sid : undefined, device: str(q.device, 10), path: pageField(q.path), seen,
         signed_in: await signedIn(), ...tok('again_of'), ...tok('replay_of') };
       return Response.json(await server('game_start', p), { headers: H });
     }
