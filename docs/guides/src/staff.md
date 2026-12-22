@@ -62,6 +62,7 @@ Every form on the site lands in **Leads**, newest first.
 4. Press **Call on the shared line**. The call opens in the Almash hub and goes out from the shared number. Greet with your own name.
 5. Write what was agreed under **Notes** and press **Save note**.
 6. Choose the new status under **Move to**, add a **Next step** if there is one, and press **Save status**.
+7. Press **Dashboard** at the top of Leads to see where leads come from and what became of them: today, 7, 30 or 90 days, or all time.
 
 | Status | Use it when |
 | --- | --- |

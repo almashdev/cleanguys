@@ -348,3 +348,9 @@ html:root { --bm-ledge: oklch(0.36 0.09 193 / 0.85); --bm-glow: rgb(255 255 255 
 
 /* the kit cookie bar (REQ-096) takes the brand tokens */
 :root { --ck-bg: var(--background); --ck-fg: var(--foreground); --ck-accent: var(--primary); --ck-accent-fg: var(--primary-foreground); --ck-border: var(--border); }
+
+/* The kit alerts list and leads dashboard in this brand's colours (REQ-112). */
+:root {
+  --akal-ink: #0f172a; --akal-line: #e2e8f0; --akal-muted: #475569; --akal-surface: #ffffff; --akal-accent: #0f766e; --akal-urgent: #991b1b; --akal-radius: 12px;
+  --akld-ink: #0f172a; --akld-line: #e2e8f0; --akld-muted: #475569; --akld-surface: #ffffff; --akld-accent: #0f766e; --akld-second: #b45309; --akld-third: #4338ca; --akld-radius: 12px;
+}
