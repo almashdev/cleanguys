@@ -16,7 +16,7 @@ export function ClientForm({ action, children, label, hidden = {}, tone = 'prima
       {children}
       <div className="flex flex-wrap items-center gap-3">
         <button type="submit" disabled={pending} title={pending ? 'One moment: this is still working.' : undefined} className={`inline-flex min-h-12 items-center justify-center rounded-md px-6 text-base font-semibold disabled:opacity-60 ${tone === 'primary' ? 'bg-primary text-primary-foreground hover:opacity-90' : 'border border-border bg-background text-foreground'}`}>{pending ? 'One moment' : label}</button>
-        {state.ok ? <Said text={state.message} at={state} className="text-sm font-semibold text-emerald-800" /> : <p role="alert" className="text-sm font-semibold text-red-800">{state.message}</p>}
+        {state.ok ? <Said text={state.message} at={state} className="text-sm font-semibold text-emerald-800" /> : state.message && <p role="alert" className="text-sm font-semibold text-red-800">{state.message}</p>}
       </div>
     </form>
   );

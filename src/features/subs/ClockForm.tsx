@@ -19,7 +19,7 @@ export function ClockForm({ action, id, mode }: { action: (s: SubState, f: FormD
       <input type="hidden" name="id" value={id} /><input type="hidden" name="action" value={mode} />
       <input ref={lat} type="hidden" name="lat" defaultValue="" /><input ref={lng} type="hidden" name="lng" defaultValue="" />
       <button type="submit" disabled={pending} title={pending ? 'One moment: this is still working.' : undefined} className={`min-h-12 rounded-md px-5 text-sm font-semibold disabled:opacity-60 ${mode === 'in' ? 'bg-primary text-primary-foreground' : 'border border-border bg-background text-foreground'}`}>{pending ? 'Saving' : mode === 'in' ? 'Clock in' : 'Clock out'}</button>
-      {state.ok ? <Said text={state.message} at={state} className="text-sm text-emerald-800" /> : <p role="alert" className="text-sm text-red-800">{state.message}</p>}
+      {state.ok ? <Said text={state.message} at={state} className="text-sm text-emerald-800" /> : state.message && <p role="alert" className="text-sm text-red-800">{state.message}</p>}
     </form>
   );
 }

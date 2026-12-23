@@ -16,7 +16,7 @@ export function ActionForm({ action, children, label, tone = 'primary', hidden =
       {Object.entries(hidden).map(([k, v]) => <input key={k} type="hidden" name={k} value={v} />)}
       {children}
       <button type="submit" disabled={pending} title={pending ? 'One moment: this is still working.' : undefined} data-guide={guide} className={`min-h-11 rounded-md px-4 text-sm font-semibold disabled:opacity-60 ${tone === 'primary' ? 'bg-primary text-primary-foreground' : 'border border-border bg-background text-foreground'}`}>{pending ? 'Saving' : label}</button>
-      {state.ok ? <Said text={state.message} at={state} className="text-sm text-emerald-800" /> : <p role="alert" className="text-sm text-red-800">{state.message}</p>}
+      {state.ok ? <Said text={state.message} at={state} className="text-sm text-emerald-800" /> : state.message && <p role="alert" className="text-sm text-red-800">{state.message}</p>}
     </form>
   );
 }
