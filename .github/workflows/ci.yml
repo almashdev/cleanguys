@@ -31,6 +31,8 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
       - run: npm ci
+      - name: "Native parity (REQ-094), every site page has a native screen and no web view"
+        run: node node_modules/@almash/kit/bin/native-parity-check.mjs cleanguys
       # The kit is installed from its kit-vX.Y.Z tag (almash REQ-078); every step of its check job runs from this repository's one
       # script, in the same order: text, lint, types, migration guard, unit, database suite on a throwaway Postgres,
       # generated types, build, smoke with one tick, contract test, SEO audit, end to end at 375 and 1440 with axe
