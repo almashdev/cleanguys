@@ -4,8 +4,8 @@
 import { defineTemplates } from '@almash/kit/email';
 import { button, esc, facts, layout, p, safeUrl, THEME, type Brand, type Part } from './theme';
 
-// Every template declares its category: the category picks the provider (client, account and staff mail through
-// Amazon SES; marketing through Resend only). The same categories are in app.notification_catalogue; a test holds
+// Every template declares its category: the category decides consent, caps and quiet hours (every email leaves
+// through Amazon SES). The same categories are in app.notification_catalogue; a test holds
 // the two lists equal.
 export const CATALOGUE = defineTemplates({
   account_password_reset: { category: 'account', subject: 'Reset your CleanGuys password' },
@@ -76,6 +76,7 @@ export const CATALOGUE = defineTemplates({
   staff_ledger_statement: { category: 'staff', subject: 'The month in the books' },
   staff_company_document_due: { category: 'staff', subject: 'A company document is due' },
   client_tip_thanks: { category: 'transactional', subject: 'Thanks for your tip' },
+  client_chat_reply: { category: 'transactional', subject: 'A reply to your chat with CleanGuys' },
   client_review_request: { category: 'transactional', subject: 'How did we do?' },
   subcontractor_tip: { category: 'transactional', subject: 'A tip for your crew' },
   staff_calendar_conflict: { category: 'staff', subject: 'A calendar clash' },
@@ -418,6 +419,8 @@ Object.assign(TEMPLATES, {
     lines: [`${s(v.title)} is due on ${s(v.on)} (${s(v.days)} days away). Upload the new version in Company documents.`], cta: ['Open Company documents', '/staff/company-documents'] }),
   client_review_request: (v, b) => simple({ kind: 'client', v, b, subject: `How did we do on job ${s(v.job_number)}?`, preheader: 'Two clicks tell us and the crew how it went.', heading: 'How did we do?',
     lines: [`Your ${s(v.service, 'job').toLowerCase()} (job ${s(v.job_number)}) is done. Tell us how it went: pick 1 to 5 stars and add a note if you like. It takes a minute and the crew reads it.`], cta: ['Review your job', v.url ?? '/account'] }),
+  client_chat_reply: (v, b) => simple({ kind: 'client', v, b, subject: 'A reply to your chat with CleanGuys', preheader: 'We answered the message you left in the chat.', heading: 'We replied to your chat',
+    lines: ['You left the chat before we could answer. Here is our reply:', s(v.message), 'Reply to this email, or open the site in the same browser to keep talking in the chat.'], cta: ['Open the chat', '/'] }),
   client_tip_thanks: (v, b) => simple({ kind: 'client', v, b, subject: 'Thanks for your tip', preheader: `Your ${s(v.amount)} tip goes to the people who did your job.`, heading: 'Thank you for the tip',
     lines: [`Thank you. Your tip of ${s(v.amount)} on job ${s(v.job_number)} goes to the crew who did the work and the person who booked it.`], cta: ['See your job', '/account/jobs'] }),
   subcontractor_tip: (v, b) => sub({ v, b, subject: `A tip of ${s(v.amount)} on job ${s(v.job_number)}`, preheader: 'It is paid out in full with your next payouts.', heading: 'A tip for your crew',

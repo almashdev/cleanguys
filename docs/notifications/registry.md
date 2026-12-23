@@ -77,6 +77,7 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `subcontractor_payout_sent` | subcontractor | transactional | Payout sent | yes |
 | `subcontractor_site_live` | subcontractor | transactional | Your partner site is live | yes |
 | `staff_ledger_statement` | staff | staff | The month in the books | yes |
+| `client_chat_reply` | client | transactional | A reply to your chat | yes |
 | `client_tip_thanks` | client | transactional | Thanks for your tip | yes |
 | `client_review_request` | client | transactional | How did we do? (once, 24 h after a job is done; app.job_reviews, hourly tick) | yes |
 | `subcontractor_tip` | subcontractor | transactional | A tip for your crew | yes |

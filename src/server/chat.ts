@@ -23,7 +23,9 @@ const staffDb: StaffDb = {
   inbox: (by, p) => call('inbox', { p_by: by, p }),
   counts: (by) => call('counts', { p_by: by }),
   thread: (by, p) => call('thread', { p_by: by, p }),
-  act: (by, action, p) => call('staff_do', { p_by: by, p_action: action, p })
+  act: (by, action, p) => call('staff_do', { p_by: by, p_action: action, p }),
+  // the visitor has left the page: the answer goes to the email they gave, once per ten minutes (REQ-035)
+  away: (m) => call('reply_email', { to: m.email, name: m.name, message: m.body, once: m.once })
 };
 
 const GREETING = 'Hi, this is the CleanGuys assistant. Ask about our services or the area we cover, or leave your details for a free quote.';
