@@ -1,6 +1,7 @@
 'use client';
 import { startTransition, useActionState, useEffect, useRef } from 'react';
 import type { ActionState } from '@/server/actions/staff';
+import { Said } from '@almash/kit/ui/said';
 
 /** A form for a staff action that stores a file: a button, the answer in plain words beside it. */
 export function FileForm({ action, label, hidden = {} }: { action: (s: ActionState, f: FormData) => Promise<ActionState>; label: string; hidden?: Record<string, string> }) {
@@ -13,7 +14,7 @@ export function FileForm({ action, label, hidden = {} }: { action: (s: ActionSta
       <label className="font-semibold">File (PDF, PNG or JPEG)<br /><input type="file" name="file" accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg" required className="mt-1 font-normal" /></label>
       <label className="font-semibold">What changed (optional)<br /><input name="note" maxLength={500} className="mt-1 min-h-11 rounded-md border border-slate-300 px-3 font-normal" /></label>
       <button type="submit" disabled={pending} title={pending ? 'One moment: this is still working.' : undefined} className="min-h-11 rounded-md border border-slate-900 px-4 text-sm font-semibold disabled:opacity-60">{pending ? 'Saving' : label}</button>
-      {state.message ? <p role={state.ok ? 'status' : 'alert'} className={`basis-full ${state.ok ? 'text-emerald-800' : 'text-red-800'}`}>{state.message}</p> : null}
+      {state.ok ? <Said text={state.message} at={state} className="basis-full text-emerald-800" /> : <p role="alert" className="basis-full text-red-800">{state.message}</p>}
     </form>
   );
 }

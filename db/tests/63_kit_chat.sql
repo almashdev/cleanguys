@@ -31,6 +31,10 @@ select app.chat_staff_do('00000000-0000-4000-8000-0000000000f2', 'reply', jsonb_
 select test.eq('a reply takes the chat', (select status from app.chat_conversation limit 1), 'human');
 select test.throws('another person cannot reply on it', format($$select app.chat_staff_do('00000000-0000-4000-8000-0000000000f1', 'reply', jsonb_build_object('id', %L, 'body', 'me too'))$$, :'cid'), 'Another team member');
 select test.eq('the visitor reads the first name of the agent', app.chat_poll(:'tok', 0) ->> 'agent', 'Sam');
+-- the answer goes by email to a visitor who has left (0095): once per send key, a client email
+select test.ok('a chat answer is queued by email', public.server('kit_chat_reply_email', '{"to": "chat63@example.test", "name": "Ana Example", "message": "Yes, Saturday works.", "once": "chat_reply:63:1"}') <> 'null'::jsonb);
+select public.server('kit_chat_reply_email', '{"to": "chat63@example.test", "name": "Ana Example", "message": "And more.", "once": "chat_reply:63:1"}');
+select test.eq('one email per send key', (select count(*)::int from app.notification_outbox where to_address = 'chat63@example.test'), 1);
 select app.chat_staff_do('00000000-0000-4000-8000-0000000000f2', 'close', jsonb_build_object('id', :'cid'));
 select test.eq('closed by staff', (select status || ' ' || closed_reason from app.chat_conversation limit 1), 'closed staff');
 select test.eq('the visitor may write again: it reopens as ai', (app.chat_visitor_message(:'tok', 'One more thing') ->> 'status'), 'ai');

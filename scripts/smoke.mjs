@@ -18,6 +18,7 @@ for (const path of ['/', '/services', '/quote', '/sign-in', '/robots.txt', '/sit
 const home = await get('/');
 check('home has a nonce content security policy', /script-src 'self' 'nonce-/.test(home.headers.get('content-security-policy') ?? ''));
 check('home refuses framing', home.headers.get('x-frame-options') === 'DENY');
+check('the share image is a PNG (REQ-090)', (await get('/og?title=Test')).headers.get('content-type') === 'image/png');
 check('a missing page answers 404', (await get('/nope-not-here')).status === 404);
 // no soft 404s and no meta-refresh redirects (docs/almash-port/design-rules-reels.md, HTTP status): never loosen these
 for (const path of ['/services/no-such-service', '/locations/atlantis', '/blog/no-such-post-here']) {

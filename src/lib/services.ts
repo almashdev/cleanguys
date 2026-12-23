@@ -6,6 +6,8 @@ import {
   TreePine,
   Snowflake,
   Trash2,
+  Leaf,
+  Sprout,
   type LucideIcon,
 } from "lucide-react"
 
@@ -196,6 +198,56 @@ export const services: Service[] = [
       "Electronic waste disposal",
       "Full property and estate cleanouts",
       "Responsible recycling and donation drop-off",
+    ],
+    forWho: "Both",
+  },
+  {
+    slug: "leaf-cleanup",
+    name: "Leaf Cleanup",
+    shortName: "Leaves",
+    description:
+      "Fall leaves raked, blown, bagged and taken away. Lawns, beds, walkways and driveways left clear before the snow.",
+    icon: Leaf,
+    metaTitle: "Leaf Cleanup and Removal in Toronto and the GTA | CleanGuys",
+    metaDescription:
+      "Fall leaf cleanup in Toronto and the GTA. Leaves raked, bagged and removed from lawns, beds and driveways, once or on a schedule. Get a free estimate.",
+    heroImage: "/images/landscaping.jpg",
+    fullDescription: [
+      "Wet leaves smother grass, block drains and make walkways slippery. CleanGuys clears them from your whole property and takes them away, so you have nothing to bag or drag to the curb.",
+      "Book one visit once the trees are bare, or two or three through the fall if your yard has a lot of trees. We work around beds and hedges and finish with the paths, steps and driveway.",
+      "Many clients add gutter cleaning to the same visit, because the leaves on the lawn are usually in the eavestroughs too.",
+    ],
+    includes: [
+      "Raking and blowing of lawns and beds",
+      "Walkways, steps and driveway cleared",
+      "Leaves bagged and removed",
+      "Window wells and drain covers cleared",
+      "One visit or several through the fall",
+    ],
+    forWho: "Both",
+  },
+  {
+    slug: "spring-cleanup",
+    name: "Spring Cleanup",
+    shortName: "Spring",
+    description:
+      "The yard cleared and tidied after winter: branches, old leaves, salt and grit gone, beds edged and ready for the season.",
+    icon: Sprout,
+    metaTitle: "Spring Yard Cleanup in Toronto and the GTA | CleanGuys",
+    metaDescription:
+      "Spring yard cleanup in Toronto and the GTA. Branches, old leaves, salt and grit cleared, lawns raked and beds edged after winter. Get a free estimate.",
+    heroImage: "/images/landscaping.jpg",
+    fullDescription: [
+      "Winter leaves branches, matted leaves, road salt and grit behind. A spring cleanup resets the outside of your property in one visit, so the lawn can grow and the place looks cared for again.",
+      "We clear and rake the lawn, tidy and edge the beds, sweep the hard surfaces and take all the waste away. Homes, townhouse complexes and commercial lots are all welcome.",
+      "Crews book up early in the season. Ask for your estimate before the snow is fully gone to get an early date.",
+    ],
+    includes: [
+      "Branches, leaves and winter debris removed",
+      "Lawn raked and thatch loosened",
+      "Garden beds cleared and edged",
+      "Salt and grit swept from walkways and driveway",
+      "All yard waste taken away",
     ],
     forWho: "Both",
   },
