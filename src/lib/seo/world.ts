@@ -22,7 +22,7 @@ export function placeIndex(rows?: WorldPlace[]): PlaceIndex {
   if (!rows && cache) return cache;
   // the owner, Dec 5: cities and neighbourhoods only in Canada; every other country has its states or provinces only
   const every = (rows ?? loadWorldPlaces(DIR).all()).filter((r) => r.country === 'CA' || r.feature === 'country' || r.feature === 'region');
-  // REQ-084 (Abbas Dec 6 08:14: "I think 1 billion pages is too little. Let's keep it at 5 billion pages"): the places that matter to a cleaner in
+  // REQ-084 (owner Dec 6 08:14: "I think 1 billion pages is too little. Let's keep it at 5 billion pages"): the places that matter to a cleaner in
   // Ontario: every country and every state or province (coming soon outside Canada, as before), every Ontario city and every Ontario neighbourhood. Elsewhere in Canada is not served and has no page.
   // (Tests pass their own rows and keep every Canadian place.)
   const src = rows ? every : every.filter((r) => r.feature === 'country' || r.feature === 'region' ? true : r.country === 'CA' && r.admin1 === '08' && (r.feature === 'city' || r.feature === 'neighbourhood'));
