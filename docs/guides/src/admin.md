@@ -10,7 +10,7 @@ sort: 2
 
 An Admin has every staff page plus **Jobs and money**, **Settings**, **Logs**, **Audit**, **Academy setup** and **Investor deck**. **Jobs and money** opens the Admin side menu: **Dashboard**, **Jobs**, **Quotes**, **Customers**, **Fleets**, **Invoices**, **Financials** and **Services**.
 
-1. Start each day on **Dashboard**: **Jobs Needing Attention**, **Upcoming Jobs**, **Active Jobs**, **Pending Requests**, **Completed Today** and **Revenue This Month**.
+1. Start each day on **Dashboard**: **Jobs that wait for you**, **Next visits**, **Active jobs**, **New requests**, **Finished today** and **Received this month**.
 2. Then check **To do** and **Alerts** like every staff member.
 
 ## Run a job {#jobs}
@@ -18,9 +18,9 @@ An Admin has every staff page plus **Jobs and money**, **Settings**, **Logs**, *
 
 1. Open **Jobs**. Filter by status. Each row shows the job number, service, customer, crew, date, status and amount.
 2. Open a job. **Job Details** shows the service, the customer, the address, the date, the quote and the final amount.
-3. Under **Admin Controls**, set the **Status** and choose the crew in **Assign Fleet**. Add **Internal Notes** the customer never sees.
-4. Press **Save Changes**.
-5. Read **Photos** (before and after), **Line Items**, **Time Entries** and **Messages**. Write to the crew and the customer in **Messages**.
+3. Under **Crew, status and notes**, set the **Status**, choose the **Crew** and add **Staff notes** the client never sees. Invoiced, paid and cancelled are not set here: press **Schedule, offer, take a payment or cancel** to open the job in the staff portal.
+4. Press **Save**.
+5. Read **Photos** (before and after), **What is included**, **Hours** and **Messages**. Write to the crew in **Messages**.
 
 > Watch out: A crew must upload a before photo before marking a job started, and an after photo before marking it completed.
 
@@ -35,8 +35,8 @@ An Admin has every staff page plus **Jobs and money**, **Settings**, **Logs**, *
 > blurb: Who does the work and what we sell.
 
 1. **Subcontractors** is where the companies that do our jobs are approved, onboarded, paused and rated (see the staff guide). **Old crew list** keeps the crew list of the old site until it moves over.
-2. **Services** is the catalogue. Press **New Service** to add one; press **Edit** to change a name, base price, unit or description, then **Save**. A service that is not active is not offered.
-3. **Financials** shows **Total Revenue (All Time)**, **Outstanding**, **Platform Fees (This Month)**, **Fleet Payouts (This Month)** and **Recent Payments**.
+2. **Services** lists what the website sells. Press **Edit** to change the price it starts from, its unit or whether it is **On the website**, then **Save**.
+3. **Financials** shows **Received, all time**, **Invoiced and not paid**, **Our share this month**, **Crew payouts this month** and **Latest payments**.
 
 ## Payouts to banks {#payouts-to-banks}
 > blurb: Verify a company's bank account; approved payouts go through Airwallex.
@@ -119,9 +119,9 @@ An active subcontractor can turn on its own booking site, in its name, logo and 
 
 | What you see | What to do |
 | --- | --- |
-| A job has no crew on **Dashboard** | Open it and choose one in **Assign Fleet**, then **Save Changes** |
+| A job has no crew on **Dashboard** | Open it and choose one in **Crew**, then **Save** |
 | A crew cannot mark a job started | They need a before photo first; ask them to upload it |
 | A client says their card fails | They get a link to try again by email and text; check **Payments** for the reason |
-| A crew is not paid | Check **Fleets**: Stripe must show as connected |
+| A crew is not paid | Open **Payouts** in the staff portal: Finance approves each payout there |
 | A setting does not seem to apply | Check **Audit** for the change and its time; public pages refresh within a minute |
 | **Page errors** shows a new error | Read it, then report it with the page and the time |

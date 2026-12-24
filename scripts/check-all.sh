@@ -5,7 +5,7 @@
 # Needs PostgreSQL binaries and Chrome. Ports: CLEANGUYS_LOCAL_PORT (database), PORT (web, default 3103).
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"; cd "$ROOT"
-PORT="${PORT:-3103}"; HUB_PORT="${FAKE_HUB_PORT:-3193}"
+PORT="${PORT:-3103}"; HUB_PORT="${FAKE_HUB_PORT:-3193}"; export FAKE_SUPABASE_PORT="${FAKE_SUPABASE_PORT:-3194}"
 step() { echo; echo "=== $1"; }
 PIDS=()
 cleanup() { for p in "${PIDS[@]:-}"; do [ -n "$p" ] && kill "$p" 2>/dev/null || true; done; }
@@ -23,9 +23,10 @@ step "6 database suite"; bash scripts/test-db.sh
 step "6b ledger package suite"; PGURL_BASE="postgresql://postgres@127.0.0.1:${CLEANGUYS_LOCAL_PORT:-54403}" bash node_modules/@almash/kit/bin/ledger-test-db.sh
 step "7 generated types are current"; node scripts/gen-types.mjs; git diff --exit-code -- src/lib/db/types.ts
 step "8 build"; npx next build
-step "9 start the build and the fake hub"
+step "9 start the build, the fake hub and the fake sign-in service"
 CLEANGUYS_LOCAL_DB=cleanguys_e2e bash scripts/local-db.sh reset
 FAKE_HUB_PORT="$HUB_PORT" APP_URL="http://localhost:$PORT" node --experimental-strip-types --no-warnings tests/tools/fake-hub.mjs > /tmp/cleanguys-hub.log 2>&1 & PIDS+=($!)
+SUPABASE_SERVICE_ROLE_KEY="${SUPABASE_SERVICE_ROLE_KEY:-local-service}" node tests/tools/fake-supabase.mjs > /tmp/cleanguys-supabase.log 2>&1 & PIDS+=($!)
 CLEANGUYS_LOCAL_DB=cleanguys_e2e HUB_INTERNAL_URL="http://127.0.0.1:$HUB_PORT" HUB_PUBLIC_URL="http://127.0.0.1:$HUB_PORT" CAREERS_FEED_URL="http://127.0.0.1:$HUB_PORT" bash scripts/serve-local.sh "$PORT" > /tmp/cleanguys-server.log 2>&1 & PIDS+=($!)
 for i in $(seq 1 60); do curl -fsS "http://127.0.0.1:$PORT/api/health" > /dev/null 2>&1 && break; sleep 1; done
 step "10 smoke (with one real tick)"; TICK_SECRET="${TICK_SECRET:-local-only-tick-secret-0123}" node scripts/smoke.mjs "http://127.0.0.1:$PORT"

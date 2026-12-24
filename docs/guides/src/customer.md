@@ -67,11 +67,11 @@ Your quote comes by email with a button to see and book it. The page is private 
 ## Your account {#account}
 > blurb: Sign in with a link by email; follow your quotes, jobs and invoices.
 
-1. Open My Account and type your **Email**.
-2. Press **Send Magic Link** and open the link in the email we send.
-3. Your account shows what is **To pay**, your open **Quotes**, **Your jobs**, your signed agreements and the latest updates we sent you.
-4. **Ask for a quote** asks for another service: choose the **Service Type**, write the **Service Address** and press **Submit Request**.
-5. Open a job to see its progress, its photos before and after and messages from us. From there you can **Move the date (same price)**, **Add hours to the job** or **Cancel the job**. Once the date is set, **Add the job to your calendar** downloads an invite. Someone else lets the crew in? Write their name and mobile under **Someone else lets the crew in** and press **Save the contact**.
+1. Open My Account and type your **Email address**.
+2. Press **Email me a sign-in link** and open the link in the email we send, on the same device.
+3. Your account shows what is **To pay**, **Your next visit** with its date, crew and address, your open **Quotes**, your **Documents and invoices** and the **Latest updates** we sent you.
+4. **Ask for a quote** asks for another service: choose the **Service**, write the **Address** and press **Send my request**.
+5. Open a job to see its progress, its photos before and after and messages from us. From there you can **Move the date (same price)**, **Add hours to the job** or **Cancel the job**. Once the date is set, **Add the visit to your calendar** downloads an invite. Someone else lets the crew in? Write their name and mobile under **Someone else lets the crew in** and press **Save the contact**.
 6. **History** lists past jobs, invoices and quotes.
 7. **Settings** keeps your name, mobile phone and address; press **Save**. Untick **Text me when it is urgent** to get emails only. **Repeat visits** on your account shows the next visit: **Pause the visits**, **Start the visits again** or **Stop the visits** at any time. You can move a visit online up to two times and not in the last 24 hours; after that, call us. **Birthday** is a month and a day, and you can leave it out. **Delete my account** removes your details once nothing is booked or owed.
 8. **Rewards** shows your tier, what is left to the next one and any code of your own. Paid jobs of the last 12 months count. Your tier's discount is on every new quote by itself. Gave us your birthday? Your own code shows here that day, works once and ends on the date beside it. One discount per quote: the larger one applies.
@@ -90,7 +90,7 @@ Your quote comes by email with a button to see and book it. The page is private 
 | --- | --- |
 | The form says one thing to fix | Fix the field it names; what you typed is kept |
 | "Nothing was sent" | Check your connection and press **Send My Request** again, or call us |
-| No magic link in your inbox | Check spam, then press **Send Magic Link** again |
+| No sign-in link in your inbox | Check spam, then ask for the link again |
 | Your card did not go through | Nothing was charged; use the link in the email or text to try again |
 | The quote says it is not open | It passed its date; reply to the quote email and we send a fresh one |
 | You need to change a date | Reply to your quote email or call us |

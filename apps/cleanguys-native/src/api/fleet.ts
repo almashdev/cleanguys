@@ -20,7 +20,7 @@ export interface FleetAccount { name: string; phone: string; email: string; plan
 export interface FleetAccountSave { name: string; phone: string; services: string[]; service_areas: string[]; logo_base64?: string }
 
 /** "in_progress" as the site shows it: lower case words. */
-export const plain = (s: string) => s.replace(/_/g, ' ');
+export const plain = (s: string) => s.replace(/[_-]+/g, ' ');
 /** The place line of a job: "1 Main St, Ajax". */
 export const place = (j: { line1: string | null; city: string | null }) => [j.line1, j.city].filter(Boolean).join(', ');
 /** The Maps search for an address (opens the phone's maps app). */

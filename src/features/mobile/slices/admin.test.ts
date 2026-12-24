@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 // Admin in the app: only an Admin gets in, only listed reads and actions run, each action passes only the fields its
 // site form sends, and every refusal answers in plain words without touching the data.
 const db = vi.hoisted(() => ({ server: vi.fn(), door: vi.fn() }));
-const leg = vi.hoisted(() => ({ adminJobPatch: vi.fn(), adminJobMessage: vi.fn(), adminFleetPatch: vi.fn(), adminServiceCreate: vi.fn(), adminServicePatch: vi.fn(), adminJob: vi.fn(), adminInvoiceStatus: vi.fn() }));
+const leg = vi.hoisted(() => ({ adminJobSave: vi.fn(), adminJobMessage: vi.fn(), adminFleetFee: vi.fn(), adminServiceSave: vi.fn(), adminJob: vi.fn(), adminInvoiceStatus: vi.fn() }));
 const kit = vi.hoisted(() => ({ adminSaveDocument: vi.fn(), adminVersionGet: vi.fn() }));
 const who = vi.hoisted(() => ({ me: null as null | Record<string, unknown>, opts: [] as unknown[] }));
 vi.mock('@/lib/db', () => ({ server: db.server, door: db.door }));
@@ -60,25 +60,29 @@ describe('the older pages', () => {
     expect(leg.adminJob).toHaveBeenCalledTimes(1);
   });
   it('saves only status, crew and notes, and refuses an unknown status or crew', async () => {
-    leg.adminJobPatch.mockResolvedValue({ data: {}, error: null });
-    expect((await call('/admin/act', { name: 'jobSave', params: { job_id: JOB, status: 'paid', fleet_id: '', internal_notes: 'Gate code', final_amount_cad: 1 } })).json.ok).toBe(true);
-    expect(leg.adminJobPatch).toHaveBeenCalledWith(JOB, { status: 'paid', fleet_id: null, internal_notes: 'Gate code' });
+    leg.adminJobSave.mockResolvedValue(null);
+    expect((await call('/admin/act', { name: 'jobSave', params: { job_id: JOB, status: 'completed', fleet_id: '', internal_notes: 'Gate code', final_amount_cad: 1 } })).json.ok).toBe(true);
+    expect(leg.adminJobSave).toHaveBeenCalledWith(expect.anything(), JOB, { status: 'completed', fleet_id: '', internal_notes: 'Gate code' });
     expect((await call('/admin/act', { name: 'jobSave', params: { job_id: JOB, status: 'gone' } })).status).toBe(422);
     expect((await call('/admin/act', { name: 'jobSave', params: { job_id: JOB, status: 'paid', fleet_id: 'x' } })).status).toBe(422);
-    expect(leg.adminJobPatch).toHaveBeenCalledTimes(1);
+    expect(leg.adminJobSave).toHaveBeenCalledTimes(1);
   });
-  it('never shows a database error as written', async () => {
-    leg.adminJobMessage.mockResolvedValueOnce({ data: null, error: 'relation cleanguys_messages does not exist' });
+  it('says why a save was refused, and an empty message never reaches the database', async () => {
+    leg.adminJobMessage.mockResolvedValueOnce('That job was not found.');
     const r = await call('/admin/act', { name: 'jobMessage', params: { job_id: JOB, message: 'On our way' } });
-    expect(r.json.error).toBe('That was not saved. Try again.');
+    expect(r.json.error).toBe('That job was not found.');
     expect((await call('/admin/act', { name: 'jobMessage', params: { job_id: JOB, message: '  ' } })).status).toBe(422);
   });
-  it('a crew fee is a whole percent and a status is approve or suspend', async () => {
-    leg.adminFleetPatch.mockResolvedValue({ data: {}, error: null });
+  it('a crew fee is a whole percent and a suspension needs a reason', async () => {
+    leg.adminFleetFee.mockResolvedValue(null); db.door.mockResolvedValue({ ok: true });
     expect((await call('/admin/act', { name: 'fleetSave', params: { id: JOB, platform_fee_pct: '150' } })).status).toBe(422);
     expect((await call('/admin/act', { name: 'fleetSave', params: { id: JOB, status: 'deleted' } })).status).toBe(422);
     await call('/admin/act', { name: 'fleetSave', params: { id: JOB, platform_fee_pct: '9', owner_email: 'x@example.test' } });
-    expect(leg.adminFleetPatch).toHaveBeenCalledWith(JOB, { platform_fee_pct: 9 });
+    expect(leg.adminFleetFee).toHaveBeenCalledWith(expect.anything(), JOB, '9');
+    expect((await call('/admin/act', { name: 'fleetSave', params: { id: JOB, status: 'suspended' } })).status).toBe(422);
+    expect(db.door).not.toHaveBeenCalled();
+    await call('/admin/act', { name: 'fleetSave', params: { id: JOB, status: 'suspended', reason: 'Insurance ended' } });
+    expect(db.door).toHaveBeenLastCalledWith(expect.anything(), 'staff_do', 'sub_status', { id: JOB, status: 'suspended', reason: 'Insurance ended' });
   });
   it('an application is approved or declined through the staff door, a decline needs a reason, a bad id never reaches the database', async () => {
     db.door.mockResolvedValue({ ok: true });
@@ -92,15 +96,18 @@ describe('the older pages', () => {
     await call('/admin/act', { name: 'applicationDecide', params: { id: JOB, decision: 'decline', reason: 'No insurance' } });
     expect(db.door).toHaveBeenLastCalledWith(expect.anything(), 'staff_do', 'sub_decide', { id: JOB, approve: false, reason: 'No insurance' });
   });
-  it('Mark Paid answers with the site\'s words: a payment goes in the ledger', async () => {
-    leg.adminInvoiceStatus.mockResolvedValueOnce({ data: null, error: 'Record the payment on the job in the staff portal.', status: 400 });
+  it('an invoice is never marked paid by hand: a payment goes in the ledger', async () => {
+    leg.adminInvoiceStatus.mockResolvedValueOnce('Record the payment on the job in the staff portal.');
     const r = await call('/admin/act', { name: 'invoiceStatus', params: { id: JOB, status: 'paid' } });
     expect(r.status).toBe(422); expect(r.json.error).toMatch(/Record the payment/);
   });
-  it('a service needs a name and a known unit', async () => {
-    expect((await call('/admin/act', { name: 'serviceCreate', params: { name: '', unit: 'per_visit' } })).status).toBe(422);
-    expect((await call('/admin/act', { name: 'serviceCreate', params: { name: 'Gutters', unit: 'per_truck' } })).status).toBe(422);
-    expect(leg.adminServiceCreate).not.toHaveBeenCalled();
+  it('a service price is in dollars and saves by the service\'s own name', async () => {
+    leg.adminServiceSave.mockResolvedValue(null);
+    expect((await call('/admin/act', { name: 'serviceSave', params: { id: 'window-cleaning', base_price_cad: 'a lot' } })).status).toBe(422);
+    expect((await call('/admin/act', { name: 'serviceSave', params: { id: 'x y', base_price_cad: '150' } })).status).toBe(422);
+    expect(leg.adminServiceSave).not.toHaveBeenCalled();
+    await call('/admin/act', { name: 'serviceSave', params: { id: 'window-cleaning', base_price_cad: '150', unit: 'per visit', active: true } });
+    expect(leg.adminServiceSave).toHaveBeenCalledWith(expect.anything(), 'window-cleaning', { price: 150, unit: 'per visit', active: true });
   });
 });
 

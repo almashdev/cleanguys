@@ -1,63 +1,34 @@
-import { dateTo } from '@/lib/clock'
-import { ADMIN_COPY } from '@/features/admin/copy'
-import { adminCustomers } from '@/features/admin/legacy'
+import Link from 'next/link';
+import { ADMIN_COPY } from '@/features/admin/copy';
+import { DeskSearch } from '@/features/admin/desk-ui';
+import { adminCustomers } from '@/features/admin/legacy';
+import { Card, Empty, PageTitle } from '@/features/staff/ui';
+import { dateTo } from '@/lib/clock';
+import { requireAdmin } from '@/server/session';
 
-const C = ADMIN_COPY.customers
+const C = ADMIN_COPY.customers;
 
-export default async function AdminCustomersPage() {
-  const customers = await adminCustomers()
-
+export default async function AdminCustomersPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
+  const me = await requireAdmin('/admin/customers');
+  const q = ((await searchParams).q ?? '').trim().slice(0, 80);
+  const rows = await adminCustomers(me, { q });
   return (
-    <div className="space-y-4">
-      <h1 className="text-xl font-semibold">{C.title}</h1>
-      <div className="bg-white rounded-xl border overflow-hidden">
-        <table className="w-full text-sm">
-          <thead className="bg-gray-50 border-b">
-            <tr>
-              <th className="text-left px-4 py-3 text-xs font-medium text-gray-500">{C.cols.name}</th>
-              <th className="text-left px-4 py-3 text-xs font-medium text-gray-500">{C.cols.email}</th>
-              <th className="text-left px-4 py-3 text-xs font-medium text-gray-500">{C.cols.phone}</th>
-              <th className="text-left px-4 py-3 text-xs font-medium text-gray-500">{C.cols.city}</th>
-              <th className="text-left px-4 py-3 text-xs font-medium text-gray-500">{C.cols.type}</th>
-              <th className="text-left px-4 py-3 text-xs font-medium text-gray-500">{C.cols.joined}</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y">
-            {customers?.map((c: {
-              id: string
-              name: string | null
-              email: string
-              phone: string | null
-              city: string | null
-              is_commercial: boolean
-              company_name: string | null
-              created_at: string
-            }) => (
-              <tr key={c.id} className="hover:bg-gray-50">
-                <td className="px-4 py-3 font-medium">{c.name ?? C.notSet}</td>
-                <td className="px-4 py-3 text-gray-600">{c.email}</td>
-                <td className="px-4 py-3 text-gray-600">{c.phone ?? C.notSet}</td>
-                <td className="px-4 py-3 text-gray-600">{c.city ?? C.notSet}</td>
-                <td className="px-4 py-3">
-                  {c.is_commercial ? (
-                    <span className="text-xs bg-purple-100 text-purple-700 px-2 py-0.5 rounded-full">
-                      {C.commercial}{c.company_name ? ` · ${c.company_name}` : ''}
-                    </span>
-                  ) : (
-                    <span className="text-xs bg-gray-100 text-gray-600 px-2 py-0.5 rounded-full">{C.residential}</span>
-                  )}
-                </td>
-                <td className="px-4 py-3 text-gray-600 text-xs">
-                  {dateTo(c.created_at)}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        {!customers?.length && (
-          <div className="text-center py-12 text-gray-500 text-sm">{C.empty}</div>
-        )}
-      </div>
-    </div>
-  )
+    <>
+      <PageTitle title={C.title} sub={C.sub} />
+      <DeskSearch action="/admin/customers" label={C.find} hint={C.findHint} q={q} button={C.search} clear={C.clear} />
+      <Card title={`${rows.length} ${rows.length === 1 ? 'client' : 'clients'}`}>
+        {rows.length ? (
+          <ul className="divide-y divide-slate-100" data-testid="desk-customers">{rows.map((c) => (
+            <li key={c.id} className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 py-3 text-sm">
+              <div className="min-w-0">
+                <p className="font-semibold text-slate-900">{c.name ?? C.notSet}</p>
+                <p className="break-words"><a href={`mailto:${c.email}`} className="underline">{c.email}</a>{c.phone ? <> · <a href={`tel:${c.phone}`} className="underline">{c.phone}</a></> : null}</p>
+                <p className="text-slate-700">{[c.is_commercial ? `${C.commercial}${c.company_name ? `, ${c.company_name}` : ''}` : C.residential, c.city, `${C.cols.joined} ${dateTo(c.created_at)}`].filter(Boolean).join(' · ')}</p>
+              </div>
+              {c.jobs ? <Link href={`/admin/jobs?q=${encodeURIComponent(c.email)}`} className="inline-flex min-h-11 items-center text-teal-800 underline" aria-label={`${C.jobs}: ${c.name ?? c.email}`}>{c.jobs} {c.jobs === 1 ? 'job' : 'jobs'}</Link> : <span className="text-slate-700">No job yet</span>}
+            </li>))}</ul>
+        ) : <Empty>{q ? C.emptyFor : C.empty}</Empty>}
+      </Card>
+    </>
+  );
 }

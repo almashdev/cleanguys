@@ -4,7 +4,7 @@ import type { AuthMethod } from '../../slice';
 import { CodeSignIn } from '../partners/CodeSignIn';
 import { fleet, useFleetCopy } from './data';
 
-/** /fleet/login: the fleet portal sign-in. The site emails a magic link; the app emails a one-use code that is typed here. */
+/** /fleet/login: the crew portal sign-in. The site emails a sign-in link; the app emails a one-use code that is typed here. */
 function FleetSignInScreen({ onDone }: { onDone: () => void }) {
   const { copy, err, retry } = useFleetCopy();
   if (!copy) return <Screen>{err ? <><Note kind="warn">{err}</Note><Button kind="quiet" title="Try again" onPress={retry} /></> : <Skeleton lines={4} />}</Screen>;
