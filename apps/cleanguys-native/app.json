@@ -470,6 +470,11 @@
             {
               "scheme": "https",
               "host": "cleanguys.ca",
+              "path": "/areas"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
               "pathPattern": "/wl/.*"
             },
             {
