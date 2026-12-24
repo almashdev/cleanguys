@@ -3,6 +3,7 @@ import { emptySlice, type Slice } from '../slice';
 import { StaffRestore } from '../screens/staff/StaffRestore';
 import { useMe } from '../screens/staff/parts';
 import { StaffUnanswered } from '../screens/staff-ops/StaffUnanswered';
+import { StaffAgents } from '../screens/staff-ops/StaffAgents';
 import { StaffBugReports } from '../screens/staff-ops/StaffBugReports';
 import { StaffNoAccess } from '../screens/staff-ops/StaffNoAccess';
 import { StaffCompanyDocuments } from '../screens/staff-ops/StaffCompanyDocuments';
@@ -39,6 +40,7 @@ export const slice: Slice = {
   ] }],
   screens: {
     StaffUnanswered: { title: 'Unanswered', Component: g(() => <StaffUnanswered />) },
+    StaffAgents: { title: 'Agents', Component: g(() => <StaffAgents />) },
     StaffBugReports: { title: 'Bug reports', Component: g((p) => <StaffBugReports {...p} />) },
     StaffNoAccess: { title: 'No access', Component: g(() => <StaffNoAccess />) },
     StaffCompanyDocuments: { title: 'Company documents', Component: g(() => <StaffCompanyDocuments />) },
@@ -58,7 +60,7 @@ export const slice: Slice = {
     StaffVisitors: { title: 'Visitors', Component: g((p) => <StaffVisitors {...p} />) }
   },
   links: {
-    '/staff/unanswered': 'StaffUnanswered', '/staff/bug-reports': 'StaffBugReports', '/staff/no-access': 'StaffNoAccess', '/staff/company-documents': 'StaffCompanyDocuments', '/staff/seo': 'StaffSeo',
+    '/staff/unanswered': 'StaffUnanswered', '/staff/agents': 'StaffAgents', '/staff/bug-reports': 'StaffBugReports', '/staff/no-access': 'StaffNoAccess', '/staff/company-documents': 'StaffCompanyDocuments', '/staff/seo': 'StaffSeo',
     '/staff/messages': 'StaffMessages', '/staff/work-chats': 'StaffWorkChats', '/staff/chat': 'StaffChat', '/staff/todos': 'StaffTodos', '/staff/data-checks': 'StaffDataChecks', '/staff/search': 'StaffSearch',
     '/staff/games': 'StaffGames', '/staff/guide': 'StaffGuide', '/staff/live': 'StaffLive', '/staff/alerts': 'StaffAlerts', '/staff/academy': 'StaffAcademy', '/staff/academy/:slug': 'StaffAcademySection', '/staff/visitors': 'StaffVisitors'
   }
