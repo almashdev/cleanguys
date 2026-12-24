@@ -43,6 +43,8 @@ export function QuoteFormClient({ defaultPropertyType, defaultService, defaultCi
   const [problems, setProblems] = useState<string[]>([])
   const form = useRef<HTMLFormElement>(null)
   const heading = useRef<HTMLHeadingElement>(null)
+  // /quote has only its own h1 above the form, so the headings here sit one level higher
+  const Sub = standalone ? "h2" : "h3"
   const started = useRef(false)
   const moving = useRef(false)
   const nextPic = useRef(1)
@@ -241,9 +243,9 @@ export function QuoteFormClient({ defaultPropertyType, defaultService, defaultCi
                 ))}
               </ol>
               {/* tabIndex -1: the heading takes the focus when the step changes, so a screen reader hears it */}
-              <h3 ref={heading} tabIndex={-1} className="font-heading text-2xl font-bold text-foreground outline-none">
+              <Sub ref={heading} tabIndex={-1} className="font-heading text-2xl font-bold text-foreground outline-none">
                 {["What do you need done?", "Tell us about the property", "How do we reach you?"][step]}
-              </h3>
+              </Sub>
 
               <div hidden={step !== 0} className="space-y-6">
                 <fieldset>
@@ -382,7 +384,7 @@ export function QuoteFormClient({ defaultPropertyType, defaultService, defaultCi
 
           <div className="min-w-0 lg:col-span-1">
             <div className="bg-secondary rounded-2xl p-6 lg:sticky lg:top-28">
-              <h3 className="font-heading text-2xl font-bold text-secondary-foreground mb-4">{QUOTE_COPY.callTitle}</h3>
+              <Sub className="font-heading text-2xl font-bold text-secondary-foreground mb-4">{QUOTE_COPY.callTitle}</Sub>
               <p className="text-lg text-muted-foreground mb-6">{QUOTE_COPY.callBody}</p>
               <a href={`tel:${phone}`} className="flex w-full items-center justify-center gap-3 bg-primary text-primary-foreground rounded-xl px-4 py-5 hover:bg-primary/90 transition-colors min-h-14">
                 <Phone className="h-6 w-6 shrink-0" aria-hidden="true" />
