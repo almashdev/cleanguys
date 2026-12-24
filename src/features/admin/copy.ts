@@ -65,7 +65,7 @@ export const ADMIN_COPY = {
     byHand: 'No verified bank account: paid by hand', failed: 'Failed payouts' },
   settings: { title: 'Settings', sub: 'Changes apply at once and are recorded in the audit log.', save: 'Save', on: 'On', off: 'Off', legal: 'Terms and privacy', approve: 'Approve',
     draft: 'draft, waiting for approval', approved: 'approved',
-    sections: { business: 'Business', email: 'Email', leads: 'Leads and follow-up', security: 'Limits', visitors: 'Visitors', services: 'Services and prices', search: 'Search pages', careers: 'Careers', privacy: 'Privacy', reviews: 'Reviews', rewards: 'Rewards', social: 'Social plan' } as Record<string, string> },
+    sections: { business: 'Business', email: 'Email', leads: 'Leads and follow-up', security: 'Limits', visitors: 'Visitors', services: 'Services and prices', search: 'Search pages', careers: 'Careers', privacy: 'Privacy', reviews: 'Reviews', rewards: 'Rewards', social: 'Social plan', weather: 'Weather', referrals: 'Referral partners' } as Record<string, string> },
   sites: { title: 'Partner sites', notReady: 'Sites can go live once the address root is set in Settings. Until then companies can build their site as a draft.',
     floors: 'Minimum prices (before tax)', floorsSub: 'A partner site cannot sell a service below its minimum, and a service with no minimum cannot be sold on partner sites at all.',
     floorLabel: 'minimum ($)', closed: 'not open for partner sites', save: 'Save', empty: 'No company has made a site yet.', ownFee: 'Own fee (percent, empty for the standard)',

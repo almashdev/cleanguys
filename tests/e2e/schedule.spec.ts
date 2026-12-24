@@ -40,7 +40,7 @@ test('Dispatch schedule with the calendar, a clash is refused or booked anyway, 
   await page.getByRole('button', { name: 'Repeat this job' }).click();
   await expect(page.getByText(/every 4 weeks, next/)).toBeVisible();
   await page.goto(`/staff/schedule?from=${day}`);
-  await expect(page.getByTestId('crew-week').getByText(/Clash:/).first()).toBeVisible();
+  await expect(page.getByTestId('crew-week').getByText(/Clash:/).filter({ visible: true }).first()).toBeVisible();
   await expect(page.getByTestId('series-list')).toContainText(`Crew ${tag}`);
   await expectAccessible(page, 'the week board');
 
