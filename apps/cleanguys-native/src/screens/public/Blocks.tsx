@@ -1,3 +1,4 @@
+import { LinkRow } from '../../ui/rows';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Animated, Easing, Text, View } from 'react-native';
 import { Button, Card, H1, H2, P, Photo, Pressy, Reveal, Row } from '@almash/kit/native-app/ui';
@@ -138,7 +139,7 @@ export function BlockView({ b, open, i }: { b: Blk; open: Open; i: number }): Re
     case 'cta': return <Reveal i={i}><View style={{ backgroundColor: c.surface, borderRadius: radius.outer, padding: space.l, gap: space.m }}><H2>{b.title}</H2>{b.body ? <P quiet>{b.body}</P> : null}<Actions actions={b.actions} open={open} /></View></Reveal>;
     case 'stats': return <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: space.s }}>{b.items.map((s, n) => <Reveal key={s.label} i={n}><View style={{ alignItems: 'center', minWidth: 90, gap: space.xs }}><Text style={{ color: c.ink, fontWeight: '800', fontSize: type.h1 }}>{s.value}</Text><Text style={{ color: c.text2, fontSize: type.small, textAlign: 'center' }}>{s.label}</Text></View></Reveal>)}</View>;
     case 'chips': return <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>{b.items.map((it) => <Chip key={it.label + (it.href ?? '')} label={it.label} onPress={it.href ? () => open(it.href!) : undefined} />)}</View>;
-    case 'links': return <View>{b.title ? <H2>{b.title}</H2> : null}{b.items.map((l) => <Row key={l.label + l.href} title={l.label} trailing=">" onPress={() => open(l.href)} />)}</View>;
+    case 'links': return <View>{b.title ? <H2>{b.title}</H2> : null}{b.items.map((l) => <LinkRow key={l.label + l.href} title={l.label} onPress={() => open(l.href)} />)}</View>;
     case 'table': return (
       <View style={{ borderWidth: 1, borderColor: c.line, borderRadius: radius.inner, overflow: 'hidden' }}>
         {[b.head, ...b.rows].map((r, n) => <View key={n} style={{ flexDirection: 'row', backgroundColor: n === 0 ? c.surface : c.card, borderTopWidth: n ? 1 : 0, borderColor: c.line }}>{r.map((cell, k) => <Text key={k} style={{ flex: 1, padding: space.s, fontSize: type.small, fontWeight: n === 0 || k === 0 ? '700' : '400', color: c.text }}>{cell}</Text>)}</View>)}
@@ -146,8 +147,8 @@ export function BlockView({ b, open, i }: { b: Blk; open: Open; i: number }): Re
     case 'callout': return <View style={{ borderLeftWidth: 4, borderColor: b.tone === 'warn' ? c.bad : c.ink, backgroundColor: c.surface, padding: space.m, borderRadius: radius.inner }}><Runs runs={b.runs} open={open} /></View>;
     case 'contact': return (
       <Card>
-        <Row title={`Phone and text: ${b.phoneDisplay}`} trailing="Call" onPress={() => open(`tel:${b.phone}`)} />
-        <Row title={`Email: ${b.email}`} trailing="Write" onPress={() => open(`mailto:${b.email}`)} />
+        <LinkRow icon="phone" title={`Phone and text: ${b.phoneDisplay}`} onPress={() => open(`tel:${b.phone}`)} />
+        <LinkRow icon="chat" title={`Email: ${b.email}`} onPress={() => open(`mailto:${b.email}`)} />
         <Row title={`Hours: ${b.hours}`} />
       </Card>);
     case 'form': return <Reveal i={i}><FormBlock spec={b.form} open={open} /></Reveal>;

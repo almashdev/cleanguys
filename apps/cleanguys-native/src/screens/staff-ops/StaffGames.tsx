@@ -1,6 +1,8 @@
 import { View } from 'react-native';
-import { Card, Empty, P } from '@almash/kit/native-app/ui';
+import { Card, P } from '@almash/kit/native-app/ui';
+import { Empty } from '../../ui/rows';
 import { space } from '@almash/kit/native-app/theme';
+import { n } from '../../api/staff';
 import { chance, type Claim, type Prizes } from '../../api/staff-ops';
 import { Go, Page, Section, useMe, useOpen, when } from '../staff/parts';
 import { OpsForm, useOps } from './parts';
@@ -12,7 +14,7 @@ export function StaffGames() {
   const claims = c.data ?? []; const prizes = p.data; const total = prizes ? prizes.prizes.filter((x) => x.active).reduce((s, x) => s + x.weight, 0) : 0;
   return (
     <Page title={c.copy.title ?? 'Prize games'} sub={c.copy.sub} loading={c.loading} error={c.error} reload={c.reload}>
-      <Section title={`${claims.length} codes`}>
+      <Section title={`${n(claims.length, 'code')}`}>
         {claims.length === 0 ? <Empty title={c.copy.empty ?? ''} /> : claims.map((x) => (
           <Card key={x.code}>
             <P>{`${x.code}  ${x.prize} for ${x.first_name}`}</P>
@@ -27,7 +29,8 @@ export function StaffGames() {
           {prizes.prizes.map((z) => {
             const pc = chance(z, prizes.prizes);
             return (
-              <View key={z.key} style={{ gap: space.s }}>
+              <View key={z.key} style={{ gap: space.s, paddingBottom: space.m }}>
+                <P>{`${z.label} · ${z.active ? `${pc ?? 0}% chance` : 'Off'}`}</P>
                 <OpsForm name="saveGamePrize" label="Save" kind="quiet" hidden={{ key: z.key }} keep onDone={() => p.reload()} fields={[
                   { k: 'label', label: 'Prize', init: z.label, max: 100 }, { k: 'weight', label: `Weight${pc === null ? '' : ` (${pc}%)`}`, type: 'int', init: String(z.weight), max: 4 },
                   { k: 'active', label: 'On', type: 'switch', init: z.active }]} />

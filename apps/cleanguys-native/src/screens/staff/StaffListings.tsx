@@ -1,5 +1,6 @@
 import { Linking, Share, View } from 'react-native';
-import { Button, Empty, Note, P } from '@almash/kit/native-app/ui';
+import { Button, Note, P } from '@almash/kit/native-app/ui';
+import { Empty } from '../../ui/rows';
 import { space } from '@almash/kit/native-app/theme';
 import { ActForm, Page, Pill, Section, useRead, when } from './parts';
 

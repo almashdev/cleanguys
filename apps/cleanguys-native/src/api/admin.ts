@@ -27,4 +27,4 @@ export const spaced = (s: string | null | undefined) => (s ?? '').replace(/_/g, 
 export const jobRef = (j: { job_number?: string | null; id: string }) => j.job_number ?? j.id.slice(0, 8);
 /** The amount a job shows: final, else quoted, else the "Not set" words. */
 export const jobAmount = (j: { final_amount_cad?: number | null; quoted_amount_cad?: number | null }, notSet: string) =>
-  j.final_amount_cad ? `$${j.final_amount_cad}` : j.quoted_amount_cad ? `$${j.quoted_amount_cad}` : notSet;
+  j.final_amount_cad ? cad(j.final_amount_cad) : j.quoted_amount_cad ? cad(j.quoted_amount_cad) : notSet;

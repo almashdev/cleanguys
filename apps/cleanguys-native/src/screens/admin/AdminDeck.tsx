@@ -1,8 +1,8 @@
 import { useRef } from 'react';
-import { ScrollView, View } from 'react-native';
+import { View } from 'react-native';
 import type { ScrollRef } from '../../rn-types';
 import { Card, H1, H2, P, Reveal } from '@almash/kit/native-app/ui';
-import { Screen } from '../../guide-scroll';
+import { GuideScroll, Screen } from '../../guide-scroll';
 import { space } from '@almash/kit/native-app/theme';
 import { Chips, Page } from '../staff/parts';
 import { useAdminRead } from './parts';
@@ -30,7 +30,7 @@ export function AdminDeck() {
   const n = d.deck.slides.length;
   return (
     <Screen scroll={false} pad={false}>
-      <ScrollView ref={scroll} contentContainerStyle={{ padding: space.l, gap: space.m }}>
+      <GuideScroll ref={scroll} contentContainerStyle={{ padding: space.l, gap: space.m }}>
         <H1>{d.deck.title}</H1>
         {d.deck.asOf ? <P quiet>{`As of ${d.deck.asOf}`}</P> : null}
         <Chips label="Slides" value="" onChange={(k) => scroll.current?.scrollTo({ y: at.current[k] ?? 0, animated: true })}
@@ -56,7 +56,7 @@ export function AdminDeck() {
               </View>))}
           </Card>
         </View>
-      </ScrollView>
+      </GuideScroll>
     </Screen>
   );
 }

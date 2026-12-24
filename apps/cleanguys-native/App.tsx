@@ -1,28 +1,32 @@
-import { useCallback, useEffect, useState } from 'react';
-import { AppState } from 'react-native';
-import { NavigationContainer, DefaultTheme, DarkTheme, type LinkingOptions } from '@react-navigation/native';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { AppState, KeyboardAvoidingView, Platform } from 'react-native';
+import { NavigationContainer, DefaultTheme, DarkTheme, createNavigationContainerRef, type LinkingOptions } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
-import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import * as Linking from 'expo-linking';
 import { ThemeProvider, useTheme } from '@almash/kit/native-app/theme';
 import { Frame } from '@almash/kit/native-app/Layout';
-import { PortalShell } from '@almash/kit/native-app/PortalShell';
-import { Button, H1, Note, Screen, Skeleton } from '@almash/kit/native-app/ui';
+import { Button, H1, Note, P, Screen, Skeleton } from '@almash/kit/native-app/ui';
 import { linkToken, type Meta } from './src/api';
+import { SessionCtx, type AppSession } from './src/app-session';
 import { brand } from './src/brand';
-import { api, clearAll, clearRole, getFunctions, getRoles, saveCrew, unlock, type Role } from './src/session';
-import { refreshAlerts } from './src/push';
+import { api, clearAll, clearRole, getFunctions, getRoles, saveCrew, saveFunctions, unlock, type Role } from './src/session';
+import { onAlertTap, refreshAlerts } from './src/push';
 import { matchLink } from './src/links';
-import { allAuth, allLinks, allPortals, allScreens } from './src/slices';
-import { AccountTab } from './src/screens/AccountTab';
+import { allLinks, allScreens } from './src/slices';
+import { signIns } from './src/screens/AccountTab';
+import { forgetMe } from './src/screens/staff/parts';
+import { Shell } from './src/shell';
 import { Overlays } from './src/overlays';
-import { clientAuth, crewAuth } from './src/screens/SignIn';
+import { ErrorBoundary } from './src/ui/ErrorBoundary';
 
 const SITE = 'https://cleanguys.ca';
+// the App Store address needs the record's number, which exists only once the owner makes the record; its search finds the app until then
+const STORE = Platform.OS === 'android' ? 'https://play.google.com/store/apps/details?id=ca.cleanguys.app' : 'https://apps.apple.com/ca/search?term=CleanGuys';
 type Stack = { Home: undefined; Page: { screen: string; params: Record<string, string> } };
 const S = createNativeStackNavigator<Stack>();
-const methods = [clientAuth, crewAuth, ...allAuth];
+const nav = createNavigationContainerRef<Stack>();
 
 // Links from emails and texts open the matching screen (slices list their paths); the crew sign-in link is finished in Root.
 const linking: LinkingOptions<Stack> = {
@@ -33,40 +37,50 @@ const linking: LinkingOptions<Stack> = {
   }
 };
 
-function Main({ roles, fns, meta, refresh }: { roles: Role[]; fns: string[]; meta: Meta | null; refresh: () => void }) {
+function Main({ roles, fns }: { roles: Role[]; fns: string[] }) {
   const { c, dark } = useTheme();
   const base = dark ? DarkTheme : DefaultTheme;
-  // the Account tab closes the public portal: sign in, settings, sign out
-  const portals = allPortals.map((p) => p.id === 'public' ? { ...p, tabs: [...p.tabs, { id: 'account', label: roles.length ? 'Account' : 'Sign in', render: () => <AccountTab methods={methods} roles={roles} meta={meta} onSignedIn={refresh} signOut={async (r) => { if (r === 'client') await api.signOut(); else if (r === 'crew') await api.crewSignOut(); await clearRole(r); refresh(); }} /> }] } : p);
+  // a tapped alert opens its page; one tapped before the app was ready waits for the navigation
+  const wait = useRef<string | null>(null);
+  const openPath = useCallback((path: string) => { if (!nav.isReady()) { wait.current = path; return; } const m = matchLink(path, allLinks); if (m && allScreens[m.screen]) nav.navigate('Page', m); }, []);
+  useEffect(() => onAlertTap(openPath), [openPath]);
   return (
-    <NavigationContainer linking={linking} theme={{ ...base, colors: { ...base.colors, primary: c.ink, background: c.bg, card: c.card, text: c.text, border: c.line } }}>
-      <S.Navigator>
-        <S.Screen name="Home" options={{ headerShown: false }}>{() => <Frame><PortalShell portals={portals} roles={[...roles, ...fns]} /></Frame>}</S.Screen>
-        <S.Screen name="Page" options={({ route }) => ({ title: allScreens[route.params.screen]?.title ?? '' })}>
-          {({ route }) => { const d = allScreens[route.params.screen]; return d ? <Frame><d.Component params={route.params.params} /></Frame> : null; }}
-        </S.Screen>
-      </S.Navigator>
+    <NavigationContainer ref={nav} onReady={() => { if (wait.current) { openPath(wait.current); wait.current = null; } }} linking={linking} theme={{ ...base, colors: { ...base.colors, primary: c.ink, background: c.bg, card: c.card, text: c.text, border: c.line } }}>
+      {/* iPhone moves a scrolled page for the keyboard itself (guide-scroll); Android draws under it, so the whole window gives way */}
+      <KeyboardAvoidingView style={{ flex: 1 }} enabled={Platform.OS === 'android'} behavior="padding">
+        <S.Navigator>
+          <S.Screen name="Home" options={{ headerShown: false }}>{() => <Frame><Shell roles={roles} fns={fns} /></Frame>}</S.Screen>
+          {/* every page opens with its own heading, so the bar holds only the way back; the title is what a screen reader and the back menu say */}
+          <S.Screen name="Page" options={({ route }) => ({ title: allScreens[route.params.screen]?.title ?? '', headerTitle: '', headerBackTitle: 'Back', headerShadowVisible: false })}>
+            {({ route }) => { const d = allScreens[route.params.screen]; return d ? <Frame><ErrorBoundary><d.Component params={route.params.params} /></ErrorBoundary></Frame> : null; }}
+          </S.Screen>
+        </S.Navigator>
+      </KeyboardAvoidingView>
       <Overlays roles={roles} fns={fns} />
     </NavigationContainer>
   );
 }
 
 function Root() {
+  const { c } = useTheme();
   const [state, setState] = useState<'loading' | 'locked' | 'in' | 'update'>('loading');
   const [roles, setRoles] = useState<Role[]>([]); const [fns, setFns] = useState<string[]>([]); const [meta, setMeta] = useState<Meta | null>(null); const [note, setNote] = useState<string | null>(null);
+  const open = useRef(false); // unlocked since the app came to the front
   const check = useCallback(async () => {
-    const m = await api.meta();
-    if (!m.ok && m.code === 'update_app') return setState('update');
-    if (m.ok) setMeta(m.data);
+    // the app opens at once on what the phone holds; the server is asked meanwhile, so no signal never means a blank screen
+    api.meta().then((m) => { if (m.ok) setMeta(m.data); else if (m.code === 'update_app') setState('update'); }).catch(() => {});
     const held = await getRoles();
-    if (held.length && !(await unlock())) return setState('locked');
-    // a sign-in the server no longer accepts is dropped; the public pages stay open either way
+    if (held.length && !open.current && !(await unlock())) return setState('locked');
+    open.current = true;
+    const show = async (list: Role[]) => { setRoles(list); setFns(list.includes('staff') ? await getFunctions() : []); };
+    await show(held); setState((s) => (s === 'update' ? s : 'in'));
+    // a sign-in the server refuses is dropped; a lost signal or a fault keeps it
     const live: Role[] = [];
     for (const r of held) {
-      const probe = methods.find((x) => x.role === r)?.probe;
-      if (!probe || (await probe())) live.push(r); else await clearRole(r);
+      const probe = signIns().find((x) => x.role === r)?.probe;
+      if (!probe || (await probe().catch(() => true))) live.push(r); else await clearRole(r);
     }
-    setRoles(live); setFns(live.includes('staff') ? await getFunctions() : []); setState('in');
+    if (live.length !== held.length) { await show(live); setNote('Your sign-in ended. Sign in again to carry on.'); }
     if (live.includes('client') || live.includes('crew')) refreshAlerts().catch(() => {});
   }, []);
   useEffect(() => { Promise.resolve().then(check); }, [check]);
@@ -82,18 +96,36 @@ function Root() {
     const sub = Linking.addEventListener('url', (e) => { finish(e.url); });
     return () => sub.remove();
   }, [check]);
-  // coming back to the app asks for Face ID or fingerprint again, when it is on and someone is signed in
+  // coming back from the background asks for Face ID or fingerprint again, when it is on and someone is signed in. The
+  // phone's own unlock sheet only makes the app inactive, so it never asks about itself.
   useEffect(() => {
     if (state !== 'in' || !roles.length) return;
-    const s = AppState.addEventListener('change', (a) => { if (a === 'active') unlock().then((ok) => { if (!ok) setState('locked'); }); });
+    let away = false;
+    const s = AppState.addEventListener('change', (a) => {
+      if (a === 'background') away = true;
+      else if (a === 'active' && away) { away = false; unlock().then((ok) => { if (!ok) { open.current = false; setState('locked'); } }); }
+    });
     return () => s.remove();
   }, [state, roles.length]);
-  if (state === 'loading') return <Screen><Skeleton lines={4} /></Screen>;
-  if (state === 'update') return <Screen><H1>Update CleanGuys</H1><Button title="Open the store" onPress={() => Linking.openURL(`${SITE}/app`)} /></Screen>;
-  if (state === 'locked') return <Screen><H1>CleanGuys is locked</H1><Button title="Unlock" onPress={check} /><Button kind="quiet" title="Sign out" onPress={async () => { await clearAll(); check(); }} /></Screen>;
-  return <>{note ? <Screen scroll={false}><Note kind="bad">{note}</Note></Screen> : null}<Main roles={roles} fns={fns} meta={meta} refresh={check} /></>;
+  const session = useMemo<AppSession>(() => ({
+    roles, fns, meta, refresh: check,
+    signOut: async (r) => {
+      if (r === 'client') await api.signOut(); else if (r === 'crew') await api.crewSignOut();
+      if (r === 'staff') { forgetMe(); await saveFunctions([]); }
+      await clearRole(r); await check();
+    }
+  }), [roles, fns, meta, check]);
+  if (state === 'loading') return <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }}><Screen><Skeleton lines={4} /></Screen></SafeAreaView>;
+  if (state === 'update') return <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }}><Screen><H1>Update CleanGuys</H1><P>This version is too old to work with the site. The new one takes a minute.</P><Button title="Open the store" onPress={() => Linking.openURL(STORE)} /></Screen></SafeAreaView>;
+  if (state === 'locked') return <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }}><Screen><H1>CleanGuys is locked</H1><Button title="Unlock" onPress={check} /><Button kind="quiet" title="Sign out" onPress={async () => { await clearAll(); forgetMe(); check(); }} /></Screen></SafeAreaView>;
+  return (
+    <SessionCtx.Provider value={session}>
+      {note ? <SafeAreaView edges={['top', 'left', 'right']} style={{ backgroundColor: c.card, padding: 16, gap: 8 }}><Note kind="bad">{note}</Note><Button kind="quiet" title="Close" onPress={() => setNote(null)} /></SafeAreaView> : null}
+      <Main roles={roles} fns={fns} />
+    </SessionCtx.Provider>
+  );
 }
 
 export default function App() {
-  return <SafeAreaProvider><ThemeProvider theme={brand}><StatusBar style="auto" /><Root /></ThemeProvider></SafeAreaProvider>;
+  return <SafeAreaProvider><ThemeProvider theme={brand}><StatusBar style="auto" /><ErrorBoundary><Root /></ErrorBoundary></ThemeProvider></SafeAreaProvider>;
 }

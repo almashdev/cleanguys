@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform } from 'react-native';
 import { Button, Field, H1, Note, P, success } from '@almash/kit/native-app/ui';
 import { Screen } from '../../guide-scroll';
 import type { Answer } from '../../api';
@@ -25,26 +24,24 @@ export function CodeSignIn({ role, title, blurb, emailLabel, placeholder, begin,
     await saveToken(role, r.data.token); success(); onDone();
   }
   return (
-    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <Screen>
-        <H1>{title}</H1>
-        <P quiet>{blurb}</P>
-        <Field label={emailLabel} value={email} onChangeText={setEmail} editable={!sent} placeholder={placeholder} keyboardType="email-address" autoComplete="email" textContentType="emailAddress" autoCapitalize="none" inputMode="email" enterKeyHint="go" onSubmitEditing={ask} />
-        {sent ? (
-          <>
-            <Note kind="ok">{sent}</Note>
-            <Field label="Code from the email" value={code} onChangeText={setCode} autoCapitalize="characters" autoCorrect={false} autoComplete="one-time-code" textContentType="oneTimeCode" placeholder="ABCD-EFGH-JKMN-PQRS" enterKeyHint="go" onSubmitEditing={enter} />
-            {err ? <Note kind="bad">{err}</Note> : null}
-            <Button title="Sign in" onPress={enter} busy={busy} />
-            <Button kind="quiet" title="Send a new code" onPress={() => { setSent(null); setCode(''); setErr(null); }} disabled={busy} />
-          </>
-        ) : (
-          <>
-            {err ? <Note kind="bad">{err}</Note> : null}
-            <Button title="Email me a code" onPress={ask} busy={busy} />
-          </>
-        )}
-      </Screen>
-    </KeyboardAvoidingView>
+    <Screen>
+      <H1>{title}</H1>
+      <P quiet>{blurb}</P>
+      <Field label={emailLabel} value={email} onChangeText={setEmail} editable={!sent} placeholder={placeholder} keyboardType="email-address" autoComplete="email" textContentType="emailAddress" autoCapitalize="none" inputMode="email" enterKeyHint="go" onSubmitEditing={ask} />
+      {sent ? (
+        <>
+          <Note kind="ok">{sent}</Note>
+          <Field label="Code from the email" value={code} onChangeText={setCode} autoCapitalize="characters" autoCorrect={false} autoComplete="one-time-code" textContentType="oneTimeCode" placeholder="ABCD-EFGH-JKMN-PQRS" enterKeyHint="go" onSubmitEditing={enter} />
+          {err ? <Note kind="bad">{err}</Note> : null}
+          <Button title="Sign in" onPress={enter} busy={busy} />
+          <Button kind="quiet" title="Send a new code" onPress={() => { setSent(null); setCode(''); setErr(null); }} disabled={busy} />
+        </>
+      ) : (
+        <>
+          {err ? <Note kind="bad">{err}</Note> : null}
+          <Button title="Email me a code" onPress={ask} busy={busy} />
+        </>
+      )}
+    </Screen>
   );
 }

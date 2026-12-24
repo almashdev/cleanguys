@@ -14,11 +14,11 @@ export const APP_PATHS: readonly string[] = [
   '/subcontractor', '/subcontractor/jobs', '/subcontractor/jobs/:id', '/subcontractor/earnings', '/subcontractor/calendar', '/subcontractor/onboarding',
   '/subcontractor/guide', '/subcontractor/site', '/subcontractor/site/leads/:id',
   // fleet and investor
-  '/fleet/jobs/:id', '/fleet/account', '/investor/documents', '/investor/updates',
+  '/fleet', '/fleet/jobs', '/fleet/jobs/:id', '/fleet/earnings', '/fleet/account', '/investor', '/investor/documents', '/investor/updates',
   // public pages
   '/services', '/services/:service', '/services/:service/:place', '/locations/:city', '/commercial', '/about', '/careers', '/contact', '/faq',
   '/how-it-works', '/guide', '/privacy', '/terms', '/cancellation-policy', '/blog', '/blog/:slug', '/notes', '/notes/:slug', '/in', '/in/:place',
-  '/get/*', '/versus/*', '/become-a-subcontractor', '/link-expired', '/unsubscribe', '/search',
+  '/get/*', '/versus/*', '/become-a-subcontractor', '/link-expired', '/unsubscribe', '/search', '/areas',
   '/wl/:host', '/wl/:host/quote', '/wl/:host/privacy', '/wl/:host/services/:slug', '/wl/:host/missing',
   // staff, staff pages and Admin
   '/staff-restore', '/staff', '/staff/jobs', '/staff/jobs/:id', '/staff/quotes', '/staff/quotes/:id', '/staff/leads', '/staff/leads/:id', '/staff/disputes',

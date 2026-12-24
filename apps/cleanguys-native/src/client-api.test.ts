@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { DONE_JOB, addressLine, dateTo, homeParts, isDay, jobStep, longDay, makeClientApi, quoteMissing } from './api/client.ts';
+import { DONE_JOB, addressLine, dateTo, homeParts, isDay, jobStep, longDay, makeClientApi, quoteMissing, nextVisit } from './api/client.ts';
 import { matchLink } from './links.ts';
 import { links } from './slices/client-links.ts';
 
@@ -37,4 +37,10 @@ test('every private link opens its screen', () => {
     assert.deepEqual(matchLink(path, links), { screen, params }, path);
   }
   assert.equal(matchLink('/account/jobs', links), null);
+});
+test('the next visit is the one under way, else the soonest from today', () => {
+  const j = (id: string, status: string, date: string | null) => ({ id, job_number: id, status, service: 'x', date, preferred_date: null, total_cents: 0 });
+  assert.equal(nextVisit({ jobs: [j('a', 'scheduled', '2026-12-30'), j('b', 'assigned', '2026-12-26'), j('c', 'scheduled', '2026-12-01'), j('d', 'quote_accepted', null)] }, '2026-12-24')?.id, 'b');
+  assert.equal(nextVisit({ jobs: [j('b', 'assigned', '2026-12-26'), j('e', 'in_progress', '2026-12-24')] }, '2026-12-24')?.id, 'e');
+  assert.equal(nextVisit({ jobs: [j('p', 'paid', '2026-12-26')] }, '2026-12-24'), null);
 });

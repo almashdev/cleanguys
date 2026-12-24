@@ -1,7 +1,9 @@
 import { View } from 'react-native';
 import { P } from '@almash/kit/native-app/ui';
 import { space } from '@almash/kit/native-app/theme';
-import { cad, spaced } from '../../api/admin';
+import { words } from '../../api';
+import { cad } from '../../api/admin';
+import { longDay } from '../../api/staff';
 import { ListPage, Pill } from '../staff/parts';
 import { AdminForm, useAdminRead, type Copy } from './parts';
 
@@ -14,9 +16,9 @@ export function AdminInvoices() {
   return (
     <ListPage<Invoice> title={C.title ?? 'Invoices'} read={r} rows={r.data?.rows ?? []} keyOf={(i) => i.id} empty={C.empty ?? ''}
       render={(inv) => (
-        <View style={{ gap: space.s, paddingVertical: space.s }}>
-          <P>{`${inv.cleanguys_jobs?.job_number ?? C.notSet} · ${spaced(inv.cleanguys_jobs?.service_type)}`}</P>
-          <P quiet>{`${inv.customer_email} · ${cols.amount} ${cad(inv.amount_cad)} · ${cols.due} ${inv.due_date ?? C.notSet}`}</P>
+        <View style={{ gap: space.s }}>
+          <P>{`${inv.cleanguys_jobs?.job_number ?? C.notSet} · ${words(inv.cleanguys_jobs?.service_type ?? '')}`}</P>
+          <P quiet>{`${inv.customer_email} · ${cols.amount} ${cad(inv.amount_cad)} · ${cols.due} ${longDay(inv.due_date) || C.notSet}`}</P>
           <Pill value={inv.status} />
           {inv.status !== 'paid' && inv.status !== 'void' ? <AdminForm name="invoiceStatus" label={C.cancel} kind="quiet" hidden={{ id: inv.id, status: 'void' }} onDone={r.reload} /> : null}
         </View>

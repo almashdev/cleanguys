@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Linking, View } from 'react-native';
 import * as Location from 'expo-location';
-import { Badge, Button, Card, Field, H1, H2, Note, P, Photo, Reveal, Row } from '@almash/kit/native-app/ui';
+import { Badge, Button, Card, Field, H1, H2, Note, P, Photo, Reveal } from '@almash/kit/native-app/ui';
 import { space } from '@almash/kit/native-app/theme';
 import { money, words } from '../../api';
 import { ISSUE_KINDS, longDay, NEXT_STATUS, OPEN_STATUSES, when, type JobDetail, type JobPage } from '../../api/crew';
@@ -50,7 +50,7 @@ export function CrewJob({ id }: { id: string }) {
   if (!j.mine) {
     items.push(
       <Card key="offer"><H2>{c.offerTitle ?? ''}</H2>
-        <P>Payout {money(j.offer_payout_cents ?? 0)} · {c.offerMode} · open until {when(j.expires_at)}.</P><P quiet>{c.offerAddress}</P>
+        <P>Payout {money(j.offer_payout_cents ?? 0)} · {c.offerMode} · open until {when(j.expires_at)}</P><P quiet>{c.offerAddress}</P>
         {j.checklist.length ? <><P>{c.needs}</P>{j.checklist.map((x, i) => <P key={i} quiet>{x}</P>)}</> : null}
         <Button title={c.accept ?? ''} busy={a.busy === 'accept'} onPress={() => a.run('accept', () => crewApi.reply(j.offer_id!, 'accept', ''), reload)} />
         <Field label="Why (optional)" value={reason} onChangeText={setReason} maxLength={300} />
@@ -71,14 +71,14 @@ export function CrewJob({ id }: { id: string }) {
       {(j.lines ?? []).map((l, i) => <P key={i} quiet>{l.label} x {l.quantity}</P>)}
       {j.notes ? <P quiet>{j.notes}</P> : null}
       {j.address ? <Button kind="quiet" title="Open in maps" onPress={() => Linking.openURL(mapsUrl(j))} /> : null}
-      {open ? next.map(([to, label]) => <Button key={to} kind={to === 'completed' ? 'primary' : 'quiet'} title={label} onPress={() => status(to, label)} />) : null}
+      {open ? next.map(([to, label], i) => <Button key={to} kind={i === 0 ? 'primary' : 'quiet'} title={label} onPress={() => status(to, label)} />) : null}
       {j.status === 'in_progress' ? <P quiet>{c.doneNeeds}</P> : null}
       {kept ? <Note kind="warn">{kept}</Note> : null}
       {q.waiting ? <Note kind="warn">{q.waiting} {q.waiting === 1 ? 'change waits' : 'changes wait'} for a signal.</Note> : null}
     </Card>,
     <Card key="clock"><H2>{c.clockTitle ?? ''}</H2>
       <P>{j.clocked_in ? `Clocked in at ${when(j.clocked_in)}.` : c.minutes ? c.minutes : c.clockNone}</P>
-      {open ? <Button kind={j.clocked_in ? 'quiet' : 'primary'} title={j.clocked_in ? 'Clock out' : 'Clock in'} onPress={() => clock(j.clocked_in ? 'out' : 'in')} /> : null}
+      {open ? <Button kind="quiet" title={j.clocked_in ? 'Clock out' : 'Clock in'} onPress={() => clock(j.clocked_in ? 'out' : 'in')} /> : null}
       {(j.job_notes ?? []).map((n, i) => <Reveal key={i} i={i}><P quiet>{n.from === 'you' ? 'You' : 'Dispatch'} · {when(n.at)}</P><P>{n.body}</P></Reveal>)}
       <Field label={c.noteLabel ?? ''} value={note} onChangeText={setNote} multiline maxLength={2000} />
       <Missing list={note.trim().length < 2 ? ['a note'] : []} />
@@ -91,11 +91,11 @@ export function CrewJob({ id }: { id: string }) {
         : j.checklist.map((x, i) => <P key={i} quiet>{tick[String(i)] ? 'Done: ' : 'Not ticked: '}{x}</P>)}
     </Card>,
     <Card key="photos"><H2>{`Photos (${(j.photos ?? []).length})`}</H2>
-      {(j.photos ?? []).length ? (j.photos ?? []).map((p, i) => <View key={p.id} style={{ gap: space.xs }}><PrivatePhoto k={p.key} alt={`${p.kind} photo ${i + 1}`} /><P quiet>{p.kind}</P></View>) : <P quiet>{c.photosEmpty}</P>}
+      {(j.photos ?? []).length ? (j.photos ?? []).map((p, i) => <View key={p.id} style={{ gap: space.xs }}><PrivatePhoto k={p.key} alt={`${p.kind} photo ${i + 1}`} /><P quiet>{words(p.kind)}</P></View>) : <P quiet>{c.photosEmpty}</P>}
       {open ? <><Button kind="quiet" title="Add a before photo" busy={a.busy === 'photo-before'} onPress={() => photo('before')} /><Button kind="quiet" title="Add an after photo" busy={a.busy === 'photo-after'} onPress={() => photo('after')} /></> : null}
     </Card>,
     <Card key="issue"><H2>{c.issueTitle ?? ''}</H2>
-      {(j.issues ?? []).map((i) => <View key={i.id}><P>{i.kind.replace(/_/g, ' ')} · {when(i.created_at)} · {words(i.status)}</P><P quiet>{i.body}</P>{i.answer ? <P>Dispatch: {i.answer}</P> : null}</View>)}
+      {(j.issues ?? []).map((i) => <View key={i.id}><P>{words(i.kind)} · {when(i.created_at)} · {words(i.status)}</P><P quiet>{i.body}</P>{i.answer ? <P>Dispatch: {i.answer}</P> : null}</View>)}
       <Pick label="About" value={kind} options={ISSUE_KINDS} onChange={setKind} />
       <Field label="What happened" value={what} onChangeText={setWhat} multiline maxLength={2000} />
       <Missing list={what.trim().length < 5 ? ['what happened'] : []} />

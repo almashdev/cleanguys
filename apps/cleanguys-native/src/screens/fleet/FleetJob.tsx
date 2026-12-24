@@ -1,10 +1,12 @@
 import { useState } from 'react';
-import { Linking, RefreshControl, ScrollView, View } from 'react-native';
+import { Linking, View } from 'react-native';
 import * as Location from 'expo-location';
-import { Button, Card, Empty, Field, H1, H2, Badge, Note, P, Photo, Reveal, Sheet, Skeleton, success } from '@almash/kit/native-app/ui';
+import { Button, Card, Field, H1, H2, Badge, Note, P, Photo, Reveal, Sheet, Skeleton, success } from '@almash/kit/native-app/ui';
+import { Empty } from '../../ui/rows';
 import { Screen } from '../../guide-scroll';
 import { space } from '@almash/kit/native-app/theme';
-import { mapsQuery, plain, type FleetJob as Job } from '../../api/fleet';
+import { dayAt, mapsQuery, type FleetJob as Job } from '../../api/fleet';
+import { words } from '../../api';
 import type { ScreenProps } from '../../slice';
 import { Problem, useLoad, when } from '../partners/hooks';
 import { pickImage } from '../partners/media';
@@ -42,20 +44,21 @@ export function FleetJob({ params }: ScreenProps) {
     if (r.ok) { success(); setText(''); patch((x) => ({ ...x, messages: [...x.messages, r.data] })); } else setNote({ kind: 'bad', text: r.error });
   }
   return (
-    <ScrollView refreshControl={<RefreshControl refreshing={false} onRefresh={reload} />} keyboardShouldPersistTaps="handled">
-      <Screen>
+    <>
+      <Screen onRefresh={reload}>
         <Problem err={err} code={code} retry={reload} />
         {j === null && loading ? <Skeleton lines={5} /> : null}
         {j ? (
           <>
-            <H1>{j.job_number}</H1>
+            <H1>{words(j.service)}</H1>
+            <P quiet>Job {j.job_number}</P>
             <StatusBadge status={j.status} />
             <Card>
               <H2>Job Details</H2>
-              <P quiet>Service</P><P>{j.service}</P>
-              <P quiet>Date</P><P>{j.date ?? 'Not set'} {j.time ? j.time.slice(0, 5) : ''}</P>
+              <P quiet>Service</P><P>{words(j.service)}</P>
+              <P quiet>Date</P><P>{dayAt(j.date, j.time)}</P>
               <P quiet>Address</P>
-              <P>{j.address.line1}{j.address.unit ? ` Unit ${j.address.unit}` : ''}, {j.address.city}, {j.address.province} {j.address.postal_code}</P>
+              <P>{[j.address.line1, j.address.unit ? `Unit ${j.address.unit}` : '', j.address.city, [j.address.province, j.address.postal_code].filter(Boolean).join(' ')].filter(Boolean).join(', ')}</P>
               <Button kind="quiet" title="Open in Maps" onPress={() => Linking.openURL(mapsQuery(j.address))} />
               {j.notes ? <><P quiet>Notes</P><P>{j.notes}</P></> : null}
             </Card>
@@ -96,7 +99,7 @@ export function FleetJob({ params }: ScreenProps) {
             ) : null}
             <Card>
               <H2>Messages</H2>
-              {j.messages.length === 0 ? <Empty title={copy?.copy.noMessages ?? 'No messages'} /> : j.messages.map((m, i) => <Reveal key={m.id} i={i}><Card><P quiet>{plain(m.sender_type)}</P><P>{m.message}</P></Card></Reveal>)}
+              {j.messages.length === 0 ? <Empty title={copy?.copy.noMessages ?? 'No messages'} /> : j.messages.map((m, i) => <Reveal key={m.id} i={i}><Card><P quiet>{words(m.sender_type)}</P><P>{m.message}</P></Card></Reveal>)}
               <Field label="Message" value={text} onChangeText={setText} placeholder={copy?.copy.messagePlaceholder ?? 'Message admin...'} multiline maxLength={2000} />
               <Button title="Send" onPress={send} disabled={!text.trim()} />
             </Card>
@@ -107,6 +110,6 @@ export function FleetJob({ params }: ScreenProps) {
         <Button title="Take a photo" onPress={() => add('camera')} />
         <Button kind="quiet" title="Choose from your photos" onPress={() => add('library')} />
       </Sheet>
-    </ScrollView>
+    </>
   );
 }

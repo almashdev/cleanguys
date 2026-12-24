@@ -201,7 +201,7 @@ export function GuideOverlay({ roles, fns, bottom }: { roles: string[]; fns: str
           {view ? <Button kind="quiet" title="Stop the guide" onPress={() => { setMenu(false); finish('exited'); }} /> : null}
         </View>
       ) : null}
-      {view && step && shown?.ring ? <View pointerEvents="none" style={{ position: 'absolute', left: shown.ring.x, top: shown.ring.y, width: shown.ring.w, height: shown.ring.h, borderRadius: radius.inner, borderWidth: 3, borderColor: c.accent }} /> : null}
+      {view && step && shown?.ring ? <View pointerEvents="none" style={{ position: 'absolute', left: shown.ring.x, top: shown.ring.y, width: shown.ring.w, height: shown.ring.h, borderRadius: radius.inner, borderWidth: 3, borderColor: c.ink }} /> : null}
       {view && step && pg && pos ? (
         <Animated.View accessibilityLiveRegion="polite" onLayout={(e) => setCardH(Math.round(e.nativeEvent.layout.height))}
           style={{ position: 'absolute', left: pos.x, top: pos.y, width: w, opacity: card, backgroundColor: c.card, borderRadius: radius.outer, borderWidth: 1, borderColor: c.line, padding: space.l, gap: space.s }}>

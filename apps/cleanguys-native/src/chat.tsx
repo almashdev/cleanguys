@@ -1,8 +1,9 @@
+import { Icon } from './ui/icons';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ScrollRef } from './rn-types';
 import { ActivityIndicator, Animated, AppState, Easing, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import { Button, Field, Note, P, Pressy } from '@almash/kit/native-app/ui';
-import { HIT, motion, radius, space, type, useTheme } from '@almash/kit/native-app/theme';
+import { motion, radius, space, type, useTheme } from '@almash/kit/native-app/theme';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CHAT, POLL_CLOSED_MS, POLL_OPEN_MS, askContact, chatTitle, contactBody, emptyChat, extrasApi, mergeChat, shownMessages, validChatToken, type ChatState, type Poll } from './api/extras';
 import { chatToken, keepChatToken, visitorId } from './local';
@@ -89,9 +90,9 @@ export function ChatLauncher({ page, bottom }: { page: string; bottom: number })
       {open ? null : (
         <View pointerEvents="box-none" style={{ position: 'absolute', right: space.l, bottom }}>
           <Pressy label={s.unread ? `${CHAT.launch}, ${s.unread} new` : CHAT.launch} onPress={() => setOpen(true)}>
-            <View style={{ minHeight: HIT, minWidth: HIT, paddingHorizontal: space.l, borderRadius: 999, backgroundColor: c.ink, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: space.s }}>
-              <Text style={{ color: c.onInk, fontWeight: '700', fontSize: type.body }}>{CHAT.launch}</Text>
-              {s.unread > 0 ? <View style={{ minWidth: 22, height: 22, borderRadius: 11, backgroundColor: c.accent, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 5 }}><Text style={{ color: c.ink, fontSize: type.small, fontWeight: '800' }}>{s.unread}</Text></View> : null}
+            <View style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: c.ink, alignItems: 'center', justifyContent: 'center', elevation: 4, shadowColor: '#000', shadowOpacity: 0.2, shadowRadius: 6, shadowOffset: { width: 0, height: 2 } }}>
+              <Icon name="chat" color={c.onInk} />
+              {s.unread > 0 ? <View style={{ position: 'absolute', top: -4, right: -4, minWidth: 22, height: 22, borderRadius: 11, borderWidth: 1, borderColor: c.ink, backgroundColor: c.card, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 5 }}><Text style={{ color: c.ink, fontSize: type.small, fontWeight: '800' }}>{s.unread}</Text></View> : null}
             </View>
           </Pressy>
         </View>

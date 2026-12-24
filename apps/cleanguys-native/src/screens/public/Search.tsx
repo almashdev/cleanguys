@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { InputRef } from '../../rn-types';
-import { Linking, type TextInput } from 'react-native';
-import { Button, Empty, Field, Row, Skeleton } from '@almash/kit/native-app/ui';
+import { Linking } from 'react-native';
+import { Button, Field, Row, Skeleton } from '@almash/kit/native-app/ui';
+import { Empty } from '../../ui/rows';
 import { Screen } from '../../guide-scroll';
 import { PullActionsList } from '@almash/kit/native-app/PullActions';
 import { space } from '@almash/kit/native-app/theme';

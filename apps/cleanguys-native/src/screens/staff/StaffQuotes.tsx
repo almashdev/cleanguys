@@ -19,7 +19,7 @@ export function StaffQuotes({ params }: Partial<ScreenProps>) {
     <ListPage<Row> title="Quotes" sub="Build a quote from a lead's request. Sent quotes expire on their own, with one reminder to the client first." read={r} rows={rows}
       filters={{ options: FILTERS, value: status, onChange: setStatus }} empty="No quotes here. Open a lead and press Build the quote." keyOf={(q) => q.id}
       top={<P>{n(rows.length, 'quote')}</P>}
-      render={(q) => <GuideTarget name={q.id === rows[0]?.id ? 'quote-open' : `quote-open-${q.id}`} page="/staff/quotes"><Go title={`${q.number} · ${q.name ?? 'No name'}`} trailing={q.status === 'pending' ? 'draft' : q.status} onPress={() => go('StaffQuote', { id: q.id })}
+      render={(q) => <GuideTarget name={q.id === rows[0]?.id ? 'quote-open' : `quote-open-${q.id}`} page="/staff/quotes"><Go title={`${q.number} · ${q.name ?? 'No name'}`} status={q.status === 'pending' ? 'draft' : q.status} onPress={() => go('StaffQuote', { id: q.id })}
         detail={[q.service, q.total_cents ? dollars(q.total_cents) : 'No price yet', q.sent_at ? `sent ${when(q.sent_at)}` : null, q.status === 'sent' && q.expires_at ? `ends ${when(q.expires_at)}` : null, q.job_number ? `job ${q.job_number}` : null].filter(Boolean).join(' · ')} /></GuideTarget>} />
   );
 }

@@ -24,7 +24,7 @@ export function StaffLeads({ params }: Partial<ScreenProps>) {
       top={<><Chips label="Whose leads" options={WHO} value={who} onChange={setWho} /><P>{n(rows.length, 'lead')}</P></>}
       empty="No leads match. When someone sends a form it shows here within seconds." keyOf={(l) => l.id}
       render={(l) => (
-        <View style={{ gap: space.s, paddingBottom: space.m }}>
+        <View style={{ gap: space.s }}>
           <Go title={l.name ?? 'No name given'} trailing={when(l.created_at)} onPress={() => go('StaffLead', { id: l.id })}
             detail={[l.request_number, l.service ?? (l.form === 'quote' ? 'Quote' : 'Message'), l.city ?? 'Not given', l.in_service_area === false ? 'Outside the service area' : null, l.owner_name ? `Owner: ${l.owner_name}` : null].filter(Boolean).join(' · ')} />
           <Pill value={l.status} />

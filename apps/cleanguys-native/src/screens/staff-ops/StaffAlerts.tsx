@@ -1,9 +1,24 @@
+import { useState } from 'react';
 import { View } from 'react-native';
-import { Card, Empty, P } from '@almash/kit/native-app/ui';
+import { Note, P } from '@almash/kit/native-app/ui';
+import { Empty, Lined } from '../../ui/rows';
 import { space } from '@almash/kit/native-app/theme';
 import type { Alerts, NoticePref } from '../../api/staff-ops';
-import { Go, Page, Section, useOpen, when } from '../staff/parts';
-import { OpsForm, useOps } from './parts';
+import { Go, Page, Section, SwitchRow, useOpen, when } from '../staff/parts';
+import { OpsForm, ops, useOps } from './parts';
+
+/** One kind of notice with its email switch; a refusal shows under it and the switch goes back. */
+function Pref({ x, done }: { x: NoticePref; done: () => Promise<void> }) {
+  const [on, setOn] = useState(x.email); const [err, setErr] = useState<string | null>(null);
+  const flip = async (v: boolean) => { setOn(v); setErr(null); const r = await ops.act('setNoticePref', { code: x.code, email: v }); if (r.ok) await done(); else { setOn(!v); setErr(r.error); } };
+  return (
+    <View style={{ paddingVertical: space.m, gap: space.xs }}>
+      {x.locked ? <P>{x.label}</P> : <SwitchRow label={x.label} value={on} onChange={flip} />}
+      <P quiet>{x.locked ? `${x.trigger} The email always comes.` : x.trigger}</P>
+      {err ? <Note kind="bad">{err}</Note> : null}
+    </View>
+  );
+}
 
 // The site's /staff/alerts: the notices that arrived, and which of them also come by email.
 export function StaffAlerts() {
@@ -19,12 +34,7 @@ export function StaffAlerts() {
       </Section>
       <Section title="Your notification preferences" i={1}>
         <P quiet>{a.copy.prefs}</P>
-        {prefs.map((x) => (
-          <Card key={x.code}>
-            <P>{x.label}</P><P quiet>{x.trigger}</P>
-            {x.locked ? <P quiet>Email always on</P> : <View style={{ gap: space.s }}><OpsForm name="setNoticePref" label={x.email ? `Turn the email off: ${x.label}` : `Turn the email on: ${x.label}`} kind="quiet" hidden={{ code: x.code, email: !x.email }} onDone={() => p.reload()} /></View>}
-          </Card>
-        ))}
+        <Lined>{prefs.map((x) => <Pref key={x.code} x={x} done={p.reload} />)}</Lined>
       </Section>
     </Page>
   );

@@ -1,13 +1,18 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
+import * as Haptics from 'expo-haptics';
 import type { Answer } from '@almash/kit/native-app/api-core';
 import { PullActionsList } from '@almash/kit/native-app/PullActions';
 import type { PullAction } from '@almash/kit/native-app/pull-actions';
-import { Button, Card, Field, H2, Note, P, Row, Sheet, Skeleton, success } from '@almash/kit/native-app/ui';
+import { Button, Card, Field, H2, Note, P, Skeleton, success } from '@almash/kit/native-app/ui';
 import { space, type, useTheme } from '@almash/kit/native-app/theme';
 import { api } from '../../session';
 import { createCrewApi } from '../../api/crew';
 import { guideScroll } from '../../guide-scroll';
+import { useReloadWhenShown } from '../../shown';
+import { Icon } from '../../ui/icons';
+
+const tap = () => { Haptics.selectionAsync().catch(() => {}); };
 
 /** The crew API on this phone's crew sign-in. */
 export const crewApi = createCrewApi(api.call);
@@ -21,6 +26,7 @@ export function useLoad<T>(fn: () => Promise<Answer<T>>) {
     if (r.ok) { setData(r.data); setErr(null); setOffline(false); } else { setErr(r.error); setOffline(r.code === 'offline'); }
   }, []);
   useEffect(() => { Promise.resolve().then(reload); }, [reload]);
+  useReloadWhenShown(reload);
   return { data, err, offline, reload };
 }
 
@@ -40,7 +46,7 @@ export function Result({ ok, bad }: { ok: string | null; bad: string | null }) {
 
 /** What a page shows before its data: a skeleton, or the reason and a retry (no signal or a refusal). */
 export function Waiting({ err, offline, retry }: { err: string | null; offline: boolean; retry: () => void }) {
-  if (!err) return <Skeleton lines={5} />;
+  if (!err) return <Skeleton rows={4} height={92} />;
   return <Card><Note kind="bad">{err}</Note>{offline ? <P quiet>The page opens again once the signal is back.</P> : null}<Button kind="quiet" title="Try again" onPress={retry} /></Card>;
 }
 
@@ -66,26 +72,19 @@ export function useSearch<T>(rows: T[], text: (r: T) => string) {
 
 export const Head = ({ children }: { children: ReactNode }) => <H2>{children}</H2>;
 
-/** A yes or no line (a checkbox or a switch on the site): the whole row is one 44 pt target. */
+/** A yes or no line (a checkbox or a switch on the site): the whole row is one target, with the box it fills. */
 export function Tick({ label, on, onChange }: { label: string; on: boolean; onChange: (v: boolean) => void }) {
-  return <Row title={label} trailing={on ? 'On' : 'Off'} onPress={() => onChange(!on)} />;
-}
-
-/** One choice from a list (a select on the site): a labelled button that opens a sheet. */
-export function Pick({ label, value, options, onChange }: { label: string; value: string; options: Array<[string, string]>; onChange: (v: string) => void }) {
   const { c } = useTheme();
-  const [open, setOpen] = useState(false);
-  const cur = options.find(([v]) => v === value)?.[1] ?? 'Choose';
   return (
-    <View style={{ gap: space.xs }}>
-      <Text style={{ color: c.text2, fontSize: type.small, fontWeight: '600' }}>{label}</Text>
-      <Button kind="quiet" title={cur} onPress={() => setOpen(true)} />
-      <Sheet open={open} onClose={() => setOpen(false)} title={label}>
-        {options.map(([v, l]) => <Row key={v} title={l} trailing={v === value ? 'Chosen' : ''} onPress={() => { onChange(v); setOpen(false); }} />)}
-      </Sheet>
-    </View>
+    <Pressable accessibilityRole="checkbox" accessibilityLabel={label} accessibilityState={{ checked: on }} onPress={() => { tap(); onChange(!on); }} style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: space.m, paddingVertical: space.s }}>
+      <View style={{ width: 26, height: 26, borderRadius: 7, borderWidth: 2, borderColor: on ? c.ink : c.text2, backgroundColor: on ? c.ink : 'transparent', alignItems: 'center', justifyContent: 'center' }}>{on ? <Icon name="check" size={18} color={c.onInk} /> : null}</View>
+      <Text style={{ flex: 1, fontSize: type.body, lineHeight: 22, color: c.text }}>{label}</Text>
+    </Pressable>
   );
 }
+
+/** One choice from a list (a select on the site). */
+export { PickField as Pick } from '../../ui/fields';
 
 /** What stops a form from sending, next to its button (the site lists it too). */
 export const Missing = ({ list }: { list: string[] }) => (list.length ? <Note kind="warn">Add {list.join(', ')} to send.</Note> : null);

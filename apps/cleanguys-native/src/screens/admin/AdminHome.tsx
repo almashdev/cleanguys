@@ -1,6 +1,8 @@
-import { Empty } from '@almash/kit/native-app/ui';
+import { Empty } from '../../ui/rows';
 import { useGo } from '../../nav';
+import { words } from '../../api';
 import { cad, jobRef } from '../../api/admin';
+import { longDay } from '../../api/staff';
 import { Go, Page, Section, Tiles } from '../staff/parts';
 import { useAdminRead, type Copy } from './parts';
 
@@ -18,11 +20,11 @@ export function AdminHome() {
           { label: C.completedToday, value: d.completedToday }, { label: C.revenue, value: cad(d.revenue), go: () => go('AdminFinancials') }]} />
         <Section title={C.attention} i={1}>
           {d.attention.length === 0 ? <Empty title={C.attentionEmpty} /> : d.attention.map((j) => (
-            <Go key={j.id} title={jobRef(j)} trailing={j.status} detail={`${j.service_type} · ${j.customer_email}`} onPress={() => go('AdminJob', { id: j.id })} />))}
+            <Go key={j.id} title={jobRef(j)} status={j.status} detail={`${words(j.service_type)} · ${j.customer_email}`} onPress={() => go('AdminJob', { id: j.id })} />))}
         </Section>
         <Section title={C.upcoming} i={2}>
           {d.upcoming.length === 0 ? <Empty title={C.upcomingEmpty} /> : d.upcoming.map((j) => (
-            <Go key={j.id} title={jobRef(j)} trailing={j.scheduled_date ?? ''} detail={`${j.service_type} · ${j.cleanguys_fleets?.name ?? C.unassigned}`} onPress={() => go('AdminJob', { id: j.id })} />))}
+            <Go key={j.id} title={jobRef(j)} trailing={longDay(j.scheduled_date)} detail={`${words(j.service_type)} · ${j.cleanguys_fleets?.name ?? C.unassigned}`} onPress={() => go('AdminJob', { id: j.id })} />))}
         </Section>
       </> : null}
     </Page>

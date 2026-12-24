@@ -1,10 +1,9 @@
 import type { ReactNode } from 'react';
-import { emptySlice, type AuthMethod, type Slice } from '../slice';
+import { emptySlice, stillIn, type AuthMethod, type Slice } from '../slice';
 import { StaffSignIn } from '../screens/staff/StaffSignIn';
 import { StaffRestore } from '../screens/staff/StaffRestore';
 import { StaffSettings } from '../screens/staff/StaffSettings';
 import { StaffHome } from '../screens/staff/StaffHome';
-import { StaffMenu } from '../screens/staff/StaffMenu';
 import { StaffJobs } from '../screens/staff/StaffJobs';
 import { StaffJob } from '../screens/staff/StaffJob';
 import { StaffQuotes } from '../screens/staff/StaffQuotes';
@@ -28,20 +27,29 @@ import { StaffPromos } from '../screens/staff/StaffPromos';
 import { StaffListings } from '../screens/staff/StaffListings';
 import { StaffSocial } from '../screens/staff/StaffSocial';
 import { StaffIncidents } from '../screens/staff/StaffIncidents';
+import { StaffTodos } from '../screens/staff-ops/StaffTodos';
+import { StaffMessages } from '../screens/staff-ops/StaffMessages';
 import { staff, useMe } from '../screens/staff/parts';
 
-// The staff slice: sign-in through the Almash hub with the second step, the Staff portal (Overview, Jobs and the menu of
-// every staff page the role may open) and its pages. A suspended person sees only the restore request, as on the site.
+// The staff slice: sign-in through the Almash hub with the second step, the Staff portal (its role's
+// everyday pages as tabs, every other page the role may open in the All tab) and its pages. A suspended person sees only the restore request, as on the site.
 const Gate = ({ children }: { children: ReactNode }) => { const me = useMe(); return me?.suspended ? <StaffRestore /> : <>{children}</>; };
-const auth: AuthMethod = { role: 'staff', label: 'Staff', blurb: 'CleanGuys staff: sign in with Almash and your second step.', Component: StaffSignIn, probe: async () => (await staff.me()).ok };
+const auth: AuthMethod = { role: 'staff', label: 'Staff', blurb: 'CleanGuys staff: sign in with Almash and your second step.', Component: StaffSignIn, probe: async () => stillIn(await staff.me()) };
 
 export const slice: Slice = {
   ...emptySlice,
   auth: [auth],
-  portals: [{ id: 'staff', label: 'Staff', role: 'staff', tabs: [
-    { id: 'overview', label: 'Overview', render: () => <Gate><StaffHome /></Gate> },
-    { id: 'jobs', label: 'Jobs', render: () => <Gate><StaffJobs /></Gate> },
-    { id: 'more', label: 'More', render: () => <Gate><StaffMenu /></Gate> }
+  // the first four a role may see are its tabs: the everyday page of each role comes first
+  portals: [{ id: 'staff', tabs: [
+    { id: 'overview', label: 'Overview', icon: 'home', path: '/staff', render: () => <Gate><StaffHome /></Gate> },
+    { id: 'leads', label: 'Leads', icon: 'user', path: '/staff/leads', fns: ['sales'], render: () => <Gate><StaffLeads /></Gate> },
+    { id: 'quotes', label: 'Quotes', icon: 'quote', path: '/staff/quotes', fns: ['sales'], render: () => <Gate><StaffQuotes /></Gate> },
+    { id: 'payments', label: 'Payments', icon: 'money', path: '/staff/payments', fns: ['finance'], render: () => <Gate><StaffPayments /></Gate> },
+    { id: 'payouts', label: 'Payouts', icon: 'crew', path: '/staff/payouts', fns: ['finance'], render: () => <Gate><StaffPayouts /></Gate> },
+    { id: 'jobs', label: 'Jobs', icon: 'jobs', path: '/staff/jobs', fns: ['admin', 'dispatch'], render: () => <Gate><StaffJobs /></Gate> },
+    { id: 'schedule', label: 'Schedule', icon: 'calendar', path: '/staff/schedule', fns: ['dispatch'], render: () => <Gate><StaffSchedule params={{}} /></Gate> },
+    { id: 'todos', label: 'To do', icon: 'todo', path: '/staff/todos', render: () => <Gate><StaffTodos /></Gate> },
+    { id: 'messages', label: 'Messages', icon: 'chat', path: '/staff/messages', fns: ['admin'], render: () => <Gate><StaffMessages params={{}} /></Gate> }
   ] }],
   screens: {
     StaffSignIn: { title: 'Sign in', Component: () => <StaffSignIn onDone={() => {}} /> },

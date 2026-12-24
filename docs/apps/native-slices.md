@@ -20,7 +20,10 @@ route handler.
 ## How a slice plugs in
 
 - App: export `slice` from your `src/slices/<name>.tsx` (`portals`, `auth`, `screens`, `links`; see `src/slice.ts`).
-  Tabs go in a `Portal` (kit `PortalShell`). Detail pages are `screens` entries opened with `useGo()`.
+  Tabs go in a `Portal`: each `Tab` has a `key`, a `title`, an `icon` (`src/ui/icons.tsx`), the site `path` it mirrors and,
+  for staff, the `fns` that see it. `src/shell.tsx` draws the bar per person and always adds the All tab, which lists every
+  page that person may open (`src/menu.ts`); a new page appears there through its link. Detail pages are `screens` entries
+  opened with `useGo()`. Screens scroll only through `src/guide-scroll.tsx` (pull to refresh, safe areas, keyboard).
   Every list uses the kit `PullActionsList` (search, new, filter actions per `/mnt/project-files/pull-down-actions/spec.md`).
   Use kit components only (`@almash/kit/native-app/ui`, `theme`, `PullActions`); brand tokens are in `src/brand.ts`.
 - API: add typed wrappers in `src/api/<slice>.ts` on top of `api.call(who, method, path, body)` from `src/api.ts`.
@@ -34,6 +37,10 @@ route handler.
   redirect only), then `npm run native:parity`. It merges the fragments into `parity.json` and runs the kit check.
 - Sign-in: staff, partner and investor sign-ins are `auth` entries (`AuthMethod`) of their slice; the token is saved with
   `saveToken(role, token)` in `src/session.ts`; staff also `saveFunctions([...])` (admin, sales, dispatch, finance).
+- Walk: `node apps/cleanguys-native/scripts/walk.mjs` (after `npx next build`) opens every screen as every person at two
+  phone sizes on the app's web build against a local site, takes a picture of each and fails on a script error, an empty
+  screen, a load failure, a target under 44 px or sideways scroll. A new route is added to its lists. `src/text.test.ts`
+  fails on words outside a `<Text>`.
 - Tests: API wrappers (pure, `node --test`), server handlers and contract (vitest), one render-free test per screen type
   where logic exists. Targeted tests only; the full suite runs once on the combined branch.
 
@@ -74,7 +81,7 @@ For sibling slices (`src/features/mobile/slices/staff.ts`):
   write gets `attest: true` and its path in the app's `ATTEST_PATHS` (a test compares them), or `noAttest: '<reason>'`
   when it is read-only or consent-only (the cookie choice; chat calls that need the token of a checked `/chat/open`).
 - App side: `createStaffApi(api.call)` in `src/api/staff.ts`; `staff`, `useMe`, `useRead`, `ActForm`, `List`, `Page`,
-  `Section`, `Pill`, `Tiles`, `FilePhoto` and `useOpen` in `src/screens/staff/parts.tsx`. The Staff portal's More tab lists
+  `Section`, `Pill`, `Tiles`, `FilePhoto` and `useOpen` in `src/screens/staff/parts.tsx`. The staff All tab lists
   every page of the site's staff menu whose path a slice maps in `links` (for example `'/staff/todos': 'StaffTodos'`), so
   a sibling's screens appear there by adding their links.
 - Generic routes: `POST /staff/read { name, params }` runs one of the staff pages' door reads (`READS`, each with its

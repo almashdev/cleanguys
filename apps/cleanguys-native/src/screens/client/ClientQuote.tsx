@@ -6,7 +6,8 @@ import { radius, space, type, useTheme } from '@almash/kit/native-app/theme';
 import { addressLine, dateTo, isDay, longDay, type QuoteView } from '../../api/client';
 import { money } from '../../api';
 import { useGo } from '../../nav';
-import { Check, Facts, Loaded, Msg, Section, cl, useAct, useLoad, useReloadOnFocus } from './parts';
+import { DateField } from '../../ui/fields';
+import { Check, Facts, Loaded, Msg, Section, cl, useAct, useLoad } from './parts';
 
 function Pills({ names, step }: { names: string[]; step: number }) {
   const { c } = useTheme();
@@ -22,10 +23,10 @@ function Booking({ q, token, reload }: { q: QuoteView; token: string; reload: ()
     <Card>
       <H2>{`Book it in ${q.deposit_cents ? 'three' : 'two'} steps`}</H2>
       <Pills names={['Pick your date', 'Sign the agreement', ...(q.deposit_cents ? ['Pay the deposit'] : [])]} step={step} />
-      {q.signed_at ? <Text style={{ fontWeight: '600' }}>Thank you, the agreement is signed.</Text> : null}
+      {q.signed_at ? <Msg m={{ ok: true, text: 'Thank you, the agreement is signed.' }} /> : null}
       {!q.signed_at ? (
         <>
-          <Field label="The date you would like us to come (2026-12-04)" value={date} onChangeText={setDate} keyboardType="numbers-and-punctuation" />
+          <DateField label="The date you would like us to come" value={date} onChange={setDate} min={q.min_date} />
           <P quiet>We confirm the crew and the arrival window by email. Weather can move a date; we then offer the next free day at the same price.</P>
           <Check on={terms} onChange={setTerms}>{`I accept the service terms, including the cancellation terms: free up to ${q.cancel.free_hours} hours before, ${q.cancel.mid_pct}% of the total kept from the deposit between ${q.cancel.free_hours} and ${q.cancel.late_hours} hours, ${q.cancel.late_pct}% under ${q.cancel.late_hours} hours.`}</Check>
           <Msg m={act.msg} />
@@ -52,7 +53,7 @@ function Booking({ q, token, reload }: { q: QuoteView; token: string; reload: ()
 
 /** Your quote, by the private link in the quote email: the work and the price, then the steps to book. Works signed out. */
 export function ClientQuote({ token }: { token: string }) {
-  const go = useGo(); const s = useLoad(() => cl.quote(token), [token]); useReloadOnFocus(s.load); const { c } = useTheme();
+  const go = useGo(); const s = useLoad(() => cl.quote(token), [token]); const { c } = useTheme();
   return (
     <Loaded s={s}>{(q) => {
       const first = (q.name ?? '').split(' ')[0]; const addr = addressLine(q.address);

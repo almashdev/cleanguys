@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, Text, View } from 'react-native';
 import { useIsFocused } from '@react-navigation/native';
-import { Badge, Button, Card, Empty, Field, H1, Note, P, Row, Skeleton } from '@almash/kit/native-app/ui';
+import { Badge, Button, Card, Field, H1, Note, P, Row, Skeleton } from '@almash/kit/native-app/ui';
+import { Empty } from '../../ui/rows';
 import { Screen } from '../../guide-scroll';
 import { space, type, useTheme } from '@almash/kit/native-app/theme';
 import { CHAT_FILTERS, CHAT_WORDS, type ChatRow, type ChatThread, type Copy } from '../../api/staff-ops';
 import type { ScreenProps } from '../../slice';
 import { useGo } from '../../nav';
-import { Chips, SwitchRow, ListPage } from '../staff/parts';
+import { SwitchRow, ListPage } from '../staff/parts';
 import { ops } from './parts';
 
 // The site's /staff/chat (kit chat inbox): every visitor chat, the assistant's replies and the hand-overs waiting for a
@@ -33,7 +34,7 @@ function Inbox() {
   }, [filter]);
   useEvery(load, 4);
   return (
-    <ListPage<ChatRow> title={copy.title ?? 'Live chat'} sub={copy.sub} read={{ error, loading, reload: load }} rows={rows} keyOf={(r) => r.id} empty="No chats here."
+    <ListPage<ChatRow> bare title={copy.title ?? 'Live chat'} sub={copy.sub} read={{ error, loading, reload: load }} rows={rows} keyOf={(r) => r.id} empty="No chats here."
       filters={{ options: CHAT_FILTERS, value: filter, onChange: (v) => { setLoading(true); setFilter(v); } }}
       render={(r) => <Card><Row title={`${r.name ?? r.number}${r.unread > 0 ? ` (${r.unread} new)` : ''}`} detail={r.last_body ?? ''} trailing={CHAT_WORDS[r.status] ?? r.status} onPress={() => go('StaffChat', { id: r.id })} /></Card>} />
   );

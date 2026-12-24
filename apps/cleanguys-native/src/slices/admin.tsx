@@ -1,6 +1,5 @@
 import { emptySlice, type Slice } from '../slice';
 import { AdminHome } from '../screens/admin/AdminHome';
-import { AdminMenu } from '../screens/admin/AdminMenu';
 import { AdminJobs } from '../screens/admin/AdminJobs';
 import { AdminJob } from '../screens/admin/AdminJob';
 import { AdminCustomers } from '../screens/admin/AdminCustomers';
@@ -21,18 +20,12 @@ import { AdminAcademy } from '../screens/admin/AdminAcademy';
 import { AdminDeck } from '../screens/admin/AdminDeck';
 import { AdminInvestors } from '../screens/admin/AdminInvestors';
 
-// The Admin slice (site: /admin/**): the Admin portal for a staff member signed in as Admin (the staff slice's sign-in),
-// with the dashboard, the jobs and a menu of every Admin page. Every read and action is checked for an Admin on the server.
+// The Admin slice (site: /admin/**): the Admin pages for a staff member signed in as Admin (the staff slice's sign-in),
+// opened from the All tab. Every read and action is checked for an Admin on the server.
 export const slice: Slice = {
   ...emptySlice,
-  portals: [{ id: 'admin', label: 'Admin', role: 'admin', tabs: [
-    { id: 'dashboard', label: 'Dashboard', render: () => <AdminHome /> },
-    { id: 'jobs', label: 'Jobs', render: () => <AdminJobs /> },
-    { id: 'more', label: 'More', render: () => <AdminMenu /> }
-  ] }],
   screens: {
     AdminHome: { title: 'Dashboard', Component: () => <AdminHome /> },
-    AdminMenu: { title: 'Admin', Component: () => <AdminMenu /> },
     AdminJobs: { title: 'Jobs', Component: ({ params }) => <AdminJobs params={params} /> },
     AdminJob: { title: 'Job', Component: ({ params }) => <AdminJob params={params} /> },
     AdminCustomers: { title: 'Customers', Component: () => <AdminCustomers /> },

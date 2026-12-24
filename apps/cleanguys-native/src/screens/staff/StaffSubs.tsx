@@ -25,7 +25,7 @@ export function StaffSubs({ params }: Partial<ScreenProps>) {
       render={(x) => {
         const left = Object.entries(x.steps).filter(([, ok]) => !ok).map(([k]) => STEP_LABEL[k] ?? k);
         return (
-          <View style={{ gap: space.xs, paddingBottom: space.m }}>
+          <View style={{ gap: space.xs }}>
             <Go title={`${x.name}${x.contact_name ? ` · ${x.contact_name}` : ''}`} onPress={() => go('StaffSub', { id: x.id })}
               detail={[x.services.join(', '), x.areas.length ? n(x.areas.length, 'area') : null, x.rating ? `${Number(x.rating).toFixed(1)} of 5 (${x.review_count})` : null, x.open_flags ? n(x.open_flags, 'open flag') : null,
                 x.docs_waiting ? `${n(x.docs_waiting, 'document')} to check` : null, x.next_expiry ? `documents good until ${longDay(x.next_expiry)}` : null, x.site ? `partner site ${x.site}` : null].filter(Boolean).join(' · ')} />

@@ -3,6 +3,7 @@ import { View } from 'react-native';
 import { Button, Card, Field, H1, H2, Note, P, Photo, Skeleton, success } from '@almash/kit/native-app/ui';
 import { Screen } from '../../guide-scroll';
 import { space } from '@almash/kit/native-app/theme';
+import { words } from '../../api';
 import { clearRole } from '../../session';
 import { Problem, useLoad } from '../partners/hooks';
 import { pickImage } from '../partners/media';
@@ -47,15 +48,15 @@ export function FleetAccount() {
             <Button kind="quiet" title="Choose a logo" onPress={pickLogo} />
             <Field label="Company name" value={name} onChangeText={setName} maxLength={120} />
             <Field label="Phone" value={phone} onChangeText={setPhone} keyboardType="phone-pad" textContentType="telephoneNumber" maxLength={40} />
-            <Field label="Email address" value={a.email} editable={false} />
+            <Field label="Email (it signs you in, so it cannot be changed here)" value={a.email} editable={false} />
           </Card>
           <Card>
             <H2>Services you do</H2>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>{(copy?.services ?? []).map((s) => <Button key={s} kind={services.includes(s) ? 'primary' : 'quiet'} title={plain(s)} onPress={() => setServices(toggle(services, s))} />)}</View>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>{(copy?.services ?? []).map((s) => <Button key={s} kind={services.includes(s) ? 'primary' : 'quiet'} title={words(s)} onPress={() => setServices(toggle(services, s))} />)}</View>
           </Card>
           <Card>
             <H2>Where you work</H2>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>{(copy?.areas ?? []).map((s) => <Button key={s} kind={areas.includes(s) ? 'primary' : 'quiet'} title={plain(s)} onPress={() => setAreas(toggle(areas, s))} />)}</View>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>{(copy?.areas ?? []).map((s) => <Button key={s} kind={areas.includes(s) ? 'primary' : 'quiet'} title={words(s)} onPress={() => setAreas(toggle(areas, s))} />)}</View>
           </Card>
           {msg ? <Note kind={msg.kind}>{msg.text}</Note> : null}
           <Button title={saved ? 'Saved!' : 'Save'} onPress={save} busy={saving} />

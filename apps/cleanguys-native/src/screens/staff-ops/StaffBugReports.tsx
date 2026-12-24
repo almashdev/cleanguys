@@ -1,13 +1,14 @@
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
-import { Button, Card, Empty, Field, Note, P, Photo, Row } from '@almash/kit/native-app/ui';
+import { Button, Card, Field, Note, P, Photo, Row } from '@almash/kit/native-app/ui';
+import { Empty } from '../../ui/rows';
 import { space } from '@almash/kit/native-app/theme';
 import { BUG_SEVERITY, BUG_STATUS, label, type BugRow, type Copy } from '../../api/staff-ops';
 import type { ScreenProps } from '../../slice';
 import { useGo } from '../../nav';
 import { takePhoto } from '../crew/files';
 import { Choice, ListPage, Page, Pill, Section, useMe, when } from '../staff/parts';
-import { ops, OpsForm } from './parts';
+import { ops } from './parts';
 import { GuideTarget } from '../../guide-target';
 
 // The site's /staff/bug-reports: an Admin sees every report and sets its status; staff see their own. The report form
@@ -105,7 +106,7 @@ export function StaffBugReports({ params }: ScreenProps) {
   if (params.id) return <One id={params.id} />;
   const copy = d?.copy ?? {}; const rows = d?.reports ?? [];
   return (
-    <ListPage<BugRow> title={copy.title ?? 'Bug reports'} sub={me?.role === 'admin' ? copy.subAdmin : copy.subStaff} read={{ error: err, loading, reload: load }} rows={rows} keyOf={(x) => x.id} empty={copy.empty ?? ''}
+    <ListPage<BugRow> bare title={copy.title ?? 'Bug reports'} sub={me?.role === 'admin' ? copy.subAdmin : copy.subStaff} read={{ error: err, loading, reload: load }} rows={rows} keyOf={(x) => x.id} empty={copy.empty ?? ''}
       top={<><P quiet>{`${rows.length} reports`}</P><Report done={load} /></>}
       render={(x) => (
         <GuideTarget name={x.id === rows[0]?.id ? 'bug-report-row' : `bug-report-row-${x.id}`} page="/staff/bug-reports"><Card onPress={() => go('StaffBugReports', { id: x.id })}>

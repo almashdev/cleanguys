@@ -35,7 +35,7 @@ export function StaffMessages({ params }: ScreenProps) {
     );
   }
   return (
-    <ListPage<Thread> title={r.copy.title ?? 'Messages'} sub={r.copy.sub} read={r} rows={threads} keyOf={(t) => t.id} empty={r.copy.empty ?? ''}
+    <ListPage<Thread> bare title={r.copy.title ?? 'Messages'} sub={r.copy.sub} read={r} rows={threads} keyOf={(t) => t.id} empty={r.copy.empty ?? ''}
       top={<P quiet>{`${threads.length} conversations`}</P>}
       render={(t) => <Card><Row title={`${t.name ?? t.phone}${t.unread > 0 ? ` (${t.unread} new)` : ''}`} detail={t.last ? `${t.last.direction === 'out' ? 'You: ' : ''}${t.last.body}` : ''} trailing={when(t.last_at)} onPress={() => go('StaffMessages', { id: t.id })} /></Card>} />
   );

@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Linking, Text, View, type FlatList } from 'react-native';
-import { Button, Empty, Pressy, Skeleton } from '@almash/kit/native-app/ui';
+import { Button, H1, Pressy, Skeleton } from '@almash/kit/native-app/ui';
+import { Empty } from '../../ui/rows';
 import { Screen } from '../../guide-scroll';
 import { PullActionsList } from '@almash/kit/native-app/PullActions';
-import { ThemeProvider, space, type, useTheme, type BrandTheme } from '@almash/kit/native-app/theme';
+import { HIT, ThemeProvider, space, type, useTheme, type BrandTheme } from '@almash/kit/native-app/theme';
 import { brand } from '../../brand';
 import { openTarget, publicApi, type PageDoc } from '../../api/public';
 import { useGo } from '../../nav';
@@ -36,7 +37,7 @@ export function usePage(path: string) {
 
 /** A partner site shows its own colour: a nested theme with the company's colour as the accent. */
 function partnerTheme(color: string, name: string): BrandTheme {
-  return { name, light: { ...brand.light, ink: color, ink2: color, accent: color }, dark: { ...brand.dark, ink: color, ink2: color, accent: color } };
+  return { name, light: { ...brand.light, ink: color, ink2: color, accentInk: color }, dark: { ...brand.dark, ink: color, ink2: color, accentInk: color } };
 }
 
 export function DocScreen({ path }: { path: string }) {
@@ -63,7 +64,7 @@ export function DocScreen({ path }: { path: string }) {
     const off = state.code === 'offline'; const missing = state.code === 'not_found';
     return <Screen><Empty title={off ? 'You are offline' : missing ? 'Page not found' : 'This page did not load'} body={missing ? 'That page does not exist or has moved.' : state.error} /><Button title="Try again" onPress={reload} /><Button kind="quiet" title="Go to the home page" onPress={() => go('Home')} /></Screen>;
   }
-  const d = state.doc;
+  const d = state.doc; const first = d.blocks[0]; // a page that opens with a plain heading gets it as its title
   const view = (
     <PullActionsList<PageDoc['blocks'][number]> renderScrollComponent={guideScroll}
       {...({ ref: list } as object)}
@@ -71,7 +72,7 @@ export function DocScreen({ path }: { path: string }) {
       contentContainerStyle={{ padding: space.l, gap: space.m }} keyboardShouldPersistTaps="handled"
       onScrollToIndexFailed={(e) => list.current?.scrollToOffset({ offset: e.averageItemLength * e.index, animated: true })}
       header={d.trail.length ? <Trail trail={d.trail} open={open} /> : undefined}
-      renderItem={({ item, index }) => <BlockView b={item} open={open} i={Math.min(index, 4)} />}
+      renderItem={({ item, index }) => index === 0 && first?.type === 'heading' ? <H1>{first.text}</H1> : <BlockView b={item} open={open} i={Math.min(index, 4)} />}
       ListEmptyComponent={<Empty title="Nothing here yet" body="Pull down to refresh." />}
     />
   );
@@ -84,12 +85,12 @@ function Trail({ trail, open }: { trail: PageDoc['trail']; open: (href: string) 
   const home = trail[0]?.label === 'Home' ? trail[0].href ?? '/' : '/';
   const rest = trail[0]?.label === 'Home' ? trail.slice(1) : trail;
   return (
-    <View accessibilityLabel="Breadcrumb" style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', paddingHorizontal: space.l, paddingTop: space.m }}>
-      <Pressy label="Home" role="link" onPress={() => open(home)}><Text style={{ color: c.ink, fontSize: type.small, textDecorationLine: 'underline', paddingRight: space.xs }}>Home</Text></Pressy>
+    <View accessibilityLabel="Breadcrumb" style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' }}>
+      <Pressy label="Home" role="link" onPress={() => open(home)} style={{ minWidth: HIT }}><Text style={{ color: c.ink, fontSize: type.small, textDecorationLine: 'underline', paddingRight: space.xs }}>Home</Text></Pressy>
       {rest.map((t, i) => (
         <View key={t.label + i} style={{ flexDirection: 'row', alignItems: 'center' }}>
           <Text style={{ color: c.text2, fontSize: type.small }}>{' / '}</Text>
-          {t.href && i < rest.length - 1 ? <Pressy label={t.label} role="link" onPress={() => open(t.href!)}><Text style={{ color: c.ink, fontSize: type.small, textDecorationLine: 'underline' }}>{t.label}</Text></Pressy> : <Text accessibilityState={{ selected: true }} style={{ color: c.text2, fontSize: type.small }}>{t.label}</Text>}
+          {t.href && i < rest.length - 1 ? <Pressy label={t.label} role="link" onPress={() => open(t.href!)} style={{ minWidth: HIT }}><Text style={{ color: c.ink, fontSize: type.small, textDecorationLine: 'underline' }}>{t.label}</Text></Pressy> : <Text accessibilityState={{ selected: true }} style={{ color: c.text2, fontSize: type.small }}>{t.label}</Text>}
         </View>
       ))}
     </View>

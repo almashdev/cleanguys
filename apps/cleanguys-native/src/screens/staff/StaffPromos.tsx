@@ -1,6 +1,7 @@
 import { View } from 'react-native';
 import { space } from '@almash/kit/native-app/theme';
-import { Empty, P } from '@almash/kit/native-app/ui';
+import { P } from '@almash/kit/native-app/ui';
+import { Empty } from '../../ui/rows';
 import { dollars } from '../../api/staff';
 import { ActForm, Page, Pill, Section, useRead } from './parts';
 

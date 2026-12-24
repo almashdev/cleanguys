@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { View } from 'react-native';
-import { Button, Card, Empty, Field, Note, P, Photo } from '@almash/kit/native-app/ui';
+import { Button, Card, Field, Note, P, Photo } from '@almash/kit/native-app/ui';
+import { Empty } from '../../ui/rows';
 import { space } from '@almash/kit/native-app/theme';
 import { daysWords, endingWords, type CompanyDoc, type FileData } from '../../api/staff-ops';
 import { Page, Section, Pill, useMe, when, type F } from '../staff/parts';

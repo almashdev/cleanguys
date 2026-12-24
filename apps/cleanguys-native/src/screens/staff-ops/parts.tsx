@@ -3,18 +3,18 @@
 // plain words beside the button), and the guide's blocks.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, Linking, Text, View } from 'react-native';
-import { useIsFocused } from '@react-navigation/native';
 import Constants from 'expo-constants';
 import { File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 import * as DocumentPicker from 'expo-document-picker';
-import { Button, Card, Field, H2, Note, P, Row, success } from '@almash/kit/native-app/ui';
+import { Button, Card, H2, Note, P, Row, success } from '@almash/kit/native-app/ui';
 import { space, type, useTheme } from '@almash/kit/native-app/theme';
 import { api } from '../../session';
 import { createStaffOpsApi, type Copy, type Done, type FileData, type Vals } from '../../api/staff-ops';
 import { guideBlocks, type GuideBlock, type Run } from '../../api/crew-guide';
 import { missing } from '../../api/staff';
-import { Choice, SwitchRow, type F } from '../staff/parts';
+import { Fold, FormFields, formLook, type F } from '../staff/parts';
+import { useReloadWhenShown, useShown } from '../../shown';
 
 export const ops = createStaffOpsApi(api.call);
 const extra = (Constants.expoConfig?.extra ?? {}) as { apiBase?: string };
@@ -25,7 +25,7 @@ export const SITE = new URL(extra.apiBase ?? 'https://cleanguys.ca/api/m/v1').or
  *  (the live pages), and on demand. Params are fixed per call: change the `params` object's content to read again. */
 export function useOps<T, C = Copy>(name: string, params: Record<string, string> = {}, every = 15, enabled = true) {
   const key = JSON.stringify(params);
-  const focused = useIsFocused();
+  const focused = useShown();
   const [data, setData] = useState<T | null>(null); const [copy, setCopy] = useState<C>({} as C); const [error, setError] = useState<string | null>(null); const [loading, setLoading] = useState(enabled);
   const live = useRef(true);
   const load = useCallback(async () => {
@@ -37,10 +37,14 @@ export function useOps<T, C = Copy>(name: string, params: Record<string, string>
   useEffect(() => {
     live.current = true;
     if (!enabled) { setLoading(false); return () => { live.current = false; }; }
-    setLoading(true); Promise.resolve().then(load);
+    Promise.resolve().then(load);
+    return () => { live.current = false; };
+  }, [load, enabled]);
+  useReloadWhenShown(load);
+  useEffect(() => {
     const t = focused && every > 0 ? setInterval(() => { if (AppState.currentState === 'active') load(); }, every * 1000) : null;
-    return () => { live.current = false; if (t) clearInterval(t); };
-  }, [load, every, focused, enabled]);
+    return () => { if (t) clearInterval(t); };
+  }, [load, every, focused]);
   return { data, copy, error, loading, reload: load };
 }
 
@@ -62,18 +66,13 @@ export function OpsForm({ name, label, hidden = {}, fields = [], kind = 'primary
     if (!r.ok) { setMsg({ ok: false, text: r.error }); return; }
     success(); setMsg({ ok: true, text: r.data.message }); if (!keep) setValues(start()); onDone?.(r.data);
   }
+  const { folds, idle } = formLook({ fields, kind, keep, values, saved: start() });
   return (
-    <View style={{ gap: space.m }}>
-      {fields.map((f) => {
-        const val = values[f.k];
-        if (f.type === 'select') return <Choice key={f.k} f={f} value={String(val)} onChange={(v) => set(f.k, v)} />;
-        if (f.type === 'switch') return <SwitchRow key={f.k} label={f.label} value={val === true} onChange={(v) => set(f.k, v)} />;
-        return <Field key={f.k} label={f.label} value={String(val ?? '')} onChangeText={(t) => set(f.k, t)} maxLength={f.max ?? (f.type === 'area' ? 4000 : 300)} multiline={f.type === 'area'}
-          placeholder={f.placeholder ?? (f.type === 'date' ? 'YYYY-MM-DD' : undefined)} keyboardType={f.type === 'int' ? 'number-pad' : f.type === 'date' ? 'numbers-and-punctuation' : 'default'} autoCapitalize="sentences" />;
-      })}
-      <Button title={label} kind={kind} busy={busy} onPress={go} />
+    <Fold on={folds} label={label}><View style={{ gap: space.m }}>
+      <FormFields fields={fields} values={values} set={set} />
+      {idle ? null : <Button title={label} kind={kind === 'quiet' && fields.length ? 'primary' : kind} busy={busy} onPress={go} />}
       {msg ? <Note kind={msg.ok ? 'ok' : 'bad'}>{msg.text}</Note> : null}
-    </View>
+    </View></Fold>
   );
 }
 
