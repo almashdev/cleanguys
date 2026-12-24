@@ -12,6 +12,8 @@ export const sql = (query: string): string => execFileSync('psql', ['-X', '-At',
 export async function signInAs(page: Page, role: 'admin' | 'sales' | 'dispatch' | 'finance', next = '/staff') {
   const r = await fetch(`${HUB}/__staff`, { method: 'POST', body: JSON.stringify({ role }) });
   expect(r.ok).toBe(true);
+  // the What's new pop-up opens once per person after a release and covers the desk on a fresh database: close it when it shows
+  await page.addLocatorHandler(page.getByTestId('whats-new'), () => page.getByTestId('whats-new-dismiss').click());
   await page.goto(`/sso/start?next=${encodeURIComponent(next)}`);
   await page.waitForURL((u) => u.pathname === next.split('?')[0]);
 }

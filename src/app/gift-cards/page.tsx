@@ -24,13 +24,13 @@ export default async function GiftCards() {
   const choices = [25, 50, 100, 200].filter((d) => d * 100 >= s.min_cents && d * 100 <= s.max_cents);
   return (
     <PageShell title="Gift cards" intro="Good for any CleanGuys service. Emailed on the day you choose. It never expires." trail={[['Gift cards']]} path="/gift-cards">
-      <div className="grid gap-8 lg:grid-cols-3">
-        <section aria-labelledby="buy" className="rounded-xl border border-border bg-card p-6 lg:col-span-2">
+      <div className="grid gap-8 lg:grid-cols-5">
+        <section aria-labelledby="buy" className="rounded-xl border border-border bg-card p-6 lg:col-span-3">
           <h2 id="buy" className="mb-4 font-heading text-2xl font-bold text-foreground">Buy a gift card</h2>
           {s.on ? <BuyGift choices={choices} min={dollars(s.min_cents)} max={dollars(s.max_cents)} today={day()} last={day(365)} />
             : <p className="text-foreground">Gift cards are not on sale right now. A card you already have still works.</p>}
         </section>
-        <section aria-labelledby="balance" className="h-fit rounded-xl border border-border bg-card p-6">
+        <section aria-labelledby="balance" className="h-fit rounded-xl border border-border bg-card p-6 lg:col-span-2">
           <h2 id="balance" className="mb-4 font-heading text-2xl font-bold text-foreground">Check a balance</h2>
           <ClientForm action={giftBalance} label="Check" tone="quiet" testId="gift-balance">
             <label className={labelCls}>Gift card code<input name="code" required maxLength={40} autoComplete="off" placeholder="GC-0000-0000-0000-0000" className={`${field} uppercase`} /></label>

@@ -7,7 +7,7 @@
 --      the invoice, the rewards tier and the books follow by themselves. A refund of it goes back on the card.
 --   4. No end date: in Ontario a gift card that was sold never expires (O. Reg. 17/05 s. 25.3).
 --   5. Books: 2300 is what CleanGuys owes on cards. Sold: cash to 2300. Used: 2300 to revenue and HST. Given free: 5220 to 2300.
--- from CarmaCars 3600 (gift cards): the ledger of moves, the lock, refunds back to the card; gifted rentals are left out.
+-- from CarmaCars 3600 (gift cards): the ledger of moves, the lock, refunds back to the card; gifted bookings are left out.
 create function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) returns void language plpgsql as $$
 declare d text := pg_get_functiondef(p_sig);
 begin

@@ -152,7 +152,7 @@ test('after the job: book again, report a problem with a photo, a free visit, an
   await row.getByText('Come back and make it right').click();
   await expectAccessible(dispatch, 'Problems on jobs');
   await row.getByLabel('Day').fill(sql(`select (${today} + 5)::text`));
-  await row.getByLabel('Crew').selectOption(j.crew);
+  await row.getByRole('combobox').selectOption(j.crew);
   await row.getByRole('button', { name: 'Book the free visit' }).click();
   await expect(row.getByText(/^Free visit/)).toBeVisible();
   await ctx.close();
