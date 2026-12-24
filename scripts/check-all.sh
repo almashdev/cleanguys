@@ -22,7 +22,7 @@ step "5b native app (unit tests)"; (cd apps/cleanguys-native && npm test --silen
 step "6 database suite"; bash scripts/test-db.sh
 step "6b ledger package suite"; PGURL_BASE="postgresql://postgres@127.0.0.1:${CLEANGUYS_LOCAL_PORT:-54403}" bash node_modules/@almash/kit/bin/ledger-test-db.sh
 step "7 generated types are current"; node scripts/gen-types.mjs; git diff --exit-code -- src/lib/db/types.ts
-step "8 build"; npx next build
+step "8 build"; npm run -s build
 step "9 start the build and the fake hub"
 CLEANGUYS_LOCAL_DB=cleanguys_e2e bash scripts/local-db.sh reset
 FAKE_HUB_PORT="$HUB_PORT" APP_URL="http://localhost:$PORT" node --experimental-strip-types --no-warnings tests/tools/fake-hub.mjs > /tmp/cleanguys-hub.log 2>&1 & PIDS+=($!)

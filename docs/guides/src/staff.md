@@ -250,13 +250,15 @@ CleanGuys does no work in house: every job is done by a subcontractor company. *
 > Tip: Use the portal at least once every 5 days. An account that is not used for 5 days in a row is suspended. You are warned by email on day 3, and you get it back by pressing **Ask for my access back**.
 
 ## Watch visitors (Sales) {#visitors}
-> blurb: Who is on the site and how ready they look.
+> blurb: The live map, and how ready each visitor looks.
 
-1. Open **Visitors**. **Live now** shows each visit: the page, the pages seen and a score.
-2. **Why** explains the score: the pages and actions that suggest someone is ready to book.
-3. A visit that sent a form shows **Lead**. Open the lead from **Leads**.
+1. Open **Visitors**. The live map shows who is on the site now, and the leads and jobs of the last 7 days. It updates by itself.
+2. Tap a pin or a line of the list for the town, the page and how the person found us. A lead or a job opens from its card.
+3. **World** shows people outside Ontario. **Full screen** suits a TV.
+4. Under the map, **Live now** lists each visit: the page, the pages seen and a score. **Why** explains the score: the pages and actions that suggest someone is ready to book.
+5. A visit that sent a form shows **Lead**. Open the lead from **Leads**.
 
-> Note: No third-party tracker is involved, and a visitor has no name until they send a form.
+> Note: No third-party tracker is involved. A place on the map is about a town, never an address. A visitor has no name until they send a form.
 
 ## Prize games (Sales) {#games}
 > blurb: Codes won in the site's games.

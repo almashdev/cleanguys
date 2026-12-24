@@ -47,7 +47,8 @@ describe('reads', () => {
     expect(readParams('visitors', { view: 'history' })).toEqual({ view: 'history' });
     expect(readParams('visitors', { view: 'all' })).toEqual({ view: 'live' });
     expect(readParams('search', { q: 'ab\ncd' })).toEqual({});
-    expect(Object.keys(READS).length).toBe(14);
+    expect(Object.keys(READS).length).toBe(15);
+    expect(READS.live_map).toMatchObject({ call: 'staff_read', name: 'live_map' });
   });
   it('run the door read the site page runs, with the caller as the person', async () => {
     m.door.mockResolvedValue({ rows: [] });

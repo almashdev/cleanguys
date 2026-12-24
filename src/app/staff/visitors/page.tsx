@@ -1,8 +1,11 @@
 import '@almash/kit/lens/lens.css';
+import '@almash/kit/live-map/live-map.css';
 import Link from 'next/link';
+import { LiveMap } from '@almash/kit/live-map/LiveMap';
 import { LensPanel } from '@almash/kit/lens';
 import { Card, Empty, PageTitle, Pill, when } from '@/features/staff/ui';
 import { door, showable } from '@/lib/db';
+import { liveMap } from '@/server/live-map';
 import { requireStaff } from '@/server/session';
 import { COPY } from '@/features/staff-ops/copy';
 
@@ -11,12 +14,14 @@ export default async function VisitorsPage({ searchParams }: { searchParams: Pro
   const me = await requireStaff('/staff/visitors');
   const view = (await searchParams).view === 'history' ? 'history' : 'live';
   let v: Visitors | null = null, refused = '';
-  try { v = await door<Visitors>(me, 'staff_read', 'visitors', { view }); } catch (e) { refused = showable(e); }
+  const [list, map] = await Promise.allSettled([door<Visitors>(me, 'staff_read', 'visitors', { view }), liveMap.read(me)]);
+  if (list.status === 'fulfilled') v = list.value; else refused = showable(list.reason);
   return (
     <>
       <PageTitle title={COPY.visitors.title} sub={COPY.visitors.sub} />
+      {me.role === 'admin' || me.role === 'sales' ? <section className="mb-6"><LiveMap endpoint="/api/staff/live-map" initial={map.status === 'fulfilled' ? map.value : undefined} words={{ area: 'Ontario', order: 'Job', leads: 'Leads and jobs' }} /></section> : null}
       {refused || !v ? <Empty>{refused}</Empty> : (
-        <Card title={view === 'live' ? `${v.on_site_now} on the site now` : 'Last 30 days'} action={<p className="flex gap-1 text-sm">
+        <Card title={view === 'live' ? `Visits in the last ${v.live_minutes} minutes` : 'Last 30 days'} action={<p className="flex gap-1 text-sm">
           <Link href="/staff/visitors" className={`inline-flex min-h-9 items-center rounded-full px-3 ${view === 'live' ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-800'}`}>Live now</Link>
           <Link href="/staff/visitors?view=history" className={`inline-flex min-h-9 items-center rounded-full px-3 ${view === 'history' ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-800'}`}>History</Link></p>}>
           {v.rows.length === 0 ? <Empty>{view === 'live' ? `Nobody has been on the site in the last ${v.live_minutes} minutes.` : 'No visits recorded yet.'}</Empty> : (

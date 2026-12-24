@@ -89,7 +89,7 @@ export async function proxy(req: NextRequest) {
   return res;
 }
 
-export const config = { matcher: ['/((?!_next/static|images/|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|txt|xml)$).*)', '/robots.txt', '/sitemap.xml', '/llms.txt'] };
+export const config = { matcher: ['/((?!_next/static|images/|live-map/|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|txt|xml)$).*)', '/robots.txt', '/sitemap.xml', '/llms.txt'] };
 
 /** Airwallex's payment form (REQ-064: card, Apple Pay and Google Pay in Airwallex's own frames) loads on the pay page only:
  *  its script, frames and calls are added to the kit's CSP for that page. Every other page keeps the kit policy as it is. */
