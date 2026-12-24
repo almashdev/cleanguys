@@ -1,19 +1,25 @@
 import { useCallback, useEffect, useState } from 'react';
 import { AppState } from 'react-native';
-import { NavigationContainer, DefaultTheme, DarkTheme, type LinkingOptions } from '@react-navigation/native';
+import { createNavigationContainerRef, NavigationContainer, DefaultTheme, DarkTheme, type LinkingOptions } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import * as Linking from 'expo-linking';
+import * as Notifications from 'expo-notifications';
+import * as QuickActions from 'expo-quick-actions';
+import { getInitialNotification, getMessaging, onNotificationOpenedApp } from '@react-native-firebase/messaging';
 import { ThemeProvider, useTheme } from '@almash/kit/native-app/theme';
 import { Frame } from '@almash/kit/native-app/Layout';
 import { ScreenGuard } from '@almash/kit/native-app/problem';
 import { PortalShell } from '@almash/kit/native-app/PortalShell';
+import { useAlertTaps, useGlance, useQuickActions } from '@almash/kit/native-app/useGlance';
 import { Button, H1, Note, Screen, Skeleton } from '@almash/kit/native-app/ui';
 import { linkToken, type Meta } from './src/api';
 import { brand } from './src/brand';
 import { api, clearAll, clearRole, getFunctions, getRoles, saveCrew, unlock, type Role } from './src/session';
 import { refreshAlerts } from './src/push';
+import { glance } from './src/glance';
+import { QUICK } from './src/quick';
 import { matchLink } from './src/links';
 import { allAuth, allLinks, allPortals, allScreens } from './src/slices';
 import { AccountTab } from './src/screens/AccountTab';
@@ -34,13 +40,19 @@ const linking: LinkingOptions<Stack> = {
   }
 };
 
+const nav = createNavigationContainerRef<Stack>();
+const openPath = (path: string) => { const m = matchLink(path, allLinks); if (m && allScreens[m.screen] && nav.isReady()) nav.navigate('Page', m); };
+const taps = { initial: () => getInitialNotification(getMessaging()), opened: (l: (m: { data?: Record<string, unknown> }) => void) => onNotificationOpenedApp(getMessaging(), l) };
+
 function Main({ roles, fns, meta, refresh }: { roles: Role[]; fns: string[]; meta: Meta | null; refresh: () => void }) {
-  const { c, dark } = useTheme();
+  const { c, dark } = useTheme(); const [ready, setReady] = useState(false);
+  useQuickActions(QuickActions, QUICK, [...roles, ...fns], openPath, ready);
+  useAlertTaps(Notifications, taps, openPath, ready);
   const base = dark ? DarkTheme : DefaultTheme;
   // the Account tab closes the public portal: sign in, settings, sign out
   const portals = allPortals.map((p) => p.id === 'public' ? { ...p, tabs: [...p.tabs, { id: 'account', label: roles.length ? 'Account' : 'Sign in', render: () => <AccountTab methods={methods} roles={roles} meta={meta} onSignedIn={refresh} signOut={async (r) => { if (r === 'client') await api.signOut(); else if (r === 'crew') await api.crewSignOut(); await clearRole(r); refresh(); }} /> }] } : p);
   return (
-    <NavigationContainer linking={linking} theme={{ ...base, colors: { ...base.colors, primary: c.ink, background: c.bg, card: c.card, text: c.text, border: c.line } }}>
+    <NavigationContainer ref={nav} onReady={() => setReady(true)} linking={linking} theme={{ ...base, colors: { ...base.colors, primary: c.ink, background: c.bg, card: c.card, text: c.text, border: c.line } }}>
       <S.Navigator screenLayout={({ children }) => <ScreenGuard>{children}</ScreenGuard>}>
         <S.Screen name="Home" options={{ headerShown: false }}>{() => <Frame><PortalShell portals={portals} roles={[...roles, ...fns]} /></Frame>}</S.Screen>
         <S.Screen name="Page" options={({ route }) => ({ title: allScreens[route.params.screen]?.title ?? '' })}>
@@ -70,7 +82,13 @@ function Root() {
     setRoles(live); setFns(live.includes('staff') ? await getFunctions() : []); setState('in');
     if (live.includes('client') || live.includes('crew')) refreshAlerts().catch(() => {});
   }, []);
-  useEffect(() => { Promise.resolve().then(check); }, [check]);
+  // an alert can start the app behind the Lock Screen (it renews the widget): asking for Face ID or reading the keychain waits for the front
+  useEffect(() => {
+    if (AppState.currentState !== 'background') { Promise.resolve().then(check); return; }
+    const s = AppState.addEventListener('change', (a) => { if (a === 'active') { s.remove(); check(); } });
+    return () => s.remove();
+  }, [check]);
+  useGlance(glance, [...roles, ...fns].join(), state === 'in');
   // the crew sign-in link from the email opens the app (universal link or app link): finish it with its one-use token
   useEffect(() => {
     const finish = async (url: string | null) => {

@@ -7,7 +7,8 @@ import { mobileModule as investor } from './investor';
 import { mobileModule as staff } from './staff';
 import { mobileModule as staffOps } from './staff-ops';
 import { mobileModule as admin } from './admin';
+import { mobileModule as glance } from './glance';
 
 /** Every slice module, in match order. The route handler asks the module that owns a matched route to answer it. */
-export const MODULES: readonly MobileModule[] = [pub, client, crew, fleet, investor, staff, staffOps, admin];
+export const MODULES: readonly MobileModule[] = [pub, client, crew, fleet, investor, staff, staffOps, admin, glance];
 export const MODULE_ROUTES = MODULES.flatMap((m) => m.routes);

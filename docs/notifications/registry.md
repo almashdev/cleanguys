@@ -3,7 +3,9 @@
 Source: this repo's email catalogue plus the kit investor emails. Reference: the CarmaCars alert matrix. Email goes through the notification outbox (Amazon SES).
 
 - Portals: public site, client account, subcontractor (crew) portal, staff, admin, investor
-- Push: NONE (no push code in this repo)
+- Phone alerts: clients (every transactional client email) and crew companies (every portal notice), through Firebase (0070_phone_alerts.sql, 0101_glance.sql). Staff and investors: none yet
+- Widget, Lock Screen and Dynamic Island card: 0101_glance.sql, src/features/mobile/glance-view.ts
+- What each event shows on a phone and the page a tap opens: map.json, checked by `npm run check:notifications`
 - SMS: text_outbox through the hub gateway (tick.ts; app.outbox_urgent_text)
 - In-app: notifications table (0010_notifications.sql); no rule table
 
@@ -127,7 +129,8 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 
 ## Gaps against the CarmaCars standard
 
-- Verified: No push channel at all in this repo, and the vendored kit is 0.1.7 (VENDORED_FROM), two versions behind 0.3.0
+- Done (Dec 24): phone alerts, and the map of what every event shows on a phone (map.json)
+- Open: staff have no phone alerts (email and the Alerts list only)
 - Checked in code: the review request exists (`client_review_request`, 0066) next to `client_tip_thanks`. The contact page has no form that sends mail, so there is no contact acknowledgement to send; chat hand-over alerts exist (0067).
 - Verified: Every brand vendors kit 0.2.1 (cleanguys 0.1.7). Kit 0.3.0 (almash packages/kit, SES for every category, no Resend) is not in any brand. PiggyBank still sends marketing through Resend only (piggybank/src/integrations/mail/index.ts:17). Fix: re-vendor 0.3.0 and apply sql/upgrade-email-ses-only.sql.tmpl per brand.
 - Verified: Texts leave through the hub gateway on the shared line in six brands (AdRunners, BuyBack, CleanGuys, Boook, Ajar, Zillions). TokenRocket and PiggyBank have no text queue. The shared Quo/Twilio line itself is REQ-065, not started: it needs the Quo key and a Twilio account from the owner, so texts cannot reach phones yet.

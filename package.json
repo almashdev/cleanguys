@@ -20,6 +20,7 @@
     "check:old-features": "node scripts/check-old-features.mjs",
     "check:migrations": "node node_modules/@almash/kit/bin/check-migrations.mjs",
     "check:registry": "node node_modules/@almash/kit/bin/check-notification-registry.mjs",
+    "check:notifications": "node node_modules/@almash/kit/bin/notification-map.mjs",
     "emails:build": "node emails/build.mjs",
     "check": "bash scripts/check-all.sh",
     "db:up": "bash scripts/local-db.sh up",
