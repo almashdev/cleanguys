@@ -80,7 +80,7 @@ Client rewards (section `rewards`: tier thresholds and percents, birthday percen
 ## Flags for the owner (not invented, not removed silently)
 
 - Removed: four hard-coded testimonials and the 5.0 from 50 reviews rating markup. Neither could be traced to a source. The site links to the Google and HomeStars pages instead.
-- Still on the site, unverified: "2,500+ Properties Served", "20+ Crews Available", "Fully Insured", and the named retail clients on the commercial page. Confirm or change them.
+- Removed (REQ-068), no source found: "2,500+ Properties Served", "20+ Crews Available", "8+ Years", the named retail clients on the commercial page, "24/7 emergency response", "monthly billing" and similar lines. "Fully Insured" is now "Insured Crews": migration 0037 stops offers to a company without approved insurance and WSIB proof. A line comes back only with proof from the owner.
 - Privacy and terms texts are first drafts and show as drafts in Admin until approved.
 - Prize game values are defaults to confirm: 5% (40), 10% (28), $25 (15), 15% (8), another go (5), $50 rare (4), off the first clean, 30 days. Change them in `/staff/games`.
 - R4.1 defaults to confirm: no-show fee $75, lockout fee $50, extra time at the added-hour price, 2 photos on a damage claim, suspension after 5 days without the portal (warning on day 3), listings renewed after 7 days, 2 active crews wanted per service. The two WhatsApp group links are empty until pasted in Settings. The home hero shows the house mark drawn in where the wordmark was.

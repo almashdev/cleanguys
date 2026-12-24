@@ -43,6 +43,10 @@ describe('the service area', () => {
     const m = servedMap(areas, idx, false);
     expect([...m.keys()].sort()).toEqual(['canada-ontario-the-annex', 'canada-ontario-toronto']);
   });
+  it('a neighbourhood with no published population is served too, but stays out of the index', () => {
+    const real: typeof areas = [{ slug: 'mississauga', name: 'Mississauga', region: 'GTA' }];
+    expect(servedMap(real).get('canada-ontario-port-credit')?.slug).toBe('mississauga'); expect(corePlaces(real).some((p) => p.slug === 'canada-ontario-port-credit')).toBe(false);
+  });
   it('the core holds Canada, Ontario and the served places', () => {
     const c = corePlaces(areas);
     expect(c.length).toBeGreaterThan(2);

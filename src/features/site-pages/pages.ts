@@ -7,9 +7,10 @@ import { phoneDisplay } from '@/server/facts';
 import { HOME_FAQ, MORE_FAQ } from '@/lib/faq';
 import { locations, getLocationBySlug } from '@/lib/locations';
 import { PAGES } from '@/lib/pages';
+import { cityLocal } from '@/lib/seo/city';
 import { QUOTE_SERVICES } from '@/lib/quote-options';
 import { getOtherServices, getServiceBySlug, services } from '@/lib/services';
-import { ABOUT, AREAS, FOOTER_LINKS, BLOG_PAGE, EMPTY_BLOG, CAREERS, COMMERCIAL, CONTACT, FAQ_PAGE, HERO, HOW, LINK_EXPIRED, QUOTE, REVIEWS, SERVICES_HEAD, SUB, TRUST, UNSUBSCRIBE, VALUES, WHY } from './copy';
+import { ABOUT, AREAS, CITY, FOOTER_LINKS, BLOG_PAGE, EMPTY_BLOG, CAREERS, COMMERCIAL, CONTACT, FAQ_PAGE, HERO, HOW, LINK_EXPIRED, QUOTE, REVIEWS, SERVICES_HEAD, SUB, TRUST, UNSUBSCRIBE, VALUES, WHY } from './copy';
 import { h2, h3, img, para, plain, run, shell, tel, trailOf, wa, type Action, type Blk, type Card, type PageDoc, type Run } from './doc';
 import { htmlToBlocks } from './html';
 import { FOR_WHO, seasonCalendar, serviceSections } from './service-sections';
@@ -150,12 +151,18 @@ export function serviceDoc(c: Ctx, slug: string): PageDoc | null {
   ], s.metaDescription);
 }
 export function locationDoc(c: Ctx, slug: string): PageDoc | null {
-  const l = getLocationBySlug(slug); if (!l) return null;
+  const l = getLocationBySlug(slug); const d = cityLocal(slug); if (!l || !d) return null;
   return page(`/locations/${l.slug}`, l.city, [['Services', '/services'], [l.city]], [
-    { type: 'hero', title: `Exterior Property Services in ${l.city}`, lead: l.intro, actions: [{ label: `Get a Free Estimate in ${l.city}`, href: '#quote', kind: 'primary' }] },
-    para(`Proudly serving ${l.city} and surrounding neighbourhoods since 2018`, 'lead'),
-    h2(`Our Services in ${l.city}`, { center: true }), { type: 'cards', layout: 'compact', items: services.map((s) => serviceCard(c, s, true)) },
-    h2('Other Areas We Serve', { center: true }), { type: 'chips', items: locations.filter((x) => x.slug !== l.slug).map((x) => ({ label: `Exterior services in ${x.city}`, href: `/locations/${x.slug}` })) },
+    { type: 'hero', title: `Exterior Property Services in ${l.city}`, lead: d.lead, actions: [{ label: `Get a Free Estimate in ${l.city}`, href: '#quote', kind: 'primary' }] },
+    { type: 'stats', items: d.stats.map((x) => ({ ...x })) },
+    h2(CITY.homes(l.city)), para(d.homes.text), { type: 'table', head: [d.homes.caption, ''], rows: d.homes.bars.map((b) => [b.label, b.text]) },
+    h2(CITY.services(l.city)), { type: 'cards', items: d.services.map((s) => ({ title: s.name, body: s.note, href: s.href })) }, { type: 'chips', items: d.others.map((s) => ({ label: s.name, href: s.href })) },
+    h2(CITY.season(l.city)), para(d.season.text), { type: 'table', head: ['Service', 'Good months'], rows: d.season.rows.map((r) => [r.names.join(', '), r.span]) },
+    h2(CITY.rules(l.city)), ...d.rules.flatMap((r): Blk[] => [h3(r.title), { type: 'text', runs: [run(`${r.text} `), run(r.source, { href: r.url }), run('.')] }]),
+    ...(d.bylaws ? [{ type: 'links', items: [{ label: d.bylaws.label, href: d.bylaws.url }] } as Blk] : []),
+    h2(CITY.hoods(l.city)), para(d.hoodsText), { type: 'chips', items: d.hoods.map((h) => ({ label: h.people ? `${h.name}: ${h.people}` : h.name, href: h.href })) },
+    h2(CITY.nearby), { type: 'chips', items: d.nearby.map((n) => ({ label: `${n.city}, ${n.km} km`, href: `/locations/${n.slug}` })) },
+    para(`Sources: ${d.sources.map((x) => x.name).join('; ')}.`, 'small'),
     ...quoteSection(c, { city: l.city })
   ], l.metaDescription);
 }

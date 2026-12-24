@@ -10,7 +10,7 @@ import { htmlToBlocks, safeHref } from './html';
 import { aboutDoc, areasDoc, blogDoc, blogPostDoc, cancellationDoc, careersDoc, commercialDoc, contactDoc, ctxOf, faqDoc, guideDoc, homeDoc, howItWorksDoc, legalDoc, linkExpiredDoc, locationDoc, moreDoc, notePostDoc, notesDoc, quoteDoc, serviceDoc, servicesDoc, subcontractorDoc, unsubscribeDoc } from './pages';
 import { POLICY_FALLBACK } from './policy';
 import { hubDoc, partnerHomeDoc, partnerPrivacyDoc, partnerQuoteDoc, partnerServiceDoc, placesIndexDoc, versusDoc, vizToBlocks } from './seo-doc';
-import { hubContent, versusContent } from './seo';
+import { hubContent, placesContent, versusContent } from './seo';
 import { placeIndex } from '@/lib/seo/world';
 import { MOBILE_ROUTES, matchRoute } from '@/features/mobile/contract';
 
@@ -32,7 +32,7 @@ const every = (): Array<[string, PageDoc]> => [
   ['guide', guideDoc(c, { title: 'Guide', blurb: 'b', sections: [{ slug: 's1', title: 'Start', blurb: '', html: '<p>Do it.</p><ul><li>a</li></ul>' }] })],
   ['privacy', legalDoc(c, { slug: 'privacy', title: 'Privacy', body_md: '## What\n\nText **bold**.', effective_on: '2026-01-01', version: 3 })],
   ['hub', hubDoc(place as never, { slug: 'toronto', name: 'Toronto', region: 'GTA' }, [{ slug: 'window-cleaning', name: 'Window Cleaning' }], placeIndex([]))],
-  ['places', placesIndexDoc(null, [place as never])], ['versus', versusDoc(c, sv, { ...sv, slug: 'gutter-cleaning', name: 'Gutter Cleaning' }, null, true)],
+  ['places', placesIndexDoc([{ slug: 'ajax', name: 'Ajax', kind: 'municipality' }])], ['versus', versusDoc(c, sv, { ...sv, slug: 'gutter-cleaning', name: 'Gutter Cleaning' }, null, true)],
   ['partner', partnerHomeDoc(partner, 'pro.example.ca')], ['partner service', partnerServiceDoc(partner, 'pro.example.ca', 'windows')!], ['partner quote', partnerQuoteDoc(partner, 'pro.example.ca', 'windows')], ['partner privacy', partnerPrivacyDoc(partner, 'pro.example.ca')]
 ];
 const text = (b: Blk): string[] => {
@@ -115,9 +115,15 @@ describe('the seo pages', () => {
     const inside = hubContent(place as never, { slug: 'toronto', name: 'Toronto', region: 'GTA' }, [{ slug: 'window-cleaning', name: 'Window Cleaning' }], placeIndex([]));
     expect(inside.sections.find((s) => s.id === 'services')?.links?.[0]?.href).toBe('/get/window-cleaning/in/toronto');
   });
+  it('the places page lists the ten city pages first, then the other areas that have a page', () => {
+    const p = placesContent([{ slug: 'toronto', name: 'Toronto', kind: 'municipality' }, { slug: 'ajax', name: 'Ajax', kind: 'municipality' }, { slug: 'atlantis', name: 'Atlantis', kind: 'municipality' }]);
+    expect(p.cities.map((x) => x.href)).toEqual(locations.map((l) => `/locations/${l.slug}`)); for (const x of p.cities) expect(x.note, x.name).not.toBe('');
+    expect(p.more).toEqual([{ label: 'Ajax', href: '/in/canada-ontario-ajax' }]);
+  });
   it('service against service compares price and season, and refuses booking in a place we do not serve', () => {
     const v = versusContent(sv, { ...sv, slug: 'gutter-cleaning', name: 'Gutter Cleaning', from_price_cents: null }, place as never, false);
     expect(v.sections[0]!.table?.rows[1]).toEqual(['Price', 'From $150', 'Written quote']);
+    expect(v.sections[0]!.table?.rows[2]).toEqual(['Good months', 'April to October', 'April and May, then October and November']);
     expect(v.sections[1]!.paras[0]).toContain('We do not serve Toronto yet');
     expect(versusDoc(c, sv, sv, place as never, false).blocks.some((b) => b.type === 'form')).toBe(false);
   });

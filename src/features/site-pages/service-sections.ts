@@ -22,10 +22,12 @@ export function seasonSection(service: { slug: string; name: string }, place: Se
       id: 'season', heading: `When to book ${service.name.toLowerCase()} in ${place.name}`, icon: 'calendar',
       paras: [answer, `${at.of} averages ${degrees(cold.t)} in ${cold.m} and ${degrees(hot.t)} in ${hot.m}. Source: ${at.c.source}, station ${at.c.station}.`],
       stats: [{ value: s.span, label: 'Good months', icon: 'calendar' }],
-      ...(opts.chart ? { chart: { caption: `Average temperature by month, ${at.of}`, bars: temps.map((x) => ({ label: x.m.slice(0, 3), value: Math.round(x.t + 40), text: degrees(x.t) })), max: 80 } } : {})
+      ...(opts.chart && s.span !== 'Any month' ? { chart: { caption: `Average temperature by month, ${at.of}`, bars: temps.map((x) => ({ label: x.m.slice(0, 3), value: Math.round(x.t + 40), text: degrees(x.t) })), max: 80 } } : {})
     }
   };
 }
+/** The good months of a service in Toronto ("April to October", "Any month"), or null when there is no rule for it. */
+export const goodMonths = (slug: string): string | null => { const c = climateOf('toronto'); return (c && seasonOf(slug, c)?.span) || null; };
 /** How often, how a visit goes and how to get ready. The same advice wherever the work is done. */
 export function visitSections(service: { slug: string; name: string }): VizSection[] {
   const c = climateOf('toronto'); const s = c ? seasonOf(service.slug, c) : null; const name = service.name.toLowerCase();

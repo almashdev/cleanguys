@@ -8,9 +8,11 @@ interface ServiceGridProps {
   compact?: boolean
   showCTA?: boolean
   headingAs?: "h1" | "h2"
+  /** Where the estimate button goes: the form on this page, or the quote page when the page has none. */
+  quoteHref?: string
 }
 
-export function ServiceGrid({ compact = false, showCTA = true, headingAs: Heading = "h2" }: ServiceGridProps) {
+export function ServiceGrid({ compact = false, showCTA = true, headingAs: Heading = "h2", quoteHref = "#quote" }: ServiceGridProps) {
   const CtaHeading = Heading === "h1" ? "h2" : "h3"
   return (
     <section id="services" className="py-20 md:py-28 bg-background">
@@ -50,7 +52,7 @@ export function ServiceGrid({ compact = false, showCTA = true, headingAs: Headin
               variant="secondary"
               className="text-xl font-semibold px-8 py-6 min-h-14 bg-background text-foreground hover:bg-background/90"
             >
-              <Link href="#quote">Get a Free Estimate</Link>
+              <Link href={quoteHref}>Get a Free Estimate</Link>
             </Button>
           </div>
         )}

@@ -3,7 +3,6 @@ export interface Location {
   city: string
   metaTitle: string
   metaDescription: string
-  intro: string
 }
 
 export const locations: Location[] = [
@@ -12,90 +11,70 @@ export const locations: Location[] = [
     city: "Toronto",
     metaTitle: "Exterior Property Services in Toronto | CleanGuys",
     metaDescription:
-      "Professional exterior property services in Toronto. Window cleaning, gutter cleaning, pressure washing, and more. Serving Toronto since 2018. Free estimates.",
-    intro:
-      "CleanGuys has been proudly serving Toronto homeowners and businesses since 2018. From downtown condos to suburban homes, we deliver professional exterior property services across every neighbourhood in the city.",
+      "Exterior services in Toronto for houses, low-rise buildings and storefronts: windows, gutters, snow and more, with the city rules and best months to book.",
   },
   {
     slug: "mississauga",
     city: "Mississauga",
     metaTitle: "Exterior Property Services in Mississauga | CleanGuys",
     metaDescription:
-      "Professional exterior property services in Mississauga. Window cleaning, pressure washing, gutter cleaning, and more. Free estimates available.",
-    intro:
-      "CleanGuys provides reliable exterior property services throughout Mississauga. From Port Credit to Streetsville, we keep homes and businesses looking their best with professional cleaning and maintenance.",
+      "Exterior services in Mississauga, from Port Credit to Malton: window and gutter cleaning, pressure washing and snow, with local by-law hours and best months.",
   },
   {
     slug: "brampton",
     city: "Brampton",
     metaTitle: "Exterior Property Services in Brampton | CleanGuys",
     metaDescription:
-      "Professional exterior property services in Brampton. Window cleaning, gutter cleaning, pressure washing, landscaping, and snow removal. Free estimates.",
-    intro:
-      "CleanGuys serves the growing community of Brampton with comprehensive exterior property services. Whether you need window cleaning, pressure washing, or snow removal, we're here to help.",
+      "Exterior services in Brampton: driveways, gutters, siding, windows and snow for a city of houses, with the 11 am sidewalk rule and the best months to book.",
   },
   {
     slug: "vaughan",
     city: "Vaughan",
     metaTitle: "Exterior Property Services in Vaughan | CleanGuys",
     metaDescription:
-      "Professional exterior property services in Vaughan. Window cleaning, pressure washing, gutter cleaning, and more. Serving Vaughan and surrounding areas.",
-    intro:
-      "From Woodbridge to Maple, CleanGuys delivers professional exterior property services throughout Vaughan. Our team knows the area and provides reliable service you can count on.",
+      "Exterior services in Vaughan for Woodbridge, Maple, Kleinburg and Concord: gutters, interlock, windows and snow, with the tool hours and best months.",
   },
   {
     slug: "markham",
     city: "Markham",
     metaTitle: "Exterior Property Services in Markham | CleanGuys",
     metaDescription:
-      "Professional exterior property services in Markham. Window cleaning, gutter cleaning, pressure washing, landscaping, and snow removal. Free estimates.",
-    intro:
-      "CleanGuys proudly serves Markham with top-quality exterior property services. From historic Unionville to new developments, we keep properties looking pristine year-round.",
+      "Exterior services in Markham, from Unionville to Cornell: careful washing for older homes, gutters, windows and snow, plus the noise rule and best months.",
   },
   {
     slug: "richmond-hill",
     city: "Richmond Hill",
     metaTitle: "Exterior Property Services in Richmond Hill | CleanGuys",
     metaDescription:
-      "Professional exterior property services in Richmond Hill. Window cleaning, pressure washing, gutter cleaning, and more. Get your free estimate today.",
-    intro:
-      "CleanGuys provides comprehensive exterior property services to Richmond Hill residents and businesses. Our experienced team delivers professional results on every job.",
+      "Exterior services in Richmond Hill, from Richvale to Oak Ridges: snow, gutters, windows and driveways, with leaf blower hours and the best months to book.",
   },
   {
     slug: "oakville",
     city: "Oakville",
     metaTitle: "Exterior Property Services in Oakville | CleanGuys",
     metaDescription:
-      "Professional exterior property services in Oakville. Window cleaning, gutter cleaning, pressure washing, driveway sealing, and more. Free estimates.",
-    intro:
-      "CleanGuys serves Oakville with premium exterior property services. From lakefront properties to established neighbourhoods, we maintain the high standards Oakville residents expect.",
+      "Exterior services in Oakville, from Bronte to Glenorchy: gardens, windows, gutters and driveway snow, with the town rules and best months to book.",
   },
   {
     slug: "etobicoke",
     city: "Etobicoke",
     metaTitle: "Exterior Property Services in Etobicoke | CleanGuys",
     metaDescription:
-      "Professional exterior property services in Etobicoke. Window cleaning, pressure washing, gutter cleaning, landscaping, and snow removal. Free estimates.",
-    intro:
-      "CleanGuys delivers reliable exterior property services throughout Etobicoke. From the Kingsway to Long Branch, we keep homes and businesses looking their best.",
+      "Exterior services in Etobicoke, from Long Branch to Rexdale: gutters, windows, driveways and snow, with the neighbourhoods we cover and Toronto rules.",
   },
   {
     slug: "scarborough",
     city: "Scarborough",
     metaTitle: "Exterior Property Services in Scarborough | CleanGuys",
     metaDescription:
-      "Professional exterior property services in Scarborough. Window cleaning, gutter cleaning, pressure washing, and more. Serving Scarborough since 2018.",
-    intro:
-      "CleanGuys proudly serves Scarborough with professional exterior property services. Our team provides reliable, high-quality service to homes and businesses across the area.",
+      "Exterior services in Scarborough, from the Bluffs to Malvern: driveways, gutters, siding and snow, with neighbourhood figures and Toronto by-law hours.",
   },
   {
     slug: "north-york",
     city: "North York",
     metaTitle: "Exterior Property Services in North York | CleanGuys",
     metaDescription:
-      "Professional exterior property services in North York. Window cleaning, pressure washing, gutter cleaning, and more. Get your free estimate today.",
-    intro:
-      "From Willowdale to Don Mills, CleanGuys delivers exceptional exterior property services throughout North York. Trust our experienced team to keep your property looking great.",
+      "Exterior services in North York, from Willowdale to Don Mills: windows, gutters, stone and snow, with neighbourhood figures and City of Toronto rules.",
   },
 ]
 

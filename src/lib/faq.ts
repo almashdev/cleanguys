@@ -10,7 +10,7 @@ export const HOME_FAQ = [
   },
   {
     "question": "Is CleanGuys insured?",
-    "answer": "Yes, CleanGuys is fully insured for all residential and commercial exterior property services across the GTA."
+    "answer": "Yes, crews are insured. Every crew company that takes a CleanGuys job must show us proof of liability insurance and its WSIB papers first. When a document expires, they get no new jobs until it is renewed."
   },
   {
     "question": "How do I get a free estimate from CleanGuys?",
