@@ -9,11 +9,11 @@ sort: 12
 > blurb: Tell us about the property; we reply within one business day.
 
 1. Open Get a quote.
-2. Fill in your **Full name** and a **Phone number** or an **Email address** (or both).
-3. Choose the **Property type** and the **Service needed**.
-4. Write the **Street address**, the **City** and the **Postal code**, and a **Preferred date** if you have one.
-5. Tell us what you need under **Details**.
-6. Press **Send My Request**. You see your request number and a link to **See your request**.
+2. Under **Work**, tick every service you need and press **Next**.
+3. Under **Property**, choose the **Property type** and answer what you can. Write the **Street address**, the **City** and the **Postal code**, and a **Preferred date** if you have one. Add up to six photos.
+4. A gate code goes under **Getting in**. Only the crew that does your job sees it.
+5. Some services show a price range. It is an estimate: the written quote is the price.
+6. Under **Contact**, write your **Full name** and a **Phone number** or an **Email address** (or both). Press **Send My Request**. You see your request number and a link to **See your request**.
 
 > Tip: The seasonal reminders box is optional. Leaving it empty never stops us answering you.
 
@@ -22,7 +22,7 @@ sort: 12
 ## Follow your request {#my-request}
 > blurb: The private page in your confirmation email.
 
-The link in your confirmation email opens a page only you can see.
+The link in your confirmation email opens a page only you can see. It lists what you asked for, and you can add photos there until the quote is settled.
 
 | Status | What it means |
 | --- | --- |

@@ -25,6 +25,8 @@ export const HOME_FAQ = [
 // How the site itself works (true of this build: the quote form, the request page, the reply time shown on the form).
 export const MORE_FAQ = [
   { question: 'How does a quote request work?', answer: 'Choose the service, tell us about the property and send the form. You get an email with your request number, and we reply with a written quote within one business day.' },
+  { question: 'Can I ask for several services at once?', answer: 'Yes. Tick every service you need in one request. The written quote lists each one on its own line, and we can take any of them off before you accept.' },
+  { question: 'Can I send photos?', answer: 'Yes. Add up to six photos in the form, or later on your request page. They are private: only you and our team see them.' },
   { question: 'Is a quote request a booking?', answer: 'A quote request is free and creates no obligation. A job is booked only when you accept a written quote and we confirm a date with you.' },
   { question: 'What if my address is outside your area?', answer: 'The form tells you right away when an address is outside the area our crews cover. We still save your request and contact you if we can help.' },
   { question: 'Can I check on my request?', answer: 'Yes. The confirmation email has a private link to a page that shows the status of your request.' },

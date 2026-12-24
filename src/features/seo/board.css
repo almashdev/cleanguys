@@ -1,2 +1,7 @@
 /* The CleanGuys look for the kit's SEO board (REQ-081). */
 :root { --vz-brand: var(--primary); --vz-text: var(--foreground); --vz-text-2: var(--muted-foreground); --vz-font-display: var(--font-heading); --vz-font-text: var(--font-sans); }
+/* The questions read as full rows at the site's own text size: one column, a clear line to press, the answer under it. */
+.vz-faq .vz-faq__list { grid-template-columns: minmax(0, 1fr); }
+.vz-faq summary { min-height: 3.5rem; padding: 1rem 0.25rem; font-size: 1.125rem; line-height: 1.4; }
+.vz-faq summary:hover { color: var(--primary); }
+.vz-faq details p { padding: 0 0.25rem; font-size: 1.0625rem; line-height: 1.6; }

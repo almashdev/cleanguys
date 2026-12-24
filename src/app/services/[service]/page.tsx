@@ -14,7 +14,9 @@ import { QuoteForm } from "@/components/quote-form"
 import { locations } from "@/lib/locations"
 import { pageMeta } from "@/lib/meta"
 import { SITE } from "@/lib/site"
-import { facts, phoneDisplay } from "@/server/facts"
+import { catalogue, facts, phoneDisplay } from "@/server/facts"
+import { linkSection, VizBoard } from "@/features/seo/board"
+import { FOR_WHO, serviceSections } from "@/features/site-pages/service-sections"
 
 interface PageProps {
   params: Promise<{ service: string }>
@@ -43,6 +45,8 @@ export default async function ServicePage({ params }: PageProps) {
 
   const otherServices = getOtherServices(service.slug)
   const f = await facts()
+  const cat = await catalogue().catch(() => null)
+  const places = (cat?.areas ?? locations.map((l) => ({ slug: l.slug, name: l.city }))).map((a) => ({ href: `/services/${service.slug}/${a.slug}`, label: a.name }))
   const IconComponent = service.icon
 
   return (
@@ -118,7 +122,7 @@ export default async function ServicePage({ params }: PageProps) {
                 </h2>
                 <div className="inline-flex items-center gap-2 bg-secondary px-6 py-3 rounded-full">
                   <span className="text-xl font-medium text-secondary-foreground">
-                    {service.forWho}
+                    {FOR_WHO[service.forWho]}
                   </span>
                 </div>
               </div>
@@ -154,6 +158,11 @@ export default async function ServicePage({ params }: PageProps) {
           </div>
         </div>
       </section>
+
+      {/* When to book, how often, how a visit goes, and the same service place by place */}
+      <section className="bg-background pb-20 md:pb-28"><div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <VizBoard sections={[...serviceSections(service), linkSection("places", `${service.name} near you`, places)]} />
+      </div></section>
 
       {/* Related Services */}
       <section className="py-20 md:py-28 bg-secondary">

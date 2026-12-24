@@ -127,6 +127,7 @@ export const CAREERS = {
   intro: 'Join the team that keeps GTA homes and businesses looking their best. Applications are handled by Almash, our parent company.'
 } as const;
 
+export const EMPTY_BLOG = { lead: 'Our first guides are being written. Until then, here is when to book each service.', calendar: 'The year at a glance', services: 'What each service includes' } as const;
 export const BLOG_PAGE = {
   title: 'Property care tips',
   intro: 'Guides and seasonal advice for looking after the outside of your home or business in the GTA.',

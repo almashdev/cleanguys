@@ -77,7 +77,7 @@ Every form on the site lands in **Leads**, newest first.
 ## Build and send a quote (Sales) {#quotes}
 > blurb: One quote per request: lines, HST, rush, a code; sent with an end date.
 
-1. Open the lead and take it. Under the quote request, press **Build the quote**. The draft starts with the service and its from price.
+1. Open the lead and take it. Under the quote request, press **Build the quote**. The draft starts with one line for each service the client ticked, at its from price. **What the client asked for** shows their answers, their photos and the price range they saw. Access notes are for the crew: you only see that there are some.
 2. Write each line of work with its quantity and **Price each ($)**. Mark extras as **Add-on**. Empty rows are ignored.
 3. Tick **Rush** for a job inside the week (the surcharge is a setting). Add a **Promo or prize code** if the client has one, or set a **Hand-set price before tax** to replace the total of the lines.
 4. Press **Save the quote**. The totals, the HST and the deposit (on larger jobs) are worked out for you. A repeat client's rewards tier shows under **Contact** and comes off by itself. One discount per quote: the larger of the tier and the code. A hand-set price gets no tier discount.

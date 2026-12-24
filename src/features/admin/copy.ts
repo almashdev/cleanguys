@@ -50,7 +50,7 @@ export const ADMIN_COPY = {
     cols: { fleet: 'Fleet', plan: 'Plan', status: 'Status', fee: 'Fee %', rating: 'Rating', payout: 'Old payout account', actions: 'Actions' } },
   invoices: { title: 'Invoices', empty: 'No invoices', notSet: 'Not set', markPaid: 'Mark Paid',
     cols: { job: 'Job', customer: 'Customer', amount: 'Amount', status: 'Status', due: 'Due', actions: 'Actions' } },
-  services: { title: 'Services Catalog', add: 'Add Service', newTitle: 'New Service', name: 'Name', basePrice: 'Base Price', description: 'Description', save: 'Save', cancel: 'Cancel',
+  services: { title: 'Services Catalog', unread: 'The catalogue could not be read. Reload the page to try again.', add: 'Add Service', newTitle: 'New Service', name: 'Name', basePrice: 'Base Price', description: 'Description', save: 'Save', cancel: 'Cancel',
     edit: 'Edit', active: 'Active', inactive: 'Inactive', notSet: 'Not set', cols: { name: 'Name', price: 'Base Price', unit: 'Unit', active: 'Active', actions: 'Actions' } },
   quoteRates: { title: 'Instant estimate rates', sub: 'The quote form shows a price range for a service once it has a starting price and a spread. Leave them empty and the form shows no price. Four storeys or more, commercial sites and a size with no percent always wait for the written quote.',
     base: 'Starting price ($)', storey: 'Each extra storey ($)', storeyHint: '0 if the price is the same', size: 'Add for size (%)', spread: 'Spread (%)', spreadHint: '15 shows 15 percent below to 15 above', save: 'Save', on: 'Shown', off: 'Not shown', empty: 'No service is active.' },

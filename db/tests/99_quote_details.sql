@@ -34,6 +34,7 @@ select test.eq('the job names them', (select app.services_of(quote_id, service_t
 insert into public.cleanguys_fleets (id, name, slug, owner_email, status) values (test.id('fleet:qd'), 'Quote Crew', 'quote-crew', 'qcrew@example.test', 'active');
 update public.cleanguys_jobs set fleet_id = test.id('fleet:qd'), status = 'scheduled', scheduled_date = current_date + 3 where id = (select id from jb);
 select test.eq('the crew with the job reads the access notes', (select app.sub_job_row(j, true) ->> 'access_notes' from public.cleanguys_jobs j where id = (select id from jb)), 'Gate code 4417#, dog in the yard');
+select test.ok('the crew checklist covers both services, each line once', (select c ? 'Downspouts flushed and running free' and c ? 'Screens put back' and jsonb_array_length(c) = (select count(distinct x) from jsonb_array_elements_text(c) x) from (select app.sub_checklist_items(j) c from public.cleanguys_jobs j where id = (select id from jb)) z));
 select test.ok('an offer does not show them', (select not app.sub_job_row(j, false) ? 'access_notes' from public.cleanguys_jobs j where id = (select id from jb)));
 update public.cleanguys_jobs set status = 'completed' where id = (select id from jb);
 select test.ok('they are gone from the crew when the job is done', (select app.sub_job_row(j, true) ->> 'access_notes' is null from public.cleanguys_jobs j where id = (select id from jb)));

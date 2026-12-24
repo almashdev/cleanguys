@@ -24,7 +24,7 @@ import { sendPhoto, shrinkPhoto, UNREADABLE } from "./photos-client"
 interface Result { ok: boolean; message: string; field?: string; number?: string; token?: string; inServiceArea?: boolean | null }
 interface Pic { id: number; file: File; url: string }
 const LABELS: Record<string, string> = { name: "your name", contact: "a phone number or an email address", service: "the service you need" }
-const STEPS = ["The work", "The property", "About you"] as const
+const STEPS = ["Work", "Property", "Contact"] as const
 const HOMES = [["house", "House"], ["townhouse", "Townhouse"], ["condo", "Condo"], ["commercial", "Commercial"]] as const
 const tile = "flex min-h-12 cursor-pointer items-center gap-3 rounded-lg border border-input bg-background px-4 py-3 text-lg has-[:checked]:border-primary has-[:checked]:bg-primary/10 has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-ring/50"
 

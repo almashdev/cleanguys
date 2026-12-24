@@ -22,6 +22,6 @@ export function factSentence(f: SeoFact, place: string): string {
     case 'next_crew_date': return `The next date a crew is in ${place}: ${new Date(`${f.value}T12:00:00Z`).toLocaleDateString('en-CA', { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC' })}.`;
     case 'jobs_12m': return `Jobs we completed in ${place} in the last 12 months: ${f.value}.`;
     case 'median_quote_cents': return `The median accepted quote for this service in ${place} is $${(Number(f.value) / 100).toLocaleString('en-CA', { maximumFractionDigits: 0 })}, from our own accepted quotes.`;
-    default: return `${f.label}: ${f.value}${f.source ? ` (source: ${f.source})` : ''}.`;
+    default: return `${f.label}: ${typeof f.value === 'number' || /^\d{4,}$/.test(f.value) ? Number(f.value).toLocaleString('en-CA') : f.value}${f.source ? ` (source: ${f.source})` : ''}.`;
   }
 }

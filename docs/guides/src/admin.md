@@ -35,7 +35,7 @@ An Admin has every staff page plus **Jobs and money**, **Settings**, **Logs**, *
 > blurb: Who does the work and what we sell.
 
 1. **Subcontractors** is where the companies that do our jobs are approved, onboarded, paused and rated (see the staff guide). **Old crew list** keeps the crew list of the old site until it moves over.
-2. **Services** is the catalogue. Press **New Service** to add one; press **Edit** to change a name, base price, unit or description, then **Save**. A service that is not active is not offered.
+2. **Services** is the catalogue. Press **New Service** to add one; press **Edit** to change a name, base price, unit or description, then **Save**. A service that is not active is not offered. **Instant estimate rates** below set the price range on the quote form: a service shows one once it has a **Starting price** and a **Spread**.
 3. **Financials** shows **Total Revenue (All Time)**, **Outstanding**, **Platform Fees (This Month)**, **Fleet Payouts (This Month)** and **Recent Payments**.
 
 ## Payouts to banks {#payouts-to-banks}

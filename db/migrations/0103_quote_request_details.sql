@@ -131,6 +131,14 @@ begin
   if n < 25 then raise exception 'only % functions name a service: one was missed', n; end if;
 end $$;
 
+-- a job with several services has the checklist lines of each of them, every line once
+create or replace function app.sub_checklist_items(j public.cleanguys_jobs) returns jsonb language sql stable security definer set search_path = pg_catalog, pg_temp as $$
+  with slugs as (select service_slug slug, min(position) n from app.quote_line where quote_id = j.quote_id and kind = 'service' and service_slug is not null group by service_slug)
+  select case when (select count(*) from slugs) > 1 then
+    (select jsonb_agg(x.line order by x.n, x.i) from (
+       select distinct on (l.line) l.line, s.n, l.i from slugs s, jsonb_array_elements(coalesce(app.setting('sub_checklists') -> s.slug, app.setting('sub_checklists') -> 'default', '[]'::jsonb)) with ordinality l(line, i) order by l.line, s.n, l.i) x)
+  else coalesce(app.setting('sub_checklists') -> app.job_service_slug(j), app.setting('sub_checklists') -> 'default', '[]'::jsonb) end $$;
+
 -- the crew that has the job reads the access notes, only while the job is open
 select pg_temp.patch_fn('app.sub_job_row(public.cleanguys_jobs, boolean)'::regprocedure, $o$    'notes', j.notes, 'lines',$o$, $new$    'notes', j.notes, 'access_notes', app.job_access_notes(j), 'lines',$new$);
 select pg_temp.patch_fn('app.fleet_app(jsonb)'::regprocedure, $o$      'notes', j.notes,
