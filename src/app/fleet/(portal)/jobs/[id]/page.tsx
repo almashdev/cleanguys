@@ -64,7 +64,7 @@ export default async function FleetJobPage({ params }: { params: Promise<{ id: s
           <Card title="Your hours"><ul className="space-y-1 text-sm">{j.time_entries.map((t) => <li key={t.id}>Started {t.clock_in ? when(t.clock_in) : 'not set'} · {t.clock_out ? `done ${when(t.clock_out)}${t.duration_mins !== null ? ` · ${t.duration_mins} min` : ''}` : 'still working'}</li>)}</ul></Card>) : null}
         <Card title="Messages">
           {j.messages.length ? (
-            <ul className="mb-4 max-h-96 space-y-2 overflow-y-auto" data-testid="crew-messages">{j.messages.map((m) => (
+            <ul tabIndex={0} aria-label="Messages" className="mb-4 max-h-96 space-y-2 overflow-y-auto" data-testid="crew-messages">{j.messages.map((m) => (
               <li key={m.id} className={`rounded-lg p-3 text-sm ${m.sender_type === 'fleet' ? 'bg-teal-50' : 'bg-slate-50'}`}><p className="text-xs text-slate-700">{m.sender_type === 'fleet' ? 'You' : m.sender_type === 'customer' ? 'The client' : 'CleanGuys'} · {when(m.created_at)}</p><p className="whitespace-pre-line break-words">{m.message}</p></li>))}</ul>
           ) : <div className="mb-4"><Empty>{FLEET_COPY.noMessages}</Empty></div>}
           <ActionForm action={crewMessage} label="Send" hidden={{ id: j.id }}>

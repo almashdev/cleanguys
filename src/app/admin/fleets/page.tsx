@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { ADMIN_COPY } from '@/features/admin/copy';
 import { deskInput, Fact } from '@/features/admin/desk-ui';
 import { adminFleets } from '@/features/admin/legacy';
-import { plainWord } from '@/features/admin/words';
+import { areaWord, plainWord } from '@/features/admin/words';
 import { ActionForm } from '@/features/staff/ActionForm';
 import { Card, Empty, PageTitle, Pill } from '@/features/staff/ui';
 import { saveDeskFee } from '@/server/actions/admin-desk';
@@ -26,7 +26,7 @@ export default async function AdminFleetsPage() {
                   <h3 className="text-base font-bold text-slate-900">{a.business_name}</h3>
                   <p className="break-words"><a href={`mailto:${a.contact_email}`} className="underline">{a.contact_email}</a>{a.contact_phone ? <> · <a href={`tel:${a.contact_phone}`} className="underline">{a.contact_phone}</a></> : null}</p>
                   {a.services_offered?.length ? <p className="mt-1 text-slate-700">{C.services}: {a.services_offered.map(plainWord).join(', ')}</p> : null}
-                  {a.service_areas?.length ? <p className="text-slate-700">{C.areas}: {a.service_areas.join(', ')}</p> : null}
+                  {a.service_areas?.length ? <p className="text-slate-700">{C.areas}: {a.service_areas.map(areaWord).join(', ')}</p> : null}
                   {a.years_experience !== null ? <p className="text-slate-700">{a.years_experience} {C.experience}</p> : null}
                 </div>
                 <ActionForm action={decideApplication} label={C.approveApplication} hidden={{ id: a.id, decision: 'approve' }} />
@@ -45,7 +45,7 @@ export default async function AdminFleetsPage() {
                 <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                   <Fact label={C.cols.fee}>{f.platform_fee_pct}</Fact>
                   <Fact label={C.cols.rating}>{f.rating ? `${f.rating} (${f.review_count ?? 0})` : C.notSet}</Fact>
-                  <Fact label={C.areas}>{f.service_areas?.join(', ') || C.notSet}</Fact>
+                  <Fact label={C.areas}>{f.service_areas?.map(areaWord).join(', ') || C.notSet}</Fact>
                 </dl>
                 {f.paused_reason ? <p className="text-sm">{C.pausedFor}: {f.paused_reason}</p> : null}
                 <p><Link href={`/staff/subcontractors/${f.id}`} className="inline-flex min-h-11 items-center text-sm text-teal-800 underline" aria-label={`${C.open}: ${f.name}`}>{C.open}</Link></p>

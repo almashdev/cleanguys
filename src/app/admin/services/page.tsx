@@ -27,7 +27,7 @@ export default async function AdminServicesPage() {
                 <ActionForm action={saveDeskService} label={C.save} hidden={{ slug: s.id }}>
                   <label className="w-full text-sm font-semibold sm:w-56">{C.basePrice}<input name="price" inputMode="decimal" maxLength={12} defaultValue={s.base_price_cad ?? ''} className={deskInput} /></label>
                   <label className="w-full text-sm font-semibold sm:w-56">{C.unit}<input name="unit" maxLength={40} defaultValue={s.unit ?? ''} className={deskInput} /></label>
-                  <label className="flex min-h-11 items-center gap-2 text-sm font-semibold"><input type="checkbox" name="active" defaultChecked={s.active} className="h-5 w-5" />{C.active}</label>
+                  <label className="flex min-h-11 items-center gap-2 text-sm font-semibold"><input type="checkbox" name="active" defaultChecked={s.active} className="h-5 w-5 accent-teal-700" />{C.active}</label>
                 </ActionForm>
               </div>
             </details>

@@ -114,7 +114,7 @@ export default async function ClientJob({ params }: { params: Promise<{ id: stri
             <div className="mt-3"><ClientForm action={cancelJob} label="Cancel the job" tone="quiet" hidden={{ job_id: j.id, fee: String(j.cancel.fee_cents) }}>
               <p className="text-sm text-slate-700">{j.cancel.fee_cents > 0 ? `Cancelling now keeps ${dollars(j.cancel.fee_cents)} of your deposit (${j.cancel.fee_pct}% of the total, as your agreement says)${j.cancel.refund_cents > 0 ? ` and refunds ${dollars(j.cancel.refund_cents)}` : ''}.` : j.cancel.paid_cents > 0 ? `Cancelling now is free: your ${dollars(j.cancel.paid_cents)} comes back to your card.` : 'Cancelling now is free.'}</p>
               <label className={labelCls}>Reason (optional)<input name="reason" maxLength={300} className={field} /></label>
-              <label className="flex items-start gap-3 text-sm"><input type="checkbox" name="confirm" className="mt-1 h-5 w-5" /><span>I want to cancel on these terms.</span></label>
+              <label className="flex items-start gap-3 text-sm"><input type="checkbox" name="confirm" className="mt-1 h-5 w-5 accent-teal-700" /><span>I want to cancel on these terms.</span></label>
             </ClientForm></div></details>
         </>
       ) : null}

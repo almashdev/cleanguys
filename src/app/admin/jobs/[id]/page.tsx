@@ -74,7 +74,7 @@ export default async function AdminJobPage({ params }: { params: Promise<{ id: s
         <div className="min-w-0 space-y-6">
           <Card title={C.messages}>
             {d.messages.length ? (
-              <ul className="mb-4 max-h-96 space-y-2 overflow-y-auto" data-testid="desk-messages">{d.messages.map((m) => (
+              <ul tabIndex={0} aria-label="Messages" className="mb-4 max-h-96 space-y-2 overflow-y-auto" data-testid="desk-messages">{d.messages.map((m) => (
                 <li key={m.id} className={`rounded-lg p-3 text-sm ${m.sender_type === 'admin' ? 'bg-teal-50' : 'bg-slate-50'}`}>
                   <p className="text-xs text-slate-700">{m.sender_type === 'admin' ? 'CleanGuys' : plainWord(m.sender_type === 'fleet' ? 'crew' : m.sender_type)} · {when(m.created_at)}</p>
                   <p className="whitespace-pre-line break-words">{m.message}</p>

@@ -14,7 +14,7 @@ export function StatusPill({ status }: { status: string }) {
 export function FleetJobRow({ job }: { job: CrewJobRow }) {
   return (
     <li>
-      <Link href={`/fleet/jobs/${job.id}`} className="-mx-2 flex min-h-11 items-center justify-between gap-3 rounded-md px-2 py-3 hover:bg-slate-50">
+      <Link href={`/fleet/jobs/${job.id}`} className="-mx-2 flex min-h-11 flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-md px-2 py-3 hover:bg-slate-50">
         <span className="min-w-0">
           <span className="block font-semibold text-teal-800 underline">{plainWord(job.service_type)}</span>
           <span className="block break-words text-sm text-slate-900">{[job.line1, job.city].filter(Boolean).join(', ') || 'Address to be confirmed'}</span>

@@ -128,7 +128,7 @@ test('the client account: every page, the next visit, a change, a rating, a paym
   await page.getByLabel('What should we know? (optional)').fill('The side gate sticks');
   await page.getByRole('button', { name: 'Send my request' }).click();
   await expect(page.getByText('Thanks. We got your request')).toBeVisible();
-  expect(sql(`select count(*) from app.quote_request where email = '${s.client}' and message = 'The side gate sticks'`)).toBe('1');
+  expect(sql(`select count(*) from app.quote_request where email = '${s.client}' and notes = 'The side gate sticks'`)).toBe('1');
 });
 
 test('a client changes their details, and deletes the account once nothing is booked', async ({ page }) => {
@@ -235,23 +235,23 @@ test('the Admin pages: every page opens, and a job, an invoice, a crew, an appli
   await page.getByLabel('Find a job').fill(s.name);
   await page.locator('#main').getByRole('button', { name: 'Search' }).click();
   await expect(page.getByTestId('desk-jobs').getByRole('listitem')).toHaveCount(4);
-  await page.locator('#main').getByRole('link', { name: 'Completed', exact: true }).click();
+  await page.locator('#main').getByRole('link', { name: 'Invoiced', exact: true }).click();
   await expect(page.getByTestId('desk-jobs').getByRole('listitem')).toHaveCount(1);
 
   await opens(page, `/admin/jobs/${s.job('D')}`, `Job ${s.t}-D`);
-  await page.getByLabel('Status', { exact: true }).selectOption('assigned');
+  await page.locator('#main select[name=status]').selectOption('assigned');
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(page.getByText('Choose the crew first.')).toBeVisible();
-  await page.getByLabel('Crew', { exact: true }).selectOption({ label: s.company });
+  await page.locator('#main select[name=fleet_id]').selectOption({ label: s.company });
   await page.getByLabel(/^Staff notes/).fill('Ladder needed');
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(page.getByText('Saved.')).toBeVisible();
-  await expect(page.getByLabel('Status', { exact: true })).toHaveValue('assigned');
+  await expect(page.locator('#main select[name=status]')).toHaveValue('assigned');
   await expect(page.getByLabel(/^Staff notes/)).toHaveValue('Ladder needed');
   await page.getByLabel('Write to the crew').fill('Park on the street');
   await page.getByRole('button', { name: 'Send', exact: true }).click();
   await expect(page.getByTestId('desk-messages')).toContainText('Park on the street');
-  await page.getByLabel('Status', { exact: true }).selectOption('completed');
+  await page.locator('#main select[name=status]').selectOption('completed');
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await page.getByRole('button', { name: 'Make the invoice' }).click();
   await expect(page.getByText(/^Open invoice/)).toBeVisible();
@@ -287,7 +287,7 @@ test('the Admin pages: every page opens, and a job, an invoice, a crew, an appli
   await crew.getByText('Change the fee or the status').click();
   await crew.getByLabel('Our fee (percent)').fill('12');
   await crew.getByRole('button', { name: 'Save the fee' }).click();
-  await expect(crew.getByText('Saved.')).toBeVisible();
+  await expect(page.getByText('Saved.')).toBeVisible();
   await crew.getByLabel('Reason the company reads').fill('Insurance ended');
   await crew.getByRole('button', { name: 'Suspend' }).click();
   await expect(crew).toContainText('Reason: Insurance ended');

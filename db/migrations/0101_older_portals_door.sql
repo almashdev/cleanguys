@@ -237,7 +237,7 @@ $old$, $new$    elsif v_to = 'completed' then
 $new$);
 -- the earnings page says where each payout is (waiting, approved, held), not only what the client has paid
 select pg_temp.patch_fn('app.fleet_app(jsonb)'::regprocedure, $old$'platform_fee_pct', x.platform_fee_pct, 'status', x.status)$old$,
-  $new$'platform_fee_pct', x.platform_fee_pct, 'status', x.status, 'payout_status', (select s.status from app.sub_payout s where s.job_id = x.id))$new$);
+  $new$'platform_fee_pct', x.platform_fee_pct, 'status', x.status, 'id', x.id, 'payout_status', (select s.status from app.sub_payout s where s.job_id = x.id))$new$);
 -- the older account page wrote services and areas its own way ("window_cleaning", "North York"); job offers match on the
 -- catalogue's names ("window-cleaning", "north-york"), so a crew that saved there was never offered a job
 create function app.fleet_slugs(p_list text[], p_kind text) returns text[] language sql stable security definer set search_path = pg_catalog, pg_temp as $$

@@ -16,7 +16,7 @@ export default async function FleetDashboard() {
       <div className="space-y-6">
         <Card title="Today">{h.today.length ? <ul className="divide-y divide-slate-100" data-testid="crew-today">{h.today.map((j) => <FleetJobRow key={j.id} job={j} />)}</ul> : <Empty>{FLEET_COPY.noJobsToday}</Empty>}</Card>
         <Card title="Next jobs">{h.upcoming.length ? <ul className="divide-y divide-slate-100" data-testid="crew-next">{h.upcoming.map((j) => <FleetJobRow key={j.id} job={j} />)}</ul> : <Empty>{FLEET_COPY.noJobsUpcoming}</Empty>}</Card>
-        <div className="grid gap-3 min-[22.5rem]:grid-cols-2 sm:gap-4">
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,9rem),1fr))] gap-3 sm:gap-4">
           <Tile label="Earned this month" value={cad(h.earnings.this_month)} href="/fleet/earnings" />
           <Tile label="Earned last month" value={cad(h.earnings.last_month)} href="/fleet/earnings" />
         </div>

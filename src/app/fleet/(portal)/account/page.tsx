@@ -11,7 +11,7 @@ interface Account { name: string; phone: string | null; email: string; plan: str
 /** Boxes to tick. The key holds what is saved, so the boxes follow the saved list after a save. */
 const boxes = (name: string, legend: string, list: Array<{ slug: string; name: string }>, on: string[]) => (
   <fieldset className="w-full" key={`${name}-${on.join()}`}><legend className="text-sm font-semibold">{legend}</legend>
-    <div className="mt-1 grid gap-x-4 sm:grid-cols-2">{list.map((s) => <label key={s.slug} className="flex min-h-11 items-center gap-3 text-sm"><input type="checkbox" name={name} value={s.slug} defaultChecked={on.includes(s.slug)} className="h-5 w-5" />{s.name}</label>)}</div></fieldset>
+    <div className="mt-1 grid gap-x-4 sm:grid-cols-2">{list.map((s) => <label key={s.slug} className="flex min-h-11 items-center gap-3 text-sm"><input type="checkbox" name={name} value={s.slug} defaultChecked={on.includes(s.slug)} className="h-5 w-5 accent-teal-700" />{s.name}</label>)}</div></fieldset>
 );
 
 export default async function FleetAccountPage() {

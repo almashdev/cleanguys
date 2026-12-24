@@ -16,7 +16,7 @@ export default async function AccountGuide() {
           <h2 className="lr-h2">{s.title}</h2>
           {s.blurb ? <p className="lr-muted">{s.blurb}</p> : null}
           {/* the HTML is made by the kit's guide Markdown, which escapes everything the author typed */}
-          <div className="gd" dangerouslySetInnerHTML={{ __html: s.html }} />
+          <div className="gd [&_.gd-table]:[overflow-wrap:normal]" dangerouslySetInnerHTML={{ __html: s.html }} />
         </section>
       ))}
     </div>

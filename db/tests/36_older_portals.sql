@@ -15,6 +15,8 @@ insert into public.cleanguys_jobs (id, job_number, customer_id, customer_email, 
   (test.id('job:op3'), 'OP-3', test.id('cust:op'), 'olive@example.test', test.id('fleet:op2'), 'paid', '{"line1":"3 Old Rd","city":"Oakville"}', 'window_cleaning', (now() at time zone 'America/Toronto')::date, 300, 300),
   (test.id('job:op4'), 'OP-4', test.id('cust:op'), 'olive@example.test', test.id('fleet:op1'), 'assigned', '{"line1":"4 Old Rd","city":"Oakville"}', 'window_cleaning', null, 300, null);
 update public.cleanguys_jobs set sub_accepted_at = now() where id = test.id('job:op4');
+-- the dashboard lists the ten oldest that wait: in the whole run other suites leave requests too
+update public.cleanguys_jobs set created_at = '2020-01-01' where id = test.id('job:op2');
 insert into public.cleanguys_invoices (id, job_id, customer_email, amount_cad, status, number, due_date) values
   (test.id('inv:op1'), test.id('job:op1'), 'olive@example.test', 226, 'sent', 'INV-OP-1', (now() at time zone 'America/Toronto')::date - 3),
   (test.id('inv:op2'), test.id('job:op3'), 'olive@example.test', 339, 'paid', 'INV-OP-2', null);
