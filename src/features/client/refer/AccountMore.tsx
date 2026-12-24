@@ -12,7 +12,7 @@ export async function AccountMore({ email }: { email: string }) {
   return (
     <>
       {r && (r.on || r.codes.length) ? (
-        <section aria-labelledby="refer"><h2 id="refer" className="mb-2 text-sm font-semibold text-foreground">Send a friend</h2>
+        <section aria-labelledby="refer"><h2 id="refer" className="mb-3 text-base font-bold text-slate-900">Send a friend</h2>
           <div className={`${card} space-y-3 text-sm`} data-testid="refer">
             {r.on ? <><p>Your friend gets {r.percent}% off their first job. You get {dollars(r.amount_cents)} off your next one when that job is paid, up to {r.year_max} friends a year.</p>
               <ShareLink url={r.url} text={`Here is ${r.percent}% off your first job with CleanGuys.`} /></> : null}

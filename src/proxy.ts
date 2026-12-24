@@ -65,13 +65,15 @@ export async function proxy(req: NextRequest) {
   const to = partner ? partnerPath(path) : null;
   let res = to ? NextResponse.rewrite(new URL(to + req.nextUrl.search, req.url), { request: { headers } }) : NextResponse.next({ request: { headers } });
 
-  // The existing client and crew portals keep their Supabase session fresh here (they move to the door in R2 and R3).
+  // The client and older crew portals keep their sign-in session fresh here.
   if (!partner && (path.startsWith('/account') || path.startsWith('/fleet')) && rt('NEXT_PUBLIC_SUPABASE_URL') && rt('NEXT_PUBLIC_SUPABASE_ANON_KEY')) {
     const supabase = createServerClient(rt('NEXT_PUBLIC_SUPABASE_URL')!, rt('NEXT_PUBLIC_SUPABASE_ANON_KEY')!, {
       cookies: {
         getAll: () => req.cookies.getAll(),
         setAll: (list) => {
           list.forEach(({ name, value }) => req.cookies.set(name, value));
+          // the page reads the fresh session too, not the one it just replaced
+          headers.set('cookie', req.cookies.toString());
           res = NextResponse.next({ request: { headers } });
           list.forEach(({ name, value, options }) => res.cookies.set(name, value, options));
         }

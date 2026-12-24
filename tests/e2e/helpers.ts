@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import AxeBuilder from '@axe-core/playwright';
-import { expect, type Locator, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 
 const HUB = process.env.FAKE_HUB_URL ?? 'http://127.0.0.1:3193';
 const DB = process.env.E2E_DATABASE_URL ?? `postgresql://postgres@127.0.0.1:${process.env.CLEANGUYS_LOCAL_PORT ?? '54403'}/${process.env.CLEANGUYS_LOCAL_DB ?? 'cleanguys'}`;
@@ -18,11 +18,17 @@ export async function signInAs(page: Page, role: 'admin' | 'sales' | 'dispatch' 
   await page.waitForURL((u) => u.pathname === next.split('?')[0]);
 }
 
-/** Sign in as a client: the session cookie of the sign-in service, answered by the fake hub. */
+const SIGN_IN = process.env.FAKE_SUPABASE_URL ?? `http://127.0.0.1:${process.env.FAKE_SUPABASE_PORT ?? '3194'}`;
+/** Sign in as a client or an older crew company with this confirmed email (tests/tools/fake-supabase.mjs). */
 export async function signInClient(page: Page, email: string) {
-  const session = { access_token: `test-client.${Buffer.from(email).toString('base64url')}`, refresh_token: 'none', token_type: 'bearer', expires_in: 86_400, expires_at: Math.floor(Date.now() / 1000) + 86_400, user: { id: '55555555-5555-4555-8555-555555555555', email } };
-  await page.context().addCookies([{ name: 'sb-127-auth-token', value: `base64-${Buffer.from(JSON.stringify(session)).toString('base64url')}`, url: process.env.E2E_BASE ?? 'http://localhost:3103' }]);
+  const r = await fetch(`${SIGN_IN}/__user`, { method: 'POST', body: JSON.stringify({ email }) });
+  expect(r.ok).toBe(true);
+  const { cookie } = (await r.json()) as { cookie: { name: string; value: string } };
+  const base = test.info().project.use.baseURL ?? 'http://localhost:3103';
+  await page.context().addCookies([{ ...cookie, url: base }]);
 }
+/** The last sign-in link the fake service "sent" to an address. */
+export const lastSignInLink = async (email: string): Promise<string | null> => ((await (await fetch(`${SIGN_IN}/__link?email=${encodeURIComponent(email)}`)).json()) as { link: string | null }).link;
 
 /** No serious or critical accessibility problem, and no sideways scroll. */
 export async function expectAccessible(page: Page, where: string) {

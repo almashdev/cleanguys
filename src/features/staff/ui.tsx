@@ -11,7 +11,7 @@ const TONES: Record<string, string> = {
   sent: 'bg-emerald-100 text-emerald-900', queued: 'bg-amber-100 text-amber-900', failed: 'bg-red-100 text-red-900', suppressed: 'bg-slate-200 text-slate-800'
 };
 export function Pill({ value }: { value: string }) {
-  return <span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold ${TONES[value] ?? 'bg-slate-200 text-slate-800'}`}>{value.replace(/_/g, ' ')}</span>;
+  return <span className={`inline-block whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold ${TONES[value] ?? 'bg-slate-200 text-slate-800'}`}>{value.replace(/_/g, ' ')}</span>;
 }
 export function Card({ title, children, action }: { title: string; children: React.ReactNode; action?: React.ReactNode }) {
   return (

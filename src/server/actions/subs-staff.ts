@@ -29,7 +29,7 @@ export async function reviewDocument(_: State, f: FormData) {
   return act('staff_do', 'sub_document_review', { id: v(f, 'id', 40), approve, note: v(f, 'note', 500) }, approve ? 'Approved.' : 'Sent back with your note.', subPaths(v(f, 'fleet_id', 40)));
 }
 export async function setSubStatus(_: State, f: FormData) {
-  return act('staff_do', 'sub_status', { id: v(f, 'id', 40), status: v(f, 'status', 20), reason: v(f, 'reason', 300) }, 'Saved. The company is told.', subPaths(v(f, 'id', 40)));
+  return act('staff_do', 'sub_status', { id: v(f, 'id', 40), status: v(f, 'status', 20), reason: v(f, 'reason', 300) }, 'Saved. The company is told.', ['/admin/fleets', ...subPaths(v(f, 'id', 40))]);
 }
 export async function offerJob(_: State, f: FormData) {
   const mode = v(f, 'mode', 20);

@@ -1,142 +1,21 @@
-'use client'
+'use client';
+import { startTransition, useActionState } from 'react';
+import { field, labelCls } from '@/features/client/fields';
+import { askQuote } from '@/server/actions/client';
 
-import { useState } from 'react'
-import { useRouter } from 'next/navigation'
-
-const SERVICE_TYPES = [
-  { value: 'window-cleaning', label: 'Window Cleaning' },
-  { value: 'gutter-cleaning', label: 'Gutter Cleaning' },
-  { value: 'pressure-washing', label: 'Pressure Washing' },
-  { value: 'driveway-sealing', label: 'Driveway Sealing' },
-  { value: 'landscaping', label: 'Landscaping' },
-  { value: 'leaf-cleanup', label: 'Leaf Cleanup' },
-  { value: 'spring-cleanup', label: 'Spring Cleanup' },
-  { value: 'snow-removal', label: 'Snow Removal' },
-  { value: 'junk-removal', label: 'Junk Removal' },
-]
-
-interface Customer {
-  name: string | null
-  address: string | null
-  city: string | null
-}
-
-export default function JobRequestForm({
-  userEmail,
-  customer,
-}: {
-  userEmail: string
-  customer: Customer | null
-}) {
-  const router = useRouter()
-  const [serviceType, setServiceType] = useState('')
-  const [address, setAddress] = useState(customer?.address ?? '')
-  const [city, setCity] = useState(customer?.city ?? '')
-  const [preferredDate, setPreferredDate] = useState('')
-  const [notes, setNotes] = useState('')
-  const [submitting, setSubmitting] = useState(false)
-  const [error, setError] = useState('')
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault()
-    if (!serviceType || !address) {
-      setError('Please fill in service type and address.')
-      return
-    }
-    setSubmitting(true)
-    setError('')
-
-    const res = await fetch('/api/customer/quotes', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        service_type: serviceType,
-        service_address: { line1: address, city, province: 'ON', postal_code: '' },
-        preferred_date: preferredDate || null,
-        notes,
-      }),
-    })
-
-    if (res.ok) {
-      router.push('/account?requested=true')
-    } else {
-      const data = await res.json()
-      setError(data.error ?? 'Something went wrong')
-    }
-    setSubmitting(false)
-  }
-
+// The signed-in quote request: the client's name, phone and email are known, so it asks only for the work and the place.
+export default function JobRequestForm({ services, address, city, today }: { services: Array<{ slug: string; name: string }>; address: string; city: string; today: string }) {
+  const [state, run, pending] = useActionState(askQuote, { ok: true, message: '' });
   return (
-    <form onSubmit={handleSubmit} className="bg-white rounded-xl border p-6 space-y-5">
-      <div>
-        <label className="block text-sm font-medium text-gray-700 mb-1">Service Type</label>
-        <select
-          value={serviceType}
-          onChange={e => setServiceType(e.target.value)}
-          required
-          className="w-full border rounded-lg px-3 py-2 text-sm"
-        >
-          <option value="">Select a service...</option>
-          {SERVICE_TYPES.map(s => (
-            <option key={s.value} value={s.value}>{s.label}</option>
-          ))}
-        </select>
-      </div>
-
-      <div>
-        <label className="block text-sm font-medium text-gray-700 mb-1">Service Address</label>
-        <input
-          value={address}
-          onChange={e => setAddress(e.target.value)}
-          required
-          placeholder="123 Main St"
-          className="w-full border rounded-lg px-3 py-2 text-sm"
-        />
-      </div>
-
-      <div>
-        <label className="block text-sm font-medium text-gray-700 mb-1">City</label>
-        <input
-          value={city}
-          onChange={e => setCity(e.target.value)}
-          placeholder="Toronto"
-          className="w-full border rounded-lg px-3 py-2 text-sm"
-        />
-      </div>
-
-      <div>
-        <label className="block text-sm font-medium text-gray-700 mb-1">Preferred Date (optional)</label>
-        <input
-          type="date"
-          value={preferredDate}
-          onChange={e => setPreferredDate(e.target.value)}
-          min={new Date().toISOString().split('T')[0]}
-          className="w-full border rounded-lg px-3 py-2 text-sm"
-        />
-      </div>
-
-      <div>
-        <label className="block text-sm font-medium text-gray-700 mb-1">Notes (optional)</label>
-        <textarea
-          value={notes}
-          onChange={e => setNotes(e.target.value)}
-          rows={3}
-          data-guide="client-request-notes"
-          placeholder="Any specific instructions or details..."
-          className="w-full border rounded-lg px-3 py-2 text-sm"
-        />
-      </div>
-
-      {error && <p className="text-sm text-red-600">{error}</p>}
-
-      <button
-        type="submit"
-        disabled={submitting} title={submitting ? 'One moment: this is still working.' : undefined}
-        data-guide="client-request-send"
-        className="w-full bg-blue-600 text-white rounded-lg py-2.5 text-sm font-medium hover:bg-blue-700 disabled:opacity-50"
-      >
-        {submitting ? 'Submitting...' : 'Submit Request'}
-      </button>
+    // submitted by hand so a refusal keeps what was typed
+    <form onSubmit={(e) => { e.preventDefault(); const f = new FormData(e.currentTarget); startTransition(() => run(f)); }} className="space-y-5 rounded-xl border border-slate-200 bg-white p-5">
+      <label className={labelCls}>Service<select name="service" required defaultValue="" className={field}><option value="" disabled>Choose a service</option>{services.map((s) => <option key={s.slug} value={s.slug}>{s.name}</option>)}</select></label>
+      <label className={labelCls}>Address<input name="address" required maxLength={200} defaultValue={address} autoComplete="street-address" className={field} /></label>
+      <label className={labelCls}>City<input name="city" maxLength={80} defaultValue={city} autoComplete="address-level2" className={field} /></label>
+      <label className={labelCls}>The date you prefer (optional)<input name="preferred_date" type="date" min={today} className={field} /></label>
+      <label className={labelCls}>What should we know? (optional)<textarea name="notes" rows={4} maxLength={2000} data-guide="client-request-notes" className={`${field} py-2`} /></label>
+      {!state.ok && state.message ? <p role="alert" className="text-sm font-semibold text-red-800">{state.message}</p> : null}
+      <button type="submit" disabled={pending} title={pending ? 'One moment: this is still working.' : undefined} data-guide="client-request-send" className="inline-flex min-h-12 w-full items-center justify-center rounded-md bg-primary px-6 text-base font-semibold text-primary-foreground hover:opacity-90 disabled:opacity-60">{pending ? 'Sending' : 'Send my request'}</button>
     </form>
-  )
+  );
 }

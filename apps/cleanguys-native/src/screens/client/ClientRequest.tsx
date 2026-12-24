@@ -11,7 +11,7 @@ export function ClientRequest() {
   useEffect(() => { if (acct.data?.customer) setF((x) => ({ ...x, address: x.address || acct.data?.customer?.address || '', city: x.city || acct.data?.customer?.city || '' })); }, [acct.data]);
   const set = (k: keyof typeof f) => (v: string) => setF((x) => ({ ...x, [k]: v }));
   async function send() {
-    if (!f.service || !f.address.trim()) return act.say('Please fill in service type and address.');
+    if (!f.service || !f.address.trim()) return act.say('Choose a service and write the address.');
     if (f.preferred_date && !isDay(f.preferred_date)) return act.say('Write the day as year-month-day, like 2026-12-04, or leave it empty.');
     await act.run(() => cl.accountRequest(f), () => setDone(true), () => 'Thanks. We got your request and will send your quote by email within one business day.');
   }
@@ -27,7 +27,7 @@ export function ClientRequest() {
       </Card>
       <Msg m={act.msg} />
       {done ? <P quiet>You can follow it on the Home tab.</P> : null}
-      <GuideTarget name="client-request-send"><Button title="Submit request" onPress={send} busy={act.busy} disabled={!opts.data} /></GuideTarget>
+      <GuideTarget name="client-request-send"><Button title="Send my request" onPress={send} busy={act.busy} disabled={!opts.data} /></GuideTarget>
     </Form>
   );
 }

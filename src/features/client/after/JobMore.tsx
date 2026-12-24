@@ -18,13 +18,13 @@ export async function JobMore({ email, jobId }: { email: string; jobId: string }
     <>
       {m.redo_of ? <p role="note" className="rounded-xl border border-emerald-300 bg-emerald-50 p-4 text-sm font-semibold text-emerald-950">This visit makes job {m.redo_of} right. There is nothing to pay.</p> : null}
       {m.can_again ? (
-        <section className={card} aria-labelledby="again"><h2 id="again" className="mb-1 text-sm font-semibold">Book it again</h2>
+        <section className={card} aria-labelledby="again"><h2 id="again" className="mb-3 text-base font-bold text-slate-900">Book it again</h2>
           <p className="mb-3 text-sm">The same {m.service.toLowerCase()} at the same address. We email you a new quote first.</p>
           <ClientForm action={bookAgain} label="Book again" hidden={{ job_id: m.id }} testId="book-again" /></section>
       ) : null}
       {m.problems.map((p) => (
         <section key={p.id} className={`${card} space-y-2 text-sm`} data-testid="problem">
-          <h2 className="font-semibold">Your report: {p.status === 'closed' ? 'answered' : p.visit ? 'we are coming back' : 'we are looking at it'}</h2>
+          <h2 className="text-base font-bold text-slate-900">Your report: {p.status === 'closed' ? 'answered' : p.visit ? 'we are coming back' : 'we are looking at it'}</h2>
           <p className="text-muted-foreground">{KIND[p.kind] ?? p.kind} · {dateTo(p.created_at)}{p.photos ? ` · ${p.photos} photo${p.photos === 1 ? '' : 's'}` : ''}</p>
           <p className="whitespace-pre-wrap break-words">{p.body}</p>
           {p.visit?.date ? <p className="font-semibold">{p.status === 'closed' ? 'We came back on' : 'We come back on'} {longDay(p.visit.date)}{p.visit.start ? `, ${p.visit.start.slice(0, 5)}${p.visit.end ? ` to ${p.visit.end.slice(0, 5)}` : ''}` : ''}. There is nothing to pay.</p> : null}

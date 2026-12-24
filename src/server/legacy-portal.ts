@@ -1,20 +1,30 @@
 import 'server-only';
+import { cache } from 'react';
+import { redirect } from 'next/navigation';
 import { checkUpload, RULES, storageKey } from '@almash/kit/security';
 import { createClient, createServiceClient } from '@/lib/supabase/server';
+import { server } from '@/lib/db';
 import { verifiedEmail } from '@/lib/identity';
+import { configured } from '@/server/client';
 
-// Guards and private files for the existing client and crew portals (they move onto the door in R2 and R3).
+// Guards and private files for the existing client and crew portals (their data goes through public.server since 0101).
 export const PRIVATE_BUCKET = 'cleanguys-private';
 const SIGNED_SECONDS = 600;
 
-/** The signed-in crew company, or null: a client account is not a crew. */
-export async function crewOf(): Promise<{ email: string; fleet: { id: string; name: string; status: string } } | null> {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+/** The signed-in crew company, or null: a client account is not a crew, and a declined or suspended company has no portal. */
+export const crewOf = cache(async (): Promise<{ email: string; fleet: { id: string; name: string; status: string } } | null> => {
+  if (!configured()) return null;
+  const { data: { user } } = await (await createClient()).auth.getUser();
   const email = verifiedEmail(user);
   if (!email) return null;
-  const { data: fleet } = await createServiceClient().from('cleanguys_fleets').select('id, name, status').eq('owner_email', email).maybeSingle();
+  const fleet = await server<{ id: string; name: string; status: string } | null>('fleet_web', { op: 'whoami', crew_email: email });
   return fleet ? { email, fleet } : null;
+});
+/** One read or write of the crew portal for the signed-in company (app.fleet_app, 0077: every id is checked against it). */
+export async function crewCall<T = Record<string, unknown>>(op: string, p: Record<string, unknown> = {}): Promise<T> {
+  const crew = await crewOf();
+  if (!crew) redirect('/fleet/login');
+  return server<T>('fleet_web', { ...p, op, crew_email: crew.email });
 }
 
 /** A photo or logo read from its own bytes, stored under a key the server made, in the private bucket. */

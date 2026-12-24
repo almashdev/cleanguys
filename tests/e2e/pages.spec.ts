@@ -90,7 +90,7 @@ test('signed out: portals send you to sign-in, the old admin cookie opens nothin
   expect(new URL(page.url()).pathname).toBe('/sign-in');
   await page.goto('/staff/leads');
   expect(new URL(page.url()).pathname).toBe('/sign-in');
-  expect((await request.get('/api/admin/jobs', { headers: { cookie: 'admin_auth=1' } })).status()).toBe(401);
+  expect((await request.get('/api/admin/jobs', { headers: { cookie: 'admin_auth=1' } })).status()).toBe(404);
   expect((await request.get('/internal/v1/health')).status()).toBe(401);
   expect((await request.get('/internal/v1/health', { headers: { 'cf-ray': 'x' } })).status()).toBe(404);
   expect((await request.post('/api/jobs/tick')).status()).toBe(404);
