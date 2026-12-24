@@ -77,6 +77,12 @@ select test.eq('a code the tier beat is not counted as used', (select uses from 
 select test.throws('no discount on a quote that is already a job', format($$select public.server('quote_code', '{"token":"%s","code":"HOLIDAY10"}')$$, (select q ->> 'token' from q3)), 'not open');
 select test.throws('nor by a save', format($$select pg_temp.d('rs', 'staff_do', 'quote_save', '{"id":"%s","code":"HOLIDAY10","lines":[{"label":"Gutters","unit":"100"}]}')$$, (select q ->> 'id' from q3)), 'cannot be changed');
 
+create temp table q4 as select pg_temp.quote('gil@example.test', '400') as q;
+update app.settings set value = '20' where key = 'rewards_gold_pct';
+select test.eq('a draft gets the tier of the day it is sent', pg_temp.d('rs', 'staff_do', 'quote_send', jsonb_build_object('id', (select q ->> 'id' from q4))) ->> 'discount_cents', '8000');
+update app.settings set value = '8' where key = 'rewards_gold_pct';
+select test.eq('and keeps it when it is sent again', pg_temp.d('rs', 'staff_do', 'quote_send', jsonb_build_object('id', (select q ->> 'id' from q4))) ->> 'discount_cents', '8000');
+
 -- ------------------------------------------------------------------ the birthday
 insert into public.cleanguys_customers (email, name) values ('bea@example.test', 'Bea Test'), ('ned@example.test', 'Ned Test');
 insert into app.contact_consent (email, brand_id, channel, status, basis) values ('bea@example.test', 'cleanguys', 'email', 'granted', 'express');
@@ -99,13 +105,13 @@ select public.server('job_birthdays');
 select test.eq('a changed birthday gives no second code', (select count(*) from app.promo_code p join public.cleanguys_customers k on k.id = p.customer_id where k.email = 'bea@example.test'), 1::bigint);
 select test.throws('another client cannot use it', format($$select pg_temp.quote('gil@example.test', '400', '%s')$$, (select code from bc where email = 'bea@example.test')), 'not valid');
 create temp table b1 as select pg_temp.quote('bea@example.test', '400', (select code from bc where email = 'bea@example.test'), true) as q;
-select test.eq('its own client gets 5 percent off', (select q ->> 'discount_cents' from b1), '2000');
+select test.eq('its own client gets 10 percent off', (select q ->> 'discount_cents' from b1), '4000');
 select test.throws('it cannot sit on two quotes at once', format($$select pg_temp.quote('bea@example.test', '300', '%s')$$, (select code from bc where email = 'bea@example.test')), 'not valid');
 create temp table b2 as select pg_temp.quote('bea@example.test', '300') as q;
 select test.throws('the table itself refuses a second quote', format($$update public.cleanguys_quotes set discount_code = %L, discount_kind = 'birthday' where id = %L$$, (select code from bc where email = 'bea@example.test'), (select q ->> 'id' from b2)), 'birthday_once');
 select pg_temp.d('rs', 'staff_do', 'quote_withdraw', jsonb_build_object('id', (select q ->> 'id' from b1)));
 create temp table b3 as select pg_temp.quote('bea@example.test', '300', (select code from bc where email = 'bea@example.test')) as q;
-select test.eq('a withdrawn quote gives it back', (select q ->> 'discount_cents' from b3), '1500');
+select test.eq('a withdrawn quote gives it back', (select q ->> 'discount_cents' from b3), '3000');
 select test.eq('and reopened, that quote is priced without it', pg_temp.d('rs', 'staff_do', 'quote_reopen', jsonb_build_object('id', (select q ->> 'id' from b1))) ->> 'total_cents', '45200');
 select pg_temp.d('rs', 'staff_do', 'quote_book_now', jsonb_build_object('id', (select q ->> 'id' from b3), 'reason', 'Agreed on the phone'));
 select test.eq('booked, it is used', (select uses from app.promo_code where code = (select code from bc where email = 'bea@example.test')), 1);
@@ -114,6 +120,22 @@ select test.eq('and gone from the account', (public.server('client_account', '{"
 update public.cleanguys_jobs set scheduled_date = pg_temp.today() + 5 where quote_id = (select (q ->> 'id')::uuid from b3);
 select pg_temp.d('rd', 'staff_do', 'series_make', jsonb_build_object('id', (select id from public.cleanguys_jobs where quote_id = (select (q ->> 'id')::uuid from b3)), 'every_weeks', '4'));
 select test.eq('the visits that repeat after it are at the full price', (select total_cents from app.job_series where customer_email = 'bea@example.test'), 33900);
+-- the same once the job is invoiced with an extra charge on it
+insert into public.cleanguys_customers (email, name, birthday) values ('ivy@example.test', 'Ivy Test', to_char(pg_temp.today(), 'MM-DD'));
+select public.server('job_birthdays');
+create function pg_temp.bcode(p_email text) returns text language sql as $$ select p.code from app.promo_code p join public.cleanguys_customers k on k.id = p.customer_id where k.email = p_email $$;
+create temp table i0 as select pg_temp.quote('ivy@example.test', '500', pg_temp.bcode('ivy@example.test'), false, '{"total":"450"}') as q;
+select test.eq('a set price takes no code off and leaves the birthday code free', (select discount_cents || ':' || coalesce(discount_kind, 'none') from public.cleanguys_quotes where id = (select (q ->> 'id')::uuid from i0)), '0:none');
+-- signed, expired, and the code went to another quote: the deposit that lands late still books it
+create temp table i1 as select pg_temp.quote('ivy@example.test', '600', pg_temp.bcode('ivy@example.test'), true) as q;
+update public.cleanguys_quotes set status = 'expired' where id = (select (q ->> 'id')::uuid from i1);
+create temp table i2 as select pg_temp.quote('ivy@example.test', '300', pg_temp.bcode('ivy@example.test'), true) as q;
+select test.eq('a late deposit books the first quote at its signed price', (select (app.quote_book((select (q ->> 'id')::uuid from i1))).quoted_amount_cad), 610.20);
+update public.cleanguys_jobs set status = 'completed', scheduled_date = pg_temp.today() + 1 where quote_id = (select (q ->> 'id')::uuid from i1);
+insert into app.job_charge (job_id, kind, label, amount_cents, tax_cents) select id, 'extra', 'Test extra', 10000, 1300 from public.cleanguys_jobs where quote_id = (select (q ->> 'id')::uuid from i1);
+select pg_temp.d('rf', 'staff_do', 'invoice_make', jsonb_build_object('job_id', (select id from public.cleanguys_jobs where quote_id = (select (q ->> 'id')::uuid from i1))));
+select pg_temp.d('rd', 'staff_do', 'series_make', jsonb_build_object('id', (select id from public.cleanguys_jobs where quote_id = (select (q ->> 'id')::uuid from i1)), 'every_weeks', '4'));
+select test.eq('repeated after the invoice: full price and the extra charge, no birthday discount', (select total_cents from app.job_series where customer_email = 'ivy@example.test'), 79100);
 update app.promo_code set starts_on = pg_temp.today() - 31, ends_on = pg_temp.today() - 1 where code = (select code from bc where email = 'ned@example.test');
 select test.throws('past its end date it is refused', format($$select pg_temp.quote('ned@example.test', '400', '%s')$$, (select code from bc where email = 'ned@example.test')), 'not valid');
 select public.server('client_delete', '{"email":"ned@example.test"}');

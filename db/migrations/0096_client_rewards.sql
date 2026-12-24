@@ -23,7 +23,7 @@ insert into app.settings (key, value, section, label, hint, is_public) values
   ('rewards_gold_jobs', '5', 'rewards', 'Gold: paid jobs in 12 months', '0 turns this way in off.', false),
   ('rewards_gold_spend_cents', '200000', 'rewards', 'Gold: or paid in 12 months (cents)', '200000 is $2,000. 0 turns this way in off.', false),
   ('rewards_gold_pct', '8', 'rewards', 'Gold: percent off every quote', '0 to 50.', false),
-  ('rewards_birthday_pct', '5', 'rewards', 'Birthday code: percent off', '0 to 50. 0 turns it off.', false),
+  ('rewards_birthday_pct', '10', 'rewards', 'Birthday code: percent off', '0 to 50. 0 turns it off.', false),
   ('rewards_birthday_days', '30', 'rewards', 'Birthday code: days it is valid', null, false)
 on conflict (key) do nothing;
 
@@ -102,16 +102,34 @@ begin
   return null;
 end $$;
 
--- the larger of the tier and the code; the tier is read while the quote is a draft and kept once it is sent, and a hand-set price has no tier on top
+-- the larger of the tier and the code; the tier is read while the quote is a draft and kept once it is sent, and a hand-set price has neither
 select pg_temp.patch_fn('app.quote_recalc(uuid)'::regprocedure, $old$ v_dep integer := 0; d jsonb;$old$, $new$ v_dep integer := 0; d jsonb; v_tier integer := 0; v_kind text;$new$);
 select pg_temp.patch_fn('app.quote_recalc(uuid)'::regprocedure,
   $old$  if q.discount_code is not null then d := app.code_discount(q.discount_code, v_sub + v_rush); v_disc := coalesce((d ->> 'cents')::integer, 0); end if;$old$,
   $new$  if q.status = 'pending' then q.tier_bps := case when q.site_id is null then coalesce((app.reward_status(q.customer_email) ->> 'percent')::integer, 0) * 100 else 0 end; end if;
   if q.override_cents is null then v_tier := round((v_sub + v_rush)::bigint * q.tier_bps / 10000.0)::integer; end if;
-  if q.discount_code is not null then d := app.code_discount(q.discount_code, v_sub + v_rush, q.id); v_disc := coalesce((d ->> 'cents')::integer, 0); end if;
+  if q.discount_code is not null and q.override_cents is null then d := app.code_discount(q.discount_code, v_sub + v_rush, q.id); v_disc := coalesce((d ->> 'cents')::integer, 0); end if;
   if v_tier > 0 and v_tier >= v_disc then v_disc := v_tier; v_kind := 'tier';
   elsif v_disc > 0 then v_kind := case when d ->> 'source' = 'birthday' then 'birthday' else 'code' end; end if;$new$);
-select pg_temp.patch_fn('app.quote_recalc(uuid)'::regprocedure, $old$discount_cents = v_disc, tax_cents$old$, $new$discount_cents = v_disc, discount_kind = v_kind, tier_bps = q.tier_bps, tax_cents$new$);
+select pg_temp.patch_fn('app.quote_recalc(uuid)'::regprocedure, $old$  update public.cleanguys_quotes set subtotal_cents = v_sub, rush_cents = v_rush, discount_cents = v_disc, tax_cents = v_tax, total_cents = v_total, deposit_cents = v_dep,
+    quoted_amount_cad = case when v_total > 0 then v_total / 100.0 end, updated_at = now()
+  where id = p_id returning * into q;$old$,
+  $new$  begin
+    update public.cleanguys_quotes set subtotal_cents = v_sub, rush_cents = v_rush, discount_cents = v_disc, discount_kind = v_kind, tier_bps = q.tier_bps, tax_cents = v_tax, total_cents = v_total, deposit_cents = v_dep,
+      quoted_amount_cad = case when v_total > 0 then v_total / 100.0 end, updated_at = now()
+    where id = p_id returning * into q;
+  exception when unique_violation then raise exception 'That birthday code is already on another quote.' using errcode = 'P0001';
+  end;$new$);
+-- a draft is priced again as it is sent, so the tier and the code are those of that day
+select pg_temp.patch_fn('app.quote_send(jsonb)'::regprocedure, $old$  if q.total_cents <= 0 then raise$old$,
+  $new$  if q.status = 'pending' and exists (select 1 from app.quote_line where quote_id = q.id) then q := app.quote_recalc(q.id); end if;
+  if q.total_cents <= 0 then raise$new$);
+-- a deposit that lands after the quote expired still books at the price that was signed, also when the birthday code has moved to another quote
+select pg_temp.patch_fn('app.quote_book(uuid)'::regprocedure, $old$  insert into public.cleanguys_jobs (job_number$old$,
+  $new$  if q.discount_kind = 'birthday' and exists (select 1 from public.cleanguys_quotes o where o.discount_code = q.discount_code and o.discount_kind = 'birthday' and o.status in ('pending', 'sent', 'accepted') and o.id <> q.id) then
+    update public.cleanguys_quotes set discount_kind = 'code' where id = q.id;
+  end if;
+  insert into public.cleanguys_jobs (job_number$new$);
 
 select pg_temp.patch_fn('app.quote_row(public.cleanguys_quotes)'::regprocedure, $old$'discount_cents', q.discount_cents,$old$,
   $new$'discount_cents', q.discount_cents, 'discount_label', case when q.discount_cents = 0 then null when q.discount_kind = 'tier' then 'Rewards, ' || q.tier_bps / 100 || '% off' else 'Code ' || q.discount_code end,$new$);
@@ -130,9 +148,9 @@ select pg_temp.patch_fn('app.quote_reopen(jsonb)'::regprocedure, $old$can be reo
   if exists (select 1 from app.quote_line where quote_id = q.id) then q := app.quote_recalc(q.id); end if;$new$);
 -- a birthday code is for one visit: the visits that repeat after it are priced without it (the tier stays)
 select pg_temp.patch_fn('app.series_make(jsonb)'::regprocedure, $old$  if v_total <= 0 then raise$old$,
-  $new$  if j.final_amount_cad is null then
-    select coalesce((select round((b - round(b * q.tier_bps / 10000.0)) * (1 + app.setting_int('tax_rate_bp', 1300) / 10000.0))::integer
-      from public.cleanguys_quotes q cross join lateral (select (q.subtotal_cents + q.rush_cents)::bigint as b) x where q.id = j.quote_id and q.discount_kind = 'birthday' and q.override_cents is null), v_total) into v_total;
+  $new$  if v_total > 0 then
+    v_total := v_total + coalesce((select round((q.discount_cents - round(b * q.tier_bps / 10000.0)) * (1 + app.setting_int('tax_rate_bp', 1300) / 10000.0))::integer
+      from public.cleanguys_quotes q cross join lateral (select (q.subtotal_cents + q.rush_cents)::bigint as b) x where q.id = j.quote_id and q.discount_kind in ('code', 'birthday') and exists (select 1 from app.promo_code c where c.code = q.discount_code and c.customer_id is not null)), 0);
   end if;
   if v_total <= 0 then raise$new$);
 -- the Admin's list of seasonal codes leaves clients' own codes out
