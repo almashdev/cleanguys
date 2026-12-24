@@ -52,6 +52,8 @@ export const ADMIN_COPY = {
     cols: { job: 'Job', customer: 'Customer', amount: 'Amount', status: 'Status', due: 'Due', actions: 'Actions' } },
   services: { title: 'Services Catalog', add: 'Add Service', newTitle: 'New Service', name: 'Name', basePrice: 'Base Price', description: 'Description', save: 'Save', cancel: 'Cancel',
     edit: 'Edit', active: 'Active', inactive: 'Inactive', notSet: 'Not set', cols: { name: 'Name', price: 'Base Price', unit: 'Unit', active: 'Active', actions: 'Actions' } },
+  quoteRates: { title: 'Instant estimate rates', sub: 'The quote form shows a price range for a service once it has a starting price and a spread. Leave them empty and the form shows no price. Four storeys or more, commercial sites and a size with no percent always wait for the written quote.',
+    base: 'Starting price ($)', storey: 'Each extra storey ($)', storeyHint: '0 if the price is the same', size: 'Add for size (%)', spread: 'Spread (%)', spreadHint: '15 shows 15 percent below to 15 above', save: 'Save', on: 'Shown', off: 'Not shown', empty: 'No service is active.' },
   audit: { title: 'Audit log', sub: 'Who did what. Entries cannot be changed or removed.', people: 'People', everyone: 'Everyone', ended: 'ended', lastSignIn: 'last sign-in',
     latest: 'latest entries', empty: 'Nothing recorded yet.' },
   replyChannels: { title: 'Reply channels', sub: 'Every message gets a reply within its window. A late one opens a To do.' },

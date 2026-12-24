@@ -1,0 +1,36 @@
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { asksFor, detailLines, QUOTE_ASKS, QUOTE_SERVICES, rangeText } from '@/lib/quote-options';
+import { readDraft } from './draft';
+
+describe('quote questions', () => {
+  it('are the ones the database keeps for each service (migration 0103)', () => {
+    const sql = readFileSync(new URL('../../../db/migrations/0103_quote_request_details.sql', import.meta.url), 'utf8');
+    const kept = Object.fromEntries([...sql.matchAll(/\('([a-z-]+)', array\[([^\]]+)\]\)/g)].map((m) => [m[1], m[2]!.split(',').map((x) => x.trim().replace(/'/g, ''))]));
+    expect(Object.fromEntries(QUOTE_SERVICES.map((s) => [s.slug, [...s.asks]]))).toEqual(kept);
+  });
+  it('use only answers the database knows', () => {
+    for (const q of QUOTE_ASKS) expect(q.options.map((o) => o.value)).toEqual(q.key === 'storeys' ? ['1', '2', '3', '4'] : ['small', 'medium', 'large', 'xlarge']);
+  });
+  it('ask each question once for several services', () => { expect(asksFor(['gutter-cleaning', 'window-cleaning', 'junk-removal'])).toEqual(['storeys', 'property', 'load']); });
+  it('are shown in words, and an unknown answer is left out', () => {
+    expect(detailLines({ storeys: '4', yard: 'huge' })).toEqual([{ key: 'storeys', label: 'Storeys', value: '4 or more' }]);
+    expect(detailLines(null)).toEqual([]);
+  });
+  it('a range reads as dollars', () => { expect(rangeText(17000, 123450)).toBe('$170 to $1,234.50'); });
+});
+describe('quote draft', () => {
+  const now = 1_800_000_000_000;
+  const d = { at: now, step: 1, services: ['window-cleaning'], fields: { city: 'Ajax', name: 'Dana', accessNotes: 'gate 1234', company_website: 'x' }, path: '/locations/ajax', page: ['city', 'window-cleaning'] };
+  const here = (raw: string | null, at = now, path = '/locations/ajax') => readDraft(raw, at, path);
+  it('never gives back the access notes', () => { expect(here(JSON.stringify(d))!.fields).toEqual({ city: 'Ajax', name: 'Dana' }); });
+  it('leaves what a page filled in by itself on that page', () => {
+    const other = here(JSON.stringify(d), now, '/quote')!;
+    expect(other.fields).toEqual({ name: 'Dana' }); expect(other.services).toEqual([]);
+    expect(here(JSON.stringify(d))!.services).toEqual(['window-cleaning']);
+  });
+  it('is ignored after 7 days, and when it is broken', () => {
+    expect(here(JSON.stringify(d), now + 8 * 86_400_000)).toBeNull();
+    expect(here('{oops')).toBeNull(); expect(here(null)).toBeNull(); expect(here('{"at":1}')).toBeNull();
+  });
+});

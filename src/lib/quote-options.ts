@@ -1,13 +1,31 @@
-// The services offered in the quote form, by the slug the database knows (app.service). A unit test holds this list
-// equal to the seeded catalogue, so the form never offers a service the database refuses.
-export const QUOTE_SERVICES = [
-  { slug: 'window-cleaning', name: 'Window Cleaning' },
-  { slug: 'gutter-cleaning', name: 'Gutter Cleaning' },
-  { slug: 'pressure-washing', name: 'Pressure Washing' },
-  { slug: 'driveway-sealing', name: 'Driveway Sealing' },
-  { slug: 'landscaping', name: 'Landscaping' },
-  { slug: 'snow-removal', name: 'Snow Removal' },
-  { slug: 'junk-removal', name: 'Junk Removal' },
-  { slug: 'leaf-cleanup', name: 'Leaf Cleanup' },
-  { slug: 'spring-cleanup', name: 'Spring Cleanup' }
-] as const;
+// The services offered in the quote form, by the slug the database knows (app.service), with the questions each one asks
+// (app.service.asks, migration 0103). A unit test holds both equal to the migrations, so the form never offers a
+// service the database refuses or asks a question it would drop.
+export type Ask = 'storeys' | 'property' | 'yard' | 'driveway' | 'load';
+export const QUOTE_SERVICES: ReadonlyArray<{ slug: string; name: string; asks: readonly Ask[] }> = [
+  { slug: 'window-cleaning', name: 'Window Cleaning', asks: ['storeys', 'property'] },
+  { slug: 'gutter-cleaning', name: 'Gutter Cleaning', asks: ['storeys', 'property'] },
+  { slug: 'pressure-washing', name: 'Pressure Washing', asks: ['property'] },
+  { slug: 'driveway-sealing', name: 'Driveway Sealing', asks: ['driveway'] },
+  { slug: 'landscaping', name: 'Landscaping', asks: ['yard'] },
+  { slug: 'snow-removal', name: 'Snow Removal', asks: ['driveway'] },
+  { slug: 'junk-removal', name: 'Junk Removal', asks: ['load'] },
+  { slug: 'leaf-cleanup', name: 'Leaf Cleanup', asks: ['yard'] },
+  { slug: 'spring-cleanup', name: 'Spring Cleanup', asks: ['yard'] }
+];
+export type Details = Partial<Record<Ask, string>>;
+/** Each question and its answers, in the order they are asked. The values are the ones app.quote_details keeps. */
+export const QUOTE_ASKS: ReadonlyArray<{ key: Ask; label: string; options: ReadonlyArray<{ value: string; label: string }> }> = [
+  { key: 'storeys', label: 'Storeys', options: [{ value: '1', label: '1' }, { value: '2', label: '2' }, { value: '3', label: '3' }, { value: '4', label: '4 or more' }] },
+  { key: 'property', label: 'Size of the building', options: [{ value: 'small', label: 'Under 1,500 sq ft' }, { value: 'medium', label: '1,500 to 2,500 sq ft' }, { value: 'large', label: '2,500 to 4,000 sq ft' }, { value: 'xlarge', label: 'Over 4,000 sq ft' }] },
+  { key: 'yard', label: 'Size of the yard', options: [{ value: 'small', label: 'Small' }, { value: 'medium', label: 'Medium' }, { value: 'large', label: 'Large' }, { value: 'xlarge', label: 'Half an acre or more' }] },
+  { key: 'driveway', label: 'Size of the driveway', options: [{ value: 'small', label: '1 car' }, { value: 'medium', label: '2 cars' }, { value: 'large', label: '3 or 4 cars' }, { value: 'xlarge', label: '5 cars or more' }] },
+  { key: 'load', label: 'How much to take away', options: [{ value: 'small', label: 'One or two items' }, { value: 'medium', label: 'A quarter truck' }, { value: 'large', label: 'Half a truck' }, { value: 'xlarge', label: 'A full truck or more' }] }
+];
+export const asksFor = (slugs: readonly string[]): Ask[] => QUOTE_ASKS.map((q) => q.key).filter((k) => QUOTE_SERVICES.some((s) => slugs.includes(s.slug) && s.asks.includes(k)));
+/** The answers in words, for the pages that show a request. */
+export const detailLines = (d: Details | null | undefined): Array<{ key: Ask; label: string; value: string }> =>
+  QUOTE_ASKS.flatMap((q) => { const o = q.options.find((x) => x.value === d?.[q.key]); return o ? [{ key: q.key, label: q.label, value: o.label }] : []; });
+
+export interface Estimate { lines: Array<{ service: string; low_cents: number; high_cents: number }>; low_cents: number; high_cents: number; needs: Ask[]; later: string[] }
+export const rangeText = (low: number, high: number): string => { const d = (c: number) => `$${(c / 100).toLocaleString('en-CA', { minimumFractionDigits: c % 100 ? 2 : 0, maximumFractionDigits: 2 })}`; return `${d(low)} to ${d(high)}`; };

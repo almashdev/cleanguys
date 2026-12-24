@@ -56,7 +56,7 @@ export const READS: Record<string, (me: AppStaff, p: P) => Promise<unknown>> = {
   financials: async () => ({ ...(await adminFinancials()), copy: ADMIN_COPY.financials }),
   fleets: async () => ({ ...(await adminFleets()), copy: ADMIN_COPY.fleets }),
   invoices: async () => ({ rows: await adminInvoices(), copy: ADMIN_COPY.invoices }),
-  services: async () => ({ rows: await adminServices(), units: SERVICE_UNITS, copy: ADMIN_COPY.services }),
+  services: async (me) => ({ rows: await adminServices(), units: SERVICE_UNITS, copy: ADMIN_COPY.services, rates: await door(me, 'admin_read', 'quote_rates') }),
   audit: async (me, p) => {
     const [rows, people] = await Promise.all([door(me, 'admin_read', 'audit', { actor: id(p, 'actor') }), door(me, 'admin_read', 'staff')]);
     return { rows, people, copy: ADMIN_COPY.audit };

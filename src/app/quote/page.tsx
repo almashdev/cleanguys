@@ -34,7 +34,7 @@ export default async function QuotePage({ searchParams }: { searchParams: Promis
       <TrustBar />
 
       {/* Quote Form */}
-      <QuoteForm prizeCode={prize} />
+      <QuoteForm prizeCode={prize} standalone />
     </>
   )
 }
