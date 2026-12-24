@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { View } from 'react-native';
-import { Badge, Empty, P, Row } from '@almash/kit/native-app/ui';
+import { Badge, P, Row } from '@almash/kit/native-app/ui';
+import { Empty } from '../../ui/rows';
 import { space } from '@almash/kit/native-app/theme';
 import { Page, Section, useOpen } from '../staff/parts';
 import { AdminForm, useAdminRead } from './parts';

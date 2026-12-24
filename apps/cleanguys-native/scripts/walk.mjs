@@ -33,7 +33,7 @@ const env = { ...process.env, CLEANGUYS_LOCAL_DB: DBNAME, FAKE_HUB_PORT: String(
 const key = (r) => `walk-${r}`.padEnd(43, '0');
 
 // ---------------------------------------------------------------- the screens of each person
-const PUBLIC = ['', 'services', 'services/window-cleaning', 'services/window-cleaning/toronto', 'locations/toronto', 'areas', 'commercial', 'about', 'careers', 'contact', 'faq', 'how-it-works', 'guide', 'privacy', 'terms', 'cancellation-policy', 'blog', 'notes', 'in', 'in/toronto', 'get/gutter-cleaning/in/oakville', 'versus/gutter-cleaning/pressure-washing', 'become-a-subcontractor', 'link-expired', 'unsubscribe', 'search', 'quote'];
+const PUBLIC = ['', 'services', 'services/window-cleaning', 'services/window-cleaning/toronto', 'locations/toronto', 'areas', 'commercial', 'about', 'careers', 'contact', 'faq', 'how-it-works', 'guide', 'privacy', 'terms', 'cancellation-policy', 'blog', 'notes', 'in', 'in/canada-ontario-toronto', 'get/gutter-cleaning/in/canada-ontario-toronto', 'versus/gutter-cleaning/pressure-washing', 'become-a-subcontractor', 'link-expired', 'unsubscribe', 'search', 'quote'];
 const STAFF = ['', 'jobs', 'leads', 'quotes', 'todos', 'live', 'unanswered', 'messages', 'chat', 'search', 'listings', 'social', 'schedule', 'subcontractors', 'reviews', 'company-documents', 'check-ins', 'incidents', 'kpis', 'payments', 'tips', 'payouts', 'accounting', 'approvals', 'disputes', 'data-checks', 'visitors', 'seo', 'games', 'alerts', 'guide', 'academy', 'work-chats', 'bug-reports', 'promos', 'no-access'];
 const ADMIN = ['', 'jobs', 'customers', 'financials', 'fleets', 'invoices', 'services', 'audit', 'logs', 'payouts', 'settings', 'sites', 'staff-access', 'self-healing', 'reply-channels', 'lens', 'academy', 'deck', 'investors'];
 /** The staff menu's rule: which pages a role opens (src/api/staff.ts MENU, read here so the two cannot drift). */
@@ -76,7 +76,7 @@ else {
   sh('bash', ['scripts/local-db.sh', 'reset']);
   ids = JSON.parse(sh('psql', ['-X', '-q', '-At', DB, '-f', path.join(APP, 'scripts/walk/seed.sql')]).trim().split('\n').pop());
   procs.push(spawn('node', ['--experimental-strip-types', '--no-warnings', 'tests/tools/fake-hub.mjs'], { cwd: ROOT, env, stdio: 'ignore' }));
-  auth = await startFakeAuth(AUTH);
+  auth = await startFakeAuth(AUTH, DB);
   procs.push(spawn('bash', ['scripts/serve-local.sh', String(PORT)], { cwd: ROOT, env, stdio: 'ignore' }));
   await waitFor(`http://127.0.0.1:${PORT}/api/health`);
   const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.png': 'image/png', '.json': 'application/json', '.ico': 'image/x-icon' };
@@ -101,14 +101,14 @@ else {
 // ---------------------------------------------------------------- the walk
 const API = 'https://cleanguys.ca/api/m/v1';
 const all = await people(ids); const report = []; let seen = 0;
-const words = /did not load|You are offline|Something went wrong|This screen stopped|Sign in again|sign-in ended|could not be shown|Not found|undefined|NaN|\[object/;
+const words = /did not load|Too many tries|You are offline|Something went wrong|This screen stopped|Sign in again|sign-in ended|could not be shown|[Pp]age not found|That was not found|undefined|NaN|\[object/;
 async function walk(who, p, width, height) {
+  const calm = () => sh('psql', ['-X', '-q', DB, '-c', 'delete from app.rate_limit_hits']); // no person opens sixty pages a minute
   const ctx = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 2, hasTouch: true, isMobile: true, colorScheme: flag('dark') ? 'dark' : 'light', reducedMotion: 'reduce', bypassCSP: true });
   await ctx.addInitScript((s) => { for (const [k, v] of Object.entries(s)) localStorage.setItem(k, v); }, p.store);
   // the app is built for the live API address; here every call goes to the local site
   await ctx.route(`${API}/**`, async (route) => {
     const q = route.request(); const h = { ...q.headers() }; delete h.origin; delete h.referer;
-    h['x-real-ip'] = `10.${Math.floor(seen / 250) % 250}.${seen % 250}.1`; // one address per screen, so the site's rate limits do not stop a fast walk
     if (q.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' } });
     const r = await fetch(q.url().replace(API, `http://127.0.0.1:${PORT}/api/m/v1`), { method: q.method(), headers: h, body: q.method() === 'GET' ? undefined : q.postData() }).catch(() => null);
     if (!r) return route.abort();
@@ -137,11 +137,12 @@ async function walk(who, p, width, height) {
     const w = words.exec(flat); if (w) found.push(`says "${flat.slice(Math.max(0, w.index - 40), w.index + 80)}"`);
     if (f.small.length) found.push(`under 44 px: ${[...new Set(f.small)].slice(0, 5).join(' | ')}`);
     if (f.wide.length) found.push(`past the right edge: ${[...new Set(f.wide)].slice(0, 3).join(' | ')}`);
-    const file = `${who}-${width}-${name.replace(/[0-9a-f]{8}-[0-9a-f-]{27}/g, 'id').replace(/[^a-z0-9]+/gi, '_') || 'home'}.jpg`;
+    const file = `${who}-${width}-${name.replace(/([0-9a-f]{4})[0-9a-f]{4}-[0-9a-f-]{27}/g, '$1').replace(/[^a-z0-9]+/gi, '_') || 'home'}.jpg`;
     await tab.screenshot({ path: path.join(OUT, file), type: 'jpeg', quality: 70 });
     seen++; report.push({ who, width, name, file, found });
     if (found.length) console.log(`PROBLEM ${who} ${width} ${name}\n   ${found.join('\n   ')}`);
   };
+  calm();
   if (p.home) {
     const home = async () => { await tab.goto(`http://127.0.0.1:${STATIC}/`); await tab.waitForSelector('[role=tab]', { timeout: 20000 }).catch(() => {}); };
     await home();
@@ -150,7 +151,7 @@ async function walk(who, p, width, height) {
     for (let i = 0; i < tabs; i++) { const t = tab.locator('[role=tablist]').last().locator('[role=tab]').nth(i); const label = ((await t.getAttribute('aria-label', { timeout: 2000 }).catch(() => null)) ?? String(i)).replace(', open', ''); await t.click({ timeout: 5000 }).catch(() => errs.push(`the ${label} tab could not be pressed`)); await look(`tab ${i} ${label}`); }
     await tab.getByRole('button', { name: 'Settings', exact: true }).first().click(); await look('settings');
   }
-  for (const u of p.paths) { if (!u) continue; await tab.goto(`http://127.0.0.1:${STATIC}/${u}`); await tab.waitForSelector('[role=button],[role=heading]', { timeout: 20000 }).catch(() => {}); await look(`page ${u}`); }
+  for (const u of p.paths) { if (!u) continue; calm(); await tab.goto(`http://127.0.0.1:${STATIC}/${u}`); await tab.waitForFunction(() => [...document.querySelectorAll('[role=button],[role=heading],[role=link],[aria-label="Loading"]')].some((e) => window.onTop(e)), null, { timeout: 20000 }).catch(() => {}); await look(`page ${u}`); }
   await ctx.close();
 }
 const jobs = Object.entries(all).filter(([who]) => !only.length || only.includes(who)).flatMap(([who, p]) => sizes.map(([w, h]) => [who, p, w, h]));

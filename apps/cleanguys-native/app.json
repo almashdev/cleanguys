@@ -300,12 +300,32 @@
             {
               "scheme": "https",
               "host": "cleanguys.ca",
+              "path": "/fleet"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
+              "path": "/fleet/jobs"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
               "pathPattern": "/fleet/jobs/.*"
             },
             {
               "scheme": "https",
               "host": "cleanguys.ca",
+              "path": "/fleet/earnings"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
               "path": "/fleet/account"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
+              "path": "/investor"
             },
             {
               "scheme": "https",
@@ -809,7 +829,7 @@
         {
           "ios": {
             "useFrameworks": "dynamic",
-          "deploymentTarget": "16.4"
+            "deploymentTarget": "16.4"
           }
         }
       ],

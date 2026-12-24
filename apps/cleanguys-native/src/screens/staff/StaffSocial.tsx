@@ -1,5 +1,6 @@
 import { Linking, View } from 'react-native';
-import { Button, Empty, P } from '@almash/kit/native-app/ui';
+import { Button, P } from '@almash/kit/native-app/ui';
+import { Empty } from '../../ui/rows';
 import { space } from '@almash/kit/native-app/theme';
 import { ACTION_WORDS, SOCIAL_EMPTY, SOCIAL_INTRO, STATE_WORDS, channelName, formatName, monthName, planSummary, postActions, type SocialPlan } from '@almash/kit/social/model';
 import { ActForm, Page, Pill, Section, useRead } from './parts';

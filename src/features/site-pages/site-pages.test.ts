@@ -135,6 +135,9 @@ describe('page html', () => {
     expect((b[5] as Extract<Block, { type: 'image' }>).src).toBe('https://cleanguys.ca/images/a.jpg');
     expect((b[4] as Extract<Block, { type: 'table' }>).head).toEqual(['H']);
   });
+  it('leaves out a list number that is only drawn', () => {
+    expect(htmlToBlocks('<ol><li><span class="gd-n" aria-hidden="true">1</span><div>Open it.</div></li></ol>', 'https://cleanguys.ca')).toEqual([{ type: 'list', ordered: true, items: [[{ t: 'Open it.' }]] }]);
+  });
   it('drops scripts, styles, event attributes and unsafe links', () => {
     const b = htmlToBlocks('<script>alert(1)</script><style>p{}</style><p onclick="x()">ok <a href="javascript:alert(1)">bad</a> <a href="//evil.test/x">proto</a></p><img src="javascript:x" alt="b">', 'https://cleanguys.ca');
     expect(JSON.stringify(b)).not.toContain('alert'); expect(JSON.stringify(b)).not.toContain('evil'); expect(b.some((x) => x.type === 'image')).toBe(false);

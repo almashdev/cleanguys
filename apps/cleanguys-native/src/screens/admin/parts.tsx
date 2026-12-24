@@ -8,7 +8,7 @@ import { space } from '@almash/kit/native-app/theme';
 import { api } from '../../session';
 import { createAdminApi, type AdminParams } from '../../api/admin';
 import { confirmed, missing, type Confirm } from '../../api/staff';
-import { ConfirmSheet, Fold, FormFields, type F } from '../staff/parts';
+import { ConfirmSheet, Fold, FormFields, formLook, type F } from '../staff/parts';
 import { useReloadWhenShown, useShown } from '../../shown';
 
 export const admin = createAdminApi(api.call);
@@ -63,11 +63,11 @@ export function AdminForm({ name, label, hidden = {}, fields = [], kind = 'prima
     if (more === null) return;
     await send({ ...hidden, ...values, ...more });
   }
-  const folds = kind === 'quiet' && fields.length > 0;
+  const { folds, idle } = formLook({ fields, kind, keep, values, saved: initOf(fields) });
   return (
     <Fold on={folds} label={label}><View style={{ gap: space.m }}>
       <FormFields fields={fields} values={values} set={set} />
-      <Button title={label} kind={folds ? 'primary' : kind} busy={busy} onPress={go} />
+      {idle ? null : <Button title={label} kind={kind === 'quiet' && fields.length ? 'primary' : kind} busy={busy} onPress={go} />}
       {msg ? <Note kind={msg.ok ? 'ok' : 'bad'}>{msg.text}</Note> : null}
       <ConfirmSheet ask={ask?.c ?? null} busy={busy} onCancel={() => setAsk(null)} onConfirm={() => { if (ask) send(confirmed(ask.params, ask.c)); }} />
     </View></Fold>

@@ -1,5 +1,6 @@
 import { View } from 'react-native';
-import { Card, Empty, Note, P } from '@almash/kit/native-app/ui';
+import { Card, Note, P } from '@almash/kit/native-app/ui';
+import { Empty } from '../../ui/rows';
 import { space } from '@almash/kit/native-app/theme';
 import type { DataIssues, Issue } from '../../api/staff-ops';
 import { Go, Page, Section, useMe, useOpen } from '../staff/parts';

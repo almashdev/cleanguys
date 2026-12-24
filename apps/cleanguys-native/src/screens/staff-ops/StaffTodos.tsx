@@ -16,9 +16,9 @@ export function StaffTodos() {
         return (
           <Card>
             {go ? <Go title={t.title} detail={detail} onPress={go} /> : <><P>{t.title}</P>{detail ? <P quiet>{detail}</P> : null}</>}
-            <View style={{ gap: space.s }}>
-              <OpsForm name="snoozeTodo" label="Tomorrow" kind="quiet" hidden={{ id: t.id }} onDone={() => r.reload()} />
-              <OpsForm name="closeTodo" label="Done" hidden={{ id: t.id }} onDone={() => r.reload()} />
+            <View style={{ flexDirection: 'row', gap: space.s }}>
+              <View style={{ flex: 1 }}><OpsForm name="snoozeTodo" label="Tomorrow" kind="quiet" hidden={{ id: t.id }} onDone={() => r.reload()} /></View>
+              <View style={{ flex: 1 }}><OpsForm name="closeTodo" label="Done" hidden={{ id: t.id }} onDone={() => r.reload()} /></View>
             </View>
           </Card>
         );

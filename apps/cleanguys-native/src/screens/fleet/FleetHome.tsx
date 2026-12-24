@@ -1,4 +1,5 @@
-import { Card, Empty, H1, H2, P, Reveal, Skeleton, Button } from '@almash/kit/native-app/ui';
+import { Card, H1, H2, P, Reveal, Skeleton, Button } from '@almash/kit/native-app/ui';
+import { Empty } from '../../ui/rows';
 import { Screen } from '../../guide-scroll';
 import { money } from '../../api';
 import { useGo } from '../../nav';

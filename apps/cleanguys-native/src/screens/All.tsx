@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { View } from 'react-native';
-import { Card, Empty, Field, H1, H2 } from '@almash/kit/native-app/ui';
+import { Card, Field, H1, H2 } from '@almash/kit/native-app/ui';
 import { space } from '@almash/kit/native-app/theme';
 import { useSession } from '../app-session';
 import { Screen } from '../guide-scroll';
@@ -8,7 +8,7 @@ import { matchLink } from '../links';
 import { VIEW_LABEL, findIn, groupsFor, staffRole, type ViewId } from '../menu';
 import { useGo } from '../nav';
 import { allLinks, allScreens } from '../slices';
-import { LinkRow, Lined } from '../ui/rows';
+import { Empty, LinkRow, Lined } from '../ui/rows';
 
 /** The last tab of every portal: each page this person may open, in groups, with a search; then the other portals and this phone's settings. */
 export function All({ view, views, setView }: { view: ViewId; views: ViewId[]; setView: (v: ViewId) => void }) {

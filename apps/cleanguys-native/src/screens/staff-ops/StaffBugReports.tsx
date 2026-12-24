@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
-import { Button, Card, Empty, Field, Note, P, Photo, Row } from '@almash/kit/native-app/ui';
+import { Button, Card, Field, Note, P, Photo, Row } from '@almash/kit/native-app/ui';
+import { Empty } from '../../ui/rows';
 import { space } from '@almash/kit/native-app/theme';
 import { BUG_SEVERITY, BUG_STATUS, label, type BugRow, type Copy } from '../../api/staff-ops';
 import type { ScreenProps } from '../../slice';

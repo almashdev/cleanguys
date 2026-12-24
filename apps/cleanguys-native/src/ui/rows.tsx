@@ -1,11 +1,21 @@
 import type { ReactNode } from 'react';
 import { Text, View } from 'react-native';
-import { Badge, Pressy } from '@almash/kit/native-app/ui';
+import { Badge, H2, Pressy } from '@almash/kit/native-app/ui';
 import { HIT, radius, space, type, useTheme } from '@almash/kit/native-app/theme';
 import type { IconName } from '../menu';
 import { Icon } from './icons';
 
 export type Tone = 'accent' | 'ok' | 'warn' | 'bad';
+/** Nothing to show yet: a short title, or a sentence set as text, centred in its space. */
+export function Empty({ title, body }: { title: string; body?: string }) {
+  const { c } = useTheme(); const short = title.length <= 32;
+  return (
+    <View style={{ paddingVertical: space.xl, paddingHorizontal: space.m, gap: space.s, alignItems: 'center' }}>
+      {short ? <H2>{title.replace(/\.$/, '')}</H2> : <Text style={{ fontSize: type.body, lineHeight: 22, textAlign: 'center', color: c.text2 }}>{title}</Text>}
+      {body ? <Text style={{ fontSize: type.body, lineHeight: 22, textAlign: 'center', color: c.text2 }}>{body}</Text> : null}
+    </View>
+  );
+}
 /** A line that opens something: an icon, the words, a status and a chevron. The whole line is the target. */
 export function LinkRow({ title, detail, trailing, status, tone = 'accent', icon, onPress }: { title: string; detail?: string; trailing?: string; status?: string; tone?: Tone; icon?: IconName; onPress?: () => void }) {
   const { c } = useTheme();

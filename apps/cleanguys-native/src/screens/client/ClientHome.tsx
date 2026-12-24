@@ -1,11 +1,11 @@
 import { Linking, Text, View } from 'react-native';
-import { Button, Card, Empty, H1, H2, P } from '@almash/kit/native-app/ui';
+import { Button, Card, H1, H2, P } from '@almash/kit/native-app/ui';
 import { space, type, useTheme } from '@almash/kit/native-app/theme';
 import { dateTo, homeParts, jobStep, longDay, nextVisit } from '../../api/client';
 import { money } from '../../api';
 import { nextLine, tierLine } from '../../api/rewards';
 import { useGo } from '../../nav';
-import { LinkRow } from '../../ui/rows';
+import { Empty, LinkRow } from '../../ui/rows';
 import { ListScreen, Loaded, Msg, Steps, SummaryCard, cl, toneOf, useAct, useLoad, type ListItem } from './parts';
 import { GuideTarget } from '../../guide-target';
 import { torontoToday } from '../../ui/month';

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Button, Card, Empty, Field, P } from '@almash/kit/native-app/ui';
+import { Button, Card, Field, P } from '@almash/kit/native-app/ui';
+import { Empty } from '../../ui/rows';
 import { dollars, longDay } from '../../api/staff';
 import { staffTierLine, type RewardStatus } from '../../api/rewards';
 import type { ScreenProps } from '../../slice';

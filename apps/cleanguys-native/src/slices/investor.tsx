@@ -15,9 +15,10 @@ export const slice: Slice = {
   ] }],
   auth: [investorAuth],
   screens: {
+    InvestorHome: { title: 'Home', Component: InvestorHome },
     InvestorDocuments: { title: 'Documents', Component: InvestorDocuments },
     InvestorUpdates: { title: 'Updates', Component: InvestorUpdates },
     InvestorSettings: { title: 'Investor portal', Component: InvestorSettings }
   },
-  links: { '/investor/documents': 'InvestorDocuments', '/investor/updates': 'InvestorUpdates' }
+  links: { '/investor': 'InvestorHome', '/investor/documents': 'InvestorDocuments', '/investor/updates': 'InvestorUpdates' }
 };

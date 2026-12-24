@@ -1,5 +1,6 @@
 import { View } from 'react-native';
-import { Empty, P } from '@almash/kit/native-app/ui';
+import { P } from '@almash/kit/native-app/ui';
+import { Empty } from '../../ui/rows';
 import { space } from '@almash/kit/native-app/theme';
 import { Page, Pill, Section, when } from '../staff/parts';
 import { AdminForm, useAdminRead, type Copy } from './parts';

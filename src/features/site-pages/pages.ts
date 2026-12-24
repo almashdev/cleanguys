@@ -176,7 +176,7 @@ export function blogPostDoc(c: Ctx, p: PostCardIn & { body_html: string }): Page
 export interface NoteIn { slug: string; title: string; description: string; bodyMd: string; publishedAt: string | null; byline: string }
 export function notesDoc(brand: string, list: NoteIn[]): PageDoc {
   return page('/notes', 'Notes', [['Notes']], [
-    shell(`Notes from ${brand}`), { type: 'cards', items: list.map((p) => ({ title: p.title, body: p.description, badge: [p.byline, p.publishedAt ? day(p.publishedAt) : ''].filter(Boolean).join(' · '), href: `/notes/${p.slug}`, cta: 'Read the note' })) }
+    shell(`Notes from ${brand}`), list.length === 0 ? { type: 'text', runs: [run('There are no notes yet. '), run('Read our property care tips', { href: '/blog' }), run('.')] } : { type: 'cards', items: list.map((p) => ({ title: p.title, body: p.description, badge: [p.byline, p.publishedAt ? day(p.publishedAt) : ''].filter(Boolean).join(' · '), href: `/notes/${p.slug}`, cta: 'Read the note' })) }
   ]);
 }
 export function notePostDoc(c: Ctx, p: NoteIn): PageDoc {

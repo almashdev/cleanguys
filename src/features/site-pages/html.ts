@@ -50,7 +50,7 @@ export function htmlToBlocks(html: string, origin: string): Block[] {
     else blocks.push({ type: 'text', runs: r });
   };
   const open = (k: Kind) => { close(); st.kind = k; };
-  for (const t of tokens(html)) {
+  for (const t of tokens(html.replace(/<span\b[^>]*aria-hidden="true"[^>]*>[^<]*<\/span>/g, ''))) { // a drawn list number is not a word
     if ('text' in t) {
       if (skip) continue;
       const s = decode(t.text).replace(/\s+/g, ' ');

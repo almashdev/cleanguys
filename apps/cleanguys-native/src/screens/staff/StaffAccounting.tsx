@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { Share, View } from 'react-native';
-import { Button, Empty, Field, Note, P } from '@almash/kit/native-app/ui';
-import { space } from '@almash/kit/native-app/theme';
+import { Share } from 'react-native';
+import { Button, Field, Note, P } from '@almash/kit/native-app/ui';
+import { Empty, Lined, LinkRow } from '../../ui/rows';
 import type { ScreenProps } from '../../slice';
 import { DateField } from '../../ui/fields';
 import { ActForm, Chips, Page, Section, useMe, useRead, type F } from './parts';
@@ -35,8 +35,8 @@ export function StaffAccounting({ params }: Partial<ScreenProps>) {
       {r.loading && !d ? <P quiet>Loading the books.</P> : null}
       {(d?.tables ?? []).map((t, i) => (
         <Section key={t.title} title={t.title} i={i}>
-          {t.rows.length === 0 ? <Empty title="Nothing in this period." /> : t.rows.map((row, k) => (
-            <View key={k} style={{ gap: 2, paddingBottom: space.s }}>{row.map((c, j) => c ? <P key={j} quiet={j > 0}>{t.head[j] && j > 0 ? `${t.head[j]}: ${c}` : c}</P> : null)}</View>))}
+          {t.rows.length === 0 ? <Empty title="Nothing in this period." /> : <Lined>{t.rows.map((row, k) => { const own = /^\d{4}$/.test(row[0] ?? '') ? 2 : 1; // an account number and its name are one title
+            return <LinkRow key={k} title={row.slice(0, own).filter(Boolean).join(' ')} detail={row.map((c, j) => (j < own || !c ? '' : t.head[j] ? `${t.head[j]}: ${c}` : c)).filter(Boolean).join(' · ')} />; })}</Lined>}
         </Section>))}
       {view === 'journal' && d ? <>
         <Section title="Record an expense">

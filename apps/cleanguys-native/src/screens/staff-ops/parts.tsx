@@ -13,7 +13,7 @@ import { api } from '../../session';
 import { createStaffOpsApi, type Copy, type Done, type FileData, type Vals } from '../../api/staff-ops';
 import { guideBlocks, type GuideBlock, type Run } from '../../api/crew-guide';
 import { missing } from '../../api/staff';
-import { Fold, FormFields, type F } from '../staff/parts';
+import { Fold, FormFields, formLook, type F } from '../staff/parts';
 import { useReloadWhenShown, useShown } from '../../shown';
 
 export const ops = createStaffOpsApi(api.call);
@@ -66,11 +66,11 @@ export function OpsForm({ name, label, hidden = {}, fields = [], kind = 'primary
     if (!r.ok) { setMsg({ ok: false, text: r.error }); return; }
     success(); setMsg({ ok: true, text: r.data.message }); if (!keep) setValues(start()); onDone?.(r.data);
   }
-  const folds = kind === 'quiet' && fields.length > 0;
+  const { folds, idle } = formLook({ fields, kind, keep, values, saved: start() });
   return (
     <Fold on={folds} label={label}><View style={{ gap: space.m }}>
       <FormFields fields={fields} values={values} set={set} />
-      <Button title={label} kind={folds ? 'primary' : kind} busy={busy} onPress={go} />
+      {idle ? null : <Button title={label} kind={kind === 'quiet' && fields.length ? 'primary' : kind} busy={busy} onPress={go} />}
       {msg ? <Note kind={msg.ok ? 'ok' : 'bad'}>{msg.text}</Note> : null}
     </View></Fold>
   );

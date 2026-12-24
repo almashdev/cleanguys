@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Badge, Button, Card, Field, H1, H2, P, Photo, Row } from '@almash/kit/native-app/ui';
+import { Badge, Button, Card, Field, H1, H2, P, Photo } from '@almash/kit/native-app/ui';
+import { Lined, LinkRow } from '../../ui/rows';
 import { isDay, longDay, missing, type Account } from '../../api/crew';
 import { words } from '../../api';
 import { chooseFile, takePhoto, usePrivatePhoto } from './files';
@@ -81,7 +82,7 @@ export function CrewOnboarding() {
   const items = [
     <H1 key="t">{c.title}</H1>, <P key="s" quiet>{c.sub}</P>,
     ...(d.company.agreement_signed_at ? [<Badge key="sg" kind="ok">{c.signed ?? 'Signed'}</Badge>] : []),
-    ...Object.entries(d.steps).map(([k, ok]) => <Row key={k} title={d.step_labels[k] ?? k} trailing={ok ? 'Done' : 'To do'} />),
+    <Card key="steps"><Lined>{Object.entries(d.steps).map(([k, ok]) => <LinkRow key={k} icon={ok ? 'check' : 'todo'} title={d.step_labels[k] ?? k} trailing={ok ? 'Done' : 'To do'} />)}</Lined></Card>,
     <Details key="details" d={d} done={reload} />,
     <Card key="docs"><H2>{c.docsTitle ?? ''}</H2><P quiet>{c.docsText}</P>
       {d.documents.length ? d.documents.map((x) => <Card key={x.id}><P>{docLabel(x.kind)} · expires {longDay(x.expires_on)} · {words(x.status)}{x.note ? ` · ${x.note}` : ''}</P>{x.key ? <DocShot k={x.key} alt={docLabel(x.kind)} /> : null}</Card>) : <P quiet>{c.docsEmpty}</P>}

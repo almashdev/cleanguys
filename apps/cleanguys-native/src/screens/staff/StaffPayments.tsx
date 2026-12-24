@@ -1,4 +1,5 @@
-import { Empty, P } from '@almash/kit/native-app/ui';
+import { P } from '@almash/kit/native-app/ui';
+import { Empty } from '../../ui/rows';
 import { dollars, longDay } from '../../api/staff';
 import { useGo } from '../../nav';
 import { Go, Page, Section, useRead, when } from './parts';

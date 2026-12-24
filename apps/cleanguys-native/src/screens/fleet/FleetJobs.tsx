@@ -1,10 +1,12 @@
 import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { PullActionsList } from '@almash/kit/native-app/PullActions';
-import { Button, Empty, Field, H1, Reveal, Sheet, Skeleton } from '@almash/kit/native-app/ui';
+import { Button, Field, H1, Reveal, Sheet, Skeleton } from '@almash/kit/native-app/ui';
+import { Empty } from '../../ui/rows';
 import { space, useTheme } from '@almash/kit/native-app/theme';
+import { words } from '../../api';
 import { useGo } from '../../nav';
-import { plain, place, type FleetJobRow } from '../../api/fleet';
+import { place, type FleetJobRow } from '../../api/fleet';
 import { Problem, useLoad } from '../partners/hooks';
 import { JobRow } from './JobRow';
 import { fleet, useFleetCopy } from './data';
@@ -21,7 +23,7 @@ export function FleetJobs() {
     return (data?.jobs ?? []).filter((j: FleetJobRow) => !t || `${j.job_number} ${j.service} ${place(j)} ${j.status}`.toLowerCase().includes(t));
   }, [data, q]);
   const filters = copy?.filters ?? ['', 'assigned', 'scheduled', 'in_progress', 'completed', 'paid'];
-  const chips = (after?: () => void) => filters.map((s) => <Button key={s || 'all'} kind={status === s ? 'primary' : 'quiet'} title={s ? plain(s) : 'All'} onPress={() => { setStatus(s); after?.(); }} />);
+  const chips = (after?: () => void) => filters.map((s) => <Button key={s || 'all'} kind={status === s ? 'primary' : 'quiet'} title={s ? words(s) : 'All'} onPress={() => { setStatus(s); after?.(); }} />);
   const header = (
     <View style={{ gap: space.m, padding: space.l, backgroundColor: c.bg }}>
       <H1>Jobs</H1>

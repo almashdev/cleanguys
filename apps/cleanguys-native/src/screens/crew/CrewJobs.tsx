@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { H2, P, Reveal } from '@almash/kit/native-app/ui';
+import { H1, H2, P, Reveal } from '@almash/kit/native-app/ui';
 import { useGo } from '../../nav';
 import { JobCard } from './JobCard';
 import { crewApi, PageList, useLoad, useSearch, Waiting } from './parts';
@@ -15,7 +15,7 @@ export function CrewJobs() {
   const doneShown = s.filter(d.done, text); const q = s.searching;
   const show = (id: string) => go('CrewJob', { id });
   const items = [
-    <P key="sub" quiet>{d.copy.sub}</P>,
+    <H1 key="t">Jobs</H1>, <P key="sub" quiet>{d.copy.sub}</P>,
     ...(only !== 'done' ? [<H2 key="oh">{d.copy.scheduleTitle}</H2>, ...(s.shown.length ? s.shown.map((j, i) => <Reveal key={j.id} i={i}><JobCard j={j} open={show} /></Reveal>) : [<P key="oe" quiet>{q ? 'No job matches.' : d.copy.scheduleEmpty}</P>])] : []),
     ...(only !== 'open' ? [<H2 key="dh">{d.copy.doneTitle}</H2>, ...(doneShown.length ? doneShown.map((j, i) => <Reveal key={j.id} i={i}><JobCard j={j} open={show} /></Reveal>) : [<P key="de" quiet>{q ? 'No job matches.' : d.copy.doneEmpty}</P>])] : [])
   ];

@@ -16,8 +16,9 @@ export const slice: Slice = {
   ] }],
   auth: [fleetAuth],
   screens: {
+    FleetHome: { title: 'Home', Component: FleetHome }, FleetJobs: { title: 'Jobs', Component: FleetJobs }, FleetEarnings: { title: 'Earnings', Component: FleetEarnings },
     FleetJob: { title: 'Job', Component: FleetJob },
     FleetAccount: { title: 'Account', Component: FleetAccount }
   },
-  links: { '/fleet/jobs/:id': 'FleetJob', '/fleet/account': 'FleetAccount' }
+  links: { '/fleet': 'FleetHome', '/fleet/jobs': 'FleetJobs', '/fleet/earnings': 'FleetEarnings', '/fleet/jobs/:id': 'FleetJob', '/fleet/account': 'FleetAccount' }
 };

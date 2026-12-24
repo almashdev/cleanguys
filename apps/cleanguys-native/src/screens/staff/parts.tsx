@@ -4,11 +4,12 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { AppState, Switch, Text, View } from 'react-native';
 import { dayClockTo } from '@almash/kit/time';
-import { Badge, Button, Card, Empty, Field, H1, H2, Note, P, Photo, Pressy, Reveal, Sheet, Skeleton, success } from '@almash/kit/native-app/ui';
+import { Badge, Button, Card, Field, H1, H2, Note, P, Photo, Pressy, Reveal, Sheet, Skeleton, success } from '@almash/kit/native-app/ui';
 import { Screen } from '../../guide-scroll';
 import { PullActionsList } from '@almash/kit/native-app/PullActions';
 import { space, type, useTheme } from '@almash/kit/native-app/theme';
 import { api } from '../../session';
+import { words } from '../../api';
 import { confirmed, createStaffApi, missing, pill, type Confirm, type Done, type Params, type StaffMe } from '../../api/staff';
 import { matchLink } from '../../links';
 import { useGo } from '../../nav';
@@ -17,7 +18,7 @@ import { GuideTarget } from '../../guide-target';
 import { guideScroll } from '../../guide-scroll';
 import { useReloadWhenShown, useShown } from '../../shown';
 import { DateField, PickField, TimeField } from '../../ui/fields';
-import { LinkRow, type Tone } from '../../ui/rows';
+import { Empty, LinkRow, type Tone } from '../../ui/rows';
 
 export const staff = createStaffApi(api.call);
 export const when = (iso: string | null | undefined) => (iso ? dayClockTo(iso) : '');
@@ -65,14 +66,14 @@ export function Page({ title, sub, loading, error, reload, children }: { title: 
 
 /** A titled card (the site's Card), faded in by its place on the page. */
 export function Section({ title, right, i = 0, children }: { title: string; right?: ReactNode; i?: number; children: ReactNode }) {
-  return <Reveal i={i}><Card><View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: space.s }}><H2>{title}</H2>{right}</View>{children}</Card></Reveal>;
+  return <Reveal i={i}><Card><View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: space.s }}><View style={{ flexShrink: 1 }}><H2>{title}</H2></View>{right}</View>{children}</Card></Reveal>;
 }
 
 const GOOD = new Set(['won', 'accepted', 'sent', 'paid', 'succeeded', 'active', 'approved', 'complete', 'closed', 'on', 'posted', 'renewed']);
 const BAD = new Set(['failed', 'lost', 'hot', 'cancelled', 'declined', 'suspended', 'needs_evidence', 'open']);
 const WARN = new Set(['new', 'requested', 'queued', 'waiting', 'held', 'pending', 'draft', 'paused', 'applied', 'warm', 'renew it']);
 /** A status as the site's pill: its words and a tone. */
-export function Pill({ value }: { value: string }) { return <Badge kind={toneOf(value)}>{pill(value)}</Badge>; }
+export function Pill({ value }: { value: string }) { return <Badge kind={toneOf(value)}>{words(pill(value))}</Badge>; }
 export const toneOf = (value: string): Tone => (GOOD.has(value) ? 'ok' : BAD.has(value) ? 'bad' : WARN.has(value) ? 'warn' : 'accent');
 
 /** The site's tiles: a number and its label; a tile with `go` opens its page. */
@@ -81,7 +82,7 @@ export function Tiles({ items }: { items: Array<{ label: string; value: string |
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
       {items.map((t, i) => (
         <View key={t.label} style={{ flexBasis: '47%', flexGrow: 1 }}>
-          <Reveal i={i}><Card onPress={t.go}><H1>{String(t.value)}</H1><P quiet>{t.label}</P></Card></Reveal>
+          <Reveal i={i}><Card onPress={t.go}>{String(t.value).length > 7 ? <H2>{String(t.value)}</H2> : <H1>{String(t.value)}</H1>}<P quiet>{t.label}</P></Card></Reveal>
         </View>
       ))}
     </View>
@@ -94,9 +95,9 @@ export function Chips({ options, value, onChange, label }: { options: ReadonlyAr
   return (
     <View accessibilityLabel={label} accessibilityRole="tablist" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
       {options.map(([k, l]) => (
-        <Pressy key={k} role="tab" label={l} onPress={() => onChange(k)}>
-          <View style={{ paddingHorizontal: space.m, minHeight: 44, justifyContent: 'center', borderRadius: 999, borderWidth: 1, borderColor: c.line, backgroundColor: k === value ? c.ink : c.card }}>
-            <Text style={{ color: k === value ? c.onInk : c.text, fontSize: type.small, fontWeight: '600' }}>{l}</Text>
+        <Pressy key={k} role="tab" label={words(l)} onPress={() => onChange(k)}>
+          <View style={{ paddingHorizontal: space.m, minHeight: 44, minWidth: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 999, borderWidth: 1, borderColor: c.line, backgroundColor: k === value ? c.ink : c.card }}>
+            <Text style={{ color: k === value ? c.onInk : c.text, fontSize: type.small, fontWeight: '600' }}>{words(l)}</Text>
           </View>
         </Pressy>
       ))}
@@ -151,14 +152,21 @@ export function FormFields({ fields, values, set }: { fields: F[]; values: Recor
     })}</>
   );
 }
-export const Choice = ({ f, value, onChange }: { f: F; value: string; onChange: (v: string) => void }) => <PickField label={f.label} value={value} options={f.options ?? []} onChange={onChange} />;
+export const Choice = ({ f, value, onChange }: { f: F; value: string; onChange: (v: string) => void }) => <PickField label={f.label} value={value} options={(f.options ?? []).map(([v, l]) => [v, words(l)] as const)} onChange={onChange} />;
+
+/** How an action form shows: a new entry's fields wait behind their button; the one or two fields of a saved value stay in
+ *  sight and the button comes when they differ from what is saved. */
+export function formLook(o: { fields: F[]; kind: 'primary' | 'quiet'; keep?: boolean; values: Record<string, string | boolean>; saved: Record<string, string | boolean> }) {
+  const inline = o.kind === 'quiet' && Boolean(o.keep) && o.fields.length > 0 && o.fields.length <= 2;
+  return { folds: o.kind === 'quiet' && o.fields.length > 0 && !inline, idle: inline && o.fields.every((f) => o.values[f.k] === o.saved[f.k]) };
+}
 
 /** A side action's form stays behind its own button until it is asked for, so a page reads as a page and not as a stack of
  *  forms. The main action of a page (kind primary) and a button with nothing to fill in are always open. */
 export function Fold({ on, label, children }: { on: boolean; label: string; children: ReactNode }) {
   const { c } = useTheme(); const [open, setOpen] = useState(false);
   if (!on) return <>{children}</>;
-  if (!open) return <Button kind="quiet" title={label} onPress={() => setOpen(true)} />;
+  if (!open) return <Button kind="quiet" title={label.replace(/^Save\b/, 'Edit')} onPress={() => setOpen(true)} />;
   return <View style={{ gap: space.m, borderLeftWidth: 3, borderColor: c.accent, paddingLeft: space.m }}>{children}<Button kind="quiet" title="Close" onPress={() => setOpen(false)} /></View>;
 }
 
@@ -256,7 +264,7 @@ export function useOpen() {
 
 /** A link to another staff screen; `status` shows as the site's pill under the words. */
 export function Go({ title, detail, trailing, status, onPress }: { title: string; detail?: string; trailing?: string; status?: string; onPress: () => void }) {
-  return <LinkRow title={title} detail={detail} trailing={trailing} status={status ? pill(status) : undefined} tone={status ? toneOf(status) : undefined} onPress={onPress} />;
+  return <LinkRow title={title} detail={detail} trailing={trailing} status={status ? words(pill(status)) : undefined} tone={status ? toneOf(status) : undefined} onPress={onPress} />;
 }
 
 /** A list page: the title and line of the site page over a pull-actions list of its rows. */

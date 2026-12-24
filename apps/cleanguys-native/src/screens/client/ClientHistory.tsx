@@ -1,5 +1,6 @@
 import { View } from 'react-native';
-import { Empty, H1, H2, P } from '@almash/kit/native-app/ui';
+import { H1, H2, P } from '@almash/kit/native-app/ui';
+import { Empty } from '../../ui/rows';
 import { space } from '@almash/kit/native-app/theme';
 import { DONE_JOB, dateTo, longDay } from '../../api/client';
 import { money } from '../../api';

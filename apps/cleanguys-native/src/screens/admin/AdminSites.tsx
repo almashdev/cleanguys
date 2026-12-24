@@ -1,5 +1,6 @@
 import { Linking, View } from 'react-native';
-import { Empty, Note, P, Row } from '@almash/kit/native-app/ui';
+import { Note, P, Row } from '@almash/kit/native-app/ui';
+import { Empty } from '../../ui/rows';
 import { space } from '@almash/kit/native-app/theme';
 import { dollars } from '../../api/staff';
 import { Page, Pill, Section, when } from '../staff/parts';

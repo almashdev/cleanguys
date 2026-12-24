@@ -1,4 +1,4 @@
-import { Card, H2, P, Button, Reveal } from '@almash/kit/native-app/ui';
+import { Card, H1, H2, P, Button, Reveal } from '@almash/kit/native-app/ui';
 import { money } from '../../api';
 import { useGo } from '../../nav';
 import { LinkRow } from '../../ui/rows';
@@ -19,6 +19,7 @@ export function CrewHome() {
   const c = d.copy; const st = d.company.status;
   const today = s.shown.filter((j) => d.today.some((t) => t.id === j.id)); const upcoming = s.shown.filter((j) => !d.today.some((t) => t.id === j.id));
   const items = [
+    <H1 key="t">{d.company.name}</H1>,
     ...(d.checks.length ? [<Card key="checks"><H2>{d.checks.some((i) => i.severity === 'blocking') ? 'Fix before going on: your company record' : 'Please check: your company record'}</H2>
       {d.checks.map((i) => <P key={i.key}>{i.severity === 'blocking' ? 'Must fix: ' : ''}{i.message} {i.fix}</P>)}<Button kind="quiet" title="Open Account to fix these details" onPress={() => go('CrewOnboarding')} /></Card>] : []),
     ...(q.waiting ? [<Card key="queue"><P>{q.waiting} {q.waiting === 1 ? 'change waits' : 'changes wait'} for a signal. They are sent by themselves.</P><Button kind="quiet" title="Send now" onPress={async () => { await flushNow(); await reload(); }} /></Card>] : []),

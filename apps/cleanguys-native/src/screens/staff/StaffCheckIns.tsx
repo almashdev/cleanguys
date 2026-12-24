@@ -2,7 +2,8 @@ import { View } from 'react-native';
 import { Note, P } from '@almash/kit/native-app/ui';
 import { space } from '@almash/kit/native-app/theme';
 import { useGo } from '../../nav';
-import { Go, ListPage, Pill, useRead, when } from './parts';
+import { longDay } from '../../api/staff';
+import { Go, ListPage, Pill, useRead } from './parts';
 
 // The site's /staff/check-ins: the crew's before and after photos on each job of the last two weeks. Jobs missing a
 // photo come first.
@@ -18,7 +19,7 @@ export function StaffCheckIns() {
       top={<P quiet>{`${rows.length} jobs${gaps ? `, ${gaps} missing photos` : ''}`}</P>} empty="No jobs in the last two weeks." keyOf={(x) => x.job_id}
       render={(x) => (
         <View style={{ gap: space.xs }}>
-          <Go title={x.job_number} detail={[x.client, x.city, when(x.date), x.crew ?? 'No crew yet'].filter(Boolean).join(' · ')} onPress={() => go('StaffJob', { id: x.job_id })} />
+          <Go title={x.job_number} detail={[x.client, x.city, longDay(x.date), x.crew ?? 'No crew yet'].filter(Boolean).join(' · ')} onPress={() => go('StaffJob', { id: x.job_id })} />
           <Pill value={x.status} />
           <P>Before {x.before} · During {x.progress} · After {x.after}</P>
           {x.missing.length ? <Note kind="bad">No {x.missing.join(' or ')} photo</Note> : <Note kind="ok">Complete</Note>}

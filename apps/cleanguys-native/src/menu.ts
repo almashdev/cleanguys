@@ -28,8 +28,8 @@ const CREW: Group[] = [
   { title: 'Your company', items: [i('/subcontractor/onboarding', 'Account', 'user', 'Details, documents, payout account, agreement'), i('/subcontractor/site', 'My site', 'globe', 'Your own booking site and its requests')] },
   { title: 'Help', items: [i('/subcontractor/guide', 'Guide', 'book', 'How to take offers, run a job and get paid'), i('/contact', 'Contact us', 'phone')] }
 ];
-const FLEET: Group[] = [{ title: 'Your fleet', items: [i('/fleet/account', 'Account', 'user', 'Plan, logo and phone alerts')] }, { title: 'Help', items: [i('/contact', 'Contact us', 'phone')] }];
-const INVESTOR: Group[] = [{ title: 'Investor portal', items: [i('/investor/documents', 'Documents', 'folder'), i('/investor/updates', 'Updates', 'bell')] }, { title: 'Help', items: [i('/contact', 'Contact us', 'phone')] }];
+const FLEET: Group[] = [{ title: 'Your fleet', items: [i('/fleet', 'Home', 'home'), i('/fleet/jobs', 'Jobs', 'jobs'), i('/fleet/earnings', 'Earnings', 'money'), i('/fleet/account', 'Account', 'user', 'Plan, logo and phone alerts')] }, { title: 'Help', items: [i('/contact', 'Contact us', 'phone')] }];
+const INVESTOR: Group[] = [{ title: 'Investor portal', items: [i('/investor', 'Home', 'home'), i('/investor/documents', 'Documents', 'folder'), i('/investor/updates', 'Updates', 'bell')] }, { title: 'Help', items: [i('/contact', 'Contact us', 'phone')] }];
 
 const ICON: Record<string, IconName> = {
   '/staff': 'home', '/staff/todos': 'todo', '/staff/live': 'today', '/staff/unanswered': 'alert', '/staff/messages': 'chat', '/staff/chat': 'chat', '/staff/search': 'search', '/staff/leads': 'user', '/staff/listings': 'map', '/staff/social': 'globe',
