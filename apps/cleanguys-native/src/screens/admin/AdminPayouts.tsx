@@ -3,17 +3,20 @@ import { P } from '@almash/kit/native-app/ui';
 import { Empty } from '../../ui/rows';
 import { space } from '@almash/kit/native-app/theme';
 import { dollars } from '../../api/staff';
-import { Page, Section, when } from '../staff/parts';
+import { Page, Section, when, type F } from '../staff/parts';
 import { AdminForm, useAdminRead, type Copy } from './parts';
 
 // The site's /admin/payouts: switch Airwallex sending on or off, verify a company's bank account (after a call), approve
 // a payout that waits for an Admin. Nothing is sent without an approval; without a verified bank it is paid by hand.
+// One that did not go is released (it waits for an approval again) or cancelled; the server sends the words and the ticks.
 interface Data {
   banks: Array<{ id: string; holder: string; institution_no: string; transit_no: string; last4: string; company: string | null }>;
   waiting: Array<{ id: string; company: string | null; reference: string; amount_cents: number; eligible_at: string; bank_verified: boolean }>;
-  failed: Array<{ id: string; reference: string; amount_cents: number; error: string | null }>;
+  failed: Array<{ id: string; line: string; release: boolean; releaseTick: string | null; cancelTick: string | null }>;
   on: boolean; copy: Copy;
 }
+
+const tick = (label: string | null): F[] => (label ? [{ k: 'checked', label, type: 'switch' }] : []);
 
 export function AdminPayouts() {
   const r = useAdminRead<Data>('payouts'); const d = r.data; const C = d?.copy ?? ({} as Copy);
@@ -38,7 +41,12 @@ export function AdminPayouts() {
               {w.bank_verified ? <AdminForm name="approvePayout" label={C.approve} hidden={{ id: w.id }} onDone={r.reload} /> : <P quiet>{C.byHand}</P>}
             </View>))}
         </Section>
-        {d.failed.length ? <Section title={C.failed} i={3}>{d.failed.map((f) => <P key={f.id}>{`${dollars(f.amount_cents)} for ${f.reference}: ${f.error ?? 'failed'}`}</P>)}</Section> : null}
+        {d.failed.length ? <Section title={C.failed} i={3}>{d.failed.map((f) => (
+            <View key={f.id} style={{ gap: space.s, paddingBottom: space.m }}>
+              <P>{f.line}</P>
+              {f.release ? <AdminForm name="releasePayout" label={C.release} hidden={{ id: f.id }} fields={tick(f.releaseTick)} onDone={r.reload} /> : null}
+              <AdminForm name="cancelPayout" label={C.cancel} kind="quiet" hidden={{ id: f.id }} fields={[{ k: 'reason', label: C.why, need: 'the reason' }, ...tick(f.cancelTick)]} onDone={r.reload} />
+            </View>))}</Section> : null}
       </> : null}
     </Page>
   );

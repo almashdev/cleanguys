@@ -7,7 +7,7 @@ import { payLinkFacts, settlePayLink, type FakePayments } from '@almash/kit/paym
 import { esignDb } from '@/integrations/esign';
 import { payDb, payments } from '@/integrations/payments';
 import { server, showable } from '@/lib/db';
-import { clientIp } from '@/server/request';
+import { clientIp, rateKey } from '@/server/request';
 import { busy, payLink, said, SLOW, TOKEN } from '@/server/pay-link';
 import { clientEmail } from '@/server/client';
 

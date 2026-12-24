@@ -10,7 +10,7 @@ import { All } from './screens/All';
 import { TabShown } from './shown';
 import type { Tab } from './slice';
 import { allPortals } from './slices';
-import { ErrorBoundary } from './ui/ErrorBoundary';
+import { ScreenGuard } from '@almash/kit/native-app/problem';
 import { Icon } from './ui/icons';
 
 // The home of the app: a slim bar with the logo and where you are, the open tab, and up to five tabs at the bottom. A
@@ -53,7 +53,7 @@ export function Shell({ roles, fns }: { roles: string[]; fns: string[] }) {
       <View style={{ flex: 1, paddingLeft: insets.left, paddingRight: insets.right }}>
         {mounted.map((t) => (
           <View key={`${view}-${t.id}`} style={{ flex: 1, display: t.id === tab.id ? 'flex' : 'none' }}>
-            <TabShown.Provider value={t.id === tab.id}><ErrorBoundary>{t.render()}</ErrorBoundary></TabShown.Provider>
+            <TabShown.Provider value={t.id === tab.id}><ScreenGuard>{t.render()}</ScreenGuard></TabShown.Provider>
           </View>
         ))}
       </View>

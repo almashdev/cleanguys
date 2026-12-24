@@ -3,8 +3,10 @@ import { notFound } from 'next/navigation';
 import { ActionForm } from '@/features/staff/ActionForm';
 import { Card, Empty, PageTitle, Pill, when } from '@/features/staff/ui';
 import { door, Refusal } from '@/lib/db';
-import { addLeadNote, callLead, claimLead, draftQuote, mergeLead, referLeadAsSub, setLeadStatus } from '@/server/actions/staff';
+import { addLeadNote, callLead, claimLead, draftQuote, emailLead, mergeLead, referLeadAsSub, setLeadStatus } from '@/server/actions/staff';
 import { tagReferral } from '@/server/actions/referrals';
+import { LeadEmailBox } from '@almash/kit/ui/lead-email-box';
+import '@almash/kit/ui/lead-email.css';
 import { dollars } from '@/lib/money';
 import { requireStaff } from '@/server/session';
 import { RequestBits, type RequestInfo } from '@/features/quote/RequestBits';
@@ -57,7 +59,7 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
           <Card title="Contact">
             <dl className="grid gap-3 text-sm sm:grid-cols-2">
               <div><dt className="text-slate-700">Phone</dt><dd className="font-semibold">{l.phone ?? 'Not given'}</dd></div>
-              <div><dt className="text-slate-700">Email</dt><dd className="font-semibold">{l.email ? <a className="underline" href={`mailto:${l.email}`}>{l.email}</a> : 'Not given'}</dd></div>
+              <div><dt className="text-slate-700">Email</dt><dd className="font-semibold">{l.email ? <LeadEmailBox to={l.email} send={emailLead.bind(null, l.id)} /> : 'Not given'}</dd></div>
               <div><dt className="text-slate-700">City</dt><dd className="font-semibold">{[l.city, l.postal].filter(Boolean).join(', ') || 'Not given'}</dd></div>
               <div><dt className="text-slate-700">Service area</dt><dd className="font-semibold">{l.in_service_area === true ? 'Inside' : l.in_service_area === false ? 'Outside the service area' : 'Not known yet'}</dd></div>
               {l.rewards ? <div><dt className="text-slate-700">Rewards</dt><dd className="font-semibold" data-testid="client-tier">{staffTierLine(l.rewards)}</dd></div> : null}

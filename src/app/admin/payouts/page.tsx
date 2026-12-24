@@ -2,22 +2,27 @@ import { ActionForm } from '@/features/staff/ActionForm';
 import { Card, Empty, PageTitle, when } from '@/features/staff/ui';
 import { door } from '@/lib/db';
 import { dollars } from '@/lib/money';
-import { approvePayout, switchPayouts, verifyPayoutBank } from '@/server/actions/subs-staff';
+import { approvePayout, cancelPayout, releasePayout, switchPayouts, verifyPayoutBank } from '@/server/actions/subs-staff';
 import { requireAdmin } from '@/server/session';
 import { ADMIN_COPY } from '@/features/admin/copy';
+import { stuckPayout, type StuckPayout } from '@/features/admin/payouts';
 
 const C = ADMIN_COPY.payouts;
+const input = 'mt-1 block min-h-11 rounded-md border border-slate-300 bg-white px-2 w-56 max-w-full';
 
 interface Data {
   banks: Array<{ id: string; holder: string; institution_no: string; transit_no: string; last4: string; company: string | null }>;
   waiting: Array<{ id: string; company: string | null; reference: string; amount_cents: number; eligible_at: string; bank_verified: boolean }>;
-  failed: Array<{ id: string; reference: string; amount_cents: number; error: string | null }>;
+  failed: StuckPayout[];
   on: boolean;
 }
+
+const Tick = ({ label }: { label: string | null }) => (label ? <label className="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" name="checked" required className="h-5 w-5 shrink-0" /><span className="min-w-0 break-all">{label}</span></label> : null);
 
 // Subcontractor payouts through Airwallex (REQ-088). A company's bank account is verified here first (call the company and
 // read back the last four digits); a payout Finance approves on Payouts is then sent after the hold. A payout approved before
 // the bank was verified (or a tip share) is approved here. Without a verified bank account a payout is paid by hand (a To do).
+// One that did not go is released (it waits for an approval again) or cancelled.
 export default async function AdminPayouts() {
   const me = await requireAdmin('/admin/payouts');
   const d = await door<Data>(me, 'admin_read', 'payout_approvals');
@@ -42,7 +47,13 @@ export default async function AdminPayouts() {
               <span className="min-w-0 break-words"><span className="font-semibold">{w.company ?? C.payee}</span>: {dollars(w.amount_cents)} for {w.reference} · goes {when(w.eligible_at)}</span>
               {w.bank_verified ? <ActionForm action={approvePayout} label={C.approve} hidden={{ id: w.id }} /> : <span className="text-slate-700">{C.byHand}</span>}</li>))}</ul>}
         </Card>
-        {d.failed.length > 0 ? <Card title={C.failed}><ul className="space-y-1 text-sm">{d.failed.map((f) => <li key={f.id} className="break-words">{dollars(f.amount_cents)} for {f.reference}: {f.error ?? 'failed'}</li>)}</ul></Card> : null}
+        {d.failed.length > 0 ? <Card title={C.failed}><ul className="divide-y divide-slate-100 text-sm" data-testid="payouts-stuck">{d.failed.map(stuckPayout).map((f) => (
+          <li key={f.id} className="space-y-3 py-3">
+            <p className="break-words">{f.line}</p>
+            {f.release ? <ActionForm action={releasePayout} label={C.release} hidden={{ id: f.id }}><Tick label={f.releaseTick} /></ActionForm> : null}
+            <ActionForm action={cancelPayout} label={C.cancel} tone="quiet" hidden={{ id: f.id }}>
+              <label className="text-sm font-semibold">{C.why}<input name="reason" required maxLength={300} className={input} /></label><Tick label={f.cancelTick} />
+            </ActionForm></li>))}</ul></Card> : null}
       </div>
     </>
   );

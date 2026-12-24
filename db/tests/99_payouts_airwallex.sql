@@ -52,6 +52,19 @@ select test.eq('the transfer is recorded as sent', public.server('kit_payout_awx
 select test.eq('the company is told', (select count(*) from app.notification_outbox where template = 'subcontractor_payout_sent' and to_address = 'bank@example.test'), 1::bigint);
 select test.eq('the beneficiary is kept for the next payout', (select beneficiary_id from app.payout_bank where party_id = (select id from cb) and is_current), 'ben_cg_1');
 
+-- Airwallex did not approve the transfer: an Admin cancels the payout, and the job's payout and the books follow (undone)
+begin;
+select app.ledger_sweep('{"limit": 100000}');
+select public.server('kit_payout_awx_result', jsonb_build_object('p_id', (select id from y2), 'p', '{"status":"APPROVAL_REJECTED"}'::jsonb));
+select pg_temp.d('pwa', 'admin_do', 'payout_cancel', jsonb_build_object('id', (select id from y2), 'reason', 'The job was not done', 'checked', true));
+select app.ledger_sweep('{"limit": 100000}');
+select status || ':' || note as sub, (select coalesce(sum(l.debit_cents), 0) || ':' || coalesce(sum(l.debit_cents - l.credit_cents) filter (where l.account_code = '5100'), 0) || ':' || coalesce(sum(l.debit_cents - l.credit_cents) filter (where l.account_code = '1000'), 0)
+    from app.journal_line l join app.journal j on j.id = l.journal_id where j.ref = 'CG-PW2') as books
+  from app.sub_payout where id = '00000000-0000-4000-8000-0000000000d2' \gset
+rollback;
+select test.eq('the job''s payout is cancelled with the reason', :'sub', 'cancelled:The job was not done');
+select test.eq('the books take back the cost and the transfer', :'books', '40000:0:0');
+
 -- the Admin approves the earlier one on Admin, Payouts
 select pg_temp.d('pwa', 'admin_do', 'payout_approve', jsonb_build_object('id', (select id from y1)));
 select test.eq('the Admin approval retires the hand To do without recording a hand payment', (select count(*) from app.todo where source = 'payout:' || (select id from y1) and done_at is null)

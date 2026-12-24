@@ -102,7 +102,7 @@ else {
 // ---------------------------------------------------------------- the walk
 const API = 'https://cleanguys.ca/api/m/v1';
 const all = await people(ids); const report = []; let seen = 0;
-const words = /did not load|Too many tries|You are offline|Something went wrong|This screen stopped|Sign in again|sign-in ended|could not be shown|[Pp]age not found|That was not found|undefined|NaN|\[object/;
+const words = /did not load|Too many tries|You are offline|Something went wrong|This page did not open|This part could not be shown|Sign in again|sign-in ended|could not be shown|[Pp]age not found|That was not found|undefined|NaN|\[object/;
 const calm = () => sh('psql', ['-X', '-q', DB, '-c', 'delete from app.rate_limit_hits']); // no person opens sixty pages a minute
 /** A phone with this person's sign-ins kept on it; `net.off` takes its signal away. */
 async function phone(p, width, height) {

@@ -66,10 +66,10 @@ select test.eq('staff see why', (select reason from app.referral where friend_ke
 select pg_temp.quote_for(pg_temp.ask('friend1@example.test', :'rc')) as qa \gset
 select test.eq('a client of ours is no new friend', :'qa'::jsonb ->> 'discount_cents', '0');
 -- found out only when the job is paid: the address matches
-select pg_temp.quote_for(pg_temp.ask('late@example.test', :'rc')) as ql \gset
+select pg_temp.quote_for(pg_temp.ask('lateaddress@example.test', :'rc')) as ql \gset
 update public.cleanguys_quotes set service_address = '{"line1":"12 Maple Street","city":"Ajax"}' where id = (:'ql'::jsonb ->> 'id')::uuid;
 select pg_temp.done_paid(:'ql');
-select test.eq('checked again at the payment', (select status || ':' || reason from app.referral where friend_key = 'late@example.test'), 'refused:Same address as the client');
+select test.eq('checked again at the payment', (select status || ':' || reason from app.referral where friend_key = 'lateaddress@example.test'), 'refused:Same address as the client');
 -- the first link wins
 select app.customer_for('ref2@example.test', 'Second Referrer');
 select pg_temp.ask('friend2@example.test', :'rc'), pg_temp.ask('friend2@example.test', pg_temp.code_of('ref2@example.test'));

@@ -14,7 +14,6 @@ export function ClientRequest() {
   // a sent request empties the choices, so a second press cannot send it twice
   async function send() {
     if (!f.service || !f.address.trim()) return act.say('Choose a service and write the address.');
-    if (f.preferred_date && !isDay(f.preferred_date)) return act.say('Write the day as year-month-day, like 2026-12-04, or leave it empty.');
     await act.run(() => cl.accountRequest(f), () => { setDone(true); setF((x) => ({ ...x, service: '', preferred_date: '', notes: '' })); }, () => 'Thanks. We got your request and will send your quote by email within one business day.');
   }
   return (

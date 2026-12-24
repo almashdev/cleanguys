@@ -9,7 +9,6 @@ import { Problem, useLoad } from '../partners/hooks';
 import { pickImage } from '../partners/media';
 import { fleetAlertsOff, fleetAlertsOn } from './alerts';
 import { fleet, useFleetCopy } from './data';
-import { plain } from '../../api/fleet';
 
 const toggle = (list: string[], v: string) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
 /** /fleet/account: logo, business name, phone, services and areas, then payouts, phone alerts and sign out. */

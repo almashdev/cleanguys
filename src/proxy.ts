@@ -99,6 +99,6 @@ function withAirwallex(csp: string, on: boolean): string {
   if (!on) return csp;
   const add = (d: string, origins: string) => (c: string) => c.startsWith(`${d} `) ? `${c} ${origins}` : c;
   const awx = 'https://*.airwallex.com';
-  const fns = [add('script-src', `${awx} https://pay.google.com`), add('connect-src', awx), add('frame-src', `${awx} https://pay.google.com`)];
+  const fns = [add('script-src', `${awx} https://pay.google.com https://applepay.cdn-apple.com`), add('connect-src', awx), add('frame-src', `${awx} https://pay.google.com`)];
   return csp.split('; ').map((c) => fns.reduce((x, f) => f(x), c).replace("frame-src 'none' ", 'frame-src ')).join('; ');
 }

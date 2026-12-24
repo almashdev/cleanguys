@@ -19,7 +19,7 @@ import { signIns } from './src/screens/AccountTab';
 import { forgetMe } from './src/screens/staff/parts';
 import { Shell } from './src/shell';
 import { Overlays } from './src/overlays';
-import { ErrorBoundary } from './src/ui/ErrorBoundary';
+import { ScreenGuard } from '@almash/kit/native-app/problem';
 
 const SITE = 'https://cleanguys.ca';
 // the App Store address needs the record's number, which exists only once the owner makes the record; its search finds the app until then
@@ -52,7 +52,7 @@ function Main({ roles, fns }: { roles: Role[]; fns: string[] }) {
           <S.Screen name="Home" options={{ headerShown: false }}>{() => <Frame><Shell roles={roles} fns={fns} /></Frame>}</S.Screen>
           {/* every page opens with its own heading, so the bar holds only the way back; the title is what a screen reader and the back menu say */}
           <S.Screen name="Page" options={({ route }) => ({ title: allScreens[route.params.screen]?.title ?? '', headerTitle: '', headerBackTitle: 'Back', headerShadowVisible: false })}>
-            {({ route }) => { const d = allScreens[route.params.screen]; return d ? <Frame><ErrorBoundary><d.Component params={route.params.params} /></ErrorBoundary></Frame> : null; }}
+            {({ route }) => { const d = allScreens[route.params.screen]; return d ? <Frame><ScreenGuard><d.Component params={route.params.params} /></ScreenGuard></Frame> : null; }}
           </S.Screen>
         </S.Navigator>
       </KeyboardAvoidingView>
@@ -127,5 +127,5 @@ function Root() {
 }
 
 export default function App() {
-  return <SafeAreaProvider><ThemeProvider theme={brand}><StatusBar style="auto" /><ErrorBoundary><Root /></ErrorBoundary></ThemeProvider></SafeAreaProvider>;
+  return <SafeAreaProvider><ThemeProvider theme={brand}><StatusBar style="auto" /><ScreenGuard><Root /></ScreenGuard></ThemeProvider></SafeAreaProvider>;
 }

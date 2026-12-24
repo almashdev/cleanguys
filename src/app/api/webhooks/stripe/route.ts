@@ -37,7 +37,7 @@ async function applyEvent(setup: ReturnType<typeof payments>, e: { id: string; t
   const o = e.data.object as { object?: string; id?: string; status?: string; customer?: string; metadata?: Record<string, string> };
   const link = o.object === 'payment_intent' ? o.metadata?.payment_request_id : undefined;
   if (link && /^[0-9a-f-]{36}$/.test(link) && typeof o.id === 'string' && ['payment_intent.amount_capturable_updated', 'payment_intent.succeeded'].includes(e.type)) {
-    await settlePayLink(setup.adapter, payDb, { id: link, kind: 'charge', intent_id: o.id }).catch(() => undefined);
+    await settlePayLink(setup.adapter, payDb, { id: link, kind: 'charge', intent_id: o.id });   // a failure releases the event, so it is sent again
   }
   // a partner site's own-domain subscription (0040): the database moves the add-on's state and tells the company
   const domain = domainEventCall(e as never);
