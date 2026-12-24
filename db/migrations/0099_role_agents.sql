@@ -1,6 +1,6 @@
 -- 0099 REQ-050: one agent for every staff role (Admin, Sales, Dispatch, Finance). An agent is a staff account of its role: it works
 -- through app.door with only the tools listed for it in docs/agents, previews each change first and never moves money. Every agent
--- starts off. Part 1 is the kit's role-agents.sql.tmpl (0.50.0), filled. Part 2 is what CleanGuys adds: what waits for each role,
+-- starts off. Part 1 is the kit's role-agents.sql.tmpl, filled. Part 2 is what CleanGuys adds: what waits for each role,
 -- the few tools the door lacks, and the places that loop over staff, which now leave the agents out.
 -- Test: db/tests/68_role_agents.sql.
 create function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) returns void language plpgsql as $$

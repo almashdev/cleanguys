@@ -42,7 +42,7 @@
 
 ### An agent for every staff role (platform REQ-050)
 - Status: in progress
-- Proof: docs/agents (agents.json, rules.md, one brief per role), db/migrations/0099_role_agents.sql, src/app/api/agent/route.ts, src/features/agents/AgentsPage.tsx (/staff/agents, /admin/agents), apps/cleanguys-native/src/screens/staff-ops/StaffAgents.tsx; kit 0.50.0 agents
+- Proof: docs/agents (agents.json, rules.md, one brief per role), db/migrations/0099_role_agents.sql, src/app/api/agent/route.ts, src/features/agents/AgentsPage.tsx (/staff/agents, /admin/agents), apps/cleanguys-native/src/screens/staff-ops/StaffAgents.tsx; the kit's agents module
 - Test: db/tests/68_role_agents.sql (the kit's check of every tool, then one item finished end to end for each role), tests/e2e/agents.spec.ts, `agents-sql.mjs --check` in CI
 - Asked: Dec 24 2026
 - Owner: "Make sure you build the agents for every single type of staff, for every single build"
