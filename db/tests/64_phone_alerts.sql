@@ -39,3 +39,18 @@ select test.eq('a removed app forgets its phone', (select count(*) from app.push
 select test.eq('the test alert reaches the client''s phone', public.server('push_test', jsonb_build_object('kind', 'client', 'email', 'pat@example.test')) ->> 'n', '1');
 select test.eq('turning alerts off removes the phone', public.server('push_remove', jsonb_build_object('kind', 'client', 'email', 'pat@example.test', 'token', repeat('c', 40))) ->> 'n', '1');
 select test.eq('and nothing more is queued for it', (select count(*) from app.push_device where email = 'pat@example.test'), 0::bigint);
+
+-- 0143: an alert waits for its email's time, goes when the email is called back, opens the job, and has a title of its own
+select public.server('push_register', jsonb_build_object('kind', 'client', 'email', 'wait@example.test', 'token', repeat('w', 40), 'platform', 'ios'));
+insert into public.cleanguys_jobs (id, job_number, customer_email, service_type, service_address, status) values (test.id('job:pa'), 'CG-J-990143', 'wait@example.test', 'window_cleaning', '{}', 'scheduled');
+delete from app.push_outbox where token = repeat('w', 40);
+select app.notify('client_job_reminder', 'wait@example.test', '{}', 'client_job_reminder:' || test.id('job:pa') || ':x', now() + interval '2 days');
+select test.ok('a reminder''s alert waits for its time', (select send_after > now() + interval '1 day' from app.push_outbox where token = repeat('w', 40)));
+select test.eq('and opens the job', (select payload ->> 'url' from app.push_outbox where token = repeat('w', 40)), '/account/jobs/' || test.id('job:pa'));
+update app.notification_outbox set status = 'suppressed' where dedupe_key = 'client_job_reminder:' || test.id('job:pa') || ':x';
+select test.eq('a reminder called back takes its alert with it', (select count(*) from app.push_outbox where token = repeat('w', 40)), 0::bigint);
+select app.notify('client_job_started', 'wait@example.test', '{}', 'client_job_started:' || test.id('job:none'));
+select test.eq('a job that is not the client''s own opens the account', (select payload ->> 'url' from app.push_outbox where token = repeat('w', 40)), '/account');
+select test.eq('every crew email has an alert title of its own', (select string_agg(code, ', ') from app.notification_catalogue where audience = 'crew' and app.push_title(code) = 'An update from CleanGuys'
+  and code not in ('crew_company_approved', 'subcontractor_application_received', 'subcontractor_application_declined', 'subcontractor_referral_invite', 'subcontractor_quality_flag')), null);
+select test.ok('no crew notice says /subcontractor twice', (select bool_and(pg_get_functiondef(p.oid) !~ 'app\.sub_tell\([^;]*''/subcontractor') from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.prokind = 'f'));

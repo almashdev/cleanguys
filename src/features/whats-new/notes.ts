@@ -2,6 +2,12 @@ import type { ReleaseNote } from '@almash/kit/whatsnew';
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the release name is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
+  { release: 'p2026-12-25e', date: '2026-12-25', summary: 'The phone app shows the day on the Home Screen and the Lock Screen.',
+    items: [
+      'Everyone: the app has a widget with today\'s jobs and what waits for your role. Hold the app icon for your most used pages. The app is not in the stores yet.',
+      'Dispatch: a client sees on the Lock Screen when their crew is on the way and at work. A crew sees its job timer and how long an offer stays open.',
+      'Sales and Dispatch: a client\'s reminder now reaches their phone the day before the job, and goes away when the job is cancelled.'
+    ] },
   { release: 'p2026-12-25d', date: '2026-12-25', summary: 'Pages no longer reload by themselves, and the site works on older phones.',
     items: [
       'Everyone: after an update a line says the site was just updated. Press Refresh when you are ready.',

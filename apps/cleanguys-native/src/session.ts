@@ -45,9 +45,17 @@ const store: TokenStore = {
 };
 const raw = createApi(base, build, store, undefined, attest);
 const pushRole = async (): Promise<'client' | 'crew'> => ((await getRoles()).includes('crew') ? 'crew' : 'client');
+const listeners = new Set<(method: string, path: string) => void>();
+/** Told after a call that reached the site and was accepted (the widget and card follow a crew's job this way, src/glance.ts). */
+export const onWrite = (l: (method: string, path: string) => void): void => { listeners.add(l); };
+const call: typeof raw.call = async (who, method, path, body) => {
+  const r = await raw.call(who, method, path, body);
+  if (r.ok && method === 'POST') listeners.forEach((l) => l(method, path));
+  return r as never;
+};
 /** The phone alert calls take no role here: a crew sign-in picks the crew route, anything else the client route. */
 export const api = {
-  ...raw,
+  ...raw, call,
   pushRegister: async (token: string, platform: 'ios' | 'android', device: string) => raw.pushRegister(await pushRole(), token, platform, device),
   pushRemove: async (token: string | null) => raw.pushRemove(await pushRole(), token),
   pushTest: async () => raw.pushTest(await pushRole())

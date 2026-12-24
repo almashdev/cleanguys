@@ -20,6 +20,7 @@
     "check:old-features": "node scripts/check-old-features.mjs",
     "check:migrations": "node node_modules/@almash/kit/bin/check-migrations.mjs",
     "check:registry": "node node_modules/@almash/kit/bin/check-notification-registry.mjs",
+    "check:notifications": "node node_modules/@almash/kit/bin/notification-map.mjs",
     "emails:build": "node emails/build.mjs",
     "check": "bash scripts/check-all.sh",
     "db:up": "bash scripts/local-db.sh up",
@@ -28,7 +29,7 @@
     "native:parity": "node scripts/native-parity.mjs"
   },
   "dependencies": {
-    "@almash/kit": "github:almashdev/almash#kit-v0.65.1",
+    "@almash/kit": "github:almashdev/almash#kit-v0.66.0",
     "@radix-ui/react-label": "2.1.8",
     "@radix-ui/react-slot": "1.2.4",
     "@supabase/ssr": "^0.9.0",

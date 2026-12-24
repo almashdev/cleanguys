@@ -18,6 +18,7 @@ step "3 types"; npx tsc --noEmit
 step "4 migration guard"; node node_modules/@almash/kit/bin/check-migrations.mjs
 step "4b notification registry (REQ-030)"; node node_modules/@almash/kit/bin/check-notification-registry.mjs
 step "4c role agents: docs/agents and the migrations agree (REQ-050)"; node node_modules/@almash/kit/bin/agents-sql.mjs --check
+step "4d notification map: every event, its phone surfaces and the screen a tap opens (REQ-120)"; npm run -s check:notifications
 step "5 unit tests (schema marker, page metadata, emails, writing kit, ledger package, mobile contract)"; npm test --silent
 step "5b native app (unit tests)"; (cd apps/cleanguys-native && npm test --silent)
 step "6 database suite"; bash scripts/test-db.sh

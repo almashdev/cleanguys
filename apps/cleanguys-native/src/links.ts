@@ -7,13 +7,6 @@ const queryOf = (path: string): Record<string, string> => {
   for (const [k, v] of new URLSearchParams(q)) if (!(k in out)) out[k] = v.slice(0, 300);
   return out;
 };
-/** The page a tapped phone alert opens: its `url` as a path of this site, or null when it is empty or points elsewhere. */
-export function alertPath(data: unknown): string | null {
-  const url = data && typeof data === 'object' ? (data as { url?: unknown }).url : null;
-  if (typeof url !== 'string' || !url.trim()) return null;
-  const p = url.trim().replace(/^https:\/\/(www\.)?cleanguys\.ca(?=[/?#]|$)/, '') || '/';
-  return p.startsWith('/') && !p.startsWith('//') ? p : null;
-}
 export function matchLink(path: string, links: Record<string, string>): { screen: string; params: Record<string, string> } | null {
   const segs = path.split(/[?#]/)[0]!.split('/').filter(Boolean);
   for (const [pattern, screen] of Object.entries(links)) {

@@ -23,7 +23,7 @@ export const deck: Deck = {
       'Crew companies: online application and agreement, first-come job offers, a calendar, photos, clock, earnings, and a booking site in their own name.',
       'Staff: leads, quotes, the schedule with who is free, weather warnings, payments, payouts, accounting, disputes, a live visitor map and a guide and academy for each role.',
       'An agent for each staff role that prepares work and never moves money. Each one is off until an Admin turns it on.',
-      'An iPhone, iPad and Android app for clients, crews and staff: built, not in the stores yet.'
+      'An iPhone, iPad and Android app for clients, crews and staff, with a widget and a live job card on the Lock Screen: built, not in the stores yet.'
     ], note: 'Sources: docs/releases/r1.md to r4-3.md, docs/changes/0099_role_agents.md, apps/cleanguys-native.' },
     { kind: 'figures', title: 'What we offer, where', figures: [
       { label: 'Services on the site', value: '9', source: 'src/lib/services.ts' },

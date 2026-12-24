@@ -93,6 +93,15 @@ sort: 13
 2. Press **Open Account to fix these details** and fix each one. The notice goes away by itself.
 3. Reported damage on a job? Choose damage when you tell Dispatch about a problem and add photos to the job. Dispatch open a claim, look at the photos and decide. You are emailed the outcome and can reply with your own photos.
 
+## Your day on your phone {#phone}
+> blurb: The widget, the job timer on the Lock Screen and the menu on the icon.
+
+1. In the phone app, add the **CleanGuys** widget to your Home Screen or Lock Screen. It shows your next job and the offers that wait for an answer.
+2. After you clock in, an iPhone's Lock Screen shows the job timer. A new offer shows how long you have left to answer.
+3. Hold the app icon for **Today**, **Jobs**, **Calendar** and **Earnings**. Tap an alert to open its job.
+
+> Tip: The Lock Screen shows the job number and the service, never the address or the pay. Open the job for those.
+
 ## If something goes wrong {#trouble}
 > kind: reference
 

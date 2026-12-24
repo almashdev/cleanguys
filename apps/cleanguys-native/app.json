@@ -3,7 +3,7 @@
     "name": "CleanGuys",
     "slug": "cleanguys",
     "scheme": "cleanguys",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "orientation": "default",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
@@ -862,6 +862,17 @@
       "googleServicesFile": "./google-services.json"
     },
     "plugins": [
+      [
+        "@almash/kit/native-app/glance-plugin",
+        {
+          "name": "CleanGuys",
+          "description": "Your next job and what needs you today.",
+          "symbol": "sparkles",
+          "brand": "#007C7A",
+          "back": "#142120"
+        }
+      ],
+      "expo-quick-actions",
       "@react-native-firebase/app",
       "@react-native-firebase/messaging",
       [

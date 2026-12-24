@@ -80,6 +80,14 @@
       "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">When something on your company record needs fixing, a notice shows at the top of the portal: insurance or WSIB missing or expired, no payout account, a phone number that is not valid, or an address outside Ontario.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">Press <b class=\"gd-ui\">Open Account to fix these details</b> and fix each one. The notice goes away by itself.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">3</span><div class=\"gd-t\">Reported damage on a job? Choose damage when you tell Dispatch about a problem and add photos to the job. Dispatch open a claim, look at the photos and decide. You are emailed the outcome and can reply with your own photos.</div></li></ol></div>"
     },
     {
+      "slug": "phone",
+      "kind": "chapter",
+      "title": "Your day on your phone",
+      "blurb": "The widget, the job timer on the Lock Screen and the menu on the icon.",
+      "body_md": "1. In the phone app, add the **CleanGuys** widget to your Home Screen or Lock Screen. It shows your next job and the offers that wait for an answer.\n2. After you clock in, an iPhone's Lock Screen shows the job timer. A new offer shows how long you have left to answer.\n3. Hold the app icon for **Today**, **Jobs**, **Calendar** and **Earnings**. Tap an alert to open its job.\n\n> Tip: The Lock Screen shows the job number and the service, never the address or the pay. Open the job for those.",
+      "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">In the phone app, add the <b class=\"gd-ui\">CleanGuys</b> widget to your Home Screen or Lock Screen. It shows your next job and the offers that wait for an answer.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">After you clock in, an iPhone&#39;s Lock Screen shows the job timer. A new offer shows how long you have left to answer.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">3</span><div class=\"gd-t\">Hold the app icon for <b class=\"gd-ui\">Today</b>, <b class=\"gd-ui\">Jobs</b>, <b class=\"gd-ui\">Calendar</b> and <b class=\"gd-ui\">Earnings</b>. Tap an alert to open its job.</div></li></ol></div><aside class=\"gd-box\"><span class=\"gd-lbl\">Tip</span><div>The Lock Screen shows the job number and the service, never the address or the pay. Open the job for those.</div></aside>"
+    },
+    {
       "slug": "trouble",
       "kind": "reference",
       "title": "If something goes wrong",

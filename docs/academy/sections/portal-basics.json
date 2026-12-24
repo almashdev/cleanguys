@@ -53,6 +53,13 @@
           "points": [
             "Ask for my access back sends your request to an Admin"
           ]
+        },
+        {
+          "caption": "The phone app has a widget for your Home Screen. It counts today's jobs and what waits for your role. Hold the app icon for the pages you open most.",
+          "points": [
+            "Clients see on their Lock Screen when the crew is on the way",
+            "Nothing there shows a name, an address or an amount"
+          ]
         }
       ]
     },
