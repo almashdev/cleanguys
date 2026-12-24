@@ -67,7 +67,7 @@ export default async function QuotePage({ params, searchParams }: { params: Prom
         ) : q.status === 'declined' ? (
           <section role="status" className="rounded-xl border border-border bg-card p-6"><h2 className="font-heading text-2xl font-bold">This quote is closed</h2><p className="mt-2 text-foreground">You declined it. Changed your mind? <Link href="/quote" className="text-primary underline">Ask for a new quote</Link> any time.</p></section>
         ) : !q.open ? (
-          <section role="status" className="rounded-xl border border-border bg-card p-6"><h2 className="font-heading text-2xl font-bold">This quote is not open</h2><p className="mt-2 text-foreground">It has {q.status === 'expired' ? 'passed its date' : 'been withdrawn'}. Reply to the quote email, call us, or <Link href="/quote" className="text-primary underline">ask for a new quote</Link>, and we will send a fresh one.</p></section>
+          <section role="status" className="rounded-xl border border-border bg-card p-6"><h2 className="font-heading text-2xl font-bold">This quote is not open</h2><p className="mt-2 text-foreground">It has {q.status === 'withdrawn' || q.status === 'pending' ? 'been withdrawn' : 'passed its date'}. Reply to the quote email, call us, or <Link href="/quote" className="text-primary underline">ask for a new quote</Link>, and we will send a fresh one.</p></section>
         ) : (
           <section aria-labelledby="book" className="rounded-xl border border-border bg-card p-6">
             <h2 id="book" className="font-heading text-2xl font-bold text-foreground">Book it in {q.deposit_cents ? 'three' : 'two'} steps</h2>

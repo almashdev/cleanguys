@@ -163,7 +163,7 @@ CleanGuys does no work in house: every job is done by a subcontractor company. *
 ## Payments and refunds (Finance) {#money}
 > blurb: Deposits, invoices, payments by hand, refunds within your limit.
 
-1. **Payments** lists every card payment and payment by hand, newest first, the invoices past due, and any payment at the processor that is not on a job. **Download CSV** saves every payment for the accountant.
+1. **Payments** lists every card payment and payment by hand, newest first, the invoices past due, and any payment at the processor that is not on a job. Match such a payment to its job there, or mark it given back once you have refunded it at the card processor. **Download CSV** saves every payment for the accountant.
 2. A client paid by e-transfer, cash or cheque? Open the job, write the amount, choose how, and press **Record the payment**. The invoice closes when it is covered and the client gets a receipt. Your role has a limit per payment.
 3. To refund a card payment, open the job, choose the payment, write the amount and why, and press **Refund**. Up to the Finance limit it goes at once; above it, it waits on **Approvals** for an Admin.
 4. **Approvals** lists refunds that wait. You never approve one you asked for. Refunds owed after a cancellation wait here too: send them within your limit.
