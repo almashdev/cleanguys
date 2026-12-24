@@ -6,7 +6,7 @@ import { useState, useRef } from 'react'
 import Image from 'next/image'
 
 interface Photo { id: string; url: string; photo_type: string; uploaded_at: string }
-interface Message { id: string; sender_type: string; sender_email: string; message: string; created_at: string }
+interface Message { id: string; sender_type: string; message: string; created_at: string }
 interface TimeEntry { id: string; clock_in: string | null; clock_out: string | null; duration_mins: number | null }
 
 const STATUS_FLOW: Record<string, { next: string; label: string; color: string }> = {
@@ -17,18 +17,14 @@ const STATUS_FLOW: Record<string, { next: string; label: string; color: string }
 
 export default function FleetJobDetail({
   job,
-  fleetId,
   photos,
   messages,
   timeEntries,
-  userEmail,
 }: {
   job: Record<string, unknown>
-  fleetId: string
   photos: Photo[]
   messages: Message[]
   timeEntries: TimeEntry[]
-  userEmail: string
 }) {
   const [status, setStatus] = useState(job.status as string)
   const [photoList, setPhotoList] = useState(photos)
@@ -36,6 +32,9 @@ export default function FleetJobDetail({
   const [timeList, setTimeList] = useState(timeEntries)
   const [newMessage, setNewMessage] = useState('')
   const [uploading, setUploading] = useState(false)
+  const [problem, setProblem] = useState('')
+  // an answer that is not OK says why (the same words the server uses), so a button never does nothing
+  const refused = async (res: Response) => setProblem(((await res.json().catch(() => ({}))) as { error?: string }).error ?? 'That did not work. Try again.')
   const [advancing, setAdvancing] = useState(false)
   const fileRef = useRef<HTMLInputElement>(null)
 
@@ -45,6 +44,7 @@ export default function FleetJobDetail({
   const advanceStatus = async () => {
     if (!next) return
     setAdvancing(true)
+    setProblem('')
 
     // Capture GPS for clock-in/clock-out
     let gps: { lat: number; lng: number } | null = null
@@ -63,24 +63,24 @@ export default function FleetJobDetail({
     if (res.ok) {
       const data = await res.json()
       setStatus(data.job.status)
-      if (data.timeEntry) setTimeList(prev => [...prev, data.timeEntry])
-    }
+      if (data.timeEntry) setTimeList(prev => [...prev.filter(t => t.id !== data.timeEntry.id), data.timeEntry])
+    } else await refused(res)
     setAdvancing(false)
   }
 
   const uploadPhoto = async (file: File, photoType: string) => {
     setUploading(true)
+    setProblem('')
     const formData = new FormData()
     formData.append('file', file)
     formData.append('job_id', job.id as string)
-    formData.append('fleet_id', fleetId)
     formData.append('photo_type', photoType)
 
     const res = await fetch('/api/fleet/photos', { method: 'POST', body: formData })
     if (res.ok) {
       const { photo } = await res.json()
       setPhotoList(prev => [...prev, photo])
-    }
+    } else await refused(res)
     setUploading(false)
   }
 
@@ -95,7 +95,7 @@ export default function FleetJobDetail({
       const { message } = await res.json()
       setMsgList(prev => [...prev, message])
       setNewMessage('')
-    }
+    } else await refused(res)
   }
 
   const beforePhotos = photoList.filter(p => p.photo_type === 'before')
@@ -116,6 +116,8 @@ export default function FleetJobDetail({
           {status.replace(/_/g, ' ')}
         </span>
       </div>
+
+      {problem && <p role="alert" className="text-sm text-red-700 bg-red-50 rounded-lg p-3">{problem}</p>}
 
       {/* Job info */}
       <div className="bg-white rounded-xl border p-4 space-y-3">
@@ -180,7 +182,7 @@ export default function FleetJobDetail({
             <div key={type}>
               <div className="flex items-center justify-between mb-2">
                 <p className="text-xs text-gray-500 capitalize">{type.replace('_', ' ')} ({list.length})</p>
-                <label className="cursor-pointer text-xs text-blue-600 hover:underline">
+                {type !== 'in_progress' && <label className="cursor-pointer text-xs text-blue-600 hover:underline">
                   + Add
                   <input
                     type="file"
@@ -193,7 +195,7 @@ export default function FleetJobDetail({
                       e.target.value = ''
                     }}
                   />
-                </label>
+                </label>}
               </div>
               {list.length > 0 && (
                 <div className="grid grid-cols-3 gap-2">

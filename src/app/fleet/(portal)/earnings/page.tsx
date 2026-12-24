@@ -1,20 +1,17 @@
-import { createClient } from '@/lib/supabase/server'
+import { redirect } from 'next/navigation'
+import { createServiceClient } from '@/lib/supabase/server'
+import { crewOf } from '@/server/legacy-portal'
 import { earningRow, earningTotals, FLEET_COPY } from '@/features/site-pages/fleet'
 
 export default async function FleetEarningsPage() {
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-
-  const { data: fleet } = await supabase
-    .from('cleanguys_fleets')
-    .select('id, plan')
-    .eq('owner_email', user!.email!)
-    .single()
+  const crew = await crewOf()
+  if (!crew) redirect('/account')
+  const supabase = createServiceClient()
 
   const { data: jobs } = await supabase
     .from('cleanguys_jobs')
     .select('job_number, service_type, scheduled_date, quoted_amount_cad, final_amount_cad, fleet_payout_cad, platform_fee_pct, status')
-    .eq('fleet_id', fleet!.id)
+    .eq('fleet_id', crew.fleet.id)
     .in('status', ['completed', 'invoiced', 'paid'])
     .order('scheduled_date', { ascending: false })
 

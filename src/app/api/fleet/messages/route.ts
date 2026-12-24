@@ -12,7 +12,7 @@ export async function POST(request: NextRequest) {
   const db = createServiceClient()
   const { data: job } = await db.from('cleanguys_jobs').select('id').eq('id', body.job_id!).eq('fleet_id', crew.fleet.id).maybeSingle()
   if (!job) return NextResponse.json({ error: 'That job is not assigned to your crew.' }, { status: 404 })
-  const { data, error } = await db.from('cleanguys_messages').insert({ job_id: body.job_id, sender_type: 'fleet', sender_email: crew.email, message }).select().single()
+  const { data, error } = await db.from('cleanguys_messages').insert({ job_id: body.job_id, sender_type: 'fleet', sender_email: crew.email, message }).select('id, sender_type, message, created_at').single()
   if (error) return NextResponse.json({ error: 'The message could not be saved. Try again.' }, { status: 500 })
   return NextResponse.json({ message: data })
 }

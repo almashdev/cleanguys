@@ -32,7 +32,7 @@ export async function PATCH(request: NextRequest) {
     .from('cleanguys_fleets')
     .update(update)
     .eq('id', crew.fleet.id)
-    .select()
+    .select('name, phone, services, service_areas')
     .single()
 
   if (error) return NextResponse.json({ error: 'Your details could not be saved. Try again.' }, { status: 500 })
