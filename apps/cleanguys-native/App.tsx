@@ -22,6 +22,8 @@ import { Overlays } from './src/overlays';
 import { ErrorBoundary } from './src/ui/ErrorBoundary';
 
 const SITE = 'https://cleanguys.ca';
+// the App Store address needs the record's number, which exists only once the owner makes the record; its search finds the app until then
+const STORE = Platform.OS === 'android' ? 'https://play.google.com/store/apps/details?id=ca.cleanguys.app' : 'https://apps.apple.com/ca/search?term=CleanGuys';
 type Stack = { Home: undefined; Page: { screen: string; params: Record<string, string> } };
 const S = createNativeStackNavigator<Stack>();
 const nav = createNavigationContainerRef<Stack>();
@@ -114,7 +116,7 @@ function Root() {
     }
   }), [roles, fns, meta, check]);
   if (state === 'loading') return <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }}><Screen><Skeleton lines={4} /></Screen></SafeAreaView>;
-  if (state === 'update') return <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }}><Screen><H1>Update CleanGuys</H1><P>This version is too old to work with the site. The new one takes a minute.</P><Button title="Open the store" onPress={() => Linking.openURL(`${SITE}/app`)} /></Screen></SafeAreaView>;
+  if (state === 'update') return <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }}><Screen><H1>Update CleanGuys</H1><P>This version is too old to work with the site. The new one takes a minute.</P><Button title="Open the store" onPress={() => Linking.openURL(STORE)} /></Screen></SafeAreaView>;
   if (state === 'locked') return <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }}><Screen><H1>CleanGuys is locked</H1><Button title="Unlock" onPress={check} /><Button kind="quiet" title="Sign out" onPress={async () => { await clearAll(); forgetMe(); check(); }} /></Screen></SafeAreaView>;
   return (
     <SessionCtx.Provider value={session}>

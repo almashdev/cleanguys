@@ -47,17 +47,3 @@ export function Icon({ name, size = 24, color }: { name: IconName; size?: number
     </Svg>
   );
 }
-
-/** The CleanGuys house, the site's header mark (the paths of HeroMark), still and small, readable in light and dark. */
-export function HouseMark({ size = 26 }: { size?: number }) {
-  const { c, dark } = useTheme();
-  const line = { fill: 'none', stroke: dark ? c.text : '#0F1F1F', strokeWidth: 8, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
-  return (
-    <Svg width={size} height={size * 1.1} viewBox="0 0 100 110" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      <Path d="M8 103 L8 50 L50 5 L92 50 L92 103" {...line} />
-      <Path d="M30 103 L30 63" {...line} />
-      <Path d="M70 103 L70 63" {...line} />
-      <Path d="M50 96 C50 96 29 83 29 70 C29 61 37 56 44 61 C47 63 50 68 50 68 C50 68 53 63 56 61 C63 56 71 61 71 70 C71 83 50 96 50 96 Z" fill={dark ? '#2BC4C4' : '#009B9B'} />
-    </Svg>
-  );
-}

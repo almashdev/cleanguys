@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Text, View } from 'react-native';
+import { Image, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Pressy } from '@almash/kit/native-app/ui';
 import { HIT, radius, space, type, useTheme } from '@almash/kit/native-app/theme';
@@ -11,22 +11,23 @@ import { TabShown } from './shown';
 import type { Tab } from './slice';
 import { allPortals } from './slices';
 import { ErrorBoundary } from './ui/ErrorBoundary';
-import { HouseMark, Icon } from './ui/icons';
+import { Icon } from './ui/icons';
 
-// The home of the app: a slim bar with the house and where you are, the open tab, and up to five tabs at the bottom. A
+// The home of the app: a slim bar with the logo and where you are, the open tab, and up to five tabs at the bottom. A
 // signed-in person starts in their own portal; the All tab holds every other page, and the way to another portal. An
 // opened tab stays ready, so going back to it is instant, and it reads again when it shows.
 export const TABBAR = 58;
+// the site's own logo files, the one for light and the one for dark
+const LIGHT = require('../assets/logo-on-light.png'); const DARK = require('../assets/logo-on-dark.png');
 
-/** The tabs of a portal for this person, All last. */
+/** The tabs of a portal for this person (the shell adds All). */
 export function tabsOf(view: ViewId, fns: string[]): Tab[] {
   const role = staffRole(fns);
-  const own = (allPortals.find((p) => p.id === view)?.tabs ?? []).filter((t) => !t.fns || (role !== null && t.fns.includes(role))).slice(0, 4);
-  return own;
+  return (allPortals.find((p) => p.id === view)?.tabs ?? []).filter((t) => !t.fns || (role !== null && t.fns.includes(role))).slice(0, 4);
 }
 
 export function Shell({ roles, fns }: { roles: string[]; fns: string[] }) {
-  const { c } = useTheme(); const insets = useSafeAreaInsets(); const go = useGo();
+  const { c, dark } = useTheme(); const insets = useSafeAreaInsets(); const go = useGo();
   const views = useMemo(() => viewsFor(roles), [roles]);
   const [picked, setPicked] = useState<ViewId | null>(null);
   const view = picked && views.includes(picked) ? picked : views[0]!;
@@ -43,8 +44,8 @@ export function Shell({ roles, fns }: { roles: string[]; fns: string[] }) {
     <View style={{ flex: 1, backgroundColor: c.bg }}>
       <View style={{ paddingTop: insets.top, paddingLeft: insets.left + space.l, paddingRight: insets.right + space.s, backgroundColor: c.card, borderBottomWidth: 1, borderColor: c.line }}>
         <View style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: space.s }}>
-          <HouseMark />
-          <Text numberOfLines={1} style={{ flex: 1, fontSize: type.h3, fontWeight: '700', color: c.text }}>{view === 'public' ? 'CleanGuys' : VIEW_LABEL[view]}</Text>
+          <Image source={dark ? DARK : LIGHT} accessibilityLabel="CleanGuys" resizeMode="contain" style={{ width: 85, height: 32 }} />
+          <Text numberOfLines={1} style={{ flex: 1, fontSize: type.body, fontWeight: '600', color: c.text2 }}>{view === 'public' ? '' : VIEW_LABEL[view]}</Text>
           {view === 'staff' ? top('search', 'Search', 'StaffSearch') : view === 'public' ? top('search', 'Search', 'Search') : null}
           {top('settings', 'Settings', 'Settings')}
         </View>
