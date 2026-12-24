@@ -121,7 +121,7 @@ async function money<C extends DoorCall>(call: C, name: DoorNames[C], p: Record<
   let r: Record<string, unknown>;
   try { r = await door<Record<string, unknown>>(s, call, name, p); } catch (e) { return { ok: false, message: showable(e) }; }
   for (const path of paths) revalidatePath(path);
-  if (r.ready !== true) return { ok: true, message: r.declined ? 'Declined.' : done.replace('{waiting}', 'It waits for an Admin who did not ask for it.') };
+  if (r.ready !== true) return { ok: true, message: r.returned ? 'The money is back on the gift card. The client gets an email.' : r.declined ? 'Declined.' : done.replace('{waiting}', 'It waits for an Admin who did not ask for it.') };
   // ready: the refund goes to the processor now; the webhook records it in the ledger as well
   let ok = false, error = '';
   try {

@@ -16,6 +16,12 @@ export async function signInAs(page: Page, role: 'admin' | 'sales' | 'dispatch' 
   await page.waitForURL((u) => u.pathname === next.split('?')[0]);
 }
 
+/** Sign in as a client: the session cookie of the sign-in service, answered by the fake hub. */
+export async function signInClient(page: Page, email: string) {
+  const session = { access_token: `test-client.${Buffer.from(email).toString('base64url')}`, refresh_token: 'none', token_type: 'bearer', expires_in: 86_400, expires_at: Math.floor(Date.now() / 1000) + 86_400, user: { id: '55555555-5555-4555-8555-555555555555', email } };
+  await page.context().addCookies([{ name: 'sb-127-auth-token', value: `base64-${Buffer.from(JSON.stringify(session)).toString('base64url')}`, url: process.env.E2E_BASE ?? 'http://localhost:3103' }]);
+}
+
 /** No serious or critical accessibility problem, and no sideways scroll. */
 export async function expectAccessible(page: Page, where: string) {
   // the pointer is moved off the page first: a link caught mid hover-fade is not what a reader sees

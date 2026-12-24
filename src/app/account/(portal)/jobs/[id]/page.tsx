@@ -9,6 +9,7 @@ import { dateTo } from '@/lib/clock';
 import { dollars, longDay } from '@/lib/money';
 import { askChange, cancelJob, rateJob, saveContact } from '@/server/actions/client';
 import { clientEmail } from '@/server/client';
+import { JobMore } from '@/features/client/after/JobMore';
 import { withSignedUrls } from '@/server/legacy-portal';
 
 interface Job {
@@ -54,6 +55,7 @@ export default async function ClientJob({ params }: { params: Promise<{ id: stri
         <dl className="mt-3 grid gap-2 border-t pt-3 text-sm sm:grid-cols-3"><div><dt className="text-gray-600">Total with HST</dt><dd className="font-semibold">{dollars(j.money.total_cents)}</dd></div><div><dt className="text-gray-600">Paid</dt><dd className="font-semibold">{dollars(j.money.paid_cents)}</dd></div><div><dt className="text-gray-600">Left to pay</dt><dd className="font-semibold">{dollars(Math.max(j.money.balance_cents, 0))}</dd></div></dl>
         {j.money.invoices.length ? <ul className="mt-3 space-y-1 text-sm">{j.money.invoices.map((i) => <li key={i.number}><Link href={`/invoice/${i.token}`} className="text-teal-800 underline">Invoice {i.number}</Link> · {dollars(i.amount_cents)} · {INVOICE_STATUS[i.status] ?? i.status}</li>)}</ul> : <p className="mt-3 text-sm text-gray-700">Your invoice for the balance comes by email when the job is done.</p>}
       </section>
+      <JobMore email={email} jobId={j.id} />
       {j.can_rate ? (
         <section className={card} aria-labelledby="rate" data-testid="rate-job"><h2 id="rate" className="mb-2 text-sm font-semibold">How did we do?</h2>
           {j.my_rating ? <p className="mb-3 text-sm text-gray-700">You gave this job {j.my_rating.stars} of 5. Thank you. You can change it below.</p> : <p className="mb-3 text-sm text-gray-700">Rate the work from 1 to 5. Dispatch read every rating.</p>}

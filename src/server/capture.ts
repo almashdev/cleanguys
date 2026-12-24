@@ -18,7 +18,11 @@ export async function captureForm(kind: 'quote' | 'contact', body: Record<string
   // sign-in (/bookings); `appForm` when the app API passed the phone check of an `attest` route (src/server/attest.ts)
   const human = opts.signedIn === true || opts.appForm === true || await verifyTurnstile({ secret: env.turnstileSecret, token: str(body.turnstile, 2048), ip: clientIp(headers), allowMissingSecret: !env.isProd || env.appEnv !== 'production' });
   if (!human) return { ok: false, field: 'check', message: 'We could not confirm the security check. Reload the page and try again.' };
-  const cleaned = cleanLead({ name: body.name, email: body.email, phone: body.phone, message: body.message, source: 'website', form: kind, consent_marketing: body.consent_marketing === true, brand: env.slug });
+  // from a seasonal reminder's link: no email or phone typed means the ones we have (they are never shown on the page)
+  const again = str(body.again, 40);
+  const onFile = kind === 'quote' && UUID.test(again) && !str(body.email, 200) && !str(body.phone, 40)
+    ? await server<{ email?: string; phone?: string } | null>('again_contact', { token: again }).catch(() => null) : null;
+  const cleaned = cleanLead({ name: body.name, email: onFile?.email ?? body.email, phone: onFile?.phone ?? body.phone, message: body.message, source: 'website', form: kind, consent_marketing: body.consent_marketing === true, brand: env.slug });
   if (!cleaned.ok) return { ok: false, field: cleaned.field === 'contact' ? 'email' : cleaned.field, message: cleaned.message };
   const l = cleaned.lead;
   if (kind === 'quote' && !str(body.service, 60)) return { ok: false, field: 'service', message: 'Choose a service so we know what to quote.' };
@@ -26,7 +30,7 @@ export async function captureForm(kind: 'quote' | 'contact', body: Record<string
     name: l.name, email: l.email, phone: l.phone, message: l.message, consent_marketing: l.consent_marketing, form: kind,
     service: str(body.service, 60), property_type: str(body.property_type, 20), address: str(body.address, 200), city: str(body.city, 80), postal: str(body.postal, 10),
     preferred_date: str(body.preferred_date, 10), path: pageField(body.path) ?? '', visitor: UUID.test(str(body.visitor, 40)) ? str(body.visitor, 40) : null,
-    rate_key: await rateKey(headers)
+    friend: /^[A-Za-z0-9]{8}$/.test(str(body.friend, 8)) ? str(body.friend, 8) : '', rate_key: await rateKey(headers)
   };
   try {
     if (kind === 'contact') {

@@ -24,5 +24,6 @@
   "/staff/schedule": "StaffSchedule",
   "/staff/subcontractors": "StaffSubs",
   "/staff/subcontractors/[id]": "StaffSub",
-  "/staff/tips": "StaffTips"
+  "/staff/tips": "StaffTips",
+  "/staff/gift-cards": "none: Finance work at a desk; the web page fits a phone"
 }

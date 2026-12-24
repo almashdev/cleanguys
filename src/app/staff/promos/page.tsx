@@ -4,6 +4,7 @@ import { door } from '@/lib/db';
 import { dollars } from '@/lib/money';
 import { savePromo } from '@/server/actions/staff';
 import { requireAdmin } from '@/server/session';
+import { ReferralsCard, SeasonCard, type Referral, type Season } from '@/features/admin/Offers';
 
 interface Code { code: string; label: string; percent_bps: number | null; amount_cents: number | null; starts_on: string | null; ends_on: string | null; max_uses: number | null; uses: number; active: boolean }
 const input = 'mt-1 block min-h-11 rounded-md border border-slate-300 bg-white px-2';
@@ -11,7 +12,7 @@ const input = 'mt-1 block min-h-11 rounded-md border border-slate-300 bg-white p
 // Seasonal codes clients or Sales put on a quote. A code counts as used when its quote is booked.
 export default async function Promos() {
   const me = await requireAdmin('/staff/promos');
-  const rows = await door<Code[]>(me, 'admin_read', 'promos');
+  const [rows, refer, season] = await Promise.all([door<Code[]>(me, 'admin_read', 'promos'), door<Referral[]>(me, 'admin_read', 'refer_list'), door<Season>(me, 'admin_read', 'season_preview')]);
   return (
     <>
       <PageTitle title="Promo codes" sub="Percent or dollars off a quote, between two dates, with an optional limit of uses. Prize game codes work on quotes too." />
@@ -29,6 +30,8 @@ export default async function Promos() {
           </ActionForm>
         </Card>
         <Card title="Codes">{rows.length ? <ul className="divide-y divide-slate-100 text-sm">{rows.map((c) => <li key={c.code} className="flex flex-wrap justify-between gap-2 py-2"><span><span className="font-semibold">{c.code}</span> · {c.label} · {c.percent_bps ? `${c.percent_bps / 100}% off` : `${dollars(c.amount_cents)} off`}{c.starts_on || c.ends_on ? ` · ${c.starts_on ?? 'now'} to ${c.ends_on ?? 'open'}` : ''} · used {c.uses}{c.max_uses ? ` of ${c.max_uses}` : ''}</span><Pill value={c.active ? 'on' : 'off'} /></li>)}</ul> : <Empty>No code yet.</Empty>}</Card>
+        <ReferralsCard rows={refer} />
+        <SeasonCard s={season} />
       </div>
     </>
   );

@@ -14,5 +14,7 @@
   "/quote": "ClientQuoteForm",
   "/review/[token]": "ClientReview",
   "/sign/[token]": "ClientSign",
-  "/tip/[token]": "ClientTip"
+  "/tip/[token]": "ClientTip",
+  "/account/documents": "none: the app opens this page in its browser until ClientDocuments is built",
+  "/gift-cards": "none: a gift card is bought on the website, by people who may have no account"
 }

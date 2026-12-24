@@ -3,43 +3,18 @@ import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { completeSignature, createSignRequest, signPage } from '@almash/kit/esign';
-import { ensureCustomer, linkTokenHash, newLinkToken, payLinkFacts, settlePayLink, type FakePayments } from '@almash/kit/payments';
+import { payLinkFacts, settlePayLink, type FakePayments } from '@almash/kit/payments';
 import { esignDb } from '@/integrations/esign';
 import { payDb, payments } from '@/integrations/payments';
-import { server, showable, Refusal } from '@/lib/db';
-import { clientIp, rateKey } from '@/server/request';
+import { server, showable } from '@/lib/db';
+import { clientIp } from '@/server/request';
+import { busy, payLink, said, SLOW, TOKEN } from '@/server/pay-link';
 import { clientEmail } from '@/server/client';
 
 // What a client does by their private links (the quote, the agreement, the pay page, the invoice) and in their
 // account. The link or the signed-in email is the key; every rule is checked again in the database. The card goes to
 // the payment provider's own frame, never to this server.
 export interface ClientState { ok: boolean; message: string }
-const TOKEN = /^[0-9a-f-]{36}$/;
-const said = (e: unknown, fallback: string) => (e instanceof Refusal ? e.message : fallback);
-async function busy(scope: string, max = 30): Promise<boolean> {
-  const key = await rateKey();
-  if (!key) return false;
-  const r = await server<{ ok: boolean }>('rate_check', { key: `${scope}:${key}`, limit: max, window: '1 hour' }).catch(() => ({ ok: true }));
-  return !r.ok;
-}
-const SLOW = 'That is a lot of tries in a short time. Wait a little and try again, or call us.';
-
-interface Begin { payreq_id: string; reference: string; amount_cents: number; currency: string; description: string; party: { id: string; email: string; name: string }; customer_id: string | null }
-/** One pay link for a deposit or an invoice, with its intent at the provider, then the pay page. */
-async function payLink(name: 'deposit_begin' | 'invoice_pay_begin' | 'tip_begin', token: string, extra: Record<string, unknown> = {}): Promise<string> {
-  const { adapter, provider } = payments();
-  const link = newLinkToken();
-  const b = await server<Begin>(name, { ...extra, token, token_sha256: await linkTokenHash(link) });
-  // cards off: the link opens with the Interac e-Transfer steps instead of a card (no intent is made)
-  if (provider === 'off') return `/pay/${link}`;
-  const customerId = await ensureCustomer(adapter, payDb, b.party, b.customer_id);
-  // the money is taken only after the server reads the payment back from the provider (captureChecked, r44 port)
-  const intent = await adapter.createIntent({ amountCents: b.amount_cents, currency: b.currency, customerId, capture: 'manual', description: b.description,
-    metadata: { reference: b.reference, payment_request_id: b.payreq_id, purpose: 'link_charge' }, idempotencyKey: `payreq:${b.payreq_id}` });
-  await server('kit_payreq_attach', { p_id: b.payreq_id, p_intent: intent.id });
-  return `/pay/${link}`;
-}
-
 // ------------------------------------------------------------------ the quote
 export async function applyCode(_: ClientState, f: FormData): Promise<ClientState> {
   const token = String(f.get('token') ?? '');

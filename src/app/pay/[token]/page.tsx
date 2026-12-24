@@ -19,7 +19,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return pageMeta(await privateSeo(), { title: `Pay ${name} securely`, description: `Pay your ${name} deposit or invoice by card. Your card details go straight to the payment provider and are never seen or stored here.`, path: '/pay', noindex: true });
 }
 
-interface View { reference: string; reason: string | null; amount_cents: number; status: string; what: 'deposit' | 'invoice' | 'tip' | null; service: string; job_number: string | null; back: string | null }
+interface View { reference: string; reason: string | null; amount_cents: number; status: string; what: 'deposit' | 'invoice' | 'tip' | 'gift' | null; service: string; job_number: string | null; back: string | null }
 
 // The card page. The pay link is the key: it lasts two hours and shows no contact details.
 export default async function PayPage({ params, searchParams }: { params: Promise<{ token: string }>; searchParams: Promise<{ back?: string }> }) {
@@ -38,15 +38,15 @@ export default async function PayPage({ params, searchParams }: { params: Promis
   const intent = setup && f.status === 'open' && f.intent_id && setup.mode !== 'fake' ? await setup.adapter.retrieveIntent(f.intent_id).catch(() => null) : null;
   const back = v.back ?? (b.partner ? '/' : '/account');
   return (
-    <PageShell title={f.status === 'paid' ? 'Thank you, it is paid' : v.what === 'deposit' ? 'Pay your deposit' : v.what === 'tip' ? 'Pay your tip' : 'Pay your invoice'} intro={`${v.reason ?? v.reference}: ${total}`} trail={[['Payment']]} path="/pay" seo={b.seo}>
+    <PageShell title={f.status === 'paid' ? 'Thank you, it is paid' : v.what === 'deposit' ? 'Pay your deposit' : v.what === 'tip' ? 'Pay your tip' : v.what === 'gift' ? 'Pay for your gift card' : 'Pay your invoice'} intro={`${v.reason ?? v.reference}: ${total}`} trail={[['Payment']]} path="/pay" seo={b.seo}>
       {f.status === 'paid' ? (
         <div role="status" data-testid="paid" className="rounded-xl border border-emerald-300 bg-emerald-50 p-6 text-emerald-950">
           <p className="font-semibold">Paid: {total}. Your receipt is on its way by email.</p>
-          <p className="mt-2">{v.what === 'deposit' ? 'Your job is booked. We email you the crew and the arrival window before the day.' : v.what === 'tip' ? 'Thank you. Your tip goes to the people who did your job.' : `Thank you for choosing ${b.name}.`}</p>
-          <Link href={back} className="mt-4 inline-flex min-h-12 items-center rounded-md bg-primary px-6 font-semibold text-primary-foreground">{v.what === 'deposit' ? 'See your booking' : v.what === 'tip' ? 'Back to the tip page' : 'See your invoice'}</Link>
+          <p className="mt-2">{v.what === 'deposit' ? 'Your job is booked. We email you the crew and the arrival window before the day.' : v.what === 'tip' ? 'Thank you. Your tip goes to the people who did your job.' : v.what === 'gift' ? 'The gift card goes to them by email on the day you chose.' : `Thank you for choosing ${b.name}.`}</p>
+          <Link href={back} className="mt-4 inline-flex min-h-12 items-center rounded-md bg-primary px-6 font-semibold text-primary-foreground">{v.what === 'deposit' ? 'See your booking' : v.what === 'tip' ? 'Back to the tip page' : v.what === 'gift' ? 'Back to gift cards' : 'See your invoice'}</Link>
         </div>
       ) : f.status !== 'open' ? (
-        <div role="status" className="rounded-xl border border-border bg-card p-6"><p className="text-foreground">This payment link is no longer open. Start again from your {v.what === 'deposit' ? 'quote' : 'invoice'}.</p>
+        <div role="status" className="rounded-xl border border-border bg-card p-6"><p className="text-foreground">This payment link is no longer open. Start again from {v.what === 'deposit' ? 'your quote' : v.what === 'gift' ? 'the gift card page' : 'your invoice'}.</p>
           <Link href={back} className="mt-4 inline-flex min-h-12 items-center rounded-md bg-primary px-6 font-semibold text-primary-foreground">Go back</Link></div>
       ) : (
         <div className="rounded-xl border border-border bg-card p-6">
@@ -54,7 +54,7 @@ export default async function PayPage({ params, searchParams }: { params: Promis
           <div className="mt-4">
             {setup?.mode === 'fake' ? <TestCard link={token} total={total} />
               : setup?.provider === 'airwallex' && intent?.clientSecret ? <AirwallexCard checkoutToken={intent.clientSecret} link={token} total={total} />
-              : !setup || setup.provider === 'off' ? <ETransferPay reference={v.job_number ?? v.reference} amountCents={v.amount_cents} what={v.what === 'deposit' ? 'your deposit' : v.what === 'tip' ? 'your tip' : 'your invoice'} />
+              : !setup || setup.provider === 'off' ? <ETransferPay reference={v.job_number ?? v.reference} amountCents={v.amount_cents} what={v.what === 'deposit' ? 'your deposit' : v.what === 'tip' ? 'your tip' : v.what === 'gift' ? 'for your gift card' : 'your invoice'} />
               : <p role="alert" className="font-semibold text-red-800">The card form could not be shown. Reload the page in a moment.</p>}
           </div>
           <p className="mt-4 text-sm text-muted-foreground">Your card details go straight to the payment provider. {b.name} never sees or stores the card number.</p>

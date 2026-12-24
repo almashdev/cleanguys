@@ -8,6 +8,7 @@ import type { Account } from '@/features/client/labels';
 import { ClientForm } from '@/features/client/ClientForm';
 import { nextLine, tierLine } from '@/features/client/rewards';
 import { setRepeat } from '@/server/actions/client';
+import { AccountMore } from '@/features/client/refer/AccountMore';
 
 const DONE = new Set(['completed', 'invoiced', 'paid', 'cancelled']);
 
@@ -42,6 +43,7 @@ export default async function AccountHome({ searchParams }: { searchParams: Prom
           <div className={`${card} space-y-1 text-sm`} data-testid="rewards"><p className="font-medium">{tierLine(r)}</p>{next ? <p className="text-gray-700">{next}</p> : null}
             {r.codes.map((c) => <p key={c.code}>{c.label}: <strong>{c.code}</strong>, one use, until {longDay(c.ends_on)}</p>)}
             {r.birthday_percent && !a.customer?.birthday ? <p><Link href="/account/settings" className="text-teal-800 underline">Add your birthday</Link> for {r.birthday_percent}% off</p> : null}</div></section> : null}
+      <AccountMore email={email} />
       {a.series?.length ? <section aria-labelledby="repeats"><h2 id="repeats" className="mb-2 text-sm font-semibold text-gray-800">Repeat visits</h2>
           <ul className="space-y-2">{a.series.map((s) => <li key={s.id} className={card}><p className="text-sm"><span className="font-medium">{s.service}</span> every {s.every_weeks === 1 ? 'week' : `${s.every_weeks} weeks`}, {dollars(s.total_cents)} a visit with HST. {s.status === 'active' ? `Next visit ${longDay(s.next_on)}.` : 'Paused.'}{s.until_on ? ` Until ${longDay(s.until_on)}.` : ''}</p>
             <div className="mt-2 flex flex-wrap gap-2">{s.status === 'active' ? <ClientForm action={setRepeat} label="Pause the visits" tone="quiet" hidden={{ id: s.id, status: 'paused' }} /> : <ClientForm action={setRepeat} label="Start the visits again" tone="quiet" hidden={{ id: s.id, status: 'active' }} />}
