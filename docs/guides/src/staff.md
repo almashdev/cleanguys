@@ -247,7 +247,7 @@ Each staff role has one agent. It answers people who wait too long, prepares wor
 
 1. Open **Agents**. You see the agent of your role and whether it is on.
 2. Write what it should do under **What should it do**, add **Details** if they help, and press **Ask**.
-3. Read the answer under **Your requests** a few minutes later.
+3. Read the answer under **Your requests, and what your agent gave to a person** a few minutes later. Work your agent could not finish is listed there too.
 4. When it cannot finish, it opens a To do that starts with its number (AG- and digits) and says what is left. Do that step, then press **Done**.
 
 | Agent | What it does by itself | What stays with you |

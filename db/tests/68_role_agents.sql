@@ -109,6 +109,7 @@ select test.ok('a message is refused before the conversation was read', pg_temp.
 select pg_temp.use('sales', :'item', 'chat', jsonb_build_object('id', :'chat'));
 select test.eq('reading it is not an answer: it still waits', (select staff_read_id from app.chat_conversation where id = :'chat'), 0::bigint);
 select pg_temp.use('sales', :'item', 'facts');
+select test.ok('a person nobody read in this run gets no message', pg_temp.use('sales', :'item', 'chat_reply', jsonb_build_object('id', test.id('none'), 'body', 'Hello, yes we do.')) ->> 'message' like 'You have not read%');
 select test.ok('an email address never goes out', pg_temp.use('sales', :'item', 'chat_reply', jsonb_build_object('id', :'chat', 'body', 'Write to sam@example.test please.')) ->> 'message' like '%never carries an email%');
 select test.ok('a promise on price never goes out', pg_temp.use('sales', :'item', 'chat_reply', jsonb_build_object('id', :'chat', 'body', 'Yes, with a guaranteed price.')) ->> 'message' like '%never says that%');
 select jsonb_build_object('id', :'chat', 'body', 'Yes, we serve Pickering. Which service do you need? Send the quote form and our team writes your quote.') as say \gset

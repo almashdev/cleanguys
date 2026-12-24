@@ -76,3 +76,28 @@ select pg_temp.d('pwa', 'admin_do', 'payout_approve', '{"id":"00000000-0000-4000
 select public.server('sub_bank_save', jsonb_build_object('session', pg_temp.sha('sb'), 'account_holder', 'Bo Bank', 'institution_no', '010', 'transit_no', '54321', 'account_no', 'v1.ccc.ddd', 'account_last4', '9876'));
 select test.ok('a new bank account clears the old approval', (select approved_at is null and bank_id is null from app.payout where id = '00000000-0000-4000-8000-0000000000e1'));
 select test.throws('the Admin approval waits for the new account to be verified', $$select pg_temp.d('pwa', 'admin_do', 'payout_approve', '{"id":"00000000-0000-4000-8000-0000000000e1"}')$$, 'no verified');
+
+-- 0101 (kit 0.50): the wallet pays what fits, a failed transfer goes again under a new request id, a tried payout is never paid by hand
+insert into app.payout_bank (id, party_id, account_holder, institution_no, transit_no, account_no, account_last4, verified_at) values
+  ('00000000-0000-4000-8000-0000000101b1', '00000000-0000-4000-8000-0000000101a1', 'Lee Park', '002', '11111', 'v1.a.b', '1111', now());
+insert into app.payout (id, party_id, reference, amount_cents, eligible_at, approved_at, bank_id) values
+  ('00000000-0000-4000-8000-0000000101c1', '00000000-0000-4000-8000-0000000101a1', 'FIT-1', 90000, now() - interval '1 hour', now(), '00000000-0000-4000-8000-0000000101b1'),
+  ('00000000-0000-4000-8000-0000000101c2', '00000000-0000-4000-8000-0000000101a1', 'FIT-2', 20000, now() - interval '1 hour', now(), '00000000-0000-4000-8000-0000000101b1');
+select test.eq('only the payout that fits the wallet goes', public.server('kit_payout_awx_fit', '{"p": {"available_cents": 30000, "ids": ["00000000-0000-4000-8000-0000000101c1", "00000000-0000-4000-8000-0000000101c2"]}}') -> 'send', '["00000000-0000-4000-8000-0000000101c2"]'::jsonb);
+select test.eq('one To do says what is missing', (select title from app.todo where source = 'payout_wallet' and done_at is null), 'Add $800.00 CAD to the Airwallex wallet: 1 approved payout waits. Then it goes by itself.');
+select public.server('kit_payout_awx_fit', '{"p": {"ids": []}}');
+select test.eq('nothing waits: it closes', (select count(*) from app.todo where source = 'payout_wallet' and done_at is null), 0::bigint);
+create function pg_temp.claim_fit() returns jsonb language sql as $$ select public.server('kit_payout_awx_claim', '{"p_id": "00000000-0000-4000-8000-0000000101c2"}') $$;
+select test.eq('a first try looks nothing up', pg_temp.claim_fit() ->> 'recover', 'false');
+select public.server('kit_payout_awx_result', '{"p_id": "00000000-0000-4000-8000-0000000101c2", "p": {"transfer_id": "tr_fit_1", "status": "PROCESSING"}}');
+select public.server('kit_payout_awx_result', '{"p_id": "00000000-0000-4000-8000-0000000101c2", "p": {"status": "FAILED"}}');
+update app.payout set status = 'pending', approved_at = now(), bank_id = '00000000-0000-4000-8000-0000000101b1' where id = '00000000-0000-4000-8000-0000000101c2';
+select test.eq('a failed transfer goes again under a new request id', pg_temp.claim_fit() ->> 'request_id', 'payout_000000000000400080000000000101c2_1');
+select public.server('kit_payout_awx_result', '{"p_id": "00000000-0000-4000-8000-0000000101c2", "p": {"error": "fetch failed", "final": false}}');
+update app.todo set done_at = now() - interval '2 days' where source like 'payout_failed:%';
+update app.payout set eligible_at = now() - interval '1 minute' where id = '00000000-0000-4000-8000-0000000101c2';
+select public.server('kit_payout_awx_no_key', '{}'), public.server('kit_payouts_manual_todos', '{"p_limit": 500}');
+select test.eq('switched off after a try: one To do, and it is no hand payment', (select string_agg(split_part(source, ':', 1) || ':' || split_part(source, ':', 3), ',') from app.todo where source like '%00000000-0000-4000-8000-0000000101c2%' and done_at is null), 'payout_failed:unsure');
+update app.payout set status = 'canceled' where reference like 'FIT-%';
+select test.eq('canceled: nothing is open', (select count(*) from app.todo where source like '%00000000-0000-4000-8000-0000000101c%' and done_at is null), 0::bigint);
+update app.payout_switch set on_ = true where one;

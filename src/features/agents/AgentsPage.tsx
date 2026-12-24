@@ -16,7 +16,7 @@ export async function AgentsPage({ me }: { me: Staff }) {
   const [d, jar] = await Promise.all([door<AgentOverview>(me, 'staff_read', 'agents'), cookies()]);
   return (
     <>
-      <PageTitle title={COPY.agents.title} sub={COPY.agents.sub} />
+      <PageTitle title={COPY.agents.title} />
       <AgentsPanel d={d} act={agentDesk} notice={readNotice(jar.get(NOTICE)?.value)} />
     </>
   );

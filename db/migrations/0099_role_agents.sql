@@ -11,7 +11,7 @@ begin
 end $$;
 
 -- ============================================================ part 1: the kit's tables and functions
--- Role agents (Almash REQ-050; design and guardrails from CarmaCars REQ-781, 1217, 1276 and 1277): one agent for every staff role of
+-- Role agents (REQ-050): one agent for every staff role of
 -- a business. An agent is a staff account of its role. It works only through this business's own door, so it can never do more than
 -- a person in that role, and only the tools listed for it in app.agent_tool. Apply after platform, door, alerts and learn.
 --   app.agent_role     one row per staff role: its brief, its account, its key (hash only), on or off. Every role starts OFF.
@@ -24,8 +24,9 @@ end $$;
 --   2. Money never moves: a write whose name moves money, access or settings cannot be listed (constraint agent_tool_no_money), unless
 --      it only asks a person for it (prepares = true).
 --   3. A role with preview_only (administrators) can never confirm a write.
---   4. needs: the records a run must have read before a write; a message that states a date, a price or a payment needs them too.
+--   4. needs: the records a run must have read before a write (a read that finds nothing is no record); a message that states a date, a price or a payment needs them too.
 --   5. A message needs the conversation read first, carries no email address and no phone number, none of the business's banned words, and one goes to a person per item.
+--      It goes only to somebody the item or a read of this run names.
 --   6. Training: an agent is switched on, and gets work, only while it has passed every academy section of its role.
 -- A business whose database keeps the server role out of its helpers revokes app._agent_* from it after this file.
 -- Placeholders: app.staff, s.active and s.suspended_at is null and (s.owner or s.role = 'admin') as in learn.sql.tmpl.
@@ -106,7 +107,7 @@ create table app.agent_call (
   hash    text not null,
   target  text,
   state   text not null check (state in ('read', 'preview', 'done', 'refused')),
-  answer  text check (length(answer) <= 2000),
+  answer  text check (length(answer) <= 12000),
   at      timestamptz not null default now()
 );
 create index agent_call_item on app.agent_call (item_id, id);
@@ -166,7 +167,7 @@ language sql stable security definer set search_path = pg_catalog, pg_temp as $$
   select jsonb_build_object('sections', count(*), 'passed', count(*) filter (where passed), 'trained', count(*) > 0 and bool_and(passed)) from mine $$;
 create function app._agent_trained(p_role text) returns boolean
 language sql stable security definer set search_path = pg_catalog, pg_temp as $$ select coalesce((app._agent_ready(p_role) ->> 'trained')::boolean, false) $$;
--- does a message state a date, a time, a price or a payment (CarmaCars REQ-1277)
+-- does a message state a date, a time, a price or a payment
 create function app._agent_states_facts(p text) returns boolean
 language sql immutable set search_path = pg_catalog, pg_temp as $$
   select p ~* '(\$\s?\d|\d\s?\$|\m\d+(\.\d+)?\s?(dollars|cad|usd|usdt|bucks|%)|\m\d{1,2}(:\d{2})?\s?(a\.?m\M|p\.?m\M)|\m\d{1,2}:\d{2}\M|\m\d{1,2}(st|nd|rd|th)\M|\m(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+\d{1,2}|\m\d{1,2}\s+(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)|\d{4}-\d{2}-\d{2}|\m\d{1,2}/\d{1,2}\M|\m(cad|usd|usdt)\s?\d|\d\s+(a|per|an)\s+(day|night|week|month|hour|piece)\M|\m(next|this)\s+(week|month|weekend)\M|\m(noon|midnight|today|tomorrow|tonight|monday|tuesday|wednesday|thursday|friday|saturday|sunday)\M|\m(paid|payment|refund|deposit|e-?transfer|invoice)\M)' $$;
@@ -241,6 +242,11 @@ begin
                   where c.item_id = e.id and c.state = 'done' and c.target is not distinct from v_target) then
         v_err := coalesce(v_err, 'You already answered this person in this run. One answer per wait: finish now.');
       end if;
+      -- only to somebody this item is about: the item names them, or a read of this run asked for them or showed them
+      if strpos(lower(concat_ws(' ', e.source_ref, e.title, e.detail)), v_target) = 0
+         and not exists (select 1 from app.agent_call c where c.item_id = e.id and c.state = 'read' and strpos(lower(concat_ws(' ', c.args::text, c.answer)), v_target) > 0) then
+        v_err := coalesce(v_err, format('You have not read "%s" in this run. Open that conversation first.', v_target));
+      end if;
     end if;
     -- a message always needs the first record it names (the conversation); one that states a fact, and any other write, needs them all
     select array_agg(n) into v_missing from unnest(case when t.body_key is null or app._agent_states_facts(v_body) then t.needs else t.needs[1:1] end) n where not exists (select 1 from app.agent_call c where c.item_id = e.id and c.state = 'read' and c.tag = n);
@@ -250,6 +256,10 @@ begin
     end if;
     if p_confirm and not exists (select 1 from app.agent_call c where c.item_id = e.id and c.hash = v_hash and c.state = 'preview') then
       v_err := coalesce(v_err, 'Preview it first: send the same call without confirm, read the answer, then confirm it.');
+    end if;
+    -- closing a payout To do marks the money as sent, so only a person closes one
+    if t.name like 'todo\_%' and exists (select 1 from app.todo x where x.source ~ '^(payout|refund|deposit)' and x.id::text in (select z.value from jsonb_each_text(a) z)) then
+      v_err := coalesce(v_err, 'This To do is about money: closing it would record the money as sent. A person does that. Hand back.');
     end if;
     if p_confirm and exists (select 1 from app.agent_call c where c.item_id = e.id and c.hash = v_hash and c.state = 'done') then v_err := coalesce(v_err, 'That is already done.'); end if;
   end if;
@@ -263,7 +273,7 @@ begin
     end;
   end if;
   v_state := case when v_err is not null then 'refused' when not v_write then 'read' when p_confirm then 'done' else 'preview' end;
-  insert into app.agent_call (item_id, tool, tag, args, hash, target, state, answer) values (e.id, t.tool, t.tag, a, v_hash, v_target, v_state, left(coalesce(v_err, v::text), 2000));
+  insert into app.agent_call (item_id, tool, tag, args, hash, target, state, answer) values (e.id, t.tool, case when v is not null and v not in ('null', '[]', '{}', '""') then t.tag end, a, v_hash, v_target, v_state, left(coalesce(v_err, v::text), 12000));
   if v_err is not null then return jsonb_build_object('refused', true, 'message', v_err); end if;
   return case v_state when 'preview' then jsonb_build_object('preview', true, 'message', 'Nothing changed yet. This is what it would answer. To do it, send the same call with confirm true.', 'would_answer', v)
                       else jsonb_build_object('result', v) end;
@@ -354,7 +364,7 @@ begin
     'items', (select coalesce(jsonb_agg(q.x), '[]'::jsonb) from (select jsonb_build_object('id', i.id, 'number', i.number, 'role', i.role, 'source', i.source, 'title', i.title, 'status', i.status, 'outcome', i.outcome,
         'created_at', i.created_at, 'finished_at', i.finished_at, 'asked_by', (select s.name from app.staff s where s.id = i.asked_by),
         'calls', case when v_admin then (select coalesce(jsonb_agg(jsonb_build_object('tool', c.tool, 'state', c.state) order by c.id), '[]'::jsonb) from app.agent_call c where c.item_id = i.id) end) as x
-      from app.agent_item i where v_admin or i.asked_by = p_staff order by i.created_at desc limit 80) q));
+      from app.agent_item i where v_admin or i.asked_by = p_staff or (i.role = app.learn_role(p_staff) and i.status in ('handed_back', 'failed')) order by i.created_at desc limit 80) q));
 end $$;
 
 -- ask {role, title, detail}; cancel {id}; retry {id} (Admin); switch {role, on} (Admin); note {role, note} (Admin)
@@ -508,14 +518,14 @@ create function app._agent_todo_kinds(p_role text) returns text[]
 language sql immutable set search_path = pg_catalog, pg_temp as $$
   select case p_role when 'sales' then array['quote_expired'] when 'dispatch' then array['job_schedule', 'offer_unfilled'] when 'finance' then array['dispute'] else array[]::text[] end $$;
 
--- the chats a visitor still waits in: the first message after our last answer. A handoff line and a staff-only note are no answer.
+-- the chats a visitor still waits in: the first message after our last answer. A handoff line, an automatic answer while the chat waits for a person (kit 0.50) and a staff-only note are no answer.
 create function app._agent_chats_waiting() returns table (id uuid, number bigint, first_at timestamptz, last_at timestamptz, reachable boolean, reason text)
 language sql stable security definer set search_path = pg_catalog, pg_temp as $$
   select c.id, c.number, w.first_at, w.last_at, c.email is not null or c.visitor_seen_at > now() - interval '45 seconds', c.human_reason
     from app.chat_conversation c cross join lateral (
       select min(m.at) as first_at, max(m.at) as last_at from app.chat_message m
        where m.conversation_id = c.id and m.sender = 'visitor' and m.id > coalesce((select max(a.id) from app.chat_message a where a.conversation_id = c.id
-         and (a.sender = 'staff' or a.sender = 'ai' and not coalesce((a.meta ->> 'handoff')::boolean, false))), 0)) w
+         and (a.sender = 'staff' or a.sender = 'ai' and not coalesce((a.meta ->> 'handoff')::boolean, false) and not coalesce((a.meta ->> 'waiting')::boolean, false))), 0)) w
    where w.first_at is not null and c.created_at > now() - interval '60 days' and not (c.status = 'closed' and c.closed_reason = 'staff') $$;
 
 create or replace function app._agent_work(p_role text) returns table (source text, ref text, kind text, title text, detail text, priority integer)
