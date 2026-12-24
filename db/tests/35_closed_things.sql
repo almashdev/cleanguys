@@ -141,3 +141,5 @@ select pg_temp.d('jd', 'staff_do', 'job_cancel', jsonb_build_object('id', (selec
 select test.eq('a cancelled job closes its deposit link', (pg_temp.link((select number from qk))).status, 'canceled');
 select test.ok('nothing else on it can be paid', not app.payreq_payable((select number from qk)));
 select test.ok('browser roles cannot call the new functions', not has_function_privilege('authenticated', 'app.payment_match(jsonb)', 'execute') and not has_function_privilege('anon', 'app.payreq_close(text[])', 'execute'));
+-- suite 99 counts these To-dos from zero
+delete from app.todo where kind = 'closed_link_paid';

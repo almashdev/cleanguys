@@ -42,7 +42,7 @@ export default async function SubHomePage() {
             <ol className="divide-y divide-slate-100" data-testid="crew-day">{h.today.map((j) => (
               <li key={j.id} className="space-y-2 py-4 first:pt-0 last:pb-0">
                 <div className="flex items-start justify-between gap-3">
-                  <Link href={`/subcontractor/jobs/${j.id}`} className="min-w-0 font-semibold underline">{slot(j) || COPY.home.anyTime} · {j.service}</Link><Pill value={j.status} />
+                  <Link href={`/subcontractor/jobs/${j.id}`} className="min-w-0 font-semibold underline">{slot(j) || COPY.home.anyTime} · {j.service}</Link><span className="shrink-0"><Pill value={j.status} /></span>
                 </div>
                 <p className="text-sm text-slate-700">{j.job_number} · {j.address || j.city}</p>
                 <div className="flex flex-wrap gap-2">
