@@ -1,4 +1,4 @@
--- Money taken on a card link that had closed is recorded, books the job, and a tip counts.
+-- Money taken on a card link that had closed books nothing on old facts; Finance gets one to-do.
 select test.suite('99_closed_link_money');
 \ir _jobs.psql
 select public.server('submit_quote_request', '{"service":"gutter-cleaning","email":"closed@example.test","name":"Cleo Closed","phone":"+14165550143","city":"Ajax"}'::jsonb) ->> 'number' as rq \gset
@@ -14,7 +14,8 @@ select test.eq('pressing Pay again closes the older link', (select status from a
 create function pg_temp.settle(p_id uuid, p_status text, p_cents bigint) returns jsonb language sql as $$
   select app.payreq_settle(p_id, jsonb_build_object('id', 'pi_closed_1', 'status', p_status, 'amount', p_cents, 'amount_received', p_cents, 'charge_id', 'ch_closed_1')) $$;
 select test.eq('a card only authorized on it books nothing', pg_temp.settle(:'old', 'requires_capture', :cents) ->> 'ok', 'false');
-select test.eq('a wrong amount is refused', pg_temp.settle(:'old', 'succeeded', 1) ->> 'reason', 'amount');
-select test.eq('money taken on it is recorded', pg_temp.settle(:'old', 'succeeded', :cents) ->> 'ok', 'true');
-select test.ok('and books the job once', (select deposit_paid_at is not null and job_id is not null from public.cleanguys_quotes where id = (:'q'::jsonb ->> 'id')::uuid)
-  and pg_temp.settle(:'old', 'succeeded', :cents) ->> 'repeat' = 'true');
+select test.eq('and opens no to-do', (select count(*) from app.todo where kind = 'closed_link_paid'), 0::bigint);
+select test.eq('money taken on it books nothing', pg_temp.settle(:'old', 'succeeded', :cents) ->> 'reason', 'canceled');
+select pg_temp.settle(:'old', 'succeeded', :cents);
+select test.ok('the quote stays unpaid', (select deposit_paid_at is null and job_id is null from public.cleanguys_quotes where id = (:'q'::jsonb ->> 'id')::uuid));
+select test.eq('Finance gets one to-do', (select count(*) from app.todo where kind = 'closed_link_paid' and role = 'finance' and done_at is null), 1::bigint);
