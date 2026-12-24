@@ -156,7 +156,7 @@ end $$;
 
 create function app.payout_awx_blocked(p_id uuid) returns void language sql security definer set search_path = pg_catalog, pg_temp as $$
   insert into app.todo (title, due, priority, source)
-  select format('The approved payout for %s is not sent: the payment behind it was refunded or is disputed. Hold it or cancel it on Payouts.', o.reference), current_date, 1, 'payout_failed:' || o.id::text || ':payment'
+  select format('The approved payout for %s is not sent: the payment behind it was refunded or is disputed. Cancel it on Payouts to banks. A dispute that is won lets it go by itself.', o.reference), current_date, 1, 'payout_failed:' || o.id::text || ':payment'
     from app.payout o where o.id = p_id and not exists (select 1 from app.todo t where t.source = 'payout_failed:' || p_id::text || ':payment')
 $$;
 select pg_temp.patch_fn('app.payout_awx_claim(uuid)'::regprocedure,
@@ -169,20 +169,24 @@ select pg_temp.patch_fn('app.payout_awx_claim(uuid)'::regprocedure,
 --     so it is never asked for by hand;
 --   a run that died on the last try, or before the switch went off, leaves 'sending': after an hour it is failed;
 --   sent, and Airwallex did not approve the transfer, or has not paid it in ten days.
+create function app.payout_awx_back(o app.payout) returns boolean language sql immutable set search_path = pg_catalog, pg_temp as $$
+  select o.status = 'sent' and o.transfer_id not like 'manual:%' and coalesce(o.awx_status, '') in ('APPROVAL_REJECTED', 'APPROVAL_BLOCKED', 'APPROVAL_RECALLED')
+$$;
 create function app.payout_awx_watch() returns integer language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
 declare v_n integer; v_on boolean := (select on_ from app.payout_switch);
 begin
   update app.payout set status = 'failed', claimed_at = null, updated_at = now(), error = coalesce(error, 'The run stopped before Airwallex answered')
    where status = 'sending' and request_id is not null and transfer_id is null and claimed_at < now() - interval '1 hour' and (attempts >= 5 or not v_on or approved_at is null);
   insert into app.todo (title, due, priority, source)
-  select format(case when o.status = 'sent' then 'The payout for %s was sent but is not paid. Look at the transfer in Airwallex before anything is sent again.'
-      else 'The payout for %s was tried and Airwallex may hold it. Do not pay it by hand: release and approve it with Airwallex payouts on, and the first try is looked up. Or cancel it after a look in Airwallex.' end, o.reference),
+  select format(case when app.payout_awx_back(o) then 'Airwallex did not approve the transfer for %s. Approve it there, or cancel it there and then release or cancel it on Payouts to banks.'
+      when o.status = 'sent' then 'The payout for %s was sent but is not paid. Look at the transfer in Airwallex: once it is cancelled there, it shows on Payouts to banks as failed.'
+      else 'The payout for %s was tried and Airwallex may hold it. Do not pay it by hand. On Payouts to banks turn sending on, then release it if it failed and approve it: the first try is looked up. Or cancel it there after a look in Airwallex.' end, o.reference),
       current_date, 1, 'payout_failed:' || o.id::text || case when o.status = 'sent' then ':unpaid' else ':unsure' end
     from app.payout o
    where o.request_id is not null
      and ((o.transfer_id is null and o.eligible_at <= now() and (o.status = 'failed' or (o.status = 'pending' and not (v_on and app.payout_bank_of(o.party_id) is not null))))
        or (o.status = 'sent' and o.transfer_id not like 'manual:%' and o.awx_status is distinct from 'PAID' and o.sent_at > now() - interval '60 days'
-         and (o.sent_at < now() - interval '10 days' or o.awx_status in ('APPROVAL_REJECTED', 'APPROVAL_BLOCKED', 'APPROVAL_RECALLED'))))
+         and (o.sent_at < now() - interval '10 days' or app.payout_awx_back(o))))
      and not exists (select 1 from app.todo t where t.source like 'payout_failed:' || o.id::text || ':%' and (t.done_at is null or t.done_at > now() - interval '1 day'));
   get diagnostics v_n = row_count;
   return v_n;
@@ -226,7 +230,60 @@ end $$;
 create trigger payout_todos_over after update of status, awx_status, transfer_id on app.payout for each row
   when (new.status in ('held', 'canceled', 'reversed') or (new.status = 'sent' and (new.awx_status = 'PAID' or new.transfer_id like 'manual:%'))) execute function app.payout_todos_over();
 
-revoke all on function app.payout_awx_fit(jsonb), app.payout_awx_refused(uuid), app.payout_awx_watch(), app.payout_awx_blocked(uuid), app.payout_todos_close(uuid), app.payout_todos_over() from public, anon, authenticated, service_role;
+-- The way out of a payout that does not go: an Admin releases it (it waits for an approval again) or cancels it.
+--   Tried, no answer kept: a release looks the first try up under the same request id, so it needs nothing. A cancel needs the
+--     tick that Airwallex has no transfer with that request id.
+--   Sent, not approved in Airwallex: it can still be approved there, so both need the tick that the transfer was cancelled there;
+--     the next try has a new request id.
+-- p: id, reason (a cancel says why), checked (the tick).
+create function app.d_payout_out(p jsonb, p_cancel boolean) returns jsonb language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
+declare y app.payout; s app.sub_payout; v_why text := nullif(left(btrim(coalesce(p ->> 'reason', '')), 300), ''); v_back boolean; v_checked boolean := coalesce((p ->> 'checked')::boolean, false);
+begin
+  if coalesce(current_setting('app.staff_role', true), '') <> 'admin' then raise exception 'This is for administrators.' using errcode = '42501'; end if;
+  select * into y from app.payout where id = (p ->> 'id')::uuid for update;
+  if not found then raise exception 'That payout was not found.' using errcode = 'P0001'; end if;
+  v_back := app.payout_awx_back(y);
+  if y.status = 'sending' then raise exception 'It is being sent right now. Look again in 10 minutes.' using errcode = 'P0001'; end if;
+  if not (v_back or y.status in ('failed', 'held') or (p_cancel and y.status = 'pending')) then raise exception 'This payout cannot be changed now. Load the page again.' using errcode = 'P0001'; end if;
+  if p_cancel and length(coalesce(v_why, '')) < 3 then raise exception 'Write the reason.' using errcode = 'P0001'; end if;
+  if v_back and not v_checked then raise exception 'Cancel the transfer % in Airwallex first, then tick the box.', y.transfer_id using errcode = 'P0001'; end if;
+  if p_cancel and y.request_id is not null and not v_checked then
+    raise exception 'Look in Airwallex for a transfer with the request id % first. When there is none, tick the box.', y.request_id using errcode = 'P0001';
+  end if;
+  if v_back or (p_cancel and y.request_id is not null) then
+    insert into app.audit_log (actor, action, subject, detail) values (app.actor()::text, 'payout.airwallex_checked', y.id::text,
+      jsonb_build_object('request_id', y.request_id, 'transfer_id', y.transfer_id, 'awx_status', y.awx_status, 'then', case when p_cancel then 'cancel' else 'release' end));
+  end if;
+  if v_back then
+    update app.payout set status = 'failed', transfer_id = null, request_id = null, awx_status = null, awx_gen = awx_gen + 1, attempts = 0, sent_at = null, claimed_at = null,
+        error = 'Transfer ' || y.transfer_id || ' was cancelled in Airwallex', updated_at = now() where id = y.id;
+  end if;
+  if p_cancel then
+    perform app.payout_cancel(app.actor(), y.id, v_why);
+    update app.sub_payout set status = 'cancelled', decided_by = app.actor(), decided_at = now(), note = v_why where payout_id = y.id and status = 'approved' returning * into s;
+    -- the books: what was posted for it is taken back
+    perform app.ledger_post('cancel:' || j.id, case j.kind when 'payout' then 'payout_reversal' else j.kind end, (now() at time zone 'America/Toronto')::date, j.ref, 'Cancelled: ' || j.memo,
+        (select jsonb_agg(jsonb_build_object('a', l.account_code, 'party', l.party_id, 'cents', l.credit_cents - l.debit_cents)) from app.journal_line l where l.journal_id = j.id))
+      from app.journal j where j.source_key in ('payout:' || y.id, 'sub_cost:' || s.id);
+  else
+    perform app.payout_hold(app.actor(), y.id, false, v_why);
+    -- the To do of a try nobody can look up yet (sending is off, no verified account) stays open
+    if v_back or y.request_id is null or ((select on_ from app.payout_switch) and app.payout_bank_of(y.party_id) is not null) then perform app.payout_todos_close(y.id); end if;
+  end if;
+  perform app.live_bump(array['payouts', 'todos', 'sub:' || y.party_id::text]);
+  return jsonb_build_object('ok', true);
+end $$;
+select pg_temp.patch_fn('app.door(uuid, text, text, text, jsonb)'::regprocedure, $old$    when 'admin_do:payout_switch' then$old$, $new$    when 'admin_do:payout_release' then return app.d_payout_out(p, false);
+    when 'admin_do:payout_cancel' then return app.d_payout_out(p, true);
+    when 'admin_do:payout_switch' then$new$);
+-- the page lists every payout with a way out: failed, tried and unsure, stopped by a refund or a dispute, not approved in Airwallex
+select pg_temp.patch_fn('app.s_payout_approvals(jsonb)'::regprocedure, $old$'error', y.error) order by$old$,
+  $new$'error', y.error, 'status', y.status, 'request_id', y.request_id, 'transfer_id', y.transfer_id,
+        'company', (select f.name from public.cleanguys_fleets f where f.id = y.party_id)) order by$new$);
+select pg_temp.patch_fn('app.s_payout_approvals(jsonb)'::regprocedure, $old$where y.status = 'failed')$old$,
+  $new$where y.status = 'failed' or app.payout_awx_back(y) or (y.status = 'pending' and (y.request_id is not null or (y.approved_at is not null and app.payout_awx_refused(y.id)))))$new$);
+
+revoke all on function app.payout_awx_back(app.payout), app.d_payout_out(jsonb, boolean), app.payout_awx_fit(jsonb), app.payout_awx_refused(uuid), app.payout_awx_watch(), app.payout_awx_blocked(uuid), app.payout_todos_close(uuid), app.payout_todos_over() from public, anon, authenticated, service_role;
 
 -- ---------------------------------------------------------------- 5 card-refused
 create table app.card_refused (

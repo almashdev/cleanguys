@@ -30,6 +30,46 @@ update app.payout set status = 'canceled' where reference like 'K50-%';
 select test.eq('canceled: nothing is open', (select count(*) from app.todo where source like '%00000000-0000-4000-8000-000000500c0%' and done_at is null), 0::bigint);
 update app.payout_switch set on_ = true where one;
 
+-- a payout that does not go has a way out on Payouts to banks, for an Admin
+create function pg_temp.adm(p_name text, p jsonb, p_who text default '1') returns jsonb language sql as $$
+  select public.door(('00000000-0000-4000-8000-00000050000' || p_who)::uuid, 'aal2', case when p_name = 'payout_approvals' then 'admin_read' else 'admin_do' end, p_name, p) $$;
+create function pg_temp.st(p_n text) returns text language sql as $$ select status || ':' || coalesce(request_id, '-') || ':' || coalesce(transfer_id, '-') from app.payout where reference = 'K50-' || p_n $$;
+create function pg_temp.seen(p_n text) returns text language sql as $$ select f ->> 'status' from jsonb_array_elements(pg_temp.adm('payout_approvals', '{}') -> 'failed') f where f ->> 'reference' = 'K50-' || p_n $$;
+create function pg_temp.open(p_n text) returns text language sql as $$ select string_agg(split_part(t.source, ':', 1) || ':' || split_part(t.source, ':', 3), ',') from app.todo t join app.payout o on t.source like '%:' || o.id || '%' where o.reference = 'K50-' || p_n and t.done_at is null $$;
+insert into app.payout (id, party_id, reference, amount_cents, eligible_at, status, attempts, request_id, transfer_id, awx_status, sent_at, error) values
+  ('00000000-0000-4000-8000-000000500c03', '00000000-0000-4000-8000-000000500a01', 'K50-3', 30000, now() - interval '1 hour', 'failed', 5, 'payout_k50_3', null, null, null, 'fetch failed'),
+  ('00000000-0000-4000-8000-000000500c04', '00000000-0000-4000-8000-000000500a01', 'K50-4', 40000, now() - interval '1 hour', 'sent', 1, 'payout_k50_4', 'tr_k50_4', 'APPROVAL_REJECTED', now(), null),
+  ('00000000-0000-4000-8000-000000500c05', '00000000-0000-4000-8000-000000500a01', 'K50-5', 50000, now() - interval '1 hour', 'sent', 1, 'payout_k50_5', 'tr_k50_5', 'PROCESSING', now(), null),
+  ('00000000-0000-4000-8000-000000500c06', '00000000-0000-4000-8000-000000500a01', 'K50-6', 60000, now() - interval '1 hour', 'failed', 1, null, null, null, null, 'bad account');
+select public.server('kit_payouts_manual_todos', '{"p_limit": 500}');
+select test.eq('the page lists what has a way out, and no transfer on its way', concat_ws(',', pg_temp.seen('3'), pg_temp.seen('4'), pg_temp.seen('5'), pg_temp.seen('6')), 'failed,sent,failed');
+select test.throws('Finance cannot release', $$select pg_temp.adm('payout_release', '{"id": "00000000-0000-4000-8000-000000500c03"}', '2')$$);
+select test.throws('Finance cannot cancel', $$select pg_temp.adm('payout_cancel', '{"id": "00000000-0000-4000-8000-000000500c06", "reason": "Not owed"}', '2')$$);
+select test.throws('a transfer on its way is left alone', $$select pg_temp.adm('payout_cancel', '{"id": "00000000-0000-4000-8000-000000500c05", "reason": "Not owed", "checked": true}')$$, 'cannot be changed now');
+select pg_temp.adm('payout_release', '{"id": "00000000-0000-4000-8000-000000500c03"}');
+select test.eq('released: it waits again and keeps its request id', pg_temp.st('3') || ' ' || coalesce(pg_temp.open('3'), 'none'), 'pending:payout_k50_3:- none');
+select public.server('kit_payouts_manual_todos', '{"p_limit": 500}');
+select test.eq('one To do: approve it', pg_temp.open('3'), 'payout_approve:');
+select pg_temp.adm('payout_approve', '{"id": "00000000-0000-4000-8000-000000500c03"}');
+select test.eq('approved: the first try is looked up', (select (c ->> 'recover') || ' ' || (c ->> 'request_id') from public.server('kit_payout_awx_claim', '{"p_id": "00000000-0000-4000-8000-000000500c03"}') c), 'true payout_k50_3');
+select test.throws('not cancelled while it is being sent', $$select pg_temp.adm('payout_cancel', '{"id": "00000000-0000-4000-8000-000000500c03", "reason": "Not owed", "checked": true}')$$, 'being sent right now');
+update app.payout set status = 'failed', claimed_at = null where reference = 'K50-3';
+select test.throws('a cancel says why', $$select pg_temp.adm('payout_cancel', '{"id": "00000000-0000-4000-8000-000000500c03", "checked": true}')$$, 'Write the reason');
+select test.throws('a tried payout is cancelled only after a look in Airwallex', $$select pg_temp.adm('payout_cancel', '{"id": "00000000-0000-4000-8000-000000500c03", "reason": "Paid another way"}')$$, 'request id payout_k50_3');
+select pg_temp.adm('payout_cancel', '{"id": "00000000-0000-4000-8000-000000500c03", "reason": "Paid another way", "checked": true}');
+select test.eq('cancelled with the tick, and the look is in the audit log', pg_temp.st('3') || ' ' || (select actor || ' ' || (detail ->> 'request_id') from app.audit_log where action = 'payout.airwallex_checked' and subject = '00000000-0000-4000-8000-000000500c03'),
+  'canceled:payout_k50_3:- 00000000-0000-4000-8000-000000500001 payout_k50_3');
+select test.eq('nothing is open for it', pg_temp.open('3'), null);
+select test.eq('not approved in Airwallex: told', (select title from app.todo where source = 'payout_failed:00000000-0000-4000-8000-000000500c04:unpaid' and done_at is null), 'Airwallex did not approve the transfer for K50-4. Approve it there, or cancel it there and then release or cancel it on Payouts to banks.');
+select test.throws('not sent again before the transfer is cancelled there', $$select pg_temp.adm('payout_release', '{"id": "00000000-0000-4000-8000-000000500c04"}')$$, 'Cancel the transfer tr_k50_4');
+select pg_temp.adm('payout_release', '{"id": "00000000-0000-4000-8000-000000500c04", "checked": true}');
+select test.eq('then it waits for an approval, its To do closed', pg_temp.st('4') || ' ' || coalesce(pg_temp.open('4'), 'none'), 'pending:-:- none');
+select pg_temp.adm('payout_approve', '{"id": "00000000-0000-4000-8000-000000500c04"}');
+select test.eq('and goes under a new request id', (select (c ->> 'recover') || ' ' || right(c ->> 'request_id', 5) from public.server('kit_payout_awx_claim', '{"p_id": "00000000-0000-4000-8000-000000500c04"}') c), 'false c04_1');
+select pg_temp.adm('payout_cancel', '{"id": "00000000-0000-4000-8000-000000500c06", "reason": "Not owed"}');
+select test.eq('one Airwallex never had is cancelled without the tick', pg_temp.st('6'), 'canceled:-:-');
+update app.payout set status = 'canceled' where reference like 'K50-%';
+
 -- a card payment that cannot open
 select test.eq('a refused payment is told', pg_temp.srv('kit_card_payment_refused', '{"key": "K50-9", "reference": "K50-9", "what": "Deposit", "reason": "400 bad", "url": "/staff/payments"}') ->> 'alerted', 'true');
 select test.eq('not twice in 30 minutes', pg_temp.srv('kit_card_payment_refused', '{"key": "K50-9", "reference": "K50-9", "reason": "400 bad"}') ->> 'alerted', 'false');
