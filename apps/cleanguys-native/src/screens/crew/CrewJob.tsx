@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Linking, View } from 'react-native';
 import * as Location from 'expo-location';
-import { Badge, Button, Card, Field, H1, H2, Note, P, Photo, Reveal,  } from '@almash/kit/native-app/ui';
+import { Badge, Button, Card, Field, H1, H2, Note, P, Photo, Reveal } from '@almash/kit/native-app/ui';
 import { space } from '@almash/kit/native-app/theme';
 import { money, words } from '../../api';
 import { ISSUE_KINDS, longDay, NEXT_STATUS, OPEN_STATUSES, when, type JobDetail, type JobPage } from '../../api/crew';

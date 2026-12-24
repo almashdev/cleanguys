@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Card, Field, H1, H2, P, Reveal, Row, Sheet, Button } from '@almash/kit/native-app/ui';
 import { DAY_NAMES, isClock, isDay, longDay, type Calendar } from '../../api/crew';
 import { useGo } from '../../nav';
-import { DateField,  } from '../../ui/fields';
+import { DateField } from '../../ui/fields';
 import { torontoToday } from '../../ui/month';
 import { JobCard } from './JobCard';
 import { Missing, PageList, Result, Tick, crewApi, useAct, useLoad, Waiting } from './parts';

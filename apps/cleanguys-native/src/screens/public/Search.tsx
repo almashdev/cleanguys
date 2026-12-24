@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { InputRef } from '../../rn-types';
-import { Linking,  } from 'react-native';
+import { Linking } from 'react-native';
 import { Button, Field, Row, Skeleton } from '@almash/kit/native-app/ui';
 import { Empty } from '../../ui/rows';
 import { Screen } from '../../guide-scroll';

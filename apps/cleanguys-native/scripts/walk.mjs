@@ -12,7 +12,7 @@
 // Needs: PostgreSQL programs, `npm ci` here and in the repo root, and the site's build (.next/standalone, `npx next build`).
 // Ports and database: CLEANGUYS_LOCAL_PORT, CLEANGUYS_LOCAL_DIR, PORT (site), FAKE_HUB_PORT; the walk uses its own database
 // cleanguys_walk and drops nothing else. Pictures land in --out (default /tmp/cg-walk), one per screen, person and size.
-import { spawn, spawnSync,  } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
