@@ -15,6 +15,7 @@ import { payDb, payments, paymentsReady, sendAirwallexPayouts } from '@/integrat
 import { subscriptions } from '@/integrations/subscriptions';
 import { facts } from './facts';
 import { runPush } from './push';
+import { forecast, type Box } from '@/integrations/weather';
 import { gscSync } from '@/integrations/search';
 import { sitemapUrls } from './sitemap';
 
@@ -119,6 +120,17 @@ export async function wlDomains(): Promise<{ ended: number; cancelled: number }>
   return { ended: r.ended, cancelled };
 }
 
+/** The forecast around the jobs of the next days. A service that does not answer changes nothing: the last forecast
+ *  stays until it is a day and a half old, and the run says so instead of failing. */
+export async function readWeather(): Promise<{ stations: number; unread?: string }> {
+  const box = await server<Box | null>('weather_begin');
+  if (!box) return { stations: 0 };
+  let stations;
+  try { stations = await forecast(box); } catch (e) { return { stations: 0, unread: e instanceof Error ? e.message.slice(0, 120) : 'no answer' }; }
+  if (stations.length) await server('weather_save', { stations });
+  return { stations: stations.length };
+}
+
 async function siteCheck(): Promise<void> {
   const h = await server<{ db_schema: string }>('health');
   await server('site_check_record', { ok: Boolean(h.db_schema), detail: h.db_schema ? '' : 'database' });
@@ -169,6 +181,10 @@ export const JOBS: readonly Job[] = [
   { name: 'game_purge', dailyAt: '03:30', run: () => server('job_game_purge') },
   // subcontractors (0037): offers that ran out, documents near or past expiry; approved payouts after their hold
   { name: 'sub_watch', every: 5, run: () => server('job_sub_watch') },
+  { name: 'photo_watch', every: 60, run: () => server('job_photo_watch') },
+  // the forecast for outdoor jobs (0108), before the day starts and in the afternoon before the next one
+  { name: 'weather_morning', dailyAt: '06:10', run: () => readWeather() },
+  { name: 'weather_afternoon', dailyAt: '15:10', run: () => readWeather() },
   { name: 'recurring', every: 60, run: () => server('job_recurring') },
   { name: 'birthdays', dailyAt: '09:00', run: () => server('job_birthdays') },
   { name: 'reviews', every: 60, run: () => server('job_reviews') },

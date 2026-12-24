@@ -4,6 +4,7 @@ import { ActionForm } from '@/features/staff/ActionForm';
 import { Card, Empty, PageTitle, Pill, when } from '@/features/staff/ui';
 import { door, Refusal } from '@/lib/db';
 import { addLeadNote, callLead, claimLead, draftQuote, mergeLead, referLeadAsSub, setLeadStatus } from '@/server/actions/staff';
+import { tagReferral } from '@/server/actions/referrals';
 import { dollars } from '@/lib/money';
 import { requireStaff } from '@/server/session';
 import { staffTierLine, type RewardStatus } from '@/features/client/rewards';
@@ -11,7 +12,7 @@ import { staffTierLine, type RewardStatus } from '@/features/client/rewards';
 interface Detail {
   rewards: RewardStatus | null;
   id: string; created_at: string; status: string; form: string; name: string | null; email: string | null; phone: string | null; city: string | null; postal: string | null; service: string | null;
-  source_detail: string | null; search_terms: string | null; landing: string | null; campaign: string | null; merged_into: string | null;
+  source_detail: string | null; search_terms: string | null; landing: string | null; campaign: string | null; referred_by: string | null; merged_into: string | null;
   duplicate_of: { id: string; name: string | null; created_at: string; status: string } | null; repeats: Array<{ id: string; created_at: string; form: string }>;
   owner_id: string | null; owner_name: string | null; in_service_area: boolean | null; message: string | null; next_step: string | null;
   requests: Array<{ id: string; number: string; status: string; service: string; property_type: string; address: string | null; city: string | null; postal: string | null; in_service_area: boolean | null; preferred_date: string | null; notes: string | null; created_at: string; quote: { id: string; status: string; total_cents: number } | null }>;
@@ -89,7 +90,10 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
               <div><dt className="inline font-semibold">Search words: </dt><dd className="inline">{l.search_terms ?? 'Not given by the search site'}</dd></div>
               <div><dt className="inline font-semibold">Landing page: </dt><dd className="inline break-all">{l.landing ?? 'Not known'}</dd></div>
               {l.campaign ? <div><dt className="inline font-semibold">Listing or campaign: </dt><dd className="inline">{l.campaign}</dd></div> : null}
+              {l.referred_by ? <div><dt className="inline font-semibold">Referred by: </dt><dd className="inline" data-testid="lead-referred">{l.referred_by}</dd></div> : null}
             </dl>
+            {!l.referred_by && !l.merged_into && (me.role === 'sales' || me.role === 'admin') ? <div className="mt-4"><ActionForm action={tagReferral} label="Add the referral" tone="quiet" hidden={{ id: l.id }}>
+              <label className="text-sm font-semibold">Referral code<input name="code" maxLength={6} autoComplete="off" className="mt-1 block min-h-11 w-28 rounded-md border border-slate-300 px-2 uppercase" /></label></ActionForm></div> : null}
           </Card>
           {l.email && l.owner_id && ['new', 'contacted', 'qualified'].includes(l.status) ? (
             <Card title="A contractor, not a client?">

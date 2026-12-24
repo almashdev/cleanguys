@@ -1,6 +1,6 @@
 "use client"
 
-import { useRef, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import Link from "next/link"
 import { AppleRelayNote } from "@almash/kit/forms/relay-note"
 import { Phone, MessageCircle } from "lucide-react"
@@ -37,6 +37,16 @@ export function QuoteForm({ defaultPropertyType, defaultService, defaultCity, pr
   const [done, setDone] = useState<Result | null>(null)
   const [problems, setProblems] = useState<string[]>([])
   const started = useRef(false)
+  const refCode = useRef<HTMLInputElement>(null)
+  // ?ref= from a referral partner's link fills the code, and it is kept for this visit while the client looks around
+  useEffect(() => {
+    try {
+      const code = new URLSearchParams(window.location.search).get("ref") ?? sessionStorage.getItem("cg_ref") ?? ""
+      if (!/^[A-Za-z0-9]{6}$/.test(code)) return
+      sessionStorage.setItem("cg_ref", code.toUpperCase())
+      if (refCode.current && !refCode.current.value) refCode.current.value = code.toUpperCase()
+    } catch { /* storage is off: the field stays empty */ }
+  }, [])
 
   function onFirstInput() {
     if (started.current) return
@@ -64,7 +74,7 @@ export function QuoteForm({ defaultPropertyType, defaultService, defaultCity, pr
           property_type: v("propertyType") === "commercial" ? "commercial" : v("homeType") || "house",
           address: v("address"), city: v("city"), postal: v("postal"), preferred_date: v("preferredDate"), message: v("message"),
           consent_marketing: f.get("offers") === "on", company_website: v("company_website"), turnstile: v("turnstile"),
-          path: window.location.pathname, visitor: visitorIds().vid,
+          ref: v("ref"), path: window.location.pathname, visitor: visitorIds().vid,
         }),
       })
       const r = (await res.json()) as Result
@@ -178,6 +188,11 @@ export function QuoteForm({ defaultPropertyType, defaultService, defaultCity, pr
               <div>
                 <Label htmlFor="message" className="text-lg font-medium mb-2 block">Details</Label>
                 <Textarea id="message" name="message" rows={4} maxLength={2000} className="text-lg" placeholder="Tell us about the property and what you need." defaultValue={prizeCode ? `Prize code ${prizeCode}` : undefined} />
+              </div>
+
+              <div>
+                <Label htmlFor="ref" className="text-lg font-medium mb-2 block">Referral code (optional)</Label>
+                <Input ref={refCode} type="text" id="ref" name="ref" autoComplete="off" maxLength={6} className="text-lg py-6 uppercase sm:max-w-xs" />
               </div>
 
               <label className="flex items-start gap-3 text-base text-muted-foreground">

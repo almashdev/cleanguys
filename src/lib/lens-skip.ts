@@ -1,2 +1,2 @@
 // Lens (REQ-103): CleanGuys's private pages on top of the kit's list (kit lens/model.ts lensSkip). The recorder and /api/lens both use it.
-export const LENS_SKIP = /^\/(invoice|my-request|review|tip|link-expired|q|get|wl|subcontractor|become-a-subcontractor|staff-restore|notes)(\/|$)/i;
+export const LENS_SKIP = /^\/(invoice|my-request|review|refer|tip|link-expired|q|get|wl|subcontractor|become-a-subcontractor|staff-restore|notes)(\/|$)/i;

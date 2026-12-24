@@ -24,5 +24,6 @@
   "/staff/schedule": "StaffSchedule",
   "/staff/subcontractors": "StaffSubs",
   "/staff/subcontractors/[id]": "StaffSub",
-  "/staff/tips": "StaffTips"
+  "/staff/tips": "StaffTips",
+  "/staff/referrals": "none: the referral desk is a web page for Sales and Finance"
 }

@@ -37,13 +37,13 @@ sort: 13
 ## Run the job day {#jobs}
 > blurb: On the way, started, done, with the checklist and photos.
 
-1. **Today** on **Home** lists today's jobs; **Jobs** shows your whole schedule. Open the job for the address, the client's first name, a **Call** link and the notes. When someone else lets you in, their name and a **Call** link show under **Lets you in**.
+1. **Today** on **Home** lists today's jobs by time, each with **Directions** and a call button; **Route for the day** opens every stop in one map. **Jobs** shows your whole schedule. Open the job for the address, the client's first name, a **Call** link and the notes. When someone else lets you in, their name and a **Call** link show under **Lets you in**.
 2. Press **On my way** when you leave. The client is told by email and text.
 3. Take before photos of every work area: **Add a before photo**. Then press **Start the job**.
 4. Tick each line of the checklist as you go and press **Save the checklist**.
 5. Take after photos: **Add an after photo**. Then press **Job done**. The client is told, and your payout goes to Finance.
 
-> Watch out: **Job done** needs at least one before photo, one after photo and every checklist line ticked.
+> Watch out: **Job done** needs at least one before photo, one after photo and every checklist line ticked. Forgot one? A done job still takes the photo it lacks, and you get one reminder.
 
 ## Your calendar {#calendar}
 > blurb: Working hours, teams, time off and the next two weeks.

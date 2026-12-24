@@ -109,13 +109,15 @@ Every form on the site lands in **Leads**, newest first.
 ## The schedule (Dispatch) {#schedule}
 > blurb: The week board, who is free, clashes, repeat visits.
 
-1. Open **Schedule**. Each company's week shows its hours, time off and jobs. **Week before** and **Week after** move the board. **To schedule** lists the booked jobs with no company or date.
+1. Open **Schedule**. The week shows days across and companies down, with hours, time off and jobs; on a phone it lists each day. **Week before** and **Week after** move the board. **To schedule** lists the booked jobs with no company or date.
 2. On a job, **Who is free** lists the companies that do the service in the area: free, or why not (time off, outside hours, a full day, busy with another job plus travel time) with the next free slot.
 3. **Schedule the job** refuses a company that is not free. Tick **Book anyway** only when the company agreed; the clash shows in red on the job and the board, and Dispatch get an urgent alert. A company's own time off on a booked day alerts you the same way.
 4. First-come offers go only to companies free that day, and a company cannot accept a job its calendar has no room for.
 5. **Repeat this job** every few weeks, with a last date if there is one. Each visit is made two weeks ahead with the same company when it is free, else a To-do for you. **Pause**, **Resume** or **End the repeat** on the job or the board.
 6. **Crew notes and hours** on a job shows the company's clock in and out and its notes; **Add the note** sends one to the company.
 7. A client moves a job online up to two times and not in the last 24 hours; after that they call. A moved or cancelled job tells its company at once.
+8. A job in amber has weather it cannot take. Dispatch get a To-do the day before. On the job, **Offer another day** fills in the next fine day: agree it with the client, then press **Save the new schedule**. Nothing moves by itself.
+9. A done job with no before or after photo makes a To-do and one reminder to the company. It closes itself when the photo arrives.
 
 ## Subcontractor companies (Dispatch) {#subcontractors}
 > blurb: Applications, onboarding, documents, pausing a company.
@@ -160,10 +162,18 @@ CleanGuys does no work in house: every job is done by a subcontractor company. *
 4. **Tips** shows your own share and what is owed to you. Finance see every tip and what is owed to each person, and press **Paid with pay** once it is in the pay run.
 5. The crew's share is paid out in full on its own payout line, never through the margin or the platform fee. An Admin can **Change the split** while nothing of the tip is paid out.
 
+## Referral partners (Sales, Finance) {#referrals}
+> blurb: People who send clients, their code and what they earn.
+
+1. Open **Referral partners**. Sales press **Add and send the link** for a realtor, property manager or cleaner who agreed to take part. They get a link, a code and a private page by email.
+2. A client who uses the link is tagged on the lead. Someone who calls with a code: open the lead and press **Add the referral**.
+3. The commission is earned when the job is done and paid, and taken back when the client is refunded.
+4. Finance open the partner from the To-do, check the statement and press **Prepare the payout**. It waits the hold days, then goes like any other payout.
+
 ## Payments and refunds (Finance) {#money}
 > blurb: Deposits, invoices, payments by hand, refunds within your limit.
 
-1. **Payments** lists every card payment and payment by hand, newest first, the invoices past due, and any payment at the processor that is not on a job. **Download CSV** saves every payment for the accountant.
+1. **Payments** lists every card payment and payment by hand, newest first, the invoices past due, and any payment at the processor that is not on a job. Match such a payment to its job there, or mark it given back once you have refunded it at the card processor. **Download CSV** saves every payment for the accountant.
 2. A client paid by e-transfer, cash or cheque? Open the job, write the amount, choose how, and press **Record the payment**. The invoice closes when it is covered and the client gets a receipt. Your role has a limit per payment.
 3. To refund a card payment, open the job, choose the payment, write the amount and why, and press **Refund**. Up to the Finance limit it goes at once; above it, it waits on **Approvals** for an Admin.
 4. **Approvals** lists refunds that wait. You never approve one you asked for. Refunds owed after a cancellation wait here too: send them within your limit.

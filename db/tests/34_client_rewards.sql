@@ -126,11 +126,14 @@ select public.server('job_birthdays');
 create function pg_temp.bcode(p_email text) returns text language sql as $$ select p.code from app.promo_code p join public.cleanguys_customers k on k.id = p.customer_id where k.email = p_email $$;
 create temp table i0 as select pg_temp.quote('ivy@example.test', '500', pg_temp.bcode('ivy@example.test'), false, '{"total":"450"}') as q;
 select test.eq('a set price takes no code off and leaves the birthday code free', (select discount_cents || ':' || coalesce(discount_kind, 'none') from public.cleanguys_quotes where id = (select (q ->> 'id')::uuid from i0)), '0:none');
--- signed, expired, and the code went to another quote: the deposit that lands late still books it
+-- signed, expired, and the code went to another quote: a deposit that lands after that books nothing (0099); one that was
+-- started in time keeps its signed price
 create temp table i1 as select pg_temp.quote('ivy@example.test', '600', pg_temp.bcode('ivy@example.test'), true) as q;
 update public.cleanguys_quotes set status = 'expired' where id = (select (q ->> 'id')::uuid from i1);
 create temp table i2 as select pg_temp.quote('ivy@example.test', '300', pg_temp.bcode('ivy@example.test'), true) as q;
-select test.eq('a late deposit books the first quote at its signed price', (select (app.quote_book((select (q ->> 'id')::uuid from i1))).quoted_amount_cad), 610.20);
+select test.throws('an expired quote is not booked by a late deposit', $$select app.quote_book((select (q ->> 'id')::uuid from i1))$$, 'cannot be booked');
+update public.cleanguys_quotes set status = 'sent', discount_kind = 'code' where id = (select (q ->> 'id')::uuid from i1);
+select test.eq('a deposit started in time books the first quote at its signed price', (select (app.quote_book((select (q ->> 'id')::uuid from i1))).quoted_amount_cad), 610.20);
 update public.cleanguys_jobs set status = 'completed', scheduled_date = pg_temp.today() + 1 where quote_id = (select (q ->> 'id')::uuid from i1);
 insert into app.job_charge (job_id, kind, label, amount_cents, tax_cents) select id, 'extra', 'Test extra', 10000, 1300 from public.cleanguys_jobs where quote_id = (select (q ->> 'id')::uuid from i1);
 select pg_temp.d('rf', 'staff_do', 'invoice_make', jsonb_build_object('job_id', (select id from public.cleanguys_jobs where quote_id = (select (q ->> 'id')::uuid from i1))));

@@ -41,10 +41,12 @@ export interface SubHome {
   documents: Array<{ id: string; kind: string; expires_on: string; status: string; note: string | null; created_at: string; key: string }>;
   payouts_account: { payouts_enabled: boolean; details_submitted: boolean; currently_due: string[] } | null;
   offers: Array<SubJobRow & { offer_id: string; mode: string; offer_payout_cents: number; expires_at: string }>;
-  today: SubJobRow[]; upcoming: SubJobRow[];
+  today: SubDayJob[]; upcoming: SubJobRow[];
   notices: Array<{ id: number; title: string; url: string; at: string; read: boolean }>; unread: number;
   options: { services: Array<{ slug: string; name: string }>; areas: Array<{ slug: string; name: string }> };
 }
+/** Today's job: where it is and, while the job is open and theirs, who to call (0100). */
+export interface SubDayJob extends SubJobRow { address: string; client: string | null; client_phone: string | null; alt_contact: { name: string; phone: string | null } | null }
 export interface SubJobRow { id: string; job_number: string; status: string; service: string; city: string | null; date: string | null; start: string | null; end: string | null; payout_cents: number | null; site: boolean; area?: string | null }
 
 /** A photo or document read from its own bytes, stored under a key the server made, in the private store. */

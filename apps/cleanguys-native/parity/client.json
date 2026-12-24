@@ -14,5 +14,6 @@
   "/quote": "ClientQuoteForm",
   "/review/[token]": "ClientReview",
   "/sign/[token]": "ClientSign",
-  "/tip/[token]": "ClientTip"
+  "/tip/[token]": "ClientTip",
+  "/refer/[token]": "none: a referral partner opens this from the email link in the browser; partners are not app users"
 }

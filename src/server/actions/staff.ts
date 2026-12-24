@@ -142,6 +142,13 @@ export async function askRefund(_: ActionState, f: FormData) {
 export async function decideRefund(_: ActionState, f: FormData) {
   return money('staff_do', 'refund_decide', { id: id(f), approve: str(f, 'answer') === 'approve' }, 'Saved.', ['/staff/approvals', '/staff/jobs']);
 }
+/** Money the processor holds that no job knows: put on a job, or marked as given back after the refund at the processor. */
+export async function matchPayment(_: ActionState, f: FormData) {
+  const s = await staff();
+  if (s?.grace) return { ok: false, message: 'Money actions wait until the sign-in service answers again.' };
+  const back = str(f, 'given_back') === '1';
+  return act('staff_do', 'payment_match', { intent_id: str(f, 'intent_id'), reference: str(f, 'reference'), given_back: back }, back ? 'Marked as given back.' : 'Matched. The job shows it as paid.', ['/staff/payments', '/staff/jobs', '/staff/todos']);
+}
 export async function recordPayment(_: ActionState, f: FormData) {
   const s = await staff();
   if (s?.grace) return { ok: false, message: 'Money actions wait until the sign-in service answers again.' };
