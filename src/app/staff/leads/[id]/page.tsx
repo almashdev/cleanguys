@@ -6,8 +6,10 @@ import { door, Refusal } from '@/lib/db';
 import { addLeadNote, callLead, claimLead, draftQuote, mergeLead, referLeadAsSub, setLeadStatus } from '@/server/actions/staff';
 import { dollars } from '@/lib/money';
 import { requireStaff } from '@/server/session';
+import { staffTierLine, type RewardStatus } from '@/features/client/rewards';
 
 interface Detail {
+  rewards: RewardStatus | null;
   id: string; created_at: string; status: string; form: string; name: string | null; email: string | null; phone: string | null; city: string | null; postal: string | null; service: string | null;
   source_detail: string | null; search_terms: string | null; landing: string | null; campaign: string | null; merged_into: string | null;
   duplicate_of: { id: string; name: string | null; created_at: string; status: string } | null; repeats: Array<{ id: string; created_at: string; form: string }>;
@@ -56,6 +58,7 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
               <div><dt className="text-slate-700">Email</dt><dd className="font-semibold">{l.email ? <a className="underline" href={`mailto:${l.email}`}>{l.email}</a> : 'Not given'}</dd></div>
               <div><dt className="text-slate-700">City</dt><dd className="font-semibold">{[l.city, l.postal].filter(Boolean).join(', ') || 'Not given'}</dd></div>
               <div><dt className="text-slate-700">Service area</dt><dd className="font-semibold">{l.in_service_area === true ? 'Inside' : l.in_service_area === false ? 'Outside the service area' : 'Not known yet'}</dd></div>
+              {l.rewards ? <div><dt className="text-slate-700">Rewards</dt><dd className="font-semibold" data-testid="client-tier">{staffTierLine(l.rewards)}</dd></div> : null}
             </dl>
             {l.message ? <p className="mt-4 whitespace-pre-wrap rounded-lg bg-slate-50 p-3 text-sm">{l.message}</p> : null}
           </Card>

@@ -170,6 +170,7 @@ export const JOBS: readonly Job[] = [
   // subcontractors (0037): offers that ran out, documents near or past expiry; approved payouts after their hold
   { name: 'sub_watch', every: 5, run: () => server('job_sub_watch') },
   { name: 'recurring', every: 60, run: () => server('job_recurring') },
+  { name: 'birthdays', dailyAt: '09:00', run: () => server('job_birthdays') },
   { name: 'reviews', every: 60, run: () => server('job_reviews') },
   { name: 'company_documents', every: 720, run: () => server('job_company_documents') },
   { name: 'ledger', every: 5, run: () => server('job_ledger') },

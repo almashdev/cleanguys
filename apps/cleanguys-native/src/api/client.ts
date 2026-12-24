@@ -1,13 +1,15 @@
 // The client slice's API wrappers (routes: src/features/mobile/slices/client.ts in the site). Pure TypeScript on top of
 // api.call, so node --test runs them with a fake call. The server answers the same data the website's pages read.
 import type { Answer, Api } from '../api';
+import type { ClientRewards } from './rewards';
 
 type Call = Api['call'];
 const e = encodeURIComponent;
 
 export interface Labels { job: Record<string, string>; quote: Record<string, string>; invoice: Record<string, string>; steps: string[] }
 export interface Account {
-  customer: { name: string | null; phone: string | null; address: string | null; city: string | null; texts_on?: boolean } | null;
+  customer: { name: string | null; phone: string | null; address: string | null; city: string | null; texts_on?: boolean; birthday?: string | null } | null;
+  rewards?: ClientRewards | null;
   quotes: Array<{ number: string; status: string; token: string; service: string; total_cents: number; expires_at: string | null; open: boolean; created_at: string }>;
   requests: Array<{ number: string; service: string; created_at: string }>;
   jobs: Array<{ id: string; job_number: string; status: string; service: string; date: string | null; preferred_date: string | null; total_cents: number }>;
@@ -29,7 +31,7 @@ export interface JobView {
 }
 export interface QuoteView {
   number: string; status: string; name: string | null; service: string; address: { line1?: string; city?: string; postal?: string } | null; open: boolean; min_date: string; chosen_date: string | null; preferred_date: string | null;
-  subtotal_cents: number; rush: boolean; rush_cents: number; rush_pct: number; discount_code: string | null; discount_cents: number; override_cents: number | null; tax_cents: number; tax_rate_bp: number;
+  subtotal_cents: number; rush: boolean; rush_cents: number; rush_pct: number; discount_code: string | null; discount_cents: number; discount_label: string | null; override_cents: number | null; tax_cents: number; tax_rate_bp: number;
   total_cents: number; deposit_cents: number; needs_deposit: boolean; note: string | null; expires_at: string | null; signed_at: string | null; deposit_paid_at: string | null; job_number: string | null;
   decline_reason: string | null; lines: Array<{ label: string; quantity: number; unit_cents: number; total_cents: number; kind: string }>;
   cancel: { free_hours: number; late_hours: number; mid_pct: number; late_pct: number }; updates: Array<{ label: string; at: string }>;
@@ -90,7 +92,7 @@ export function makeClientApi(call: Call) {
     jobContact: (id: string, name: string, phone: string) => me<Message>('POST', `/client/jobs/${e(id)}/contact`, { name, phone }),
     jobRate: (id: string, stars: number, note: string) => me<Message>('POST', `/client/jobs/${e(id)}/rate`, { stars: String(stars), note }),
     accountRequest: (b: { service: string; address: string; city: string; preferred_date: string; notes: string }) => me<Message>('POST', '/client/request', b),
-    profile: (b: { name: string; phone: string; address: string; city: string; texts_on: boolean }) => me<Message>('POST', '/client/profile', b),
+    profile: (b: { name: string; phone: string; address: string; city: string; texts_on: boolean; birthday?: string }) => me<Message>('POST', '/client/profile', b),
     repeat: (id: string, status: 'active' | 'paused' | 'ended') => me<Message>('POST', '/client/repeat', { id, status }),
     deleteAccount: (confirm: string) => me<Message>('POST', '/client/delete', { confirm }),
     guide: () => me<GuideView>('GET', '/client/guide'),

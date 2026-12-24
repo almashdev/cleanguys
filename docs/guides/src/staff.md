@@ -57,7 +57,7 @@ A To-do opens by itself when a request arrives and closes by itself when it is h
 Every form on the site lands in **Leads**, newest first.
 
 1. Open **Leads**. Use the filters to see leads with no owner, your own, or one status.
-2. Open a lead. Read **Contact**, the service, the property, the address and the preferred date. **Service area** says whether the address is inside the area we serve.
+2. Open a lead. Read **Contact** (with the client's rewards tier), the service, the property, the address and the preferred date. **Service area** says whether the address is inside the area we serve.
 3. Press **Take this lead** to make it yours. A lead someone else owns stays theirs.
 4. Press **Call on the shared line**. The call opens in the Almash hub and goes out from the shared number. Greet with your own name.
 5. Write what was agreed under **Notes** and press **Save note**.
@@ -80,7 +80,7 @@ Every form on the site lands in **Leads**, newest first.
 1. Open the lead and take it. Under the quote request, press **Build the quote**. The draft starts with the service and its from price.
 2. Write each line of work with its quantity and **Price each ($)**. Mark extras as **Add-on**. Empty rows are ignored.
 3. Tick **Rush** for a job inside the week (the surcharge is a setting). Add a **Promo or prize code** if the client has one, or set a **Hand-set price before tax** to replace the total of the lines.
-4. Press **Save the quote**. The totals, the HST and the deposit (on larger jobs) are worked out for you.
+4. Press **Save the quote**. The totals, the HST and the deposit (on larger jobs) are worked out for you. A repeat client's rewards tier shows under **Contact** and comes off by itself. One discount per quote: the larger of the tier and the code. A hand-set price gets no tier discount.
 5. Press **Send to the client**. They get the quote by email with a private link to book it.
 6. The client picks a date, signs the service agreement online and pays any deposit. The job then appears in **Jobs** for Dispatch, and you get an alert.
 

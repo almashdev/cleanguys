@@ -3,11 +3,12 @@ import { Button, Empty, H1, H2, P } from '@almash/kit/native-app/ui';
 import { space, type, useTheme } from '@almash/kit/native-app/theme';
 import { dateTo, homeParts, longDay } from '../../api/client';
 import { money } from '../../api';
+import { nextLine, tierLine } from '../../api/rewards';
 import { useGo } from '../../nav';
 import { ListScreen, Loaded, Msg, SummaryCard, cl, useAct, useLoad, type ListItem } from './parts';
 import { GuideTarget } from '../../guide-target';
 
-const GROUPS = [{ id: 'pay', label: 'To pay' }, { id: 'quotes', label: 'Quotes' }, { id: 'jobs', label: 'Your jobs' }, { id: 'repeat', label: 'Repeat visits' }, { id: 'docs', label: 'Documents' }, { id: 'updates', label: 'Updates' }];
+const GROUPS = [{ id: 'pay', label: 'To pay' }, { id: 'quotes', label: 'Quotes' }, { id: 'jobs', label: 'Your jobs' }, { id: 'rewards', label: 'Rewards' }, { id: 'repeat', label: 'Repeat visits' }, { id: 'docs', label: 'Documents' }, { id: 'updates', label: 'Updates' }];
 
 /** The account home, as the website's dashboard: what to pay, quotes, jobs, repeat visits, documents and updates. */
 export function ClientHome() {
@@ -28,6 +29,14 @@ export function ClientHome() {
       items.push(head('jobs', 'Your jobs'));
       jobs.forEach((j, n) => items.push({ key: `j-${j.id}`, group: 'jobs', text: `${j.service} job ${j.job_number}`, node: <GuideTarget name={n === 0 ? 'client-job-open' : `client-job-${n}`} page="/account"><SummaryCard title={j.service} detail={`Job ${j.job_number}, ${j.date ? longDay(j.date) : j.preferred_date ? `asked for ${longDay(j.preferred_date)}` : 'date to be confirmed'}`} right={L.job[j.status] ?? j.status} onPress={() => go('ClientJob', { id: j.id })} /></GuideTarget> }));
       if (!jobs.length) items.push(none('jobs', <View style={{ gap: space.s }}><P>No job booked right now. Past jobs are in History.</P></View>));
+      const r = a.rewards;
+      if (r) items.push(head('rewards', 'Rewards'), { key: 'rewards', group: 'rewards', text: `rewards ${r.tier}`, node: (
+        <View style={{ gap: space.s }}>
+          <SummaryCard title={tierLine(r)} detail={nextLine(r) ?? ''} />
+          {r.codes.map((x) => <SummaryCard key={x.code} title={`${x.label}: ${x.code}`} detail={`One use, until ${longDay(x.ends_on)}`} />)}
+          {r.birthday_percent && !a.customer?.birthday ? <Button kind="quiet" title={`Add your birthday for ${r.birthday_percent}% off`} onPress={() => go('AccountSettings')} /> : null}
+        </View>
+      ) });
       if (a.series?.length) {
         items.push(head('repeat', 'Repeat visits'));
         a.series.forEach((r) => items.push({ key: `s-${r.id}`, group: 'repeat', text: `${r.service} repeat`, node: (

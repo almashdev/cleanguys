@@ -6,11 +6,13 @@ import { door, Refusal } from '@/lib/db';
 import { dollars, longDay } from '@/lib/money';
 import { bookQuoteNow, reopenQuote, saveQuote, sendQuote, withdrawQuote } from '@/server/actions/staff';
 import { requireStaff } from '@/server/session';
+import { staffTierLine, type RewardStatus } from '@/features/client/rewards';
 
 interface Line { label: string; kind: string; quantity: number; unit_cents: number; total_cents: number; service_slug: string | null }
 interface Quote {
+  rewards: RewardStatus | null;
   id: string; number: string; status: string; token: string; name: string | null; email: string; phone: string | null; service: string; address: { line1?: string; city?: string; postal?: string } | null;
-  preferred_date: string | null; chosen_date: string | null; subtotal_cents: number; rush: boolean; rush_cents: number; discount_code: string | null; discount_cents: number; override_cents: number | null;
+  preferred_date: string | null; chosen_date: string | null; subtotal_cents: number; rush: boolean; rush_cents: number; discount_code: string | null; discount_cents: number; discount_label: string | null; override_cents: number | null;
   tax_cents: number; total_cents: number; deposit_cents: number; note: string | null; sent_at: string | null; expires_at: string | null; signed_at: string | null; deposit_paid_at: string | null;
   decline_reason: string | null; job_id: string | null; job_number: string | null; booked_by: string | null; book_reason: string | null; lead_id: string | null; sign_status: string | null;
   lines: Line[]; services: Array<{ slug: string; name: string; from_cents: number | null }>; history: Array<{ summary: string; at: string }>;
@@ -62,7 +64,7 @@ export default async function QuotePage({ params }: { params: Promise<{ id: stri
             <dl className="grid gap-2 text-sm sm:grid-cols-2">
               <div><dt className="text-slate-700">Lines</dt><dd className="font-semibold">{dollars(q.subtotal_cents)}</dd></div>
               {q.rush_cents ? <div><dt className="text-slate-700">Rush</dt><dd className="font-semibold">{dollars(q.rush_cents)}</dd></div> : null}
-              {q.discount_cents ? <div><dt className="text-slate-700">Code {q.discount_code}</dt><dd className="font-semibold">minus {dollars(q.discount_cents)}</dd></div> : null}
+              {q.discount_cents ? <div><dt className="text-slate-700">{q.discount_label}</dt><dd className="font-semibold">minus {dollars(q.discount_cents)}</dd></div> : null}
               {q.override_cents ? <div><dt className="text-slate-700">Hand-set price</dt><dd className="font-semibold">{dollars(q.override_cents)}</dd></div> : null}
               <div><dt className="text-slate-700">HST</dt><dd className="font-semibold">{dollars(q.tax_cents)}</dd></div>
               <div><dt className="text-slate-700">Total</dt><dd className="text-lg font-bold" data-testid="staff-quote-total">{dollars(q.total_cents)}</dd></div>
@@ -88,7 +90,7 @@ export default async function QuotePage({ params }: { params: Promise<{ id: stri
               <p className="text-sm text-slate-700">The client's page: <a className="underline" href={`/q/${q.token}`}>open the quote as the client sees it</a></p>
             </div>
           </Card>
-          <Card title="Contact"><p className="text-sm">{q.email}<br />{q.phone ?? 'No phone'}</p>{q.preferred_date ? <p className="mt-2 text-sm text-slate-700">Asked for {longDay(q.preferred_date)}</p> : null}</Card>
+          <Card title="Contact"><p className="text-sm">{q.email}<br />{q.phone ?? 'No phone'}</p>{q.rewards ? <p className="mt-2 text-sm" data-testid="client-tier">{staffTierLine(q.rewards)}</p> : null}{q.preferred_date ? <p className="mt-2 text-sm text-slate-700">Asked for {longDay(q.preferred_date)}</p> : null}</Card>
           <Card title="History">{q.history.length ? <ul className="space-y-1 text-sm">{q.history.map((h, i) => <li key={i}>{h.summary} · {when(h.at)}</li>)}</ul> : <Empty>Nothing yet.</Empty>}</Card>
         </div>
       </div>

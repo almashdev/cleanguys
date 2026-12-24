@@ -315,7 +315,7 @@ async function handle(ctx: MobileCtx): Promise<Response> {
         message: str(o.notes, 2000), path: '/account/request', source: 'account', rate_key: (await rateKey(req.headers)) ?? '' });
       return done({ message: 'Thanks. We got your request and will send your quote by email within one business day.' });
     }
-    case 'POST /client/profile': return jobAnswer(ctx, () => server('client_profile_save', { email: mine, name: str(o.name, 120), phone: str(o.phone, 30), address: str(o.address, 200), city: str(o.city, 80), texts_on: o.texts_on === true }), 'Saved.');
+    case 'POST /client/profile': return jobAnswer(ctx, () => server('client_profile_save', { email: mine, name: str(o.name, 120), phone: str(o.phone, 30), address: str(o.address, 200), city: str(o.city, 80), texts_on: o.texts_on === true, ...(typeof o.birthday === 'string' ? { birthday: str(o.birthday, 10) } : {}) }), 'Saved.');
     case 'POST /client/repeat': return jobAnswer(ctx, () => server('client_series_set', { email: mine, id: str(o.id, 40), status: str(o.status, 12), reason: str(o.reason, 300) }), 'Saved. Our dispatch team was told.');
     case 'POST /client/delete': {
       if (str(o.confirm, 20).toLowerCase() !== 'delete') return bad('Type DELETE to confirm.');

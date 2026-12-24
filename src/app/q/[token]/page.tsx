@@ -20,7 +20,7 @@ export async function generateMetadata(): Promise<Metadata> {
 interface Line { label: string; quantity: number; unit_cents: number; total_cents: number; kind: string }
 interface View {
   number: string; status: string; name: string | null; service: string; address: { line1?: string; city?: string; postal?: string } | null; open: boolean; min_date: string; chosen_date: string | null; preferred_date: string | null;
-  subtotal_cents: number; rush: boolean; rush_cents: number; rush_pct: number; discount_code: string | null; discount_cents: number; override_cents: number | null; tax_cents: number; tax_rate_bp: number;
+  subtotal_cents: number; rush: boolean; rush_cents: number; rush_pct: number; discount_code: string | null; discount_cents: number; discount_label: string | null; override_cents: number | null; tax_cents: number; tax_rate_bp: number;
   total_cents: number; deposit_cents: number; needs_deposit: boolean; note: string | null; expires_at: string | null; signed_at: string | null; deposit_paid_at: string | null; job_number: string | null;
   decline_reason: string | null; lines: Line[]; cancel: { free_hours: number; late_hours: number; mid_pct: number; late_pct: number }; updates: Array<{ label: string; at: string }>;
 }
@@ -38,7 +38,7 @@ export default async function QuotePage({ params, searchParams }: { params: Prom
   const rows: Array<[string, string]> = [
     ...q.lines.map((l) => [`${l.label}${Number(l.quantity) !== 1 ? ` (${Number(l.quantity)} x ${dollars(l.unit_cents)})` : ''}`, dollars(l.total_cents)] as [string, string]),
     ...(q.rush_cents ? [[`Rush, ${q.rush_pct}%`, dollars(q.rush_cents)] as [string, string]] : []),
-    ...(q.discount_cents ? [[`Code ${q.discount_code}`, `minus ${dollars(q.discount_cents)}`] as [string, string]] : []),
+    ...(q.discount_cents ? [[q.discount_label ?? 'Discount', `minus ${dollars(q.discount_cents)}`] as [string, string]] : []),
     ...(q.override_cents ? [['Your price', dollars(q.override_cents)] as [string, string]] : []),
     [`HST ${q.tax_rate_bp / 100}%`, dollars(q.tax_cents)]
   ];

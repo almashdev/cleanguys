@@ -32,7 +32,7 @@ Method: route walk of CarmaCars `main` (`web/src/app`) against this repo's `src/
 | A1 | Account notifications | Only the last 10 updates on the dashboard | `/account/notifications` (Updates): the last 30, from the same record the emails use | done |
 | A2 | Account guide | Public `/guide` only | `/account/guide` inside the account | done |
 | A3 | Account profile | `/account/settings` has details, text choice and delete | Same feature under the brand's own page | n/a (exists) |
-| A4 | Account rewards (stamp card) | None (prize games are for visitors) | Stamp card on paid jobs, wallet pass (kit) | open |
+| A4 | Account rewards (stamp card) | None (prize games are for visitors) | Tiers from paid jobs, birthday code, holiday promo codes (mig 0096, REQ-056); the wallet pass is not built | done |
 | A5 | Account documents, gift cards, incidents | Documents list on the dashboard; no gift cards; client problem report not built | Documents page; incidents after gift cards | open |
 | K1 | Kit | `packages/kit` at 0.1.7 | Re-vendored to 0.4.2 (almash bc78916), SES only | done |
 | K2 | REQ-178 pop-up (R48 item 7) | Not checked yet | Check after the re-vendor | open |
