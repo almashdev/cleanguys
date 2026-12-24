@@ -6,7 +6,6 @@ import { CrewHome } from '../screens/crew/CrewHome';
 import { CrewJob } from '../screens/crew/CrewJob';
 import { CrewJobs } from '../screens/crew/CrewJobs';
 import { CrewLead } from '../screens/crew/CrewLead';
-import { CrewMore } from '../screens/crew/CrewMore';
 import { CrewOnboarding } from '../screens/crew/CrewOnboarding';
 import { CrewSettings } from '../screens/crew/CrewSettings';
 import { CrewSite } from '../screens/crew/CrewSite';
@@ -15,9 +14,12 @@ import { CrewSite } from '../screens/crew/CrewSite';
 // /api/m/v1/crew/* (src/features/mobile/slices/crew.ts), which reads the same database functions and copy as the site.
 export const slice: Slice = {
   ...emptySlice,
-  portals: [{ id: 'crew', label: 'Crew', role: 'crew', tabs: [
-    { id: 'today', label: 'Today', render: () => <CrewHome /> }, { id: 'jobs', label: 'Jobs', render: () => <CrewJobs /> },
-    { id: 'calendar', label: 'Calendar', render: () => <CrewCalendar /> }, { id: 'earnings', label: 'Earnings', render: () => <CrewEarnings /> }, { id: 'more', label: 'More', render: () => <CrewMore /> }] }],
+  portals: [{ id: 'crew', tabs: [
+    { id: 'today', label: 'Today', icon: 'today', path: '/subcontractor', render: () => <CrewHome /> },
+    { id: 'jobs', label: 'Jobs', icon: 'jobs', path: '/subcontractor/jobs', render: () => <CrewJobs /> },
+    { id: 'calendar', label: 'Calendar', icon: 'calendar', path: '/subcontractor/calendar', render: () => <CrewCalendar /> },
+    { id: 'earnings', label: 'Earnings', icon: 'money', path: '/subcontractor/earnings', render: () => <CrewEarnings /> }
+  ] }],
   screens: {
     CrewHome: { title: 'Home', Component: () => <CrewHome /> },
     CrewJobs: { title: 'Jobs', Component: () => <CrewJobs /> },

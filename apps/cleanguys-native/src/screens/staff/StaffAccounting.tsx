@@ -3,6 +3,7 @@ import { Share, View } from 'react-native';
 import { Button, Empty, Field, Note, P } from '@almash/kit/native-app/ui';
 import { space } from '@almash/kit/native-app/theme';
 import type { ScreenProps } from '../../slice';
+import { DateField } from '../../ui/fields';
 import { ActForm, Chips, Page, Section, useMe, useRead, type F } from './parts';
 
 // The site's /staff/accounting: CleanGuys' own books. The tables are the site's own (features/staff/ledger, sent with
@@ -25,8 +26,8 @@ export function StaffAccounting({ params }: Partial<ScreenProps>) {
   return (
     <Page title="Accounting" sub="CleanGuys keeps its own books. Every payment, refund, payout, tip, card fee, chargeback and expense is posted as a balanced entry within five minutes, once. Amounts in CAD." error={r.error} reload={r.reload}>
       <Chips label="Accounting views" options={Object.entries(d?.views ?? { tb: 'Trial balance' })} value={view} onChange={setView} />
-      {asOf ? null : <Field label="From" value={draft.from || String(d?.from ?? '')} onChangeText={(t) => setDraft({ ...draft, from: t })} placeholder="YYYY-MM-DD" keyboardType="numbers-and-punctuation" />}
-      <Field label={asOf ? 'As of' : 'To'} value={draft.to || String(d?.to ?? '')} onChangeText={(t) => setDraft({ ...draft, to: t })} placeholder="YYYY-MM-DD" keyboardType="numbers-and-punctuation" />
+      {asOf ? null : <DateField label="From" value={draft.from || String(d?.from ?? '')} onChange={(t) => setDraft({ ...draft, from: t })} />}
+      <DateField label={asOf ? 'As of' : 'To'} value={draft.to || String(d?.to ?? '')} onChange={(t) => setDraft({ ...draft, to: t })} />
       {view === 'gl' ? <Field label="Account (blank: all)" value={draft.account} onChangeText={(t) => setDraft({ ...draft, account: t })} keyboardType="number-pad" maxLength={4} /> : null}
       <Button title="Show" onPress={() => setRange(draft)} />
       {d ? <Button kind="quiet" title="Share as CSV" onPress={() => Share.share({ message: d.csv, title: `CleanGuys ${d.views[view] ?? view}` })} /> : null}

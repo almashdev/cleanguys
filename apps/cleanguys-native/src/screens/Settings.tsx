@@ -1,45 +1,62 @@
 import { useEffect, useState } from 'react';
-import { ScrollView, Switch, Text, View } from 'react-native';
-import type { Meta } from '../api';
-import { useGo } from '../nav';
-import { allScreens } from '../slices';
-import { biometricOn, setBiometric } from '../session';
-import { turnOffAlerts, turnOnAlerts } from '../push';
-import { Button, Card, H1, Note, P } from '@almash/kit/native-app/ui';
-import { Screen } from '../guide-scroll';
-import { space, useTheme } from '@almash/kit/native-app/theme';
+import { Switch, Text, View } from 'react-native';
+import Constants from 'expo-constants';
+import { Button, Card, H1, H2, Note, P } from '@almash/kit/native-app/ui';
+import { HIT, space, type, useTheme } from '@almash/kit/native-app/theme';
 import type { Role } from '../api';
+import { useSession } from '../app-session';
+import { reopenCookies } from '../cookies';
+import { Screen } from '../guide-scroll';
+import { useGo } from '../nav';
+import { turnOffAlerts, turnOnAlerts } from '../push';
+import { biometricOn, setBiometric } from '../session';
+import { LinkRow, Lined } from '../ui/rows';
 
-/** This phone's settings for one sign-in: unlock, alerts, the role's own account screen (a slice's screen), help and legal screens, sign out. */
-const ACCOUNT: Record<Role, string> = { client: 'AccountSettings', crew: 'CrewSettings', staff: 'StaffSettings', fleet: 'FleetAccount', investor: 'InvestorSettings' };
-export function Settings({ meta: _meta, role, signOut }: { meta: Meta | null; role: Role; signOut: () => void | Promise<void> }) {
-  const { c } = useTheme();
-  const go = useGo();
-  const [bio, setBio] = useState(false); const [msg, setMsg] = useState<string | null>(null); const [busy, setBusy] = useState(false);
-  useEffect(() => { biometricOn().then(setBio); }, []);
+const WHO: Record<Role, { name: string; screen: string; link: string }> = {
+  client: { name: 'Client account', screen: 'AccountSettings', link: 'Your details and delete account' }, crew: { name: 'Crew company', screen: 'CrewSettings', link: 'Company details and payouts' },
+  staff: { name: 'Staff', screen: 'StaffSettings', link: 'Your sign-in' }, fleet: { name: 'Fleet', screen: 'FleetAccount', link: 'Fleet account' }, investor: { name: 'Investor portal', screen: 'InvestorSettings', link: 'Your access' }
+};
+
+/** This phone: unlock, alerts, each sign-in it holds (its account page and sign out), help and the policies. */
+export function Settings() {
+  const { c } = useTheme(); const go = useGo(); const { roles, signOut } = useSession();
+  const [bio, setBio] = useState(false); const [lock, setLock] = useState<string | null>(null); const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null); const [busy, setBusy] = useState('');
+  useEffect(() => { biometricOn().then(setBio).catch(() => {}); }, []);
+  const alerts = roles.includes('client') || roles.includes('crew');
   return (
-    <ScrollView>
-      <Screen>
-        <H1>Settings</H1>
+    <Screen>
+      <H1>Settings</H1>
+      {roles.map((r) => (
+        <Card key={r}>
+          <H2>{WHO[r].name}</H2>
+          <LinkRow title={WHO[r].link} icon="user" onPress={() => go(WHO[r].screen)} />
+          <Button kind="quiet" title="Sign out" busy={busy === r} onPress={async () => { setBusy(r); await signOut(r); setBusy(''); }} />
+        </Card>
+      ))}
+      {roles.length ? (
         <Card>
-          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.m }}>
-            <Text style={{ flex: 1, fontSize: 16, color: c.text }}>Unlock with Face ID or fingerprint</Text>
-            <Switch value={bio} onValueChange={async (v) => { if (await setBiometric(v)) setBio(v); else setMsg('Face ID or a fingerprint is not set up on this phone.'); }} accessibilityLabel="Unlock with Face ID or fingerprint" />
+          <H2>Unlock</H2>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.m, minHeight: HIT }}>
+            <Text style={{ flex: 1, fontSize: type.body, color: c.text }}>Ask for Face ID or a fingerprint when the app opens</Text>
+            <Switch value={bio} trackColor={{ true: c.ink, false: c.line }} onValueChange={async (v) => { if (await setBiometric(v)) { setBio(v); setLock(null); } else setLock('Face ID or a fingerprint is not set up on this phone.'); }} accessibilityLabel="Unlock with Face ID or fingerprint" />
           </View>
+          {lock ? <Note kind="warn">{lock}</Note> : null}
         </Card>
+      ) : <Card><P>Sign in to follow jobs, get alerts and lock the app with your face or fingerprint.</P><Button title="Sign in" onPress={() => go('Account')} /></Card>}
+      {alerts ? (
         <Card>
-          <P>Phone alerts for quotes, jobs and payouts</P>
-          <Button title="Turn alerts on" onPress={async () => { const r = await turnOnAlerts(); setMsg(r.message); }} />
-          <Button kind="quiet" title="Stop alerts on this phone" onPress={async () => { await turnOffAlerts(); setMsg('Alerts are off for this phone.'); }} />
+          <H2>Phone alerts</H2>
+          <P quiet>{roles.includes('crew') ? 'Offers, jobs and payouts reach this phone.' : 'Quotes, jobs and invoices reach this phone.'}</P>
+          <Button title="Turn alerts on" busy={busy === 'on'} onPress={async () => { setBusy('on'); const r = await turnOnAlerts().catch(() => ({ ok: false, message: 'Alerts did not turn on. Check your signal and try again.' })); setMsg({ ok: r.ok, text: r.message }); setBusy(''); }} />
+          <Button kind="quiet" title="Stop alerts on this phone" busy={busy === 'off'} onPress={async () => { setBusy('off'); await turnOffAlerts().catch(() => {}); setMsg({ ok: true, text: 'Alerts are off for this phone.' }); setBusy(''); }} />
+          {msg ? <Note kind={msg.ok ? 'ok' : 'warn'}>{msg.text}</Note> : null}
         </Card>
-        <Card>
-          <P>{role === 'client' ? 'Your account' : role === 'crew' ? 'Your company account' : 'Your sign-in'}</P>
-          {allScreens[ACCOUNT[role]] ? <Button kind="quiet" title="Account details, alerts and delete account" onPress={() => go(ACCOUNT[role])} /> : null}
-          {(['Contact', 'Privacy', 'Terms'] as const).filter((n) => allScreens[n]).map((n) => <Button key={n} kind="quiet" title={n === 'Contact' ? 'Help' : n} onPress={() => go(n)} />)}
-        </Card>
-        {msg ? <Note kind="warn">{msg}</Note> : null}
-        <Button title="Sign out" busy={busy} onPress={async () => { setBusy(true); await signOut(); }} />
-      </Screen>
-    </ScrollView>
+      ) : null}
+      <Card><Lined>{[
+        <LinkRow key="help" title="Help" icon="help" onPress={() => go('Contact')} />, <LinkRow key="privacy" title="Privacy" icon="shield" onPress={() => go('Privacy')} />,
+        <LinkRow key="choices" title="Privacy choices" icon="settings" onPress={() => { reopenCookies(); }} />, <LinkRow key="terms" title="Terms" icon="folder" onPress={() => go('Terms')} />
+      ]}</Lined></Card>
+      <P quiet>{`Version ${Constants.expoConfig?.version ?? '1.0.0'}`}</P>
+    </Screen>
   );
 }

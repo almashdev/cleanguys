@@ -16,17 +16,16 @@ import { ClientUpdates } from '../screens/client/ClientUpdates';
 import { links } from './client-links';
 import { MyRequest } from '../screens/client/MyRequest';
 
-// The client portal: the website's account navigation as tabs (Settings is in the Account tab and the Home header), and every
+// The client portal: the website's account navigation as tabs (the guide and the details are in the All tab), and every
 // private link page as a screen that works signed out. `links` open the matching screen from emails and texts.
 const tok = (C: (p: { token: string; q?: string; from?: string }) => React.ReactElement | null) => ({ params }: { params: Record<string, string> }) => C({ token: params.token ?? '', q: params.q, from: params.from });
 export const slice: Slice = {
   ...emptySlice,
-  portals: [{ id: 'client', label: 'My CleanGuys', role: 'client', tabs: [
-    { id: 'home', label: 'Home', render: () => <ClientHome /> },
-    { id: 'request', label: 'Quote', render: () => <ClientRequest /> },
-    { id: 'history', label: 'History', render: () => <ClientHistory /> },
-    { id: 'updates', label: 'Updates', render: () => <ClientUpdates /> },
-    { id: 'guide', label: 'Guide', render: () => <ClientGuide /> }
+  portals: [{ id: 'client', tabs: [
+    { id: 'home', label: 'Home', icon: 'home', path: '/account', render: () => <ClientHome /> },
+    { id: 'history', label: 'History', icon: 'history', path: '/account/history', render: () => <ClientHistory /> },
+    { id: 'request', label: 'Quote', icon: 'quote', path: '/account/request', render: () => <ClientRequest /> },
+    { id: 'updates', label: 'Updates', icon: 'bell', path: '/account/notifications', render: () => <ClientUpdates /> }
   ] }],
   screens: {
     ClientHome: { title: 'Your account', Component: () => <ClientHome /> },

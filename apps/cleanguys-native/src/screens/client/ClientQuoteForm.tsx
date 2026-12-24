@@ -1,10 +1,13 @@
 import { useState } from 'react';
-import { Linking } from 'react-native';
+import { Linking, View } from 'react-native';
+import { space } from '@almash/kit/native-app/theme';
 import * as ExpoLinking from 'expo-linking';
 import { Badge, Button, Card, Field, H1, H2, Note, P } from '@almash/kit/native-app/ui';
 import { APPLE_RELAY_NOTE, isAppleRelay } from '@almash/kit/forms/apple-relay';
-import { isDay, quoteMissing } from '../../api/client';
+import { quoteMissing } from '../../api/client';
 import { useGo } from '../../nav';
+import { DateField } from '../../ui/fields';
+import { torontoToday } from '../../ui/month';
 import { Check, Choice, Form, Loaded, Msg, cl, useAct, useLoad } from './parts';
 
 /** Get your free estimate: the website's /quote form. Works signed out; a prize code in the link goes in the details. */
@@ -17,7 +20,6 @@ export function ClientQuoteForm() {
   async function send() {
     const missing = quoteMissing(f);
     if (missing.length) return act.say(missing.join(' '));
-    if (f.preferred_date && !isDay(f.preferred_date)) return act.say('Write the day as year-month-day, like 2026-12-04, or leave it empty.');
     await act.run(() => cl.quoteRequest(f), (d) => setSent({ number: d.number, token: d.token, message: d.message, area: d.in_service_area }), () => '');
   }
   return (
@@ -32,7 +34,7 @@ export function ClientQuoteForm() {
       <Form>
         <H1>{opt.copy.title}</H1>
         <P quiet>{opt.copy.intro}</P>
-        {opt.copy.trust.map((t) => <Badge key={t}>{t}</Badge>)}
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>{opt.copy.trust.map((t) => <Badge key={t}>{t}</Badge>)}</View>
         <Card>
           <Field label="Full name (required)" value={f.name} onChangeText={set('name')} autoComplete="name" textContentType="name" placeholder="Your full name" />
           <Field label="Phone number" value={f.phone} onChangeText={set('phone')} keyboardType="phone-pad" autoComplete="tel" textContentType="telephoneNumber" placeholder="(416) 555-0123" />
@@ -44,7 +46,7 @@ export function ClientQuoteForm() {
           <Field label="Street address" value={f.address} onChangeText={set('address')} autoComplete="street-address" textContentType="streetAddressLine1" placeholder="123 Main Street" />
           <Field label="City" value={f.city} onChangeText={set('city')} textContentType="addressCity" placeholder="Toronto" />
           <Field label="Postal code" value={f.postal} onChangeText={set('postal')} autoCapitalize="characters" textContentType="postalCode" placeholder="M4C 1A1" />
-          <Field label="Preferred date (2026-12-04)" value={f.preferred_date} onChangeText={set('preferred_date')} keyboardType="numbers-and-punctuation" />
+          <DateField label="Preferred date" value={f.preferred_date} onChange={set('preferred_date')} min={torontoToday()} optional empty="No preference" />
           <Field label="Details" value={f.message} onChangeText={set('message')} multiline maxLength={2000} placeholder="Tell us about the property and what you need." />
           <Check on={f.consent_marketing} onChange={(v) => setF((x) => ({ ...x, consent_marketing: v }))}>{opt.copy.offers}</Check>
         </Card>

@@ -9,7 +9,7 @@ import { OpsForm, useOps } from './parts';
 export function StaffTodos() {
   const r = useOps<Todo[]>('todos', {}, 15); const open = useOpen(); const rows = r.data ?? [];
   return (
-    <ListPage<Todo> title={r.copy.title ?? 'To do'} sub={r.copy.sub} read={r} rows={rows} keyOf={(t) => t.id} empty={r.copy.empty ?? ''} top={<P quiet>{`${rows.length} open`}</P>}
+    <ListPage<Todo> bare title={r.copy.title ?? 'To do'} sub={r.copy.sub} read={r} rows={rows} keyOf={(t) => t.id} empty={r.copy.empty ?? ''} top={<P quiet>{`${rows.length} open`}</P>}
       render={(t) => {
         const detail = [t.detail, t.due_at ? `due ${when(t.due_at)}` : null, t.overdue ? 'overdue' : null, t.assignee_name ?? (t.role ? `for ${t.role}` : null)].filter(Boolean).join(' · ');
         const go = open(t.url);

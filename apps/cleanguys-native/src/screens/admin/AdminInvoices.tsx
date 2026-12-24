@@ -14,7 +14,7 @@ export function AdminInvoices() {
   return (
     <ListPage<Invoice> title={C.title ?? 'Invoices'} read={r} rows={r.data?.rows ?? []} keyOf={(i) => i.id} empty={C.empty ?? ''}
       render={(inv) => (
-        <View style={{ gap: space.s, paddingVertical: space.s }}>
+        <View style={{ gap: space.s }}>
           <P>{`${inv.cleanguys_jobs?.job_number ?? C.notSet} · ${spaced(inv.cleanguys_jobs?.service_type)}`}</P>
           <P quiet>{`${inv.customer_email} · ${cols.amount} ${cad(inv.amount_cad)} · ${cols.due} ${inv.due_date ?? C.notSet}`}</P>
           <Pill value={inv.status} />

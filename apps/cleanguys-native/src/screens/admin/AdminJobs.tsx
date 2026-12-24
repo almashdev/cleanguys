@@ -20,7 +20,7 @@ export function AdminJobs({ params }: Partial<ScreenProps>) {
   return (
     <ListPage<Row> title={C.title ?? 'Jobs'} read={r} rows={r.data?.rows ?? []} keyOf={(j) => j.id} empty={C.empty ?? ''}
       filters={{ options, value: status || 'all', onChange: (v) => setStatus(v === 'all' ? '' : v) }}
-      render={(j) => <Go title={`${jobRef(j)} · ${spaced(j.service_type)}`} trailing={spaced(j.status)} onPress={() => go('AdminJob', { id: j.id })}
+      render={(j) => <Go title={`${jobRef(j)} · ${spaced(j.service_type)}`} status={j.status} onPress={() => go('AdminJob', { id: j.id })}
         detail={[j.customer_email, `${cols.fleet}: ${j.cleanguys_fleets?.name ?? C.notSet}`, `${cols.date}: ${j.scheduled_date ?? C.notSet}`, `${cols.amount}: ${jobAmount(j, C.notSet)}`].join(' · ')} />} />
   );
 }

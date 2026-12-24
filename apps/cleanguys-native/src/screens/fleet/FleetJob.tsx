@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Linking, RefreshControl, ScrollView, View } from 'react-native';
+import { Linking, View } from 'react-native';
 import * as Location from 'expo-location';
 import { Button, Card, Empty, Field, H1, H2, Badge, Note, P, Photo, Reveal, Sheet, Skeleton, success } from '@almash/kit/native-app/ui';
 import { Screen } from '../../guide-scroll';
@@ -42,8 +42,8 @@ export function FleetJob({ params }: ScreenProps) {
     if (r.ok) { success(); setText(''); patch((x) => ({ ...x, messages: [...x.messages, r.data] })); } else setNote({ kind: 'bad', text: r.error });
   }
   return (
-    <ScrollView refreshControl={<RefreshControl refreshing={false} onRefresh={reload} />} keyboardShouldPersistTaps="handled">
-      <Screen>
+    <>
+      <Screen onRefresh={reload}>
         <Problem err={err} code={code} retry={reload} />
         {j === null && loading ? <Skeleton lines={5} /> : null}
         {j ? (
@@ -107,6 +107,6 @@ export function FleetJob({ params }: ScreenProps) {
         <Button title="Take a photo" onPress={() => add('camera')} />
         <Button kind="quiet" title="Choose from your photos" onPress={() => add('library')} />
       </Sheet>
-    </ScrollView>
+    </>
   );
 }

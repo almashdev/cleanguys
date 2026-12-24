@@ -1,4 +1,7 @@
 import { emptySlice, type Slice } from '../slice';
+import { AccountTab } from '../screens/AccountTab';
+import { Settings } from '../screens/Settings';
+import { ClientQuoteForm } from '../screens/client/ClientQuoteForm';
 import { DocScreen } from '../screens/public/DocView';
 import { About } from '../screens/public/About';
 import { BecomeSubcontractor } from '../screens/public/BecomeSubcontractor';
@@ -35,20 +38,17 @@ import { Terms } from '../screens/public/Terms';
 import { Unsubscribe } from '../screens/public/Unsubscribe';
 import { VersusPage } from '../screens/public/VersusPage';
 
-// The public pages of the site, native (REQ-094). The public portal's tabs follow the site's main navigation (Home,
-// Services, Areas, More); App.tsx adds the Account tab. Every other page is a screen opened from a tab or a link.
+// The public pages of the site, native (REQ-094). The public tabs are what a visitor came for: Home, Services, a quote and
+// signing in; every other page is in the All tab (src/menu.ts) or opens from a link.
 const screen = (title: string, Component: Slice['screens'][string]['Component']) => ({ title, Component });
 export const slice: Slice = {
   ...emptySlice,
-  portals: [{
-    id: 'public', label: 'CleanGuys', role: 'public',
-    tabs: [
-      { id: 'home', label: 'Home', render: () => <DocScreen key="home" path="/" /> },
-      { id: 'services', label: 'Services', render: () => <DocScreen key="services" path="/services" /> },
-      { id: 'areas', label: 'Areas', render: () => <DocScreen key="areas" path="/areas" /> },
-      { id: 'more', label: 'More', render: () => <DocScreen key="more" path="/more" /> }
-    ]
-  }],
+  portals: [{ id: 'public', tabs: [
+    { id: 'home', label: 'Home', icon: 'home', path: '/', render: () => <DocScreen path="/" /> },
+    { id: 'services', label: 'Services', icon: 'services', path: '/services', render: () => <DocScreen path="/services" /> },
+    { id: 'quote', label: 'Quote', icon: 'quote', path: '/quote', render: () => <ClientQuoteForm /> },
+    { id: 'account', label: 'Sign in', icon: 'user', path: '/sign-in', render: () => <AccountTab /> }
+  ] }],
   screens: {
     Home: screen('CleanGuys', Home), About: screen('About', About), Services: screen('Services', Services), ServiceDetail: screen('Service', ServiceDetail), ServicePlace: screen('Service', ServicePlace),
     Location: screen('Area', Location), Commercial: screen('Commercial', Commercial), Careers: screen('Careers', Careers), Contact: screen('Contact', Contact), Faq: screen('FAQ', Faq),
@@ -56,6 +56,7 @@ export const slice: Slice = {
     Blog: screen('Blog', Blog), BlogPost: screen('Blog', BlogPost), Notes: screen('Notes', Notes), NotePost: screen('Notes', NotePost), Places: screen('Where we work', Places), PlaceHub: screen('Place', PlaceHub),
     GetPage: screen('Service', GetPage), VersusPage: screen('Compare services', VersusPage), BecomeSubcontractor: screen('Become a subcontractor', BecomeSubcontractor), LinkExpired: screen('Link expired', LinkExpired),
     Unsubscribe: screen('Unsubscribe', Unsubscribe), QuoteRequest: screen('Get a quote', QuoteRequest), Search: screen('Search', Search), NotFound: screen('Not found', NotFound), NeedAccount: screen('Sign in', NeedAccount),
+    Areas: screen('Areas', () => <DocScreen path="/areas" />), Account: screen('Sign in', () => <AccountTab />), Settings: screen('Settings', () => <Settings />),
     PartnerHome: screen('Partner site', PartnerHome), PartnerQuote: screen('Free quote', PartnerQuote), PartnerPrivacy: screen('Privacy', PartnerPrivacy), PartnerService: screen('Service', PartnerService)
   },
   // site paths this slice opens (the client's /quote, /account and the sign-in pages belong to their own slices)
@@ -63,7 +64,7 @@ export const slice: Slice = {
     '/services': 'Services', '/services/:service': 'ServiceDetail', '/services/:service/:place': 'ServicePlace', '/locations/:city': 'Location', '/commercial': 'Commercial', '/about': 'About',
     '/careers': 'Careers', '/contact': 'Contact', '/faq': 'Faq', '/how-it-works': 'HowItWorks', '/guide': 'Guide', '/privacy': 'Privacy', '/terms': 'Terms', '/cancellation-policy': 'Cancellation',
     '/blog': 'Blog', '/blog/:slug': 'BlogPost', '/notes': 'Notes', '/notes/:slug': 'NotePost', '/in': 'Places', '/in/:place': 'PlaceHub', '/get/*': 'GetPage', '/versus/*': 'VersusPage',
-    '/become-a-subcontractor': 'BecomeSubcontractor', '/link-expired': 'LinkExpired', '/unsubscribe': 'Unsubscribe', '/search': 'Search',
+    '/become-a-subcontractor': 'BecomeSubcontractor', '/link-expired': 'LinkExpired', '/unsubscribe': 'Unsubscribe', '/search': 'Search', '/areas': 'Areas',
     '/wl/:host': 'PartnerHome', '/wl/:host/quote': 'PartnerQuote', '/wl/:host/privacy': 'PartnerPrivacy', '/wl/:host/services/:slug': 'PartnerService', '/wl/:host/missing': 'NotFound'
   }
 };

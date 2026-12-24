@@ -19,7 +19,7 @@ export function AdminServices() {
           { k: 'unit', label: cols.unit, type: 'select', options: units }, { k: 'description', label: C.description, max: 1000 }]} />
       </View> : undefined}
       render={(s) => (
-        <View style={{ gap: space.s, paddingVertical: space.m }}>
+        <View style={{ gap: space.s }}>
           <P>{`${s.name} · ${s.base_price_cad ? `$${s.base_price_cad}` : C.notSet} · ${s.unit ?? ''}`}</P>
           <Badge kind={s.active ? 'ok' : 'warn'}>{s.active ? C.active : C.inactive}</Badge>
           <AdminForm name="serviceSave" label={`${C.edit}: ${C.save}`} kind="quiet" keep hidden={{ id: s.id }} onDone={r.reload} fields={[

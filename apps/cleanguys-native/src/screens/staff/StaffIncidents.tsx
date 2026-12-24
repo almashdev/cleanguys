@@ -15,7 +15,7 @@ export function StaffIncidents() {
     <ListPage<Row> title="Problems on jobs" sub="What crews report from the job: a locked gate, weather, damage, extra work, safety." read={r} rows={rows}
       top={<P quiet>{`${rows.filter((x) => x.status === 'open').length} open`}</P>} empty="No problems reported." keyOf={(x) => x.id}
       render={(x) => (
-        <View style={{ gap: space.s, paddingBottom: space.m }}>
+        <View style={{ gap: space.s }}>
           <Go title={x.job_number} detail={[x.crew, when(x.created_at)].filter(Boolean).join(' · ')} onPress={() => go('StaffJob', { id: x.job_id })} />
           <View style={{ flexDirection: 'row', gap: space.s }}><Pill value={x.kind} /><Pill value={x.status} /></View>
           <P>{x.body}</P>

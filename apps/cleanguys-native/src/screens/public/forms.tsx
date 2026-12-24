@@ -4,6 +4,8 @@ import { Button, Card, Field, H2, Note, P, Row, Sheet, success } from '@almash/k
 import { space, useTheme } from '@almash/kit/native-app/theme';
 import type { Answer } from '../../api';
 import { nextDays, publicApi, quoteProblems, type FormDone, type FormSpec, type Option } from '../../api/public';
+import { DateField, PickField } from '../../ui/fields';
+import { torontoToday } from '../../ui/month';
 import { api } from '../../session';
 import { extrasApi } from '../../api/extras';
 import { APPLE_RELAY_NOTE, isAppleRelay } from '@almash/kit/forms/apple-relay';
@@ -47,23 +49,11 @@ function Thanks({ done, title, open }: { done: FormDone; title: string; open: (h
     </Card>
   );
 }
-function Pick({ label, value, options, onPick, empty }: { label: string; value: string; options: Array<{ value: string; label: string }>; onPick: (v: string) => void; empty: string }) {
-  const [open, setOpen] = useState(false);
-  const shown = options.find((o) => o.value === value)?.label ?? empty;
-  return (
-    <View style={{ gap: space.xs }}>
-      <Text accessibilityRole="header" style={{ fontSize: 13, fontWeight: '600', color: useTheme().c.text2 }}>{label}</Text>
-      <Button kind="quiet" title={shown} onPress={() => setOpen(true)} />
-      <Sheet open={open} onClose={() => setOpen(false)} title={label}>
-        <ScrollView style={{ maxHeight: 360 }}>
-          {options.map((o) => <Row key={o.value || 'none'} title={o.label} trailing={o.value === value ? 'Chosen' : undefined} onPress={() => { onPick(o.value); setOpen(false); }} />)}
-        </ScrollView>
-      </Sheet>
-    </View>
-  );
-}
+const Pick = ({ label, value, options, onPick, empty }: { label: string; value: string; options: Array<{ value: string; label: string }>; onPick: (v: string) => void; empty: string }) => (
+  <PickField label={label} value={value} empty={empty} onChange={onPick} options={options.map((o) => [o.value, o.label] as const)} />
+);
 const DatePick = ({ label, value, onPick }: { label: string; value: string; onPick: (v: string) => void }) => (
-  <Pick label={label} value={value} empty="Choose a day (optional)" onPick={onPick} options={[{ value: '', label: 'No preference' }, ...nextDays(new Date())]} />
+  <DateField label={label} value={value} onChange={onPick} min={torontoToday()} optional empty="No preference" />
 );
 function Toggle({ label, on, onChange }: { label: string; on: boolean; onChange: (on: boolean) => void }) {
   const { c } = useTheme();

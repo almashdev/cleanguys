@@ -20,7 +20,7 @@ export function StaffReviews({ params }: Partial<ScreenProps>) {
         <P>{low ? 'Low ratings (1 or 2 stars)' : 'Newest first'}</P><Button kind="quiet" title={low ? 'Show all' : 'Show low ratings only'} onPress={() => setLow(!low)} /></> : null}
       empty="No reviews yet." keyOf={(x) => `${x.job_id}-${x.at}`}
       render={(x) => (
-        <View style={{ gap: space.xs, paddingBottom: space.m }}>
+        <View style={{ gap: space.xs }}>
           <Go title={`${'★'.repeat(x.stars)}${'☆'.repeat(5 - x.stars)} ${x.job_number}`} detail={[x.crew, when(x.at)].filter(Boolean).join(' · ')} onPress={() => go('StaffJob', { id: x.job_id })} />
           {x.note ? <P>{x.note}</P> : null}
         </View>

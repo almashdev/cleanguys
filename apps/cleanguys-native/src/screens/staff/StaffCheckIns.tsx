@@ -17,7 +17,7 @@ export function StaffCheckIns() {
     <ListPage<Row> title="Check-ins" sub="The crew's before and after photos on each job of the last two weeks. Jobs missing a photo come first." read={r} rows={rows}
       top={<P quiet>{`${rows.length} jobs${gaps ? `, ${gaps} missing photos` : ''}`}</P>} empty="No jobs in the last two weeks." keyOf={(x) => x.job_id}
       render={(x) => (
-        <View style={{ gap: space.xs, paddingBottom: space.m }}>
+        <View style={{ gap: space.xs }}>
           <Go title={x.job_number} detail={[x.client, x.city, when(x.date), x.crew ?? 'No crew yet'].filter(Boolean).join(' · ')} onPress={() => go('StaffJob', { id: x.job_id })} />
           <Pill value={x.status} />
           <P>Before {x.before} · During {x.progress} · After {x.after}</P>

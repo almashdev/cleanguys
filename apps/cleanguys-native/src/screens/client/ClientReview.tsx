@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Linking } from 'react-native';
 import { Button, Card, Field, H1, P } from '@almash/kit/native-app/ui';
 import { Screen } from '../../guide-scroll';
-import { Choice, Loaded, Msg, cl, useAct, useLoad } from './parts';
+import { Loaded, Msg, Stars, cl, useAct, useLoad } from './parts';
 
 /** The page behind the "how did we do" email: one to five stars and a note. Saving again changes the review. */
 export function ClientReview({ token }: { token: string }) {
@@ -17,7 +17,7 @@ export function ClientReview({ token }: { token: string }) {
         <Card>
           {!v.done ? <P>You can review the job once it is done.</P> : (
             <>
-              <Choice label="Your rating" value={String(stars)} options={[1, 2, 3, 4, 5].map((n) => ({ value: String(n), label: `${n} ${n === 1 ? 'star' : 'stars'}` }))} onChange={(x) => setStars(Number(x))} />
+              <Stars value={stars} onChange={setStars} />
               <Field label="What should we know? (optional)" value={note} onChangeText={setNote} multiline maxLength={1000} />
               <Msg m={act.msg} />
               <Button title={v.stars ? 'Change my review' : 'Send my review'} busy={act.busy} onPress={() => stars ? act.run(() => cl.reviewSave(token, stars, note), s.load) : act.say('Choose from 1 to 5 stars.')} />

@@ -53,9 +53,12 @@ insert into app.investor_session (token_sha256, investor_id, expires_at) select 
 -- a partner site
 update public.cleanguys_fleets set slug = 'alpha-exterior' where id = (select id from co);
 
+-- the "how did we do" email goes out a day after a job is done, and its page opens with the token made then
+select app.job_reviews();
+
 -- what the walk opens, as JSON on the last line
 select jsonb_build_object('today', (select id from j where k = 'today'), 'soon', (select id from j where k = 'soon'), 'done', (select id from j where k = 'done'), 'offer', (select id from j where k = 'offer'), 'paid', (select id from j where k = 'paid'),
   'company', (select id from co), 'quote_token', (select q ->> 'token' from oq), 'quote', (select q ->> 'id' from oq), 'invoice_token', (select view_token from public.cleanguys_invoices where job_id = (select id from j where k = 'done')),
   'paid_invoice_token', (select view_token from public.cleanguys_invoices where job_id = (select id from j where k = 'paid')),
   'request_token', (select view_token from app.quote_request where email = 'nia@example.test' order by number desc limit 1),
-  'tip_token', (select tip_token from public.cleanguys_jobs where id = (select id from j where k = 'done')), 'lead', (select lead_id from app.quote_request where email = 'lee@example.test'), 'dispute', (select id from app.dispute_case limit 1));
+  'tip_token', (select tip_token from public.cleanguys_jobs where id = (select id from j where k = 'done')), 'review_token', (select token from app.job_review_ask where job_id = (select id from j where k = 'done')), 'lead', (select lead_id from app.quote_request where email = 'lee@example.test'), 'dispute', (select id from app.dispute_case limit 1));

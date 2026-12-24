@@ -105,7 +105,7 @@ export function StaffBugReports({ params }: ScreenProps) {
   if (params.id) return <One id={params.id} />;
   const copy = d?.copy ?? {}; const rows = d?.reports ?? [];
   return (
-    <ListPage<BugRow> title={copy.title ?? 'Bug reports'} sub={me?.role === 'admin' ? copy.subAdmin : copy.subStaff} read={{ error: err, loading, reload: load }} rows={rows} keyOf={(x) => x.id} empty={copy.empty ?? ''}
+    <ListPage<BugRow> bare title={copy.title ?? 'Bug reports'} sub={me?.role === 'admin' ? copy.subAdmin : copy.subStaff} read={{ error: err, loading, reload: load }} rows={rows} keyOf={(x) => x.id} empty={copy.empty ?? ''}
       top={<><P quiet>{`${rows.length} reports`}</P><Report done={load} /></>}
       render={(x) => (
         <GuideTarget name={x.id === rows[0]?.id ? 'bug-report-row' : `bug-report-row-${x.id}`} page="/staff/bug-reports"><Card onPress={() => go('StaffBugReports', { id: x.id })}>

@@ -33,7 +33,7 @@ function Inbox() {
   }, [filter]);
   useEvery(load, 4);
   return (
-    <ListPage<ChatRow> title={copy.title ?? 'Live chat'} sub={copy.sub} read={{ error, loading, reload: load }} rows={rows} keyOf={(r) => r.id} empty="No chats here."
+    <ListPage<ChatRow> bare title={copy.title ?? 'Live chat'} sub={copy.sub} read={{ error, loading, reload: load }} rows={rows} keyOf={(r) => r.id} empty="No chats here."
       filters={{ options: CHAT_FILTERS, value: filter, onChange: (v) => { setLoading(true); setFilter(v); } }}
       render={(r) => <Card><Row title={`${r.name ?? r.number}${r.unread > 0 ? ` (${r.unread} new)` : ''}`} detail={r.last_body ?? ''} trailing={CHAT_WORDS[r.status] ?? r.status} onPress={() => go('StaffChat', { id: r.id })} /></Card>} />
   );

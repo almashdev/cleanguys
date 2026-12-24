@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform } from 'react-native';
 import { Button, Field, H1, Note, P } from '@almash/kit/native-app/ui';
 import { Screen } from '../../guide-scroll';
 import { api } from '../../session';
@@ -17,15 +16,13 @@ export function CrewSignIn({ onDone: _ }: { onDone: () => void }) {
     setSent(r.data.message);
   }
   return (
-    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <Screen>
-        <H1>Subcontractor sign-in</H1>
-        <P quiet>Enter the email address on your company account. We send you a link that signs you in.</P>
-        <Field label="Email address" value={email} onChangeText={setEmail} keyboardType="email-address" autoComplete="email" textContentType="emailAddress" autoCapitalize="none" inputMode="email" enterKeyHint="go" onSubmitEditing={go} />
-        {err ? <Note kind="bad">{err}</Note> : null}
-        {sent ? <Note kind="ok">{sent}</Note> : null}
-        <Button title="Email me a sign-in link" onPress={go} busy={busy} />
-      </Screen>
-    </KeyboardAvoidingView>
+    <Screen>
+      <H1>Subcontractor sign-in</H1>
+      <P quiet>Enter the email address on your company account. We send you a link that signs you in.</P>
+      <Field label="Email address" value={email} onChangeText={setEmail} keyboardType="email-address" autoComplete="email" textContentType="emailAddress" autoCapitalize="none" inputMode="email" enterKeyHint="go" onSubmitEditing={go} />
+      {err ? <Note kind="bad">{err}</Note> : null}
+      {sent ? <Note kind="ok">{sent}</Note> : null}
+      <Button title="Email me a sign-in link" onPress={go} busy={busy} />
+    </Screen>
   );
 }

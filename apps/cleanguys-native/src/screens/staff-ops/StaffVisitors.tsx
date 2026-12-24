@@ -13,7 +13,7 @@ export function StaffVisitors({ params }: ScreenProps) {
   const [view, setView] = useState(params.view === 'history' ? 'history' : 'live'); const open = useOpen();
   const r = useOps<Visitors>('visitors', { view }, view === 'live' ? 10 : 0); const v = r.data;
   return (
-    <ListPage<Row> title={r.copy.title ?? 'Visitors'} sub={r.copy.sub} read={r} rows={v?.rows ?? []} keyOf={(x) => x.sid}
+    <ListPage<Row> bare title={r.copy.title ?? 'Visitors'} sub={r.copy.sub} read={r} rows={v?.rows ?? []} keyOf={(x) => x.sid}
       empty={view === 'live' ? `Nobody has been on the site in the last ${v?.live_minutes ?? 0} minutes.` : 'No visits recorded yet.'}
       filters={{ options: [['live', 'Live now'], ['history', 'History']], value: view, onChange: setView }}
       top={<P quiet>{view === 'live' ? `${v?.on_site_now ?? 0} on the site now` : 'Last 30 days'}</P>}

@@ -3,7 +3,7 @@ import { Linking, Text, View, type FlatList } from 'react-native';
 import { Button, Empty, Pressy, Skeleton } from '@almash/kit/native-app/ui';
 import { Screen } from '../../guide-scroll';
 import { PullActionsList } from '@almash/kit/native-app/PullActions';
-import { ThemeProvider, space, type, useTheme, type BrandTheme } from '@almash/kit/native-app/theme';
+import { HIT, ThemeProvider, space, type, useTheme, type BrandTheme } from '@almash/kit/native-app/theme';
 import { brand } from '../../brand';
 import { openTarget, publicApi, type PageDoc } from '../../api/public';
 import { useGo } from '../../nav';
@@ -36,7 +36,7 @@ export function usePage(path: string) {
 
 /** A partner site shows its own colour: a nested theme with the company's colour as the accent. */
 function partnerTheme(color: string, name: string): BrandTheme {
-  return { name, light: { ...brand.light, ink: color, ink2: color, accent: color }, dark: { ...brand.dark, ink: color, ink2: color, accent: color } };
+  return { name, light: { ...brand.light, ink: color, ink2: color, accentInk: color }, dark: { ...brand.dark, ink: color, ink2: color, accentInk: color } };
 }
 
 export function DocScreen({ path }: { path: string }) {
@@ -84,8 +84,8 @@ function Trail({ trail, open }: { trail: PageDoc['trail']; open: (href: string) 
   const home = trail[0]?.label === 'Home' ? trail[0].href ?? '/' : '/';
   const rest = trail[0]?.label === 'Home' ? trail.slice(1) : trail;
   return (
-    <View accessibilityLabel="Breadcrumb" style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', paddingHorizontal: space.l, paddingTop: space.m }}>
-      <Pressy label="Home" role="link" onPress={() => open(home)}><Text style={{ color: c.ink, fontSize: type.small, textDecorationLine: 'underline', paddingRight: space.xs }}>Home</Text></Pressy>
+    <View accessibilityLabel="Breadcrumb" style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' }}>
+      <Pressy label="Home" role="link" onPress={() => open(home)} style={{ minWidth: HIT }}><Text style={{ color: c.ink, fontSize: type.small, textDecorationLine: 'underline', paddingRight: space.xs }}>Home</Text></Pressy>
       {rest.map((t, i) => (
         <View key={t.label + i} style={{ flexDirection: 'row', alignItems: 'center' }}>
           <Text style={{ color: c.text2, fontSize: type.small }}>{' / '}</Text>

@@ -121,3 +121,9 @@ export const addressLine = (a: { line1?: string; city?: string; postal?: string 
 export function quoteMissing(f: Pick<QuoteForm, 'name' | 'phone' | 'email' | 'service'>): string[] {
   return [...(f.name.trim().length < 2 ? ['Add your name.'] : []), ...(!f.phone.trim() && !f.email.trim() ? ['Add a phone number or an email address.'] : []), ...(f.service ? [] : ['Add the service you need.'])];
 }
+
+/** The visit to show first: the one under way, else the soonest booked day from today. */
+export function nextVisit(a: Pick<Account, 'jobs'>, today: string): Account['jobs'][number] | null {
+  const now = a.jobs.find((j) => j.status === 'en_route' || j.status === 'in_progress'); if (now) return now;
+  return a.jobs.filter((j) => ['quote_accepted', 'scheduled', 'assigned'].includes(j.status) && j.date !== null && j.date >= today).sort((x, y) => x.date!.localeCompare(y.date!))[0] ?? null;
+}

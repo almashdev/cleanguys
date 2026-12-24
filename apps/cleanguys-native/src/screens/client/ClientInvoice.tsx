@@ -5,12 +5,12 @@ import { Screen } from '../../guide-scroll';
 import { dateTo, longDay } from '../../api/client';
 import { money } from '../../api';
 import { useGo } from '../../nav';
-import { Facts, Loaded, Msg, cl, useAct, useLoad, useReloadOnFocus } from './parts';
+import { Facts, Loaded, Msg, cl, useAct, useLoad } from './parts';
 import { TipChoices, type TipPick } from './TipChoices';
 
 /** Your invoice by its private link: every line, what is paid and what is left, then the way to pay. Works signed out. */
 export function ClientInvoice({ token }: { token: string }) {
-  const go = useGo(); const s = useLoad(() => cl.invoice(token), [token]); useReloadOnFocus(s.load); const act = useAct();
+  const go = useGo(); const s = useLoad(() => cl.invoice(token), [token]); const act = useAct();
   const [tip, setTip] = useState<TipPick>({ tip_choice: '0', tip_amount: '' });
   return (
     <Loaded s={s}>{(i) => {

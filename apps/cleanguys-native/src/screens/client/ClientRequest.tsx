@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Button, Card, Field, H1, P } from '@almash/kit/native-app/ui';
-import { isDay } from '../../api/client';
+import { DateField } from '../../ui/fields';
+import { torontoToday } from '../../ui/month';
 import { Choice, Form, Msg, cl, useAct, useLoad } from './parts';
 import { GuideTarget } from '../../guide-target';
 
@@ -12,7 +13,6 @@ export function ClientRequest() {
   const set = (k: keyof typeof f) => (v: string) => setF((x) => ({ ...x, [k]: v }));
   async function send() {
     if (!f.service || !f.address.trim()) return act.say('Please fill in service type and address.');
-    if (f.preferred_date && !isDay(f.preferred_date)) return act.say('Write the day as year-month-day, like 2026-12-04, or leave it empty.');
     await act.run(() => cl.accountRequest(f), () => setDone(true), () => 'Thanks. We got your request and will send your quote by email within one business day.');
   }
   return (
@@ -22,7 +22,7 @@ export function ClientRequest() {
         <Choice label="Service type" value={f.service} options={(opts.data?.services ?? []).map((s) => ({ value: s.slug, label: s.name }))} onChange={set('service')} />
         <Field label="Service address" value={f.address} onChangeText={set('address')} placeholder="123 Main St" autoComplete="street-address" textContentType="streetAddressLine1" />
         <Field label="City" value={f.city} onChangeText={set('city')} placeholder="Toronto" textContentType="addressCity" />
-        <Field label="Preferred date (optional, 2026-12-04)" value={f.preferred_date} onChangeText={set('preferred_date')} keyboardType="numbers-and-punctuation" />
+        <DateField label="Preferred date" value={f.preferred_date} onChange={set('preferred_date')} min={torontoToday()} optional empty="No preference" />
         <GuideTarget name="client-request-notes" value={f.notes}><Field label="Notes (optional)" value={f.notes} onChangeText={set('notes')} multiline placeholder="Any specific instructions or details..." /></GuideTarget>
       </Card>
       <Msg m={act.msg} />

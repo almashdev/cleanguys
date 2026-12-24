@@ -8,11 +8,10 @@ import { InvestorUpdates } from '../screens/investor/InvestorUpdates';
 // The investor portal (site /investor/**): Dashboard, Documents and Updates are the tabs, as on the site's menu.
 export const slice: Slice = {
   ...emptySlice,
-  portals: [{ id: 'investor', label: 'Investor', role: 'investor', tabs: [
-    { id: 'home', label: 'Dashboard', render: () => <InvestorHome /> },
-    { id: 'documents', label: 'Documents', render: () => <InvestorDocuments /> },
-    { id: 'updates', label: 'Updates', render: () => <InvestorUpdates /> },
-    { id: 'account', label: 'Account', render: () => <InvestorSettings /> }
+  portals: [{ id: 'investor', tabs: [
+    { id: 'home', label: 'Home', icon: 'home', path: '/investor', render: () => <InvestorHome /> },
+    { id: 'documents', label: 'Documents', icon: 'folder', path: '/investor/documents', render: () => <InvestorDocuments /> },
+    { id: 'updates', label: 'Updates', icon: 'bell', path: '/investor/updates', render: () => <InvestorUpdates /> }
   ] }],
   auth: [investorAuth],
   screens: {

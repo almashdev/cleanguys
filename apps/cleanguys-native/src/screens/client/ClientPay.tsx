@@ -2,11 +2,11 @@ import { Linking } from 'react-native';
 import { Button, Card, H1, H2, P } from '@almash/kit/native-app/ui';
 import { Screen } from '../../guide-scroll';
 import { money } from '../../api';
-import { Facts, Loaded, cl, useBack, useLoad, useReloadOnFocus } from './parts';
+import { Facts, Loaded, cl, useBack, useLoad } from './parts';
 
 /** The pay page. Cards are off on the site, so this shows the Interac e-Transfer steps, exactly as the website's pay page does. */
 export function ClientPay({ token }: { token: string }) {
-  const s = useLoad(() => cl.pay(token), [token]); useReloadOnFocus(s.load); const back = useBack();
+  const s = useLoad(() => cl.pay(token), [token]); const back = useBack();
   return (
     <Loaded s={s}>{(v) => {
       const total = money(v.amount_cents); const what = v.what === 'deposit' ? 'your deposit' : v.what === 'tip' ? 'your tip' : 'your invoice';

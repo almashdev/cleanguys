@@ -28,7 +28,7 @@ export function StaffDataChecks() {
         <Section title={`Subcontractor companies (${d.subs.length})`}>
           {d.subs.length === 0 ? <Empty title={r.copy.subsEmpty ?? ''} /> : d.subs.map((s) => (
             <Card key={s.id}>
-              {open(`/staff/subcontractors/${s.id}`) ? <Go title={s.name} trailing={s.status} onPress={open(`/staff/subcontractors/${s.id}`)!} /> : <P>{`${s.name} · ${s.status}`}</P>}
+              {open(`/staff/subcontractors/${s.id}`) ? <Go title={s.name} status={s.status} onPress={open(`/staff/subcontractors/${s.id}`)!} /> : <P>{`${s.name} · ${s.status}`}</P>}
               <Issues issues={s.issues} subject={s.id} done={r.reload} />
               {can ? <OpsForm name="remindDataCheck" label="Email the company what to fix" hidden={{ subject_id: s.id }} /> : null}
             </Card>))}
