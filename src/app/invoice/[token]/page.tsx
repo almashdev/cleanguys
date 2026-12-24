@@ -9,6 +9,7 @@ import { pageMeta } from '@/lib/meta';
 import { dollars, longDay } from '@/lib/money';
 import { payInvoice } from '@/server/actions/client';
 import { TipChoices } from '@/features/client/TipChoices';
+import { GiftUse } from '@/features/client/gift/GiftUse';
 import { brandName, pageBrand, privateSeo } from '@/server/partner';
 
 export const dynamic = 'force-dynamic';
@@ -18,7 +19,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 interface View { number: string; status: string; kind: string; amount_cents: number; due_date: string | null; paid_at: string | null; job_number: string | null; service: string; date: string | null; first_name: string | null;
-  lines: Array<{ label: string; quantity: number; total_cents: number }>; charges: Array<{ label: string; amount_cents: number; tax_cents: number }>; money: { total_cents: number; paid_cents: number; balance_cents: number }; tip?: { on: boolean; max_cents: number; choices: Array<{ pct: number; cents: number }> } }
+  lines: Array<{ label: string; quantity: number; total_cents: number }>; charges: Array<{ label: string; amount_cents: number; tax_cents: number }>; money: { total_cents: number; paid_cents: number; balance_cents: number }; tip?: { on: boolean; max_cents: number; choices: Array<{ pct: number; cents: number }> }; gift_cents: number; gift_ok: boolean }
 
 export default async function InvoicePage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
@@ -36,15 +37,17 @@ export default async function InvoicePage({ params }: { params: Promise<{ token:
           <div className="flex justify-between gap-6 py-2"><dt className="text-foreground">Job total with HST</dt><dd className="text-right font-medium text-foreground">{dollars(i.money.total_cents)}</dd></div>
           <div className="flex justify-between gap-6 py-2"><dt className="text-foreground">Paid so far</dt><dd className="text-right text-foreground">{dollars(i.money.paid_cents)}</dd></div>
           <div className="flex justify-between gap-6 py-3 text-lg"><dt className="font-bold text-foreground">This invoice</dt><dd className="font-bold text-foreground" data-testid="invoice-amount">{dollars(i.amount_cents)}</dd></div>
+          {i.gift_cents ? <div className="flex justify-between gap-6 py-2"><dt className="text-foreground">Paid by gift card</dt><dd className="text-right font-medium text-foreground" data-testid="gift-paid">{dollars(i.gift_cents)}</dd></div> : null}
         </dl>
         {i.due_date && open ? <p className="mt-3 text-sm text-muted-foreground">Due {longDay(i.due_date)}.</p> : null}
       </section>
       <div className="mt-8">
         {i.status === 'paid' ? <p role="status" data-testid="invoice-paid" className="font-semibold text-emerald-800">Paid{i.paid_at ? ` on ${dateTo(i.paid_at)}` : ''}. Thank you for choosing {b.name}.</p>
           : i.status === 'void' ? <p role="status" className="text-foreground">This invoice was cancelled. Nothing is owed on it.</p>
-          : <ClientForm action={payInvoice} label={`Pay ${dollars(i.amount_cents)} by card`} hidden={{ token }} testId="invoice-pay">
+          : <ClientForm action={payInvoice} label={`Pay ${dollars(i.amount_cents - i.gift_cents)} by card`} hidden={{ token }} testId="invoice-pay">
               {i.tip?.on ? <TipChoices choices={i.tip.choices} max={i.tip.max_cents} none /> : null}
             </ClientForm>}
+        {i.gift_ok ? <div className="mt-6"><GiftUse on="invoice" token={token} /></div> : null}
         {open ? <p className="mt-4 text-sm text-muted-foreground">Prefer e-transfer or a cheque? Reply to the invoice email and we will send the details.</p> : null}
         <p className="mt-6 text-foreground">Questions about this invoice? {b.partner ? 'Reply to the invoice email.' : <Link href="/contact" className="text-primary underline">Contact CleanGuys</Link>}</p>
       </div>

@@ -12,8 +12,16 @@ export const sql = (query: string): string => execFileSync('psql', ['-X', '-At',
 export async function signInAs(page: Page, role: 'admin' | 'sales' | 'dispatch' | 'finance', next = '/staff') {
   const r = await fetch(`${HUB}/__staff`, { method: 'POST', body: JSON.stringify({ role }) });
   expect(r.ok).toBe(true);
+  // the What's new pop-up opens once per person after a release and covers the desk on a fresh database: close it when it shows
+  await page.addLocatorHandler(page.getByTestId('whats-new'), () => page.getByTestId('whats-new-dismiss').click());
   await page.goto(`/sso/start?next=${encodeURIComponent(next)}`);
   await page.waitForURL((u) => u.pathname === next.split('?')[0]);
+}
+
+/** Sign in as a client: the session cookie of the sign-in service, answered by the fake hub. */
+export async function signInClient(page: Page, email: string) {
+  const session = { access_token: `test-client.${Buffer.from(email).toString('base64url')}`, refresh_token: 'none', token_type: 'bearer', expires_in: 86_400, expires_at: Math.floor(Date.now() / 1000) + 86_400, user: { id: '55555555-5555-4555-8555-555555555555', email } };
+  await page.context().addCookies([{ name: 'sb-127-auth-token', value: `base64-${Buffer.from(JSON.stringify(session)).toString('base64url')}`, url: process.env.E2E_BASE ?? 'http://localhost:3103' }]);
 }
 
 /** No serious or critical accessibility problem, and no sideways scroll. */

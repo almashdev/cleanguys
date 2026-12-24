@@ -15,5 +15,7 @@
   "/review/[token]": "ClientReview",
   "/sign/[token]": "ClientSign",
   "/tip/[token]": "ClientTip",
-  "/refer/[token]": "none: a referral partner opens this from the email link in the browser; partners are not app users"
+  "/refer/[token]": "none: a referral partner opens this from the email link in the browser; partners are not app users",
+  "/account/documents": "none: the app opens this page in its browser until ClientDocuments is built",
+  "/gift-cards": "none: a gift card is bought on the website, by people who may have no account"
 }

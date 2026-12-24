@@ -80,6 +80,12 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `client_chat_reply` | client | transactional | A reply to your chat | yes |
 | `client_tip_thanks` | client | transactional | Thanks for your tip | yes |
 | `client_birthday_code` | client | marketing | On the client's birthday, their own one-use code (once a year, only with marketing consent; app.job_birthdays, daily at 09:00) | yes |
+| `client_gift_card` | client | transactional | A gift card, to the person it is for, on the day the buyer chose at 9 in the morning (app.gift_send) | yes |
+| `client_gift_card_bought` | client | transactional | The buyer's receipt for a gift card (app.gift_paid) | yes |
+| `client_referral_earned` | client | transactional | Thank you for sending a friend: a one-use code once the friend's first job is paid (app.referral_paid) | yes |
+| `client_season_reminder` | client | marketing | Time for a yearly service (once per service per year, only with marketing consent, off by default; app.job_season, daily at 10:00) | yes |
+| `client_problem_received` | client | transactional | We got your report on a finished job (app.client_problem_add) | yes |
+| `client_problem_answered` | client | transactional | Our answer to that report (app.job_issue_close) | yes |
 | `client_review_request` | client | transactional | How did we do? (once, 24 h after a job is done; app.job_reviews, hourly tick) | yes |
 | `subcontractor_tip` | subcontractor | transactional | A tip for your crew | yes |
 | `staff_calendar_conflict` | staff | staff | A calendar clash | yes |

@@ -57,6 +57,7 @@ Your quote comes by email with a button to see and book it. The page is private 
 1. Open the invoice email and press **Pay your invoice**. The page shows every line, what is paid and what is left.
 2. Press the pay button and pay by card. Your receipt comes by email.
 3. Prefer e-transfer or a cheque? Reply to the invoice email and we send the details.
+4. Got a gift card? Open **Have a gift card?** on the invoice, or on your quote once it is signed, type the code and press **Use my gift card**. Use all of it or a part; what is left stays on the card.
 
 ## Tip your crew {#tip}
 > blurb: Thank the crew after the job.
@@ -75,6 +76,15 @@ Your quote comes by email with a button to see and book it. The page is private 
 6. **History** lists past jobs, invoices and quotes.
 7. **Settings** keeps your name, mobile phone and address; press **Save**. Untick **Text me when it is urgent** to get emails only. **Repeat visits** on your account shows the next visit: **Pause the visits**, **Start the visits again** or **Stop the visits** at any time. You can move a visit online up to two times and not in the last 24 hours; after that, call us. **Birthday** is a month and a day, and you can leave it out. **Delete my account** removes your details once nothing is booked or owed.
 8. **Rewards** shows your tier, what is left to the next one and any code of your own. Paid jobs of the last 12 months count. Your tier's discount is on every new quote by itself. Gave us your birthday? Your own code shows here that day, works once and ends on the date beside it. One discount per quote: the larger one applies.
+9. **Send a friend** has your own link. Your friend gets a percent off a first job, and you get a code by email once that job is paid.
+10. **All documents and receipts** lists your agreements, quotes, invoices and receipts, each with a **Download**.
+
+## After the job {#after}
+> blurb: Book it again, or tell us something is not right.
+
+1. Open the finished job in your account. **Book again** asks for a new quote for the same work at the same address in one tap.
+2. Something missed, not clean or damaged? Open **Report a problem**, say what and where, add photos and press **Send the report**. You have two weeks after the job. We answer by email.
+3. Your report and our answer show on the job. When we come back to make it right, the day shows there too and there is nothing to pay.
 
 ## Rate your job {#rate}
 > blurb: Tell us how the job went, in a few seconds.

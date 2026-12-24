@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation';
 import { PageShell } from '@/components/page-shell';
 import { ClientForm } from '@/features/client/ClientForm';
 import { field, labelCls } from '@/features/client/fields';
+import { GiftUse } from '@/features/client/gift/GiftUse';
 import { server } from '@/lib/db';
 import { dateTo } from '@/lib/clock';
 import { pageMeta } from '@/lib/meta';
@@ -22,7 +23,7 @@ interface View {
   number: string; status: string; name: string | null; service: string; address: { line1?: string; city?: string; postal?: string } | null; open: boolean; min_date: string; chosen_date: string | null; preferred_date: string | null;
   subtotal_cents: number; rush: boolean; rush_cents: number; rush_pct: number; discount_code: string | null; discount_cents: number; discount_label: string | null; override_cents: number | null; tax_cents: number; tax_rate_bp: number;
   total_cents: number; deposit_cents: number; needs_deposit: boolean; note: string | null; expires_at: string | null; signed_at: string | null; deposit_paid_at: string | null; job_number: string | null;
-  decline_reason: string | null; lines: Line[]; cancel: { free_hours: number; late_hours: number; mid_pct: number; late_pct: number }; updates: Array<{ label: string; at: string }>;
+  decline_reason: string | null; lines: Line[]; cancel: { free_hours: number; late_hours: number; mid_pct: number; late_pct: number }; updates: Array<{ label: string; at: string }>; gift_cents: number; gift_ok: boolean;
 }
 
 // The client's quote, by the private link in the quote email: the work and the price, then three steps to book
@@ -53,6 +54,7 @@ export default async function QuotePage({ params, searchParams }: { params: Prom
             {rows.map(([k, v]) => <div key={k} className="flex justify-between gap-6 py-2"><dt className="text-foreground">{k}</dt><dd className="text-right font-medium text-foreground">{v}</dd></div>)}
             <div className="flex justify-between gap-6 py-3 text-lg"><dt className="font-bold text-foreground">Total</dt><dd className="font-bold text-foreground" data-testid="quote-total">{dollars(q.total_cents)}</dd></div>
             {q.deposit_cents ? <div className="flex justify-between gap-6 py-2"><dt className="text-foreground">Deposit to book</dt><dd className="font-medium text-foreground">{dollars(q.deposit_cents)}</dd></div> : null}
+            {q.gift_cents ? <div className="flex justify-between gap-6 py-2"><dt className="text-foreground">Paid by gift card</dt><dd className="font-medium text-foreground" data-testid="gift-paid">{dollars(q.gift_cents)}</dd></div> : null}
           </dl>
           {q.note ? <p className="mt-4 whitespace-pre-wrap rounded-md bg-secondary p-4 text-foreground">{q.note}</p> : null}
           {q.open && q.expires_at ? <p className="mt-4 text-sm text-muted-foreground">This quote is open until {dateTo(q.expires_at)}.</p> : null}
@@ -85,8 +87,8 @@ export default async function QuotePage({ params, searchParams }: { params: Prom
               </div>
             ) : q.needs_deposit ? (
               <div className="mt-6 space-y-3">
-                <p className="text-foreground">Last step: the {dollars(q.deposit_cents)} deposit. It counts toward your total; the balance is invoiced when the job is done.</p>
-                <ClientForm action={payDeposit} label={`Pay the ${dollars(q.deposit_cents)} deposit`} hidden={{ token }} testId="deposit-form" />
+                <p className="text-foreground">Last step: the {dollars(q.deposit_cents)} deposit{q.gift_cents ? `, with ${dollars(q.gift_cents)} already paid by gift card` : ''}. It counts toward your total; the balance is invoiced when the job is done.</p>
+                <ClientForm action={payDeposit} label={q.gift_cents ? `Pay the other ${dollars(q.deposit_cents - q.gift_cents)}` : `Pay the ${dollars(q.deposit_cents)} deposit`} hidden={{ token }} testId="deposit-form" />
               </div>
             ) : null}
             {!q.signed_at && !q.override_cents ? (
@@ -102,6 +104,7 @@ export default async function QuotePage({ params, searchParams }: { params: Prom
           </section>
         )}
 
+        {q.gift_ok ? <GiftUse on="quote" token={token} /> : null}
         {q.updates.length ? (
           <section aria-labelledby="updates"><h2 id="updates" className="font-heading text-xl font-bold text-foreground">Updates</h2>
             <ul className="mt-3 space-y-1 text-foreground">{q.updates.map((u, i) => <li key={i}><span className="text-muted-foreground">{dateTo(u.at)}</span> {u.label}</li>)}</ul></section>

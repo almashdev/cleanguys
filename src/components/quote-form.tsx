@@ -24,6 +24,10 @@ interface QuoteFormProps {
   defaultCity?: string
   /** a prize game code (from the code email link): put in the details for staff */
   prizeCode?: string
+  /** a client's own link was used: their friend gets this percent off a first job */
+  friend?: { code: string; percent: number }
+  /** from a seasonal reminder: the last job's service and address (the email and phone stay on the server) */
+  again?: { token: string; name: string; address: string; city: string; postal: string; property_type: string }
   phone?: string
   phoneDisplay?: string
   standalone?: boolean
@@ -32,7 +36,7 @@ interface Result { ok: boolean; message: string; field?: string; number?: string
 
 const LABELS: Record<string, string> = { name: "your name", contact: "a phone number or an email address", service: "the service you need" }
 
-export function QuoteForm({ defaultPropertyType, defaultService, defaultCity, prizeCode, phone = "+16475753377", phoneDisplay = "(647) 575-3377" }: QuoteFormProps) {
+export function QuoteForm({ defaultPropertyType, defaultService, defaultCity, prizeCode, friend, again, phone = "+16475753377", phoneDisplay = "(647) 575-3377" }: QuoteFormProps) {
   const [sending, setSending] = useState(false)
   const [done, setDone] = useState<Result | null>(null)
   const [problems, setProblems] = useState<string[]>([])
@@ -60,7 +64,7 @@ export function QuoteForm({ defaultPropertyType, defaultService, defaultCity, pr
     const v = (k: string) => String(f.get(k) ?? "").trim()
     const missing: string[] = []
     if (v("name").length < 2) missing.push(LABELS.name)
-    if (!v("phone") && !v("email")) missing.push(LABELS.contact)
+    if (!v("phone") && !v("email") && !again) missing.push(LABELS.contact)
     if (!v("service")) missing.push(LABELS.service)
     if (missing.length) { setProblems(missing.map((m) => `Add ${m}.`)); emitTrack({ k: "friction", d: { topic: "quote" } }); return }
     setProblems([])
@@ -71,10 +75,11 @@ export function QuoteForm({ defaultPropertyType, defaultService, defaultCity, pr
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           name: v("name"), phone: v("phone"), email: v("email"), service: v("service"),
-          property_type: v("propertyType") === "commercial" ? "commercial" : v("homeType") || "house",
+          property_type: v("propertyType") === "commercial" ? "commercial" : again && again.property_type !== "commercial" ? again.property_type : "house",
           address: v("address"), city: v("city"), postal: v("postal"), preferred_date: v("preferredDate"), message: v("message"),
           consent_marketing: f.get("offers") === "on", company_website: v("company_website"), turnstile: v("turnstile"),
-          ref: v("ref"), path: window.location.pathname, visitor: visitorIds().vid,
+          ref: v("ref"), friend: friend?.code, again: again?.token,
+          path: window.location.pathname, visitor: visitorIds().vid,
         }),
       })
       const r = (await res.json()) as Result
@@ -119,6 +124,7 @@ export function QuoteForm({ defaultPropertyType, defaultService, defaultCity, pr
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-12">
           <div className="lg:col-span-2">
+            {friend ? <p role="note" data-testid="friend-offer" className="mb-6 rounded-lg border border-primary/20 bg-primary/10 p-4 text-lg text-foreground">A friend sent you: {friend.percent}% off your first job with CleanGuys. It comes off your quote by itself.</p> : null}
             <form onSubmit={handleSubmit} onInput={onFirstInput} className="space-y-6" noValidate>
               <div className="hidden" aria-hidden="true">
                 <label htmlFor="company_website">Company website</label>
@@ -127,7 +133,7 @@ export function QuoteForm({ defaultPropertyType, defaultService, defaultCity, pr
 
               <div>
                 <Label htmlFor="name" className="text-lg font-medium mb-2 block">Full name <span className="text-destructive">*</span></Label>
-                <Input type="text" id="name" name="name" autoComplete="name" className="text-lg py-6" placeholder="Your full name" />
+                <Input type="text" id="name" name="name" defaultValue={again?.name} autoComplete="name" className="text-lg py-6" placeholder="Your full name" />
               </div>
 
               <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
@@ -141,17 +147,17 @@ export function QuoteForm({ defaultPropertyType, defaultService, defaultCity, pr
                   <AppleRelayNote inputId="email" className="text-sm text-muted-foreground" />
                 </div>
               </div>
-              <p className="-mt-3 text-base text-muted-foreground">Give us a phone number, an email address, or both.</p>
+              <p className="-mt-3 text-base text-muted-foreground">{again ? "Leave these empty and we use the ones we have for you." : "Give us a phone number, an email address, or both."}</p>
 
               <fieldset>
                 <legend className="text-lg font-medium mb-4 block">Property type</legend>
                 <div className="flex gap-6">
                   <label className="flex items-center gap-3 cursor-pointer min-h-12">
-                    <input type="radio" name="propertyType" value="residential" defaultChecked={defaultPropertyType !== "commercial"} className="w-6 h-6 text-primary" />
+                    <input type="radio" name="propertyType" value="residential" defaultChecked={defaultPropertyType !== "commercial" && again?.property_type !== "commercial"} className="w-6 h-6 text-primary" />
                     <span className="text-lg">Residential</span>
                   </label>
                   <label className="flex items-center gap-3 cursor-pointer min-h-12">
-                    <input type="radio" name="propertyType" value="commercial" defaultChecked={defaultPropertyType === "commercial"} className="w-6 h-6 text-primary" />
+                    <input type="radio" name="propertyType" value="commercial" defaultChecked={defaultPropertyType === "commercial" || again?.property_type === "commercial"} className="w-6 h-6 text-primary" />
                     <span className="text-lg">Commercial</span>
                   </label>
                 </div>
@@ -167,16 +173,16 @@ export function QuoteForm({ defaultPropertyType, defaultService, defaultCity, pr
 
               <div>
                 <Label htmlFor="address" className="text-lg font-medium mb-2 block">Street address</Label>
-                <Input type="text" id="address" name="address" autoComplete="address-line1" className="text-lg py-6" placeholder="123 Main Street" />
+                <Input type="text" id="address" name="address" defaultValue={again?.address} autoComplete="address-line1" className="text-lg py-6" placeholder="123 Main Street" />
               </div>
               <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
                 <div>
                   <Label htmlFor="city" className="text-lg font-medium mb-2 block">City</Label>
-                  <Input type="text" id="city" name="city" autoComplete="address-level2" defaultValue={defaultCity ?? ""} className="text-lg py-6" placeholder="Toronto" />
+                  <Input type="text" id="city" name="city" autoComplete="address-level2" defaultValue={again?.city || (defaultCity ?? "")} className="text-lg py-6" placeholder="Toronto" />
                 </div>
                 <div>
                   <Label htmlFor="postal" className="text-lg font-medium mb-2 block">Postal code</Label>
-                  <Input type="text" id="postal" name="postal" autoComplete="postal-code" className="text-lg py-6" placeholder="M4C 1A1" />
+                  <Input type="text" id="postal" name="postal" defaultValue={again?.postal} autoComplete="postal-code" className="text-lg py-6" placeholder="M4C 1A1" />
                 </div>
               </div>
 
