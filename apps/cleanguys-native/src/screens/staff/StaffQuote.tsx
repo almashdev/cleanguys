@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Button, Card, Empty, Field, P } from '@almash/kit/native-app/ui';
 import { dollars, longDay } from '../../api/staff';
+import { staffTierLine, type RewardStatus } from '../../api/rewards';
 import type { ScreenProps } from '../../slice';
 import { useGo } from '../../nav';
 import { ActForm, Choice, Facts, Go, Page, Pill, Section, useRead, when } from './parts';
@@ -10,8 +11,9 @@ import { ActForm, Choice, Facts, Go, Page, Pill, Section, useRead, when } from '
 // changes goes back to draft.
 interface Line { label: string; kind: string; quantity: number; unit_cents: number; total_cents: number; service_slug: string | null }
 interface Quote {
+  rewards: RewardStatus | null;
   id: string; number: string; status: string; token: string; name: string | null; email: string; phone: string | null; service: string; address: { line1?: string; city?: string; postal?: string } | null;
-  preferred_date: string | null; chosen_date: string | null; subtotal_cents: number; rush: boolean; rush_cents: number; discount_code: string | null; discount_cents: number; override_cents: number | null;
+  preferred_date: string | null; chosen_date: string | null; subtotal_cents: number; rush: boolean; rush_cents: number; discount_code: string | null; discount_cents: number; discount_label: string | null; override_cents: number | null;
   tax_cents: number; total_cents: number; deposit_cents: number; note: string | null; sent_at: string | null; expires_at: string | null; signed_at: string | null; deposit_paid_at: string | null;
   decline_reason: string | null; job_id: string | null; job_number: string | null; booked_by: string | null; book_reason: string | null; lead_id: string | null; sign_status: string | null;
   lines: Line[]; services: Array<{ slug: string; name: string; from_cents: number | null }>; history: Array<{ summary: string; at: string }>;
@@ -60,7 +62,7 @@ export function StaffQuote({ params }: ScreenProps) {
       <Section title="Totals" i={1}>
         <Facts rows={[
           ['Lines', dollars(q.subtotal_cents)], ...(q.rush_cents ? [['Rush', dollars(q.rush_cents)] as [string, string]] : []),
-          ...(q.discount_cents ? [[`Code ${q.discount_code}`, `minus ${dollars(q.discount_cents)}`] as [string, string]] : []),
+          ...(q.discount_cents ? [[q.discount_label ?? 'Discount', `minus ${dollars(q.discount_cents)}`] as [string, string]] : []),
           ...(q.override_cents ? [['Hand-set price', dollars(q.override_cents)] as [string, string]] : []),
           ['HST', dollars(q.tax_cents)], ['Total', dollars(q.total_cents)], ['Deposit to book', q.deposit_cents ? dollars(q.deposit_cents) : 'None (under the deposit amount)']]} />
       </Section>
@@ -74,7 +76,7 @@ export function StaffQuote({ params }: ScreenProps) {
         {q.status === 'sent' ? <ActForm name="withdrawQuote" label="Withdraw" kind="quiet" hidden={{ id: q.id }} onDone={done} fields={[{ k: 'reason', label: 'Reason the client reads (optional)', max: 300 }]} /> : null}
         {['expired', 'declined', 'withdrawn'].includes(q.status) ? <ActForm name="reopenQuote" label="Reopen as a draft" hidden={{ id: q.id }} onDone={done} /> : null}
       </Section>
-      <Section title="Contact" i={3}><P>{q.email}</P><P>{q.phone ?? 'No phone'}</P>{q.preferred_date ? <P quiet>Asked for {longDay(q.preferred_date)}</P> : null}</Section>
+      <Section title="Contact" i={3}><P>{q.email}</P><P>{q.phone ?? 'No phone'}</P>{q.rewards ? <P>{staffTierLine(q.rewards)}</P> : null}{q.preferred_date ? <P quiet>Asked for {longDay(q.preferred_date)}</P> : null}</Section>
       <Section title="History" i={4}>{q.history.length ? q.history.map((h, i) => <P key={i}>{`${h.summary} · ${when(h.at)}`}</P>) : <Empty title="Nothing yet." />}</Section>
     </Page>
   );

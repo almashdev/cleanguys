@@ -181,7 +181,10 @@ export async function cancelJob(_: ClientState, f: FormData): Promise<ClientStat
 export async function saveProfile(_: ClientState, f: FormData): Promise<ClientState> {
   const email = await mine();
   if (!email) return { ok: false, message: 'Sign in again to continue.' };
-  try { await server('client_profile_save', { email, name: String(f.get('name') ?? ''), phone: String(f.get('phone') ?? ''), address: String(f.get('address') ?? ''), city: String(f.get('city') ?? ''), texts_on: f.get('texts_on') === 'on' }); }
+  const [month, day] = [f.get('birth_month'), f.get('birth_day')];
+  // sent only when the form asked for it; one half of a date is refused by the database
+  const birthday = month === null ? {} : { birthday: month || day ? `${String(month)}-${String(day ?? '')}`.slice(0, 10) : '' };
+  try { await server('client_profile_save', { ...birthday, email, name: String(f.get('name') ?? ''), phone: String(f.get('phone') ?? ''), address: String(f.get('address') ?? ''), city: String(f.get('city') ?? ''), texts_on: f.get('texts_on') === 'on' }); }
   catch (e) { return { ok: false, message: showable(e) }; }
   revalidatePath('/account/settings');
   return { ok: true, message: 'Saved.' };

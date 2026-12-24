@@ -550,7 +550,7 @@ Features the existing repo has (see `EXISTING.md`) that no inventory row covers.
 | 14 | Exit intent | mig `0101` | Take as is; rename CarmaCars nouns. | Not yet (R2 queue; was: Copy from CarmaCars) |
 | 14 | Greeting by name | mig `0324`, `ch/11-06-greeting-name.md` | Admin To do greeting name only (Settings > My profile stores `users.greeting_name`, mig `0324`); it is not a returning-visitor greeting (that is `0100`/`0060`, see Live chat). | Not yet (R2 queue; was: Copy from CarmaCars) |
 | 15 | Promo codes + expiry | mig `0161`, emails `renter_promo_expiry_*` | Take as is; rename CarmaCars nouns. | Done (R2) |
-| 15 | My discounts | mig `2423`, `/account/rewards` | Take as is; rename CarmaCars nouns. | Not yet (R2 queue; was: Copy from CarmaCars) |
+| 15 | My discounts | mig `2423`, `/account/rewards` | Take as is; rename CarmaCars nouns. | Exists: tiers, birthday code and holiday promo codes, no points (mig `0096`, REQ-056) |
 | 16 | One offer per request | `f/offers`, `/admin/offers/new`, `/staff/offers/new`, `/staff/quotes/new`, mig `0129`, `0177`, `1300` | Adapt: same engine, CleanGuys nouns and rules. | Done (R2) |
 | 16 | Choices drive charges | mig `0250`, `ch/11-04-send-an-offer-one-flow.md` | Adapt: same engine, CleanGuys nouns and rules. | Done (R2) |
 | 16 | Offer expiry, reminders, reopen | mig `0502`, `0569`, `0741`, emails `renter_offer_*` | Adapt: same engine, CleanGuys nouns and rules. | Done (R2) |
@@ -1036,7 +1036,7 @@ Features the existing repo has (see `EXISTING.md`) that no inventory row covers.
 | 15 | "How did you hear about us?" | mig `0410`, `/admin/marketing/report` | Take as is; rename CarmaCars nouns. | Copy from CarmaCars |
 | 15 | Listing channels | `/admin/marketing/channels`, `api/feeds/[token]`, mig `0216` | Adapt: directories. | Copy from CarmaCars |
 | 15 | Marketplace/directory sign-ups | `/admin/marketing/listings` | Adapt: same engine, CleanGuys nouns and rules. | Copy from CarmaCars |
-| 15 | Rewards (loyalty) | `f/rewards`, `sa/rewards.ts`, `/admin/settings/rewards`, `app/account/rewards/follow/[platform]`, mig `0214`, `1305`, `2421`, email `renter_rewards_expiring` | Adapt: same engine, CleanGuys nouns and rules. | Copy from CarmaCars |
+| 15 | Rewards (loyalty) | `f/rewards`, `sa/rewards.ts`, `/admin/settings/rewards`, `app/account/rewards/follow/[platform]`, mig `0214`, `1305`, `2421`, email `renter_rewards_expiring` | Adapt: same engine, CleanGuys nouns and rules. | Exists: tiers, birthday code and holiday promo codes, no points (mig `0096`, REQ-056) |
 | 15 | Reviews: requests | `f/reviews`, `api/jobs/reviews`, `/review/[token]`, mig `0146`, `1870`, emails `renter_review_*` | Take as is; rename CarmaCars nouns. | Copy from CarmaCars |
 | 15 | Reviews: Google sync + outside reviews | `s/reviews/google.ts`, `api/google/reviews/*`, `sa/outside-reviews.ts`, `api/review-photo`, mig `2002`, `/admin/reviews`, `/staff/reviews` | Take as is; rename CarmaCars nouns. | Copy from CarmaCars |
 | 15 | Review helper for staff | `sa/review-helper.ts`, `/staff/review-requests`, `/staff/review/[number]` | Take as is; rename CarmaCars nouns. | Copy from CarmaCars |
@@ -1067,7 +1067,7 @@ Features the existing repo has (see `EXISTING.md`) that no inventory row covers.
 | 15 | Review programme settings | mig `0146_review_requests` (`review_*`), `0061` (`google_review_delay_days`), `1870_r35gaps4_review_preask`, emails `renter_review_ask`, `renter_review_reminder`, `renter_review_final`, `renter_review_preask`, `renter_trip_checkin`, `renter_google_review_request` | Take as is; rename CarmaCars nouns. | Copy from CarmaCars |
 | 15 | Photo scenes for marketing copies | mig `1053_r35s2_marketing_scenes` (`marketing_scenes`, `vehicle_marketing_photos`, `listing_jobs` kind `marketing_photo`), `api/marketing-photos/[vehicle]`, `s/marketing-photos.ts` | Adapt: job sites; rename CarmaCars nouns. | Copy from CarmaCars |
 | 15 | Google review request email | mig `0061`, email `renter_google_review_request` | Take as is; rename CarmaCars nouns. | Copy from CarmaCars |
-| 15 | Renter rewards (CarmaCars Rewards) | mig `0214_rewards`, email `renter_rewards_expiring`, `/account/rewards`, `f/rewards`, `s/actions/rewards.ts`, suite `99_rewards.sql` | Adapt: this business's nouns, fields and rules; rename CarmaCars nouns. | Copy from CarmaCars |
+| 15 | Renter rewards (CarmaCars Rewards) | mig `0214_rewards`, email `renter_rewards_expiring`, `/account/rewards`, `f/rewards`, `s/actions/rewards.ts`, suite `99_rewards.sql` | Adapt: this business's nouns, fields and rules; rename CarmaCars nouns. | Exists: tiers, birthday code and holiday promo codes, no points (mig `0096`, REQ-056) |
 | 15 | Calendar link in the confirmation email and Apple Wallet pass | mig `0215_booking_calendar_wallet`, `f/wallet/pkpass.ts`, `f/portal/booking-ics.ts`, `api/booking-ics/[token]` | Take as is; rename CarmaCars nouns. | Copy from CarmaCars |
 | 19 | Upload choices: camera or photo library | `StaffDocUpload`, `r32-b` | Take as is; rename CarmaCars nouns. | Copy from CarmaCars |
 

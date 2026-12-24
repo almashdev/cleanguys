@@ -1,3 +1,5 @@
+import type { ClientRewards } from './rewards';
+
 // How a job's and a quote's status read to the client.
 export const JOB_STATUS: Record<string, string> = {
   requested: 'Requested', quoted: 'Quoted', quote_accepted: 'Booked, crew to be set', scheduled: 'Scheduled', assigned: 'Crew assigned', en_route: 'On the way',
@@ -9,7 +11,8 @@ export const INVOICE_STATUS: Record<string, string> = { sent: 'To pay', pending:
 export const card = 'block rounded-xl border bg-white p-4';
 
 export interface Account {
-  customer: { name: string | null; phone: string | null; address: string | null; city: string | null; texts_on?: boolean } | null;
+  customer: { name: string | null; phone: string | null; address: string | null; city: string | null; texts_on?: boolean; birthday?: string | null } | null;
+  rewards?: ClientRewards | null;
   quotes: Array<{ number: string; status: string; token: string; service: string; total_cents: number; expires_at: string | null; open: boolean; created_at: string }>;
   requests: Array<{ number: string; service: string; created_at: string }>;
   jobs: Array<{ id: string; job_number: string; status: string; service: string; date: string | null; preferred_date: string | null; total_cents: number }>;

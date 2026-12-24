@@ -2,6 +2,7 @@ import { Linking, View } from 'react-native';
 import { Button, Card, Empty, Note, P } from '@almash/kit/native-app/ui';
 import { space } from '@almash/kit/native-app/theme';
 import { dollars } from '../../api/staff';
+import { staffTierLine, type RewardStatus } from '../../api/rewards';
 import type { ScreenProps } from '../../slice';
 import { useGo } from '../../nav';
 import { ActForm, Facts, Go, Page, Pill, Section, staff, useRead, when } from './parts';
@@ -10,6 +11,7 @@ import { useState } from 'react';
 // The site's /staff/leads/[id]: one lead. Take it, call it on the shared line, move its status, build the quote from
 // its request, note it, merge a repeat, or send a contractor the subcontractor application.
 interface Detail {
+  rewards: RewardStatus | null;
   id: string; created_at: string; status: string; form: string; name: string | null; email: string | null; phone: string | null; city: string | null; postal: string | null; service: string | null;
   source_detail: string | null; search_terms: string | null; landing: string | null; campaign: string | null; merged_into: string | null;
   duplicate_of: { id: string; name: string | null; created_at: string; status: string } | null; repeats: Array<{ id: string; created_at: string; form: string }>;
@@ -55,7 +57,7 @@ export function StaffLead({ params }: ScreenProps) {
           ['Phone', l.phone ? <Button kind="quiet" title={l.phone} onPress={() => Linking.openURL(`tel:${l.phone}`)} /> : 'Not given'],
           ['Email', l.email ? <Button kind="quiet" title={l.email} onPress={() => Linking.openURL(`mailto:${l.email}`)} /> : 'Not given'],
           ['City', [l.city, l.postal].filter(Boolean).join(', ') || 'Not given'],
-          ['Service area', l.in_service_area === true ? 'Inside' : l.in_service_area === false ? 'Outside the service area' : 'Not known yet']]} />
+          ['Service area', l.in_service_area === true ? 'Inside' : l.in_service_area === false ? 'Outside the service area' : 'Not known yet'], ...(l.rewards ? [['Rewards', staffTierLine(l.rewards)] as [string, string]] : [])]} />
         {l.message ? <Card><P>{l.message}</P></Card> : null}
       </Section>
       {l.requests.map((q, i) => (

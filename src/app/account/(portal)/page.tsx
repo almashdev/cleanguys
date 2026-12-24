@@ -6,6 +6,7 @@ import { dollars, longDay } from '@/lib/money';
 import { clientEmail } from '@/server/client';
 import type { Account } from '@/features/client/labels';
 import { ClientForm } from '@/features/client/ClientForm';
+import { nextLine, tierLine } from '@/features/client/rewards';
 import { setRepeat } from '@/server/actions/client';
 
 const DONE = new Set(['completed', 'invoiced', 'paid', 'cancelled']);
@@ -17,6 +18,8 @@ export default async function AccountHome({ searchParams }: { searchParams: Prom
   const quotes = a.quotes.filter((q) => q.open);
   const jobs = a.jobs.filter((j) => !DONE.has(j.status));
   const toPay = a.invoices.filter((i) => i.status !== 'paid' && i.status !== 'void');
+  const r = a.rewards;
+  const next = r ? nextLine(r) : null;
   return (
     <div className="space-y-8">
       <h1 className="text-xl font-semibold">{first ? `Hi ${first}` : 'Your account'}</h1>
@@ -35,6 +38,10 @@ export default async function AccountHome({ searchParams }: { searchParams: Prom
         {jobs.length ? <div className="space-y-2">{jobs.map((j) => <Link key={j.id} href={`/account/jobs/${j.id}`} data-guide="client-job-open" className={`${card} flex items-center justify-between hover:border-teal-600`}><span><span className="font-medium">{j.service}</span><span className="block text-xs text-gray-600">Job {j.job_number} · {j.date ? longDay(j.date) : j.preferred_date ? `asked for ${longDay(j.preferred_date)}` : 'date to be confirmed'}</span></span><span className="text-sm font-semibold">{JOB_STATUS[j.status] ?? j.status}</span></Link>)}</div>
           : <p className="text-sm text-gray-700">No job booked right now. Past jobs are in <Link href="/account/history" className="text-teal-800 underline">History</Link>.</p>}
       </section>
+      {r ? <section aria-labelledby="rewards"><h2 id="rewards" className="mb-2 text-sm font-semibold text-gray-800">Rewards</h2>
+          <div className={`${card} space-y-1 text-sm`} data-testid="rewards"><p className="font-medium">{tierLine(r)}</p>{next ? <p className="text-gray-700">{next}</p> : null}
+            {r.codes.map((c) => <p key={c.code}>{c.label}: <strong>{c.code}</strong>, one use, until {longDay(c.ends_on)}</p>)}
+            {r.birthday_percent && !a.customer?.birthday ? <p><Link href="/account/settings" className="text-teal-800 underline">Add your birthday</Link> for {r.birthday_percent}% off</p> : null}</div></section> : null}
       {a.series?.length ? <section aria-labelledby="repeats"><h2 id="repeats" className="mb-2 text-sm font-semibold text-gray-800">Repeat visits</h2>
           <ul className="space-y-2">{a.series.map((s) => <li key={s.id} className={card}><p className="text-sm"><span className="font-medium">{s.service}</span> every {s.every_weeks === 1 ? 'week' : `${s.every_weeks} weeks`}, {dollars(s.total_cents)} a visit with HST. {s.status === 'active' ? `Next visit ${longDay(s.next_on)}.` : 'Paused.'}{s.until_on ? ` Until ${longDay(s.until_on)}.` : ''}</p>
             <div className="mt-2 flex flex-wrap gap-2">{s.status === 'active' ? <ClientForm action={setRepeat} label="Pause the visits" tone="quiet" hidden={{ id: s.id, status: 'paused' }} /> : <ClientForm action={setRepeat} label="Start the visits again" tone="quiet" hidden={{ id: s.id, status: 'active' }} />}

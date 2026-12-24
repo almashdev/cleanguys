@@ -59,7 +59,7 @@ export function ClientQuote({ token }: { token: string }) {
       const rows: Array<[string, string]> = [
         ...q.lines.map((l) => [`${l.label}${Number(l.quantity) !== 1 ? ` (${Number(l.quantity)} x ${money(l.unit_cents)})` : ''}`, money(l.total_cents)] as [string, string]),
         ...(q.rush_cents ? [[`Rush, ${q.rush_pct}%`, money(q.rush_cents)] as [string, string]] : []),
-        ...(q.discount_cents ? [[`Code ${q.discount_code}`, `minus ${money(q.discount_cents)}`] as [string, string]] : []),
+        ...(q.discount_cents ? [[q.discount_label ?? 'Discount', `minus ${money(q.discount_cents)}`] as [string, string]] : []),
         ...(q.override_cents ? [['Your price', money(q.override_cents)] as [string, string]] : []),
         [`HST ${q.tax_rate_bp / 100}%`, money(q.tax_cents)], ['Total', money(q.total_cents)], ...(q.deposit_cents ? [['Deposit to book', money(q.deposit_cents)] as [string, string]] : [])
       ];

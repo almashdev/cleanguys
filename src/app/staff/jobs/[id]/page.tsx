@@ -6,11 +6,13 @@ import { door, Refusal } from '@/lib/db';
 import { dollars, longDay } from '@/lib/money';
 import { addFee, attachEvidence, decideClaim, openClaim, openDispute, overrideEvidence, removeFee, addCharge, addJobNote, recordTip, answerChange, askRefund, cancelJobStaff, makeInvoice, recordPayment, repeatJob, scheduleJob, setSeries } from '@/server/actions/staff';
 import { requireStaff } from '@/server/session';
+import { staffTierLine, type RewardStatus } from '@/features/client/rewards';
 import { JobSubs } from '@/features/subs/JobSubs';
 import { DataCheckPopup, type Issue } from '@/features/checks/DataCheckPopup';
 
 interface Pay { id: string; reference: string; kind: string; method: string; status: string; amount_cents: number; captured_cents: number; refunded_cents: number; card: string | null; error: string | null; note: string | null; created_at: string }
 interface Job {
+  rewards: RewardStatus | null;
   id: string; job_number: string; status: string; service: string; address: { line1?: string; city?: string; postal?: string } | null; date: string | null; preferred_date: string | null; notes: string | null;
   cancelled_by: string | null; cancel_reason: string | null; alt_contact: { name: string; phone: string | null } | null; start: string | null; end: string | null; fleet_id: string | null; site: boolean; crews: Array<{ id: string; name: string }>; client: { name: string | null; email: string; phone: string | null } | null; crew: string | null;
   quote: { id: string; number: string; signed_at: string | null; deposit_cents: number; deposit_paid_at: string | null; booked_by: string | null; book_reason: string | null } | null;
@@ -124,7 +126,7 @@ export default async function JobPage({ params }: { params: Promise<{ id: string
           </Card>
         </div>
         <div className="min-w-0 space-y-6">
-          <Card title="Client">{j.client ? <p className="text-sm">{j.client.name ?? 'No name'}<br />{j.client.email}<br />{j.client.phone ?? 'No phone'}</p> : <Empty>No client record.</Empty>}
+          <Card title="Client">{j.client ? <p className="text-sm">{j.client.name ?? 'No name'}<br />{j.client.email}<br />{j.client.phone ?? 'No phone'}{j.rewards ? <span className="mt-2 block" data-testid="client-tier">{staffTierLine(j.rewards)}</span> : null}</p> : <Empty>No client record.</Empty>}
             {j.alt_contact ? <p className="mt-3 text-sm">Lets the crew in: {j.alt_contact.name}{j.alt_contact.phone ? `, ${j.alt_contact.phone}` : ''}</p> : null}</Card>
           <Card title="Repeat visits">
             {j.series ? (
