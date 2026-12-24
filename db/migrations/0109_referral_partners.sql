@@ -50,19 +50,19 @@ alter table app.referral_partner enable row level security;
 alter table app.referral_earning enable row level security;
 revoke all on app.referral_partner, app.referral_earning from public, anon, authenticated;
 
-create function app.referral_link(p app.referral_partner) returns text language sql stable security definer set search_path = '' as $$
+create function app.referral_link(p app.referral_partner) returns text language sql stable security definer set search_path = pg_catalog, pg_temp as $$
   select app.setting_text('site_origin') || '/quote?ref=' || p.code $$;
-create function app.referral_page(p app.referral_partner) returns text language sql stable security definer set search_path = '' as $$
+create function app.referral_page(p app.referral_partner) returns text language sql stable security definer set search_path = pg_catalog, pg_temp as $$
   select app.setting_text('site_origin') || '/refer/' || p.view_token $$;
 -- earned less what was put in a payout: below zero after a refund on money already paid out, and the next jobs make it up
-create function app.referral_owed(p_partner uuid) returns bigint language sql stable security definer set search_path = '' as $$
+create function app.referral_owed(p_partner uuid) returns bigint language sql stable security definer set search_path = pg_catalog, pg_temp as $$
   select coalesce((select sum(cents) from app.referral_earning where partner_id = p_partner), 0)
        - coalesce((select sum(amount_cents - reversed_cents) from app.payout where party_id = p_partner and status <> 'canceled'), 0) $$;
-create function app.referral_rate() returns integer language sql stable security definer set search_path = '' as $$
+create function app.referral_rate() returns integer language sql stable security definer set search_path = pg_catalog, pg_temp as $$
   select least(greatest(app.setting_int('referral_commission_bp', 500), 0), 10000) $$;
 
 -- ------------------------------------------------------------------ the lead: null when tagged, else why not
-create function app.referral_tag(p_lead uuid, p_code text) returns text language plpgsql security definer set search_path = '' as $$
+create function app.referral_tag(p_lead uuid, p_code text) returns text language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
 declare l app.lead; r app.referral_partner;
 begin
   select * into r from app.referral_partner where code = upper(btrim(coalesce(p_code, ''))) and active;
@@ -74,7 +74,7 @@ begin
   update app.lead set referral_partner_id = r.id, updated_at = now() where id = l.id;
   return null;
 end $$;
-create function app.referral_lead(p jsonb) returns jsonb language plpgsql security definer set search_path = '' as $$
+create function app.referral_lead(p jsonb) returns jsonb language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
 declare l app.lead; v_no text;
 begin
   select * into l from app.lead where id = (p ->> 'id')::uuid;
@@ -92,7 +92,7 @@ select pg_temp.patch_fn('app.lead_merge(jsonb)'::regprocedure, $old$visitor = co
 select pg_temp.patch_fn('app.lead_row(app.lead)'::regprocedure, $old$'landing', l.landing,$old$, $new$'landing', l.landing, 'referred_by', (select name from app.referral_partner where id = l.referral_partner_id),$new$);
 
 -- ------------------------------------------------------------------ earned, and taken back
-create function app.referral_sync(p_job uuid) returns void language plpgsql security definer set search_path = '' as $$
+create function app.referral_sync(p_job uuid) returns void language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
 declare j public.cleanguys_jobs; r app.referral_partner; e app.referral_earning; v_client text; v_gross bigint; v_net bigint; v_had bigint; v_diff bigint; v_owed bigint; y record;
 begin
   select * into j from public.cleanguys_jobs where id = p_job;
@@ -129,7 +129,7 @@ begin
   perform app.live_bump(array['referrals', 'todos', 'payouts']);
 end $$;
 -- one open To-do for Finance while a partner is owed enough to pay
-create function app.referral_todo(p_partner uuid) returns void language plpgsql security definer set search_path = '' as $$
+create function app.referral_todo(p_partner uuid) returns void language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
 declare v_owed bigint := app.referral_owed(p_partner); v_key text := 'referral:' || p_partner; v_title text;
 begin
   if v_owed < greatest(app.setting_int('referral_payout_min_cents', 2500), 1) then
@@ -145,7 +145,7 @@ begin
   end if;
 end $$;
 -- taking a payment or closing a job never fails over a commission: Finance hear of it instead
-create function app.referral_try(p_job uuid) returns void language plpgsql security definer set search_path = '' as $$
+create function app.referral_try(p_job uuid) returns void language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
 begin
   perform app.referral_sync(p_job);
 exception when others then
@@ -154,7 +154,7 @@ exception when others then
     values ('A referral commission could not be worked out: check the job', left(sqlerrm, 300), 2, 'system', 'referral_failed', 'finance', now() + interval '1 day', (now() at time zone 'America/Toronto')::date, p_job, '/staff/jobs/' || p_job);
   end if;
 end $$;
-create function app.referral_payment_moved() returns trigger language plpgsql security definer set search_path = '' as $$
+create function app.referral_payment_moved() returns trigger language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
 declare v_job uuid;
 begin
   select j.id into v_job from public.cleanguys_jobs j where j.job_number = new.reference
@@ -165,11 +165,11 @@ begin
 end $$;
 create trigger referral_payment_moved after insert or update of status, captured_cents, refunded_cents, disputed, reference on app.payment
   for each row when (new.kind in ('charge', 'manual')) execute function app.referral_payment_moved();
-create function app.referral_job_moved() returns trigger language plpgsql security definer set search_path = '' as $$
+create function app.referral_job_moved() returns trigger language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
 begin perform app.referral_try(new.id); return new; end $$;
 create trigger referral_job_moved after update of status on public.cleanguys_jobs for each row when (new.quote_id is not null and new.status is distinct from old.status) execute function app.referral_job_moved();
 -- a payout that was cancelled or came back is owed again
-create function app.referral_payout_moved() returns trigger language plpgsql security definer set search_path = '' as $$
+create function app.referral_payout_moved() returns trigger language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
 begin
   if exists (select 1 from app.referral_partner where id = new.party_id) then perform app.referral_todo(new.party_id); end if;
   return new;
@@ -177,7 +177,7 @@ end $$;
 create trigger referral_payout_moved after insert or update of status, reversed_cents on app.payout for each row when (new.reference like 'CG-R-%') execute function app.referral_payout_moved();
 
 -- ------------------------------------------------------------------ the desk
-create function app.referral_row(r app.referral_partner) returns jsonb language sql stable security definer set search_path = '' as $$
+create function app.referral_row(r app.referral_partner) returns jsonb language sql stable security definer set search_path = pg_catalog, pg_temp as $$
   select jsonb_build_object('id', r.id, 'name', r.name, 'kind', r.kind, 'code', r.code, 'link', app.referral_link(r), 'active', r.active, 'created_at', r.created_at,
     'leads', (select count(*) from app.lead where referral_partner_id = r.id and merged_into is null),
     'jobs', (select count(distinct job_id) from app.referral_earning where partner_id = r.id),
@@ -185,7 +185,7 @@ create function app.referral_row(r app.referral_partner) returns jsonb language 
     'sent_cents', (select coalesce(sum(amount_cents - reversed_cents), 0) from app.payout where party_id = r.id and status in ('sent', 'reversed')),
     'preparing_cents', (select coalesce(sum(amount_cents), 0) from app.payout where party_id = r.id and status in ('pending', 'held', 'sending', 'failed')),
     'owed_cents', app.referral_owed(r.id)) $$;
-create function app.referral_list(p jsonb) returns jsonb language sql stable security definer set search_path = '' as $$
+create function app.referral_list(p jsonb) returns jsonb language sql stable security definer set search_path = pg_catalog, pg_temp as $$
   select jsonb_build_object('rate_bp', app.referral_rate(), 'min_cents', app.setting_int('referral_payout_min_cents', 2500),
     'rows', (select coalesce(jsonb_agg(app.referral_row(r) order by r.active desc, r.name), '[]'::jsonb) from app.referral_partner r),
     'one', (select app.referral_row(r) || jsonb_build_object('email', r.email, 'phone', r.phone,
@@ -194,10 +194,10 @@ create function app.referral_list(p jsonb) returns jsonb language sql stable sec
         'payouts', (select coalesce(jsonb_agg(jsonb_build_object('id', y.id, 'reference', y.reference, 'cents', y.amount_cents, 'status', y.status, 'eligible_at', y.eligible_at, 'sent_at', y.sent_at, 'why', y.hold_reason) order by y.created_at desc), '[]'::jsonb)
           from app.payout y where y.party_id = r.id)) from app.referral_partner r where r.id::text = p ->> 'id')) $$;
 
-create function app.referral_invite(r app.referral_partner) returns void language sql security definer set search_path = '' as $$
+create function app.referral_invite(r app.referral_partner) returns void language sql security definer set search_path = pg_catalog, pg_temp as $$
   select app.notify('referral_partner_invite', r.email, jsonb_build_object('first_name', app.first_name(r.name), 'code', r.code, 'share_url', app.referral_link(r), 'page_url', app.referral_page(r),
     'percent', trim_scale(app.referral_rate() / 100.0) || '%'), 'referral_partner_invite:' || r.view_token) $$;
-create function app.referral_add(p jsonb) returns jsonb language plpgsql security definer set search_path = '' as $$
+create function app.referral_add(p jsonb) returns jsonb language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
 declare r app.referral_partner; v_name text := btrim(coalesce(p ->> 'name', '')); v_email text := lower(btrim(coalesce(p ->> 'email', ''))); v_phone text := nullif(btrim(coalesce(p ->> 'phone', '')), ''); v_code text;
 begin
   if length(v_name) not between 2 and 120 then raise exception 'Add the partner''s name.' using errcode = 'P0001'; end if;
@@ -215,7 +215,7 @@ begin
   perform app.live_bump(array['referrals']);
   return jsonb_build_object('ok', true, 'id', r.id, 'code', r.code);
 end $$;
-create function app.referral_change(p jsonb) returns jsonb language plpgsql security definer set search_path = '' as $$
+create function app.referral_change(p jsonb) returns jsonb language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
 declare r app.referral_partner;
 begin
   case p ->> 'do'
@@ -230,7 +230,7 @@ begin
   return jsonb_build_object('ok', true);
 end $$;
 -- everything owed goes in one payout; it waits the hold days and is then sent like any other
-create function app.referral_payout(p jsonb) returns jsonb language plpgsql security definer set search_path = '' as $$
+create function app.referral_payout(p jsonb) returns jsonb language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
 declare r app.referral_partner; v_owed bigint; v_min integer := app.setting_int('referral_payout_min_cents', 2500); v_id uuid;
 begin
   select * into r from app.referral_partner where id = (p ->> 'id')::uuid for update;
@@ -249,7 +249,7 @@ begin
 end $$;
 
 -- ------------------------------------------------------------------ the partner's own page: numbers only, never who the client is
-create function app.referral_view(p jsonb) returns jsonb language sql stable security definer set search_path = '' as $$
+create function app.referral_view(p jsonb) returns jsonb language sql stable security definer set search_path = pg_catalog, pg_temp as $$
   select app.referral_row(r) - 'id' || jsonb_build_object('first_name', app.first_name(r.name), 'rate_bp', app.referral_rate(), 'min_cents', app.setting_int('referral_payout_min_cents', 2500),
     'lines', (select coalesce(jsonb_agg(jsonb_build_object('on', (e.created_at at time zone 'America/Toronto')::date, 'service', initcap(replace(j.service_type, '_', ' ')), 'cents', e.cents) order by e.created_at desc, e.id), '[]'::jsonb)
       from (select * from app.referral_earning where partner_id = r.id order by created_at desc limit 100) e join public.cleanguys_jobs j on j.id = e.job_id),

@@ -10,7 +10,7 @@ begin
 end $$;
 
 -- ------------------------------------------------------------------ one rule: what may still be paid
-create function app.payreq_payable(p_reference text) returns boolean language sql stable security definer set search_path = '' as $$
+create function app.payreq_payable(p_reference text) returns boolean language sql stable security definer set search_path = pg_catalog, pg_temp as $$
   select case
     when p_reference like 'CG-T-%' then exists (select 1 from app.tip t join public.cleanguys_jobs j on j.id = t.job_id where t.number = p_reference and t.status = 'pending' and j.status <> 'cancelled')
     when exists (select 1 from public.cleanguys_quotes where number = p_reference) then exists (
@@ -22,11 +22,11 @@ create function app.payreq_payable(p_reference text) returns boolean language sq
        where i.number = p_reference and i.status not in ('paid', 'void') and coalesce(j.status, '') <> 'cancelled')
     else not exists (select 1 from public.cleanguys_jobs where job_number = p_reference and status = 'cancelled') end $$;
 
-create function app.payreq_close(p_references text[]) returns void language sql security definer set search_path = '' as $$
+create function app.payreq_close(p_references text[]) returns void language sql security definer set search_path = pg_catalog, pg_temp as $$
   update app.payment_request set status = 'canceled' where reference = any (p_references) and status = 'open' $$;
 
 -- the same order of locks as a cancellation or a void (job, quote, invoice, then the link), so the two never wait on each other
-create function app.payreq_lock(p_reference text) returns void language plpgsql security definer set search_path = '' as $$
+create function app.payreq_lock(p_reference text) returns void language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
 begin
   perform 1 from public.cleanguys_jobs where id in (select job_id from public.cleanguys_quotes where number = p_reference union all select job_id from public.cleanguys_invoices where number = p_reference) order by id for update;
   perform 1 from public.cleanguys_quotes where number = p_reference for update;
@@ -34,7 +34,7 @@ begin
 end $$;
 
 -- one to-do for one link, whoever reports it first (the pay page or the processor's event)
-create function app.closed_link_todo(r app.payment_request, p_cents bigint) returns void language plpgsql security definer set search_path = '' as $$
+create function app.closed_link_todo(r app.payment_request, p_cents bigint) returns void language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
 begin
   if exists (select 1 from app.todo where kind = 'closed_link_paid' and detail like '%(link ' || left(r.id::text, 8) || ')') then return; end if;
   insert into app.todo (title, detail, priority, source, kind, role, due_at, due, url)
@@ -45,7 +45,7 @@ begin
 end $$;
 
 -- ------------------------------------------------------------------ the links close with what they were for
-create function app.invoice_links_close() returns trigger language plpgsql security definer set search_path = '' as $$
+create function app.invoice_links_close() returns trigger language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
 begin
   if tg_op = 'INSERT' then
     -- the balance is on this invoice now: an unfinished deposit or an older invoice's link would be paid on top of it
@@ -57,14 +57,14 @@ begin
 end $$;
 create trigger invoice_links_close after insert or update of status, amount_cad on public.cleanguys_invoices for each row execute function app.invoice_links_close();
 
-create function app.invoice_paid_stays() returns trigger language plpgsql security definer set search_path = '' as $$
+create function app.invoice_paid_stays() returns trigger language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
 begin
   if old.status = 'paid' and new.status is distinct from 'paid' then raise exception 'Invoice % is paid and stays paid. To give money back, use Refund on the job.', old.number using errcode = 'P0001'; end if;
   return new;
 end $$;
 create trigger invoice_paid_stays before update of status on public.cleanguys_invoices for each row execute function app.invoice_paid_stays();
 
-create function app.quote_links_close() returns trigger language plpgsql security definer set search_path = '' as $$
+create function app.quote_links_close() returns trigger language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
 begin
   if new.status is distinct from old.status and new.status not in ('sent', 'accepted') or new.deposit_cents is distinct from old.deposit_cents then
     perform app.payreq_close(array[new.number]);
@@ -74,17 +74,18 @@ end $$;
 create trigger quote_links_close after update of status, deposit_cents on public.cleanguys_quotes for each row execute function app.quote_links_close();
 
 -- a signature is for the price that was shown: a new total asks for a new one, and the unsigned page with the old price closes
-create function app.quote_price_unsigns() returns trigger language plpgsql security definer set search_path = '' as $$
+create function app.quote_price_unsigns() returns trigger language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
 begin
   if new.total_cents is distinct from old.total_cents and new.job_id is null then
     update app.sign_request set status = 'void', closed_at = now(), closed_reason = 'the price changed' where id = old.sign_request_id and status = 'open';
-    new.sign_request_id := null; new.signed_at := null;
+    new.sign_request_id := null;
+    if new.signed_at is not distinct from old.signed_at then new.signed_at := null; end if;
   end if;
   return new;
 end $$;
 create trigger quote_price_unsigns before update of total_cents on public.cleanguys_quotes for each row execute function app.quote_price_unsigns();
 
-create function app.job_links_close() returns trigger language plpgsql security definer set search_path = '' as $$
+create function app.job_links_close() returns trigger language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
 begin
   if new.status = 'cancelled' and old.status is distinct from 'cancelled' then
     perform app.payreq_close(app.job_refs(new.id) || coalesce((select array_agg(number) from app.tip where job_id = new.id and status = 'pending'), '{}'));
@@ -93,7 +94,7 @@ begin
 end $$;
 create trigger job_links_close after update of status on public.cleanguys_jobs for each row execute function app.job_links_close();
 
-create function app.tip_link_close() returns trigger language plpgsql security definer set search_path = '' as $$
+create function app.tip_link_close() returns trigger language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
 begin
   if new.status = 'void' and old.status = 'pending' and new.payment_request_id is not null then
     update app.payment_request set status = 'canceled' where id = new.payment_request_id and status = 'open';
@@ -148,13 +149,13 @@ select pg_temp.patch_fn('app.payment_manual(jsonb)'::regprocedure, $old$if i.id 
 -- ------------------------------------------------------------------ a deposit started before the last minute may finish
 -- The deposit link lives two hours at most. While one is open with the card form loaded, the quote waits for it instead of
 -- expiring under the client's hands; when it closes unpaid, the next hourly run expires the quote.
-create function app.deposit_started(p_number text) returns boolean language sql stable security definer set search_path = '' as $$
+create function app.deposit_started(p_number text) returns boolean language sql stable security definer set search_path = pg_catalog, pg_temp as $$
   select exists (select 1 from app.payment_request where reference = p_number and status = 'open' and intent_id is not null and expires_at > now()) $$;
 select pg_temp.patch_fn('app.quote_expire(uuid)'::regprocedure, $old$deposit_paid_at is null returning$old$, $new$deposit_paid_at is null and not app.deposit_started(number) returning$new$);
 select pg_temp.patch_fn('app.job_quote_followups()'::regprocedure, $old$deposit_paid_at is null for update$old$, $new$deposit_paid_at is null and not app.deposit_started(number) for update$new$);
 
 -- ------------------------------------------------------------------ Finance matches it or marks it given back
-create function app.payment_match(p jsonb) returns jsonb language plpgsql security definer set search_path = '' as $$
+create function app.payment_match(p jsonb) returns jsonb language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
 declare v_ref text := upper(btrim(coalesce(p ->> 'reference', ''))); j public.cleanguys_jobs; i public.cleanguys_invoices; r app.payment_request; v_back boolean := coalesce((p ->> 'given_back')::boolean, false); u app.payment_unlinked;
 begin
   select * into u from app.payment_unlinked where intent_id = p ->> 'intent_id' and resolution is null for update;

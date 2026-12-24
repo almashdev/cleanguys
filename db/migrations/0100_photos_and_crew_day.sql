@@ -14,11 +14,11 @@ insert into app.settings (key, value, section, label, hint) values
 insert into app.notification_catalogue (code, audience, category, label, trigger, urgent) values
   ('subcontractor_photos_missing', 'crew', 'transactional', 'Photos missing', 'Once, the set number of hours after a job is done without its before or after photo.', false);
 
-create function app.job_photos_missing(p_job uuid) returns text[] language sql stable security definer set search_path = '' as $$
+create function app.job_photos_missing(p_job uuid) returns text[] language sql stable security definer set search_path = pg_catalog, pg_temp as $$
   select array(select k from unnest(array['before', 'after']) k where not exists (select 1 from public.cleanguys_job_photos ph where ph.job_id = p_job and ph.photo_type = k)) $$;
 
 -- the minute tick, hourly
-create function app.job_photo_watch() returns jsonb language plpgsql security definer set search_path = '' as $$
+create function app.job_photo_watch() returns jsonb language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
 declare r record; n integer := 0;
 begin
   for r in select x.* from (
@@ -39,7 +39,7 @@ begin
   return jsonb_build_object('n', n);
 end $$;
 
-create function app.job_photo_arrived() returns trigger language plpgsql security definer set search_path = '' as $$
+create function app.job_photo_arrived() returns trigger language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
 begin
   if cardinality(app.job_photos_missing(new.job_id)) = 0 then
     update app.todo set done_at = now(), closed_by = 'rule' where job_id = new.job_id and kind = 'photos_missing' and done_at is null;

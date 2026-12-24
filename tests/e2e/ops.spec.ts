@@ -44,7 +44,7 @@ test('a windy day is flagged, Dispatch offer another day, the crew open their ro
   const day = sub.getByTestId('crew-day');
   await expect(day).toContainText('3 Oak St');
   expect((await day.innerText()).indexOf('3 Oak St')).toBeLessThan((await day.innerText()).indexOf('2 Oak St'));
-  const maps = await sub.locator('a[href^="https://www.google.com/maps/dir/"]').evaluateAll((a) => a.map((x) => decodeURIComponent((x as HTMLAnchorElement).href)));
+  const maps = await sub.locator('a[href^="https://www.google.com/maps/dir/"]').evaluateAll((a) => a.map((x) => decodeURIComponent((x as HTMLAnchorElement).href).replaceAll('+', ' ')));
   expect(maps.some((h) => h.includes('3 Oak St') && h.includes('2 Oak St'))).toBe(true);
   await expectAccessible(sub, 'the crew day');
   await sub.screenshot({ path: info.outputPath('crew.png'), fullPage: true });

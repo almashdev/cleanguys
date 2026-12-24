@@ -35,36 +35,36 @@ alter table app.weather_day enable row level security;
 revoke all on app.weather_day from public, anon, authenticated;
 
 -- a limit of a service, null when it has none ("weather_<service>_<what>")
-create function app.weather_limit(p_service text, p_what text) returns integer language sql stable security definer set search_path = '' as $$
+create function app.weather_limit(p_service text, p_what text) returns integer language sql stable security definer set search_path = pg_catalog, pg_temp as $$
   select case when s.value #>> '{}' ~ '^-?[0-9]+$' then (s.value #>> '{}')::integer end from app.settings s where s.key = 'weather_' || replace(p_service, '-', '_') || '_' || p_what $$;
-create function app.weather_minds(p_service text) returns boolean language sql stable security definer set search_path = '' as $$
+create function app.weather_minds(p_service text) returns boolean language sql stable security definer set search_path = pg_catalog, pg_temp as $$
   select coalesce(app.weather_limit(p_service, 'wet_pct'), app.weather_limit(p_service, 'wind_kmh'), app.weather_limit(p_service, 'low_c')) is not null $$;
 
 -- where a service area is; a district without its own point takes its city's
-create function app.weather_point(p_area text, out lat double precision, out lng double precision) language sql stable security definer set search_path = '' as $$
+create function app.weather_point(p_area text, out lat double precision, out lng double precision) language sql stable security definer set search_path = pg_catalog, pg_temp as $$
   select x.lat::double precision, x.lng::double precision from app.service_area a join app.place x on x.slug in (a.slug, a.place_slug, a.parent_slug) and x.lat is not null and x.lng is not null
    where a.slug = p_area order by x.slug = a.slug desc, x.slug = a.place_slug desc nulls last limit 1 $$;
 
 -- the forecast nearest an area on a day, read within the last day and a half and within about 60 km
-create function app.weather_at(p_area text, p_day date) returns app.weather_day language sql stable security definer set search_path = '' as $$
+create function app.weather_at(p_area text, p_day date) returns app.weather_day language sql stable security definer set search_path = pg_catalog, pg_temp as $$
   select w.* from app.weather_point(p_area) p join app.weather_day w on w.day = p_day and w.seen_at > now() - interval '36 hours'
    where power((w.lat - p.lat) * 111, 2) + power((w.lng - p.lng) * 80, 2) < 3600
    order by power((w.lat - p.lat) * 111, 2) + power((w.lng - p.lng) * 80, 2) limit 1 $$;
 
-create function app.weather_reasons(p_service text, w app.weather_day) returns text[] language sql stable security definer set search_path = '' as $$
+create function app.weather_reasons(p_service text, w app.weather_day) returns text[] language sql stable security definer set search_path = pg_catalog, pg_temp as $$
   select array_remove(array[
     case when w.wet_pct >= app.weather_limit(p_service, 'wet_pct') then case when w.wet_pct >= 100 then 'rain or snow expected' else w.wet_pct || '% chance of rain or snow' end end,
     case when w.wind_kmh >= app.weather_limit(p_service, 'wind_kmh') then 'wind up to ' || w.wind_kmh || ' km/h' end,
     case when coalesce(w.low_c, w.high_c) < app.weather_limit(p_service, 'low_c') then 'down to ' || trim_scale(coalesce(w.low_c, w.high_c)) || ' degrees' end], null) $$;
 
 -- the flag of a job on its day: null when the weather is fine, unknown, or the job is under way
-create function app.job_weather(j public.cleanguys_jobs) returns jsonb language sql stable security definer set search_path = '' as $$
+create function app.job_weather(j public.cleanguys_jobs) returns jsonb language sql stable security definer set search_path = pg_catalog, pg_temp as $$
   select jsonb_build_object('day', w.day, 'why', array_to_string(r, ', '), 'summary', w.summary, 'seen_at', w.seen_at)
     from app.weather_at(app.job_area_slug(j), j.scheduled_date) w cross join lateral app.weather_reasons(app.job_service_slug(j), w) r
    where app.setting_bool('weather_on', true) and j.status in ('scheduled', 'assigned') and j.scheduled_date >= (now() at time zone 'America/Toronto')::date and w.day is not null and cardinality(r) > 0 $$;
 
 -- the next day in the forecast with fine weather when the job's own crew is free at the same time
-create function app.job_weather_next(j public.cleanguys_jobs) returns date language sql stable security definer set search_path = '' as $$
+create function app.job_weather_next(j public.cleanguys_jobs) returns date language sql stable security definer set search_path = pg_catalog, pg_temp as $$
   select d.day from generate_series(j.scheduled_date + 1, (now() at time zone 'America/Toronto')::date + 7, interval '1 day') g cross join lateral (select g::date as day) d
     cross join lateral app.weather_at(app.job_area_slug(j), d.day) w
    where w.day is not null and cardinality(app.weather_reasons(app.job_service_slug(j), w)) = 0
@@ -72,13 +72,13 @@ create function app.job_weather_next(j public.cleanguys_jobs) returns date langu
    order by d.day limit 1 $$;
 
 -- what to read: the box around the jobs of the next days whose service minds the weather; null when there is none
-create function app.weather_begin() returns jsonb language sql stable security definer set search_path = '' as $$
+create function app.weather_begin() returns jsonb language sql stable security definer set search_path = pg_catalog, pg_temp as $$
   select case when app.setting_bool('weather_on', true) and count(p.lat) > 0 then jsonb_build_object('west', min(p.lng) - 0.4, 'south', min(p.lat) - 0.3, 'east', max(p.lng) + 0.4, 'north', max(p.lat) + 0.3) end
     from public.cleanguys_jobs j cross join lateral app.weather_point(app.job_area_slug(j)) p
    where j.status in ('scheduled', 'assigned') and j.scheduled_date between (now() at time zone 'America/Toronto')::date and (now() at time zone 'America/Toronto')::date + 7
      and app.weather_minds(app.job_service_slug(j)) $$;
 
-create function app.weather_save(p jsonb) returns jsonb language plpgsql security definer set search_path = '' as $$
+create function app.weather_save(p jsonb) returns jsonb language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
 declare v_today date := (now() at time zone 'America/Toronto')::date; r record; v_next date; n integer := 0; v_title text;
 begin
   insert into app.weather_day (station, day, lat, lng, wet_pct, wind_kmh, low_c, high_c, summary)
@@ -103,7 +103,7 @@ begin
   return jsonb_build_object('todos', n);
 end $$;
 
-create function app.job_weather_moved() returns trigger language plpgsql security definer set search_path = '' as $$
+create function app.job_weather_moved() returns trigger language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
 begin
   if new.scheduled_date is distinct from old.scheduled_date or new.status not in ('scheduled', 'assigned') then
     update app.todo set done_at = now(), closed_by = 'rule' where job_id = new.id and kind = 'job_weather' and done_at is null;
