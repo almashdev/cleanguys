@@ -98,6 +98,11 @@ export const CATALOGUE = defineTemplates({
   subcontractor_domain_payment_failed: { category: 'transactional', subject: 'Your own domain payment failed' },
   subcontractor_domain_ending: { category: 'transactional', subject: 'Your own domain ends soon' },
   subcontractor_domain_ended: { category: 'transactional', subject: 'Your site is back on its free address' },
+  subcontractor_plan_on: { category: 'transactional', subject: 'Pro is on for your site' },
+  subcontractor_plan_receipt: { category: 'transactional', subject: 'Pro renewed: your receipt' },
+  subcontractor_plan_payment_failed: { category: 'transactional', subject: 'Your Pro payment did not go through' },
+  subcontractor_plan_ending: { category: 'transactional', subject: 'Pro ends soon' },
+  subcontractor_plan_ended: { category: 'transactional', subject: 'Your site is on the free plan' },
   subcontractor_new_lead: { category: 'transactional', subject: 'New request from your site' },
   subcontractor_site_booking: { category: 'transactional', subject: 'Booked from your site' },
   staff_subcontractor_application: { category: 'staff', subject: 'New subcontractor application' },
@@ -397,6 +402,18 @@ Object.assign(TEMPLATES, {
     lines: [`You cancelled the monthly payment. ${s(v.domain)} stays on until ${s(v.date)}, then your site goes back to ${s(v.site_url)}.`, 'You can subscribe again any time.'], cta: 'Manage your site' }),
   subcontractor_domain_ended: (v, b) => sub({ v, b, subject: 'Your site is back on its free address', preheader: s(v.site_url), heading: 'Your site is on its free address',
     lines: [`${s(v.domain)} is off, so your site is now at ${s(v.site_url)}. Clients who open the old link there are not lost: add the domain again any time and subscribe.`, 'Your site, prices and requests are unchanged.'], cta: 'Manage your site' }),
+  subcontractor_plan_on: (v, b) => sub({ v, b, subject: v.included ? 'Pro is included for your site' : s(v.number).startsWith('PLAN-') ? `Pro is on. Receipt ${s(v.number)}` : 'Pro stays on for your site', preheader: v.included ? 'Nothing to pay.' : `Renews on ${s(v.date, 'the same day each month')}.`, heading: v.included ? 'Pro is included for you' : 'Pro is on',
+    lines: [v.included ? `Your partner site has Pro at no charge${s(v.date) ? ` until ${s(v.date)}` : ''}.` : `Your partner site is on Pro. It renews on ${s(v.date, 'the same day each month')} from the same card until you stop it on My site.`,
+      'You can use your own domain, show every service, and your site has no "Powered by" line. Your logo is in the emails your clients get.'],
+    rows: s(v.number).startsWith('PLAN-') ? rowsOf([['Receipt', v.number], ['Paid', v.amount]]) : [], cta: 'Open My site' }),
+  subcontractor_plan_receipt: (v, b) => sub({ v, b, subject: `Pro renewed. Receipt ${s(v.number)}`, preheader: `Paid until ${s(v.date)}.`, heading: 'Pro renewed',
+    lines: [`We took the monthly payment for Pro from your card. It is paid until ${s(v.date)}.`], rows: rowsOf([['Receipt', v.number], ['Paid', v.amount]]), after: ['You can stop Pro on My site at any time. It then stays on to the end of the month you paid for.'], cta: 'Open My site' }),
+  subcontractor_plan_payment_failed: (v, b) => sub({ v, b, subject: v.last_days ? `Last days of Pro: pay by ${s(v.grace)}` : 'Your Pro payment did not go through', preheader: `Pro stays on until ${s(v.grace)}.`, heading: v.last_days ? 'Pro ends soon' : 'Your Pro payment did not go through',
+    lines: [`${v.last_days ? 'We still could not take' : 'We could not take'} the monthly payment of ${s(v.amount)}.${s(v.reason) ? ` The bank said: ${s(v.reason)}` : ''}`, `Pro stays on until ${s(v.grace)}. Pay with another card on My site before then. If it is not paid, your site goes back to the free plan at ${s(v.site_url)}.`], cta: 'Pay with another card' }),
+  subcontractor_plan_ending: (v, b) => sub({ v, b, subject: `Pro ends on ${s(v.date)}`, preheader: 'Nothing more is charged.', heading: 'You stopped Pro',
+    lines: [`Pro stays on until ${s(v.date)} and nothing more is charged. Then your site goes back to the free plan at ${s(v.site_url)}.`, 'Changed your mind? Press Keep Pro on My site before that day.'], cta: 'Open My site' }),
+  subcontractor_plan_ended: (v, b) => sub({ v, b, subject: 'Your site is on the free plan', preheader: s(v.site_url), heading: 'Your site is on the free plan',
+    lines: [`Pro has ended. Your site stays up at ${s(v.site_url)}.${s(v.domain) ? ` ${s(v.domain)} no longer opens it.` : ''}`, 'Your prices, your requests and your domain settings are kept. Choose Pro again any time and everything is back.'], cta: 'Open My site' }),
   subcontractor_new_lead: (v, b) => sub({ v, b, subject: `New request from your site: ${s(v.service, 'a job')}`, preheader: `${s(v.number)}${s(v.city) ? `, ${s(v.city)}` : ''}. Quote it in your portal.`, heading: 'A new request from your site',
     lines: ['A client asked for a quote on your site. Send the quote from your portal; the client gets it in your name.'], rows: rowsOf([['Request', v.number], ['Service', v.service], ['City', v.city]]), cta: 'Quote it now' }),
   subcontractor_site_booking: (v, b) => sub({ v, b, subject: `Booked from your site: job ${s(v.job_number)}`, preheader: `${s(v.service)} on ${s(v.date)}.`, heading: 'A booking from your site',
@@ -500,7 +517,7 @@ export function partnerSkin(m: { subject: string; html: string; text: string }, 
   const noAccount = (x: string) => x.replace(/[^.>\n]*\byour account\b[^.<\n]*\.\s?/gi, '');
   const swap = (x: string) => noAccount(x.replace(/CleanGuys/g, name).replace(/Clean Guys/gi, name).replace(new RegExp(`^.*${acct}.*$`, 'gm'), '')).replace(/\n{3,}/g, '\n\n');
   const html = noAccount(m.html.replace(new RegExp(`<table role="presentation" cellpadding="0" cellspacing="0" style="margin:8px 0 24px;"><tr><td[^>]*><a href="${acct}[^"]*"[^>]*>[^<]*</a></td></tr></table>`, 'g'), ''))
-    .replace(/Clean<span style="color:[^"]*;">Guys<\/span>/, esc(name))
+    .replace(/Clean<span style="color:[^"]*;">Guys<\/span>/, `${brand.partner?.logo ? `<img src="${brand.origin}/api/wl/logo" alt="" width="40" height="40" style="display:inline-block;width:40px;height:40px;object-fit:contain;background:#ffffff;border-radius:6px;vertical-align:middle;margin-right:10px;">` : ''}${esc(name)}`)
     .replaceAll(THEME.teal, color)
     .replace(/text-transform:uppercase;/, '');
   return { subject: swap(m.subject), html: html.replace(/CleanGuys/g, esc(name)).replace(/Clean Guys/gi, esc(name)), text: swap(m.text) };

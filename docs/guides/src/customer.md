@@ -69,7 +69,7 @@ Your quote comes by email with a button to see and book it. The page is private 
 > blurb: Sign in with a link by email; follow your quotes, jobs and invoices.
 
 1. Open My Account and type your **Email address**.
-2. Press **Email me a sign-in link** and open the link in the email we send, on the same device.
+2. Press **Email me a sign-in link** and open the link in the email we send, on the same device. Or press **Continue with your Almash account** to use one login for every Almash business.
 3. Your account shows what is **To pay**, **Your next visit** with its date, crew and address, your open **Quotes**, your **Documents and invoices** and the **Latest updates** we sent you.
 4. **Ask for a quote** asks for another service: choose the **Service**, write the **Address** and press **Send my request**.
 5. Open a job to see its progress, its photos before and after and messages from us. From there you can **Move the date (same price)**, **Add hours to the job** or **Cancel the job**. Once the date is set, **Add the visit to your calendar** downloads an invite. Someone else lets the crew in? Write their name and mobile under **Someone else lets the crew in** and press **Save the contact**.

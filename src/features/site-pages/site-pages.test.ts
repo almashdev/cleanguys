@@ -17,7 +17,7 @@ import { MOBILE_ROUTES, matchRoute } from '@/features/mobile/contract';
 const c = ctxOf(FALLBACK_FACTS, 'https://cleanguys.ca');
 const place = { slug: 'toronto', name: 'Toronto', kind: 'city', cc: 'CA', country: 'Canada', admin1: '08', region: 'Ontario', lat: 43.7, lng: -79.4, population: 2700000, facts: true } as const;
 const sv = { slug: 'window-cleaning', name: 'Window Cleaning', summary: 'Clear windows.', seasonal: false, from_price_cents: 15000 };
-const partner = { id: 'p1', brand_name: 'Pro Clean', tagline: 'We clean', about: 'About text', color: '#336699', logo_key: null, phone: '+16475550000', email: 'hi@pro.example.ca', origin: 'https://pro.example.ca', slug: 'pro', services: [{ slug: 'windows', name: 'Windows', summary: 'Glass.', from_cents: 9000, price_unit: 'per visit' }], areas: ['Toronto'], tax_rate_bp: 1300 };
+const partner = { id: 'p1', brand_name: 'Pro Clean', tagline: 'We clean', about: 'About text', color: '#336699', logo_key: null, phone: '+16475550000', email: 'hi@pro.example.ca', origin: 'https://pro.example.ca', slug: 'pro', services: [{ slug: 'windows', name: 'Windows', summary: 'Glass.', from_cents: 9000, price_unit: 'per visit' }], areas: ['Toronto'], tax_rate_bp: 1300, badge: false };
 
 const every = (): Array<[string, PageDoc]> => [
   ['home', homeDoc(c)], ['services', servicesDoc(c)], ['about', aboutDoc(c)], ['commercial', commercialDoc(c)], ['how', howItWorksDoc()], ['faq', faqDoc()], ['contact', contactDoc(c)],

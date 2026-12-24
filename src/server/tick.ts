@@ -12,7 +12,7 @@ import { documents, esignDb } from '@/integrations/esign';
 import { hubPost } from './session';
 import { queueManualPayouts, runPayouts } from '@almash/kit/payments';
 import { payDb, payments, paymentsReady, sendAirwallexPayouts } from '@/integrations/payments';
-import { subscriptions } from '@/integrations/subscriptions';
+import { planCharge, renewDue } from '@almash/kit/plans/run';
 import { facts } from './facts';
 import { runPush } from './push';
 import { forecast, type Box } from '@/integrations/weather';
@@ -26,7 +26,7 @@ interface Claimed {
   rows: Array<{ id: string; to_address: string; subject: string; html: string; body_text: string; category: string; attempts: number; unsubscribe_url: string | null; template: string | null; vars: Record<string, unknown>; reply_to: string | null; site_id: string | null }>;
   suppressed: string[]; unsubscribed: string[]; ses_used_today: number; resend_used_today: number;
   /** partner sites of the claimed rows (0038): name, colour, origin, sender (no-reply@<name>.<root>, 0040), reply address */
-  sites?: Record<string, { name: string; color: string; origin: string; from: string; email: string; phone: string; legal_name: string; address: string }>;
+  sites?: Record<string, { name: string; color: string; logo?: boolean; origin: string; from: string; email: string; phone: string; legal_name: string; address: string }>;
   settings: { from_name: string; from_address: string; ses_enabled: boolean; transactional_fallback: boolean; ses_daily_cap: number; resend_daily_cap: number; quiet_from: number; quiet_until: number };
 }
 /** Sent mail in a local or test run (EMAIL_PROVIDER=fake): kept in memory so a test can read it, never on the network. */
@@ -64,7 +64,7 @@ export async function sendOutbox(now = new Date()): Promise<{ sent: number; held
   for (const r of c.rows) {
     const site = r.site_id ? c.sites?.[r.site_id] : undefined;
     if (r.site_id && (!site || !/^no-reply@[a-z0-9.-]+\.[a-z]{2,}$/.test(site.from))) { unrendered.push({ id: r.id, error: 'partner sender not set' }); continue; }
-    const b = site ? { name: site.name, origin: site.origin, phone: site.phone, email: site.email, legalName: site.legal_name, address: site.address, tagline: '', partner: { color: site.color } } : brand;
+    const b = site ? { name: site.name, origin: site.origin, phone: site.phone, email: site.email, legalName: site.legal_name, address: site.address, tagline: '', partner: { color: site.color, logo: site.logo === true } } : brand;
     const m = r.template ? renderEmail(r.template, site ? partnerVars(r.vars, site.origin) : r.vars, b, r.unsubscribe_url) : { subject: r.subject, html: r.html, text: r.body_text };
     // a row with no template, or a category the routing does not know, is failed and never sent
     if (!m || !m.subject || !isMessageCategory(r.category)) { unrendered.push({ id: r.id, error: 'no template or unknown category' }); continue; }
@@ -113,13 +113,8 @@ async function indexNow(): Promise<void> {
   await server('indexnow_result', { ok, retry_after: retry && /^\d+$/.test(retry) ? retry : '', urls: q.urls });
 }
 
-export async function wlDomains(): Promise<{ ended: number; cancelled: number }> {
-  const r = await server<{ ended: number; cancel: string[] }>('job_wl_domains');
-  let cancelled = 0;
-  // a subscription whose payments kept failing is stopped at the provider too, so the company is never billed for a domain that is off
-  if (r.cancel.length && paymentsReady() && subscriptions()) for (const id of r.cancel) { try { await subscriptions()!.cancel(id, false); cancelled++; } catch { /* the next run ends nothing twice: the database already marked it ended; the provider ends it after its own retries */ } }
-  return { ended: r.ended, cancelled };
-}
+/** Pro on partner sites (0111): renewals from the card on file, plans that end, answers that were lost. Nothing is charged while cards are off. */
+export const plansDue = () => renewDue(payDb, { charge: paymentsReady() ? planCharge(payments().adapter, payDb) : null });
 
 /** The forecast around the jobs of the next days. A service that does not answer changes nothing: the last forecast
  *  stays until it is a day and a half old, and the run says so instead of failing. */
@@ -195,7 +190,8 @@ export const JOBS: readonly Job[] = [
   { name: 'ledger', every: 5, run: () => server('job_ledger') },
   { name: 'clock_close', every: 60, run: () => server('job_clock_close') },
   // partner sites (0040): an own domain whose payment failed past its grace, or whose cancelled month ran out, goes back to the free address
-  { name: 'wl_domains', every: 5, run: wlDomains },
+  { name: 'wl_domains', every: 5, run: () => server('job_wl_domains') },
+  { name: 'plans', every: 5, run: plansDue },
   // release 4 (the CarmaCars release 48 port, 0050): staff inactivity, academy reminders, listings to renew, dispute deadlines
   { name: 'staff_inactivity', dailyAt: '06:30', run: () => server('job_staff_inactivity') },
   { name: 'academy_nudges', every: 60, run: () => server('job_academy_nudges') },

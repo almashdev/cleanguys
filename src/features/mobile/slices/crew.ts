@@ -2,7 +2,10 @@ import { server, Refusal } from '@/lib/db';
 import { documents } from '@/integrations/esign';
 import { COPY } from '@/features/subs/copy';
 import { STEP_LABEL } from '@/features/subs/labels';
-import { bankParams, cancelDomainWith, checkDomainWith, colourRefusal, startAgreement, subscribeDomainWith, type SubCall } from '@/features/subs/glue';
+import { bankParams, buyPlanWith, changePlanWith, checkDomainWith, colourRefusal, startAgreement, type SubCall } from '@/features/subs/glue';
+import { planForApp, type SitePlan } from '@/features/subs/plan';
+import { paymentsReady } from '@/integrations/payments';
+import { env } from '@/lib/env';
 import { dollars } from '@/lib/money';
 import { learn } from '@/features/learn/server';
 import { storeFile, type SubHome } from '@/server/sub';
@@ -41,14 +44,22 @@ export const routes: readonly MobileRoute[] = [
   r('POST', '/crew/site/publish', 30, 'Put the site live or take it offline'),
   r('POST', '/crew/site/domain', 30, 'Write the own domain'),
   r('POST', '/crew/site/domain/check', 20, 'Check the domain record'),
-  r('POST', '/crew/site/domain/subscribe', 10, 'Start the monthly payment for the own domain; answers the payment page'),
-  r('POST', '/crew/site/domain/cancel', 10, 'Cancel the monthly payment for the own domain'),
+  r('POST', '/crew/site/plan', 10, 'Free and Pro: choose or pay answers the payment page, cancel and resume change the plan'),
+  // the apps installed before Pro (0111) call these two
+  r('POST', '/crew/site/domain/subscribe', 10, 'Start Pro; answers the payment page'),
+  r('POST', '/crew/site/domain/cancel', 10, 'Stop Pro at the end of the paid month'),
   r('GET', '/crew/site/leads/:id', 120, 'One request from the company\'s site, with the words'),
   r('POST', '/crew/site/leads/:id/quote', 20, 'Send the quote for a request')
 ];
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const MAX_FILE = 3_200_000;
+
+/** Start Pro, or pay an overdue month: the pay page, opened in the phone's browser (its link is the key, no sign-in). */
+async function planPage(call: SubCall): Promise<Response> {
+  const o = await buyPlanWith(call);
+  return o.ok ? done({ url: `${env.siteOrigin}${o.url}` }) : fail(o.message, 'refused', 422);
+}
 
 async function handle(ctx: MobileCtx): Promise<Response> {
   const session = ctx.session!;
@@ -164,11 +175,13 @@ async function handle(ctx: MobileCtx): Promise<Response> {
     }
 
     case 'GET /crew/site': {
-      const d = await call<{ on: boolean; fee_pct: number; domain_price_cents: number; domain_grace_days: number; leads: unknown[]; site: { domain: { name: string | null } } | null }>('wl_site_get'); const c = COPY.site;
+      const d = await call<SitePlan & { on: boolean; fee_pct: number; domain_price_cents: number; service_limit: number | null; services: unknown[]; leads: unknown[]; site: { domain: { name: string | null; live: boolean; txt_name: string; token: string } } | null }>('wl_site_get'); const c = COPY.site, dm = d.site?.domain;
       const price = `${dollars(d.domain_price_cents)} a month`;
       return done({ ...d, copy: { title: c.title, off: c.off, notReady: c.notReady, sub: c.sub(d.fee_pct), statusTitle: c.statusTitle, live: c.live, offline: c.offline, draft: c.draft, brandTitle: c.brandTitle, setupTitle: c.setupTitle,
-        pricesLegend: c.pricesLegend, noFloor: c.noFloor, leadsTitle: c.leadsTitle(d.leads.length), leadsEmpty: c.leadsEmpty, domainTitle: c.domainTitle, domainFree: c.domainFree(price), price,
-        domainRecord: c.domainRecord, domainAlias: c.domainAlias, domainSubscribe: c.domainSubscribe(price, d.site?.domain.name ?? '', d.domain_grace_days), domainEnded: c.domainEnded } });
+        pricesLegend: c.pricesLegend, noFloor: c.noFloor, leadsTitle: c.leadsTitle(d.leads.length), leadsEmpty: c.leadsEmpty, domainTitle: c.domainTitle, domainFree: c.domainFree, price, limit: d.service_limit !== null && d.services.length > d.service_limit ? c.limit(d.service_limit) : '',
+        domainRecords: c.domainRecords, domainRecord: dm?.name ? c.domainRecord(dm.txt_name, dm.token) : '', domainAlias: c.domainAlias, domainState: dm?.name ? (dm.live ? c.domainServes(dm.name) : c.domainWaits(dm.name)) : '',
+        // read by the apps installed before Pro
+        domainSubscribe: dm?.name ? c.domainWaits(dm.name) : '', domainEnded: c.domainWaits(dm?.name ?? 'Your domain') } });
     }
     case 'POST /crew/site': {
       const b = readSite(ctx.body);
@@ -193,8 +206,14 @@ async function handle(ctx: MobileCtx): Promise<Response> {
       await call('wl_domain_set', { domain }); return ok(domain ? COPY.site.domainSaved : COPY.site.domainRemoved);
     }
     case 'POST /crew/site/domain/check': { const o = await checkDomainWith(call); return o.ok ? ok(o.message) : fail(o.message, 'refused', 422); }
-    case 'POST /crew/site/domain/subscribe': { const o = await subscribeDomainWith(call); return o.ok ? done({ url: o.url }) : fail(o.message, 'refused', 422); }
-    case 'POST /crew/site/domain/cancel': { const o = await cancelDomainWith(call); return o.ok ? ok(o.message) : fail(o.message, 'refused', 422); }
+    case 'POST /crew/site/plan': {
+      const what = String((ctx.body as { do?: unknown } | null)?.do ?? '');
+      if (what === 'cancel' || what === 'resume') { const o = await changePlanWith(call, what); return o.ok ? ok(o.message) : fail(o.message, 'refused', 422); }
+      if (what !== 'choose' && what !== 'pay') return bad('Choose what to do with your plan.');
+      return planPage(call);
+    }
+    case 'POST /crew/site/domain/subscribe': return planPage(call);
+    case 'POST /crew/site/domain/cancel': { const o = await changePlanWith(call, 'cancel'); return o.ok ? ok(o.message) : fail(o.message, 'refused', 422); }
     case 'GET /crew/site/leads/:id': {
       if (!id || !UUID.test(id)) return notFound();
       const l = await call<{ floor_cents: number | null } | null>('wl_lead_get', { id });

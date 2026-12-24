@@ -1,14 +1,12 @@
 import 'server-only';
 import { createSignRequest } from '@almash/kit/esign';
+import { startPlanPurchase } from '@almash/kit/plans/run';
 import { encryptField, fieldKeysFromEnv, last4 } from '@almash/kit/security';
-import { env } from '@/lib/env';
-import { server } from '@/lib/db';
 import type { ServerName } from '@/lib/db/types';
 import { esignDb } from '@/integrations/esign';
-import { payments, paymentsReady } from '@/integrations/payments';
-import { domainEventFromFacts } from '@/integrations/subscriptions/core';
-import { subscriptions } from '@/integrations/subscriptions';
-import { domainPointsAtSite } from '@/server/domain';
+import { payDb, payments, paymentsReady } from '@/integrations/payments';
+import { ownDomainState } from '@/server/domain';
+import { busy, SLOW } from '@/server/pay-link';
 import { COPY } from './copy';
 
 // The subcontractor steps that need more than one database call. The site's actions (cookie session) and the native
@@ -48,37 +46,25 @@ export async function startAgreement(call: SubCall): Promise<{ token: string }> 
 }
 
 export async function checkDomainWith(call: SubCall): Promise<Outcome> {
-  const ctx = await call<{ domain: string | null; slug: string }>('wl_domain_context', {});
-  const site = await call<{ root: string | null }>('wl_site_get');
-  if (!ctx.domain || !site.root) return { ok: false, message: COPY.site.domainWrite };
-  if (!(await domainPointsAtSite(ctx.domain, `${ctx.slug}.${site.root}`))) return { ok: false, message: COPY.site.domainMissing };
-  await call('wl_domain_verified', { domain: ctx.domain });
-  return { ok: true, message: COPY.site.domainVerified };
+  const c = await call<{ domain: string | null; token: string; target: string | null; pro: boolean }>('wl_domain_context');
+  if (!c.domain || !c.target) return { ok: false, message: COPY.site.domainWrite };
+  const state = await ownDomainState(c.domain, c.target, c.token);
+  if (state !== 'ok') return { ok: false, message: state === 'txt' ? COPY.site.domainNoTxt : COPY.site.domainNoPoint(c.target) };
+  await call('wl_domain_verified', { domain: c.domain, token: c.token });
+  return { ok: true, message: c.pro ? COPY.site.domainOpen : COPY.site.domainVerified };
 }
 
-export async function subscribeDomainWith(call: SubCall): Promise<{ ok: true; url: string } | { ok: false; message: string }> {
-  if (!paymentsReady()) return { ok: false, message: COPY.site.domainCardsClosed };
-  const ctx = await call<{ fleet_id: string; company: string; email: string; domain: string; customer_id: string | null; price_cents: number }>('wl_domain_context', { for: 'subscribe' });
-  let customer = ctx.customer_id;
-  if (!customer) {
-    customer = (await payments().adapter.createCustomer({ email: ctx.email, name: ctx.company, partyId: ctx.fleet_id, idempotencyKey: `domain-customer:${ctx.fleet_id}` })).id;
-    await call('wl_domain_customer_set', { fleet_id: ctx.fleet_id, customer_id: customer });
-  }
-  const back = `${env.siteOrigin}/subcontractor/site`;
-  const subs = subscriptions();
-  if (!subs) return { ok: false, message: COPY.site.domainInvoiceOnly };
-  const c = await subs.checkout({ customerId: customer, domain: ctx.domain, amountCents: ctx.price_cents, fleetId: ctx.fleet_id, successUrl: `${back}?domain=paid`, cancelUrl: `${back}?domain=cancelled` });
-  // the fake provider takes payment at once
-  if (c.instant) await server('wl_domain_event', domainEventFromFacts(c.instant, ctx.fleet_id, false));
-  return { ok: true, url: c.url };
+/** Start Pro, or pay an overdue month with another card: the pay page to go to. With cards off nothing starts and nothing is charged. */
+export async function buyPlanWith(call: SubCall): Promise<{ ok: true; url: string } | { ok: false; message: string }> {
+  if (!paymentsReady()) return { ok: false, message: COPY.plan.cardsOff };
+  if (await busy('plan-buy', 20)) return { ok: false, message: SLOW };
+  const b = await call<{ subject: string; party: { id: string; email: string; name: string } }>('wl_plan_begin');
+  const r = await startPlanPurchase(payments().adapter, payDb, { subject: b.subject, plan: 'pro', party: b.party, brand: 'CleanGuys' });
+  return { ok: true, url: r.paid ? '/subcontractor/site' : `/pay/${r.token}` };
 }
-
-export async function cancelDomainWith(call: SubCall): Promise<Outcome> {
-  const ctx = await call<{ fleet_id: string; sub_id: string | null; status: string | null }>('wl_domain_context', {});
-  if (!ctx.sub_id || !['active', 'past_due'].includes(ctx.status ?? '')) return { ok: false, message: COPY.site.domainNoCancel };
-  const subs = subscriptions();
-  if (!subs) return { ok: false, message: COPY.site.domainInvoiceCancel };
-  const facts = await subs.cancel(ctx.sub_id, ctx.status === 'active');
-  await server('wl_domain_event', domainEventFromFacts(facts, ctx.fleet_id, facts.status === 'canceled'));
-  return { ok: true, message: COPY.site.domainCancelled };
+export async function changePlanWith(call: SubCall, what: 'cancel' | 'resume'): Promise<Outcome> {
+  // the monthly own domain of before Pro is stopped by the team: no card is behind it here
+  if (what === 'cancel' && (await call<{ old_plan: boolean }>('wl_domain_context')).old_plan) return { ok: false, message: COPY.plan.oldStop };
+  const r = await call<{ status?: string }>('wl_plan_change', { do: what });
+  return { ok: true, message: what === 'resume' ? COPY.plan.resumed : r.status === 'ended' ? COPY.plan.stoppedNow : COPY.plan.stopped };
 }

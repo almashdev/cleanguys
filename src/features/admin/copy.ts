@@ -73,13 +73,23 @@ export const ADMIN_COPY = {
   sites: { title: 'Partner sites', notReady: 'Sites can go live once the address root is set in Settings. Until then companies can build their site as a draft.',
     floors: 'Minimum prices (before tax)', floorsSub: 'A partner site cannot sell a service below its minimum, and a service with no minimum cannot be sold on partner sites at all.',
     floorLabel: 'minimum ($)', closed: 'not open for partner sites', save: 'Save', empty: 'No company has made a site yet.', ownFee: 'Own fee (percent, empty for the standard)',
-    saveFee: 'Save the fee', unpause: 'Unpause (back to draft)', pause: 'Pause the site', reason: 'Reason' },
+    saveFee: 'Save the fee', pro: 'Include Pro', proEnd: 'Take Pro back', proUntil: 'Until (empty: no end)', proNote: 'Note (optional)', proOn: 'Pro is included at no charge. The company is told.', proOff: 'Pro is taken back. The company is told.', unpause: 'Unpause (back to draft)', pause: 'Pause the site', reason: 'Reason' },
   staffAccess: { title: 'Staff access', suspended: 'Suspended', empty: 'Nobody is suspended.', restore: 'Restore access', everyone: 'Everyone', never: 'never signed in',
     lastUsed: 'last used', chats: 'work chats', chatsNone: 'work chats not confirmed', since: 'since', asked: 'asked for access back' }
 } as const;
 
 /** The line under Partner sites, with its numbers. */
 export const sitesSub = (feePct: number, root: string, domainPrice: string, graceDays: number) =>
-  `Subcontractors' own booking sites. Standard platform fee ${feePct} percent of the price before tax. Free addresses: name.${root || 'not set'}. Own domain: ${domainPrice} a month, ${graceDays} days of grace after a failed payment (Settings, section partner sites).`;
+  `Subcontractors' own booking sites. Standard platform fee ${feePct} percent of the price before tax. Free addresses: name.${root || 'not set'}. Pro: ${domainPrice} a month, ${graceDays} days of grace after a failed payment (Settings, section partner sites).`;
+export interface SitePlanRow { domain: string | null; domain_status: string | null; domain_live: boolean; domain_verified: boolean; before_plans: boolean;
+  plan: { status: string; source: string; price_cents: number; period_end: string | null; grace_until: string | null; note: string | null } | null }
+/** A site's plan and its own domain in one line, for the Admin's page and the phone app. */
+export function sitePlanLine(r: SitePlanRow): string {
+  const day = (v: string | null) => (v ? new Date(v).toLocaleDateString('en-CA', { dateStyle: 'medium', timeZone: 'America/Toronto' }) : '');
+  const p = r.plan;
+  const plan = p?.source === 'granted' ? `Pro, included${p.period_end ? ` until ${day(p.period_end)}` : ''}${p.note ? ` (${p.note})` : ''}` : p?.status === 'past_due' ? `Pro, payment failed, on until ${day(p.grace_until)}` : p?.status === 'canceling' ? `Pro, ends ${day(p.period_end)}`
+    : p ? `Pro, renews ${day(p.period_end)}` : r.domain_status && r.domain_status !== 'ended' ? `Own domain paid by the month (from before Pro): ${r.domain_status.replace('_', ' ')}` : `Free${r.before_plans ? ', from before the plans' : ''}`;
+  return `${plan}${r.domain ? ` · ${r.domain}: ${r.domain_live ? 'serving' : r.domain_verified ? 'proven, not serving' : 'not proven'}` : ''}`;
+}
 /** The line under Staff access, with the days. */
 export const staffAccessSub = (days: number) => `A staff account that is not used for ${days} days in a row is suspended (warned by email first). Admins are never suspended. Change the days in Settings, section staff.`;
