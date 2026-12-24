@@ -8,7 +8,7 @@ import type { ScreenProps } from '../../slice';
 import { useGo } from '../../nav';
 import { takePhoto } from '../crew/files';
 import { Choice, ListPage, Page, Pill, Section, useMe, when } from '../staff/parts';
-import { ops, OpsForm } from './parts';
+import { ops,  } from './parts';
 import { GuideTarget } from '../../guide-target';
 
 // The site's /staff/bug-reports: an Admin sees every report and sets its status; staff see their own. The report form

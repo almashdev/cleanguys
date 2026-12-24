@@ -69,6 +69,9 @@ export function PickField({ label, value, options, onChange, empty = 'Choose' }:
   );
 }
 
+function Arrow({ name, word, off, onPress }: { name: IconName; word: string; off?: boolean; onPress: () => void }) {
+  return <Pressy label={word} disabled={off} onPress={onPress}><View style={{ width: HIT, height: HIT, alignItems: 'center', justifyContent: 'center', opacity: off ? 0.3 : 1 }}><Icon name={name} /></View></Pressy>;
+}
 /** A day, kept as 2026-12-04 and chosen on a calendar. `min` is the first day that can be chosen; `optional` adds a way to clear it. */
 export function DateField({ label, value, onChange, min, optional, empty = 'Choose a day' }: { label: string; value: string; onChange: (v: string) => void; min?: string; optional?: boolean; empty?: string }) {
   const { c } = useTheme();
@@ -78,15 +81,14 @@ export function DateField({ label, value, onChange, min, optional, empty = 'Choo
   const m = month || (ok ? value : min && min > today ? min : today).slice(0, 7);
   const show = () => { setMonth(''); setOpen(true); };
   const early = min ? m <= min.slice(0, 7) : false;
-  const Arrow = ({ to, name, word, off }: { to: number; name: IconName; word: string; off?: boolean }) => <Pressy label={word} disabled={off} onPress={() => setMonth(shiftMonth(m, to))}><View style={{ width: HIT, height: HIT, alignItems: 'center', justifyContent: 'center', opacity: off ? 0.3 : 1 }}><Icon name={name} /></View></Pressy>;
   return (
     <>
       <PickBox label={label} words={ok ? dayTitle(value) : null} empty={empty} icon="calendar" onPress={show} />
       <ScrollSheet open={open} onClose={() => setOpen(false)} title={label}>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-          <Arrow to={-1} name="back" word="Month before" off={early} />
+          <Arrow name="back" word="Month before" off={early} onPress={() => setMonth(shiftMonth(m, -1))} />
           <Text accessibilityLiveRegion="polite" style={{ fontSize: type.body, fontWeight: '700', color: c.text }}>{monthTitle(m)}</Text>
-          <Arrow to={1} name="next" word="Next month" />
+          <Arrow name="next" word="Next month" onPress={() => setMonth(shiftMonth(m, 1))} />
         </View>
         <View style={{ flexDirection: 'row' }}>{WEEKDAYS.map((d) => <Text key={d} style={{ flex: 1, textAlign: 'center', fontSize: type.small, color: c.text2 }}>{d}</Text>)}</View>
         {monthWeeks(m).map((w, n) => (

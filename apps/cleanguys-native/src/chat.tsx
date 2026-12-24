@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ScrollRef } from './rn-types';
 import { ActivityIndicator, Animated, AppState, Easing, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import { Button, Field, Note, P, Pressy } from '@almash/kit/native-app/ui';
-import { HIT, motion, radius, space, type, useTheme } from '@almash/kit/native-app/theme';
+import { motion, radius, space, type, useTheme } from '@almash/kit/native-app/theme';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CHAT, POLL_CLOSED_MS, POLL_OPEN_MS, askContact, chatTitle, contactBody, emptyChat, extrasApi, mergeChat, shownMessages, validChatToken, type ChatState, type Poll } from './api/extras';
 import { chatToken, keepChatToken, visitorId } from './local';

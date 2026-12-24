@@ -4,7 +4,7 @@ import { Card, P } from '@almash/kit/native-app/ui';
 import { space } from '@almash/kit/native-app/theme';
 import type { Visitors } from '../../api/staff-ops';
 import type { ScreenProps } from '../../slice';
-import { Chips, Go, ListPage, Pill, useOpen, when } from '../staff/parts';
+import { Go, ListPage, Pill, useOpen, when } from '../staff/parts';
 import { useOps } from './parts';
 
 // The site's /staff/visitors: who is on the site and how ready they look. Live now reads again every 10 seconds.

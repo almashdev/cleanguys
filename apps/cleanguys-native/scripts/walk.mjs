@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // The app walk: opens every screen of the phone app as every person who uses it, on the web build of the real app against
 // a local site and database, and fails on a script error, an empty screen, a screen that did not load, a target too small to
-// press or sideways scroll (words outside a <Text> are src/text.test.ts's job). It never talks to the live site.
+// press or sideways scroll (words outside a <Text> are src/text.test.ts's job).
+// Then it does the main jobs of a client, a crew, sales and an Admin by hand and fails when one does not go through. It never talks to the live site.
 //
 //   scripts/walk.mjs [--out DIR] [--only client,crew] [--size 390x844,360x640] [--dark] [--skip-export] [--keep | --attach]
 //
@@ -11,7 +12,7 @@
 // Needs: PostgreSQL programs, `npm ci` here and in the repo root, and the site's build (.next/standalone, `npx next build`).
 // Ports and database: CLEANGUYS_LOCAL_PORT, CLEANGUYS_LOCAL_DIR, PORT (site), FAKE_HUB_PORT; the walk uses its own database
 // cleanguys_walk and drops nothing else. Pictures land in --out (default /tmp/cg-walk), one per screen, person and size.
-import { spawn, spawnSync, execFileSync } from 'node:child_process';
+import { spawn, spawnSync,  } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
@@ -102,23 +103,30 @@ else {
 const API = 'https://cleanguys.ca/api/m/v1';
 const all = await people(ids); const report = []; let seen = 0;
 const words = /did not load|Too many tries|You are offline|Something went wrong|This screen stopped|Sign in again|sign-in ended|could not be shown|[Pp]age not found|That was not found|undefined|NaN|\[object/;
-async function walk(who, p, width, height) {
-  const calm = () => sh('psql', ['-X', '-q', DB, '-c', 'delete from app.rate_limit_hits']); // no person opens sixty pages a minute
+const calm = () => sh('psql', ['-X', '-q', DB, '-c', 'delete from app.rate_limit_hits']); // no person opens sixty pages a minute
+/** A phone with this person's sign-ins kept on it; `net.off` takes its signal away. */
+async function phone(p, width, height) {
+  const net = { off: false };
   const ctx = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 2, hasTouch: true, isMobile: true, colorScheme: flag('dark') ? 'dark' : 'light', reducedMotion: 'reduce', bypassCSP: true });
   await ctx.addInitScript((s) => { for (const [k, v] of Object.entries(s)) localStorage.setItem(k, v); }, p.store);
   // the app is built for the live API address; here every call goes to the local site
   await ctx.route(`${API}/**`, async (route) => {
+    if (net.off) return route.abort();
     const q = route.request(); const h = { ...q.headers() }; delete h.origin; delete h.referer;
     if (q.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' } });
     const r = await fetch(q.url().replace(API, `http://127.0.0.1:${PORT}/api/m/v1`), { method: q.method(), headers: h, body: q.method() === 'GET' ? undefined : q.postData() }).catch(() => null);
     if (!r) return route.abort();
     await route.fulfill({ status: r.status, headers: { 'content-type': r.headers.get('content-type') ?? 'application/json', 'access-control-allow-origin': '*' }, body: Buffer.from(await r.arrayBuffer()) }).catch(() => {});
   });
-  const tab = await ctx.newPage(); let errs = [];
+  const tab = await ctx.newPage(); const errs = [];
   tab.on('pageerror', (e) => errs.push(`script error: ${e.message.slice(0, 300)}`));
   tab.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|favicon/.test(m.text())) errs.push(`console: ${m.text().slice(0, 300)}`); });
   // a covered screen stays in the page behind the open one: only what is really on top counts
   await tab.addInitScript(() => { window.onTop = (e) => { const b = e.getBoundingClientRect(); if (!b.width || !b.height || b.bottom <= 0 || b.top >= innerHeight) return false; const at = document.elementFromPoint(Math.min(Math.max(b.left + b.width / 2, 1), innerWidth - 1), Math.min(Math.max(b.top + b.height / 2, 1), innerHeight - 1)); return Boolean(at && (e.contains(at) || at.contains(e))); }; });
+  return { ctx, tab, errs, net };
+}
+async function walk(who, p, width, height) {
+  const { ctx, tab, errs } = await phone(p, width, height);
   const look = async (name) => {
     await tab.waitForFunction(() => ![...document.querySelectorAll('[aria-label="Loading"]')].some((e) => window.onTop(e)), null, { timeout: 15000 }).catch(() => errs.push('still loading after 15 s'));
     await tab.waitForTimeout(150);
@@ -131,7 +139,7 @@ async function walk(who, p, width, height) {
       const wide = [...document.querySelectorAll('#root *')].filter((e) => e.children.length === 0 && e.getBoundingClientRect().right > innerWidth + 1 && on(e)).map((e) => (e.textContent || e.tagName).slice(0, 40));
       return { text: leaves.map((e) => e.innerText).join(' '), small, wide };
     });
-    const found = [...errs]; errs = [];
+    const found = errs.splice(0);
     const flat = f.text.replace(/\s+/g, ' ');
     if (flat.trim().length < 40) found.push(`empty screen: "${flat.trim()}"`);
     const w = words.exec(flat); if (w) found.push(`says "${flat.slice(Math.max(0, w.index - 40), w.index + 80)}"`);
@@ -156,9 +164,44 @@ async function walk(who, p, width, height) {
 }
 const jobs = Object.entries(all).filter(([who]) => !only.length || only.includes(who)).flatMap(([who, p]) => sizes.map(([w, h]) => [who, p, w, h]));
 await Promise.all([0, 1, 2].map(async () => { for (let j = jobs.shift(); j; j = jobs.shift()) await walk(...j); })); // three at a time
+
+// ---------------------------------------------------------------- the main jobs, done by hand on the same database
+const press = (t, name) => t.getByRole('button', { name, exact: true }).locator('visible=true').first().click({ timeout: 8000 });
+const says = (t, words) => t.getByText(words).locator('visible=true').first().waitFor({ timeout: 10000 });
+const FLOWS = {
+  'a client asks for a quote once, and it shows on Home': ['client', async (t) => {
+    await t.getByRole('tab', { name: 'Quote' }).click(); await t.getByRole('button', { name: /^Service type/ }).click(); await press(t, 'Window Cleaning');
+    await press(t, 'Submit request'); await says(t, /We got your request/); await press(t, 'Submit request'); await says(t, /Please fill in service type/);
+    await t.getByRole('tab', { name: 'Home' }).click(); await says(t, /we are preparing your quote/);
+  }],
+  'no signal: a page says so, and Try again brings it back': ['client', async (t, net) => {
+    net.off = true; await t.getByRole('tab', { name: 'History' }).click(); await says(t, /offline|signal|connection/i); net.off = false; await press(t, 'Try again'); await says(t, 'Past jobs');
+  }],
+  'a crew takes an offer and says it is on the way': ['crew', async (t) => {
+    await t.goto(`http://127.0.0.1:${STATIC}/subcontractor/jobs/${ids.offer}`); await press(t, 'Accept the job'); await says(t, 'Where and when');
+    await t.goto(`http://127.0.0.1:${STATIC}/subcontractor/jobs/${ids.today}`); await press(t, 'On my way'); await says(t, 'En route');
+  }],
+  'staff finish a To do, and the list gets shorter': ['sales', async (t) => {
+    await t.getByRole('tab', { name: 'To do' }).click(); await says(t, /^\d+ open$/); const count = async () => parseInt(await t.getByText(/^\d+ open$/).locator('visible=true').first().innerText(), 10);
+    const was = await count(); await press(t, 'Done'); await t.waitForTimeout(1500); if (await count() !== was - 1) throw new Error(`still ${await count()} of ${was} open`);
+  }],
+  'an Admin changes a saved setting: Save comes with the change and goes after it': ['admin', async (t) => {
+    await t.goto(`http://127.0.0.1:${STATIC}/admin/settings`); const rule = t.getByRole('button', { name: /^A refund waits for approval/ }).locator('visible=true').first(); await rule.waitFor();
+    if (await t.getByRole('button', { name: 'Save', exact: true }).count()) throw new Error('Save shows before a change');
+    await rule.click(); await press(t, 'Daily email'); await press(t, 'Save'); await t.getByRole('button', { name: 'Save', exact: true }).waitFor({ state: 'detached', timeout: 10000 });
+  }]
+};
+let failed = 0;
+for (const [name, [who, run]] of Object.entries(FLOWS)) {
+  if (only.length && !only.includes(who)) continue;
+  calm(); const { ctx, tab, net, errs } = await phone(all[who], 390, 844);
+  try { await tab.goto(`http://127.0.0.1:${STATIC}/`); await tab.waitForSelector('[role=tab]'); await run(tab, net); if (errs.length) throw new Error(errs.join('; ')); console.log(`ok: ${name}`); }
+  catch (e) { failed++; console.log(`FAILED ${name}\n   ${String(e.message).split('\n')[0]}`); await tab.screenshot({ path: path.join(OUT, `flow-${failed}.jpg`), type: 'jpeg', quality: 70 }); }
+  await ctx.close();
+}
 const bad = report.filter((x) => x.found.length).length;
 writeFileSync(path.join(OUT, 'report.json'), JSON.stringify(report, null, 1));
 console.log(`${seen} screens looked at, ${bad} with a problem. Pictures and report.json in ${OUT}`);
 await browser.close(); 
 if (flag('keep')) { console.log(`Left running: app http://127.0.0.1:${STATIC}, site http://127.0.0.1:${PORT}. Stop with Ctrl+C.`); await new Promise(() => {}); }
-files?.close(); auth?.close(); stop(); process.exit(bad ? 1 : 0);
+files?.close(); auth?.close(); stop(); process.exit(bad || failed ? 1 : 0);

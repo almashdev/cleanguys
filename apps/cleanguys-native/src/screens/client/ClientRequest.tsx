@@ -11,9 +11,10 @@ export function ClientRequest() {
   const [f, setF] = useState({ service: '', address: '', city: '', preferred_date: '', notes: '' }); const [done, setDone] = useState(false);
   useEffect(() => { if (acct.data?.customer) setF((x) => ({ ...x, address: x.address || acct.data?.customer?.address || '', city: x.city || acct.data?.customer?.city || '' })); }, [acct.data]);
   const set = (k: keyof typeof f) => (v: string) => setF((x) => ({ ...x, [k]: v }));
+  // a sent request empties the choices, so a second press cannot send it twice
   async function send() {
     if (!f.service || !f.address.trim()) return act.say('Please fill in service type and address.');
-    await act.run(() => cl.accountRequest(f), () => setDone(true), () => 'Thanks. We got your request and will send your quote by email within one business day.');
+    await act.run(() => cl.accountRequest(f), () => { setDone(true); setF((x) => ({ ...x, service: '', preferred_date: '', notes: '' })); }, () => 'Thanks. We got your request and will send your quote by email within one business day.');
   }
   return (
     <Form>

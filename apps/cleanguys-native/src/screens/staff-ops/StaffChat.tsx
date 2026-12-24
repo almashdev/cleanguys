@@ -8,7 +8,7 @@ import { space, type, useTheme } from '@almash/kit/native-app/theme';
 import { CHAT_FILTERS, CHAT_WORDS, type ChatRow, type ChatThread, type Copy } from '../../api/staff-ops';
 import type { ScreenProps } from '../../slice';
 import { useGo } from '../../nav';
-import { Chips, SwitchRow, ListPage } from '../staff/parts';
+import { SwitchRow, ListPage } from '../staff/parts';
 import { ops } from './parts';
 
 // The site's /staff/chat (kit chat inbox): every visitor chat, the assistant's replies and the hand-overs waiting for a
