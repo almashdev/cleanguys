@@ -115,6 +115,8 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `staff_dispute_due` | staff | staff | A dispute answer is due | yes |
 | `staff_fee_evidence` | staff | staff | A fee waits for its evidence | yes |
 | `staff_damage_claim` | staff | staff | A damage claim to decide | yes |
+| `referral_partner_invite` | client | transactional | Your referral link (a referral partner is added, or gets a new private link) | yes |
+| `referral_partner_earned` | client | transactional | Referral commission earned (the client's job is done and paid; once a job) | yes |
 | `subcontractor_referral_invite` | subcontractor | transactional | Your CleanGuys subcontractor application, filled in | yes |
 | `subcontractor_damage_claim` | subcontractor | transactional | A damage claim on your CleanGuys job | yes |
 | `subcontractor_fix_details` | subcontractor | transactional | Details to fix on your CleanGuys company record | yes |

@@ -26,7 +26,7 @@ export async function captureForm(kind: 'quote' | 'contact', body: Record<string
     name: l.name, email: l.email, phone: l.phone, message: l.message, consent_marketing: l.consent_marketing, form: kind,
     service: str(body.service, 60), property_type: str(body.property_type, 20), address: str(body.address, 200), city: str(body.city, 80), postal: str(body.postal, 10),
     preferred_date: str(body.preferred_date, 10), path: pageField(body.path) ?? '', visitor: UUID.test(str(body.visitor, 40)) ? str(body.visitor, 40) : null,
-    rate_key: await rateKey(headers)
+    rate_key: await rateKey(headers), ref: str(body.ref, 12)
   };
   try {
     if (kind === 'contact') {
