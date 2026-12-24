@@ -6,7 +6,8 @@ import { documents, esignDb } from '@/integrations/esign';
 import { payDb, payments } from '@/integrations/payments';
 import { env } from '@/lib/env';
 import { rt } from '@/lib/runtime-env';
-import { QUOTE_SERVICES } from '@/lib/quote-options';
+import { QUOTE_ASKS, QUOTE_SERVICES } from '@/lib/quote-options';
+import { quoteExtras } from '@/server/capture';
 import { Refusal, server } from '@/lib/db';
 import { createServiceClient } from '@/lib/supabase/server';
 import { INVOICE_STATUS, JOB_STATUS, JOB_STEPS, QUOTE_STATUS } from '@/features/client/labels';
@@ -105,14 +106,14 @@ async function publicQuote(req: Request, body: unknown): Promise<Response> {
   const o = obj(body);
   const cleaned = cleanLead({ name: o.name, email: o.email, phone: o.phone, message: o.message, source: 'app', form: 'quote', consent_marketing: o.consent_marketing === true, brand: env.slug });
   if (!cleaned.ok) return bad(cleaned.message);
-  const l = cleaned.lead; const service = str(o.service, 60);
-  if (!SERVICE.test(service)) return bad('Choose a service so we know what to quote.');
+  const l = cleaned.lead; const extras = quoteExtras(o); const service = extras.services[0] ?? '';
+  if (!extras.services.length || !extras.services.every((s) => SERVICE.test(s))) return bad('Choose a service so we know what to quote.');
   const date = str(o.preferred_date, 10);
   if (date && !/^\d{4}-\d{2}-\d{2}$/.test(date)) return bad('Choose a day.');
   if (await busy(req, 'app-quote', 10)) return slow();
   try {
     const x = await server<{ number: string; token: string; in_service_area: boolean | null }>('submit_quote_request', {
-      name: l.name, email: l.email, phone: l.phone, message: l.message, consent_marketing: l.consent_marketing, form: 'quote', service,
+      name: l.name, email: l.email, phone: l.phone, message: l.message, consent_marketing: l.consent_marketing, form: 'quote', service, ...extras,
       property_type: str(o.property_type, 20), address: str(o.address, 200), city: str(o.city, 80), postal: str(o.postal, 10), preferred_date: date, path: '/app', visitor: null, rate_key: await rateKey(req.headers) });
     return done({ number: x.number, token: x.token, in_service_area: x.in_service_area ?? null,
       message: x.in_service_area === false ? 'Thanks. That address is outside the area our crews cover today. We saved your request and will contact you if we can help.' : 'Thanks. We got your request and will send your quote within one business day.' });
@@ -175,7 +176,7 @@ async function handle(ctx: MobileCtx): Promise<Response> {
     // ------------------------------------------------------------------ the quote form and the request's status
     case 'GET /client/quote-options': {
       const f = await facts();
-      return done({ services: QUOTE_SERVICES, copy: QUOTE_COPY, phone: f.support_phone, phone_display: phoneDisplay(f.support_phone) });
+      return done({ services: QUOTE_SERVICES, asks: QUOTE_ASKS, copy: QUOTE_COPY, phone: f.support_phone, phone_display: phoneDisplay(f.support_phone) });
     }
     case 'POST /client/quote-request': return publicQuote(req, body);
     case 'GET /client/request/:token': {

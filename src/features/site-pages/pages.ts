@@ -9,9 +9,11 @@ import { locations, getLocationBySlug } from '@/lib/locations';
 import { PAGES } from '@/lib/pages';
 import { QUOTE_SERVICES } from '@/lib/quote-options';
 import { getOtherServices, getServiceBySlug, services } from '@/lib/services';
-import { ABOUT, AREAS, FOOTER_LINKS, BLOG_PAGE, CAREERS, COMMERCIAL, CONTACT, FAQ_PAGE, HERO, HOW, LINK_EXPIRED, QUOTE, REVIEWS, SERVICES_HEAD, SUB, TRUST, UNSUBSCRIBE, VALUES, WHY } from './copy';
+import { ABOUT, AREAS, FOOTER_LINKS, BLOG_PAGE, EMPTY_BLOG, CAREERS, COMMERCIAL, CONTACT, FAQ_PAGE, HERO, HOW, LINK_EXPIRED, QUOTE, REVIEWS, SERVICES_HEAD, SUB, TRUST, UNSUBSCRIBE, VALUES, WHY } from './copy';
 import { h2, h3, img, para, plain, run, shell, tel, trailOf, wa, type Action, type Blk, type Card, type PageDoc, type Run } from './doc';
 import { htmlToBlocks } from './html';
+import { FOR_WHO, seasonCalendar, serviceSections } from './service-sections';
+import { vizToBlocks } from './viz-blocks';
 import { CANCEL, cancelItems, type Policy } from './policy';
 
 export interface Ctx { origin: string; phone: string; phoneDisplay: string; email: string; hours: string; googleUrl: string; homestarsUrl: string }
@@ -141,7 +143,7 @@ export function serviceDoc(c: Ctx, slug: string): PageDoc | null {
     { type: 'hero', title: `${s.name} in Toronto and the GTA`, lead: s.description, image: img(c.origin, s.heroImage), imageAlt: s.name, tone: 'dark', actions: [estimate()] },
     ...s.fullDescription.map((t) => para(t)),
     h2("What's Included"), { type: 'list', items: s.includes.map(plain) },
-    h2("Who It's For"), { type: 'chips', items: [{ label: s.forWho }] },
+    h2("Who It's For"), { type: 'chips', items: [{ label: FOR_WHO[s.forWho] }] }, ...vizToBlocks(serviceSections(s)),
     { type: 'cta', title: 'Get a Free Estimate', body: `Ready to get started? Request your free estimate for ${s.name.toLowerCase()} today.`, actions: [estimate(), { label: `Or call us directly: ${c.phoneDisplay}`, href: tel(c.phone), kind: 'quiet' }] },
     h2('Other Services', { center: true }), { type: 'cards', layout: 'compact', items: getOtherServices(s.slug).map((o) => serviceCard(c, o, true)) },
     ...reviewsSection(c), ...quoteSection(c, { service: s.slug })
@@ -161,9 +163,15 @@ export function locationDoc(c: Ctx, slug: string): PageDoc | null {
 // ---- blog, notes, guide, legal ----------------------------------------------------------------------------------------
 export interface PostCardIn { slug: string; title: string; excerpt: string; cover_url: string | null; author: string; published_at: string }
 const day = (d: string) => new Date(d).toLocaleDateString('en-CA', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'America/Toronto' });
+/** What the blog and notes pages show before the first post: when to book each service, and where to read more. */
+const emptyBlog = (): Blk[] => {
+  const cal = seasonCalendar(QUOTE_SERVICES);
+  return [para(EMPTY_BLOG.lead), ...(cal ? [h2(EMPTY_BLOG.calendar), { type: 'table', head: ['Service', 'Good months'], rows: cal.rows.map((r) => [r.name, r.span]) } as Blk, para(`Source: ${cal.source}.`, 'small')] : []),
+    h2(EMPTY_BLOG.services), { type: 'links', items: services.map((s) => ({ label: s.name, href: `/services/${s.slug}` })) }, { type: 'text', runs: [run('Read the questions and answers', { href: '/faq' }), run(' or '), run('get a free estimate', { href: '/quote' }), run('.')] }];
+};
 export function blogDoc(list: PostCardIn[]): PageDoc {
   const blocks: Blk[] = [shell(BLOG_PAGE.title, BLOG_PAGE.intro)];
-  if (!list.length) blocks.push({ type: 'text', runs: [run('New guides are on the way. In the meantime, see '), run('our exterior property services', { href: '/services' }), run(' or '), run('read the questions and answers', { href: '/faq' }), run('.')] });
+  if (!list.length) blocks.push(...emptyBlog());
   else blocks.push({ type: 'cards', items: list.map((p) => ({ title: p.title, body: p.excerpt, badge: day(p.published_at), href: `/blog/${p.slug}`, image: p.cover_url ?? undefined, cta: 'Read the guide' })) });
   return page('/blog', 'Blog', [['Blog']], blocks, PAGES.blog.description);
 }
@@ -176,7 +184,7 @@ export function blogPostDoc(c: Ctx, p: PostCardIn & { body_html: string }): Page
 export interface NoteIn { slug: string; title: string; description: string; bodyMd: string; publishedAt: string | null; byline: string }
 export function notesDoc(brand: string, list: NoteIn[]): PageDoc {
   return page('/notes', 'Notes', [['Notes']], [
-    shell(`Notes from ${brand}`), { type: 'cards', items: list.map((p) => ({ title: p.title, body: p.description, badge: [p.byline, p.publishedAt ? day(p.publishedAt) : ''].filter(Boolean).join(' · '), href: `/notes/${p.slug}`, cta: 'Read the note' })) }
+    shell(`Notes from ${brand}`), ...(list.length ? [] : emptyBlog()), { type: 'cards', items: list.map((p) => ({ title: p.title, body: p.description, badge: [p.byline, p.publishedAt ? day(p.publishedAt) : ''].filter(Boolean).join(' · '), href: `/notes/${p.slug}`, cta: 'Read the note' })) }
   ]);
 }
 export function notePostDoc(c: Ctx, p: NoteIn): PageDoc {

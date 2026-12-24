@@ -55,6 +55,7 @@ export default async function PlacePage({ params }: Props) {
 
       <section className="bg-background py-12 md:py-16"><div className="mx-auto max-w-4xl space-y-8 px-4 sm:px-6 lg:px-8">
         <VizBoard sections={pc.sections} />
+        {pc.sources.length ? <p className="text-sm text-muted-foreground">Sources: {pc.sources.join('; ')}.</p> : null}
         <VizFaq items={pc.qa} title={pc.qaTitle} />
         <VizBoard idPrefix="vzl" sections={[linkSection('more', 'More from CleanGuys', pc.more)]} />
       </div></section>

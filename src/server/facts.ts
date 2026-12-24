@@ -8,13 +8,15 @@ export interface Facts {
   mailing_address: string; hours_line: string; price_from_show: boolean; cookie_notice_on: boolean; reviews_google_url: string; reviews_homestars_url: string;
   /** The Interac e-Transfer email the pay page shows while card payments are off (0057). */
   etransfer_email: string;
+  /** How many photos a client can add to a quote request (0103). */
+  quote_photos_max: number;
 }
 // What the pages show when the database cannot be read at build time or during an outage: the same public values the
 // settings table is seeded with, so a page never renders empty.
 export const FALLBACK_FACTS: Facts = {
   business_name: 'CleanGuys', legal_name: '', tagline: "If you don't take care of your home, we will.", founded_year: 2018, site_origin: 'https://cleanguys.ca',
   support_phone: '+16475753377', support_email: 'book@cleanguys.ca', mailing_address: '', hours_line: 'Monday to Saturday, 8 am to 6 pm',
-  price_from_show: false, cookie_notice_on: true, reviews_google_url: '', reviews_homestars_url: '', etransfer_email: ''
+  price_from_show: false, cookie_notice_on: true, reviews_google_url: '', reviews_homestars_url: '', etransfer_email: '', quote_photos_max: 6
 };
 /** Public settings: shared by every visitor for 5 minutes, the last good copy for a day when the database is busy. */
 export const facts = cache(async (): Promise<Facts> => {

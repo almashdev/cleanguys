@@ -14,8 +14,6 @@ export SITE_ORIGIN="${SITE_ORIGIN:-http://localhost:$PORT}"
 export DATABASE_URL="${DATABASE_URL:-postgresql://cg_app@127.0.0.1:$DB_PORT/${CLEANGUYS_LOCAL_DB:-cleanguys}}"
 export SESSION_SECRET="${SESSION_SECRET:-local-only-session-secret-0123456789abcdef}"
 export HUB_INTERNAL_URL="${HUB_INTERNAL_URL:-http://127.0.0.1:3193}" HUB_PUBLIC_URL="${HUB_PUBLIC_URL:-http://127.0.0.1:3193}"
-# the client sign-in: the fake hub answers for it (tests/e2e/helpers.ts signInClient); without a cookie nobody is signed in
-export NEXT_PUBLIC_SUPABASE_URL="${NEXT_PUBLIC_SUPABASE_URL:-$HUB_INTERNAL_URL}" NEXT_PUBLIC_SUPABASE_ANON_KEY="${NEXT_PUBLIC_SUPABASE_ANON_KEY:-local-anon}"
 export INTERNAL_KEY_ID="${INTERNAL_KEY_ID:-ci}" INTERNAL_KEY_SECRET="${INTERNAL_KEY_SECRET:-ci-secret}"
 export HUB_KEY_ID="${HUB_KEY_ID:-cleanguys-to-hub-local}" HUB_KEY_SECRET="${HUB_KEY_SECRET:-local-only-hub-secret}"
 export TICK_SECRET="${TICK_SECRET:-local-only-tick-secret-0123}" RATE_SALT="${RATE_SALT:-local-salt}"

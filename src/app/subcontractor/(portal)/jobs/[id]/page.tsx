@@ -14,7 +14,7 @@ import { subCall } from '@/server/sub';
 interface Job {
   id: string; job_number: string; status: string; service: string; city: string | null; area?: string | null; date: string | null; start: string | null; end: string | null; payout_cents: number | null; site: boolean; mine: boolean;
   offer_id?: string; mode?: string; offer_payout_cents?: number; expires_at?: string;
-  address?: string; client?: string | null; client_phone?: string | null; alt_contact?: { name: string; phone: string | null } | null; notes?: string | null; lines?: Array<{ label: string; quantity: number }>;
+  address?: string; client?: string | null; client_phone?: string | null; alt_contact?: { name: string; phone: string | null } | null; notes?: string | null; access_notes?: string | null; lines?: Array<{ label: string; quantity: number }>;
   checklist: string[]; ticked?: Record<string, boolean>; photos?: Array<{ id: string; kind: string; key: string }>;
   issues?: Array<{ id: string; kind: string; body: string; status: string; answer: string | null; created_at: string }>;
   weather?: { why: string; summary: string | null } | null;
@@ -62,6 +62,7 @@ export default async function SubJob({ params }: { params: Promise<{ id: string 
               {j.weather ? <div className="mt-3 space-y-2 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950" data-testid="job-weather"><p><span className="font-semibold">Weather on the day:</span> {j.weather.why}. Dispatch see this too. Not safe to work? Tell them below.</p><WeatherSource /></div> : null}
               {j.lines?.length ? <ul className="mt-3 space-y-1 text-sm">{j.lines.map((l, i) => <li key={i}>{l.label}{Number(l.quantity) !== 1 ? ` x ${Number(l.quantity)}` : ''}</li>)}</ul> : null}
               {j.notes ? <p className="mt-3 whitespace-pre-wrap rounded-md bg-slate-50 p-3 text-sm">{j.notes}</p> : null}
+              {j.access_notes ? <div className="mt-3 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm" data-testid="access-notes"><p className="font-semibold">Getting in</p><p className="whitespace-pre-wrap">{j.access_notes}</p><p className="mt-1 text-slate-700">For your crew only. It goes away when the job is done.</p></div> : null}
               {open && NEXT[j.status] ? <div className="mt-4 flex flex-wrap gap-3">{NEXT[j.status]!.map(([to, label]) => <ActionForm key={to} action={setJobStatus} label={label} tone={to === 'completed' ? 'primary' : 'quiet'} hidden={{ id: j.id, status: to }} />)}</div> : null}
               {j.status === 'in_progress' ? <p className="mt-2 text-xs text-slate-700">Job done needs at least one before photo, one after photo and every checklist line ticked.</p> : null}
             </Card>

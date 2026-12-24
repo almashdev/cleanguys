@@ -7,6 +7,7 @@ import { addLeadNote, callLead, claimLead, draftQuote, mergeLead, referLeadAsSub
 import { tagReferral } from '@/server/actions/referrals';
 import { dollars } from '@/lib/money';
 import { requireStaff } from '@/server/session';
+import { RequestBits, type RequestInfo } from '@/features/quote/RequestBits';
 import { staffTierLine, type RewardStatus } from '@/features/client/rewards';
 
 interface Detail {
@@ -15,7 +16,7 @@ interface Detail {
   source_detail: string | null; search_terms: string | null; landing: string | null; campaign: string | null; referred_by: string | null; merged_into: string | null;
   duplicate_of: { id: string; name: string | null; created_at: string; status: string } | null; repeats: Array<{ id: string; created_at: string; form: string }>;
   owner_id: string | null; owner_name: string | null; in_service_area: boolean | null; message: string | null; next_step: string | null;
-  requests: Array<{ id: string; number: string; status: string; service: string; property_type: string; address: string | null; city: string | null; postal: string | null; in_service_area: boolean | null; preferred_date: string | null; notes: string | null; created_at: string; quote: { id: string; status: string; total_cents: number } | null }>;
+  requests: Array<RequestInfo & { id: string; number: string; status: string; service: string; property_type: string; address: string | null; city: string | null; postal: string | null; in_service_area: boolean | null; preferred_date: string | null; notes: string | null; created_at: string; quote: { id: string; status: string; total_cents: number } | null }>;
   notes: Array<{ id: string; body: string; at: string; by: string | null }>;
   todos: Array<{ id: string; title: string; due_at: string | null; done_at: string | null }>;
   history: Array<{ from: string | null; to: string; at: string; by: string | null }>;
@@ -66,11 +67,11 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
           {l.requests.map((r) => (
             <Card key={r.id} title={`Quote request ${r.number}`} action={<Pill value={r.status} />}>
               <dl className="grid gap-3 text-sm sm:grid-cols-2">
-                <div><dt className="text-slate-700">Service</dt><dd className="font-semibold">{r.service}</dd></div>
                 <div><dt className="text-slate-700">Property</dt><dd className="font-semibold">{r.property_type}</dd></div>
                 <div><dt className="text-slate-700">Address</dt><dd className="font-semibold">{[r.address, r.city, r.postal].filter(Boolean).join(', ') || 'Not given'}</dd></div>
                 <div><dt className="text-slate-700">Preferred date</dt><dd className="font-semibold">{r.preferred_date ?? 'Not given'}</dd></div>
               </dl>
+              <div className="mt-4"><RequestBits r={r} /></div>
               {r.notes ? <p className="mt-4 whitespace-pre-wrap rounded-lg bg-slate-50 p-3 text-sm">{r.notes}</p> : null}
               <div className="mt-4">{r.quote ? <p className="text-sm">Quote: <Link href={`/staff/quotes/${r.quote.id}`} className="font-semibold underline">{r.quote.status === 'pending' ? 'draft' : r.quote.status}{r.quote.total_cents ? `, ${dollars(r.quote.total_cents)}` : ''}</Link></p>
                 : <ActionForm action={draftQuote} label="Build the quote" hidden={{ request_id: r.id }} />}</div>

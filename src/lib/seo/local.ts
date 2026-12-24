@@ -25,3 +25,11 @@ export function localBoard(p: Place, idx: PlaceIndex = placeIndex()): { sections
   const named = from === p ? city.sections : city.sections.map((s) => ({ ...s, heading: `${s.heading}: ${from.name}, the nearest city` }));
   return { own: from === p, sections: [...named, ...weather.sections, ...spot.sections], sources: [...new Set([city, weather, spot].flatMap((b) => b.sources.map((s) => s.name)))] };
 }
+/** The homes of a place of our service table and its own by-law page, for /services/<service>/<place>. A district shows its city's figures, under the city's name. */
+export function placeLocal(p: { slug: string; name: string; parent: string | null; parent_name: string | null }): { sections: VizSection[]; sources: string[] } {
+  const rows = dataset('census', DIR)?.rows ?? {}; const slugOf = (s: string) => `canada-ontario-${s}`;
+  const of = slugOf(p.slug) in rows ? { slug: slugOf(p.slug), name: p.name } : p.parent && slugOf(p.parent) in rows ? { slug: slugOf(p.parent), name: p.parent_name ?? p.name } : null;
+  if (!of) return { sections: [], sources: [] };
+  const b = placeBoard(makeCtx({ ...of, lat: null, lng: null, kind: 'city', parent: null }, undefined, DIR), ['dwellings', 'bylaws']);
+  return { sections: b.sections.map((s) => ({ ...s, heading: `${s.heading} in ${of.name}` })), sources: b.sources.map((s) => s.name) };
+}

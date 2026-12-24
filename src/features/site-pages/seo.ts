@@ -4,8 +4,9 @@
 import type { VizLink, VizSection, VizStat } from '@almash/kit/seo-viz';
 import type { KitText } from '@/features/kit/engine';
 import { DOWNTOWN, km, MAX_MODS, MOD_DIMS, modBySlug, pathOf, ptBySlug, PROPERTY_TYPES, ucBySlug, USE_CASES, type Addr, type Area } from '@/lib/seo/grid';
-import { localBoard } from '@/lib/seo/local';
+import { localBoard, placeLocal } from '@/lib/seo/local';
 import { placeIndex, placeLabel, type Place, type PlaceIndex } from '@/lib/seo/world';
+import { seasonSection, visitSections } from './service-sections';
 import type { SeoFact, SeoPage } from '@/server/seo-page';
 import { factSentence } from '@/server/seo-page';
 
@@ -18,12 +19,16 @@ const cut = (s: string, n: number) => (s.length <= n ? s : `${s.slice(0, n - 3).
 const DATA_KEYS = ['median_quote_cents', 'next_crew_date', 'distance_km'];
 
 // ---- /services/<service>/<place> -------------------------------------------------------------------------------------
-export interface PlaceContent { qa: Qa[]; dataAnswers: number; sections: VizSection[]; qaTitle: string; more: VizLink[]; title: string; where: string }
+export interface PlaceContent { qa: Qa[]; dataAnswers: number; sections: VizSection[]; sources: string[]; qaTitle: string; more: VizLink[]; title: string; where: string }
 export function placeContent(pg: SeoPage, text: KitText): PlaceContent {
+  const season = seasonSection(pg.service, { slug: pg.place.slug, name: pg.place.name, parent: pg.place.parent ? { slug: pg.place.parent, name: pg.place.parent_name ?? '' } : null }, { chart: true });
+  const local = placeLocal(pg.place);
+  const ownData = pg.facts.filter((x) => DATA_KEYS.includes(x.key));
   const qa: Qa[] = [
     { question: `Does CleanGuys offer ${pg.service.name.toLowerCase()} in ${pg.place.name}?`, answer: `Yes. ${pg.place.name} is inside the CleanGuys service area. Send the quote request with your address and the form confirms coverage right away.` },
     { question: `How do I get a price for ${pg.service.name.toLowerCase()} in ${pg.place.name}?`, answer: 'Fill in the quote request on this page. You get a request number by email and a written quote within one business day.' },
-    ...pg.facts.filter((x) => x.key === 'next_crew_date' || x.key === 'median_quote_cents' || x.key === 'distance_km').map((x) => ({
+    ...(season ? [{ question: `When is the best time for ${pg.service.name.toLowerCase()} in ${pg.place.name}?`, answer: season.answer }] : []),
+    ...ownData.map((x) => ({
       question: x.key === 'next_crew_date' ? `When is the next crew in ${pg.place.name}?` : x.key === 'median_quote_cents' ? `What does ${pg.service.name.toLowerCase()} cost in ${pg.place.name}?` : `How far is ${pg.place.name} from the CleanGuys crew base?`,
       answer: factSentence(x, pg.place.name)
     }))
@@ -31,8 +36,11 @@ export function placeContent(pg: SeoPage, text: KitText): PlaceContent {
   const sections: VizSection[] = [
     { id: 'about', heading: `${pg.service.name} in ${pg.place.name}`, icon: 'sparkle', paras: text.paragraphs },
     { id: 'steps', heading: 'How it works', icon: 'route', paras: text.steps },
+    ...(season ? [season.section] : []),
+    ...visitSections(pg.service),
     ...(pg.facts.length ? [{ id: 'facts', heading: `${pg.service.name} in ${pg.place.name}: the local facts`, icon: 'pin', paras: pg.facts.map((x) => factSentence(x, pg.place.name)),
-      stats: pg.facts.filter((x) => x.key === 'median_quote_cents' || x.key === 'next_crew_date' || x.key === 'distance_km').map((x): VizStat => x.key === 'median_quote_cents' ? { value: dollars(Number(x.value)), label: `Median accepted quote in ${pg.place.name}`, key: true, icon: 'dollar' } : x.key === 'next_crew_date' ? { value: shortDate(String(x.value)), label: `Next crew in ${pg.place.name}`, key: true, icon: 'calendar' } : { value: String(x.value), unit: 'km', label: `${pg.place.name} from the crew base`, key: true, icon: 'route' }) }] : [])
+      stats: pg.facts.filter((x) => x.key === 'median_quote_cents' || x.key === 'next_crew_date' || x.key === 'distance_km').map((x): VizStat => x.key === 'median_quote_cents' ? { value: dollars(Number(x.value)), label: `Median accepted quote in ${pg.place.name}`, key: true, icon: 'dollar' } : x.key === 'next_crew_date' ? { value: shortDate(String(x.value)), label: `Next crew in ${pg.place.name}`, key: true, icon: 'calendar' } : { value: String(x.value), unit: 'km', label: `${pg.place.name} from the crew base`, key: true, icon: 'route' }) }] : []),
+    ...local.sections
   ];
   const more: VizLink[] = [
     ...(pg.service.has_page ? [{ href: `/services/${pg.service.slug}`, label: `${pg.service.name} across the GTA` }] : []),
@@ -40,7 +48,7 @@ export function placeContent(pg: SeoPage, text: KitText): PlaceContent {
     ...pg.nearby.map((n) => ({ href: `/services/${pg.service.slug}/${n.slug}`, label: `${pg.service.name} in ${n.name}` })),
     ...pg.related.map((r) => ({ href: `/services/${r.slug}`, label: r.name }))
   ];
-  return { qa, dataAnswers: qa.length - 2, sections, qaTitle: `Questions about ${pg.service.name.toLowerCase()} in ${pg.place.name}`, more, title: `${pg.service.name} in ${pg.place.name}`, where: pg.place.parent_name ? `${pg.place.name}, ${pg.place.parent_name}` : pg.place.name };
+  return { qa, dataAnswers: ownData.length, sections, sources: [...new Set([...(season ? [season.source] : []), ...local.sources])], qaTitle: `Questions about ${pg.service.name.toLowerCase()} in ${pg.place.name}`, more, title: `${pg.service.name} in ${pg.place.name}`, where: pg.place.parent_name ? `${pg.place.name}, ${pg.place.parent_name}` : pg.place.name };
 }
 
 // ---- /get/... ---------------------------------------------------------------------------------------------------------
@@ -65,9 +73,11 @@ export function gridContent(l: Loaded, pg: SeoPage | null, path: string, idx: Pl
   const hoods = place ? idx.nearby(place, 40).filter((n) => n.kind === 'neighbourhood').slice(0, 12) : [];
   const stem = path.replace(/\/in\/[^/]+$/, '');
   const where = place ? ` in ${place.name}` : '';
+  const season = place && ok && area ? seasonSection(svc, { slug: place.slug.replace('canada-ontario-', ''), name: place.name, parent: { slug: area.slug, name: area.name } }) : null;
   const dataFacts = pg ? pg.facts.filter((x) => DATA_KEYS.includes(x.key)) : [];
   const qa: Qa[] = [
     { question: `Does CleanGuys offer ${w.name.toLowerCase()}${where}?`, answer: place ? (ok ? `Yes. ${place.name} is inside the CleanGuys service area${area && area.name !== place.name ? `, in ${area.name}` : ''}. Send the quote request with your address and the form confirms it.` : `Not yet. ${place.name} is outside our service area, and service there is coming soon. Today we work in the Greater Toronto Area.`) : 'Yes, across the Greater Toronto Area. Send the quote request with your address.' },
+    ...(season ? [{ question: `When is the best time for ${svc.name.toLowerCase()}${where}?`, answer: season.answer }] : []),
     ...(w.use ? [{ question: `Is this a good fit for ${w.use.audience}?`, answer: w.use.plan }] : []),
     ...w.mods.map((m, i) => ({ question: `How does ${MOD_DIMS[modBySlug(a.mods[i]!)!.dim]!.label.toLowerCase()} affect ${w.name.toLowerCase()}?`, answer: m.note })),
     ...(w.pt ? [{ question: `What should the owner of ${withArticle(w.pt.name)} tell you?`, answer: w.pt.note }] : []),
@@ -101,10 +111,12 @@ export function gridContent(l: Loaded, pg: SeoPage | null, path: string, idx: Pl
     ...(w.mods.length ? [{ id: 'mods', heading: `What to know: ${w.mods.map((m) => m.name.toLowerCase()).join(', ')}`, icon: 'wrench', paras: w.mods.map((m) => m.note) }] : []),
     ...(w.pt ? [{ id: 'property', heading: `For ${withArticle(w.pt.name)}`, icon: 'home', paras: [w.pt.note] }] : []),
     ...(place ? [{ id: 'place', heading: ok ? `${svc.name} in ${place.name}` : `About ${place.name}`, icon: 'pin', paras: placeParas, stats: placeStats, links: [...hoods.map((n) => ({ href: `${stem}/in/${n.slug}`, label: `${w.name} in ${n.name}` }))] }] : []),
+    ...(season ? [season.section] : []),
+    ...(place && ok ? visitSections(svc) : []),
     ...local.sections
   ];
   const crumbs: Array<readonly [string, string?]> = [['Services', '/services'], [svc.name, `/services/${svc.slug}`], place ? [place.name] : [w.core]];
-  return { sources: local.sources, ok, where, heading: `${w.core}${where}`, lead: `${svc.summary}${w.use ? ` For ${w.use.audience}.` : ''}`, sections, qa, qaTitle: `Questions about ${w.name.toLowerCase()}${where}`, more, dataFacts, stem, cta: `Get a Free Estimate${where}`, crumbs };
+  return { sources: [...new Set([...(season ? [season.source] : []), ...local.sources])], ok, where, heading: `${w.core}${where}`, lead: `${svc.summary}${w.use ? ` For ${w.use.audience}.` : ''}`, sections, qa, qaTitle: `Questions about ${w.name.toLowerCase()}${where}`, more, dataFacts, stem, cta: `Get a Free Estimate${where}`, crumbs };
 }
 
 // ---- /in/<place> ------------------------------------------------------------------------------------------------------

@@ -42,7 +42,7 @@ export default async function QuotePage({ searchParams }: { searchParams: Promis
       <TrustBar />
 
       {/* Quote Form */}
-      <QuoteForm prizeCode={prize} defaultService={picked} friend={offer ? { code: friend!, percent: offer.percent } : undefined} again={last ? { ...last, token: again! } : undefined} />
+      <QuoteForm standalone prizeCode={prize} defaultService={picked} friend={offer ? { code: friend!, percent: offer.percent } : undefined} again={last ? { ...last, token: again! } : undefined} />
     </>
   )
 }

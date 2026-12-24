@@ -165,12 +165,15 @@ export const TEMPLATES: Record<string, Template> = {
   client_request_received: (v, b) => {
     const url = safeUrl(v.request_url, b);
     const out = v.in_service_area === false;
+    const label = / and /.test(s(v.service)) ? 'Services' : 'Service';
+    // a partner's client has no request page, so photos go by reply there
+    const more = s(v.request_url) ? 'Have photos to add? Add them on your request page, or reply to this email.' : 'Have photos or details to add? Reply to this email and we will attach them to your request.';
     const next = out
       ? 'Your address looks to be outside the area our crews cover today. We saved your request and will contact you if we can help.'
       : 'A member of our team reviews every request. You will get your quote by email within one business day, often the same day.';
     return { kind: 'client', subject: `We got your quote request ${s(v.number)}`, preheader: out ? 'Saved. Your address is outside our area today.' : 'Your quote is on its way within one business day.', heading: 'We got your request',
-      bodyHtml: p(hello(v)) + p(`Thanks for asking CleanGuys for a quote.`) + facts([['Request', s(v.number)], ['Service', s(v.service)], ...(s(v.area) ? [['Area', s(v.area)] as [string, string]] : [])]) + p(esc(next)) + (s(v.request_url) ? button('See your request', url) : '') + p('Have photos or details to add? Reply to this email and we will attach them to your request.'),
-      bodyText: `${helloText(v)}\n\nThanks for asking CleanGuys for a quote.\n\nRequest: ${s(v.number)}\nService: ${s(v.service)}${s(v.area) ? `\nArea: ${s(v.area)}` : ''}\n\n${next}${s(v.request_url) ? `\n\nSee your request: ${url}` : ''}\n\nHave photos or details to add? Reply to this email and we will attach them to your request.` };
+      bodyHtml: p(hello(v)) + p(`Thanks for asking CleanGuys for a quote.`) + facts([['Request', s(v.number)], [label, s(v.service)], ...(s(v.area) ? [['Area', s(v.area)] as [string, string]] : [])]) + p(esc(next)) + (s(v.request_url) ? button('See your request', url) : '') + p(more),
+      bodyText: `${helloText(v)}\n\nThanks for asking CleanGuys for a quote.\n\nRequest: ${s(v.number)}\n${label}: ${s(v.service)}${s(v.area) ? `\nArea: ${s(v.area)}` : ''}\n\n${next}${s(v.request_url) ? `\n\nSee your request: ${url}` : ''}\n\n${more}` };
   },
   client_game_code: (v, b) => {
     const url = safeUrl(v.quote_url ?? '/quote', b);

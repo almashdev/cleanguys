@@ -1,8 +1,10 @@
 import { ADMIN_COPY } from '@/features/admin/copy';
 import { deskInput } from '@/features/admin/desk-ui';
 import { adminServices } from '@/features/admin/legacy';
+import { QuoteRates, type QuoteRate } from '@/features/admin/QuoteRates';
 import { ActionForm } from '@/features/staff/ActionForm';
 import { Empty, PageTitle, Pill } from '@/features/staff/ui';
+import { door } from '@/lib/db';
 import { dollars } from '@/lib/money';
 import { saveDeskService } from '@/server/actions/admin-desk';
 import { requireAdmin } from '@/server/session';
@@ -10,7 +12,8 @@ import { requireAdmin } from '@/server/session';
 const C = ADMIN_COPY.services;
 
 export default async function AdminServicesPage() {
-  const rows = await adminServices(await requireAdmin('/admin/services'));
+  const me = await requireAdmin('/admin/services');
+  const [rows, rates] = await Promise.all([adminServices(me), door<QuoteRate[]>(me, 'admin_read', 'quote_rates')]);
   return (
     <>
       <PageTitle title={C.title} sub={C.sub} />
@@ -33,6 +36,7 @@ export default async function AdminServicesPage() {
             </details>
           </li>))}</ul>
       ) : <Empty>{C.empty}</Empty>}
+      <div className="mt-6"><QuoteRates rates={rates} /></div>
     </>
   );
 }

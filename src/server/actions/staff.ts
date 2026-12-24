@@ -38,6 +38,10 @@ export async function saveSetting(_: ActionState, f: FormData) {
   else if (raw === '' && f.get('nullable') === '1') value = null;
   return act('admin_do', 'setting_set', { key: String(f.get('key') ?? ''), value }, 'Setting saved.', ['/admin/settings']);
 }
+export async function saveQuoteRate(_: ActionState, f: FormData) {
+  return act('admin_do', 'quote_rate_save', { slug: str(f, 'slug'), base: str(f, 'base'), storey: str(f, 'storey'), medium_pct: str(f, 'medium_pct'), large_pct: str(f, 'large_pct'), xlarge_pct: str(f, 'xlarge_pct'), spread_pct: str(f, 'spread_pct') },
+    'Saved. The quote form uses these rates now.', ['/admin/services']);
+}
 export async function approveLegal(_: ActionState, f: FormData) { return act('admin_do', 'legal_approve', { slug: String(f.get('slug') ?? ''), version: Number(f.get('version') ?? 0) }, 'Approved.', ['/admin/settings']); }
 export async function useGameCode(_: ActionState, f: FormData) { return act('staff_do', 'game_code_use', { code: String(f.get('code') ?? '') }, 'Code marked as used.', ['/staff/games']); }
 export async function saveGamePrize(_: ActionState, f: FormData) {

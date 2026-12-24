@@ -18,6 +18,7 @@ import { runPush } from './push';
 import { forecast, type Box } from '@/integrations/weather';
 import { gscSync } from '@/integrations/search';
 import { sitemapUrls } from './sitemap';
+import { sweepQuoteUploads } from './quote-photos';
 
 // The minute tick: one endpoint the server's scheduler calls every minute. Each job says how often it runs; one
 // failing job never stops the next, and every run is logged (three failures in a row tell the Admins).
@@ -165,6 +166,7 @@ export const JOBS: readonly Job[] = [
   { name: 'texts', every: 1, run: () => sendTexts() },
   { name: 'pdf_jobs', every: 1, run: pdfJobs },
   { name: 'notes', every: 60, run: () => runNotes() },
+  { name: 'quote_uploads', every: 60, run: () => sweepQuoteUploads() },
   { name: 'quote_followups', every: 60, run: () => server('job_quote_followups') },
   { name: 'staff_digest', every: 30, run: () => server('job_staff_digest') },
   { name: 'balance_chase', dailyAt: '10:05', run: () => server('job_balance_chase') },

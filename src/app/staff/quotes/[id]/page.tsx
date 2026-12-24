@@ -6,6 +6,7 @@ import { door, Refusal } from '@/lib/db';
 import { dollars, longDay } from '@/lib/money';
 import { bookQuoteNow, reopenQuote, saveQuote, sendQuote, withdrawQuote } from '@/server/actions/staff';
 import { requireStaff } from '@/server/session';
+import { RequestBits, type RequestInfo } from '@/features/quote/RequestBits';
 import { staffTierLine, type RewardStatus } from '@/features/client/rewards';
 
 interface Line { label: string; kind: string; quantity: number; unit_cents: number; total_cents: number; service_slug: string | null }
@@ -15,6 +16,7 @@ interface Quote {
   preferred_date: string | null; chosen_date: string | null; subtotal_cents: number; rush: boolean; rush_cents: number; discount_code: string | null; discount_cents: number; discount_label: string | null; override_cents: number | null;
   tax_cents: number; total_cents: number; deposit_cents: number; note: string | null; sent_at: string | null; expires_at: string | null; signed_at: string | null; deposit_paid_at: string | null;
   decline_reason: string | null; job_id: string | null; job_number: string | null; booked_by: string | null; book_reason: string | null; lead_id: string | null; sign_status: string | null;
+  request: (RequestInfo & { property_type: string; notes: string | null }) | null;
   lines: Line[]; services: Array<{ slug: string; name: string; from_cents: number | null }>; history: Array<{ summary: string; at: string }>;
 }
 const input = 'mt-1 block min-h-11 rounded-md border border-slate-300 bg-white px-2';
@@ -44,7 +46,7 @@ export default async function QuotePage({ params }: { params: Promise<{ id: stri
                   <table className="w-full min-w-[560px] text-sm"><thead><tr className="text-left text-slate-700"><th className="py-1">Work</th><th>Type</th><th>Qty</th><th>Price each ($)</th></tr></thead>
                     <tbody>{rows.map((l, i) => (
                       <tr key={i}>
-                        <td className="pr-2"><input aria-label={`Line ${i + 1} work`} name={`label_${i}`} defaultValue={l?.label ?? ''} maxLength={120} className={`${input} w-full`} list="services" /></td>
+                        <td className="pr-2"><input aria-label={`Line ${i + 1} work`} name={`label_${i}`} defaultValue={l?.label ?? ''} maxLength={120} className={`${input} w-full`} list="services" /><input type="hidden" name={`service_${i}`} value={l?.service_slug ?? ''} /></td>
                         <td className="pr-2"><select aria-label={`Line ${i + 1} type`} name={`kind_${i}`} defaultValue={l?.kind ?? 'service'} className={input}><option value="service">Service</option><option value="addon">Add-on</option></select></td>
                         <td className="pr-2"><input aria-label={`Line ${i + 1} quantity`} name={`quantity_${i}`} defaultValue={l ? String(Number(l.quantity)) : ''} inputMode="decimal" className={`${input} w-20`} /></td>
                         <td><input aria-label={`Line ${i + 1} price each`} name={`unit_${i}`} defaultValue={l ? cents(l.unit_cents) : ''} inputMode="decimal" className={`${input} w-28`} /></td>
@@ -60,6 +62,7 @@ export default async function QuotePage({ params }: { params: Promise<{ id: stri
               <ul className="space-y-1 text-sm">{q.lines.map((l, i) => <li key={i} className="flex justify-between"><span>{l.label}{Number(l.quantity) !== 1 ? ` x ${Number(l.quantity)}` : ''}</span><span>{dollars(l.total_cents)}</span></li>)}</ul>
             )}
           </Card>
+          {q.request ? <Card title="What the client asked for"><RequestBits r={q.request} />{q.request.notes ? <p className="mt-4 whitespace-pre-wrap rounded-lg bg-slate-50 p-3 text-sm">{q.request.notes}</p> : null}</Card> : null}
           <Card title="Totals">
             <dl className="grid gap-2 text-sm sm:grid-cols-2">
               <div><dt className="text-slate-700">Lines</dt><dd className="font-semibold">{dollars(q.subtotal_cents)}</dd></div>
