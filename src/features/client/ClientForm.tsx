@@ -1,17 +1,21 @@
 'use client';
-import { startTransition, useActionState } from 'react';
+import { startTransition, useActionState, useEffect } from 'react';
+import { KeepForm, forgetKept } from '@almash/kit/forms/keep';
 import type { ClientState } from '@/server/actions/client';
 import { Said } from '@almash/kit/ui/said';
 
 // One form pattern for what a client does: the fields, one button, and the answer in plain words beside it. What was
 // typed stays when the answer is a refusal.
-export function ClientForm({ action, children, label, hidden = {}, tone = 'primary', testId }: {
+export function ClientForm({ action, children, label, hidden = {}, tone = 'primary', testId, keep }: {
   action: (s: ClientState, f: FormData) => Promise<ClientState>; children?: React.ReactNode; label: string; hidden?: Record<string, string>; tone?: 'primary' | 'quiet'; testId?: string;
+  /** a public form's name: what was typed stays in the visitor's browser for a day */ keep?: string;
 }) {
   const [state, run, pending] = useActionState(action, { ok: true, message: '' });
+  useEffect(() => { if (keep && state.ok && state.message) forgetKept(keep); }, [keep, state]);
   return (
     // submitted by hand so a refusal keeps what was typed (a form action would reset the fields)
     <form onSubmit={(e) => { e.preventDefault(); const f = new FormData(e.currentTarget); startTransition(() => run(f)); }} className="space-y-4" data-testid={testId}>
+      {keep ? <KeepForm name={keep} /> : null}
       {Object.entries(hidden).map(([k, v]) => <input key={k} type="hidden" name={k} value={v} />)}
       {children}
       <div className="flex flex-wrap items-center gap-3">

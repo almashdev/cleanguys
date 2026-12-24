@@ -54,6 +54,7 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `staff_quote_expired` | staff | staff | A quote expired | yes |
 | `staff_payment_received` | staff | staff | A payment came in | yes |
 | `staff_payment_failed` | staff | staff | A card did not go through | yes |
+| `card_payment_refused` | staff | staff | A customer cannot pay by card (Admins, at most once every 30 minutes a reference) | yes |
 | `staff_approval_needed` | staff | staff | A refund waits for approval | yes |
 | `staff_change_request` | staff | staff | A client asks for a change | yes |
 | `staff_cancellation_received` | staff | staff | A client cancelled a job | yes |

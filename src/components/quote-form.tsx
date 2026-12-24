@@ -5,6 +5,7 @@ import Link from "next/link"
 import { AppleRelayNote } from "@almash/kit/forms/relay-note"
 import { Phone, MessageCircle } from "lucide-react"
 import { emitTrack } from "@almash/kit/track/emit"
+import { KeepForm, forgetKept } from "@almash/kit/forms/keep"
 import { HouseIcon } from "@/components/logo"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -38,8 +39,8 @@ export function QuoteForm({ defaultPropertyType, defaultService, defaultCity, pr
   const [problems, setProblems] = useState<string[]>([])
   const started = useRef(false)
 
-  function onFirstInput() {
-    if (started.current) return
+  function onFirstInput(e: React.FormEvent) {
+    if (started.current || !e.nativeEvent.isTrusted) return   // answers put back after a refresh are not a start
     started.current = true
     emitTrack({ k: "form_started", d: { topic: "quote" } })
   }
@@ -68,7 +69,7 @@ export function QuoteForm({ defaultPropertyType, defaultService, defaultCity, pr
         }),
       })
       const r = (await res.json()) as Result
-      if (r.ok) { setDone(r); emitTrack({ k: "step", d: { step: "sent", topic: "quote" } }) }
+      if (r.ok) { forgetKept("quote"); setDone(r); emitTrack({ k: "step", d: { step: "sent", topic: "quote" } }) }
       else setProblems([r.message])
     } catch {
       setProblems(["Nothing was sent. Check your connection and try again, or call us."])
@@ -110,6 +111,7 @@ export function QuoteForm({ defaultPropertyType, defaultService, defaultCity, pr
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-12">
           <div className="lg:col-span-2">
             <form onSubmit={handleSubmit} onInput={onFirstInput} className="space-y-6" noValidate>
+              <KeepForm name="quote" />
               <div className="hidden" aria-hidden="true">
                 <label htmlFor="company_website">Company website</label>
                 <input type="text" id="company_website" name="company_website" tabIndex={-1} autoComplete="off" />

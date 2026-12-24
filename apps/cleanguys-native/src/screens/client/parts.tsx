@@ -68,13 +68,13 @@ export function Choice<V extends string>({ label, value, options, onChange }: { 
   );
 }
 /** A tick box row (the site's checkbox and switch). */
-export function Check({ on, onChange, children }: { on: boolean; onChange: (v: boolean) => void; children: ReactNode }) {
+export function Check({ on, onChange, children }: { on: boolean; onChange: (v: boolean) => void; children: string }) {
   const { c } = useTheme();
   return (
-    <Pressy role="button" label={typeof children === 'string' ? children : 'Option'} onPress={() => onChange(!on)}>
+    <Pressy role="button" label={children} onPress={() => onChange(!on)}>
       <View accessibilityState={{ checked: on }} style={{ flexDirection: 'row', gap: space.m, alignItems: 'flex-start', minHeight: HIT, paddingVertical: space.s }}>
         <View style={{ width: 24, height: 24, borderRadius: 6, borderWidth: 2, borderColor: c.ink, backgroundColor: on ? c.ink : 'transparent', alignItems: 'center', justifyContent: 'center' }}>{on ? <Text style={{ color: c.onInk, fontWeight: '700' }}>{'✓'}</Text> : null}</View>
-        <View style={{ flex: 1 }}>{typeof children === 'string' ? <P>{children}</P> : children}</View>
+        <View style={{ flex: 1 }}><P>{children}</P></View>
       </View>
     </Pressy>
   );
