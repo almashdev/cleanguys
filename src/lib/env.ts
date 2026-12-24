@@ -37,6 +37,6 @@ export const env = {
   /** The forecast for outdoor jobs: Environment Canada, a fake in tests, or off (WEATHER_PROVIDER). */
   weatherProvider: e.WEATHER_PROVIDER ?? (e.NODE_ENV === 'production' && (e.APP_ENV ?? '') !== 'test' ? 'live' : 'fake'),
   /** The server's own model (Ollama) for live chat. Nothing else: no Workers AI, no Claude or Gemini API. */
-  allowHeadless: e.ALLOW_HEADLESS === '1',
+  allowHeadless: e.ALLOW_HEADLESS === '1' && e.APP_ENV !== 'production',
   secureCookies: e.INSECURE_COOKIES !== '1'
 };

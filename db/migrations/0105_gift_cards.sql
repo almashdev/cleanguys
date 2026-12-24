@@ -225,6 +225,8 @@ create function app.gift_use(p jsonb) returns jsonb language plpgsql security de
 declare i public.cleanguys_invoices; q public.cleanguys_quotes; j public.cleanguys_jobs; g app.gift_card; v_ref text; v_due integer; v_take integer; v_pay uuid; v_name text;
 begin
   if coalesce(p ->> 'token', '') !~ '^[0-9a-f-]{36}$' then raise exception 'That page was not found.' using errcode = 'P0001'; end if;
+  -- the locks in the order a card payment takes them (app.payreq_lock): the job first
+  perform app.payreq_lock(coalesce(case when p ->> 'on' = 'invoice' then (select number from public.cleanguys_invoices where view_token = (p ->> 'token')::uuid) else (select number from public.cleanguys_quotes where view_token = (p ->> 'token')::uuid) end, ''));
   if p ->> 'on' = 'invoice' then
     select * into i from public.cleanguys_invoices where view_token = (p ->> 'token')::uuid for update;
     if i.id is null then raise exception 'That invoice was not found.' using errcode = 'P0001'; end if;
@@ -330,6 +332,14 @@ select pg_temp.patch_fn('app.job_cancel_do(public.cleanguys_jobs, text, text, in
 select pg_temp.patch_fn('app.payment_notice()'::regprocedure, $old$'reference', new.reference, 'card', new.card_last4)$old$, $new$'reference', new.reference, 'card', new.card_last4, 'gift', new.method = 'gift_card')$new$);
 
 -- ------------------------------------------------------------------ the pages that show it
+-- a quote priced again after a gift card was used on it can need no more deposit: signing it books it
+select pg_temp.patch_fn('app.quote_signed()'::regprocedure, $old$    perform app.notify('client_agreement_signed',$old$, $new$    if q.deposit_cents > 0 and q.deposit_paid_at is null and app.gift_on(q.number) >= q.deposit_cents then
+      update public.cleanguys_quotes set deposit_paid_at = now() where id = q.id returning * into q;
+    end if;
+    perform app.notify('client_agreement_signed',$new$);
+select pg_temp.patch_fn('app.deposit_begin(jsonb)'::regprocedure, $old$  if coalesce(p ->> 'token_sha256', '')$old$,
+  $new$  if app.gift_on(q.number) >= q.deposit_cents then raise exception 'Your gift card covers the deposit. Call or email us and we book your day.' using errcode = 'P0001'; end if;
+  if coalesce(p ->> 'token_sha256', '')$new$);
 select pg_temp.patch_fn('app.deposit_begin(jsonb)'::regprocedure, $old$'charge', q.deposit_cents, 'Deposit for quote '$old$, $new$'charge', q.deposit_cents - app.gift_on(q.number), 'Deposit for quote '$new$);
 select pg_temp.patch_fn('app.deposit_begin(jsonb)'::regprocedure, $old$'amount_cents', q.deposit_cents, 'currency'$old$, $new$'amount_cents', q.deposit_cents - app.gift_on(q.number), 'currency'$new$);
 select pg_temp.patch_fn('app.quote_view(jsonb)'::regprocedure, $old$    'updates', app.client_updates(q.customer_email, q.number));$old$,

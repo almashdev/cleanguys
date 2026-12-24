@@ -28,7 +28,7 @@ create function app.desk_job_row(j public.cleanguys_jobs) returns jsonb language
 /* money received: every charge and payment by hand less refunds and tips, and invoices the old site marked paid without a payment on file */
 create function app.desk_receipts() returns table (paid_at timestamptz, amount_cad numeric) language sql stable security definer set search_path = pg_catalog, pg_temp as $$
   select x.created_at, (x.captured_cents - x.refunded_cents - app.payment_tip_cents(x.id)) / 100.0
-  from app.payment x where x.kind in ('charge', 'manual') and x.status = 'succeeded' and x.captured_cents - x.refunded_cents - app.payment_tip_cents(x.id) > 0
+  from app.payment x where x.kind in ('charge', 'manual') and x.method is distinct from 'gift_card' and x.status = 'succeeded' and x.captured_cents - x.refunded_cents - app.payment_tip_cents(x.id) > 0
   union all
   select coalesce(i.paid_at, i.created_at), i.amount_cad from public.cleanguys_invoices i
   where i.status = 'paid' and i.amount_cad > 0 and not exists (select 1 from app.payment x where x.reference = i.number and x.kind in ('charge', 'manual') and x.status = 'succeeded') $$;

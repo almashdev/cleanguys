@@ -80,7 +80,7 @@ select pg_temp.patch_fn('app.referral_paid()'::regprocedure, $old$begin
 
 -- ------------------------------------------------------------------ book again
 create function app.client_book_again(p jsonb) returns jsonb language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
-declare j public.cleanguys_jobs; o public.cleanguys_jobs; r app.quote_request; c public.cleanguys_customers; v_slug text; v_work text;
+declare j public.cleanguys_jobs; o public.cleanguys_jobs; r app.quote_request; c public.cleanguys_customers; v_slug text; v_slugs jsonb; v_work text;
 begin
   j := app.client_job_of(p ->> 'email', case when p ->> 'job_id' ~ '^[0-9a-f-]{36}$' then (p ->> 'job_id')::uuid end);
   if j.id is null then raise exception 'That job was not found.' using errcode = 'P0001'; end if;
@@ -95,7 +95,12 @@ begin
   if found then return jsonb_build_object('ok', true, 'number', r.number, 'again', true); end if;
   select * into c from public.cleanguys_customers where id = j.customer_id;
   select string_agg(x.description || case when x.quantity <> 1 then ' (' || trim_scale(x.quantity) || ')' else '' end, ', ') into v_work from public.cleanguys_job_items x where x.job_id = j.id;
-  return app.submit_quote_request(jsonb_build_object('service', v_slug, 'email', j.customer_email, 'name', coalesce(c.name, ''), 'phone', coalesce(app.phone_e164(c.phone), ''),
+  -- every service of the job that is still offered, the main one first
+  select jsonb_agg(z.slug order by z.slug <> v_slug, z.n) into v_slugs from (select d.slug, min(d.n) n from (select v_slug slug, 0::bigint n
+      union all select l.service_slug, l.position from app.quote_line l where l.quote_id = j.quote_id and l.kind = 'service'
+      union all select x.slug, 1000 + x.n from public.cleanguys_quotes q join app.quote_request r0 on r0.id = q.quote_request_id cross join lateral unnest(r0.service_slugs) with ordinality x(slug, n) where q.id = j.quote_id
+        and not exists (select 1 from app.quote_line l where l.quote_id = q.id and l.kind = 'service' and l.service_slug is not null)) d group by d.slug) z join app.service s on s.slug = z.slug and s.active;
+  return app.submit_quote_request(jsonb_build_object('service', v_slug, 'services', v_slugs, 'email', j.customer_email, 'name', coalesce(c.name, ''), 'phone', coalesce(app.phone_e164(c.phone), ''),
     'address', coalesce(j.service_address ->> 'line1', c.address, ''), 'city', coalesce(j.service_address ->> 'city', c.city, ''), 'postal', coalesce(j.service_address ->> 'postal', ''),
     'property_type', coalesce(j.service_address ->> 'property_type', 'house'), 'message', left('The same as job ' || j.job_number || coalesce(': ' || v_work, '') || '.' || coalesce(E'\n' || j.notes, ''), 2000),
     'path', '/account/jobs', 'source', 'account', 'rate_key', coalesce(p ->> 'rate_key', '')));
@@ -138,7 +143,7 @@ begin
   j := app.client_job_of(p ->> 'email', case when p ->> 'job_id' ~ '^[0-9a-f-]{36}$' then (p ->> 'job_id')::uuid end);
   if j.id is null then return null; end if;
   v_until := app.problem_until(j);
-  return jsonb_build_object('id', j.id, 'service', initcap(replace(j.service_type, '_', ' ')),
+  return jsonb_build_object('id', j.id, 'service', app.services_of(j.quote_id, j.service_type),
     'can_again', j.status in ('completed', 'invoiced', 'paid') and j.site_id is null and exists (select 1 from app.service where slug = replace(j.service_type, '_', '-') and active),
     'redo_of', (select o.job_number from public.cleanguys_jobs o where o.id = j.redo_of),
     'report_until', case when v_until >= (now() at time zone 'America/Toronto')::date and not exists (select 1 from app.job_issue i where i.job_id = j.id and i.by_kind = 'client' and i.status = 'open') then v_until end,
@@ -205,7 +210,7 @@ create function app.client_papers(p jsonb) returns jsonb language sql stable sec
   select coalesce(jsonb_agg(jsonb_build_object('kind', x.kind, 'id', x.id, 'title', x.title, 'number', x.number, 'amount_cents', x.cents, 'status', x.status, 'at', x.at, 'link', x.link) order by x.at desc), '[]'::jsonb) from (
     select 'agreement' kind, d.id, 'Signed service agreement' title, replace(d.subject, 'quote:', '') number, null::bigint cents, 'signed' status, d.created_at at, null::text link
       from app.document d where d.party_id in (select c.id from public.cleanguys_customers c, me where lower(c.email) = me.e and me.e <> '')
-    union all select 'quote', q.id, initcap(replace(coalesce(q.service_type, ''), '_', ' ')), q.number, q.total_cents, case when q.status = 'sent' and q.expires_at <= now() then 'expired' else q.status end, coalesce(q.sent_at, q.created_at), '/q/' || q.view_token from qs q
+    union all select 'quote', q.id, app.services_of(q.id, q.service_type), q.number, q.total_cents, case when q.status = 'sent' and q.expires_at <= now() then 'expired' else q.status end, coalesce(q.sent_at, q.created_at), '/q/' || q.view_token from qs q
     union all select 'invoice', i.id, coalesce((select 'Job ' || job_number from public.cleanguys_jobs where id = i.job_id), 'Invoice'), i.number, round(i.amount_cad * 100)::bigint, i.status, i.created_at, '/invoice/' || i.view_token from inv i
     union all select 'receipt', y.id, case when y.reference like 'CG-T-%' then 'Tip, job ' else 'Job ' end || coalesce(y.job_number, y.reference), y.reference, y.captured_cents, case when y.refunded_cents >= y.captured_cents then 'refunded' when y.refunded_cents > 0 then 'part refunded' else 'paid' end, y.created_at, null from rec y
     limit 500) x $$;
@@ -241,7 +246,7 @@ begin
       'totals', (select jsonb_agg(t) from (values (jsonb_build_array('Paid', y.captured_cents)), (jsonb_build_array('Refunded', -y.refunded_cents))) z(t) where (t ->> 1)::bigint <> 0),
       'method', case when y.method = 'gift_card' then 'Gift card' when y.method = 'etransfer' then 'Interac e-Transfer' when y.card_last4 is not null then btrim(coalesce(initcap(y.card_brand), 'Card') || ' ending ' || y.card_last4) else initcap(replace(y.method, '_', ' ')) end, 'address', j.service_address);
   end if;
-  return m || jsonb_build_object('kind', v_kind, 'number', v_row ->> 'number', 'status', v_row ->> 'status', 'at', v_row ->> 'at', 'job_number', j.job_number, 'service', initcap(replace(coalesce(j.service_type, q.service_type, ''), '_', ' ')),
+  return m || jsonb_build_object('kind', v_kind, 'number', v_row ->> 'number', 'status', v_row ->> 'status', 'at', v_row ->> 'at', 'job_number', j.job_number, 'service', app.services_of(coalesce(j.quote_id, q.id), coalesce(j.service_type, q.service_type)),
     'name', coalesce(m ->> 'name', (select c.name from public.cleanguys_customers c where lower(c.email) = lower(btrim(p ->> 'email')) order by c.created_at limit 1)),
     'from', case when coalesce(j.site_id, q.site_id) is null then jsonb_build_object('name', coalesce(nullif(app.setting_text('legal_name'), ''), app.setting_text('business_name')), 'address', app.setting_text('mailing_address'), 'phone', app.setting_text('support_phone'), 'email', app.setting_text('support_email'), 'hst', app.setting_text('hst_number'))
       else (select jsonb_build_object('name', f.name, 'address', '', 'phone', '', 'email', '', 'hst', '') from public.cleanguys_fleets f where f.id = coalesce(j.site_id, q.site_id)) end);

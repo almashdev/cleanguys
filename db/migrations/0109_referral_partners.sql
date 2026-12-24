@@ -69,8 +69,8 @@ begin
   if r.id is null then return 'No active referral partner has that code.'; end if;
   select * into l from app.lead where id = p_lead for update;
   if l.referral_partner_id is not null then return 'This lead already has a referral partner.'; end if;
-  if l.email = r.email or l.phone = r.phone then return 'A partner cannot refer themselves.'; end if;
-  if exists (select 1 from public.cleanguys_jobs j join public.cleanguys_customers c on c.id = j.customer_id where lower(j.customer_email) = l.email or c.phone = l.phone) then return 'This client already had a job with us, so no referral is owed.'; end if;
+  if app.email_key(l.email) = app.email_key(r.email) or l.phone = r.phone then return 'A partner cannot refer themselves.'; end if;
+  if exists (select 1 from public.cleanguys_jobs j join public.cleanguys_customers c on c.id = j.customer_id where lower(j.customer_email) = l.email or app.phone_e164(c.phone) = l.phone) then return 'This client already had a job with us, so no referral is owed.'; end if;
   update app.lead set referral_partner_id = r.id, updated_at = now() where id = l.id;
   return null;
 end $$;
@@ -113,12 +113,12 @@ begin
   insert into app.referral_earning (partner_id, job_id, base_cents, rate_bp, cents) values (e.partner_id, j.id, e.base_cents, e.rate_bp, v_diff);
   if e.id is null then
     perform app.notify('referral_partner_earned', r.email, jsonb_build_object('first_name', app.first_name(r.name), 'amount', app.money(v_diff),
-      'service', initcap(replace(j.service_type, '_', ' ')), 'page_url', app.referral_page(r)), 'referral_partner_earned:' || j.id);
+      'service', app.services_of(j.quote_id, j.service_type), 'page_url', app.referral_page(r)), 'referral_partner_earned:' || j.id);
   end if;
-  -- money went back: a payout that has not left yet and is no longer covered is cancelled, newest first
+  -- money went back: a payout that has not left yet and is no longer covered is cancelled, newest first (one that was tried stays: the bank side may hold it)
   v_owed := app.referral_owed(e.partner_id);
   if v_owed < 0 then
-    for y in select * from app.payout where party_id = e.partner_id and status in ('pending', 'held', 'failed') and transfer_id is null order by created_at desc for update loop
+    for y in select * from app.payout where party_id = e.partner_id and status in ('pending', 'held', 'failed') and transfer_id is null and request_id is null order by created_at desc for update loop
       exit when v_owed >= 0;
       update app.payout set status = 'canceled', hold_reason = 'A refund on job ' || j.job_number || ' took this commission back.', updated_at = now() where id = y.id;
       insert into app.audit_log (actor, action, subject, detail) values ('system', 'payout.cancel', y.id::text, jsonb_build_object('reason', 'referral refund', 'job', j.job_number));
@@ -251,7 +251,7 @@ end $$;
 -- ------------------------------------------------------------------ the partner's own page: numbers only, never who the client is
 create function app.referral_view(p jsonb) returns jsonb language sql stable security definer set search_path = pg_catalog, pg_temp as $$
   select app.referral_row(r) - 'id' || jsonb_build_object('first_name', app.first_name(r.name), 'rate_bp', app.referral_rate(), 'min_cents', app.setting_int('referral_payout_min_cents', 2500),
-    'lines', (select coalesce(jsonb_agg(jsonb_build_object('on', (e.created_at at time zone 'America/Toronto')::date, 'service', initcap(replace(j.service_type, '_', ' ')), 'cents', e.cents) order by e.created_at desc, e.id), '[]'::jsonb)
+    'lines', (select coalesce(jsonb_agg(jsonb_build_object('on', (e.created_at at time zone 'America/Toronto')::date, 'service', app.services_of(j.quote_id, j.service_type), 'cents', e.cents) order by e.created_at desc, e.id), '[]'::jsonb)
       from (select * from app.referral_earning where partner_id = r.id order by created_at desc limit 100) e join public.cleanguys_jobs j on j.id = e.job_id),
     'payouts', (select coalesce(jsonb_agg(jsonb_build_object('cents', y.amount_cents - y.reversed_cents, 'sent', y.status = 'sent', 'on', (coalesce(y.sent_at, y.eligible_at) at time zone 'America/Toronto')::date) order by y.created_at desc), '[]'::jsonb)
       from app.payout y where y.party_id = r.id and y.status not in ('canceled', 'reversed')))
@@ -261,11 +261,13 @@ create function app.referral_view(p jsonb) returns jsonb language sql stable sec
 select pg_temp.patch_fn('app.s_payout_approvals(jsonb)'::regprocedure, $old$(select f.name from public.cleanguys_fleets f where f.id = (x ->> 'party_id')::uuid)$old$,
   $new$coalesce((select f.name from public.cleanguys_fleets f where f.id = (x ->> 'party_id')::uuid), (select r.name from app.referral_partner r where r.id = (x ->> 'party_id')::uuid))$new$);
 select pg_temp.patch_fn('app.ledger_party(uuid)'::regprocedure, $old$(select name from app.staff where id = p_id),$old$, $new$(select name from app.staff where id = p_id), (select name from app.referral_partner where id = p_id),$new$);
+alter table app.journal drop constraint journal_kind_check;
+alter table app.journal add constraint journal_kind_check check (kind in ('payment', 'refund', 'sub_cost', 'payout', 'payout_reversal', 'tip_paid', 'dispute', 'expense', 'manual', 'reversal', 'gift_card', 'referral'));
 select pg_temp.patch_fn('app.ledger_sweep(jsonb)'::regprocedure, $old$    order by 2 limit v_lim$old$,
-  $new$    union all select 'referral:' || g.id, 10, g.id::text from app.referral_earning g where not exists (select 1 from app.journal j where j.source_key = 'referral:' || g.id)
+  $new$    union all select 'referral:' || g.id, 11, g.id::text from app.referral_earning g where not exists (select 1 from app.journal j where j.source_key = 'referral:' || g.id)
     order by 2 limit v_lim$new$);
 select pg_temp.patch_fn('app.ledger_sweep(jsonb)'::regprocedure, $old$        else perform app.ledger_post(r.k, 'expense',$old$,
-  $new$        when 10 then perform app.ledger_post(r.k, 'referral', (g.created_at at time zone 'America/Toronto')::date, j.job_number, case when g.cents > 0 then 'Referral commission on job ' else 'Referral commission taken back on job ' end || j.job_number,
+  $new$        when 11 then perform app.ledger_post(r.k, 'referral', (g.created_at at time zone 'America/Toronto')::date, j.job_number, case when g.cents > 0 then 'Referral commission on job ' else 'Referral commission taken back on job ' end || j.job_number,
             jsonb_build_array(jsonb_build_object('a', '5110', 'cents', g.cents), jsonb_build_object('a', '2000', 'party', g.partner_id, 'cents', -g.cents)))
           from app.referral_earning g join public.cleanguys_jobs j on j.id = g.job_id where g.id = r.i::uuid;
         else perform app.ledger_post(r.k, 'expense',$new$);
