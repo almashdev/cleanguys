@@ -4,6 +4,10 @@ import { decryptField, fieldKeysFromEnv } from '@almash/kit/security';
 import type { ServerName } from '@/lib/db/types';
 import { server } from '@/lib/db';
 
+/** A payment that cannot open, or a card form that did not open for the client (/pay): an alert, a To do and the Admins' email, all
+ *  from the one database call (0101). */
+export const cardRefused = cardRefusedAlert(() => payDb, { url: () => '/staff/payments' });
+
 // Payments through the kit's card processor seam (REQ-064: one joint Almash Airwallex account, nothing on Stripe or Helcim):
 // PAYMENTS_PROVIDER is airwallex, off or fake, and production defaults to airwallex. Airwallex is on only with AIRWALLEX_CLIENT_ID and
 // AIRWALLEX_API_KEY (the webhook needs AIRWALLEX_WEBHOOK_SECRET); with one missing cards are off and the pay page shows Interac e-Transfer instead. The fake provider
@@ -16,8 +20,7 @@ export function payments(): CardSetup {
     AIRWALLEX_CLIENT_ID: e.AIRWALLEX_CLIENT_ID, AIRWALLEX_API_KEY: e.AIRWALLEX_API_KEY, AIRWALLEX_WEBHOOK_SECRET: e.AIRWALLEX_WEBHOOK_SECRET, AIRWALLEX_ENV: e.AIRWALLEX_ENV,
     ALMASH_ENV: e.APP_ENV === 'production' ? 'production' : e.APP_ENV ?? 'development', NODE_ENV: e.APP_ENV === 'production' ? 'production' : 'development' },
   (c) => airwallexAdapter(airwallexApi(c), { env: c.env, descriptor: 'CLEANGUYS', brand: 'CleanGuys', customerPrefix: 'CG',
-    // a payment that cannot open: an alert, a To do and the Admins' email, all from the one database call (0101)
-    onRefused: cardRefusedAlert(() => payDb, { url: () => '/staff/payments' }) }));
+    onRefused: cardRefused }));
   return g.__cgPayments;
 }
 /** Cards can be taken now (a real or test processor, not off). */
