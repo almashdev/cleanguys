@@ -43,7 +43,8 @@ A To-do opens by itself when a request arrives and closes by itself when it is h
 
 1. The number beside **Alerts** in the menu is how many you have not read.
 2. Open **Alerts** to see each one, newest first.
-3. Press **Mark all as read** when you have seen them.
+3. Open an alert, or the page it is about, and it is read on all your devices. **Mark all as read** clears the rest.
+4. When one of you opens a waiting chat, its number goes away for the whole team. It comes back if the visitor writes again before an answer.
 
 ## Choose your emails {#notice-prefs}
 > blurb: Which notices also come by email.
