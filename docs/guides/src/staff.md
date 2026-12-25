@@ -10,8 +10,9 @@ sort: 1
 
 1. Open the CleanGuys staff portal. It sends you to the Almash hub to sign in with your password and your authenticator code, then brings you back.
 2. You land on **Overview**: what needs you now. It updates by itself.
-3. The menu shows what your role uses. Everyone has **To do**, **Alerts**, **Guide** and **Academy**. Sales and Admins also have **Leads**, **Quotes**, **Visitors** and **Prize games**. Sales, Dispatch and Finance have **Jobs** and **Subcontractors**. Finance has **Payments**, **Payouts** and **Approvals**. Admins also have **Promo codes**, **Partner sites**, **Jobs and money**, **Settings**, **Logs**, **Audit**, **Academy setup** and **Investor deck**.
-4. Press **Sign out** when you finish on a shared computer.
+3. The menu groups every page by the work: **Today**, **Clients**, **Jobs**, **Money**, **Growth**, **Admin**, **System** and **Help**. You see only what your role uses. On a phone, the four pages you open most sit at the foot, then the whole menu.
+4. **What's new** opens once after a release and says what changed for you. Open it again from the bar at any time. **Report a bug** sits beside it.
+5. Press **Sign out** when you finish on a shared computer.
 
 | Tile on Overview | What it counts |
 | --- | --- |
@@ -188,7 +189,7 @@ CleanGuys does no work in house: every job is done by a subcontractor company. *
 2. Choose a view: **Trial balance**, **Profit and loss**, **Balance sheet**, **General ledger**, **GST/HST return** (the CRA lines 101 to 109), **Payouts owed** or **Manual entries**. Set the dates and press **Show**. **Download CSV** or **Download PDF** for the accountant.
 3. Under **Manual entries**, **Record an expense** with the total, the GST/HST on the bill and how it was paid: the tax counts as an input tax credit on line 106.
 4. **Write a manual entry** for what the books do not post themselves (a CRA remittance, an opening balance). Debits must equal credits. To fix one, **Reverse an entry** by its number. Every entry, reversal, expense and close is in the audit log on that view.
-5. Once the bank and Stripe statements match, **Close the month**. A closed month takes no manual entry; only an Admin can **Reopen** it.
+5. Once the bank and card processor statements match, **Close the month**. A closed month takes no manual entry; only an Admin can **Reopen** it.
 6. On the 1st, Finance get last month's profit and loss, GST/HST and what is owed by email. Anything that could not post is a To-do for Finance.
 
 ## Where a lead came from, and repeats (Sales) {#lead-source}

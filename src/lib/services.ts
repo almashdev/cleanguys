@@ -46,7 +46,7 @@ export const services: Service[] = [
       "Exterior and interior window cleaning",
       "Screen cleaning and inspection",
       "Window frame and sill wipe-down",
-      "Hard water stain removal",
+      "Hard water marks treated, when your quote lists it",
       "Post-construction window cleaning",
     ],
     forWho: "Both",

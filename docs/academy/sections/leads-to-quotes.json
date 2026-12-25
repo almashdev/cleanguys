@@ -33,6 +33,23 @@
       ]
     },
     {
+      "title": "Friends, partners and gift cards",
+      "scenes": [
+        {
+          "caption": "A client has a friend link in their account. The friend gets a percent off the first job, and the client gets a code when that job is paid. One discount applies per quote: the larger one.",
+          "points": [
+            "Percent and amount are settings"
+          ]
+        },
+        {
+          "caption": "Referral partners are realtors, property managers and cleaners who send clients. Press Add and send the link once they agree. If someone calls with a code, open the lead and press Add the referral."
+        },
+        {
+          "caption": "Gift cards appear on the site only while an Admin has them switched on. A gift card is a payment, not a discount, so it works beside a code."
+        }
+      ]
+    },
+    {
       "title": "See it",
       "scenes": [
         {

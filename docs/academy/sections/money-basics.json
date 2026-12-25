@@ -18,7 +18,7 @@
       "title": "Paying crews",
       "scenes": [
         {
-          "caption": "Crews are paid through Stripe. A crew must connect Stripe in their account before they can be paid."
+          "caption": "An approved payout is deposited to the company's verified bank account through Airwallex after the hold days. A company with no verified account is paid by Interac e-Transfer: a To-do asks for it."
         },
         {
           "caption": "Each job line in a crew's earnings shows the gross, the platform fee and their net payout.",
@@ -26,6 +26,20 @@
             "The fee is a setting per crew",
             "Financials shows fees and payouts this month"
           ]
+        }
+      ]
+    },
+    {
+      "title": "Gift cards and referral partners",
+      "scenes": [
+        {
+          "caption": "Payments, Gift cards looks a card up, records an e-Transfer for one, sends it again or voids it. A refund of a gift card payment goes back on the card.",
+          "points": [
+            "A free card needs a reason and has a monthly limit per person"
+          ]
+        },
+        {
+          "caption": "A referral partner earns a commission when the job is done and paid. It is taken back when the client is refunded. Check the statement, then press Prepare the payout. Nothing is paid by itself."
         }
       ]
     },
@@ -59,10 +73,10 @@
           "visual": {
             "kind": "dodont",
             "heading": "Paying crews",
-            "alt": "Do check Stripe is connected first; do not keep a platform fee in code",
+            "alt": "Do check the bank account is verified first; do not keep a platform fee in code",
             "pairs": [
               {
-                "do": "Check the crew's Stripe connection",
+                "do": "Check the bank account is verified",
                 "dont": "Promise a payout before it is set up"
               },
               {
@@ -112,11 +126,11 @@
       "prompt": "A crew says they were not paid. What do you check first?",
       "options": [
         "Their rating",
-        "That Stripe shows as connected for the crew",
+        "That the payout is approved and the bank account verified",
         "Their logo"
       ],
       "answer": 1,
-      "explain": "Payouts need a connected Stripe account."
+      "explain": "A payout is sent after approval, the hold days and a verified bank account."
     },
     {
       "prompt": "What is the net payout on a job?",

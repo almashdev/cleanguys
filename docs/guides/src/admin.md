@@ -8,15 +8,15 @@ sort: 2
 > kind: start
 > blurb: The Admin pages and where they sit.
 
-An Admin has every staff page plus **Jobs and money**, **Settings**, **Logs**, **Audit**, **Academy setup** and **Investor deck**. **Jobs and money** opens the Admin side menu: **Dashboard**, **Jobs**, **Quotes**, **Customers**, **Fleets**, **Invoices**, **Financials** and **Services**.
+An Admin has every staff page plus the **Admin** and **System** groups of the menu: **Jobs and money**, **Job records**, **Services**, **Settings**, **Staff access**, **Investors**, **Investor deck**, **Agent switches**, **Logs**, **Audit** and more.
 
-1. Start each day on **Dashboard**: **Jobs that wait for you**, **Next visits**, **Active jobs**, **New requests**, **Finished today** and **Received this month**.
+1. Start each day on **Jobs and money**: **Jobs that wait for you**, **Next visits**, **Active jobs**, **New requests**, **Finished today** and **Received this month**.
 2. Then check **To do** and **Alerts** like every staff member.
 
 ## Run a job {#jobs}
 > blurb: Assign a crew, follow the status, message, close.
 
-1. Open **Jobs**. Filter by status. Each row shows the job number, service, customer, crew, date, status and amount.
+1. Open **Job records**. Filter by status. Each row shows the job number, service, customer, crew, date, status and amount.
 2. Open a job. **Job Details** shows the service, the customer, the address, the date, the quote and the final amount.
 3. Under **Crew, status and notes**, set the **Status**, choose the **Crew** and add **Staff notes** the client never sees. Invoiced, paid and cancelled are not set here: press **Schedule, offer, take a payment or cancel** to open the job in the staff portal.
 4. Press **Save**.
@@ -29,7 +29,7 @@ An Admin has every staff page plus **Jobs and money**, **Settings**, **Logs**, *
 
 1. Quotes are built and sent in the staff portal under **Quotes**: lines, HST, rush, codes, a hand-set price and the deposit. See the staff guide.
 2. **Invoices** lists every invoice with its job, customer, amount, status and due date. Each invoice email carries its own pay link; a payment by e-transfer or cash is recorded on the job with **Record the payment**, never by changing the invoice's status.
-3. **Customers** lists every customer with their contact details, city, type and the day they joined.
+3. **Clients** lists every client with their contact details, city, type and the day they joined.
 
 ## Crews and services {#fleets-services}
 > blurb: Who does the work and what we sell.
@@ -95,9 +95,9 @@ An active subcontractor can turn on its own booking site, in its name, logo and 
 ## Agents {#agents}
 > blurb: Switch the agent of each role on or off, and read every step it took.
 
-**Agents** lists one agent for each staff role: Admin, Sales, Dispatch and Finance. Every agent starts off. The server makes its key, and it must pass the academy of its role before it can be switched on.
+**Agent switches** lists one agent for each staff role: Admin, Sales, Dispatch and Finance. Every agent starts off. The server makes its key, and it must pass the academy of its role before it can be switched on.
 
-1. Open **Agents**. Each card says where the agent stands, what waits for it now, and what it did in the last 7 days.
+1. Open **Agent switches**. Each card says where the agent stands, what waits for it now, and what it did in the last 7 days.
 2. Press Switch on when the card says it is ready. Press Switch off to stop it at once.
 3. **Extra instructions** adds up to 2,000 characters that this agent reads with every item. Write facts and limits, for example a week when you take no new jobs.
 4. Under **What the agents did**, open the steps of an item to see each record it read and each change it made. Press **Run again** on one that stopped.
@@ -134,7 +134,7 @@ An agent works through the same rules as a person in its role, and only with the
 
 | What you see | What to do |
 | --- | --- |
-| A job has no crew on **Dashboard** | Open it and choose one in **Crew**, then **Save** |
+| A job has no crew on **Jobs and money** | Open it and choose one in **Crew**, then **Save** |
 | A crew cannot mark a job started | They need a before photo first; ask them to upload it |
 | A client says their card fails | They get a link to try again by email and text; check **Payments** for the reason |
 | A crew is not paid | Open **Payouts** in the staff portal: Finance approves each payout there |

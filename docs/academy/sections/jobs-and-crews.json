@@ -13,7 +13,7 @@
           ]
         },
         {
-          "caption": "An Admin assigns a crew company to the job (the Crew field) and saves it."
+          "caption": "Dispatch choose the crew, the date and the arrival window on the job and press Schedule the job, or offer it to the subcontractors who are free."
         }
       ]
     },
@@ -32,6 +32,23 @@
         },
         {
           "caption": "A client can report a problem for two weeks after the job. Answer it on Problems on jobs, or book a free visit from there to make it right."
+        }
+      ]
+    },
+    {
+      "title": "Weather, missing photos and plans",
+      "scenes": [
+        {
+          "caption": "A job in amber has weather it cannot take. Dispatch get a To-do the day before. Offer another day fills in the next fine day: agree it with the client, then save.",
+          "points": [
+            "Nothing moves by itself"
+          ]
+        },
+        {
+          "caption": "A finished job with no before or after photo opens a To-do and reminds the crew once. The crew can still add the photo, and the To-do closes itself."
+        },
+        {
+          "caption": "The crew sees the whole day on one screen: each job in order with the address, the contact and what to do next."
         }
       ]
     },
@@ -153,10 +170,10 @@
       "options": [
         "The customer",
         "Any crew that sees it",
-        "An Admin, with the Crew field"
+        "Dispatch, with Schedule the job or an offer"
       ],
       "answer": 2,
-      "explain": "Only an Admin assigns the crew."
+      "explain": "Dispatch schedule the crew or offer the job; an Admin can too."
     },
     {
       "prompt": "Where should a message about a job be written?",
