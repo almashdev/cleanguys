@@ -1,7 +1,7 @@
 'use server';
 import { revalidatePath } from 'next/cache';
 import { socialDecideInput } from '@almash/kit/social/model';
-import { door, showable, type DoorCall } from '@/lib/db';
+import { door, Refusal, showable, type DoorCall } from '@/lib/db';
 import type { DoorNames } from '@/lib/db/types';
 import { staff } from '@/server/session';
 import { redirect } from 'next/navigation';
@@ -10,6 +10,8 @@ import { env } from '@/lib/env';
 import { server } from '@/lib/db';
 import { payments } from '@/integrations/payments';
 import { storeFile } from '@/server/sub';
+import { sendLeadEmail, type LeadEmailResult } from '@almash/kit/email';
+import { investorDeps } from '@/server/investor';
 
 // Every staff action goes through the door: the database checks the person, the second factor and the role, writes
 // the audit log and applies the rule. This file only passes the form along and shows the answer in plain words.
@@ -36,7 +38,7 @@ export async function saveSetting(_: ActionState, f: FormData) {
   if (raw === 'true' || raw === 'false') value = raw === 'true';
   else if (/^-?\d+(\.\d+)?$/.test(raw)) value = Number(raw);
   else if (raw === '' && f.get('nullable') === '1') value = null;
-  return act('admin_do', 'setting_set', { key: String(f.get('key') ?? ''), value }, 'Setting saved.', ['/admin/settings']);
+  return act('admin_do', 'setting_set', { key: String(f.get('key') ?? ''), value }, 'Setting saved.', ['/admin/settings', '/cancellation-policy']);
 }
 export async function approveLegal(_: ActionState, f: FormData) { return act('admin_do', 'legal_approve', { slug: String(f.get('slug') ?? ''), version: Number(f.get('version') ?? 0) }, 'Approved.', ['/admin/settings']); }
 export async function useGameCode(_: ActionState, f: FormData) { return act('staff_do', 'game_code_use', { code: String(f.get('code') ?? '') }, 'Code marked as used.', ['/staff/games']); }
@@ -243,3 +245,11 @@ export async function askRestore(prev: ActionState, f: FormData): Promise<Action
 }
 
 export async function disconnectGsc() { return act('admin_do', 'gsc_disconnect', {}, 'Google is disconnected.', ['/staff/seo']); }
+
+/** Email a lead from the site (kit lead-email): the email is made here, never in the browser. */
+export async function emailLead(id: string, v: { subject: string; body: string }): Promise<LeadEmailResult> {
+  const s = await staff();
+  if (!s) return { ok: false, message: 'Your session has ended. Sign in again.' };
+  const me = await door<{ name: string }>(s, 'staff_read', 'whoami');
+  return sendLeadEmail({ brand: investorDeps().brand, id, subject: v.subject, body: v.body, from: me.name, send: (p) => door(s, 'staff_do', 'lead_email', p), refusal: (e) => (e instanceof Refusal ? e.message : null) });
+}

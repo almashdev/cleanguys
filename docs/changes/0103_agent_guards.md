@@ -1,4 +1,4 @@
-# 0101: Stricter rules for the agents
+# 0103: Stricter rules for the agents
 
 REQ-050. The limits of each agent are now in the database, not only in its brief. Every agent stays off until an Admin switches it on.
 

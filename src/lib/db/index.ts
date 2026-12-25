@@ -1,6 +1,6 @@
 import 'server-only';
 import postgres from 'postgres';
-import { friendlyDbError, refusalMessage } from '@almash/kit/db';
+import { clearSharedReads, friendlyDbError, refusalMessage } from '@almash/kit/db';
 import { env } from '../env';
 import type { DoorCall, DoorNames, ServerName } from './types';
 
@@ -60,6 +60,7 @@ export type { DoorCall };
 export async function door<T = Record<string, unknown>, C extends DoorCall = DoorCall>(user: DoorUser, call: C, name: DoorNames[C], p: Record<string, unknown> = {}): Promise<T> {
   try {
     const rows = await sql().unsafe('select public.door($1::text::uuid, $2, $3, $4, $5::text::jsonb) as r', [user.id, user.aal, call, name, JSON.stringify(p)]);
+    if (call.endsWith('_do')) clearSharedReads();   // what a save changed is read again by the next visitor
     return rows[0]?.r as T;
   } catch (e) { rethrow(e, { fn: name, call }); }
 }

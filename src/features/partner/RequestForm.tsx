@@ -7,7 +7,7 @@ import { Turnstile } from '@/features/forms/Turnstile';
 
 export function RequestForm({ services, chosen }: { services: Array<{ slug: string; name: string }>; chosen?: string }) {
   return (
-    <ClientForm action={partnerRequest} label="Send my request" testId="wl-request">
+    <ClientForm action={partnerRequest} label="Send my request" testId="wl-request" keep="partner-request">
       <label className={labelCls}>Service<select name="service" required defaultValue={chosen ?? ''} className={field}><option value="">Choose a service</option>{services.map((s) => <option key={s.slug} value={s.slug}>{s.name}</option>)}</select></label>
       <div className="grid gap-4 sm:grid-cols-2">
         <label className={labelCls}>Your name<input name="name" required maxLength={120} autoComplete="name" className={field} /></label>

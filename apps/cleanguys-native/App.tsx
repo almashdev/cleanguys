@@ -7,6 +7,7 @@ import { StatusBar } from 'expo-status-bar';
 import * as Linking from 'expo-linking';
 import { ThemeProvider, useTheme } from '@almash/kit/native-app/theme';
 import { Frame } from '@almash/kit/native-app/Layout';
+import { ScreenGuard } from '@almash/kit/native-app/problem';
 import { PortalShell } from '@almash/kit/native-app/PortalShell';
 import { Button, H1, Note, Screen, Skeleton } from '@almash/kit/native-app/ui';
 import { linkToken, type Meta } from './src/api';
@@ -40,7 +41,7 @@ function Main({ roles, fns, meta, refresh }: { roles: Role[]; fns: string[]; met
   const portals = allPortals.map((p) => p.id === 'public' ? { ...p, tabs: [...p.tabs, { id: 'account', label: roles.length ? 'Account' : 'Sign in', render: () => <AccountTab methods={methods} roles={roles} meta={meta} onSignedIn={refresh} signOut={async (r) => { if (r === 'client') await api.signOut(); else if (r === 'crew') await api.crewSignOut(); await clearRole(r); refresh(); }} /> }] } : p);
   return (
     <NavigationContainer linking={linking} theme={{ ...base, colors: { ...base.colors, primary: c.ink, background: c.bg, card: c.card, text: c.text, border: c.line } }}>
-      <S.Navigator>
+      <S.Navigator screenLayout={({ children }) => <ScreenGuard>{children}</ScreenGuard>}>
         <S.Screen name="Home" options={{ headerShown: false }}>{() => <Frame><PortalShell portals={portals} roles={[...roles, ...fns]} /></Frame>}</S.Screen>
         <S.Screen name="Page" options={({ route }) => ({ title: allScreens[route.params.screen]?.title ?? '' })}>
           {({ route }) => { const d = allScreens[route.params.screen]; return d ? <Frame><d.Component params={route.params.params} /></Frame> : null; }}
@@ -95,5 +96,5 @@ function Root() {
 }
 
 export default function App() {
-  return <SafeAreaProvider><ThemeProvider theme={brand}><StatusBar style="auto" /><Root /></ThemeProvider></SafeAreaProvider>;
+  return <SafeAreaProvider><ThemeProvider theme={brand}><StatusBar style="auto" /><ScreenGuard><Root /></ScreenGuard></ThemeProvider></SafeAreaProvider>;
 }

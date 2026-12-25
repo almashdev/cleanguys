@@ -47,6 +47,7 @@ An Admin has every staff page plus **Jobs and money**, **Settings**, **Logs**, *
 4. A payout approved before the bank account was verified, and a crew's tip share, wait under payouts to approve: press **Approve**.
 5. A company that changes its bank account is checked again before it is paid. A payout with no verified bank account stays a To-do to pay by Interac e-Transfer.
 6. **Turn off** stops every Airwallex payout at once; payouts then go by hand.
+7. A payout that did not go is listed at the bottom. **Release** puts it back to wait for an approval. **Cancel** ends it: write why. When it asks for a tick, look in Airwallex first.
 
 > Watch out: never verify a bank account from an email or a text alone. A changed account is the most common fraud.
 

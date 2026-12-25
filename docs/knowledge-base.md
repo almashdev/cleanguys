@@ -46,7 +46,7 @@ Hub roles map in `src/server/session.ts` (`ROLE_MAP`). An unknown hub role is no
 | Quote form | `src/components/quote-form.tsx` to `/api/quote-request` to `app.submit_quote_request` |
 | Place pages (CG1) | `src/app/services/[service]/[place]`, read `app.seo_page`; text from `src/features/kit` |
 | Staff portal | `src/app/staff/*`, parts in `src/features/staff`, actions in `src/server/actions/staff.ts` |
-| Role agents (REQ-050) | What each may do and how: `docs/agents` (`agents.json`, `rules.md`, one file a role; after an edit write a migration with the output of `agents-sql.mjs`); SQL 0099 and 0101 (`app._agent_work`, `_agent_own`, `_agent_own_tool`, `_agent_door`, `_agent_view`, `_agent_seen`, `_agent_words`, `_agent_handback` are ours, the rest is the kit's; limits live in the hooks, never in the briefs alone); runner address `/api/agent`; page `/staff/agents` and `/admin/agents` from `src/features/agents`; switched off until an Admin turns one on |
+| Role agents (REQ-050) | What each may do and how: `docs/agents` (`agents.json`, `rules.md`, one file a role; after an edit write a migration with the output of `agents-sql.mjs`); SQL 0099 and 0103 (`app._agent_work`, `_agent_own`, `_agent_own_tool`, `_agent_door`, `_agent_view`, `_agent_seen`, `_agent_words`, `_agent_handback` are ours, the rest is the kit's; limits live in the hooks, never in the briefs alone); runner address `/api/agent`; page `/staff/agents` and `/admin/agents` from `src/features/agents`; switched off until an Admin turns one on |
 | Admin | `src/app/admin/*` (existing screens plus `settings`, `logs`, `audit`) |
 | Hub sign-in | `src/app/sso/*`, session in `src/server/session.ts` |
 | Hub API | `src/app/internal/v1/[...path]/route.ts` |

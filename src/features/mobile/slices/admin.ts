@@ -6,6 +6,7 @@ import type { ReplyChannelRow } from '@almash/kit/reply-watch/model';
 import { door, server, type DoorCall } from '@/lib/db';
 import type { DoorNames } from '@/lib/db/types';
 import { ADMIN_COPY, ADMIN_NAV, JOB_FILTERS, JOB_STATUSES, SERVICE_UNITS, sitesSub, staffAccessSub } from '@/features/admin/copy';
+import { stuckPayout, type StuckPayout } from '@/features/admin/payouts';
 import { dollars } from '@/lib/money';
 import { adminCustomers, adminDashboard, adminFinancials, adminFleetPatch, adminFleets, adminInvoiceStatus, adminInvoices, adminJob, adminJobMessage, adminJobPatch, adminJobs, adminServiceCreate, adminServicePatch, adminServices } from '@/features/admin/legacy';
 import { learn } from '@/features/learn/server';
@@ -62,7 +63,10 @@ export const READS: Record<string, (me: AppStaff, p: P) => Promise<unknown>> = {
     return { rows, people, copy: ADMIN_COPY.audit };
   },
   logs: async (me) => ({ ...(await door<P>(me, 'admin_read', 'logs')), copy: ADMIN_COPY.logs }),
-  payouts: async (me) => ({ ...(await door<P>(me, 'admin_read', 'payout_approvals')), copy: ADMIN_COPY.payouts }),
+  payouts: async (me) => {
+    const d = await door<P & { failed: StuckPayout[] }>(me, 'admin_read', 'payout_approvals');
+    return { ...d, failed: d.failed.map((f) => ({ ...f, ...stuckPayout(f) })), copy: ADMIN_COPY.payouts };
+  },
   settings: async (me) => {
     const [settings, legal, emailRules] = await Promise.all([door(me, 'admin_read', 'settings'), door(me, 'admin_read', 'legal'), server<EmailRuleRow[]>('kit_admin_email_rules_read', { p_by: me.id })]);
     return { settings, legal, emailRules, copy: ADMIN_COPY.settings };
@@ -101,6 +105,15 @@ export function settingValue(raw: string, nullable: boolean): unknown {
 const money = (s: string) => { const n = Number(s); return s !== '' && Number.isFinite(n) && n >= 0 && n < 1e7 ? n : null; };
 /** What the Admin confirms before a payout action runs (confirm.ts): the amount from the database, or the switch's new state. */
 type Ask = { value: string; words: string } | Response;
+const stuckAsk = (cancel: boolean) => async (me: AppStaff, p: P): Promise<Ask> => {
+  const d = await door<{ failed?: StuckPayout[] }>(me, 'admin_read', 'payout_approvals');
+  const f = (d?.failed ?? []).find((x) => x.id === str(p, 'id', 40));
+  if (!f) return fail('That payout can no longer be changed. Pull down to see it.', 'not_found', 404);
+  const tick = cancel ? stuckPayout(f).cancelTick : stuckPayout(f).releaseTick;
+  if (tick && p.checked !== true) return fail(`Turn this on first, once it is true: ${tick}.`, 'refused', 422);
+  const what = `the payout of ${dollars(f.amount_cents)}${f.company ? ` to ${f.company}` : ''}`;
+  return { value: echo(f.amount_cents), words: cancel ? `Cancel ${what}? It is not paid.` : `Release ${what}? It waits for an approval again.` };
+};
 export const CONFIRMS: Record<string, (me: AppStaff, p: P) => Promise<Ask>> = {
   approvePayout: async (me, p) => {
     const d = await door<{ waiting?: Array<{ id: string; amount_cents: number; company?: string | null }> }>(me, 'admin_read', 'payout_approvals');
@@ -108,6 +121,8 @@ export const CONFIRMS: Record<string, (me: AppStaff, p: P) => Promise<Ask>> = {
     if (!w) return fail('That payout is not waiting for approval.', 'not_found', 404);
     return { value: echo(w.amount_cents), words: `Approve the payout of ${dollars(w.amount_cents)}${w.company ? ` to ${w.company}` : ''}? It is sent through Airwallex after the hold.` };
   },
+  releasePayout: stuckAsk(false),
+  cancelPayout: stuckAsk(true),
   switchPayouts: async (_me, p) => (str(p, 'on', 5) === 'true'
     ? { value: 'on', words: 'Turn payouts on? Approved payouts start to go out through Airwallex.' }
     : { value: 'off', words: 'Turn payouts off? Nothing more is sent until they are turned on again.' })
@@ -172,6 +187,8 @@ export const ACTS: Record<string, (me: AppStaff, p: P) => Promise<Out>> = {
   // /admin/payouts (subs-staff.ts)
   switchPayouts: (me, p) => doorAct(me, 'admin_do', 'payout_switch', { on: str(p, 'on', 5) === 'true' }, 'Saved.'),
   verifyPayoutBank: (me, p) => doorAct(me, 'admin_do', 'payout_bank_verify', { id: str(p, 'id', 40) }, 'Verified.'),
+  releasePayout: (me, p) => doorAct(me, 'admin_do', 'payout_release', { id: str(p, 'id', 40), checked: p.checked === true }, 'Released. Approve it to send it again.'),
+  cancelPayout: (me, p) => doorAct(me, 'admin_do', 'payout_cancel', { id: str(p, 'id', 40), reason: str(p, 'reason', 300), checked: p.checked === true }, 'Cancelled.'),
   approvePayout: (me, p) => doorAct(me, 'admin_do', 'payout_approve', { id: str(p, 'id', 40) }, 'Approved. It is sent through Airwallex after the hold.'),
   // /admin/sites (subs-staff.ts saveSite, saveFloor)
   saveSite: (me, p) => {
