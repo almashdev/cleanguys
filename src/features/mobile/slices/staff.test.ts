@@ -179,7 +179,7 @@ describe('reads and actions', () => {
   it('holds money actions and Admin changes while the hub is silent', async () => {
     hub.post.mockRejectedValue(new Error('hub answered 502'));
     db.server.mockResolvedValue(row({ checked_at: now() - 600 }));
-    for (const name of ['askRefund', 'decideRefund', 'recordPayment', 'overrideTip', 'savePromo', 'overrideEvidence']) expect((await call('/staff/act', { name, params: {} })).status).toBe(503);
+    for (const name of ['askRefund', 'decideRefund', 'retryRefund', 'recordPayment', 'overrideTip', 'savePromo', 'overrideEvidence']) expect((await call('/staff/act', { name, params: {} })).status).toBe(503);
     expect(db.door).not.toHaveBeenCalled();
   });
   it('a money action asks first, runs once when confirmed with the amount, and refuses a double tap', async () => {
@@ -218,6 +218,10 @@ describe('reads and actions', () => {
     expect((await call('/staff/act', { name: 'decideRefund', params: { id: 'r1', answer: 'approve' } })).json.data!.confirm).toMatchObject({ amount: '25.00', message: 'Approve and send the refund of $25.00?' });
     db.door.mockResolvedValueOnce([]);
     expect((await call('/staff/act', { name: 'decideRefund', params: { id: 'r1', answer: 'approve' } })).status).toBe(404);
+    db.door.mockResolvedValueOnce([{ id: 'r1', amount_cents: 2500, status: 'approved' }]);
+    expect((await call('/staff/act', { name: 'retryRefund', params: { id: 'r1' } })).json.data!.confirm).toMatchObject({ amount: '25.00', message: 'Check the refund of $25.00 again? It is sent only if it was not sent before.' });
+    db.door.mockResolvedValueOnce([{ id: 'r1', amount_cents: 2500, status: 'done' }]);
+    expect((await call('/staff/act', { name: 'retryRefund', params: { id: 'r1' } })).status).toBe(404);
     db.door.mockResolvedValueOnce({ total_cents: 113000 });
     expect((await call('/staff/act', { name: 'bookQuoteNow', params: { id: '0b9c1f7e-6f5f-4c52-8d2f-5d9f0b7a1c11', reason: 'phone' } })).json.data!.confirm).toMatchObject({ amount: '1130.00' });
     expect(db.door).not.toHaveBeenCalledWith(expect.anything(), 'staff_do', expect.anything(), expect.anything());

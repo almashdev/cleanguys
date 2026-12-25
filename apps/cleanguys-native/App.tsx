@@ -19,7 +19,7 @@ import { allLinks, allScreens } from './src/slices';
 import { signIns } from './src/screens/AccountTab';
 import { forgetMe } from './src/screens/staff/parts';
 import { Shell } from './src/shell';
-import { GuideButton } from './src/guide-button';
+import { PageBar } from './src/guide-button';
 import { Overlays } from './src/overlays';
 import { ScreenGuard } from '@almash/kit/native-app/problem';
 
@@ -59,8 +59,8 @@ function Main({ roles, fns }: { roles: Role[]; fns: string[] }) {
         <S.Navigator>
           <S.Screen name="Home" options={{ headerShown: false }}>{() => <Shell roles={roles} fns={fns} />}</S.Screen>
           {/* every page opens with its own heading, so the bar holds only the way back; the title is what a screen reader and the back menu say */}
-          <S.Screen name="Page" options={({ route }) => ({ title: allScreens[route.params.screen]?.title ?? '', headerTitle: '', headerBackTitle: 'Back', headerShadowVisible: false, headerRight: () => <GuideButton words /> })}>
-            {({ route }) => { const d = allScreens[route.params.screen]; return d ? <Sides><ScreenGuard><d.Component params={route.params.params} /></ScreenGuard></Sides> : null; }}
+          <S.Screen name="Page" options={({ route }) => ({ title: allScreens[route.params.screen]?.title ?? '', headerTitle: '', headerBackTitle: 'Back', headerShadowVisible: false })}>
+            {({ route }) => { const d = allScreens[route.params.screen]; return d ? <Sides><PageBar /><ScreenGuard><d.Component params={route.params.params} /></ScreenGuard></Sides> : null; }}
           </S.Screen>
         </S.Navigator>
       </KeyboardAvoidingView>

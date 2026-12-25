@@ -137,6 +137,8 @@ export const CATALOGUE = defineTemplates({
 
 type Vars = Record<string, unknown>;
 const s = (v: unknown, fallback = ''): string => (typeof v === 'string' && v.trim() ? v.trim() : typeof v === 'number' ? String(v) : fallback);
+/** The full stop after a time: "11:00 a.m." already ends in one. */
+const stop = (v: unknown): string => (s(v).endsWith('.') ? '' : '.');
 const hello = (v: Vars) => (s(v.first_name) ? `Hi ${esc(s(v.first_name))},` : 'Hi,');
 const helloText = (v: Vars) => (s(v.first_name) ? `Hi ${s(v.first_name)},` : 'Hi,');
 
@@ -229,9 +231,9 @@ export const TEMPLATES: Record<string, Template> = {
       bodyHtml: p(hello(v)) + p('A CleanGuys crew is assigned to your job.') + facts(rows) + p('Please leave gates unlocked and move cars, furniture and planters away from the areas we clean.') + button('See your job', safeUrl('/account/jobs', b)) + (s(v.ics_url) ? p(`<a href="${esc(safeUrl(v.ics_url, b))}">Add it to your calendar</a>`) : ''),
       bodyText: `${helloText(v)}\n\nA CleanGuys crew is assigned to your job.\n${rows.map(([k, x]) => `${k}: ${x}`).join('\n')}\n\nPlease leave gates unlocked and move cars, furniture and planters away from the areas we clean.\n${b.origin}/account/jobs${s(v.ics_url) ? `\n\nAdd it to your calendar: ${safeUrl(v.ics_url, b)}` : ''}` };
   },
-  client_job_reminder: (v, b) => ({ kind: 'client', subject: 'Your CleanGuys crew comes tomorrow', preheader: `${s(v.date, 'Tomorrow')}${s(v.window) ? `, ${s(v.window)}` : ''}.`, heading: 'See you tomorrow',
-    bodyHtml: p(hello(v)) + p(`Your CleanGuys crew comes tomorrow, ${esc(s(v.date))}${s(v.window) ? `, between ${esc(s(v.window))}` : ''}.`) + p('Please leave gates unlocked and clear the areas we clean. You do not need to be home.') + button('See your job', safeUrl('/account/jobs', b)) + p('Need to change the date? Reply to this email today.'),
-    bodyText: `${helloText(v)}\n\nYour CleanGuys crew comes tomorrow, ${s(v.date)}${s(v.window) ? `, between ${s(v.window)}` : ''}.\n\nPlease leave gates unlocked and clear the areas we clean. You do not need to be home.\n${b.origin}/account/jobs\n\nNeed to change the date? Reply to this email today.` }),
+  client_job_reminder: (v, b) => ({ kind: 'client', subject: 'Your CleanGuys crew comes tomorrow', preheader: `${s(v.date, 'Tomorrow')}${s(v.window) ? `, ${s(v.window)}` : ''}${stop(v.window)}`, heading: 'See you tomorrow',
+    bodyHtml: p(hello(v)) + p(`Your CleanGuys crew comes tomorrow, ${esc(s(v.date))}${s(v.window) ? `, between ${esc(s(v.window))}` : ''}${stop(v.window)}`) + p('Please leave gates unlocked and clear the areas we clean. You do not need to be home.') + button('See your job', safeUrl('/account/jobs', b)) + p('Need to change the date? Reply to this email today.'),
+    bodyText: `${helloText(v)}\n\nYour CleanGuys crew comes tomorrow, ${s(v.date)}${s(v.window) ? `, between ${s(v.window)}` : ''}${stop(v.window)}\n\nPlease leave gates unlocked and clear the areas we clean. You do not need to be home.\n${b.origin}/account/jobs\n\nNeed to change the date? Reply to this email today.` }),
   client_job_en_route: (v, b) => ({ kind: 'client', subject: 'Your CleanGuys crew is on the way', preheader: `Job ${s(v.job_number)}: the crew is heading to you now.`, heading: 'Your crew is on the way',
     bodyHtml: p(hello(v)) + p(`The crew for job ${esc(s(v.job_number))} is on the way to you now.`) + button('Follow your job', safeUrl('/account/jobs', b)),
     bodyText: `${helloText(v)}\n\nThe crew for job ${s(v.job_number)} is on the way to you now.\n${b.origin}/account/jobs` }),
@@ -442,8 +444,8 @@ Object.assign(TEMPLATES, {
     lines: ['A company is booked at a time it is not free. Move the job, choose another company, or check with them.'], rows: rowsOf([['Job', v.job_number], ['Company', v.company], ['Date', v.date], ['Why', v.reason]]), cta: ['Open the job', v.url ?? '/staff/schedule'] }),
   staff_recurring_changed: (v, b) => simple({ kind: 'staff', v, b, greet: false, subject: s(v.title, 'A client changed repeat visits'), preheader: s(v.number), heading: 'Repeat visits changed',
     lines: [`The client ${s(v.status) === 'ended' ? 'stopped' : 'paused'} their repeat visits. Visits already made stay booked; check them with the client.`], rows: rowsOf([['Repeat', v.number]]), cta: ['Open the schedule', v.url ?? '/staff/schedule'] }),
-  subcontractor_job_moved: (v, b) => sub({ v, b, subject: `Job ${s(v.job_number)} moved to ${s(v.date, 'a new day')}`, preheader: s(v.window) ? `Arrive ${s(v.window)}.` : 'Check the new day in your portal.', heading: 'A job moved',
-    lines: [`Job ${s(v.job_number)} is now on ${s(v.date, 'a new day')}${s(v.window) ? `, arriving ${s(v.window)}` : ''}. It stays yours.`, 'Not free then? Tell Dispatch from the job page today.'], rows: rowsOf([['Job', v.job_number], ['New date', v.date]]), cta: 'Open the job' }),
+  subcontractor_job_moved: (v, b) => sub({ v, b, subject: `Job ${s(v.job_number)} moved to ${s(v.date, 'a new day')}`, preheader: s(v.window) ? `Arrive ${s(v.window)}${stop(v.window)}` : 'Check the new day in your portal.', heading: 'A job moved',
+    lines: [`Job ${s(v.job_number)} is now on ${s(v.date, 'a new day')}${s(v.window) ? `, arriving ${s(v.window)}` : ''}${stop(v.window)} It stays yours.`, 'Not free then? Tell Dispatch from the job page today.'], rows: rowsOf([['Job', v.job_number], ['New date', v.date]]), cta: 'Open the job' }),
   subcontractor_photos_missing: (v, b) => sub({ v, b, subject: `Add the photos for job ${s(v.job_number)}`, preheader: `The ${s(v.missing, 'before and after')} photo is missing.`, heading: 'Photos missing',
     lines: [`Job ${s(v.job_number)}${s(v.date) ? ` on ${s(v.date)}` : ''} is done, but the ${s(v.missing, 'before and after')} photo is missing. Open the job and add it from your phone.`, 'Photos protect you if the client has a question about the work.'], rows: rowsOf([['Job', v.job_number], ['Missing', v.missing]]), cta: 'Add the photos' }),
   subcontractor_job_cancelled: (v, b) => sub({ v, b, subject: `Job ${s(v.job_number)} was cancelled`, preheader: 'You do not need to go.', heading: 'A job was cancelled',

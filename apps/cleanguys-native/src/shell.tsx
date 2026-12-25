@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Image, Text, View } from 'react-native';
 import { Pressy } from '@almash/kit/native-app/ui';
 import { HIT, radius, space, type, useTheme } from '@almash/kit/native-app/theme';
-import { GuideButton } from './guide-button';
+import { ChatButton, GuideButton } from './guide-button';
 import { registry } from './guide-target';
 import { VIEW_BASE, VIEW_LABEL, staffRole, viewsFor, type IconName, type ViewId } from './menu';
 import { useGo } from './nav';
@@ -50,6 +50,7 @@ export function Shell({ roles, fns }: { roles: string[]; fns: string[] }) {
         <View style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: space.s }}>
           <Image source={dark ? DARK : LIGHT} accessibilityLabel="CleanGuys" resizeMode="contain" style={{ width: 85, height: 32 }} />
           <Text numberOfLines={1} style={{ flex: 1, fontSize: type.body, fontWeight: '600', color: c.text2 }}>{view === 'public' ? '' : VIEW_LABEL[view]}</Text>
+          <ChatButton words={rail} />
           <GuideButton words={rail} />
           {view === 'staff' ? top('search', 'Search', 'StaffSearch') : view === 'public' ? top('search', 'Search', 'Search') : null}
           {top('settings', 'Settings', 'Settings')}

@@ -7,7 +7,7 @@ import { addressLine, dateTo, hhmm, isDay, jobStep, longDay, type JobView } from
 import { money } from '../../api';
 import { useGo } from '../../nav';
 import { DateField } from '../../ui/fields';
-import { torontoToday } from '../../ui/month';
+import { torontoToday, shortDay } from '../../ui/month';
 import { JobMore } from './JobMore';
 import { Check, Choice, Facts, Loaded, Msg, Section, Stars, Steps, toneOf, cl, useAct, useLoad } from './parts';
 
@@ -93,7 +93,7 @@ export function ClientJob({ id }: { id: string }) {
           {j.tip_token ? <Card><H2>Thank your crew</H2><P quiet>{j.tipped_cents > 0 ? `You tipped ${money(j.tipped_cents)}. Thank you.` : 'Happy with the work? A tip goes to the crew who did it and the person who booked it.'}</P><Button kind="quiet" title="Add a tip" onPress={() => go('ClientTip', { token: j.tip_token!, from: 'account' })} /></Card> : null}
           {j.photos.length ? <Section title="Before and after">{j.photos.map((p) => <Photo key={p.id} uri={p.url} alt={`${p.type === 'after' ? 'After' : 'Before'} the work`} />)}</Section> : null}
           {j.messages.length ? <Card><H2>Messages</H2>{j.messages.map((m) => <View key={m.id}><Text style={{ fontSize: type.small, color: c.text2 }}>{m.from === 'customer' ? 'You' : m.from === 'fleet' ? 'Your crew' : 'CleanGuys'}, {dateTo(m.at)}</Text><P>{m.body}</P></View>)}</Card> : null}
-          {j.changes.length ? <Section title="Your change requests">{j.changes.map((x, i) => <P key={i}>{x.kind === 'reschedule' ? `New date ${longDay(x.new_date)}` : `${x.hours} added hours`}, {x.status === 'waiting' ? 'waiting for our answer' : x.status}{x.answer ? `: ${x.answer}` : ''}</P>)}</Section> : null}
+          {j.changes.length ? <Section title="Your change requests">{j.changes.map((x, i) => <P key={i}>{x.kind === 'reschedule' ? `New date ${shortDay(x.new_date)}` : `${x.hours} added hours`}, {x.status === 'waiting' ? 'waiting for our answer' : x.status}{x.answer ? `: ${x.answer}` : ''}</P>)}</Section> : null}
           {!['completed', 'invoiced', 'paid', 'cancelled'].includes(j.status) ? <Contact j={j} reload={s.load} /> : null}
           {j.can_change ? <Change j={j} reload={s.load} /> : null}
           {j.updates.length ? <Section title="Updates">{j.updates.map((u, i) => <Text key={i} style={{ fontSize: type.small, color: c.text }}><Text style={{ color: c.text2 }}>{dateTo(u.at)}</Text> {u.label}</Text>)}</Section> : null}

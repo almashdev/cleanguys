@@ -1,9 +1,9 @@
 import { View } from 'react-native';
 import { P } from '@almash/kit/native-app/ui';
 import { space } from '@almash/kit/native-app/theme';
-import { longDay } from '../../api/staff';
 import { useGo } from '../../nav';
 import { ActForm, FilePhoto, Go, ListPage, Pill, useRead, when } from './parts';
+import { shortDay } from '../../ui/month';
 
 // The site's /staff/incidents: problems on a job, open first, from the crew or from the client. The answer goes to whoever
 // reported it. On a finished job Dispatch can book a free visit that makes it right.
@@ -37,7 +37,7 @@ export function StaffIncidents() {
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}><Pill value={x.kind} /><Pill value={x.status} /></View>
           <P>{x.body}</P>
           {x.photos?.length ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>{x.photos.map((k, i) => <View key={k} style={{ flexBasis: 140, flexGrow: 1, maxWidth: 240 }}><FilePhoto fileKey={k} alt={`Photo ${i + 1} of the problem`} /></View>)}</View> : null}
-          {x.visit ? <Go title={`Free visit ${x.visit.job_number}`} detail={x.visit.date ? longDay(x.visit.date) : undefined} status={x.visit.status} onPress={() => go('StaffJob', { id: x.visit!.id })} /> : null}
+          {x.visit ? <Go title={`Free visit ${x.visit.job_number}`} detail={x.visit.date ? shortDay(x.visit.date) : undefined} status={x.visit.status} onPress={() => go('StaffJob', { id: x.visit!.id })} /> : null}
           {x.status === 'closed' ? <P quiet>Answer: {x.answer}</P> : <ActForm name="answerIssue" label="Send answer" hidden={{ id: x.id, job_id: x.job_id }} fields={[{ k: 'answer', label: 'Answer', max: 1000, need: 'the answer' }]} onDone={r.reload} />}
           {x.can_visit ? <Visit x={x} done={r.reload} /> : null}
         </View>

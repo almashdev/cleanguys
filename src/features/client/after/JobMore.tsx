@@ -1,7 +1,7 @@
 import { ClientForm } from '@/features/client/ClientForm';
 import { ProblemForm } from '@/features/client/after/ProblemForm';
 import { card } from '@/features/client/labels';
-import { dateTo } from '@/lib/clock';
+import { dateTo, slot } from '@/lib/clock';
 import { server } from '@/lib/db';
 import { longDay } from '@/lib/money';
 import { bookAgain } from '@/server/actions/client-more';
@@ -27,7 +27,7 @@ export async function JobMore({ email, jobId }: { email: string; jobId: string }
           <h2 className="text-base font-bold text-slate-900">Your report: {p.status === 'closed' ? 'answered' : p.visit ? 'we are coming back' : 'we are looking at it'}</h2>
           <p className="text-muted-foreground">{KIND[p.kind] ?? p.kind} · {dateTo(p.created_at)}{p.photos ? ` · ${p.photos} photo${p.photos === 1 ? '' : 's'}` : ''}</p>
           <p className="whitespace-pre-wrap break-words">{p.body}</p>
-          {p.visit?.date ? <p className="font-semibold">{p.status === 'closed' ? 'We came back on' : 'We come back on'} {longDay(p.visit.date)}{p.visit.start ? `, ${p.visit.start.slice(0, 5)}${p.visit.end ? ` to ${p.visit.end.slice(0, 5)}` : ''}` : ''}. There is nothing to pay.</p> : null}
+          {p.visit?.date ? <p className="font-semibold">{p.status === 'closed' ? 'We came back on' : 'We come back on'} {longDay(p.visit.date)}{p.visit.start ? `, ${slot(p.visit.start, p.visit.end)}` : '.'} There is nothing to pay.</p> : null}
           {p.answer ? <p><span className="font-semibold">Our answer:</span> {p.answer}</p> : p.visit ? null : <p>We answer by email within one business day.</p>}
         </section>
       ))}

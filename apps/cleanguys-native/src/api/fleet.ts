@@ -1,7 +1,8 @@
 // The fleet portal's API (server: src/features/mobile/slices/fleet.ts). Pure TypeScript on top of api.call.
 import { query, seg } from '@almash/kit/native-app/api-core';
 import type { Api, Answer } from '../api';
-import { hhmm, longDay } from './client.ts';
+import { shortDay } from '../ui/month.ts';
+import { hhmm } from './client.ts';
 
 export interface FleetCopy {
   copy: { portal: string; signInBlurb: string; emailLabel: string; emailPlaceholder: string; earningsNote: string; payoutsTitle: string; payoutsNote: string; planNote: string; beforeFirst: string; afterFirst: string; noJobs: string; noJobsToday: string; noJobsUpcoming: string; noEarnings: string; noMessages: string; messagePlaceholder: string };
@@ -22,8 +23,8 @@ export interface FleetAccountSave { name: string; phone: string; services: strin
 
 /** The place line of a job: "1 Main St, Ajax". */
 export const place = (j: { line1: string | null; city: string | null }) => [j.line1, j.city].filter(Boolean).join(', ');
-/** "Thursday, December 24, 9:00 a.m."; without a day, "No date yet". */
-export const dayAt = (d: string | null, t: string | null): string => (d ? [longDay(d), hhmm(t)].filter(Boolean).join(', ') : 'No date yet');
+/** "Thu, Dec 24, 9:00 a.m."; without a day, "No date yet". */
+export const dayAt = (d: string | null, t: string | null): string => (d ? [shortDay(d), hhmm(t)].filter(Boolean).join(', ') : 'No date yet');
 /** The Maps search for an address (opens the phone's maps app). */
 export const mapsQuery = (a: { line1: string | null; city: string | null }) => `https://maps.google.com/?q=${encodeURIComponent(`${a.line1}, ${a.city}`)}`;
 /** The pay shown on a job row: its payout, else the quote with a tilde, else "Not set". */

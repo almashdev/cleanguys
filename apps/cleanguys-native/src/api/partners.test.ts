@@ -32,7 +32,7 @@ test('a refused session comes back as auth', async () => {
   assert.equal(r.ok, false); assert.equal(!r.ok && r.code, 'auth'); assert.equal(seen.length, 1);
 });
 test('small text helpers', () => {
-  assert.equal(dayAt(null, null), 'No date yet'); assert.equal(dayAt('2026-12-24', null), 'Thursday, December 24'); assert.match(dayAt('2026-12-24', '09:00:00'), /^Thursday, December 24, 9:00/); assert.equal(place({ line1: '1 Main St', city: 'Ajax' }), '1 Main St, Ajax'); assert.equal(place({ line1: null, city: 'Ajax' }), 'Ajax');
+  assert.equal(dayAt(null, null), 'No date yet'); assert.equal(dayAt('2026-12-24', null), 'Thu, Dec\u00a024'); assert.match(dayAt('2026-12-24', '09:00:00'), /^Thu, Dec\u00a024, 9:00/); assert.equal(place({ line1: '1 Main St', city: 'Ajax' }), '1 Main St, Ajax'); assert.equal(place({ line1: null, city: 'Ajax' }), 'Ajax');
   assert.equal(payLabel({ payout_cents: 8000, quoted_cents: 1 }, (c) => `$${c / 100}`), '$80'); assert.equal(payLabel({ payout_cents: null, quoted_cents: 5000 }, (c) => `$${c / 100}`), '~$50'); assert.equal(payLabel({ payout_cents: null, quoted_cents: null }, () => ''), 'Not set');
   assert.ok(mapsQuery({ line1: '1 A St', city: 'B C' }).endsWith('1%20A%20St%2C%20B%20C')); assert.equal(fileName('Business plan'), 'Business-plan.pdf'); assert.equal(fileName('///'), 'document.pdf');
 });

@@ -2,6 +2,7 @@
 // api.call, so node --test runs them with a fake call. The server answers the same data the website's pages read.
 import type { Answer, Api } from '../api';
 import type { ClientRewards } from './rewards';
+import { clock } from '../ui/month.ts';
 
 type Call = Api['call'];
 const e = encodeURIComponent;
@@ -136,10 +137,10 @@ export type ClientApi = ReturnType<typeof makeClientApi>;
 
 // ---- pure helpers the screens share (tested in src/client-api.test.ts)
 /** "2026-11-20" as "Friday, November 20"; a moment as its day in Toronto. */
-export const longDay = (d: string | null | undefined): string => !d || !/^\d{4}-\d{2}-\d{2}/.test(d) ? '' : new Date(`${d.length > 10 ? new Date(d).toLocaleDateString('en-CA', { timeZone: 'America/Toronto' }) : d}T12:00:00Z`).toLocaleDateString('en-CA', { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC' });
+export const longDay = (d: string | null | undefined): string => !d || !/^\d{4}-\d{2}-\d{2}/.test(d) ? '' : new Date(`${d.length > 10 ? new Date(d).toLocaleDateString('en-CA', { timeZone: 'America/Toronto' }) : d}T12:00:00Z`).toLocaleDateString('en-CA', { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC' }).replace(/ (\d+)$/, '\u00a0$1');
 /** "Nov 8, 2026" in Toronto time. */
 export const dateTo = (t: string): string => { const d = new Date(t); return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString('en-CA', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'America/Toronto' }).replace(/\./g, ''); };
-export const hhmm = (t: string | null): string => (t ? new Date(`2000-01-01T${t}`).toLocaleTimeString('en-CA', { hour: 'numeric', minute: '2-digit' }) : '');
+export const hhmm = (t: string | null): string => (t ? clock(t) : '');
 export const isDay = (s: string): boolean => /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(new Date(`${s}T12:00:00Z`).getTime());
 export const DONE_JOB = new Set(['completed', 'invoiced', 'paid', 'cancelled']);
 /** The three parts of the account home: what to pay, open quotes, jobs not done. Same filters as the website's page. */

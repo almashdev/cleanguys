@@ -2,9 +2,9 @@ import { Empty } from '../../ui/rows';
 import { useGo } from '../../nav';
 import { words } from '../../api';
 import { cad, jobRef } from '../../api/admin';
-import { longDay } from '../../api/staff';
 import { Go, Page, Section, Tiles } from '../staff/parts';
 import { useAdminRead, type Copy } from './parts';
+import { shortDay } from '../../ui/month';
 
 // The site's /admin dashboard: four tiles, the jobs needing attention and the upcoming jobs.
 interface Job { id: string; job_number: string | null; service_type: string; status: string; customer_email: string; scheduled_date: string | null; cleanguys_fleets: { name: string } | null }
@@ -24,7 +24,7 @@ export function AdminHome() {
         </Section>
         <Section title={C.upcoming} i={2}>
           {d.upcoming.length === 0 ? <Empty title={C.upcomingEmpty} /> : d.upcoming.map((j) => (
-            <Go key={j.id} title={jobRef(j)} trailing={longDay(j.scheduled_date)} detail={`${words(j.service_type)} · ${j.cleanguys_fleets?.name ?? C.unassigned}`} onPress={() => go('AdminJob', { id: j.id })} />))}
+            <Go key={j.id} title={jobRef(j)} trailing={shortDay(j.scheduled_date)} detail={`${words(j.service_type)} · ${j.cleanguys_fleets?.name ?? C.unassigned}`} onPress={() => go('AdminJob', { id: j.id })} />))}
         </Section>
       </> : null}
     </Page>

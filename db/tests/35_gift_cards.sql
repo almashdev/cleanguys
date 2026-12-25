@@ -161,6 +161,9 @@ select pg_temp.d('jf', 'staff_do', 'gift_void', jsonb_build_object('id', :'g1id'
 select test.eq('a sold card that is voided is still owed', pg_temp.bal(:'g1'), 7500);
 select pg_temp.d('jf', 'staff_do', 'gift_give_back', jsonb_build_object('id', :'g1id')) as gb \gset
 select test.eq('it goes back to the card it was bought with', :'gb'::jsonb ->> 'amount_cents', '7500');
+select test.eq('asked again after a lost answer: the same key', pg_temp.d('jf', 'staff_do', 'gift_give_back', jsonb_build_object('id', :'g1id')) ->> 'key', :'gb'::jsonb ->> 'key');
+select public.server('kit_refund_event', jsonb_build_object('p', jsonb_build_object('refund_id', 're_g0', 'status', 'failed', 'amount', 7500, 'intent_id', :'gb'::jsonb ->> 'intent_id')));
+select test.eq('asked again after a failed one: a new key', pg_temp.d('jf', 'staff_do', 'gift_give_back', jsonb_build_object('id', :'g1id')) ->> 'key', (:'gb'::jsonb ->> 'key') || ':1');
 select public.server('kit_refund_event', jsonb_build_object('p', jsonb_build_object('refund_id', 're_g1', 'status', 'succeeded', 'amount', 7500, 'intent_id', :'gb'::jsonb ->> 'intent_id')));
 select test.eq('given back: off the card and the to-do is done', pg_temp.bal(:'g1') || ':' || (select count(*) from app.todo where kind = 'gift_give_back' and done_at is null), '0:0');
 select test.throws('and only once', format($$select pg_temp.d('jf', 'staff_do', 'gift_give_back', jsonb_build_object('id', %L))$$, :'g1id'), 'Nothing is left');

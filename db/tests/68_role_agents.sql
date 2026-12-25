@@ -148,7 +148,7 @@ select test.eq('an answered change is on no list', pg_temp.listed('change:' || :
 insert into app.job_change (job_id, kind, hours) values (:'job', 'add_hours', 2) returning id as hours \gset
 select pg_temp.ask('dispatch') as other \gset
 select pg_temp.use('dispatch', :'other', 'job', jsonb_build_object('id', :'job')); select pg_temp.use('dispatch', :'other', 'free_companies', jsonb_build_object('id', :'job'));
-select test.ok('added hours change the price: a person decides', pg_temp.use('dispatch', :'other', 'date_answer', jsonb_build_object('id', :'job', 'date', '2027-01-01', 'approve', true, 'answer', 'Two more hours are fine.')) ->> 'message' like '%changes the price%');
+select test.ok('added hours change the price: a person decides', pg_temp.use('dispatch', :'other', 'date_answer', jsonb_build_object('id', :'job', 'date', ((now() at time zone 'America/Toronto')::date + 15)::text, 'approve', true, 'answer', 'Two more hours are fine.')) ->> 'message' like '%changes the price%');
 select pg_temp.take('dispatch', 'issue:' || :'issue' || '@%') as item \gset
 select pg_temp.use('dispatch', :'item', 'job', jsonb_build_object('id', :'job'));
 select test.eq('it opens the problem', pg_temp.use('dispatch', :'item', 'problem', jsonb_build_object('id', :'issue')) #>> '{result,body}', 'The gate is locked and nobody answers.');

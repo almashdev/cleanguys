@@ -2,6 +2,11 @@ import type { ReleaseNote } from '@almash/kit/whatsnew';
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the release name is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
+  { release: 'p2026-12-25c', date: '2026-12-25', summary: 'A refund with no clear answer is checked again, never sent twice.',
+    items: [
+      'Finance and Admin: a refund the card company has not answered stays on Approvals with a To-do. Press Check again: it is never sent twice.',
+      'Finance: a refund that fails later shows as failed on the job and opens a To-do.'
+    ] },
   { release: 'p2026-12-25b', date: '2026-12-25', summary: 'Release 4.3: one menu, a better quote form, gift cards, referral partners and the crew\'s day.',
     items: [
       'Everyone: one menu in groups (Today, Clients, Jobs, Money, Growth, Help) on phone, tablet and computer. The pages you open most sit at the foot of a phone.',

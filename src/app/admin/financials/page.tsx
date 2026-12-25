@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { ADMIN_COPY } from '@/features/admin/copy';
 import { adminFinancials } from '@/features/admin/legacy';
 import { Card, Empty, PageTitle, Tile } from '@/features/staff/ui';
@@ -21,7 +22,7 @@ export default async function AdminFinancialsPage() {
           <Tile label={C.payouts} value={cad(d.fleetPayouts)} href="/staff/payouts" />
         </div>
         <Card title={C.recent}>
-          {d.recent.length ? <ul className="divide-y divide-slate-100 text-sm" data-testid="desk-payments">{d.recent.map((r, i) => <li key={i} className="flex justify-between gap-4 py-2"><span>{r.paid_at ? dateTo(r.paid_at) : C.notSet}</span><span className="font-semibold">{cad(r.amount_cad)}</span></li>)}</ul> : <Empty>{C.empty}</Empty>}
+          {d.recent.length ? <ul className="divide-y divide-slate-100 text-sm" data-testid="desk-payments">{d.recent.map((r, i) => <li key={i} className="flex justify-between gap-4 py-2"><span className="min-w-0 break-words">{r.job_id ? <Link className="font-semibold underline" href={`/admin/jobs/${r.job_id}`}>{r.reference}</Link> : <span className="font-semibold">{r.reference}</span>}<span className="block text-slate-700">{[r.client, r.how, r.paid_at ? dateTo(r.paid_at) : C.notSet].filter(Boolean).join(' · ')}</span></span><span className="shrink-0 font-semibold">{cad(r.amount_cad)}</span></li>)}</ul> : <Empty>{C.empty}</Empty>}
         </Card>
       </div>
     </>

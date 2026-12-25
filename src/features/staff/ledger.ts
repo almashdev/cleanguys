@@ -22,5 +22,7 @@ export function ledgerTables(d: R, plain = false): LedgerTable[] {
         list(r.lines).map((l) => `${t(l.code)} ${n(l.debit_cents) ? `Dr ${$(l.debit_cents)}` : `Cr ${$(l.credit_cents)}`}`).join('; '), t(r.by), r.kind === 'reversal' ? 'Reversal' : r.reversed ? 'Reversed' : 'Posted']) },
       { title: 'Audit log', head: ['When', 'Who', 'Action', 'Entry or month', 'What'], rows: list(d.audit).map((a) => [t(a.at).slice(0, 16).replace('T', ' '), t(a.who), t(a.action).replace('ledger.', ''), t(a.subject), t(a.memo)]) }];
   }
-  return packageTables(d, plain, { party: 'Company or person', money: (c) => dollars(c) });
+  const tables = packageTables(d, plain, { party: 'Company or person', money: (c) => dollars(c) });
+  // an account with nothing on it says 0.00, so no row looks as if its amount got lost
+  return d.view === 'tb' ? tables.map((x) => ({ ...x, rows: x.rows.map((r) => (r[2] || r[3] ? r : [r[0]!, r[1]!, $(0), r[3]!])) })) : tables;
 }

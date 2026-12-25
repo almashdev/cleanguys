@@ -2,15 +2,16 @@ import { Text, View } from 'react-native';
 import { Badge, Card } from '@almash/kit/native-app/ui';
 import { space, type, useTheme } from '@almash/kit/native-app/theme';
 import { money, words } from '../../api';
-import { longDay, slot, type JobRow } from '../../api/crew';
+import { type JobRow } from '../../api/crew';
 import { Picked } from '../../ui/pane';
 import type { Tone } from '../../ui/rows';
+import { shortDay, slot } from '../../ui/month';
 
 const TONE: Record<string, Tone> = { en_route: 'warn', in_progress: 'warn', completed: 'ok', invoiced: 'ok', paid: 'ok', cancelled: 'bad' };
 /** One job in a list: the service and what it pays, the day and the place, the status. The whole card opens it. */
 export function JobCard({ j, open }: { j: JobRow; open: (id: string) => void }) {
   const { c } = useTheme();
-  const when = [longDay(j.date), slot(j)].filter(Boolean).join(', ');
+  const when = [shortDay(j.date), slot(j.start, j.end)].filter(Boolean).join(', ');
   return (
     <Picked id={j.id}><Card onPress={() => open(j.id)}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: space.m }}>

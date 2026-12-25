@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
-import { View } from 'react-native';
+import { Text, View } from 'react-native';
 import { Button, Card, Field, H1, H2, Note, P, Photo, Skeleton, success } from '@almash/kit/native-app/ui';
 import { Screen } from '../../guide-scroll';
-import { space } from '@almash/kit/native-app/theme';
+import { radius, space, type, useTheme } from '@almash/kit/native-app/theme';
 import { words } from '../../api';
 import { clearRole } from '../../session';
 import { Problem, useLoad } from '../partners/hooks';
@@ -10,10 +10,13 @@ import { pickImage } from '../partners/media';
 import { fleetAlertsOff, fleetAlertsOn } from './alerts';
 import { fleet, useFleetCopy } from './data';
 
+/** "north-york" as "North York", for a place. */
+const areaWord = (s: string) => s.split(/[_-]+/).map(words).join(' ');
+const initials = (n: string) => n.trim().split(/\s+/).slice(0, 2).map((w) => w.charAt(0).toUpperCase()).join('');
 const toggle = (list: string[], v: string) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
 /** /fleet/account: logo, business name, phone, services and areas, then payouts, phone alerts and sign out. */
 export function FleetAccount() {
-  const { copy } = useFleetCopy();
+  const { c } = useTheme(); const { copy } = useFleetCopy();
   const { data: a, err, code, loading, reload } = useLoad(() => fleet.account());
   const [name, setName] = useState(''); const [phone, setPhone] = useState(''); const [services, setServices] = useState<string[]>([]); const [areas, setAreas] = useState<string[]>([]);
   const [logo, setLogo] = useState<string | null>(null); const [logoB64, setLogoB64] = useState<string | undefined>();
@@ -43,8 +46,9 @@ export function FleetAccount() {
         <>
           <Card>
             <H2>Profile</H2>
-            <View style={{ width: 96 }}><Photo uri={logo} alt="Logo" ratio={1} /></View>
-            <Button kind="quiet" title="Choose a logo" onPress={pickLogo} />
+            {logo ? <View style={{ width: 96 }}><Photo uri={logo} alt="Logo" ratio={1} /></View>
+              : <View style={{ width: 96, height: 96, borderRadius: radius.inner, backgroundColor: c.surface, alignItems: 'center', justifyContent: 'center' }} accessibilityLabel="No logo yet" accessible><Text style={{ fontSize: type.h1, fontWeight: '700', color: c.text }}>{initials(name || a.name)}</Text></View>}
+            <Button kind="quiet" title={logo ? 'Change the logo' : 'Choose a logo'} onPress={pickLogo} />
             <Field label="Company name" value={name} onChangeText={setName} maxLength={120} />
             <Field label="Phone" value={phone} onChangeText={setPhone} keyboardType="phone-pad" textContentType="telephoneNumber" maxLength={40} />
             <Field label="Email (it signs you in, so it cannot be changed here)" value={a.email} editable={false} />
@@ -55,7 +59,7 @@ export function FleetAccount() {
           </Card>
           <Card>
             <H2>Where you work</H2>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>{(copy?.areas ?? []).map((s) => <Button key={s} kind={areas.includes(s) ? 'primary' : 'quiet'} title={words(s)} onPress={() => setAreas(toggle(areas, s))} />)}</View>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>{(copy?.areas ?? []).map((s) => <Button key={s} kind={areas.includes(s) ? 'primary' : 'quiet'} title={areaWord(s)} onPress={() => setAreas(toggle(areas, s))} />)}</View>
           </Card>
           {msg ? <Note kind={msg.kind}>{msg.text}</Note> : null}
           <Button title={saved ? 'Saved!' : 'Save'} onPress={save} busy={saving} />

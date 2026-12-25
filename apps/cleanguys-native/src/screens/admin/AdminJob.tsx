@@ -9,6 +9,7 @@ import { longDay } from '../../api/staff';
 import { cad, jobRef, spaced } from '../../api/admin';
 import { Choice, Facts, Page, Pill, Section, when } from '../staff/parts';
 import { AdminForm, admin, useAdminRead, type Copy } from './parts';
+import { slot } from '../../ui/month';
 
 // The site's /admin/jobs/[id]: the job's details, the Admin controls (status, crew, internal notes; an invoice once it is
 // completed), photos, line items, time entries and the message thread.
@@ -56,7 +57,7 @@ export function AdminJob({ params }: ScreenProps) {
         <Pill value={j.status} />
         <Section title={C.details} i={0}>
           <Facts rows={[[C.serviceType, words(j.service_type)], [C.customer, j.customer_email], [C.address, [addr?.line1, addr?.city].filter(Boolean).join(', ') || C.notSet],
-            [C.scheduled, [longDay(s(j.scheduled_date)) || C.notSet, s(j.scheduled_time_start).slice(0, 5)].filter(Boolean).join(', ')], [C.quoted, j.quoted_amount_cad ? cad(Number(j.quoted_amount_cad)) : C.notSet],
+            [C.scheduled, [longDay(s(j.scheduled_date)) || C.notSet, slot(s(j.scheduled_time_start), s(j.scheduled_time_end))].filter(Boolean).join(', ')], [C.quoted, j.quoted_amount_cad ? cad(Number(j.quoted_amount_cad)) : C.notSet],
             [C.final, j.final_amount_cad ? cad(Number(j.final_amount_cad)) : C.notSet], ...(j.notes ? [[C.customerNotes, s(j.notes)] as [string, string]] : [])]} />
         </Section>
         <Section title={C.controls} i={1}><Controls d={d} reload={r.reload} /></Section>

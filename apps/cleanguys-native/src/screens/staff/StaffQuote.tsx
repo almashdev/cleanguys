@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react';
 import { Button, Card, Field, P } from '@almash/kit/native-app/ui';
 import { Empty } from '../../ui/rows';
-import { dollars, longDay } from '../../api/staff';
+import { dollars } from '../../api/staff';
 import { staffTierLine, type RewardStatus } from '../../api/rewards';
 import type { ScreenProps } from '../../slice';
 import { useGo } from '../../nav';
 import { RequestBits, type RequestInfo } from './RequestBits';
 import { ActForm, Choice, Facts, Go, Page, Pill, Section, useRead, when } from './parts';
+import { shortDay } from '../../ui/month';
 
 // The site's /staff/quotes/[id]: the quote builder. Lines (services and add-ons), rush, a code, a hand-set price and a
 // note for the client. The totals and the deposit are worked out by the database on every save; a sent quote that
@@ -73,14 +74,14 @@ export function StaffQuote({ params }: ScreenProps) {
       <Section title="Send and book" i={2}>
         {q.status === 'pending' ? <ActForm name="sendQuote" guide="quote-send" label={q.sent_at ? 'Send the changed quote' : 'Send to the client'} hidden={{ id: q.id }} onDone={done} /> : null}
         {q.status === 'sent' ? <P quiet>{`Sent ${when(q.sent_at)}, open until ${when(q.expires_at)}. ${q.signed_at ? `Signed ${when(q.signed_at)}${q.deposit_cents ? ', deposit not paid yet' : ''}.` : 'Not signed yet.'}`}</P> : null}
-        {q.status === 'accepted' ? <Go title={`Booked as job ${q.job_number}${q.chosen_date ? ` for ${longDay(q.chosen_date)}` : ''}`} detail={q.booked_by ? `Booked by ${q.booked_by}: ${q.book_reason}` : undefined} onPress={() => go('StaffJob', { id: q.job_id ?? '' })} /> : null}
+        {q.status === 'accepted' ? <Go title={`Booked as job ${q.job_number}${q.chosen_date ? ` for ${shortDay(q.chosen_date)}` : ''}`} detail={q.booked_by ? `Booked by ${q.booked_by}: ${q.book_reason}` : undefined} onPress={() => go('StaffJob', { id: q.job_id ?? '' })} /> : null}
         {q.status === 'declined' ? <P>{`Declined${q.decline_reason ? `: ${q.decline_reason}` : ''}.`}</P> : null}
         {editable ? <ActForm name="bookQuoteNow" label="Book it now" kind="quiet" hidden={{ id: q.id }} onDone={done} fields={[
           { k: 'date', label: 'Date (optional)', type: 'date' }, { k: 'reason', label: 'Why without the client signing', max: 300, placeholder: 'Agreed on the phone', need: 'why' }]} /> : null}
         {q.status === 'sent' ? <ActForm name="withdrawQuote" label="Withdraw" kind="quiet" hidden={{ id: q.id }} onDone={done} fields={[{ k: 'reason', label: 'Reason the client reads (optional)', max: 300 }]} /> : null}
         {['expired', 'declined', 'withdrawn'].includes(q.status) ? <ActForm name="reopenQuote" label="Reopen as a draft" hidden={{ id: q.id }} onDone={done} /> : null}
       </Section>
-      <Section title="Contact" i={3}><P>{q.email}</P><P>{q.phone ?? 'No phone'}</P>{q.rewards ? <P>{staffTierLine(q.rewards)}</P> : null}{q.preferred_date ? <P quiet>Asked for {longDay(q.preferred_date)}</P> : null}</Section>
+      <Section title="Contact" i={3}><P>{q.email}</P><P>{q.phone ?? 'No phone'}</P>{q.rewards ? <P>{staffTierLine(q.rewards)}</P> : null}{q.preferred_date ? <P quiet>Asked for {shortDay(q.preferred_date)}</P> : null}</Section>
       <Section title="History" i={4}>{q.history.length ? q.history.map((h, i) => <P key={i}>{`${h.summary} · ${when(h.at)}`}</P>) : <Empty title="Nothing yet." />}</Section>
     </Page>
   );

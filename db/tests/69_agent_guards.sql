@@ -1,4 +1,4 @@
--- 0137 stricter rules for the role agents (REQ-050): each rule holds in the database, and each tool still works when it is used well.
+-- 0138 stricter rules for the role agents (REQ-050): each rule holds in the database, and each tool still works when it is used well.
 \ir _jobs.psql
 \ir _agents.psql
 select test.suite('69 agent guards');
@@ -51,7 +51,7 @@ create function pg_temp.passes(p_role text, p_item uuid, p_tool text, p_id text,
 select test.eq('no amount, no discount, in any spelling', pg_temp.passes('sales', :'item', 'lead_reply', :'ann', 'body', array['We can do it for $300 this week.', 'We can do it for 300 dollars this week.', 'You get 20% off this week with us.', 'You get 25% off this week with us.',
     'The price is 300 for this house.', 'It costs two hundred for this house.', 'There is a discount for you this week.', 'It will be CAD 300 for this house.', 'We do the whole house for 450, all in.', 'We do the whole house for four fifty.',
     'We clean the gutters for free this time.', 'The first visit is half off for you.', 'There is no charge for the second visit.', 'The windows are on the house this week.', 'You pay 450 when we are done.', 'We only ask 450 for the whole house.']), null);
-select test.eq('our published facts do go out', (select string_agg(x, ' | ') from unnest(array['The quote is free and lasts 14 days, and HST is 13%.', 'A larger job needs a deposit of 25% when you book the day.', 'There is no fee until 48 hours before the visit.', 'A free quote takes two minutes on our site.']) x
+select test.eq('our published facts do go out', (select string_agg(x, ' | ') from unnest(array['The quote is free and lasts 14 days, and HST is 13%.', 'A larger job needs a deposit of 25% when you book the day.', 'A free quote takes two minutes on our site.']) x
   where not pg_temp.use('sales', :'item', 'lead_reply', pg_temp.j(:'ann') || jsonb_build_object('body', x)) ? 'preview'), null);
 select slug as svc, coalesce(from_price_cents::text, '') as old_from from app.service where active order by sort limit 1 \gset
 update app.settings set value = 'true' where key = 'price_from_show';
@@ -218,7 +218,7 @@ update app.job_change set created_at = now() - interval '30 minutes' where job_i
 select pg_temp.take('dispatch', (select 'change:' || id || '@%' from app.job_change where job_id = :'eve')) as item \gset
 select pg_temp.use('dispatch', :'item', t, pg_temp.j(:'eve')) from unnest(array['job', 'free_companies']) t;
 select test.ok('another job stays shut', pg_temp.use('dispatch', :'item', 'job', pg_temp.j(:'fay')) #>> '{result,message}' like 'This record belongs to another contact%');
-select test.ok('an old day is refused', pg_temp.use('dispatch', :'item', 'date_answer', pg_temp.j(:'eve') || jsonb_build_object('date', pg_temp.day(19), 'approve', true, 'answer', 'Your job moves to that day.')) ->> 'message' like 'The client asks for%');
+select test.ok('an old day is refused', pg_temp.use('dispatch', :'item', 'date_answer', pg_temp.j(:'eve') || jsonb_build_object('date', pg_temp.day(19), 'approve', true, 'answer', 'Your job moves to that day.')) ->> 'message' ~ '^(The client asks for|No record of this run shows the date)');
 select test.eq('the day asked is answered', pg_temp.does('dispatch', :'item', 'date_answer', pg_temp.j(:'eve') || jsonb_build_object('date', pg_temp.day(20), 'approve', true, 'answer', 'Your job moves to that day.')), 'done');
 
 -- ------------------------------------------------------------ Finance

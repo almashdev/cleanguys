@@ -3,6 +3,7 @@ import { Badge, P } from '@almash/kit/native-app/ui';
 import { space } from '@almash/kit/native-app/theme';
 import { Page, Section } from '../staff/parts';
 import { AdminForm, useAdminRead } from './parts';
+import { meridiem } from '../../ui/month';
 
 // The site's /admin/self-healing (kit heal): what needs an Admin (what was tried, Resolve, Save as fix), what is being
 // fixed, what was fixed this week, the fix library (Switch off, Switch on), crawlers and the server's last report.
@@ -19,7 +20,7 @@ interface Data {
   server: { reported_at: string | null; web_tag: string | null; web_health: string | null; disk_pct: number | null; cert_days: number | null };
   note: string;
 }
-const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString('en-CA', { timeZone: 'America/Toronto', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '');
+const when = (iso: string | null) => (iso ? meridiem(new Date(iso).toLocaleString('en-CA', { timeZone: 'America/Toronto', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })) : '');
 
 export function AdminSelfHealing() {
   const r = useAdminRead<Data>('heal'); const d = r.data; const c = d?.counts;

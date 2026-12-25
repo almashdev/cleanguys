@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { COPY } from '@/features/subs/copy';
 import { Card, Empty, PageTitle, Pill } from '@/features/staff/ui';
+import { hhmm } from '@/lib/clock';
 import { dollars, longDay } from '@/lib/money';
 import { subCall, type SubJobRow } from '@/server/sub';
 
@@ -16,7 +17,7 @@ export default async function SubJobs() {
             <ul className="divide-y divide-slate-100" data-testid="sub-schedule">{d.open.map((j) => (
               <li key={j.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
                 <div><Link href={`/subcontractor/jobs/${j.id}`} className="font-semibold underline">{j.job_number} · {j.service}</Link>
-                  <p className="text-sm text-slate-700">{longDay(j.date)}{j.start ? `, from ${j.start.slice(0, 5)}` : ''} · {j.city}{j.payout_cents ? ` · payout ${dollars(j.payout_cents)}` : ''}{j.site ? ' · from your site' : ''}</p></div>
+                  <p className="text-sm text-slate-700">{longDay(j.date)}{j.start ? `, from ${hhmm(j.start)}` : ''} · {j.city}{j.payout_cents ? ` · payout ${dollars(j.payout_cents)}` : ''}{j.site ? ' · from your site' : ''}</p></div>
                 <Pill value={j.status} />
               </li>))}</ul>)}
         </Card>
