@@ -85,6 +85,7 @@ export const CATALOGUE = defineTemplates({
   client_gift_card_bought: { category: 'transactional', subject: 'Your CleanGuys gift card order' },
   client_referral_earned: { category: 'transactional', subject: 'Thank you for sending a friend' },
   client_season_reminder: { category: 'marketing', subject: 'Time for a yearly service' },
+  holiday_greeting: { category: 'marketing', subject: 'A holiday greeting from CleanGuys' },
   client_problem_received: { category: 'transactional', subject: 'We got your report' },
   client_problem_answered: { category: 'transactional', subject: 'Our answer to your report' },
   subcontractor_tip: { category: 'transactional', subject: 'A tip for your crew' },
@@ -471,6 +472,13 @@ Object.assign(TEMPLATES, {
     lines: [`A friend you sent us had their first job. Here is ${s(v.amount)} off your next one. The code is yours, works once and is good until ${s(v.until)}. One discount is used on a quote: the larger one.`], rows: rowsOf([['Code', v.code], ['Good until', v.until]]), cta: ['Ask for a quote', '/account/request'] }),
   client_season_reminder: (v, b) => simple({ kind: 'client', v, b, subject: `Time for your ${s(v.service, 'yearly service').toLowerCase()}?`, preheader: `Your last one was in ${s(v.last, 'last year')}.`, heading: `${s(v.service, 'Your yearly service')} season`,
     lines: [`We last did your ${s(v.service, 'job').toLowerCase()} in ${s(v.last, 'last year')}. Now is a good time for the next one.`, 'The link opens a request with your address filled in. Check it and send it, and we reply with a quote.'], cta: ['Ask for a quote', v.url ?? '/quote'] }),
+  // 0164: the words come from the kit (greetingWords). Without a code it is the greeting alone, and a day of remembrance has no button.
+  holiday_greeting: (v, b) => {
+    const code = s(v.code);
+    return simple({ kind: 'client', v, b, subject: s(v.greeting, 'A holiday greeting from CleanGuys'), preheader: code ? `${s(v.saves)}, good until ${s(v.until)}.` : s(v.message).slice(0, 90), heading: s(v.greeting, 'A holiday greeting'),
+      lines: [s(v.message), ...(code ? [`Here is a small thank you for your next job: ${s(v.saves)}. The code works once, and the larger of this and any other discount applies.`] : [])],
+      rows: code ? rowsOf([['Code', code], ['Good until', v.until]]) : undefined, cta: v.solemn === true ? undefined : code ? ['Ask for a quote', '/quote'] : ['Visit CleanGuys', '/'] });
+  },
   client_problem_received: (v, b) => simple({ kind: 'client', v, b, subject: `We got your report on job ${s(v.job_number)}`, preheader: 'Our dispatch team looks at it now and answers by email.', heading: 'We got your report',
     lines: ['We are sorry something is not right. Our dispatch team looks at it and answers you by email within one business day.', ...(s(v.body) ? [`You told us: "${s(v.body)}"`] : [])], rows: rowsOf([['Job', v.job_number], ['Photos', Number(v.photos) > 0 ? v.photos : '']]), cta: ['See your job', '/account'],
     after: ['Want to add something? Reply to this email.'] }),

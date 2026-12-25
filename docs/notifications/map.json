@@ -118,6 +118,7 @@
   "client_gift_card": {"roles": ["client"], "channels": ["email", "push"], "surfaces": ["alert"], "opens": "/account"},
   "client_gift_card_bought": {"roles": ["client"], "channels": ["email", "push"], "surfaces": ["alert"], "opens": "/account"},
   "client_referral_earned": {"roles": ["client"], "channels": ["email", "push"], "surfaces": ["alert"], "opens": "/account"},
+  "holiday_greeting": {"roles": ["client"], "channels": ["email"], "surfaces": [], "opens": null, "why": "marketing goes by email only, with consent"},
   "client_season_reminder": {"roles": ["client"], "channels": ["email"], "surfaces": [], "opens": null, "why": "marketing goes by email only, with consent"},
   "client_problem_received": {"roles": ["client"], "channels": ["email", "push"], "surfaces": ["alert"], "opens": "/account"},
   "client_problem_answered": {"roles": ["client"], "channels": ["email", "push"], "surfaces": ["alert"], "opens": "/account"},

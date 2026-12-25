@@ -7,6 +7,7 @@ import { adminDigest, type DigestLine } from '@almash/kit/email';
 import { env } from '@/lib/env';
 import { server } from '@/lib/db';
 import { renderEmail, URGENT_TEXT } from '@/emails/templates';
+import type { Brand } from '@/emails/theme';
 import { runPdfJobs, signedCopyHandler } from '@almash/kit/esign';
 import { documents, esignDb } from '@/integrations/esign';
 import { hubPost } from './session';
@@ -20,6 +21,7 @@ import { runGlance } from './glance';
 import { gscSync } from '@/integrations/search';
 import { sitemapUrls } from './sitemap';
 import { sweepQuoteUploads } from './quote-photos';
+import { runGreetings, type GreetingRow } from '@almash/kit/greetings/model';
 
 // The minute tick: one endpoint the server's scheduler calls every minute. Each job says how often it runs; one
 // failing job never stops the next, and every run is logged (three failures in a row tell the Admins).
@@ -53,11 +55,16 @@ export function partnerVars(vars: Record<string, unknown>, origin: string): Reco
   return out;
 }
 
+/** What stands in the header and footer of CleanGuys' own emails. */
+async function ownBrand(): Promise<Brand> {
+  const f = await facts();
+  return { name: f.business_name, origin: env.siteOrigin, phone: f.support_phone, email: f.support_email, legalName: f.legal_name, address: f.mailing_address, tagline: f.tagline };
+}
+
 export async function sendOutbox(now = new Date()): Promise<{ sent: number; held: number; failed: number }> {
   const c = await server<Claimed>('outbox_claim', { limit: 50 });
   if (!c.rows.length) return { sent: 0, held: 0, failed: 0 };
-  const f = await facts();
-  const brand = { name: f.business_name, origin: env.siteOrigin, phone: f.support_phone, email: f.support_email, legalName: f.legal_name, address: f.mailing_address, tagline: f.tagline };
+  const brand = await ownBrand();
   const subjects = new Map<string, string>();
   // one send per sender: CleanGuys' own mail, and each partner site's mail from its own name with its reply address
   const groups = new Map<string, { from: string; rows: OutboxRow[] }>([['', { from: `${c.settings.from_name} <${c.settings.from_address}>`, rows: [] }]]);
@@ -66,7 +73,8 @@ export async function sendOutbox(now = new Date()): Promise<{ sent: number; held
     const site = r.site_id ? c.sites?.[r.site_id] : undefined;
     if (r.site_id && (!site || !/^no-reply@[a-z0-9.-]+\.[a-z]{2,}$/.test(site.from))) { unrendered.push({ id: r.id, error: 'partner sender not set' }); continue; }
     const b = site ? { name: site.name, origin: site.origin, phone: site.phone, email: site.email, legalName: site.legal_name, address: site.address, tagline: '', partner: { color: site.color, logo: site.logo === true } } : brand;
-    const m = r.template ? renderEmail(r.template, site ? partnerVars(r.vars, site.origin) : r.vars, b, r.unsubscribe_url) : { subject: r.subject, html: r.html, text: r.body_text };
+    // a holiday greeting was written when it was queued (sendGreetings); every other row is written here
+    const m = r.template && r.template !== 'holiday_greeting' ? renderEmail(r.template, site ? partnerVars(r.vars, site.origin) : r.vars, b, r.unsubscribe_url) : { subject: r.subject, html: r.html, text: r.body_text };
     // a row with no template, or a category the routing does not know, is failed and never sent
     if (!m || !m.subject || !isMessageCategory(r.category)) { unrendered.push({ id: r.id, error: 'no template or unknown category' }); continue; }
     subjects.set(r.id, m.subject);
@@ -128,6 +136,17 @@ export async function readWeather(): Promise<{ stations: number; unread?: string
   return { stations: stations.length };
 }
 
+/** A greeting on every holiday (0164). The database holds every gate: with offer emails off or no mailing address no run
+ *  opens and nobody comes back. The address comes with each row, never from the cached facts. */
+export async function sendGreetings(): Promise<{ queued: number; failed: number }> {
+  const brand = await ownBrand();
+  return runGreetings({ open: () => server('greeting_open'), next: (limit) => server<GreetingRow[]>('greeting_next', { limit }), queue: async (row, w) => {
+    const to = row as GreetingRow & { unsubscribe: string; mailing_address: string };
+    const m = renderEmail('holiday_greeting', { first_name: row.name, greeting: w.subject, message: w.message, solemn: row.solemn, code: w.code?.code, saves: w.code?.saves, until: w.code?.until }, { ...brand, address: to.mailing_address }, to.unsubscribe)!;
+    return server<boolean>('greeting_queue', { run: row.run_id, email: row.email, subject: m.subject, html: m.html, text: m.text, unsubscribe: to.unsubscribe });
+  } });
+}
+
 async function siteCheck(): Promise<void> {
   const h = await server<{ db_schema: string }>('health');
   await server('site_check_record', { ok: Boolean(h.db_schema), detail: h.db_schema ? '' : 'database' });
@@ -187,6 +206,7 @@ export const JOBS: readonly Job[] = [
   { name: 'recurring', every: 60, run: () => server('job_recurring') },
   { name: 'birthdays', dailyAt: '09:00', run: () => server('job_birthdays') },
   { name: 'season', dailyAt: '10:00', run: () => server('job_season') },
+  { name: 'greetings', every: 1, run: () => sendGreetings() },
   { name: 'reviews', every: 60, run: () => server('job_reviews') },
   { name: 'company_documents', every: 720, run: () => server('job_company_documents') },
   { name: 'ledger', every: 5, run: () => server('job_ledger') },
@@ -228,7 +248,7 @@ export async function runTick(now = new Date()) {
     heal: () => server('kit_job_heal')
   }, now, torontoOffsetMinutes(now));
   // quiet minutes are not logged; a failure always is
-  const worth = results.filter((r) => !r.ok || !['request_waiting', 'texts', 'pdf_jobs', 'heal', 'admin_digest', 'glance'].includes(r.name));
+  const worth = results.filter((r) => !r.ok || !['request_waiting', 'texts', 'pdf_jobs', 'heal', 'admin_digest', 'glance', 'greetings'].includes(r.name));
   if (worth.length) await server('job_log', { runs: worth }).catch(() => {});
   return results;
 }

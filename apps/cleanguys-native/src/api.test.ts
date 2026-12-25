@@ -54,7 +54,7 @@ test('ids are encoded', async () => {
 test('offline and odd answers become plain words', async () => {
   const api = createApi('https://x.test', 1, store(null, null), async () => { throw new Error('net'); });
   assert.deepEqual(await api.meta(), { ok: false, code: 'offline', error: 'No connection. Check your signal and try again.' });
-  const api2 = createApi('https://x.test', 1, store(null, null), fake([{ status: 502, payload: '<html>' }], []));
+  const api2 = createApi('https://x.test', 1, store(null, null), fake([{ status: 502, payload: '<html>' }, { status: 502, payload: '<html>' }], []) /* a read asks once more while the site starts again (kit 0.82.0) */);
   assert.equal((await api2.meta()).ok, false);
 });
 

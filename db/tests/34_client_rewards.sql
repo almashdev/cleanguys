@@ -156,3 +156,56 @@ select test.ok('no staff page carries the birthday', pg_temp.d('ra', 'staff_read
 select test.throws('only an Admin sets the amounts', $$select pg_temp.d('rs', 'admin_do', 'setting_set', '{"key":"rewards_gold_pct","value":"50"}')$$, 'administrators');
 update app.settings set value = '""' where key = 'mailing_address';
 update app.settings set value = 'false' where key = 'marketing_on';
+
+-- ------------------------------------------------------------------ a greeting on every holiday (0164). People on .example: the greeting leaves test addresses out
+insert into public.cleanguys_customers (email, name) select x || '@greet.example', initcap(x) || ' Test' from unnest(array['ana', 'nora', 'owes', 'upset', 'partner', 'ra']) x;
+insert into public.cleanguys_customers (email, name) values ('gtest@example.test', 'Test Address');
+insert into app.contact_consent (email, brand_id, channel, status, basis) select email, 'cleanguys', 'email', 'granted', 'express' from public.cleanguys_customers where (email like '%@greet.example' and email not like 'nora@%') or email = 'gtest@example.test';
+update app.staff set email = 'ra@greet.example' where id = test.id('staff:ra');
+insert into public.cleanguys_jobs (id, job_number, customer_email, service_type, service_address, status) select test.id('gj:' || x), 'GH-' || x, x || '@greet.example', 'gutter_cleaning', '{}', 'invoiced' from unnest(array['owes', 'upset']) x;
+insert into public.cleanguys_invoices (job_id, customer_email, amount_cad, status) values (test.id('gj:owes'), 'owes@greet.example', 90, 'sent');
+insert into app.job_issue (job_id, by_kind, kind, body) values (test.id('gj:upset'), 'client', 'missed', 'The back gutter was missed.');
+insert into public.cleanguys_quotes (customer_email, status, site_id) values ('partner@greet.example', 'accepted', test.id('fleet:a'));
+select test.eq('only a client who owes nothing and has no open complaint: no staff, no test address, no client of a partner only',
+  (select string_agg(email, ',' order by email) from app.greeting_people() where email like '%greet.example' or email = 'gtest@example.test'), 'ana@greet.example,nora@greet.example');
+select test.eq('it is off as it ships, with no points', app.greeting_list() #>> '{settings,enabled}' || ':' || (app.greeting_list() #>> '{settings,points}'), 'false:0');
+select test.throws('Sales cannot change it', $$select pg_temp.d('rs', 'admin_do', 'greeting_save', '{"enabled":true}')$$, 'administrators');
+select test.throws('a discount over the limit is refused in plain words', $$select pg_temp.d('ra', 'admin_do', 'greeting_save', '{"discount_bps":5000}')$$, 'outside its limits');
+select pg_temp.d('ra', 'admin_do', 'greeting_save', '{"enabled":true}');
+select test.eq('the audit log keeps the values before and after', (select (detail #>> '{old,enabled}') || '>' || (detail #>> '{new,enabled}') from app.audit_log where action = 'greeting_save' order by id desc limit 1), 'false>true');
+create temp table gt as select '2027-07-01 12:00-04'::timestamptz as t;
+select test.eq('no mailing address and offer emails off: nothing opens', app.greeting_tick_open((select t from gt)) || ':' || (select count(*) from app.greeting_run), 'held:0');
+update app.settings set value = '"1 Test Street, Toronto"' where key = 'mailing_address';
+select test.eq('the address alone opens nothing', app.greeting_tick_open((select t from gt)) || ':' || (select count(*) from app.greeting_run), 'held:0');
+update app.settings set value = 'true' where key = 'marketing_on';
+select app.greeting_tick_open((select t from gt));
+create temp table gn as select x as r from jsonb_array_elements(app.greeting_tick_next(200, (select t from gt))) x;
+select test.eq('only who agreed is greeted, with the code and no points', (select string_agg(concat_ws(':', r ->> 'email', r #>> '{offer,code}', r ->> 'points'), ',') from gn where r ->> 'email' like '%greet.example'), 'ana@greet.example:CANADADAYGIFT27:0');
+select test.ok('each email has its one-click unsubscribe link and the mailing address', (select bool_and(r ->> 'unsubscribe' ~ '/api/unsubscribe\?t=[0-9a-f-]{36}$' and r ->> 'mailing_address' = '1 Test Street, Toronto') from gn));
+create function pg_temp.gq() returns text language sql as $$ select public.server('greeting_queue', (select jsonb_build_object('run', r ->> 'run_id', 'email', r ->> 'email', 'subject', 'Happy Canada Day', 'html', '<p>Hi</p>', 'text', 'Hi', 'unsubscribe', r ->> 'unsubscribe') from gn where r ->> 'email' = 'ana@greet.example'))::text $$;
+select test.eq('queued once, never twice', pg_temp.gq() || ':' || pg_temp.gq(), 'true:false');
+update app.notification_outbox set created_at = now() - interval '1 day' where template = 'holiday_greeting';
+select test.ok('held past its day it is not taken', not (public.server('outbox_claim', '{"limit":200}') -> 'rows')::text like '%holiday_greeting%');
+select test.eq('and never will be', (select status from app.notification_outbox where template = 'holiday_greeting'), 'suppressed');
+update app.settings set value = 'false' where key = 'marketing_on';
+select test.eq('switched off in between: nobody more is taken', app.greeting_tick_next(200, (select t from gt)), '[]'::jsonb);
+-- the code at the quote
+select app.greeting_code('TESTDAYGIFT', 'Test Day greeting', 1000, 5000, now(), now() + interval '14 days');
+select test.eq('a name that is taken gives no code', app.greeting_code('HOLIDAY10', 'Test', 1000, 5000, now(), now() + interval '14 days'), false);
+create temp table g1 as select pg_temp.quote('ana.greet@example.test', '1000', 'TESTDAYGIFT', true) as q;
+select test.eq('10 percent stops at its limit', (select q ->> 'discount_cents' from g1), '5000');
+select test.throws('one client, one quote', $$select pg_temp.quote('ana.greet@example.test', '300', 'TESTDAYGIFT')$$, 'not valid');
+select test.throws('a +tag is the same client', $$select pg_temp.quote('ana.greet+2@example.test', '300', 'TESTDAYGIFT')$$, 'not valid');
+select test.eq('another client has it too', pg_temp.quote('bo.greet@example.test', '300', 'TESTDAYGIFT') ->> 'discount_cents', '3000');
+select test.throws('no second code on top', format($$select public.server('quote_code', '{"token":"%s","code":"SMALL3"}')$$, (select q ->> 'token' from g1)), 'already takes as much off');
+select test.eq('never added to the tier: the larger one only', pg_temp.quote('gil@example.test', '1000', 'TESTDAYGIFT') ->> 'discount_label', 'Rewards, 8% off');
+select pg_temp.d('rs', 'staff_do', 'quote_book_now', jsonb_build_object('id', (select q ->> 'id' from g1), 'reason', 'Agreed on the phone'));
+select test.throws('booked, it is used for that client', $$select pg_temp.quote('ana.greet@example.test', '300', 'TESTDAYGIFT')$$, 'not valid');
+update public.cleanguys_jobs set scheduled_date = pg_temp.today() + 5 where quote_id = (select (q ->> 'id')::uuid from g1);
+select pg_temp.d('rd', 'staff_do', 'series_make', jsonb_build_object('id', (select id from public.cleanguys_jobs where quote_id = (select (q ->> 'id')::uuid from g1)), 'every_weeks', '4'));
+select test.eq('the visits that repeat after it are at the full price', (select total_cents from app.job_series where customer_email = 'ana.greet@example.test'), 113000);
+-- the state other suites start from
+update app.staff set email = 'ra@example.test' where id = test.id('staff:ra');
+update app.greeting_settings set enabled = false where id;
+update app.settings set value = '""' where key = 'mailing_address';
+update public.cleanguys_quotes set status = 'withdrawn' where customer_email = 'partner@greet.example';
