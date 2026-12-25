@@ -38,7 +38,7 @@ export function Settings() {
           <H2>Unlock</H2>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.m, minHeight: HIT }}>
             <Text style={{ flex: 1, fontSize: type.body, color: c.text }}>Ask for Face ID or a fingerprint when the app opens</Text>
-            <Switch value={bio} trackColor={{ true: c.ink, false: c.line }} onValueChange={async (v) => { if (await setBiometric(v)) { setBio(v); setLock(null); } else setLock('Face ID or a fingerprint is not set up on this phone.'); }} accessibilityLabel="Unlock with Face ID or fingerprint" />
+            <Switch style={{ alignSelf: 'center' }} value={bio} trackColor={{ true: c.ink, false: c.line }} onValueChange={async (v) => { if (await setBiometric(v)) { setBio(v); setLock(null); } else setLock('Face ID or a fingerprint is not set up on this phone.'); }} accessibilityLabel="Unlock with Face ID or fingerprint" />
           </View>
           {lock ? <Note kind="warn">{lock}</Note> : null}
         </Card>

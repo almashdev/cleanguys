@@ -225,7 +225,7 @@ export function SwitchRow({ label, value, onChange }: { label: string; value: bo
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.m, minHeight: 44 }}>
       <Text style={{ flex: 1, fontSize: type.body, color: c.text }}>{label}</Text>
-      <Switch value={value} onValueChange={onChange} accessibilityLabel={label} />
+      <Switch style={{ alignSelf: 'center' }} value={value} onValueChange={onChange} accessibilityLabel={label} />
     </View>
   );
 }
