@@ -1,0 +1,48 @@
+// The site the app reads in the Simulator check of its widgets (REQ-120; .github/workflows/widget-shots.yml, and
+// almashdev/almash scripts/native-widgets.mjs says what is exported here). Made-up jobs only. The words come from the real site
+// code, src/features/mobile/glance-view.ts, so the pictures show what a person would see. One crew sign-in stands for everyone:
+// the widget and the card draw what the site answers, whoever's day it is.
+import { createServer } from 'node:http';
+import { glanceView } from '../../../src/features/mobile/glance-view.ts';
+
+const MIN = 60_000;
+const at = (m) => new Date(Date.now() + m * MIN).toISOString();
+const job = (n, service, status, m, more = {}) => ({ id: `job-${n}`, number: `CG-${n}`, service, status, at: at(m), timed: true, since: null, clocked: false, ...more });
+const later = () => [job(1043, 'Gutter Cleaning', 'scheduled', 26 * 60), job(1050, 'Pressure Washing', 'scheduled', 74 * 60)];
+const DAYS = {
+  'crew-on-site': () => ({ kind: 'crew', jobs: [job(1042, 'Window Cleaning', 'in_progress', -40, { since: at(-38), clocked: true }), ...later()], offers: [] }),
+  'crew-driving': () => ({ kind: 'crew', jobs: [job(1042, 'Window Cleaning', 'en_route', 35, { since: at(-5) }), ...later()], offers: [{ id: 'offer-1', job_id: 'job-1060', expires_at: at(180), service: 'Snow Removal' }] }),
+  'crew-offer': () => ({ kind: 'crew', jobs: [], offers: [{ id: 'offer-1', job_id: 'job-1060', expires_at: at(180), service: 'Snow Removal' }] }),
+  client: () => ({ kind: 'client', jobs: [job(1042, 'Window Cleaning', 'en_route', 25, { since: at(-5) }), job(1050, 'Gutter Cleaning', 'scheduled', 74 * 60)], quotes: [{ number: 'Q-2031', expires_at: at(5000) }] }),
+  admin: () => ({ kind: 'staff', role: 'admin', jobs: later(), today: 12, running: 3, requests: 4, no_crew: 2, payouts: 6 }),
+  nothing: () => ({ kind: 'crew', jobs: [], offers: [] })
+};
+export const signIn = `subcontractor/sign-in/${'s'.repeat(40)}`;
+export const menu = 'Today|My jobs|My calendar|Earnings';
+export const people = [
+  { who: 'crew-on-site', home: 'On site|Job CG-1042', live: 'Job CG-1042' },
+  { who: 'crew-driving', home: 'On the way|Job offer', live: 'On the way to the job' },
+  { who: 'crew-offer', home: 'Offers waiting', live: 'Job offer' },
+  { who: 'client', home: 'On the way|Your crew', live: 'Your crew is on the way' },
+  { who: 'admin', home: 'jobs today|New requests', live: null },
+  { who: 'nothing', home: 'All clear', live: null }
+];
+
+const crewRow = (j) => ({ id: j.id, job_number: j.number, status: j.status, service: j.service, city: 'Toronto', date: j.at.slice(0, 10), start: '09:00', end: '11:00', payout_cents: 18000 });
+export async function serve(port) {
+  let who = people[0].who;
+  const answers = {
+    '/meta': () => ({ version: 1, min_build: 1, site: 'https://cleanguys.ca', help: '', privacy: '', terms: '', create_account: '', services: [] }),
+    '/auth/crew/finish': () => ({ token: 'saved-crew-token', expires_in_days: 30 }),
+    '/crew/home': () => { const f = DAYS[who](); const jobs = f.kind === 'crew' ? f.jobs.map(crewRow) : []; return { company: { name: 'Example Crew', status: 'active' }, offers: [], today: jobs.slice(0, 1), upcoming: jobs.slice(1) }; },
+    '/crew/glance': () => { const v = glanceView(DAYS[who]()); if (v.refused.length) console.log(`::error::${who}: ${v.refused.join('; ')}`); return { view: v.view, showing: null, seen: [] }; }
+  };
+  const server = createServer((req, res) => {
+    const path = new URL(req.url, 'http://x').pathname.replace('/api/m/v1', '');
+    console.log(`${req.method} ${path}${answers[path] ? '' : ' (no saved answer)'}`);
+    req.resume(); res.setHeader('content-type', 'application/json');
+    res.end(JSON.stringify({ ok: true, data: answers[path]?.() ?? {} }));
+  });
+  await new Promise((r) => { server.listen(port, r); });
+  return { show: (w) => { who = w; }, close: () => new Promise((r) => { server.closeAllConnections(); server.close(r); }) };
+}
