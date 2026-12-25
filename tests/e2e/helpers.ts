@@ -8,12 +8,17 @@ const DB = process.env.E2E_DATABASE_URL ?? `postgresql://postgres@127.0.0.1:${pr
 /** One value from the test database (checks what the page cannot show, such as the outbox). */
 export const sql = (query: string): string => execFileSync('psql', ['-X', '-At', DB, '-c', query], { encoding: 'utf8' }).trim();
 
+/** The What's new pop-up opens over the desk until it was read to its end: scroll it and close it when it shows, as a person does. */
+export const closeNews = (page: Page) => page.addLocatorHandler(page.getByTestId('whats-new'), async () => {
+  await page.getByTestId('whats-new-body').evaluate((e) => { e.scrollTop = e.scrollHeight; });
+  await page.getByTestId('whats-new-dismiss').click();
+});
+
 /** Sign in as a staff role through the fake hub, the same redirects as the real hub. */
 export async function signInAs(page: Page, role: 'admin' | 'sales' | 'dispatch' | 'finance', next = '/staff') {
   const r = await fetch(`${HUB}/__staff`, { method: 'POST', body: JSON.stringify({ role }) });
   expect(r.ok).toBe(true);
-  // the What's new pop-up opens once per person after a release and covers the desk on a fresh database: close it when it shows
-  await page.addLocatorHandler(page.getByTestId('whats-new'), () => page.getByTestId('whats-new-dismiss').click());
+  await closeNews(page);
   await page.goto(`/sso/start?next=${encodeURIComponent(next)}`);
   await page.waitForURL((u) => u.pathname === next.split('?')[0]);
 }
