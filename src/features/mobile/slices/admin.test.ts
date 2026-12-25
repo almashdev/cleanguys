@@ -135,6 +135,20 @@ describe('door actions and money', () => {
     expect((await call('/admin/act', { name: 'approvePayout', params: { id: JOB } })).status).toBe(404);
     expect(db.door).not.toHaveBeenCalledWith(ADMIN, 'admin_do', expect.anything(), expect.anything());
   });
+  it('a tried payout is cancelled only with the tick, and the page sends the words for it', async () => {
+    const f = { id: JOB, reference: 'CG-1', company: 'Maple Crew', amount_cents: 48000, error: 'five tries', status: 'failed', request_id: 'payout_1', transfer_id: null };
+    db.server.mockResolvedValue({ fresh: true });
+    db.door.mockResolvedValue({ banks: [], waiting: [], failed: [f], on: true });
+    const page = (await call('/admin/read', { name: 'payouts' })).json.data as { failed: Array<Record<string, unknown>> };
+    expect(page.failed[0]).toMatchObject({ release: true, releaseTick: null, cancelTick: 'I looked in Airwallex and there is no transfer' });
+    const params: Record<string, unknown> = { id: JOB, reason: 'Paid another way', checked: false };
+    expect((await call('/admin/act', { name: 'cancelPayout', params })).status).toBe(422);
+    params.checked = true;
+    const c = (await call('/admin/act', { name: 'cancelPayout', params })).json.data?.confirm as { amount: string; confirm_id: string };
+    expect(db.door).not.toHaveBeenCalledWith(ADMIN, 'admin_do', expect.anything(), expect.anything());
+    await call('/admin/act', { name: 'cancelPayout', params: { ...params, confirm: true, confirm_id: c.confirm_id, confirm_amount: c.amount } });
+    expect(db.door).toHaveBeenCalledWith(ADMIN, 'admin_do', 'payout_cancel', { id: JOB, reason: 'Paid another way', checked: true });
+  });
   it('a minimum price that is not dollars is refused before the door', async () => {
     expect((await call('/admin/act', { name: 'saveFloor', params: { slug: 'gutters', floor: 'cheap' } })).status).toBe(422);
     expect(db.door).not.toHaveBeenCalled();

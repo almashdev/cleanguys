@@ -1,5 +1,5 @@
 import 'server-only';
-import { rulesAgent, staffAction, visitorAction, type ChatDb, type StaffDb } from '@almash/kit/chat';
+import { knownAnswer, rulesAgent, staffAction, visitorAction, type ChatDb, type StaffDb } from '@almash/kit/chat';
 import { server } from '@/lib/db';
 import { cleanguysChat } from '@/features/chat/brand';
 import { facts, phoneDisplay } from './facts';
@@ -46,7 +46,8 @@ export async function chatVisitor(body: J, headers: Headers): Promise<J> {
   return visitorAction({
     db,
     greeting: () => GREETING,
-    answer: async (st, text) => rulesAgent(brand, { history: st.history, text, page: st.page, item: st.item, name: st.name, email: st.email, phone: st.phone })
+    answer: async (st, text) => rulesAgent(brand, { history: st.history, text, page: st.page, item: st.item, name: st.name, email: st.email, phone: st.phone }),
+    known: (st, text) => knownAnswer(brand, { history: st.history, text })   // while the chat waits for a person
   }, body);
 }
 
