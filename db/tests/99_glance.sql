@@ -58,3 +58,24 @@ update public.cleanguys_fleets set status = 'active' where id = test.id('fleet:g
 select test.eq('back on, the crew sees its jobs', public.server('glance_facts', jsonb_build_object('who', 'crew:' || test.id('fleet:gl'))) ->> 'kind', 'crew');
 select public.server('glance_open', jsonb_build_object('kind', 'client', 'email', 'glance@example.test', 'token', lpad(i::text, 40, 'x'), 'platform', 'ios', 'app', '1.1.0')) from generate_series(1, 14) i;
 select test.eq('a person keeps ten phones at most', (select count(*) from app.glance_phone where who = 'client:glance@example.test'), 10::bigint);
+
+-- a sign-in that ended: the phone is nobody's on the next minute, so its card goes, even when the app is never opened again
+create function pg_temp.crew_phone() returns jsonb language sql as $$ select public.server('glance_open', jsonb_build_object('kind', 'crew', 'session', pg_temp.sha('gl-crew'), 'token', repeat('k', 40), 'platform', 'ios', 'app', '1.1.0', 'start', repeat('ab', 32))) $$;
+create function pg_temp.due_who() returns text language sql as $$ select string_agg(x ->> 'who', ',') from jsonb_array_elements(public.server('glance_due', '{"limit": 50}')) x where x ->> 'token' = repeat('k', 40) $$;
+select pg_temp.crew_phone();
+select test.eq('signed in: the tick looks at the crew''s phone', pg_temp.due_who(), 'crew:' || test.id('fleet:gl'));
+select public.server('glance_card', jsonb_build_object('kind', 'crew', 'session', pg_temp.sha('gl-crew'), 'token', repeat('k', 40), 'key', 'job:1', 'activity', 'a1', 'live', repeat('cd', 32)));
+select public.server('sub_logout', jsonb_build_object('session', pg_temp.sha('gl-crew')));
+select test.eq('signed out: it is looked at as nobody, to end its card', pg_temp.due_who(), 'over:crew');
+select test.eq('and is shown nothing', public.server('glance_facts', '{"who": "over:crew"}'), '{"kind": "none"}'::jsonb);
+select test.ok('no new card can start on it', (select start_token is null from app.glance_phone where token = repeat('k', 40)));
+update app.sub_session set ended_at = null where token_sha256 = pg_temp.sha('gl-crew');
+select pg_temp.crew_phone();
+select test.eq('signed in again it is theirs', pg_temp.due_who(), 'crew:' || test.id('fleet:gl'));
+update app.sub_session set expires_at = now() - interval '1 minute' where token_sha256 = pg_temp.sha('gl-crew');
+update app.glance_phone set checked_at = null where token = repeat('k', 40);
+select test.ok('a sign-in that ran out, with no card running, leaves nothing to look at', pg_temp.due_who() is null);
+select test.eq('and the phone is nobody''s', (select who from app.glance_phone where token = repeat('k', 40)), 'over:crew');
+select public.server('glance_open', jsonb_build_object('kind', 'client', 'email', 'gl-gone@example.test', 'token', repeat('q', 40), 'platform', 'ios', 'app', '1.1.0'));
+select public.server('client_delete', jsonb_build_object('email', 'gl-gone@example.test'));
+select test.eq('a deleted account takes its phone along', (select count(*) from app.glance_phone where who = 'client:gl-gone@example.test'), 0::bigint);

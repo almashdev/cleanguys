@@ -102,8 +102,10 @@ function Root() {
   // an alert can start the app behind the Lock Screen (it renews the widget): asking for Face ID or reading the keychain waits for the front
   useEffect(() => {
     if (AppState.currentState !== 'background') { Promise.resolve().then(check); return; }
-    const s = AppState.addEventListener('change', (a) => { if (a === 'active') { s.remove(); check(); } });
-    return () => s.remove();
+    const s = AppState.addEventListener('change', (a) => { if (a === 'active') { s.remove(); clearTimeout(t); check(); } });
+    // the app can have come to the front before the listener stood
+    const t = setTimeout(() => { if (AppState.currentState === 'active') { s.remove(); check(); } }, 0);
+    return () => { s.remove(); clearTimeout(t); };
   }, [check]);
   useGlance(glance, [...roles, ...fns].join(), state === 'in');
   // the crew sign-in link from the email opens the app (universal link or app link): finish it with its one-use token
