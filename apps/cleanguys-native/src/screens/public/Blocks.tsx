@@ -151,7 +151,7 @@ export function BlockView({ b, open, i }: { b: Blk; open: Open; i: number }): Re
     case 'contact': return (
       <Card>
         <LinkRow icon="phone" title={`Phone and text: ${phoneText(b.phoneDisplay)}`} onPress={() => open(`tel:${b.phone}`)} />
-        <LinkRow icon="chat" title={`Email: ${b.email}`} onPress={() => open(`mailto:${b.email}`)} />
+        <LinkRow icon="mail" title={`Email: ${b.email}`} onPress={() => open(`mailto:${b.email}`)} />
         <Row title={`Hours: ${b.hours}`} />
       </Card>);
     case 'form': return <Reveal i={i}><FormBlock spec={b.form} open={open} /></Reveal>;

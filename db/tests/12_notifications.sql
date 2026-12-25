@@ -11,7 +11,9 @@ select test.throws('an unknown code is an error', $$select app.notify('renter_we
 insert into app.notification_catalogue (code, audience, category, label, trigger) values ('client_test_offer', 'client', 'marketing', 'Test offer', 'Test only.');
 select test.ok('marketing waits while there is no mailing address', (select app.notify('client_test_offer', 'mk@example.test')) is null);
 update app.settings set value = '"1 Test Street, Toronto, ON"' where key = 'mailing_address';
-select test.ok('marketing is queued once the mailing address is set', (select app.notify('client_test_offer', 'mk@example.test')) is not null);
+select test.ok('the mailing address alone starts no offer email', (select app.notify('client_test_offer', 'mk@example.test')) is null);
+update app.settings set value = 'true' where key = 'marketing_on';
+select test.ok('marketing is queued once an Admin switches it on', (select app.notify('client_test_offer', 'mk@example.test')) is not null);
 select test.ok('it carries a one-click unsubscribe link', (select unsubscribe_url ~ '/api/unsubscribe\?t=[0-9a-f-]{36}$' from app.notification_outbox where template = 'client_test_offer'));
 select test.eq('unsubscribe works by token', public.server('unsubscribe', jsonb_build_object('token', (select token from app.unsubscribe_token where address = 'mk@example.test'))) ->> 'ok', 'true');
 select test.eq('the address is suppressed', (select reason from app.email_suppression where address = 'mk@example.test'), 'unsubscribe');
@@ -23,6 +25,11 @@ select test.eq('account emails carry the account category', (select category fro
 select test.lives('a marketing row may be sent by Amazon SES (kit 0.3.0: every email goes through SES, no Resend)', $$update app.notification_outbox set provider = 'ses', status = 'sent' where template = 'client_test_offer'$$);
 select test.eq('a wrong token does nothing', public.server('unsubscribe', '{"token":"not-a-token"}') ->> 'ok', 'false');
 -- the tick: claim, then write back
+select app.notify('client_test_offer', 'mk2@example.test');
+update app.settings set value = 'false' where key = 'marketing_on';
+select test.ok('switched off again: a waiting offer email is not taken', not (public.server('outbox_claim', '{"limit": 200}') -> 'rows')::text like '%mk2@example.test%');
+update app.notification_outbox set send_after = now() where status = 'queued';
+delete from app.notification_outbox where to_address = 'mk2@example.test';
 create temp table cl as select public.server('outbox_claim', '{"limit": 200}') as j;
 select test.ok('due rows are claimed with their template and settings', (select jsonb_array_length(j -> 'rows') >= 2 and j -> 'settings' ? 'from_address' and j -> 'settings' ? 'transactional_fallback' from cl));
 select test.ok('the tick is handed the bounced and the unsubscribed lists apart', (select j ? 'suppressed' and j -> 'unsubscribed' @> '["mk@example.test"]'::jsonb and not j -> 'suppressed' @> '["mk@example.test"]'::jsonb from cl));

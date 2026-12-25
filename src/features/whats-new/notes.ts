@@ -2,6 +2,11 @@ import type { ReleaseNote } from '@almash/kit/whatsnew';
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the release name is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
+  { release: 'p2026-12-25f', date: '2026-12-25', summary: 'Offer emails have their own switch in Settings.',
+    items: [
+      'Admin: Send offer emails is off. Birthday codes, prize reminders and seasonal reminders go out only after you switch it on.',
+      'Everyone: the phone app widgets use the CleanGuys colours.'
+    ] },
   { release: 'p2026-12-25e', date: '2026-12-25', summary: 'The phone app shows the day on the Home Screen and the Lock Screen.',
     items: [
       'Everyone: the app has a widget with today\'s jobs and what waits for your role. Hold the app icon for your most used pages. The app is not in the stores yet.',

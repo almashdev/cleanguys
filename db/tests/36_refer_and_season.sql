@@ -107,6 +107,7 @@ select pg_temp.d('ja', 'admin_do', 'setting_set', '{"key":"season_junk_removal",
 select test.eq('months that are not months are left out', app.season_months('junk-removal'), '{}'::integer[]);
 select test.eq('gutters: April and October', (select value #>> '{}' from (select '"4, 10"'::jsonb value) x), '4, 10');
 update app.settings set value = '"1 Example Street"' where key = 'mailing_address';
+update app.settings set value = 'true' where key = 'marketing_on';
 select test.eq('off by default: nothing goes out', app.job_season() ->> 'n', '0');
 select test.eq('the preview shows who would get one', (select s -> 'who' -> 0 ->> 'email' || ':' || (s ->> 'count') from jsonb_array_elements(pg_temp.d('ja', 'admin_read', 'season_preview') -> 'services') s where s ->> 'slug' = 'gutter-cleaning'), 'season1@example.test:1');
 select test.throws('the preview is for an Admin', $$select pg_temp.d('js', 'admin_read', 'season_preview')$$, '');
@@ -125,6 +126,7 @@ select test.ok('an old link fills in nothing', public.server('again_prefill', js
 update app.settings set value = '""' where key = 'mailing_address';
 select pg_temp.past('season2@example.test', 300);
 select test.eq('no mailing address: nothing goes out and nothing is marked', app.job_season() ->> 'n' || ':' || (select count(*) from app.season_notice where email = 'season2@example.test'), '0:0');
+update app.settings set value = 'false' where key = 'marketing_on';
 -- the account goes
 update app.settings set value = 'true' where key = 'refer_on';
 select public.server('client_delete', '{"email":"friend2@example.test"}');
