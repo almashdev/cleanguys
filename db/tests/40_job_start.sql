@@ -126,3 +126,4 @@ insert into public.cleanguys_messages (job_id, sender_type, sender_email, messag
 select app.job_start_watch(pg_temp.at('11:59'));
 select test.eq('a job message of the crew counts too', pg_temp.todos('here'), 1::bigint);
 select test.eq('the tick may call it', jsonb_typeof(pg_temp.sv('job_start_watch')), 'object');
+delete from app.chat_conversation where token = (select tok from cc);
