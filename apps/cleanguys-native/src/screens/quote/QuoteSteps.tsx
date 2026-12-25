@@ -21,7 +21,7 @@ export function QuoteSteps({ opt, service, city, property, message = '', open }:
   const w = useWork(opt, { ...(service && opt.services.some((s) => s.slug === service) ? { services: [service] } : {}), ...(city ? { city } : {}), ...(property ? { property_type: property } : {}) });
   const [step, setStep] = useState(0); const [f, setF] = useState({ name: '', phone: '', email: '', message, ref: '', consent_marketing: false });
   const [friend, setFriend] = useState<{ code: string; percent: number } | null>(null); const [busy, setBusy] = useState(false); const [problems, setProblems] = useState<string[]>([]);
-  const [sent, setSent] = useState<{ number: string; token: string; message: string; area: boolean | null } | null>(null); const [pics, setPics] = useState({ count: 0, left: 0, failed: '' });
+  const [sent, setSent] = useState<{ number: string; token: string; message: string; area: boolean | null } | null>(null); const [count, setCount] = useState(0);
   const set = (k: 'name' | 'phone' | 'email' | 'message' | 'ref') => (v: string) => setF((x) => ({ ...x, [k]: v }));
   // the code of the link that opened the app, or of an earlier one kept on this phone
   useEffect(() => {
@@ -46,14 +46,13 @@ export function QuoteSteps({ opt, service, city, property, message = '', open }:
     setBusy(false);
     if (!r.ok) { setProblems([r.error]); return; }
     success(); keepSentBy(null);
-    const count = w.photos.length;
-    setPics({ count, left: count, failed: '' }); setSent({ number: r.data.number, token: r.data.token, message: r.data.message, area: r.data.in_service_area }); setTimeout(toTop, 50);
-    if (count) { const failed = await sendPhotos(r.data.token, w.photos, (left) => setPics((x) => ({ ...x, left }))); setPics({ count, left: 0, failed }); }
+    // the photos go behind the person, who may leave this page
+    sendPhotos(r.data.token, w.photos); setCount(w.photos.length); setSent({ number: r.data.number, token: r.data.token, message: r.data.message, area: r.data.in_service_area }); setTimeout(toTop, 50);
   }
 
   if (sent) return (
     <View ref={top} collapsable={false}>
-      <Sent title={sent.area === false ? 'Request saved' : 'Thanks for your request'} message={sent.message} number={sent.number} photos={pics}><Button title="See your request" onPress={() => open(`/my-request/${sent.token}`)} /></Sent>
+      <Sent title={sent.area === false ? 'Request saved' : 'Thanks for your request'} message={sent.message} number={sent.number} token={sent.token} count={count}><Button title="See your request" onPress={() => open(`/my-request/${sent.token}`)} /></Sent>
     </View>
   );
   return (

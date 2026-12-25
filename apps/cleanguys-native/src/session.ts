@@ -17,8 +17,13 @@ const put = (k: string, v: string | null) => (v ? SecureStore.setItemAsync(k, v,
 /** The portals this phone is signed in to. One phone may hold several (a staff member who is also a client). */
 export async function getRoles(): Promise<Role[]> { const r = (await get(K.roles)) ?? ''; return ROLES.filter((x) => r.split(',').includes(x)); }
 async function setRoles(list: Role[]) { await put(K.roles, list.length ? list.join(',') : null); }
-/** Keep a role's token (the client's refresh token goes with it). */
-export async function saveToken(role: Role, token: string, refresh?: string): Promise<void> {
+const goneListeners = new Set<(role: Role | null) => unknown>();
+/** Told when a sign-in ends or another one takes its place, so nothing of that person waits on this phone (src/uploads.ts). Null: all of them. */
+export const onRoleGone = (l: (role: Role | null) => unknown): void => { goneListeners.add(l); };
+const gone = async (role: Role | null): Promise<void> => { for (const l of goneListeners) await l(role); };
+/** Keep a role's token after a sign-in (the client's refresh token goes with it). */
+export async function saveToken(role: Role, token: string, refresh?: string): Promise<void> { await keepToken(role, token, refresh); await gone(role); }
+async function keepToken(role: Role, token: string, refresh?: string): Promise<void> {
   await put(K.token(role), token); if (role === 'client') await put(K.refresh, refresh ?? null);
   await setRoles([...new Set([...(await getRoles()), role])]);
 }
@@ -27,29 +32,32 @@ export const saveCrew = (token: string) => saveToken('crew', token);
 export async function clearRole(role: Role): Promise<void> {
   await put(K.token(role), null); if (role === 'client') await put(K.refresh, null);
   await setRoles((await getRoles()).filter((x) => x !== role));
+  await gone(role);
 }
-export async function clearAll(): Promise<void> { await Promise.all([...ROLES.map((r) => put(K.token(r), null)), put(K.refresh, null), put(K.roles, null), put(K.fns, null)]); }
+export async function clearAll(): Promise<void> { await Promise.all([...ROLES.map((r) => put(K.token(r), null)), put(K.refresh, null), put(K.roles, null), put(K.fns, null)]); await gone(null); }
 
 const extra = (Constants.expoConfig?.extra ?? {}) as { apiBase?: string; build?: number };
-const base = extra.apiBase ?? 'https://cleanguys.ca/api/m/v1';
-const build = extra.build ?? 1;
+export const apiBase = extra.apiBase ?? 'https://cleanguys.ca/api/m/v1';
+export const apiBuild = extra.build ?? 1;
 const store: TokenStore = {
   get: (who) => get(K.token(who)),
   async refresh() {
     const r = await get(K.refresh); if (!r) return null;
-    const a = await createApi(base, build, { get: async () => null, refresh: async () => null }).refresh(r);
+    const a = await createApi(apiBase, apiBuild, { get: async () => null, refresh: async () => null }).refresh(r);
     // only the server's refusal ends the client's sign-in; no signal or a fault leaves it, and never touches another portal's
     if (!a.ok) { if (a.code === 'auth') await clearRole('client'); return null; }
-    await saveClient(a.data); return a.data.token;
+    await keepToken('client', a.data.token, a.data.refresh_token); return a.data.token;
   }
 };
-const raw = createApi(base, build, store, undefined, attest);
+const raw = createApi(apiBase, apiBuild, store, undefined, attest);
+/** The token a file is sent with (src/uploads.ts). */
+export const tokenFor = raw.token;
 const pushRole = async (): Promise<'client' | 'crew'> => ((await getRoles()).includes('crew') ? 'crew' : 'client');
 const listeners = new Set<(method: string, path: string) => void>();
 /** Told after a call that reached the site and was accepted (the widget and card follow a crew's job this way, src/glance.ts). */
 export const onWrite = (l: (method: string, path: string) => void): void => { listeners.add(l); };
-const call: typeof raw.call = async (who, method, path, body) => {
-  const r = await raw.call(who, method, path, body);
+const call: typeof raw.call = async (who, method, path, body, key) => {
+  const r = await raw.call(who, method, path, body, key);
   if (r.ok && method === 'POST') listeners.forEach((l) => l(method, path));
   return r as never;
 };

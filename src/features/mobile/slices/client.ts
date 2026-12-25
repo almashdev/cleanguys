@@ -23,7 +23,9 @@ import { withSignedUrls, signedUrl } from '@/server/legacy-portal';
 import { clientIp, rateKey, rateKeyOf } from '@/server/request';
 import { bearerToken, type MobileRoute } from '../contract';
 import { readBytes } from './crew-read';
-import { fail, done, type MobileCtx, type MobileModule } from '../respond';
+import { uploadKey } from '@almash/kit/uploads/server';
+import { once, ownerOf, receive, uploadedKeys } from '@/server/uploads';
+import { fail, done, received, type MobileCtx, type MobileModule } from '../respond';
 import { guideBlocks } from '../guide-blocks';
 import { CHANGE_KINDS, UUID_TOKEN, hasInk, obj, readEmail, readSignUp, readStrokes, readTip, str } from '../client-read';
 
@@ -44,6 +46,7 @@ export const routes: readonly MobileRoute[] = [
   r('GET', '/client/friend/:code', 'public', 30, 'What a friend\'s link gives: the percent off a first job'),
   r('GET', '/client/request/:token', 'public', 60, 'A quote request by its private link'),
   r('POST', '/client/request/:token/photo', 'public', 30, 'Add a photo to a quote request'),
+  { ...r('POST', '/client/request/:token/photos', 'public', 60, 'One of several photos for a quote request, sent in the background'), form: true },
   r('GET', '/client/gifts', 'public', 60, 'Gift cards: on sale or not, and the amounts'),
   r('POST', '/client/gifts/buy', 'public', 5, 'Buy a gift card: makes its pay link', true),
   look('/client/gifts/balance', 10, 'What is left on a gift card', 'Read-only: the code is the key, and ten tries an hour stop guessing'),
@@ -72,6 +75,7 @@ export const routes: readonly MobileRoute[] = [
   r('POST', '/client/jobs/:id/rate', 'client', 20, 'Rate a finished job'),
   r('POST', '/client/jobs/:id/again', 'client', 10, 'Book a finished job again: a new quote request with the same work'),
   r('POST', '/client/jobs/:id/problem-photos', 'client', 10, 'Report a problem with a finished job, with photos'),
+  { ...r('POST', '/client/jobs/:id/problem-photo', 'client', 60, 'One photo for a problem report, sent in the background before the report'), form: true },
   r('GET', '/client/refer', 'client', 60, 'Send a friend: my link, what it gives and my codes'),
   r('GET', '/client/papers', 'client', 60, 'Every agreement, quote, invoice and receipt'),
   r('GET', '/client/papers/:kind/:id', 'client', 30, 'One quote, invoice or receipt as a PDF'),
@@ -133,11 +137,22 @@ async function payByGiftCard(req: Request, on: 'quote' | 'invoice', token: strin
   const x = await server<{ used_cents: number; left_cents: number }>('gift_use', { on, token, code: str(o.code, 40), amount: str(o.amount, 12) });
   return done({ message: `Paid ${dollars(x.used_cents)} with your gift card. ${x.left_cents ? `${dollars(x.left_cents)} is left on it.` : 'It is used up now.'}` });
 }
+const REPORTED = 'Thank you. Our dispatch team looks at it and answers by email within one business day.';
 /** A problem with a finished job. The job is asked before any photo is stored, as on the site. */
 async function problem(req: Request, email: string, id: string, o: Record<string, unknown>): Promise<Response> {
   if (await busy(req, 'problem', 10, email)) return slow();
   const job = await server<{ report_until: string | null; photos_max: number } | null>('client_job_more', { email, job_id: id });
   if (!job) return notFound('That job');
+  if (Array.isArray(o.uploads)) {
+    // the photos went ahead by themselves; this names them. Sent twice it is one report
+    const owner = ownerOf.client(email);
+    await once(uploadKey(req.headers), owner, 'problem-save', async () => {
+      const photo_keys = await uploadedKeys(owner, 'problem-photo', id, o.uploads, job.photos_max);
+      await server('client_problem_add', { email, job_id: id, kind: str(o.kind, 20), body: str(o.body, 2000), photo_keys });
+      return { ok: true };
+    });
+    return done({ message: REPORTED });
+  }
   const kind = str(o.kind, 20), body = str(o.body, 2000), photos = Array.isArray(o.photos) ? o.photos : [];
   if (photos.length > job.photos_max) return bad(`Add up to ${job.photos_max} photos.`);
   const keys: string[] = [];
@@ -149,7 +164,7 @@ async function problem(req: Request, email: string, id: string, o: Record<string
     keys.push(saved.key);
   }
   await server('client_problem_add', { email, job_id: id, kind, body, photo_keys: keys });
-  return done({ message: 'Thank you. Our dispatch team looks at it and answers by email within one business day.' });
+  return done({ message: REPORTED });
 }
 /** The quote request, signed out: the same cleaning and the same database function as the site's form. The site's bot check is a
  *  web widget the app cannot show; this `attest` route passed the phone check instead, then the route's per-minute limit, an
@@ -241,6 +256,10 @@ async function handle(ctx: MobileCtx): Promise<Response> {
       if (!bytes) return bad('That photo could not be read. Take it again.');
       const x = await addQuotePhoto(token, new File([bytes as BlobPart], 'photo'), req.headers);
       return x.ok ? done({ photos: x.photos, message: 'Photo added.' }) : fail(x.message, 'refused', 422);
+    }
+    case 'POST /client/request/:token/photos': {
+      const x = await addQuotePhoto(token, o.file, req.headers);
+      return x.ok ? done({ photos: x.photos }) : fail(x.message, 'refused', x.again ? 503 : 422);
     }
 
     // ------------------------------------------------------------------ gift cards and referral partners
@@ -394,6 +413,11 @@ async function handle(ctx: MobileCtx): Promise<Response> {
       return done({ message: x.again ? `We already have your request ${x.number}. Your quote comes by email.` : `Request ${x.number} sent. Your quote comes by email within one business day.` });
     }
     case 'POST /client/jobs/:id/problem-photos': return UUID_TOKEN.test(id) ? problem(req, mine, id, o) : notFound('That job');
+    case 'POST /client/jobs/:id/problem-photo': {
+      const job = UUID_TOKEN.test(id) ? await server<{ report_until: string | null } | null>('client_job_more', { email: mine, job_id: id }) : null;
+      if (!job?.report_until) return fail('A problem with this job cannot be reported here any more. Call us.', 'refused', 422);
+      return received(await receive({ headers: req.headers, owner: ownerOf.client(mine), place: 'problem-photo', file: o.file, rule: 'photo', prefix: `evidence/${id}`, about: id, perHour: 60 }));
+    }
     case 'GET /client/refer': return done(await server('client_refer', { email: mine }));
     case 'GET /client/papers': return done({ papers: await server('client_papers', { email: mine }), labels });
     case 'GET /client/papers/:kind/:id': {

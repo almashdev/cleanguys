@@ -5,7 +5,9 @@ import { Badge, Button, Card, Field, H1, H2, Note, P, Photo, Reveal } from '@alm
 import { space } from '@almash/kit/native-app/theme';
 import { money, words } from '../../api';
 import { ISSUE_KINDS, longDay, NEXT_STATUS, OPEN_STATUSES, directions, photosToAdd, when, type JobPage } from '../../api/crew';
-import { takePhoto, usePrivatePhoto } from './files';
+import { MultiPhoto } from '@almash/kit/native-app/upload-parts';
+import { jobPhotos, stepLater, useArrived } from '../../uploads';
+import { usePrivatePhoto } from './files';
 import { writeOrKeep, useWaiting } from './offline';
 import { crewApi, Missing, PageList, Pick, Result, Tick, useAct, useLoad, Waiting } from './parts';
 import { Flag, upper, WeatherSource } from '../../ui/flag';
@@ -22,7 +24,7 @@ function PrivatePhoto({ k, alt }: { k: string; alt: string }) {
 export function CrewJob({ id }: { id: string }) {
   const go = useGo();
   const { data, err, offline, reload } = useLoad(() => crewApi.job(id));
-  const a = useAct(); const q = useWaiting();
+  const a = useAct(); const q = useWaiting(); useArrived(id, reload);
   const [reason, setReason] = useState(''); const [note, setNote] = useState(''); const [kind, setKind] = useState('access'); const [what, setWhat] = useState('');
   const [ticked, setTicked] = useState<Record<string, boolean> | null>(null); const [kept, setKept] = useState<string | null>(null);
   if (!data) return <PageList items={[<Waiting key="w" err={err} offline={offline} retry={reload} />]} onRefresh={reload} />;
@@ -31,6 +33,9 @@ export function CrewJob({ id }: { id: string }) {
   const tick = ticked ?? j.ticked ?? {};
 
   const status = async (to: 'en_route' | 'in_progress' | 'completed', label: string) => {
+    // Job done with photos still on their way: it goes by itself after them, and the crew goes on
+    const later = to === 'completed' ? stepLater('crew', { id, number: j.job_number, status: to }) : null;
+    if (later) return setKept(later);
     const r = await writeOrKeep({ job: id, kind: 'status', value: to, lat: null, lng: null });
     if (r.ok) { setKept(r.kept ? `${label}: saved on this phone. It is sent when the signal is back.` : null); if (!r.kept) await reload(); } else setKept(r.error);
   };
@@ -40,12 +45,6 @@ export function CrewJob({ id }: { id: string }) {
     try { const p = await Location.requestForegroundPermissionsAsync(); if (p.granted) { const x = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }); lat = x.coords.latitude; lng = x.coords.longitude; } } catch { /* time only */ }
     const r = await writeOrKeep({ job: id, kind: 'clock', value: action, lat, lng });
     if (r.ok) { setKept(r.kept ? 'Saved on this phone. It is sent when the signal is back.' : action === 'in' ? 'Clocked in.' : 'Clocked out.'); if (!r.kept) await reload(); } else setKept(r.error);
-  };
-  const photo = async (k: 'before' | 'after') => {
-    // after the job the photo is already on the phone
-    const p = await takePhoto(open ? 'camera' : 'library'); if (!p) return;
-    if ('error' in p) { a.run('photo', async () => ({ ok: false as const, code: 'refused' as const, error: p.error })); return; }
-    await a.run(`photo-${k}`, () => crewApi.photo(id, k, p.data), reload);
   };
 
   const items: React.ReactNode[] = [<H1 key="t">{`${j.service} on ${longDay(j.date)}`}</H1>, <P key="s" quiet>{c.sub}</P>];
@@ -97,7 +96,7 @@ export function CrewJob({ id }: { id: string }) {
     <Card key="photos"><H2>{`Photos (${(j.photos ?? []).length})`}</H2>
       {(j.photos ?? []).length ? (j.photos ?? []).map((p, i) => <View key={p.id} style={{ gap: space.xs }}><PrivatePhoto k={p.key} alt={`${p.kind} photo ${i + 1}`} /><P quiet>{words(p.kind)}</P></View>) : <P quiet>{c.photosEmpty}</P>}
       {!open && missing.length ? <Note kind="warn">{`${missing.length > 1 ? 'The before and after photos are' : `The ${missing[0]} photo is`} missing. Add ${missing.length > 1 ? 'them' : 'it'} from your phone.`}</Note> : null}
-      {missing.map((k) => <Button key={k} kind="quiet" title={k === 'before' ? 'Add a before photo' : 'Add an after photo'} busy={a.busy === `photo-${k}`} onPress={() => photo(k)} />)}
+      {missing.map((k) => <MultiPhoto key={k} {...jobPhotos('crew', id, k, (j.photos ?? []).filter((p) => p.kind === k).length)} />)}
     </Card>,
     <Card key="issue"><H2>{c.issueTitle ?? ''}</H2>
       {(j.issues ?? []).map((i) => <View key={i.id}><P>{words(i.kind)} · {when(i.created_at)} · {words(i.status)}</P><P quiet>{i.body}</P>{i.answer ? <P>Dispatch: {i.answer}</P> : null}</View>)}

@@ -9,7 +9,7 @@ import { requestHubCall } from '@almash/kit/comms';
 import { env } from '@/lib/env';
 import { server } from '@/lib/db';
 import { sendRefund } from '@/server/refund';
-import { storeFile } from '@/server/sub';
+import { once, ownerOf, sentIds, uploadedKeys } from '@/server/uploads';
 import { sendLeadEmail, type LeadEmailResult } from '@almash/kit/email';
 import { investorDeps } from '@/server/investor';
 
@@ -158,35 +158,21 @@ export async function savePromo(_: ActionState, f: FormData) {
 }
 
 // ------------------------------------------------------------------ release 4 (0050): fees with evidence, claims, disputes, leads, listings, data checks
-/** Photos for a fee or a damage claim: each is read from its own bytes and stored under a key the server makes. */
-async function evidenceKeys(f: FormData, jobId: string): Promise<{ ok: true; keys: string[] } | { ok: false; message: string }> {
-  if (!/^[0-9a-f-]{36}$/.test(jobId)) return { ok: false, message: 'That job was not found.' };
-  const keys: string[] = [];
-  for (const file of f.getAll('photos').filter((x): x is File => typeof x === 'object' && x !== null && 'size' in x && (x as File).size > 0).slice(0, 8)) {
-    const saved = await storeFile(file, `evidence/${jobId}`, 'photo');
-    if (!saved.ok) return saved;
-    keys.push(saved.key);
-  }
-  return { ok: true, keys };
-}
 export async function addFee(_: ActionState, f: FormData) {
   return act('staff_do', 'job_fee_add', { job_id: str(f, 'job_id'), kind: str(f, 'kind'), amount: str(f, 'amount'), minutes: str(f, 'minutes'), note: str(f, 'note') },
     'Fee added. It is billed once its evidence is attached.', jobPaths(f));
 }
 export async function removeFee(_: ActionState, f: FormData) { return act('staff_do', 'job_fee_remove', { charge_id: str(f, 'charge_id') }, 'Fee removed.', jobPaths(f)); }
+/** The photos went ahead by themselves (/api/uploads/evidence, which asks the door first); this names them and keeps the note. */
 export async function attachEvidence(_: ActionState, f: FormData): Promise<ActionState> {
   const s = await staff();
   if (!s) return { ok: false, message: 'Your session has ended. Sign in again.' };
-  // the door checks the role and the fee or claim and names its job before any photo is stored (0079)
-  let jobId = '';
-  try {
-    const chk = await door<{ job_id?: unknown } | null>(s, 'staff_do', 'fee_evidence_attach', { ...(str(f, 'claim_id') ? { claim_id: str(f, 'claim_id') } : { charge_id: str(f, 'charge_id') }), check_only: 'true' });
-    jobId = typeof chk?.job_id === 'string' ? chk.job_id : '';
-  } catch (e) { return { ok: false, message: showable(e) }; }
-  const up = await evidenceKeys(f, jobId);
-  if (!up.ok) return up;
-  return act('staff_do', 'fee_evidence_attach', { ...(str(f, 'claim_id') ? { claim_id: str(f, 'claim_id') } : { charge_id: str(f, 'charge_id') }), keys: up.keys, note: str(f, 'note'),
-    all_job_photos: f.get('all_job_photos') === 'on' ? 'true' : '' }, 'Evidence saved.', jobPaths(f));
+  const target: { claim_id: string } | { charge_id: string } = str(f, 'claim_id') ? { claim_id: str(f, 'claim_id') } : { charge_id: str(f, 'charge_id') };
+  return once(f.get('key'), ownerOf.staff(s.id), 'evidence-save', async () => {
+    let keys: string[];
+    try { keys = await uploadedKeys(ownerOf.staff(s.id), 'evidence', Object.values(target)[0]!, sentIds(f), 8); } catch (e) { if (e instanceof Refusal) return { ok: false, message: e.message }; throw e; }
+    return act('staff_do', 'fee_evidence_attach', { ...target, keys, note: str(f, 'note'), all_job_photos: f.get('all_job_photos') === 'on' ? 'true' : '' }, 'Evidence saved.', jobPaths(f));
+  });
 }
 export async function overrideEvidence(_: ActionState, f: FormData) { return act('admin_do', 'fee_evidence_override', { charge_id: str(f, 'charge_id'), reason: str(f, 'reason') }, 'Overridden. The reason is in the audit log.', jobPaths(f)); }
 export async function openClaim(_: ActionState, f: FormData) {

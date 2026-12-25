@@ -7,10 +7,10 @@ import { FLEET_COPY, FLEET_STATUS_FLOW } from '@/features/site-pages/fleet';
 import { payWords, StatusPill, type CrewJobRow } from '@/features/site-pages/FleetJobRow';
 import { ActionForm } from '@/features/staff/ActionForm';
 import { Card, Empty, PageTitle, when } from '@/features/staff/ui';
-import { ClockForm } from '@/features/subs/ClockForm';
+import { FleetStep, JobPhotos } from '@/features/uploads/parts';
 import { hhmm } from '@/lib/clock';
 import { longDay } from '@/lib/money';
-import { crewMessage, crewPhoto, crewStep } from '@/server/actions/crew';
+import { crewMessage } from '@/server/actions/crew';
 import { crewCall, withSignedUrls } from '@/server/legacy-portal';
 
 interface CrewJob extends CrewJobRow {
@@ -46,7 +46,7 @@ export default async function FleetJobPage({ params }: { params: Promise<{ id: s
           {j.access_notes ? <div className="mt-4 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm" data-testid="access-notes"><p className="font-semibold">Getting in</p><p className="whitespace-pre-wrap">{j.access_notes}</p><p className="mt-1 text-slate-700">For your crew only. It goes away when the job is done.</p></div> : null}
           {next ? (
             <div className="mt-5 border-t border-slate-200 pt-5" data-testid="crew-step">
-              {blocked ? <p role="status" className="rounded-md bg-amber-50 p-3 text-sm text-amber-900">{blocked}</p> : <ClockForm key={j.status} action={crewStep} id={`${j.id}:${next.next}`} mode="in" label={next.label} />}
+              <FleetStep key={j.status} jobId={j.id} number={j.job_number ?? ''} to={next.next} label={next.label} blocked={blocked} />
             </div>) : null}
         </Card>
         <Card title="Photos">
@@ -56,9 +56,7 @@ export default async function FleetJobPage({ params }: { params: Promise<{ id: s
               <div key={kind}>
                 <h3 className="mb-2 text-sm font-bold">{plainWord(kind)} the work ({list.length})</h3>
                 {list.length ? <ul className="mb-3 grid grid-cols-3 gap-2">{list.map((p) => <li key={p.id} className="relative aspect-square overflow-hidden rounded-lg bg-slate-100"><Image src={p.url} alt={`${plainWord(kind)} the work, ${when(p.uploaded_at)}`} fill unoptimized className="object-cover" /></li>)}</ul> : null}
-                <ActionForm action={crewPhoto} label={`Add the ${kind} photo`} tone="quiet" hidden={{ id: j.id, kind }}>
-                  <label className="w-full text-sm font-semibold">Photo {kind} the work<input type="file" name="photo" accept="image/jpeg,image/png" required className="mt-1 block min-h-11 w-full text-sm font-normal" /></label>
-                </ActionForm>
+                <JobPhotos side="fleet" jobId={j.id} kind={kind} already={list.length} />
               </div>);
           })}</div>
         </Card>

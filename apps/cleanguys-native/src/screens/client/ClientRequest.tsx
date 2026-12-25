@@ -13,23 +13,22 @@ export function ClientRequest() {
 }
 function Ask({ opt }: { opt: QuoteOptions }) {
   const acct = useLoad(cl.account); const act = useAct(); const go = useGo(); const w = useWork(opt); const { work, set } = w;
-  const [notes, setNotes] = useState(''); const [done, setDone] = useState<{ number?: string; token?: string; message: string } | null>(null); const [pics, setPics] = useState({ count: 0, left: 0, failed: '' });
+  const [notes, setNotes] = useState(''); const [done, setDone] = useState<{ number?: string; token?: string; message: string } | null>(null); const [count, setCount] = useState(0);
   const mine = acct.data?.customer;
   useEffect(() => { if (mine) set({ address: work.address || mine.address || '', city: work.city || mine.city || '' }); }, [mine]); // eslint-disable-line react-hooks/exhaustive-deps
   async function send() {
     if (!work.services.length || !work.address.trim()) return act.say('Choose a service and write the address.');
-    const count = w.photos.length;
     await act.run(() => cl.accountRequest({ ...w.body, notes }), async (d) => {
-      setPics({ count: d.token ? count : 0, left: count, failed: '' }); setDone(d);
+      if (d.token) { sendPhotos(d.token, w.photos); setCount(w.photos.length); }
+      setDone(d);
       // a sent request empties the choices, so a second press cannot send it twice
-      const photos = w.photos; set({ services: [], details: {}, preferred_date: '', access_notes: '' }); w.setPhotos([]); setNotes('');
-      if (d.token && count) { const failed = await sendPhotos(d.token, photos, (left) => setPics((x) => ({ ...x, left }))); setPics({ count, left: 0, failed }); }
+      set({ services: [], details: {}, preferred_date: '', access_notes: '' }); w.setPhotos([]); setNotes('');
     }, () => '');
   }
   return (
     <Form>
       <H1>Ask for a quote</H1>
-      {done ? <Sent title="Thanks for your request" message={done.message} number={done.number} photos={pics}>{done.token ? <Button kind="quiet" title="See your request" onPress={() => go('MyRequest', { token: done.token! })} /> : null}</Sent> : null}
+      {done ? <Sent title="Thanks for your request" message={done.message} number={done.number} token={done.token} count={count}>{done.token ? <Button kind="quiet" title="See your request" onPress={() => go('MyRequest', { token: done.token! })} /> : null}</Sent> : null}
       <Card><H2>What do you need done?</H2><ServiceTiles w={w} opt={opt} /></Card>
       <Card>
         <H2>Tell us about the property</H2>

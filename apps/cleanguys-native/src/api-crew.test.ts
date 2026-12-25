@@ -8,13 +8,15 @@ import { guideBlocks } from './api/crew-guide.ts';
 const mem = (): QueueStore & { v: string | null } => { const s = { v: null as string | null, read: async () => s.v, write: async (x: string | null) => { s.v = x; } }; return s; };
 
 test('the crew wrappers call the crew routes with the crew role', async () => {
-  const seen: Array<[string, string, string, unknown]> = [];
-  const api = createCrewApi((async (who: string, m: string, p: string, b?: unknown) => { seen.push([who, m, p, b]); return { ok: true, data: {} }; }) as never);
-  await api.dashboard(); await api.reply('a-1', 'decline', 'busy'); await api.file('job-photos/x/y.jpg'); await api.photo('j 1', 'before', 'QUJD');
+  const seen: Array<[string, string, string, unknown]> = []; const keys: Array<string | undefined> = [];
+  const api = createCrewApi((async (who: string, m: string, p: string, b?: unknown, key?: string) => { seen.push([who, m, p, b]); keys.push(key); return { ok: true, data: {} }; }) as never);
+  await api.dashboard(); await api.reply('a-1', 'decline', 'busy'); await api.file('job-photos/x/y.jpg'); await api.status('j 1', 'completed', 'k-1');
   assert.deepEqual(seen[0], ['crew', 'GET', '/crew/dashboard', undefined]);
   assert.deepEqual(seen[1], ['crew', 'POST', '/crew/offers/a-1/reply', { answer: 'decline', reason: 'busy' }]);
   assert.equal(seen[2]![2], '/crew/file?key=job-photos%2Fx%2Fy.jpg');
-  assert.equal(seen[3]![2], '/crew/jobs/j%201/photo');
+  assert.equal(seen[3]![2], '/crew/jobs/j%201/status');
+  // a step that waited for its photos carries its key, so sent twice it is one step
+  assert.deepEqual(keys, [undefined, undefined, undefined, 'k-1']);
 });
 
 test('helpers: days, clocks, prices, missing fields', () => {

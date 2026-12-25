@@ -4,12 +4,13 @@ import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { isHuman } from '@/server/human';
 import { env } from '@/lib/env';
-import { server, showable } from '@/lib/db';
+import { Refusal, server, showable } from '@/lib/db';
 import { bankParams, buyPlanWith, changePlanWith, checkDomainWith, colourRefusal, startAgreement } from '@/features/subs/glue';
 import { COPY } from '@/features/subs/copy';
 import { rateKey } from '@/server/request';
 import { headers } from 'next/headers';
 import { clearSubCookie, newToken, setSubCookie, storeFile, subCall, subSession, tokenHash } from '@/server/sub';
+import { once, ownerOf, sentIds, uploadCompany, uploadedKeys } from '@/server/uploads';
 
 // What a subcontractor company does: apply, sign in, onboard, answer offers and run the job day. Each action passes
 // the form to one database call with the session's hash; the database checks the company and every rule.
@@ -22,6 +23,14 @@ async function run(name: Parameters<typeof subCall>[0], p: Record<string, unknow
   return { ok: true, message: done };
 }
 const isRedirect = (e: unknown) => typeof e === 'object' && e !== null && 'digest' in e && String((e as { digest: unknown }).digest).startsWith('NEXT_REDIRECT');
+
+/** A save that waited for its files: once for its key, for the signed-in company. */
+async function forCompany(f: FormData, place: string, save: (company: string) => Promise<SubState>): Promise<SubState> {
+  const session = await subSession();
+  if (!session) return { ok: false, message: 'Sign in again to continue.' };
+  try { const company = await uploadCompany({ session }); return await once(f.get('key'), ownerOf.crew(company), place, () => save(company)); }
+  catch (e) { if (e instanceof Refusal) return { ok: false, message: e.message }; throw e; }
+}
 
 // ------------------------------------------------------------------ the public application
 export async function applySub(_: SubState, f: FormData): Promise<SubState> {
@@ -77,10 +86,11 @@ export async function saveSubProfile(_: SubState, f: FormData): Promise<SubState
     address: str(f, 'address', 200), city: str(f, 'city', 80), postal: str(f, 'postal', 10), services: all(f, 'services'), areas: all(f, 'areas') }, COPY.account.saved, ['/subcontractor', '/subcontractor/onboarding']);
 }
 export async function uploadSubDocument(_: SubState, f: FormData): Promise<SubState> {
-  const home = await subCall<{ company: { id: string } }>('sub_home');
-  const saved = await storeFile(f.get('file') as File, `sub-docs/${home.company.id}`, 'document');
-  if (!saved.ok) return saved;
-  return run('sub_document_add', { kind: str(f, 'kind', 20), expires_on: str(f, 'expires_on', 10), file_key: saved.key }, COPY.account.docsDone, ['/subcontractor/onboarding']);
+  return forCompany(f, 'crew-document-save', async (company) => {
+    const [file_key] = await uploadedKeys(ownerOf.crew(company), 'crew-document', company, sentIds(f), 1);
+    if (!file_key) return { ok: false, message: 'Choose a file first.' };
+    return run('sub_document_add', { kind: str(f, 'kind', 20), expires_on: str(f, 'expires_on', 10), file_key }, COPY.account.docsDone, ['/subcontractor/onboarding']);
+  });
 }
 export async function startSubAgreement(): Promise<SubState> {
   let go: string;
@@ -123,18 +133,12 @@ export async function removeTimeOff(_: SubState, f: FormData): Promise<SubState>
 }
 export async function setJobStatus(_: SubState, f: FormData): Promise<SubState> {
   const id = str(f, 'id', 40);
-  return run('sub_job_status', { id, status: str(f, 'status', 20) }, COPY.job.status[str(f, 'status', 20)] ?? 'Saved.', ['/subcontractor', `/subcontractor/jobs/${id}`]);
+  const save = () => run('sub_job_status', { id, status: str(f, 'status', 20) }, COPY.job.status[str(f, 'status', 20)] ?? 'Saved.', ['/subcontractor', `/subcontractor/jobs/${id}`]);
+  return f.get('key') ? forCompany(f, 'crew-step', save) : save();
 }
 export async function saveChecklist(_: SubState, f: FormData): Promise<SubState> {
   const id = str(f, 'id', 40);
   return run('sub_checklist_save', { id, ticked: f.getAll('ticked').map(String) }, COPY.job.checklistDone, [`/subcontractor/jobs/${id}`]);
-}
-export async function addJobPhoto(_: SubState, f: FormData): Promise<SubState> {
-  const id = str(f, 'id', 40);
-  if (!/^[0-9a-f-]{36}$/.test(id)) return { ok: false, message: 'That job was not found.' };
-  const saved = await storeFile(f.get('photo') as File, `job-photos/${id}`, 'photo');
-  if (!saved.ok) return saved;
-  return run('sub_photo_add', { id, kind: str(f, 'kind', 10), key: saved.key }, COPY.job.photoDone, [`/subcontractor/jobs/${id}`]);
 }
 export async function reportIssue(_: SubState, f: FormData): Promise<SubState> {
   const id = str(f, 'id', 40);

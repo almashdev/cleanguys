@@ -1,9 +1,9 @@
-import { useState } from 'react';
-import { Button, Card, H1, H2, P } from '@almash/kit/native-app/ui';
+import { MultiPhoto } from '@almash/kit/native-app/upload-parts';
+import { Card, H1, H2, P } from '@almash/kit/native-app/ui';
 import { Screen } from '../../guide-scroll';
 import { detailRows, longDay, rangeText, type Ask, type RequestView } from '../../api/client';
-import { PhotoPicker, sendPhotos } from '../quote/work';
-import { Facts, Loaded, Msg, cl, useLoad } from './parts';
+import { uploads, useArrived } from '../../uploads';
+import { Facts, Loaded, cl, useLoad } from './parts';
 
 const STATUS: Record<string, { label: string; next: string }> = {
   requested: { label: 'Received', next: 'We are preparing your quote. You will get it by email within one business day.' },
@@ -14,17 +14,14 @@ const STATUS: Record<string, { label: string; next: string }> = {
 };
 /** The photos of a request that is still open: how many are in, and more to add. */
 function Photos({ r, token, reload }: { r: RequestView; token: string; reload: () => Promise<void> }) {
-  const [more, setMore] = useState<string[]>([]); const [left, setLeft] = useState(0); const [said, setSaid] = useState<{ ok: boolean; text: string } | null>(null);
-  const count = r.photos ?? 0; const room = Math.max((r.photos_max ?? 0) - count, 0);
+  useArrived(token, reload);
+  const count = r.photos ?? 0; const max = r.photos_max ?? 0;
   if (!count && !r.can_add_photos) return null;
-  async function send() { setSaid(null); const failed = await sendPhotos(token, more, setLeft); setMore([]); setSaid(failed ? { ok: false, text: failed } : { ok: true, text: 'Your photos are added.' }); await reload(); }
   return (
     <Card>
       <H2>Photos</H2>
       <P>{count ? `${count === 1 ? '1 photo is' : `${count} photos are`} with your request.` : 'No photos yet. A photo of the work helps us price it without a visit.'}</P>
-      {r.can_add_photos && room > 0 ? <PhotoPicker label="Add photos" max={room} photos={more} onChange={setMore} /> : null}
-      <Msg m={said} />
-      {more.length ? <Button title={more.length === 1 ? 'Add this photo' : `Add these ${more.length} photos`} busy={left > 0} onPress={send} /> : null}
+      {r.can_add_photos && count < max ? <MultiPhoto box={uploads} group={`request:${token}`} sender="request" args={{ token }} alone already={count} max={max} label={`Add photos (up to ${max})`} /> : null}
     </Card>
   );
 }

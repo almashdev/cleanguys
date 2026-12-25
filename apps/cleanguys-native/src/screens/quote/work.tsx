@@ -7,6 +7,8 @@ import { DateField } from '../../ui/fields';
 import { Icon } from '../../ui/icons';
 import { torontoToday } from '../../ui/month';
 import { Choice, cl } from '../client/parts';
+import { useUploads } from '@almash/kit/uploads';
+import { uploads } from '../../uploads';
 import { takePhoto, takePhotos } from '../crew/files';
 
 // The work and the property of a quote request: one set of fields for the public form, the forms inside the pages and the
@@ -90,23 +92,23 @@ export function EstimateBox({ w }: { w: Work }) {
 }
 
 const SIDE = 96;
-/** Photos chosen for a form, with a way to add and to take one off again. They are sent when the form is. */
+/** Photos chosen for a form, with a way to add and to take one off again: where their small copies are. They are sent when the form is. */
 export function PhotoPicker({ label, help, max, photos, onChange }: { label: string; help?: string; max: number; photos: string[]; onChange: (p: string[]) => void }) {
   const { c } = useTheme(); const [note, setNote] = useState(''); const [busy, setBusy] = useState(false); const room = max - photos.length;
   async function add(from: 'camera' | 'library') {
     setBusy(true); setNote('');
-    const r = from === 'camera' ? await takePhoto('camera').then((x) => (x && 'data' in x ? { data: [x.data] } : x ? { data: [], error: x.error } : null)) : await takePhotos(room);
+    const r = from === 'camera' ? await takePhoto('camera').then((x) => (x && 'data' in x ? { uris: [x.uri] } : x ? { uris: [], error: x.error } : null)) : await takePhotos(room);
     setBusy(false);
-    if (r?.data.length) onChange([...photos, ...r.data].slice(0, max));
-    if (r?.error) setNote(r.error);
+    if (r?.uris.length) onChange([...photos, ...r.uris].slice(0, max));
+    if (r && 'error' in r && r.error) setNote(r.error);
   }
   return (
     <View style={{ gap: space.s }}>
       <Text style={{ fontSize: type.small, fontWeight: '600', color: c.text2 }}>{`${label} (optional, up to ${max})`}</Text>
       {help ? <P quiet>{help}</P> : null}
       {photos.length ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.m }}>{photos.map((p, i) => (
-        <View key={`${i}${p.length}`} style={{ gap: space.xs, width: SIDE }}>
-          <Image source={{ uri: `data:image/jpeg;base64,${p}` }} accessibilityLabel={`Photo ${i + 1}`} style={{ width: SIDE, height: SIDE, borderRadius: radius.inner, backgroundColor: c.surface }} resizeMode="cover" />
+        <View key={p} style={{ gap: space.xs, width: SIDE }}>
+          <Image source={{ uri: p }} accessibilityLabel={`Photo ${i + 1}`} style={{ width: SIDE, height: SIDE, borderRadius: radius.inner, backgroundColor: c.surface }} resizeMode="cover" />
           <Pressy label={`Remove photo ${i + 1}`} onPress={() => onChange(photos.filter((_, n) => n !== i))}><View style={{ minHeight: HIT, alignItems: 'center', justifyContent: 'center' }}><Text style={{ fontSize: type.small, fontWeight: '600', color: c.ink }}>Remove</Text></View></Pressy>
         </View>
       ))}</View> : null}
@@ -126,23 +128,21 @@ function PhotoButton({ title, busy, onPress }: { title: string; busy: boolean; o
   );
 }
 
-/** Sends the photos of a request that is already in, one by one. Answers the words for the ones that did not go. */
-export async function sendPhotos(token: string, photos: string[], left: (n: number) => void): Promise<string> {
-  let failed = 0, why = '';
-  for (const [i, p] of photos.entries()) { left(photos.length - i); const r = await cl.requestPhoto(token, p); if (!r.ok) { failed++; why = r.error; } }
-  left(0);
-  return failed ? `${failed === 1 ? 'One photo was' : `${failed} photos were`} not added. ${why} You can add photos on your request page.` : '';
+/** Hands the photos of a request that is already in to the queue: they go behind the person, on any screen. */
+export function sendPhotos(token: string, photos: string[]): void {
+  for (const uri of photos) uploads.add({ group: `request:${token}`, sender: 'request', args: { token }, file: { uri, name: 'photo.jpg', type: 'image/jpeg', size: 1 }, shrink: false, alone: true });
 }
 
 /** What happened after the request went in: its number, then the photos. */
-export function Sent({ title, message, number, photos, children }: { title?: string; message: string; number?: string; photos: { count: number; left: number; failed: string }; children?: ReactNode }) {
-  const { c } = useTheme();
+export function Sent({ title, message, number, token, count, children }: { title?: string; message: string; number?: string; token?: string; count: number; children?: ReactNode }) {
+  const { c } = useTheme(); useUploads(uploads);
+  const jobs = token ? uploads.group(`request:${token}`) : []; const bad = jobs.filter((j) => j.state === 'refused'); const left = jobs.filter((j) => j.state !== 'refused' && j.state !== 'done').length;
   return (
     <Card>
       {title ? <Text accessibilityRole="header" style={{ fontSize: type.h2, fontWeight: '700', color: c.text }}>{title}</Text> : null}
       <P>{message}</P>
       {number ? <P>{`Your request number is ${number}.`}</P> : null}
-      {photos.count ? <P>{photos.left ? `Adding your photos, ${photos.left} to go. Keep this page open.` : photos.failed || (photos.count === 1 ? 'Your photo is added.' : `Your ${photos.count} photos are added.`)}</P> : null}
+      {count ? <P>{left ? `Adding your photos, ${left} to go. You can leave this page.` : bad.length ? `${bad.length === 1 ? 'One photo was' : `${bad.length} photos were`} not added. ${bad[0]!.error ?? ''} You can add photos on your request page.` : count === 1 ? 'Your photo is added.' : `Your ${count} photos are added.`}</P> : null}
       {children}
     </Card>
   );

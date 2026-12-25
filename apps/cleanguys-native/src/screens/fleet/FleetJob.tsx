@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { Linking, View } from 'react-native';
 import * as Location from 'expo-location';
 import { Button, Card, Field, H1, H2, Badge, Note, P, Photo, Reveal, Skeleton, success } from '@almash/kit/native-app/ui';
+import { MultiPhoto } from '@almash/kit/native-app/upload-parts';
+import { jobPhotos, stepLater, unsentOf, uploads, useArrived } from '../../uploads';
 import { Empty } from '../../ui/rows';
 import { Screen } from '../../guide-scroll';
 import { space } from '@almash/kit/native-app/theme';
@@ -9,10 +11,8 @@ import { dayAt, mapsQuery, type FleetJob as Job } from '../../api/fleet';
 import { words } from '../../api';
 import type { ScreenProps } from '../../slice';
 import { Problem, useLoad, when } from '../partners/hooks';
-import { pickImage } from '../partners/media';
 import { StatusBadge } from './JobRow';
 import { fleet, useFleetCopy } from './data';
-import { ScrollSheet } from '../../ui/fields';
 
 const KINDS = [['before', 'Before'], ['in_progress', 'In progress'], ['after', 'After']] as const;
 /** /fleet/jobs/[id]: the job's details, its next step, photos, time and messages with the admin. */
@@ -20,7 +20,10 @@ export function FleetJob({ params }: ScreenProps) {
   const id = params.id ?? ''; const { copy } = useFleetCopy();
   const { data: j, setData, err, code, loading, reload } = useLoad(() => fleet.job(id), [id]);
   const [busy, setBusy] = useState(false); const [note, setNote] = useState<{ kind: 'ok' | 'bad' | 'warn'; text: string } | null>(null);
-  const [adding, setAdding] = useState<'before' | 'after' | null>(null); const [text, setText] = useState('');
+  const [text, setText] = useState('');
+  useArrived(id, reload);
+  // the photo a step needs may still be on its way: the step can be pressed, and waits for it
+  const coming = uploads.group(`job:${id}:${j?.next?.next === 'completed' ? 'after' : 'before'}`).some((x) => x.state !== 'refused');
   const patch = (f: (x: Job) => Job) => setData((x) => (x ? f(x) : x));
 
   async function advance(j: Job) {
@@ -29,15 +32,10 @@ export function FleetJob({ params }: ScreenProps) {
     // the place is read once, at the press, and only if the person allowed it; without it the time is still recorded
     let gps: { lat: number; lng: number } | null = null;
     try { const p = await Location.requestForegroundPermissionsAsync(); if (p.granted) { const x = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }); gps = { lat: x.coords.latitude, lng: x.coords.longitude }; } } catch { /* time only */ }
+    const later = j.next.next !== 'en_route' && unsentOf(id) ? stepLater('fleet', { id, number: j.job_number, status: j.next.next, place: gps }) : null;
+    if (later) { setBusy(false); return setNote({ kind: 'ok', text: later }); }
     const r = await fleet.advance(id, j.next.next, gps); setBusy(false);
     if (r.ok) { success(); reload(); } else setNote({ kind: 'bad', text: r.error });
-  }
-  async function add(from: 'camera' | 'library') {
-    const kind = adding; setAdding(null); if (!kind) return;
-    const pic = await pickImage(from); if (!pic.ok) { if (pic.message) setNote({ kind: 'bad', text: pic.message }); return; }
-    setBusy(true); setNote({ kind: 'warn', text: 'Uploading...' });
-    const r = await fleet.photo(id, kind, pic.base64); setBusy(false);
-    if (r.ok) { success(); setNote(null); patch((x) => ({ ...x, photos: [...x.photos, r.data] })); reload(); } else setNote({ kind: 'bad', text: r.error });
   }
   async function send() {
     if (!text.trim()) return;
@@ -67,8 +65,8 @@ export function FleetJob({ params }: ScreenProps) {
             {j.next ? (
               <Card>
                 <H2>Actions</H2>
-                {j.blocked ? <Note kind="warn">{j.blocked}</Note> : null}
-                <Button title={j.next.label} onPress={() => advance(j)} busy={busy} disabled={!!j.blocked} />
+                {j.blocked && !coming ? <Note kind="warn">{j.blocked}</Note> : null}
+                <Button title={j.next.label} onPress={() => advance(j)} busy={busy} disabled={!!j.blocked && !coming} />
               </Card>
             ) : null}
             {note ? <Note kind={note.kind}>{note.text}</Note> : null}
@@ -79,7 +77,7 @@ export function FleetJob({ params }: ScreenProps) {
                 return (
                   <View key={k} style={{ gap: space.s }}>
                     <P quiet>{label} ({list.length})</P>
-                    {k !== 'in_progress' ? <Button kind="quiet" title={`Add ${label.toLowerCase()} photo`} onPress={() => setAdding(k)} disabled={busy} /> : null}
+                    {k !== 'in_progress' ? <MultiPhoto {...jobPhotos('fleet', id, k, list.length)} /> : null}
                     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
                       {list.map((p) => <View key={p.id} style={{ width: '31%' }}><Photo uri={p.url} alt={`${label} photo of ${j.job_number}`} ratio={1} /></View>)}
                     </View>
@@ -108,10 +106,6 @@ export function FleetJob({ params }: ScreenProps) {
           </>
         ) : null}
       </Screen>
-      <ScrollSheet gap={space.m} open={adding !== null} onClose={() => setAdding(null)} title={adding === 'before' ? 'Add a before photo' : 'Add an after photo'}>
-        <Button title="Take a photo" onPress={() => add('camera')} />
-        <Button kind="quiet" title="Choose from your photos" onPress={() => add('library')} />
-      </ScrollSheet>
     </>
   );
 }

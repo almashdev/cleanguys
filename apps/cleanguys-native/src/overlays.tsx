@@ -1,6 +1,8 @@
 import { useContext, useEffect, useState, useSyncExternalStore } from 'react';
 import { View } from 'react-native';
 import { NavigationContainerRefContext } from '@react-navigation/native';
+import { UploadTray } from '@almash/kit/native-app/upload-parts';
+import { ME, uploads } from './uploads';
 import { ChatLauncher } from './chat';
 import { CookieNotice } from './cookies';
 import { GuideOverlay } from './guide';
@@ -18,7 +20,7 @@ import { RAIL } from './ui/shape';
 // where the website shows no chat: the staff and Admin portals, the crew and partner portals and the sign-in and link pages
 const NO_CHAT = /^\/(admin|staff|subcontractor|fleet|investor|sign-in|sso|unsubscribe|pay|sign|invoice|q|wl)(\/|$)/;
 
-export function Overlays({ roles, fns }: { roles: string[]; fns: string[] }) {
+export function Overlays({ roles, fns, open }: { roles: string[]; fns: string[]; /** opens the page of a save that needs the person */ open: (path: string) => void }) {
   const nav = useContext(NavigationContainerRefContext);
   const [route, setRoute] = useState<{ name?: string; params?: object } | undefined>(undefined);
   useEffect(() => {
@@ -38,6 +40,7 @@ export function Overlays({ roles, fns }: { roles: string[]; fns: string[] }) {
     <View testID="overlays" pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }}>
       {chat ? <ChatLauncher page={path || '/'} /> : null}
       {roles.some((r) => r === 'staff' || r === 'client') ? <GuideOverlay roles={roles} fns={fns} bottom={bottom} left={left} /> : null}
+      <UploadTray box={uploads} user={ME} open={open} bottom={home && !rail ? TABBAR : 0} />
       <CookieNotice onPrivacy={privacy} />
     </View>
   );

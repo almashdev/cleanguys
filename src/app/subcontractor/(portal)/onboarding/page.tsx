@@ -2,8 +2,9 @@ import { ActionForm } from '@/features/staff/ActionForm';
 import { COPY } from '@/features/subs/copy';
 import { Card, Empty, PageTitle, Pill } from '@/features/staff/ui';
 import { docLabel, STEP_LABEL, subFile } from '@/features/subs/labels';
+import { SaveWithPhotos } from '@/features/uploads/parts';
 import { longDay } from '@/lib/money';
-import { saveSubBank, saveSubProfile, startSubAgreement, uploadSubDocument } from '@/server/actions/sub';
+import { saveSubBank, saveSubProfile, startSubAgreement } from '@/server/actions/sub';
 import { subCall, type SubHome } from '@/server/sub';
 import { phoneDisplay } from '@/server/facts';
 
@@ -43,10 +44,11 @@ export default async function Onboarding({ searchParams }: { searchParams: Promi
           <p className="mb-3 text-sm text-slate-700">{COPY.account.docsText}</p>
           {h.documents.length ? <ul className="mb-4 space-y-1 text-sm">{h.documents.map((d) => <li key={d.id}>{docLabel(d.kind)} · expires {longDay(d.expires_on)} · <Pill value={d.status} />{d.note ? ` · ${d.note}` : ''}{d.key ? <> · <a className="underline" href={subFile(d.key)}>Open</a></> : null}</li>)}</ul> : <Empty>{COPY.account.docsEmpty}</Empty>}
           {approved ? (['insurance', 'wsib'] as const).map((k) => (
-            <div key={k} className="mt-4"><ActionForm action={uploadSubDocument} label={k === 'wsib' ? 'Upload the WSIB proof' : 'Upload the insurance proof'} hidden={{ kind: k }}>
-              <label className="text-sm font-semibold">{docLabel(k)} file<input name="file" type="file" accept="image/jpeg,image/png,application/pdf" required className={input} /></label>
-              <label className="text-sm font-semibold">Expires on<input name="expires_on" type="date" required className={input} /></label>
-            </ActionForm></div>)) : <p className="mt-3 text-sm">{COPY.account.docsClosed}</p>}
+            <div key={k} className="mt-6"><SaveWithPhotos side="crew" save="document" place="crew-document" target={c.id} kind={k} fields={{ kind: k }} href="/subcontractor/onboarding" title={docLabel(k)} keep={false}
+              label={k === 'wsib' ? 'Upload the WSIB proof' : 'Upload the insurance proof'} need="Choose a file first."
+              picker={{ label: `${docLabel(k)} file`, hint: 'A PDF or a photo. Stay on the site until it is sent: this paper is not kept on your device.', max: 1, accept: 'image/*,application/pdf', choose: 'Choose a file', testId: `${k}-file` }}>
+              <label className="block text-sm font-semibold sm:w-56">Expires on<input name="expires_on" type="date" required className={input} /></label>
+            </SaveWithPhotos></div>)) : <p className="mt-3 text-sm">{COPY.account.docsClosed}</p>}
         </Card>
         <Card title={COPY.account.bankTitle}>
           <p className="mb-3 text-sm text-slate-700">{COPY.account.bank(bank)}</p>

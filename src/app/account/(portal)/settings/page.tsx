@@ -1,9 +1,10 @@
 import { ClientForm } from '@/features/client/ClientForm';
+import { DeleteAccount } from '@/features/client/DeleteAccount';
 import { field, labelCls } from '@/features/client/fields';
 import type { Account } from '@/features/client/labels';
 import { Card, PageTitle } from '@/features/staff/ui';
 import { server } from '@/lib/db';
-import { deleteAccount, saveProfile } from '@/server/actions/client';
+import { saveProfile } from '@/server/actions/client';
 import { clientEmail } from '@/server/client';
 import { phoneDisplay } from '@/server/facts';
 
@@ -33,7 +34,7 @@ export default async function Settings() {
       </Card>
       <Card title="Delete my account">
         <p className="mb-3 text-sm text-slate-700">Your name, phone and address are removed and your sign-in is closed. Records of paid work stay for tax law, with your email only. You cannot delete while a job is booked or an invoice is open.</p>
-        <ClientForm action={deleteAccount} label="Delete my account" tone="quiet"><label className={labelCls}>Type DELETE to confirm<input name="confirm" autoComplete="off" className={field} /></label></ClientForm>
+        <DeleteAccount />
       </Card>
       </div>
     </div>

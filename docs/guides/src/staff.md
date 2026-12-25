@@ -216,7 +216,7 @@ CleanGuys does no work in house: every job is done by a subcontractor company. *
 
 1. Open the job. Under **Fees and their evidence**, choose the fee, write what happened and press **Add the fee**. The amount comes from Settings; write another amount if it differs. For extra time, write the extra minutes.
 2. The fee starts blocked. It stays off every invoice and the client is not told until its evidence is there. The card says exactly what is still needed, and a To-do is opened.
-3. Press **Attach the evidence**: add photos, tick the box to use the crew's job photos, and write what happened (who was called, when, how long the crew waited).
+3. Pick the photos, all at once, or tick the box to use the crew's job photos. Write what happened (who was called, when, how long the crew waited) and press **Attach the evidence**. You can go on while the photos send: the evidence saves by itself when they arrive.
 4. When everything is there the fee is released by itself: the client gets the email, and the fee goes on the next invoice.
 5. Added by mistake? Press **Remove this fee** while it is still blocked.
 
@@ -233,7 +233,7 @@ CleanGuys does no work in house: every job is done by a subcontractor company. *
 > blurb: Open a claim, add its photos, decide who is liable.
 
 1. A crew that reports damage on the job day opens a claim by itself. To open one for a client or yourself, open the job and press **Open a claim** with what was damaged, where, and how it was noticed.
-2. Press **Add photos** on the claim. Two photos are needed before anyone is held liable.
+2. Pick the photos on the claim, all at once, and press **Save the photos**. Two photos are needed before anyone is held liable.
 3. Choose who is liable, write the cost and the outcome, and press **Decide the claim**.
 4. Liable client: a damage fee is added to the job with the claim as its evidence. Liable crew: the company is emailed and Finance get a To-do to recover the cost.
 

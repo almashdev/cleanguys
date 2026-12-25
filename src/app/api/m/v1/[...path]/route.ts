@@ -7,12 +7,14 @@ import { captureForm } from '@/server/capture';
 import { rateHit, rateKey, rateKeyOf } from '@/server/request';
 import { verifiedEmail } from '@/lib/identity';
 import { newToken, tokenHash } from '@/server/sub';
+import { uploadKey } from '@almash/kit/uploads/server';
+import { once, ownerOf, uploadCompany } from '@/server/uploads';
 import { services } from '@/lib/services';
 import {
   MOBILE_API_VERSION, MOBILE_MIN_BUILD, bearerToken, matchRoute, readBooking, readClock, readCrewEmail, readCrewStatus, readLinkToken, readOfferAnswer, readPush, readRefresh, readSignIn,
   type MobileRoute
 } from '@/features/mobile/contract';
-import { done, fail, readBody } from '@/features/mobile/respond';
+import { done, fail, readBody, readForm } from '@/features/mobile/respond';
 import { ATTEST_DOWN, ATTEST_REFUSED, attestGate, newChallenge, registerKey } from '@/server/attest';
 import { MODULES, MODULE_ROUTES } from '@/features/mobile/slices';
 
@@ -63,7 +65,12 @@ async function handle(req: Request, path: string[]): Promise<Response> {
   catch { return fail('Not available right now. Try again in a minute.', 'refused', 503); }
   if (wait !== null) return fail('Too many tries. Wait a minute and try again.', 'rate', 429, { 'retry-after': String(wait) });
   let body: unknown = {}; let raw = '';
-  if (req.method === 'POST') {
+  if (route.form) {
+    // one photo or file: 15 MB is the most a document may be
+    const f = await readForm(req, 16 * 1024 * 1024).catch(() => ({}));
+    if (f === null) return fail('That is too large to send.', 'bad_request', 413);
+    body = f;
+  } else if (req.method === 'POST') {
     // a body is read only up to a cap, counted on the bytes that arrive: photos and files may be large, every other write is small
     const cap = /photo|file|evidence|upload|logo|document|signature/.test(route.path) ? 45_000_000 : 1_000_000;
     const text = await readBody(req, cap).catch(() => '');
@@ -142,7 +149,11 @@ async function handle(req: Request, path: string[]): Promise<Response> {
       case 'GET /crew/jobs/:id': { if (!id || !UUID.test(id)) return fail('That job was not found.', 'not_found', 404); const j = await crew('sub_job', { id }); return j ? done(j) : fail('That job was not found.', 'not_found', 404); }
       case 'POST /crew/jobs/:id/status': {
         const st = readCrewStatus(body); if (!st || !id || !UUID.test(id)) return fail('Choose a status.', 'bad_request', 400);
-        await crew('sub_job_status', { id, status: st }); return done({});
+        // a step that waited for its photos has a key: sent twice it is one step
+        const key = uploadKey(req.headers);
+        const save = async () => { await crew('sub_job_status', { id, status: st }); return { ok: true }; };
+        if (key) await once(key, ownerOf.crew(await uploadCompany({ session: session! })), 'crew-step', save); else await save();
+        return done({});
       }
       case 'POST /crew/jobs/:id/clock': {
         const c = readClock(body); if (!c || !id || !UUID.test(id)) return fail('Choose clock in or clock out.', 'bad_request', 400);

@@ -2,6 +2,7 @@ import { redirect } from 'next/navigation';
 import { ClientGuide } from '@/features/guide-me/Help';
 import { PortalFrame } from '@/features/portal/PortalFrame';
 import { SignOutButton } from '@/features/portal/SignOutButton';
+import { Tray } from '@/features/uploads/Tray';
 import { server } from '@/lib/db';
 import { clientUser } from '@/server/client';
 
@@ -12,6 +13,6 @@ export default async function AccountLayout({ children }: { children: React.Reac
   return (
     <PortalFrame portal="Your account" home="/account" who={u.email} width="narrow" tabs={['/account', '/account/request', '/account/history', '/account/documents']}
       groups={[{ title: 'Pages', items: [...MENU.map(([href, label]) => ({ href, label })), ...(shop?.shown ? [{ href: '/gift-cards', label: 'Gift cards' }] : [])] }]}
-      tools={<ClientGuide />} signOut={<SignOutButton to="/account/login" />}>{children}</PortalFrame>
+      tools={<ClientGuide />} signOut={<SignOutButton to="/account/login" side="client" />}>{children}<Tray side="client" user={u.id} /></PortalFrame>
   );
 }

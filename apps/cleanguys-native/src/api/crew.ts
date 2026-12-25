@@ -4,7 +4,7 @@
 import type { Answer } from '@almash/kit/native-app/api-core';
 import { meridiem } from '../ui/month.ts';
 
-export type Call = <T>(who: 'crew', method: 'GET' | 'POST', path: string, body?: unknown) => Promise<Answer<T>>;
+export type Call = <T>(who: 'crew', method: 'GET' | 'POST', path: string, body?: unknown, key?: string) => Promise<Answer<T>>;
 const seg = (s: string) => encodeURIComponent(s);
 
 export interface Msg { message: string }
@@ -52,22 +52,22 @@ export interface Hours { hours: Record<string, [string, string] | null>; teams: 
 
 export function createCrewApi(call: Call) {
   const get = <T>(p: string) => call<T>('crew', 'GET', p);
-  const post = <T = Msg>(p: string, b: unknown = {}) => call<T>('crew', 'POST', p, b);
+  const post = <T = Msg>(p: string, b: unknown = {}, key?: string) => call<T>('crew', 'POST', p, b, key);
   return {
     dashboard: () => get<Dashboard>('/crew/dashboard'),
     account: () => get<Account>('/crew/account'),
     saveProfile: (b: { legal_name: string; contact_name: string; business_number: string; phone: string; address: string; city: string; postal: string; services: string[]; areas: string[] }) => post('/crew/profile', b),
-    uploadDocument: (kind: 'insurance' | 'wsib', expires_on: string, data: string) => post('/crew/documents', { kind, expires_on, data }),
+    /** The file went ahead by itself; this names it (src/uploads.ts). */
+    sentDocument: (kind: 'insurance' | 'wsib', expires_on: string, upload: string, key?: string) => post('/crew/documents', { kind, expires_on, upload }, key),
     saveBank: (b: { holder: string; institution_no: string; transit_no: string; account_no: string }) => post('/crew/bank', b),
     startAgreement: () => post<{ token: string }>('/crew/agreement'),
     readNotices: () => post('/crew/notices/read'),
     jobs: () => get<JobsPage>('/crew/jobs-page'),
     job: (id: string) => get<JobPage>(`/crew/job-page/${seg(id)}`),
-    status: (id: string, status: 'en_route' | 'in_progress' | 'completed') => post(`/crew/jobs/${seg(id)}/status`, { status }),
+    status: (id: string, status: 'en_route' | 'in_progress' | 'completed', key?: string) => post(`/crew/jobs/${seg(id)}/status`, { status }, key),
     clock: (id: string, action: 'in' | 'out', lat: number | null, lng: number | null) => post(`/crew/jobs/${seg(id)}/clock`, { action, lat, lng }),
     checklist: (id: string, ticked: string[]) => post(`/crew/jobs/${seg(id)}/checklist`, { ticked }),
     note: (id: string, body: string) => post(`/crew/jobs/${seg(id)}/note`, { body }),
-    photo: (id: string, kind: 'before' | 'after', data: string) => post(`/crew/jobs/${seg(id)}/photo`, { kind, data }),
     issue: (id: string, kind: string, body: string) => post(`/crew/jobs/${seg(id)}/issue`, { kind, body }),
     reply: (offerId: string, answer: 'accept' | 'decline', reason: string) => post(`/crew/offers/${seg(offerId)}/reply`, { answer, reason }),
     earnings: () => get<Earnings>('/crew/earnings'),

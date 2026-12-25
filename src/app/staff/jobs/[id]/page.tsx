@@ -5,11 +5,12 @@ import { Card, Empty, PageTitle, Pill, when } from '@/features/staff/ui';
 import { door, Refusal } from '@/lib/db';
 import { hhmm } from '@/lib/clock';
 import { dollars, longDay } from '@/lib/money';
-import { addFee, attachEvidence, decideClaim, openClaim, openDispute, overrideEvidence, removeFee, addCharge, addJobNote, recordTip, answerChange, askRefund, cancelJobStaff, makeInvoice, recordPayment, repeatJob, scheduleJob, setSeries } from '@/server/actions/staff';
+import { addFee, decideClaim, openClaim, openDispute, overrideEvidence, removeFee, addCharge, addJobNote, recordTip, answerChange, askRefund, cancelJobStaff, makeInvoice, recordPayment, repeatJob, scheduleJob, setSeries } from '@/server/actions/staff';
 import { requireStaff } from '@/server/session';
 import { staffTierLine, type RewardStatus } from '@/features/client/rewards';
 import { WeatherSource } from '@/features/staff-ops/WeekGrid';
 import { JobSubs } from '@/features/subs/JobSubs';
+import { SaveWithPhotos } from '@/features/uploads/parts';
 import { DataCheckPopup, type Issue } from '@/features/checks/DataCheckPopup';
 import { phoneDisplay } from '@/server/facts';
 
@@ -179,11 +180,11 @@ export default async function JobPage({ params, searchParams }: { params: Promis
                   {c.override_reason ? <p className="text-slate-700">Admin override: {c.override_reason}</p> : null}
                   {c.evidence_status === 'needs_evidence' ? <>
                     <p className="font-semibold text-amber-900" role="status">Blocked. Still needed: {c.evidence?.missing.join('; ')}.</p>
-                    <ActionForm action={attachEvidence} label="Attach the evidence" hidden={{ job_id: j.id, charge_id: c.id }}>
-                      <label className="text-sm font-semibold">Photos<input type="file" name="photos" accept="image/jpeg,image/png" multiple className="mt-1 block min-h-11 max-w-full text-sm" /></label>
+                    <SaveWithPhotos side="staff" save="evidence" place="evidence" target={c.id} kind="charge_id" fields={{ job_id: j.id, charge_id: c.id }} href={`/staff/jobs/${j.id}`} title={`Evidence for ${j.job_number}`}
+                      label="Attach the evidence" picker={{ label: 'Photos', max: 8, testId: 'fee-photos' }}>
                       {j.photos.length ? <label className="flex min-h-11 items-center gap-2 text-sm font-semibold"><input type="checkbox" name="all_job_photos" className="h-5 w-5" />Use the crew&apos;s {j.photos.length} job photos</label> : null}
                       <label className="w-full text-sm font-semibold">What happened<textarea name="note" rows={2} maxLength={1000} className="mt-1 block w-full rounded-md border border-slate-300 p-2" /></label>
-                    </ActionForm>
+                    </SaveWithPhotos>
                     <div className="flex flex-wrap gap-3">
                       <ActionForm action={removeFee} label="Remove this fee" tone="quiet" hidden={{ job_id: j.id, charge_id: c.id }} />
                       {me.role === 'admin' ? <ActionForm action={overrideEvidence} label="Bill it without the evidence" tone="quiet" hidden={{ job_id: j.id, charge_id: c.id }}><label className="text-sm font-semibold">Reason (kept in the audit log)<input name="reason" maxLength={500} className={`${input} w-72 max-w-full`} /></label></ActionForm> : null}
@@ -206,10 +207,10 @@ export default async function JobPage({ params, searchParams }: { params: Promis
                   <p>{d.description}</p>
                   {d.items.filter((e) => e.key).length ? <p className="flex flex-wrap gap-3">{d.items.filter((e) => e.key).map((e, i) => <a key={e.id} className="inline-flex min-h-11 items-center text-teal-800 underline" href={`/staff/files/${e.key}`} target="_blank" rel="noopener noreferrer">Photo {i + 1} of claim {d.number}</a>)}</p> : null}
                   {d.status === 'open' ? <>
-                    <ActionForm action={attachEvidence} label="Add photos" tone="quiet" hidden={{ job_id: j.id, claim_id: d.id }}>
-                      <label className="text-sm font-semibold">Photos of the damage<input type="file" name="photos" accept="image/jpeg,image/png" multiple className="mt-1 block min-h-11 max-w-full text-sm" /></label>
+                    <SaveWithPhotos side="staff" save="evidence" place="evidence" target={d.id} kind="claim_id" fields={{ job_id: j.id, claim_id: d.id }} href={`/staff/jobs/${j.id}`} title={`Claim ${d.number}`}
+                      label="Save the photos" tone="quiet" picker={{ label: 'Photos of the damage', max: 8, testId: 'claim-photos' }}>
                       {j.photos.length ? <label className="flex min-h-11 items-center gap-2 text-sm font-semibold"><input type="checkbox" name="all_job_photos" className="h-5 w-5" />Use the crew&apos;s {j.photos.length} job photos</label> : null}
-                    </ActionForm>
+                    </SaveWithPhotos>
                     <ActionForm action={decideClaim} label="Decide the claim" hidden={{ job_id: j.id, id: d.id }}>
                       <label className="text-sm font-semibold">Who is liable<select name="liable" className={input}><option value="client">The client (adds a damage fee)</option><option value="crew">The crew</option><option value="company">CleanGuys</option><option value="nobody">Nobody</option></select></label>
                       <label className="text-sm font-semibold">Cost ($)<input name="amount" inputMode="decimal" defaultValue={d.amount_cents ? (d.amount_cents / 100).toFixed(2) : ''} className={`${input} w-28`} /></label>

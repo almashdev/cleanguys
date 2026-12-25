@@ -1,6 +1,7 @@
 import { redirect } from 'next/navigation'
 import { PortalFrame } from '@/features/portal/PortalFrame'
 import { SignOutButton } from '@/features/portal/SignOutButton'
+import { Tray } from '@/features/uploads/Tray'
 import { crewOf } from '@/server/legacy-portal'
 
 export const dynamic = 'force-dynamic'
@@ -12,6 +13,6 @@ export default async function FleetLayout({ children }: { children: React.ReactN
   if (!crew) redirect('/account')
   return (
     <PortalFrame portal="Crew portal" home="/fleet" who={crew.fleet.name} tabs={MENU.map(([href]) => href)} groups={[{ title: 'Pages', items: MENU.map(([href, label]) => ({ href, label })) }]}
-      signOut={<SignOutButton to="/fleet/login" />}>{children}</PortalFrame>
+      signOut={<SignOutButton to="/fleet/login" side="fleet" />}>{children}<Tray side="fleet" user={crew.fleet.id} /></PortalFrame>
   )
 }

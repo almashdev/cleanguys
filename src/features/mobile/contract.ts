@@ -20,7 +20,7 @@ export type Method = 'GET' | 'POST';
 export type Who = 'public' | 'client' | 'crew' | 'module';
 /** `attest`: a signed-out write that needs the phone check (src/server/attest.ts) before it runs. `noAttest`: why a
  *  signed-out write runs without it (read-only or consent-only); a test needs one of the two on every public form. */
-export interface MobileRoute { method: Method; path: string; auth: Who; perMinute: number; what: string; attest?: true; noAttest?: string }
+export interface MobileRoute { method: Method; path: string; auth: Who; perMinute: number; what: string; attest?: true; noAttest?: string; /** one photo or file as a form: its bytes in `file`, ids beside it (REQ-112) */ form?: true }
 
 export const MOBILE_ROUTES: readonly MobileRoute[] = [
   { method: 'GET', path: '/meta', auth: 'public', perMinute: 60, what: 'API version, oldest supported build, services, support links' },

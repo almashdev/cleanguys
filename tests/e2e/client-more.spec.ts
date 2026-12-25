@@ -142,7 +142,7 @@ test('after the job: book again, report a problem with a photo, a free visit, an
   await expectAccessible(page, 'the job after it is done');
   await page.getByLabel('What is it about?').selectOption('missed');
   await page.getByLabel('What is wrong, and where?').fill('The back gutter by the shed was not cleaned.');
-  await page.getByLabel(/^Photos/).setInputFiles({ name: 'gutter.png', mimeType: 'image/png', buffer: PNG });
+  await page.getByTestId('problem-photos-input').setInputFiles({ name: 'gutter.png', mimeType: 'image/png', buffer: PNG });
   await page.getByRole('button', { name: 'Send the report' }).click();
   await expect(page.getByTestId('problem')).toContainText('we are looking at it');
   await expect(page.getByTestId('problem')).toContainText('1 photo');

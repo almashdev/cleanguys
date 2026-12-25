@@ -16,11 +16,13 @@ import { Turnstile } from "@/features/forms/Turnstile"
 import { asksFor, QUOTE_ASKS, QUOTE_SERVICES, rangeText, type Details, type Estimate } from "@/lib/quote-options"
 import { QUOTE_COPY } from "@/features/client/quote-copy"
 import { clearDraft, DRAFT_FIELDS, loadDraft, saveDraft } from "./draft"
-import { sendPhoto, shrinkPhoto, UNREADABLE } from "./photos-client"
+import { guestKey, useUploads } from "@almash/kit/uploads"
+import { box } from "@/features/uploads/boxes"
+import { shrinkPhoto, UNREADABLE } from "./photos-client"
 
 // Three short steps in one form: the work, the property, how to reach you. Every step stays in the page, so nothing typed
 // is lost going back and forth; a draft on this device covers a refresh. It posts to /api/quote-request, which saves a lead
-// and a quote request, and then sends the photos with the private token the answer carries.
+// and a quote request; the photos then go behind the visitor with the private token the answer carries, on any page they open.
 interface Result { ok: boolean; message: string; field?: string; number?: string; token?: string; inServiceArea?: boolean | null }
 interface Pic { id: number; file: File; url: string }
 const LABELS: Record<string, string> = { name: "your name", contact: "a phone number or an email address", service: "the service you need" }
@@ -43,7 +45,7 @@ export function QuoteFormClient({ defaultPropertyType, defaultService, defaultCi
   const [picNote, setPicNote] = useState("")
   const [sending, setSending] = useState(false)
   const [done, setDone] = useState<Result | null>(null)
-  const [photoState, setPhotoState] = useState<{ left: number; failed: string } | null>(null)
+  const outbox = useUploads(box("request"))
   const [problems, setProblems] = useState<string[]>([])
   const form = useRef<HTMLFormElement>(null)
   const heading = useRef<HTMLHeadingElement>(null)
@@ -191,18 +193,15 @@ export function QuoteFormClient({ defaultPropertyType, defaultService, defaultCi
     setDone(r)
     emitTrack({ k: "step", d: { step: "sent", topic: "quote" } })
     if (!r.token || !pics.length) return
-    // the request is already in; the photos follow, one by one
-    let failed = ""
-    let n = 0
-    for (const [i, p] of pics.entries()) {
-      setPhotoState({ left: pics.length - i, failed: "" })
-      const x = await sendPhoto(r.token, p.file)
-      if (!x.ok) { n++; failed = x.message }
-    }
-    setPhotoState({ left: 0, failed: n ? `${n === 1 ? "One photo was" : `${n} photos were`} not added. ${failed} You can add photos on your request page.` : "" })
+    // the request is already in; the photos follow behind the visitor
+    await outbox.setUser(guestKey("cg"))
+    for (const p of pics) outbox.add({ group: `request:${r.token}`, sender: "request", args: { token: r.token }, file: p.file, shrink: false, alone: true })
   }
 
   if (done) {
+    const left = done.token ? outbox.group(`request:${done.token}`) : []
+    const refused = left.filter((j) => j.state === "refused")
+    const going = left.filter((j) => j.state !== "refused" && j.state !== "done").length
     return (
       <section id="quote" className="py-20 md:py-28 bg-background">
         <div className="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
@@ -212,9 +211,9 @@ export function QuoteFormClient({ defaultPropertyType, defaultService, defaultCi
             </h2>
             <p className="text-xl text-muted-foreground" data-testid="quote-result">{done.message}</p>
             {done.number ? <p className="mt-4 text-lg text-foreground">Your request number is <strong>{done.number}</strong>.</p> : null}
-            {photoState ? (
+            {done.token && pics.length ? (
               <p className="mt-4 text-lg text-foreground" data-testid="quote-photos">
-                {photoState.left ? `Adding your photos, ${photoState.left} to go. Keep this page open.` : photoState.failed || (pics.length === 1 ? "Your photo is added." : `Your ${pics.length} photos are added.`)}
+                {going ? `Adding your photos, ${going} to go. You can leave this page.` : refused.length ? `${refused.length === 1 ? "One photo was" : `${refused.length} photos were`} not added. ${refused[0]!.error} You can add photos on your request page.` : (pics.length === 1 ? "Your photo is added." : `Your ${pics.length} photos are added.`)}
               </p>
             ) : null}
             {done.token ? <p className="mt-4"><Link className="inline-flex min-h-11 items-center text-lg font-semibold text-primary underline" href={`/my-request/${done.token}`}>See your request</Link></p> : null}

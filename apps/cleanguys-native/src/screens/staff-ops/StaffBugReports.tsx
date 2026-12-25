@@ -6,7 +6,7 @@ import { space } from '@almash/kit/native-app/theme';
 import { BUG_SEVERITY, BUG_STATUS, label, type BugRow, type Copy } from '../../api/staff-ops';
 import type { ScreenProps } from '../../slice';
 import { useGo } from '../../nav';
-import { takePhoto } from '../crew/files';
+import { takePhotos } from '../crew/files';
 import { Choice, ListPage, Page, Pill, Section, useMe, when } from '../staff/parts';
 import { ops } from './parts';
 import { GuideTarget } from '../../guide-target';
@@ -26,7 +26,7 @@ function Report({ done }: { done: () => void }) {
   const [shots, setShots] = useState<string[]>([]); const [bad, setBad] = useState<string | null>(null);
   const [vals, setVals] = useState({ happened: '', expected: '', steps: '', severity: 'annoying' }); const [busy, setBusy] = useState(false); const [ok, setOk] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
-  async function add() { const p = await takePhoto('library'); if (!p) return; if ('error' in p) setBad(p.error); else { setBad(null); setShots((s) => [...s, p.data].slice(0, 3)); } }
+  async function add() { const p = await takePhotos(3 - shots.length); if (!p) return; setBad(p.error ?? null); setShots((s) => [...s, ...p.data].slice(0, 3)); }
   async function send() {
     setBusy(true); setOk(null); setBad(null);
     const r = await ops.bugs<{ message: string }>({ op: 'new', ...vals, photos: shots, page: '/staff/bug-reports' }); setBusy(false);
@@ -37,7 +37,7 @@ function Report({ done }: { done: () => void }) {
   return (
     <Card>
       <ReportFields vals={vals} set={setVals} />
-      <Button kind="quiet" title={`Add a picture (${shots.length} of 3)`} onPress={add} disabled={shots.length >= 3} />
+      <Button kind="quiet" title={`Add pictures (${shots.length} of 3)`} onPress={add} disabled={shots.length >= 3} />
       <GuideTarget name="bug-report-send"><Button title="Send the report" busy={busy} onPress={send} /></GuideTarget>
       {bad ? <Note kind="bad">{bad}</Note> : null}{ok ? <GuideTarget name="bug-report-sent"><Note kind="ok">{ok}</Note></GuideTarget> : null}
     </Card>

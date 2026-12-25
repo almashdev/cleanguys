@@ -32,7 +32,7 @@ export const payLabel = (j: { payout_cents: number | null; quoted_cents: number 
 
 export function fleetApi(call: Api['call']) {
   const get = <T>(path: string): Promise<Answer<T>> => call<T>('fleet', 'GET', path);
-  const post = <T>(path: string, body: unknown = {}): Promise<Answer<T>> => call<T>('fleet', 'POST', path, body);
+  const post = <T>(path: string, body: unknown = {}, key?: string): Promise<Answer<T>> => call<T>('fleet', 'POST', path, body, key);
   return {
     copy: () => call<FleetCopy>('public', 'GET', '/fleet/copy'),
     begin: (email: string) => call<{ message: string }>('public', 'POST', '/fleet/auth/begin', { email }),
@@ -41,8 +41,7 @@ export function fleetApi(call: Api['call']) {
     home: () => get<FleetHome>('/fleet/home'),
     jobs: (status = '') => get<{ jobs: FleetJobRow[] }>(`/fleet/jobs${query({ status })}`),
     job: (id: string) => get<FleetJob>(`/fleet/jobs/${seg(id)}`),
-    advance: (id: string, status: string, gps: { lat: number; lng: number } | null) => post<{ status: string }>(`/fleet/jobs/${seg(id)}/status`, { status, gps }),
-    photo: (id: string, kind: 'before' | 'after', image_base64: string) => post<FleetPhoto>(`/fleet/jobs/${seg(id)}/photo`, { kind, image_base64 }),
+    advance: (id: string, status: string, gps: { lat: number; lng: number } | null, key?: string) => post<{ status: string }>(`/fleet/jobs/${seg(id)}/status`, { status, gps }, key),
     message: (id: string, message: string) => post<FleetMessage>(`/fleet/jobs/${seg(id)}/message`, { message }),
     earnings: () => get<FleetEarnings>('/fleet/earnings'),
     account: () => get<FleetAccount>('/fleet/account'),
