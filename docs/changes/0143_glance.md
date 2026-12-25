@@ -11,7 +11,7 @@
 - **App.** Version 1.1.0. No signal while a sign-in renews no longer signs the person out. An alert that starts the app behind the Lock Screen waits for the front before asking for Face ID.
 - **Access that ended.** A suspended or former staff member and a suspended crew company are shown nothing, also when the minute tick asks. A phone with no sign-in is forgotten.
 
-Kit 0.66.0, in the site and the app. Taps on alerts go through the kit (`useAlertTaps`); the app's own copy is gone.
+Kit 0.66.1, in the site and the app. Taps on alerts go through the kit (`useAlertTaps`); the app's own copy is gone.
 
 Seen on the iPhone Simulator with made-up jobs (`.github/workflows/widget-shots.yml`). A card started by a real push still needs an iPhone with a store or test build and the Firebase keys.
 

@@ -382,9 +382,6 @@ dialog.portal-menu { max-width: none; }
 html[data-motion="reduced"] .fx-rise { opacity: 1; transform: none; animation: none; }
 html[data-motion="reduced"] .fx-float, html[data-motion="reduced"] .fx-shimmer { animation: none; }
 
-/* The kit chat reads its muted text colour from --muted, which this site uses for a light background: keep it readable. */
-.akch { --muted: #475569; }
-
 /* Kit forms (Admin email rules): a label with a select stacks on a phone instead of running past the edge. */
 @media (max-width: 40rem) { .lr-form label { display: block; } .lr-form select { max-width: 100%; width: 100%; } }
 
