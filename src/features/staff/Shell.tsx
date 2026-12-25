@@ -1,3 +1,6 @@
+import { Suspense } from 'react';
+import { PageSeen } from '@almash/kit/alerts/seen';
+import { seeAlerts } from '@/server/actions/alert-seen';
 import type { Staff } from '@/server/session';
 import { VoiceEnhancer } from '@almash/kit/dictation/enhancer';
 import { StaffHelp } from '@/features/guide-me/Help';
@@ -14,6 +17,7 @@ export function StaffShell({ me, name, unread, children }: { me: Staff; name: st
       signOut={<form action="/sso/logout" method="post"><button type="submit" className="min-h-11 rounded-md border border-slate-300 bg-white px-3 text-sm font-semibold text-slate-800 hover:bg-slate-100">Sign out</button></form>}
       notice={me.grace ? <p role="status" className="bg-amber-100 px-4 py-2 text-center text-sm text-amber-900">The sign-in service is not answering. You can keep working for now; money actions wait until it is back.</p> : null}>
       {children}
+      <Suspense fallback={null}><PageSeen seen={seeAlerts} unread={unread} /></Suspense>
       <VoiceEnhancer buttonClass="min-h-9 rounded-md border border-slate-300 bg-white px-3 text-sm font-semibold text-slate-800" />
     </PortalFrame>
   );

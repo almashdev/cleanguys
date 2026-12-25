@@ -3,7 +3,10 @@ import { Card, PageTitle } from '@/features/staff/ui';
 import { door } from '@/lib/db';
 import { readAlerts, setNoticePref } from '@/server/actions/staff';
 import { requireStaff } from '@/server/session';
+import { groupPerson } from '@almash/kit/alerts';
 import { AlertList } from '@almash/kit/alerts/list';
+import { OpenedSeen } from '@almash/kit/alerts/seen';
+import { seeAlerts } from '@/server/actions/alert-seen';
 import '@almash/kit/alerts/alert-list.css';
 import { COPY } from '@/features/staff-ops/copy';
 
@@ -16,7 +19,7 @@ export default async function AlertsPage() {
     <>
       <PageTitle title={COPY.alerts.title} sub={COPY.alerts.sub} />
       <Card title={`${a.unread} unread`} action={a.unread ? <ActionForm action={readAlerts} label="Mark all as read" tone="quiet" /> : undefined}>
-        <AlertList items={a.rows} empty={COPY.alerts.empty} />
+        <OpenedSeen cards={groupPerson(a.rows).map((g) => g.lines.map((l) => l.id))} seen={seeAlerts}><AlertList items={a.rows} empty={COPY.alerts.empty} /></OpenedSeen>
       </Card>
       <div className="mt-6"><Card title="Your notification preferences">
         <p className="mb-3 text-sm text-slate-700">{COPY.alerts.prefs}</p>
