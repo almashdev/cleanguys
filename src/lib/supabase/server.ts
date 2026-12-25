@@ -1,4 +1,5 @@
 import { rt } from '@/lib/runtime-env'
+import { serverFetch } from '@/lib/supabase/auth-fetch'
 import { createServerClient } from '@supabase/ssr'
 import { createClient as createSupabaseClient } from '@supabase/supabase-js'
 import { cookies } from 'next/headers'
@@ -9,6 +10,7 @@ export async function createClient() {
     rt('NEXT_PUBLIC_SUPABASE_URL')!,
     rt('NEXT_PUBLIC_SUPABASE_ANON_KEY')!,
     {
+      global: { fetch: serverFetch },
       cookies: {
         getAll() {
           return cookieStore.getAll()
@@ -30,6 +32,7 @@ export async function createClient() {
 export function createServiceClient() {
   return createSupabaseClient(
     rt('NEXT_PUBLIC_SUPABASE_URL')!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!
+    process.env.SUPABASE_SERVICE_ROLE_KEY!,
+    { global: { fetch: serverFetch } }
   )
 }

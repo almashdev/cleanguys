@@ -2,6 +2,12 @@ import type { ReleaseNote } from '@almash/kit/whatsnew';
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the release name is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
+  { release: 'p2026-12-25h', date: '2026-12-25', summary: 'A number goes away once somebody opened the thing, and a pay link opened again still takes the payment.',
+    items: [
+      'Everyone: open an alert, or the page it is about, and it is read on all your devices.',
+      'Sales and Dispatch: when one of you opens a waiting chat, its number goes away for the whole team. It comes back if the visitor writes again.',
+      'Finance and Admin: a client whose card form does not open sees it at once and can load it again. You get one To-do for that payment.'
+    ] },
   { release: 'p2026-12-25g', date: '2026-12-25', summary: 'To-dos go to the people who can act on them, and the phone widget says what is late.',
     items: [
       'Admin: To-dos about bug reports, crashes, self-healing and AI spend show to Admins, and to the person you give one to.',

@@ -1,6 +1,7 @@
 import { createClient as createSupabase } from '@supabase/supabase-js';
 import { env } from '@/lib/env';
 import { rt } from '@/lib/runtime-env';
+import { serverFetch } from '@/lib/supabase/auth-fetch';
 import { Refusal, server } from '@/lib/db';
 import { captureForm } from '@/server/capture';
 import { rateHit, rateKey, rateKeyOf } from '@/server/request';
@@ -30,7 +31,7 @@ const limited = async (req: Request, r: MobileRoute, who: string | null): Promis
 
 const supa = () => {
   const url = rt('NEXT_PUBLIC_SUPABASE_URL'); const key = rt('NEXT_PUBLIC_SUPABASE_ANON_KEY');
-  return url && key ? createSupabase(url, key, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } }) : null;
+  return url && key ? createSupabase(url, key, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }, global: { fetch: serverFetch } }) : null;
 };
 async function clientOf(token: string): Promise<string | null> {
   const s = supa(); if (!s) return null;
