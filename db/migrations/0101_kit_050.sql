@@ -339,10 +339,10 @@ begin
   if r.rule is not null then
     insert into app.alert (staff_id, code, tier, title, body, url, grp)
     select s.id, r.rule, r.tier, v_title, left(v_detail, 400), v_url, r.grp
-      from app.staff s where s.active and (s.role = any (r.who) or (s.owner and 'admin' = any (r.who)));
+      from app.staff s where s.active and not app.is_agent(s.id) and (s.role = any (r.who) or (s.owner and 'admin' = any (r.who)));
   end if;
   return jsonb_build_object('alerted', true, 'title', v_title, 'detail', v_detail, 'url', v_url,
-    'to', coalesce((select jsonb_agg(s.email order by s.email) from app.staff s where s.active and (s.role = 'admin' or s.owner)), '[]'::jsonb));
+    'to', coalesce((select jsonb_agg(s.email order by s.email) from app.staff s where s.active and not app.is_agent(s.id) and (s.role = 'admin' or s.owner)), '[]'::jsonb));
 end $$;
 
 -- the reference was paid, or it ended: its To do closes, and a later refusal alerts at once
@@ -399,7 +399,8 @@ begin
   for a in select jsonb_array_elements_text(coalesce(v -> 'to', '[]'::jsonb)) loop
     perform app.notify('card_payment_refused', a, jsonb_build_object('title', v ->> 'title', 'detail', v ->> 'detail', 'url', v ->> 'url'));
   end loop;
-  return v - 'to';
+  -- the emails are queued here: the site gets an empty list, which it reads as nobody left to write to
+  return case when v ? 'to' then jsonb_set(v, '{to}', '[]') else v end;
 end $$;
 revoke all on function app.card_refused_tell(jsonb) from public, anon, authenticated, service_role;
 select pg_temp.patch_fn('public.server(text, jsonb)'::regprocedure, $old$    when 'kit_payout_awx_due' then$old$, $new$    when 'kit_card_payment_refused' then return app.card_refused_tell(p -> 'p');

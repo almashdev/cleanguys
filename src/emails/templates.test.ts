@@ -10,7 +10,7 @@ const catalogue = [...['0010_notifications.sql', '0024_prize_games.sql', '0029_j
 
 describe('email templates', () => {
   it('has a template for every catalogue code, and no template without a code', () => {
-    expect(catalogue.length).toBe(110);
+    expect(catalogue.length).toBe(111);
     expect(Object.keys(TEMPLATES).sort()).toEqual([...catalogue].sort());
   });
   for (const code of Object.keys(TEMPLATES)) {
