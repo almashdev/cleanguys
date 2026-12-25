@@ -130,10 +130,10 @@ Every form on the site lands in **Leads**, newest first.
 3. The crew sees the same list without anything about money. It cannot press **Start the job** while the client has not confirmed the booking.
 4. A job that is not ready one day before its start makes a To-do. In the last two hours the alert comes back every ten minutes until the job is ready.
 5. A crew that is not on the way 20 minutes after the arrival window ends makes a To-do: call the crew, then the client.
-6. A client writes "I'm outside", or a crew writes that nobody is there? That makes a To-do with their words. It comes back every ten minutes too.
-7. Close the To-do when somebody has it in hand: the alerts stop. A To-do closes itself when the job is ready or has started. An Admin changes the hours and minutes in **Settings**, under scheduling.
+6. Somebody writes "I'm outside" in the website chat with a client's email or phone, or a crew writes that nobody is there? That makes a To-do with their words. The chat does not prove who writes, so call the client. It comes back every ten minutes too.
+7. Close the To-do when somebody has it in hand: the alerts stop. A To-do closes itself when the job is ready, starts, moves or is cancelled. An Admin changes the hours and minutes in **Settings**, under scheduling.
 
-> Watch out: calls and texts on the shared phone line are not read for these To-dos, only messages on the job, the website chat and the crew's notes.
+> Watch out: calls and texts on the shared phone line are not read for these To-dos, only the website chat and what the crew writes on the job.
 
 ## Subcontractor companies (Dispatch) {#subcontractors}
 > blurb: Applications, onboarding, documents, pausing a company.

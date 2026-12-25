@@ -2,7 +2,7 @@
 -- starts, and a job that is not ready, a crew that has not started and "nobody is here" each open one To do whose alert comes back.
 -- Test: db/tests/40_job_start.sql.
 -- From here to the next numbered part: @almash/kit sql/start-watch.sql.tmpl.
--- The start of a job (kit 0.75.0, REQ-112).
+-- The start of a job (kit 0.80.0, REQ-112).
 -- After alerts.sql.tmpl. No placeholders.
 --   app.damage_words(text, more)  the words about damage in a message, or null. A deposit waits while a customer or staff
 --                                 message since the start has some, until a person says it is not damage to charge.
@@ -83,6 +83,9 @@ begin
       continue;   -- somebody took it
     else
       update app.todo set title = left(x ->> 'title', 300) where id = w.todo_id and title is distinct from left(x ->> 'title', 300);
+      if x ->> 'detail' is not null and exists (select 1 from pg_attribute where attrelid = 'app.todo'::regclass and attname = 'detail' and not attisdropped) then
+        execute 'update app.todo set detail = $2 where id = $1 and detail is distinct from $2' using w.todo_id, left(x ->> 'detail', 1000);
+      end if;
     end if;
     continue when coalesce((x ->> 'quiet')::boolean, false) or w.alerts >= coalesce((x ->> 'max')::integer, 12)
       or exists (select 1 from app.todo t where t.id = w.todo_id and t.snoozed_until > p_now)
@@ -118,7 +121,7 @@ end $$;
 
 insert into app.settings (key, value, section, label, hint, is_public) values
   ('job_start_watch_hours', '24', 'scheduling', 'Watch a job before its start (hours)', 'From this many hours before a job starts, Dispatch gets a To do when it is not ready: no crew, no agreement, no deposit or no valid insurance.', false),
-  ('job_start_every_minutes', '10', 'scheduling', 'Repeat an alert near the start (minutes)', 'In the last 2 hours, and when a client or the crew says nobody is there, the alert comes back this often until somebody closes the To do.', false),
+  ('job_start_every_minutes', '10', 'scheduling', 'Repeat an alert near the start (minutes)', 'In the last 2 hours, and when somebody says nobody is there, the alert comes back this often until somebody closes the To do.', false),
   ('job_start_late_minutes', '20', 'scheduling', 'Alert when the crew has not started (minutes)', 'This long after the arrival window ends with the crew not on the way, Dispatch is alerted.', false);
 
 -- 2a. The nearest free days and times of a crew.
@@ -247,24 +250,28 @@ create function app.job_start_checks() returns jsonb language sql stable securit
 insert into app.alert_rule (rule, label, grp, who, tier, topic, hint) values
   ('staff_job_not_ready', 'A job is near its start and not ready', 'jobs', '{dispatch,admin}', 'urgent', 'jobs', 'From the hours set in Settings before the start. It comes back in the last 2 hours until the job is ready or the To do is closed.'),
   ('staff_job_late', 'A crew has not started', 'jobs', '{dispatch,admin}', 'urgent', 'jobs', 'The arrival window has ended and the crew is not on the way.'),
-  ('staff_job_here', 'Somebody is at the door', 'jobs', '{dispatch,admin}', 'urgent', 'jobs', 'A client or the crew writes that they are there or that nobody is.');
+  ('staff_job_here', 'Somebody is at the door', 'jobs', '{dispatch,admin}', 'urgent', 'jobs', 'Somebody writes in the website chat that they are there or that nobody is, or the crew writes that nobody is.');
 insert into app.notification_catalogue (code, audience, category, label, trigger, urgent) values
   ('staff_job_not_ready', 'staff', 'staff', 'A job is near its start and not ready', 'A job starts within the hours set and has no crew, agreement, deposit or valid insurance.', true),
   ('staff_job_late', 'staff', 'staff', 'A crew has not started', 'The arrival window has ended and the crew is not on the way.', true),
-  ('staff_job_here', 'staff', 'staff', 'Somebody is at the door', 'A client or the crew writes that they are there, or that nobody is, near the start of a job.', true);
+  ('staff_job_here', 'staff', 'staff', 'Somebody is at the door', 'Near the start of a job, somebody writes in the website chat that they are there or that nobody is, or the crew writes that nobody is.', true);
 
 create function app.job_start_watch(p_now timestamptz default now()) returns jsonb language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
-declare v_rows jsonb := '[]'; r record; v_out jsonb; v_hour integer := extract(hour from p_now at time zone 'America/Toronto'); v_every integer := greatest(app.setting_int('job_start_every_minutes', 10), 1); v_late integer := app.setting_int('job_start_late_minutes', 20); v_missing text; v_said text; v_when text; v_row jsonb; s record;
+declare v_rows jsonb := '[]'; r record; v_out jsonb; v_hour integer := extract(hour from p_now at time zone 'America/Toronto'); v_every integer := greatest(app.setting_int('job_start_every_minutes', 10), 1); v_late integer := app.setting_int('job_start_late_minutes', 20); v_missing text; v_said text; v_fresh boolean; v_when text; v_row jsonb; s record;
 begin
   for r in
     select j, j.id, j.job_number, j.status, j.site_id, j.scheduled_time_start is not null timed, j.customer_email, coalesce(c.phone, '') phone,
            (d.day + coalesce(j.scheduled_time_start, time '08:00')) at time zone 'America/Toronto' starts,
            (d.day + coalesce(j.scheduled_time_end, j.scheduled_time_start, time '17:00')) at time zone 'America/Toronto' until, d.day
       from public.cleanguys_jobs j cross join lateral (select coalesce(j.scheduled_date, j.preferred_date) as day) d left join public.cleanguys_customers c on c.id = j.customer_id
-     where j.status in ('quote_accepted', 'scheduled', 'assigned', 'en_route') and d.day between (p_now at time zone 'America/Toronto')::date - 1 and (p_now at time zone 'America/Toronto')::date + 1 + app.setting_int('job_start_watch_hours', 24) / 24
+     where j.status in ('quote_accepted', 'scheduled', 'assigned', 'en_route')
+       and (d.day between (p_now at time zone 'America/Toronto')::date - 1 and (p_now at time zone 'America/Toronto')::date + 1 + app.setting_int('job_start_watch_hours', 24) / 24
+         or exists (select 1 from app.watch_open o where o.kind = 'job_start' and o.key in ('ready:' || j.id, 'late:' || j.id, 'here:' || j.id)))
   loop
+    -- a To do opens until 3 hours after the end. One that is open stays until the job starts, moves or is cancelled: time alone solves nothing.
+    v_fresh := p_now <= r.until + interval '3 hours';
     v_when := case when r.day = (p_now at time zone 'America/Toronto')::date then 'today' else to_char(r.day, 'FMDay') end || case when r.timed then ' at ' || app.clock_words((r.starts at time zone 'America/Toronto')::time) else '' end;
-    if r.site_id is null and p_now between r.starts - make_interval(hours => app.setting_int('job_start_watch_hours', 24)) and r.until + interval '3 hours' then
+    if r.site_id is null and p_now >= r.starts - make_interval(hours => app.setting_int('job_start_watch_hours', 24)) and (v_fresh or exists (select 1 from app.watch_open where kind = 'job_start' and key = 'ready:' || r.id)) then
       v_missing := app.job_not_ready(r.j, false);
       if v_missing is not null then
         v_rows := v_rows || jsonb_build_object('key', 'ready:' || r.id, 'job', r.id, 'code', 'staff_job_not_ready', 'role', 'dispatch', 'url', '/staff/jobs/' || r.id,
@@ -272,21 +279,20 @@ begin
           'every', case when p_now > r.starts - interval '2 hours' then v_every end, 'quiet', p_now < r.starts - interval '2 hours' and v_hour not between 7 and 19);
       end if;
     end if;
-    if r.site_id is null and r.timed and r.status in ('scheduled', 'assigned') and p_now between r.until + make_interval(mins => v_late) and r.until + interval '3 hours' then
+    if r.site_id is null and r.timed and r.status in ('scheduled', 'assigned') and p_now >= r.until + make_interval(mins => v_late) and (v_fresh or exists (select 1 from app.watch_open where kind = 'job_start' and key = 'late:' || r.id)) then
       v_rows := v_rows || jsonb_build_object('key', 'late:' || r.id, 'job', r.id, 'code', 'staff_job_late', 'role', 'dispatch', 'url', '/staff/jobs/' || r.id,
         'title', 'Job ' || r.job_number || ': the crew has not started', 'detail', 'The crew was due by ' || app.clock_words((r.until at time zone 'America/Toronto')::time) || ' and is not on the way. Call the crew, then the client.', 'every', v_every);
     end if;
-    if p_now between r.starts - interval '1 hour' and r.until + interval '3 hours' then
-      select m.who || ' says: ' || left(regexp_replace(btrim(m.body), '\s+', ' ', 'g'), 200) into v_said from (
-        select 'The client' who, message body, created_at at from public.cleanguys_messages where job_id = r.id and sender_type = 'customer' and created_at > r.starts - interval '1 hour' and app.says_here(message)
-        union all select 'The client', x.body, x.at from app.chat_message x join app.chat_conversation v on v.id = x.conversation_id
+    if p_now >= r.starts - interval '1 hour' and (v_fresh or exists (select 1 from app.watch_open where kind = 'job_start' and key = 'here:' || r.id)) then
+      select m.who || ' ' || left(regexp_replace(btrim(m.body), '\s+', ' ', 'g'), 200) into v_said from (
+        -- the website chat is the only place a client writes before the job is done; nobody proved the email or phone typed there
+        select 'In the website chat, somebody with the client''s email or phone (not checked) says:' who, x.body, x.at from app.chat_message x join app.chat_conversation v on v.id = x.conversation_id
           where x.sender = 'visitor' and x.at > r.starts - interval '1 hour' and app.says_here(x.body)
             and (lower(v.email) = lower(r.customer_email) or length(regexp_replace(r.phone, '\D', '', 'g')) >= 10 and right(regexp_replace(v.phone, '\D', '', 'g'), 10) = right(regexp_replace(r.phone, '\D', '', 'g'), 10))
-        union all select 'The client', body, created_at from app.job_issue where job_id = r.id and by_kind <> 'crew' and created_at > r.starts - interval '1 hour' and app.says_here(body)
         -- a crew that arrives is good news; a crew that finds nobody is not
-        union all select 'The crew', b.body, b.created_at from (select body, created_at from app.job_note where job_id = r.id and fleet_id is not null union all select body, created_at from app.job_issue where job_id = r.id and by_kind = 'crew') b
+        union all select 'The crew says:', b.body, b.created_at from (select message body, created_at from public.cleanguys_messages where job_id = r.id and sender_type = 'fleet' union all select body, created_at from app.job_note where job_id = r.id and fleet_id is not null union all select body, created_at from app.job_issue where job_id = r.id and by_kind = 'crew') b
           where b.created_at > r.starts - interval '1 hour' and app.says_here(b.body) and b.body ~* '\m(no ?one|nobody|noone|waiting|locked)\M') m
-       where m.at <= p_now order by m.at desc limit 1;
+       where m.at <= least(p_now, r.until + interval '3 hours') order by m.at desc limit 1;
       if v_said is not null then
         v_rows := v_rows || jsonb_build_object('key', 'here:' || r.id, 'job', r.id, 'code', 'staff_job_here', 'role', 'dispatch', 'url', '/staff/jobs/' || r.id,
           'title', 'Job ' || r.job_number || ': somebody is at the door', 'detail', v_said, 'every', v_every);
