@@ -62,7 +62,7 @@ function Toggle({ label, on, onChange }: { label: string; on: boolean; onChange:
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.m, minHeight: 44 }}>
       <Text style={{ flex: 1, fontSize: 16, color: c.text }}>{label}</Text>
-      <Switch value={on} onValueChange={onChange} accessibilityLabel={label} />
+      <Switch style={{ alignSelf: 'center' }} value={on} onValueChange={onChange} accessibilityLabel={label} />
     </View>
   );
 }
