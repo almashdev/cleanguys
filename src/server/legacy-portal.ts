@@ -4,11 +4,11 @@ import { redirect } from 'next/navigation';
 import { checkUpload, RULES, storageKey } from '@almash/kit/security';
 import { createClient, createServiceClient } from '@/lib/supabase/server';
 import { server } from '@/lib/db';
+import { documents, PRIVATE_BUCKET } from '@/integrations/esign';
 import { verifiedEmail } from '@/lib/identity';
 import { configured } from '@/server/client';
 
 // Guards and private files for the existing client and crew portals (their data goes through public.server since 0121).
-export const PRIVATE_BUCKET = 'cleanguys-private';
 const SIGNED_SECONDS = 600;
 
 /** The signed-in crew company, or null: a client account is not a crew, and a declined or suspended company has no portal. */
@@ -33,8 +33,8 @@ export async function storePrivate(file: File, prefix: string): Promise<{ ok: tr
   const check = checkUpload(bytes, RULES.photo);
   if (!check.ok) return check;
   const key = storageKey(prefix, check.ext);
-  const { error } = await createServiceClient().storage.from(PRIVATE_BUCKET).upload(key, bytes, { contentType: check.contentType, upsert: false });
-  return error ? { ok: false, message: 'The file could not be saved. Try again.' } : { ok: true, key };
+  try { await documents().put(key, bytes, check.contentType); } catch { return { ok: false, message: 'The file could not be saved. Try again.' }; }
+  return { ok: true, key };
 }
 
 /** Rows with a private key get a link that works for ten minutes; older rows keep their link until cutover moves the files. */

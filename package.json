@@ -28,7 +28,7 @@
     "native:parity": "node scripts/native-parity.mjs"
   },
   "dependencies": {
-    "@almash/kit": "github:almashdev/almash#kit-v0.57.2",
+    "@almash/kit": "github:almashdev/almash#kit-v0.58.0",
     "@radix-ui/react-label": "2.1.8",
     "@radix-ui/react-slot": "1.2.4",
     "@supabase/ssr": "^0.9.0",

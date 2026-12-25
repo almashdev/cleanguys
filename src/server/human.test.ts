@@ -3,7 +3,7 @@ const e = vi.hoisted(() => ({ turnstileSecret: undefined as string | undefined, 
 vi.mock('@/lib/env', () => ({ env: e }));
 vi.mock('@/lib/db', () => ({ server: vi.fn() }));
 const { isHuman } = await import('./human');
-const h = (x: Record<string, string>) => new Headers(x);
+const h = (x: Record<string, string>) => new Headers({ 'user-agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Version/19.0 Safari/605.1.15', 'accept-language': 'en-CA', ...x });
 
 describe('the bot check of a public form', () => {
   it('without a key takes a form from our own page, on a partner address too', async () => {

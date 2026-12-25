@@ -131,6 +131,7 @@ createServer(async (req, res) => {
       files.set(at, { body: raw, type: String(req.headers['content-type'] ?? 'application/octet-stream') });
       return json(200, { Id: randomUUID(), Key: at });
     }
+    if (m === 'DELETE' && !raw.length) return files.delete(at) ? json(200, { message: 'Successfully deleted' }) : json(400, { statusCode: '404', error: 'not_found', message: 'Object not found' });
     if (m === 'DELETE') { const gone = (body().prefixes ?? []).filter((k) => files.delete(`${at}/${k}`)); return json(200, gone.map((name) => ({ name }))); }
     if (m === 'GET') return send(at.replace(/^authenticated\//, ''));
   }
