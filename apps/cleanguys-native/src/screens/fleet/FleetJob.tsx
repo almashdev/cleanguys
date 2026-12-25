@@ -61,6 +61,7 @@ export function FleetJob({ params }: ScreenProps) {
               <P>{[j.address.line1, j.address.unit ? `Unit ${j.address.unit}` : '', j.address.city, [j.address.province, j.address.postal_code].filter(Boolean).join(' ')].filter(Boolean).join(', ')}</P>
               <Button kind="quiet" title="Open in Maps" onPress={() => Linking.openURL(mapsQuery(j.address))} />
               {j.notes ? <><P quiet>Notes</P><P>{j.notes}</P></> : null}
+              {j.access_notes ? <Note kind="warn">{`Getting in: ${j.access_notes}\nFor your crew only. It goes away when the job is done.`}</Note> : null}
             </Card>
             {j.next ? (
               <Card>

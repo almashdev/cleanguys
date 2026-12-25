@@ -3,7 +3,7 @@ import { Text, View } from 'react-native';
 import { Button, Card, Field, H1, H2, P } from '@almash/kit/native-app/ui';
 import { Screen } from '../../guide-scroll';
 import { radius, space, type, useTheme } from '@almash/kit/native-app/theme';
-import { addressLine, dateTo, isDay, longDay, type QuoteView } from '../../api/client';
+import { addressLine, dateTo, isDay, longDay, toPay, type QuoteView } from '../../api/client';
 import { money } from '../../api';
 import { useGo } from '../../nav';
 import { DateField } from '../../ui/fields';
@@ -34,9 +34,9 @@ function Booking({ q, token, reload }: { q: QuoteView; token: string; reload: ()
         </>
       ) : q.needs_deposit ? (
         <>
-          <P>Last step: the {money(q.deposit_cents)} deposit. It counts toward your total; the balance is invoiced when the job is done.</P>
+          <P>Last step: the {money(q.deposit_cents)} deposit{q.gift_cents ? `, with ${money(q.gift_cents)} already paid by gift card` : ''}. It counts toward your total; the balance is invoiced when the job is done.</P>
           <Msg m={act.msg} />
-          <Button title={`Pay the ${money(q.deposit_cents)} deposit`} busy={act.busy} onPress={() => act.run(() => cl.quoteDeposit(token), (d) => go('ClientPay', { token: d.pay_token }))} />
+          <Button title={q.gift_cents ? `Pay the other ${money(toPay(q.deposit_cents, q.gift_cents))}` : `Pay the ${money(q.deposit_cents)} deposit`} busy={act.busy} onPress={() => act.run(() => cl.quoteDeposit(token), (d) => go('ClientPay', { token: d.pay_token }))} />
         </>
       ) : null}
       {!q.signed_at && !q.override_cents ? <>

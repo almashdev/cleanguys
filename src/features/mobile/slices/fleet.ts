@@ -109,7 +109,7 @@ async function handle(ctx: MobileCtx): Promise<Response> {
         const status = String(j.status); const next = FLEET_STATUS_FLOW[status] ?? null;
         const has = (k: string) => photos.some((p) => p.photo_type === k);
         const blocked = !next ? null : status === 'en_route' && !has('before') ? FLEET_COPY.beforeFirst : status === 'in_progress' && !has('after') ? FLEET_COPY.afterFirst : null;
-        return done({ ...jobRow(j), notes: j.notes ?? null, address: j.address, next, blocked,
+        return done({ ...jobRow(j), notes: j.notes ?? null, access_notes: j.access_notes ?? null, address: j.address, next, blocked,
           photos: photos.map((p) => ({ id: p.id, photo_type: p.photo_type, uploaded_at: p.uploaded_at, url: p.url })), messages: j.messages, time_entries: j.time_entries });
       }
       case 'POST /fleet/jobs/:id/status': {

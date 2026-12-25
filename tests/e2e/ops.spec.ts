@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { expect, test } from '@playwright/test';
-import { expectAccessible, signInAs, sql, unique } from './helpers';
+import { expectAccessible, signInAs, signInClient, sql, unique } from './helpers';
+import { nextStep } from './quote-form';
 
 // 0100, 0108 and 0109 end to end at 375 and 1440 with axe: the weather flag and "Offer another day", the crew's day,
 // and a referral partner from the invite to the payout Finance prepare.
@@ -65,10 +66,12 @@ test('a referral partner: added, sends a client, earns, and Finance prepare the 
   await expect(page.getByLabel('Referral code (optional)')).toHaveValue(code);
   await page.goto('/quote');
   await expect(page.getByLabel('Referral code (optional)')).toHaveValue(code);
-  await page.getByLabel(/Full name/).fill('Casey Client');
-  await page.getByLabel('Email address').fill(`${tag}-c@example.test`);
-  await page.locator('select[name="service"]').selectOption('gutter-cleaning');
-  await page.locator('#quote form button[type="submit"]').click();
+  await page.getByLabel('Gutter Cleaning', { exact: true }).check();
+  await nextStep(page, 'Property');
+  await nextStep(page, 'Contact');
+  await page.locator('#name').fill('Casey Client');
+  await page.locator('#email').fill(`${tag}-c@example.test`);
+  await page.getByRole('button', { name: 'Send My Request' }).click();
   await expect(page.getByTestId('quote-result')).toBeVisible();
   const lead = sql(`select id from app.lead where email = '${tag}-c@example.test' and referral_partner_id = '${partner}'`);
   expect(lead).not.toBe('');
@@ -93,4 +96,20 @@ test('a referral partner: added, sends a client, earns, and Finance prepare the 
   await expect(page.locator('body')).not.toContainText('Casey');
   await expectAccessible(page, 'the partner page');
   await page.screenshot({ path: info.outputPath('partner.png'), fullPage: true });
+});
+
+test('the gate code shows to the crew of the job in the older portal, and goes away when the job is done', async ({ page }) => {
+  const tag = unique('gate'); const email = `${tag}@example.test`; const code = `Gate ${tag.slice(-5)}`;
+  sql(`select public.server('submit_quote_request', '{"service":"gutter-cleaning","email":"${email}","name":"Gia Gate","city":"Oakville","access_notes":"${code}"}')`);
+  const job = sql(`with f as (insert into public.cleanguys_fleets (slug, name, owner_email, phone, status, services, service_areas) values ('${tag}', 'Crew ${tag}', '${tag}-crew@example.test', '+15550100171', 'active', '{gutter-cleaning}', '{oakville}') returning id),
+    q as (insert into public.cleanguys_quotes (customer_email, customer_name, service_type, service_address, status, number, quote_request_id, customer_id, total_cents) select r.email, r.name, 'gutter_cleaning', '{"city":"Oakville"}', 'booked', r.number, r.id, app.customer_for(r.email, r.name, null), 10000 from app.quote_request r where r.email = '${email}' returning id, customer_id, customer_email)
+    insert into public.cleanguys_jobs (job_number, customer_email, service_address, service_type, status, quoted_amount_cad, customer_id, quote_id, fleet_id) select 'CG-J-G${tag.slice(-6)}', customer_email, '{"city":"Oakville"}', 'gutter_cleaning', 'scheduled', 100, customer_id, q.id, f.id from q, f returning id`).split('\n')[0]!;
+  await signInClient(page, `${tag}-crew@example.test`);
+  await page.goto(`/fleet/jobs/${job}`);
+  await expect(page.getByTestId('access-notes')).toContainText(code);
+  await expectAccessible(page, 'the crew job with a gate code');
+  sql(`update public.cleanguys_jobs set status = 'completed' where id = '${job}'`);
+  await page.reload();
+  await expect(page.getByTestId('access-notes')).toHaveCount(0);
+  expect(await page.content()).not.toContain(code);
 });

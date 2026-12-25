@@ -9,9 +9,10 @@ import { staff } from '@/server/session';
 // Referral partners (0109): the door checks the role and the rule, this file passes the form along.
 interface State { ok: boolean; message: string }
 const v = (f: FormData, k: string, n = 200) => String(f.get(k) ?? '').trim().slice(0, n);
-async function act(name: DoorNames['staff_do'], p: Record<string, unknown>, done: string, path = '/staff/referrals'): Promise<State> {
+async function act(name: DoorNames['staff_do'], p: Record<string, unknown>, done: string, path = '/staff/referrals', money = false): Promise<State> {
   const s = await staff();
   if (!s) return { ok: false, message: 'Your session has ended. Sign in again.' };
+  if (money && s.grace) return { ok: false, message: 'Money actions wait until the sign-in service answers again.' };
   try { await door(s, 'staff_do', name, p); } catch (e) { return { ok: false, message: showable(e) }; }
   revalidatePath(path);
   return { ok: true, message: done };
@@ -26,7 +27,7 @@ export async function changeReferralPartner(_: State, f: FormData): Promise<Stat
   return act('referral_change', { id: v(f, 'id', 40), do: what }, what === 'new_link' ? 'Sent. The old private link no longer works.' : what === 'pause' ? 'Paused. The code brings no new leads.' : 'The code works again.');
 }
 export async function prepareReferralPayout(_: State, f: FormData): Promise<State> {
-  return act('referral_payout', { id: v(f, 'id', 40), cents: Number(v(f, 'cents', 12)) }, 'Prepared. It is sent after the hold days.');
+  return act('referral_payout', { id: v(f, 'id', 40), cents: Number(v(f, 'cents', 12)) }, 'Prepared. It is sent after the hold days.', '/staff/referrals', true);
 }
 export async function tagReferral(_: State, f: FormData): Promise<State> {
   return act('referral_lead', { id: v(f, 'id', 40), code: v(f, 'code', 12) }, 'Saved.', `/staff/leads/${v(f, 'id', 40)}`);

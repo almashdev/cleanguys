@@ -279,7 +279,7 @@ select pg_temp.patch_fn('app.door(uuid, text, text, text, jsonb)'::regprocedure,
 -- the page lists every payout with a way out: failed, tried and unsure, stopped by a refund or a dispute, not approved in Airwallex
 select pg_temp.patch_fn('app.s_payout_approvals(jsonb)'::regprocedure, $old$'error', y.error) order by$old$,
   $new$'error', y.error, 'status', y.status, 'request_id', y.request_id, 'transfer_id', y.transfer_id,
-        'company', (select f.name from public.cleanguys_fleets f where f.id = y.party_id)) order by$new$);
+        'company', coalesce((select f.name from public.cleanguys_fleets f where f.id = y.party_id), (select r.name from app.referral_partner r where r.id = y.party_id))) order by$new$);
 select pg_temp.patch_fn('app.s_payout_approvals(jsonb)'::regprocedure, $old$where y.status = 'failed')$old$,
   $new$where y.status = 'failed' or app.payout_awx_back(y) or (y.status = 'pending' and (y.request_id is not null or (y.approved_at is not null and app.payout_awx_refused(y.id)))))$new$);
 

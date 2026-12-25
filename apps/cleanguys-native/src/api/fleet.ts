@@ -13,7 +13,7 @@ export interface FleetPhoto { id: string; photo_type: string; uploaded_at: strin
 export interface FleetMessage { id: string; sender_type: string; message: string; created_at: string }
 export interface FleetTime { id: string; clock_in: string | null; clock_out: string | null; duration_mins: number | null }
 export interface FleetJob extends FleetJobRow {
-  notes: string | null; address: { line1: string | null; unit: string | null; city: string | null; province: string | null; postal_code: string | null };
+  notes: string | null; access_notes?: string | null; address: { line1: string | null; unit: string | null; city: string | null; province: string | null; postal_code: string | null };
   next: { next: string; label: string } | null; blocked: string | null; photos: FleetPhoto[]; messages: FleetMessage[]; time_entries: FleetTime[];
 }
 export interface FleetEarnings { total_cents: number; this_month_cents: number; rows: Array<{ job_number: string; service: string; date: string | null; gross_cents: number; fee_cents: number; net_cents: number; status: string }> }

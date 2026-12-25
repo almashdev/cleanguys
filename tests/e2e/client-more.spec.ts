@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { expectAccessible, signInAs, signInClient, sql, unique } from './helpers';
+import { nextStep } from './quote-form';
 
 // 0105 to 0107 (REQ-068) at 375 and 1440 with axe: a gift card bought, used and voided; a friend's link; the client's
 // account after a job (book again, a problem with a photo, our answer and free visit, the documents) and the desks.
@@ -96,8 +97,10 @@ test('a friend uses a client link and gets the percent on the quote', async ({ p
   const code = sql(`select split_part(app.client_refer('${tag}-ref@example.test') ->> 'url', 'friend=', 2)`);
   await page.goto(`/quote?friend=${code}&service=gutter-cleaning`);
   await expect(page.getByTestId('friend-offer')).toContainText('10% off your first job');
-  await expect(page.locator('#service')).toHaveValue('gutter-cleaning');
+  await expect(page.getByLabel('Gutter Cleaning', { exact: true })).toBeChecked();
   await expectAccessible(page, 'the quote form from a friend');
+  await nextStep(page, 'Property');
+  await nextStep(page, 'Contact');
   await page.locator('#name').fill('Fran Friend');
   await page.locator('#email').fill(`${tag}@example.test`);
   await page.getByRole('button', { name: 'Send My Request' }).click();
@@ -114,6 +117,9 @@ test('a seasonal reminder opens a request with the address filled in, and never 
   await page.goto(`/quote?again=${token}`);
   await expect(page.locator('#address')).toHaveValue('12 Test Lane');
   expect(await page.content()).not.toContain(j.email);
+  await expect(page.getByLabel('Gutter Cleaning', { exact: true })).toBeChecked();
+  await nextStep(page, 'Property');
+  await nextStep(page, 'Contact');
   await page.getByRole('button', { name: 'Send My Request' }).click();
   await expect(page.getByTestId('quote-result')).toBeVisible();
   expect(sql(`select count(*) from app.quote_request where email = '${j.email}'`)).toBe('2');
