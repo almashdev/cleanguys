@@ -246,6 +246,16 @@
   padding: 0;
 }
 
+/* very large screens (over about 2300 px): the whole page grows with the screen, up to 1.5 times (the kit's rule in ui/tokens.css) */
+@media (min-width: 2200px) { :root { font-size: max(100%, min(0.7vw, 24px)); } }
+
+/* browsers without color-mix show a tint as the full colour: the teal icon on its pale square would be invisible */
+@supports not (color: color-mix(in srgb, red, red)) { .bg-primary\/10 { background-color: #e5f2f2; } }
+
+/* the notes pages start at the same left edge as every other page */
+.notes-page { max-width: 80rem; margin-inline: auto; }
+.notes-page .bl__wrap { max-width: 56rem; margin-inline: 0; }
+
 /* Smooth scrolling for anchor links */
 html {
   scroll-behavior: smooth;

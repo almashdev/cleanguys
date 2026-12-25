@@ -1,3 +1,4 @@
+import { isoDay } from '@almash/kit/time';
 import { Refusal, server } from '@/lib/db';
 import type { ServerName } from '@/lib/db/types';
 import { THEME } from '@/emails/theme';
@@ -135,7 +136,7 @@ async function handle(ctx: MobileCtx): Promise<Response> {
       }
       case 'GET /fleet/earnings': {
         const r = await db<{ jobs: Array<EarningJob & { job_number: string | null; service_type: string }> }>('earnings', session);
-        const t = earningTotals(r.jobs, new Date().toLocaleDateString('en-CA', { timeZone: 'America/Toronto' }).slice(0, 7));
+        const t = earningTotals(r.jobs, isoDay().slice(0, 7));
         return done({ total_cents: dollarsToCents(t.total), this_month_cents: dollarsToCents(t.thisMonth),
           rows: r.jobs.map((j) => { const e = earningRow(j); return { job_number: j.job_number ?? 'Not set', service: j.service_type.replace(/_/g, ' '), date: j.scheduled_date, gross_cents: dollarsToCents(e.gross), fee_cents: dollarsToCents(e.fee), net_cents: dollarsToCents(e.net), status: j.status }; }) });
       }

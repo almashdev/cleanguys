@@ -74,8 +74,11 @@ select test.eq('it failed later: the ask says so, Finance are told and the money
 
 select pg_temp.sv('refund_result', jsonb_build_object('id', (select id from ra), 'ok', true, 'refund', jsonb_build_object('refund_id', 're_2', 'intent_id', (select intent_id from app.payment where id = (select id from pm)), 'amount', 1, 'status', 'pending')));
 select test.eq('an old answer never brings a failed refund back', (select status from app.refund_ask where id = (select id from ra)) || ':' || (select status from app.payment where refund_id = 're_2'), 'failed:failed');
+create temp table bk as select refunded_cents from app.payment where id = (select id from pm);
 select pg_temp.sv('kit_refund_event', jsonb_build_object('p', jsonb_build_object('refund_id', 're_1', 'intent_id', (select intent_id from app.payment where id = (select id from pm)), 'amount', 1000, 'status', 'failed')));
-select test.eq('a refund that fails after it was accepted is a To-do', (select count(*) from app.todo where title like '%failed after it was accepted' and role = 'finance'), 1::bigint);
+select pg_temp.sv('kit_refund_event', jsonb_build_object('p', jsonb_build_object('refund_id', 're_1', 'intent_id', (select intent_id from app.payment where id = (select id from pm)), 'amount', 1000, 'status', 'failed')));
+select test.eq('a refund that fails after it was accepted is one To-do, however often we hear it', (select count(*) from app.todo where title like '%failed after it was accepted' and role = 'finance'), 1::bigint);
+select test.ok('and the books stay as they are', (select status from app.payment where refund_id = 're_1') = 'succeeded' and (select refunded_cents from app.payment where id = (select id from pm)) = (select refunded_cents from bk));
 create temp table rb as select (pg_temp.d('mf', 'staff_do', 'refund_ask', jsonb_build_object('job_id', (select id from jb), 'payment_id', (select id from pm), 'amount', '5', 'reason', 'Two presses')) ->> 'ask_id')::uuid as id;
 select pg_temp.sv('refund_result', jsonb_build_object('id', (select id from rb), 'ok', false, 'error', 'Refund amount is greater than the charge.'));
 select pg_temp.sv('refund_result', jsonb_build_object('id', (select id from rb), 'ok', true, 'refund', jsonb_build_object('refund_id', 're_3', 'intent_id', (select intent_id from app.payment where id = (select id from pm)), 'amount', 500, 'status', 'pending')));

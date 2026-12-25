@@ -29,11 +29,11 @@ export async function VersusPage({ parts }: { parts: string[] }) {
   const c = versusContent(a, b, place, ok);
   return (
     <>
-      <section className="bg-secondary pt-32 pb-12 md:pt-40 md:pb-16"><div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
+      <section className="bg-secondary pt-32 pb-12 md:pt-40 md:pb-16"><div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8"><div className="max-w-4xl">
         <Crumbs trail={[['Services', '/services'], [`${a.name} or ${b.name}`]]} path={c.path} />
         <h1 className="mt-6 font-heading text-4xl font-bold text-secondary-foreground sm:text-5xl">{c.title}</h1>
-        <p className="mt-6 text-xl text-muted-foreground">{c.lead}</p></div></section>
-      <section className="bg-background py-12"><div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
+        <p className="mt-6 text-xl text-muted-foreground">{c.lead}</p></div></div></section>
+      <section className="bg-background py-12"><div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <VizBoard sections={c.sections} />
       </div></section>
       {ok ? <QuoteForm defaultService={a.slug} defaultCity={place?.name} phone={f.support_phone} phoneDisplay={phoneDisplay(f.support_phone)} /> : null}

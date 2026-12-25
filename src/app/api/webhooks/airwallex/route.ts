@@ -1,4 +1,4 @@
-import { airwallexWebhook, paymentEventCalls, settlePayLink } from '@almash/kit/payments';
+import { airwallexRecordCalls, airwallexWebhook, paymentEventCalls, settlePayLink } from '@almash/kit/payments';
 import { planPaid } from '@almash/kit/plans/run';
 import type { ServerName } from '@/lib/db/types';
 import { airwallexOnly, payDb, payments } from '@/integrations/payments';
@@ -8,7 +8,8 @@ import { server } from '@/lib/db';
 // ties it to its pay link; the event then runs through the same database calls as any processor's event, claimed first
 // and marked done only once applied (a failure is released and answered 500 so Airwallex retries). A paid link settles
 // here too, so a client who closed the card window is still booked and their invoice still paid. Refund and dispute
-// events are read again from Airwallex and recorded once each.
+// events are read again from Airwallex and recorded once each (airwallexRecordCalls); one that names a payment of another
+// site on the shared account changes nothing here (0140).
 export const dynamic = 'force-dynamic';
 export async function POST(req: Request): Promise<Response> {
   const a = airwallexOnly(), secret = payments().webhookSecret;
@@ -30,18 +31,7 @@ export async function POST(req: Request): Promise<Response> {
         await settlePayLink(a, payDb, { id: link, kind: 'charge', intent_id: o.id });   // a failure releases the event, so it is sent again
         await planPaid(payDb, o.metadata?.reference ?? '');   // a plan's month (0131)
       }
-    } else if (w.other) {
-      const obj = w.other.object, objId = typeof obj.id === 'string' ? obj.id : '', intent = typeof obj.payment_intent_id === 'string' ? obj.payment_intent_id : '';
-      if (objId && intent && w.other.name.startsWith('refund.')) {
-        const r = (await a.api.refunds({ payment_intent_id: intent, page_size: 100 })).items.find((x) => x.id === objId);
-        if (r) await server('kit_refund_event', { p: { refund_id: r.id, status: String(r.status).toUpperCase() === 'FAILED' ? 'failed' : String(r.status).toUpperCase() === 'ACCEPTED' || String(r.status).toUpperCase() === 'SETTLED' ? 'succeeded' : 'pending',
-          amount: Math.round(Number(r.amount ?? 0) * 100), intent_id: intent, charge_id: null, failure_reason: r.failure_details?.message ?? null } });
-      } else if (objId && intent && w.other.name.startsWith('payment_dispute.')) {
-        const d = (await a.api.disputes({ payment_intent_id: intent, size: 100 })).items.find((x) => x.id === objId);
-        if (d) await server('kit_dispute_event', { p: { dispute_id: d.id, status: String(d.status ?? 'unknown').toLowerCase(), amount: Math.round(Number(d.amount ?? 0) * 100), reason: d.reason?.type ?? null,
-          intent_id: intent, charge_id: null, evidence_due_at: d.due_at ?? null } });
-      }
-    }
+    } else if (w.other) for (const c of await airwallexRecordCalls(a.api, w.other)) await server(`kit_${c.fn}`, c.args);
   } catch {
     await server('kit_payment_event_release', { p_id: id }).catch(() => undefined);
     return Response.json({ error: 'not applied, retry' }, { status: 500 });

@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { recoverInBrowser } from '@/lib/client-error/recover';
+import { recoverInBrowser } from '@almash/kit/client-error';
 
 // The error page says whose problem it is (ours) and what to do; the error itself is reported by path and message only.
 // A page of an older deploy or a busy server reloads once by itself and is not reported (CarmaCars Release 46).

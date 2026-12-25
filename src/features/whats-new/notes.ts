@@ -2,6 +2,13 @@ import type { ReleaseNote } from '@almash/kit/whatsnew';
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the release name is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
+  { release: 'p2026-12-25d', date: '2026-12-25', summary: 'Pages no longer reload by themselves, and the site works on older phones.',
+    items: [
+      'Everyone: after an update a line says the site was just updated. Press Refresh when you are ready.',
+      'Finance: when the bank returns a refund that already went through, a To-do asks you to pay the person another way. The books stay as they are.',
+      'Finance: Disputes lists only disputes of CleanGuys payments.',
+      'Clients on older phones see the whole site. Pages start at the same left edge, and large text stays in its place.'
+    ] },
   { release: 'p2026-12-25c', date: '2026-12-25', summary: 'A refund with no clear answer is checked again, never sent twice.',
     items: [
       'Finance and Admin: a refund the card company has not answered stays on Approvals with a To-do. Press Check again: it is never sent twice.',

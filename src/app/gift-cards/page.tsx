@@ -1,3 +1,4 @@
+import { isoDay } from '@almash/kit/time';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { PageShell } from '@/components/page-shell';
@@ -14,7 +15,7 @@ export const dynamic = 'force-dynamic';
 export const metadata: Metadata = pageMeta(SITE, { title: 'CleanGuys gift cards', description: 'Give a clean home. A CleanGuys gift card is emailed on the day you choose, works on any of our services and never expires.', path: '/gift-cards', noindex: true });
 
 interface Shop { on: boolean; shown: boolean; min_cents: number; max_cents: number }
-const day = (add = 0) => new Date(Date.now() + add * 86_400_000).toLocaleDateString('en-CA', { timeZone: 'America/Toronto' });
+const day = (add = 0) => isoDay(Date.now() + add * 86_400_000);
 
 // Buy a gift card and check what is left on one. Nothing here until an Admin turns sales on (Settings, Gift cards); with
 // sales off again, the page keeps the balance check for the cards that are out.
