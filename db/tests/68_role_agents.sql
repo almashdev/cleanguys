@@ -192,6 +192,33 @@ select test.throws('the same To do is not made twice', format($$select app._agen
 update app.todo set created_at = now() - interval '1 hour' where kind = 'agent_request';
 select test.eq('and no agent picks up what an agent asked: a person does', pg_temp.listed((select id::text from app.todo where kind = 'agent_request')), 'nobody');
 select test.eq('Finance and Admin have no tool that closes a To do', (select count(*) from app.agent_tool where role in ('finance', 'admin') and name in ('todo_close', 'todo_snooze')), 0::bigint);
+-- ---- a live chat nobody has waits 2 minutes, one a person has waits 10, and a person can step in at any time
+insert into app.chat_conversation (id, status, name, visitor_seen_at) values (test.id('cg:soon'), 'waiting', 'Sue Soon', now());
+insert into app.chat_message (conversation_id, sender, body, at) values (test.id('cg:soon'), 'visitor', 'Are you open on Sunday?', now() - interval '1 minute');
+select test.eq('a chat of one minute is still for a person', pg_temp.listed('chat:' || test.id('cg:soon') || '@%'), 'nobody');
+create function pg_temp.asked(p interval) returns void language sql as $$
+  update app.chat_message set at = now() - p where conversation_id = test.id('cg:soon') and sender = 'visitor';
+  update app.reply_event set received_at = now() - p where channel = 'chat' and ref = test.id('cg:soon')::text $$;
+select pg_temp.asked('3 minutes');
+select test.eq('after two minutes the agent gets it', pg_temp.listed('chat:' || test.id('cg:soon') || '@%'), 'sales:inbox');
+update app.chat_conversation set staff_typing_at = now() where id = test.id('cg:soon');
+select test.eq('not while a person writes', pg_temp.listed('chat:' || test.id('cg:soon') || '@%'), 'nobody');
+insert into app.agent_item (role, source, source_ref, title, status, claimed_at) values ('sales', 'inbox', 'chat:' || test.id('cg:soon') || '@1', 'A chat', 'running', now()) returning id as item \gset
+select pg_temp.use('sales', :'item', 'chat', jsonb_build_object('id', test.id('cg:soon'))), pg_temp.use('sales', :'item', 'facts');
+select test.ok('and an agent that had it already stays out', pg_temp.does('sales', :'item', 'chat_reply', jsonb_build_object('id', test.id('cg:soon'), 'body', 'Thanks for writing. Which service do you need?')) ~ '(person|team member) is (writing|answering)');
+update app.chat_conversation set staff_typing_at = null, status = 'human', assigned_to = test.id('staff:js') where id = test.id('cg:soon');
+select test.eq('a chat a person has is not the agent''s after three minutes', pg_temp.listed('chat:' || test.id('cg:soon') || '@%'), 'nobody');
+select test.ok('nor may an agent answer in it', pg_temp.does('sales', :'item', 'chat_reply', jsonb_build_object('id', test.id('cg:soon'), 'body', 'Thanks for writing. Which service do you need?')) ~ 'person is answering' or pg_temp.does('sales', :'item', 'chat_reply', jsonb_build_object('id', test.id('cg:soon'), 'body', 'Thanks for writing. Which service do you need?')) ~ 'team member is answering');
+select pg_temp.asked('11 minutes');
+select test.eq('after ten minutes the agent helps the visitor', pg_temp.listed('chat:' || test.id('cg:soon') || '@%'), 'sales:inbox');
+update app.chat_conversation set status = 'waiting', assigned_to = null where id = test.id('cg:soon');
+select pg_temp.asked('3 minutes');
+select test.eq('a chat nobody has is answered', pg_temp.does('sales', :'item', 'chat_reply', jsonb_build_object('id', test.id('cg:soon'), 'body', 'Thanks for writing. Which service do you need?')), 'done');
+select test.eq('and waits no more', pg_temp.listed('chat:' || test.id('cg:soon') || '@%'), 'nobody');
+update app.agent_setting set swept_at = now() - interval '51 seconds';
+select test.ok('the list is made again after a minute', not (app._agent_sweep() ? 'why'));
+select test.eq('and not sooner', app._agent_sweep() ->> 'why', 'just ran');
+
 -- leave the later suites as they were: agents off, no work of theirs
 update app.agent_role set enabled = false where true;
 delete from app.agent_item where true;
