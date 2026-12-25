@@ -7,6 +7,8 @@
 - A refund the processor still works on counts as given back. If it fails later, the ask shows failed and Finance get a To-do.
 - A voided gift card's refund that failed gets a new key on the next try.
 - The Airwallex webhook sent refund and chargeback events to the database in the wrong shape, so none could be recorded. Fixed.
+- The books called account 1000 by an old processor's name. It is Card processor balance now.
+- The To-do for a problem a client reports says it in words.
 
 Test: db/tests/19_job_money.sql, db/tests/35_gift_cards.sql, src/server/refund.test.ts, src/app/api/webhooks/airwallex/route.test.ts, src/features/mobile/slices/staff.test.ts, tests/e2e/quote-to-job.spec.ts.
 

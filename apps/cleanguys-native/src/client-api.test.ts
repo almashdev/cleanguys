@@ -20,7 +20,7 @@ test('the home parts are the website filters', () => {
   assert.ok(DONE_JOB.has('cancelled'));
 });
 test('dates, steps and addresses read as the site writes them', () => {
-  assert.equal(longDay('2026-11-20'), 'Friday, November 20'); assert.equal(longDay(null), ''); assert.equal(longDay('2026-12-25T00:11:00Z'), 'Thursday, December 24');
+  assert.equal(longDay('2026-11-20'), 'Friday, November\u00a020'); assert.equal(longDay(null), ''); assert.equal(longDay('2026-12-25T00:11:00Z'), 'Thursday, December\u00a024');
   assert.equal(dateTo('2026-11-08T15:00:00Z'), 'Nov 8, 2026');
   assert.ok(isDay('2026-12-04')); assert.ok(!isDay('soon')); assert.ok(!isDay('2026-13-45'));
   const steps = ['quote_accepted', 'scheduled', 'en_route', 'in_progress', 'completed', 'paid'];

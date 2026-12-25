@@ -17,7 +17,7 @@ test('the crew wrappers call the crew routes with the crew role', async () => {
 });
 
 test('helpers: days, clocks, prices, missing fields', () => {
-  assert.equal(longDay('2026-11-20'), 'Friday, November 20');
+  assert.equal(longDay('2026-11-20'), 'Friday, November\u00a020');
   assert.equal(longDay(null), '');
   assert.equal(slot({ start: '08:30:00', end: '10:00:00' }), '08:30 to 10:00');
   assert.ok(isDay('2026-12-24') && !isDay('2026-13-40') && !isDay('tomorrow'));

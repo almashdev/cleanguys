@@ -1,9 +1,9 @@
 [
   {
     "id": "r4-3",
-    "title": "Release 4.3 (December 25, 2026)",
-    "date": null,
-    "summary": "Migrations 0119 to 0137. Kit 0.60.1.",
+    "title": "Release 4.3: every open request finished",
+    "date": "2026-12-25",
+    "summary": "clients get a price range, a friend link, plans and a promise to put a job right; referral partners and gift cards open two new ways to win work; the crew runs the day from one screen, and the website and the app share one menu on every device.",
     "points": [
       "One menu and one header for the staff, Admin, client and crew portals, on a phone, a tablet and a computer. Every page is in the menu of the roles that may use it.",
       "Quote form: several services, answers per service, photos, how to get in, and a price range once an Admin sets the rates.",
@@ -16,8 +16,8 @@
   {
     "id": "r4-2",
     "title": "Release 4 part 2: the shared ledger and the phone app",
-    "date": null,
-    "summary": "",
+    "date": "2026-11-20",
+    "summary": "clients and crews have a phone app, and the books balance every dollar by Toronto time.",
     "points": [
       "The books run on the shared @almash/ledger package, with Toronto-time dates (change 0052).",
       "The CleanGuys phone app (clients: quote and jobs; crew: today, offers, status, clock), built from apps/cleanguys-native with Expo; its API is /api/m/v1.",
@@ -28,7 +28,7 @@
   {
     "id": "r4-1",
     "title": "R4 part 1: evidence for every fee, disputes, listings, lead sources, staff access, faster pages",
-    "date": null,
+    "date": "2026-11-20",
     "summary": "every fee CleanGuys charges now carries its proof before it reaches an invoice, a dispute is answered from a ready evidence pack, each lead says where it came from, listings that find crews and clients are written and tracked per service, and every page answers a tap at once.",
     "points": [
       "A fee (no-show, lockout, extra time, damage) reaches you only once its photos and what happened are on file.",
@@ -42,7 +42,7 @@
   {
     "id": "r3-2",
     "title": "R3 part 2: R2 rows left, scheduling and the crew day, tips, CleanGuys' own books",
-    "date": null,
+    "date": "2026-11-16",
     "summary": "Dispatch finds any job in one search and schedules crews against their real calendars (hours, time off, travel time), clashes are caught at once, repeat cleans book themselves, crews clock in and out on their phones, clients tip the crew at checkout, after the job or from the job-done email, and CleanGuys keeps its own books: every dollar posted within minutes, with the GST/HST return ready...",
     "points": [
       "Add the job to your calendar on the job page and in the booked email, once the date is set.",

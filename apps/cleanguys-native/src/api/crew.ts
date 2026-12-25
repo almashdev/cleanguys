@@ -92,7 +92,7 @@ export type CrewApi = ReturnType<typeof createCrewApi>;
 /** "2026-11-20" as "Friday, November 20" (a calendar date, no time zone shift), like the site's longDay. */
 export function longDay(d: string | null | undefined): string {
   if (!d || !/^\d{4}-\d{2}-\d{2}/.test(d)) return '';
-  return new Date(`${d.slice(0, 10)}T12:00:00Z`).toLocaleDateString('en-CA', { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC' });
+  return new Date(`${d.slice(0, 10)}T12:00:00Z`).toLocaleDateString('en-CA', { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC' }).replace(/ (\d+)$/, '\u00a0$1');
 }
 /** A moment as Toronto day and clock, like the site's when(). */
 export function when(iso: string | null | undefined): string {
