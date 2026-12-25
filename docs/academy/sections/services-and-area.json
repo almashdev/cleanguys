@@ -7,7 +7,7 @@
       "title": "Our services",
       "scenes": [
         {
-          "caption": "The site offers seven services: window cleaning, gutter cleaning, pressure washing, driveway sealing, landscaping, snow removal and junk removal.",
+          "caption": "The site offers nine services: window cleaning, gutter cleaning, pressure washing, driveway sealing, landscaping, snow removal, junk removal, leaf cleanup and spring cleanup.",
           "points": [
             "Homes and businesses",
             "Prices come from the quote, never from memory"
@@ -23,6 +23,17 @@
         },
         {
           "caption": "Each lead shows Service area: inside, outside or not known yet. Outside still gets a polite answer."
+        }
+      ]
+    },
+    {
+      "title": "What moves the price",
+      "scenes": [
+        {
+          "caption": "The quote form takes several services at once, a few answers about the property, photos and how to get in. Each service page says what moves its price: size, height, access and condition.",
+          "points": [
+            "A price range shows only for services whose rates an Admin has filled in"
+          ]
         }
       ]
     },
@@ -108,7 +119,7 @@
         "Gutter cleaning"
       ],
       "answer": 3,
-      "explain": "The seven services are windows, gutters, pressure washing, driveway sealing, landscaping, snow removal and junk removal.",
+      "explain": "The nine services are windows, gutters, pressure washing, driveway sealing, landscaping, snow removal, junk removal, leaf cleanup and spring cleanup.",
       "joke": 1
     },
     {

@@ -31,6 +31,23 @@
       ]
     },
     {
+      "title": "Switches that are yours",
+      "scenes": [
+        {
+          "caption": "Agent switches turns each role's agent on or off. Read its first answers each day after you switch it on.",
+          "points": [
+            "Every agent starts off"
+          ]
+        },
+        {
+          "caption": "Settings turns gift cards and seasonal reminders on. Services holds the estimate rates: no price range shows on the site until you fill them in."
+        },
+        {
+          "caption": "Staff access restores a person suspended after 5 days without use. Investor deck and its updates are written from each release."
+        }
+      ]
+    },
+    {
       "title": "See it",
       "scenes": [
         {

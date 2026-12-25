@@ -37,6 +37,40 @@
       ]
     },
     {
+      "title": "The menu and What's new",
+      "scenes": [
+        {
+          "caption": "One menu holds every page, in groups by the work: Today, Clients, Jobs, Money, Growth, Admin, System and Help. You see only the pages your role uses.",
+          "points": [
+            "On a phone the four pages you open most sit at the foot, then the whole menu"
+          ]
+        },
+        {
+          "caption": "What's new opens once after a release and says what changed for you. Open it again from the bar at any time. Report a bug sits beside it."
+        },
+        {
+          "caption": "Use the portal at least once every 5 days. After 5 days in a row without use the account is suspended, with an email on day 3.",
+          "points": [
+            "Ask for my access back sends your request to an Admin"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Your role's agent",
+      "scenes": [
+        {
+          "caption": "Each role has one agent. Open Agents, write what it should do, add details and press Ask. The answer shows on the same page a few minutes later.",
+          "points": [
+            "It works only once an Admin switched it on"
+          ]
+        },
+        {
+          "caption": "An agent prepares work and answers people who wait. It never moves money, changes access or sets a price. What it cannot finish becomes a To-do that starts with AG-."
+        }
+      ]
+    },
+    {
       "title": "See it",
       "scenes": [
         {

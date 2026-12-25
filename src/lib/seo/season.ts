@@ -30,7 +30,7 @@ export function monthSpan(on: readonly boolean[]): string {
 interface Rule { good: (t: number, month: number) => boolean; why: string; often: string; ready: readonly string[] }
 const warm = (min: number) => (t: number) => t >= min;
 const RULES: Record<string, Rule> = {
-  'window-cleaning': { good: warm(5), why: 'These months average 5 degrees or more, so water does not freeze on the glass.',
+  'window-cleaning': { good: warm(5), why: 'These months average 5 degrees or more, so frost seldom stops the work.',
     often: 'Twice a year suits many homes: once in spring to take off winter grime, once in fall before the cold. Storefronts and lobbies often need it every month.',
     ready: ['Close the windows and unlock any that need opening.', 'Move plants and ornaments off the inside sills if you want the inside done.', 'Tell us about a window that leaks or a screen that is stuck.'] },
   'gutter-cleaning': { good: (t, m) => (m === 3 || m === 4 || m === 9 || m === 10) && t > 2, why: 'Spring clears what winter left, and late fall clears the leaves before water can freeze in the troughs.',
