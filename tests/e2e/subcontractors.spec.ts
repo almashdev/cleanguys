@@ -71,6 +71,8 @@ test('a company applies, is approved, signs in, takes an offer, finishes the job
   await expect(page.getByText('Saved.')).toBeVisible();
   await page.getByTestId('insurance-file-input').setInputFiles({ name: 'insurance.png', mimeType: 'image/png', buffer: PNG });
   await page.getByLabel('Expires on').first().fill(sql(`select to_char(current_date + 200, 'YYYY-MM-DD')`));
+  // the file is with us first: pressed while it is still on its way, the form saves later by itself and says so
+  await expect(page.getByTestId('insurance-file').locator('[data-state="done"]')).toBeVisible();
   await page.getByRole('button', { name: 'Upload the insurance proof' }).click();
   await expect(page.getByText('Uploaded. Dispatch checks it within one business day.')).toBeVisible();
   await expectAccessible(page, 'onboarding');
