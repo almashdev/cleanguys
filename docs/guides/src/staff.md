@@ -114,13 +114,26 @@ Every form on the site lands in **Leads**, newest first.
 
 1. Open **Schedule**. The week shows days across and companies down, with hours, time off and jobs; on a phone it lists each day. **Week before** and **Week after** move the board. **To schedule** lists the booked jobs with no company or date.
 2. On a job, **Who is free** lists the companies that do the service in the area: free, or why not (time off, outside hours, a full day, busy with another job plus travel time) with the next free slot.
-3. **Schedule the job** refuses a company that is not free. Tick **Book anyway** only when the company agreed; the clash shows in red on the job and the board, and Dispatch get an urgent alert. A company's own time off on a booked day alerts you the same way.
+3. **Schedule the job** refuses a company that is not free and offers the nearest free times and other free companies under **Free instead**. A tap fills the form; press the button to save it. Tick **Book anyway** only when the company agreed; the clash shows in red on the job and the board, and Dispatch get an urgent alert. A company's own time off on a booked day alerts you the same way.
 4. First-come offers go only to companies free that day, and a company cannot accept a job its calendar has no room for.
 5. **Repeat this job** every few weeks, with a last date if there is one. Each visit is made two weeks ahead with the same company when it is free, else a To-do for you. **Pause**, **Resume** or **End the repeat** on the job or the board.
 6. **Crew notes and hours** on a job shows the company's clock in and out and its notes; **Add the note** sends one to the company.
 7. A client moves a job online up to two times and not in the last 24 hours; after that they call. A moved or cancelled job tells its company at once.
 8. A job in amber has weather it cannot take. Dispatch get a To-do the day before. On the job, **Offer another day** fills in the next fine day: agree it with the client, then press **Save the new schedule**. Nothing moves by itself.
 9. A done job with no before or after photo makes a To-do and one reminder to the company. It closes itself when the photo arrives.
+
+## Before a job starts (Dispatch) {#job-start}
+> blurb: Good to go or Not yet, and what alerts you near the start.
+
+1. Open **Check-ins**. **Starting today and in the next two days** lists each job with **Good to go**, or **Not yet** and what is missing. Open the job for the same list with a button for each thing.
+2. A job is good to go when the agreement is signed, or the office booked it with a reason, the deposit is paid, a crew and a day are set, and the company's insurance and WSIB are valid. The arrival time, the address, a clash and the weather are shown and do not hold it.
+3. The crew sees the same list without anything about money. It cannot press **Start the job** while the client has not confirmed the booking.
+4. A job that is not ready one day before its start makes a To-do. In the last two hours the alert comes back every ten minutes until the job is ready.
+5. A crew that is not on the way 20 minutes after the arrival window ends makes a To-do: call the crew, then the client.
+6. A client writes "I'm outside", or a crew writes that nobody is there? That makes a To-do with their words. It comes back every ten minutes too.
+7. Close the To-do when somebody has it in hand: the alerts stop. A To-do closes itself when the job is ready or has started. An Admin changes the hours and minutes in **Settings**, under scheduling.
+
+> Watch out: calls and texts on the shared phone line are not read for these To-dos, only messages on the job, the website chat and the crew's notes.
 
 ## Subcontractor companies (Dispatch) {#subcontractors}
 > blurb: Applications, onboarding, documents, pausing a company.

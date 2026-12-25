@@ -187,20 +187,25 @@ export function ConfirmSheet({ ask, busy, onConfirm, onCancel }: { ask: Confirm 
 
 /** A site action as a native form: the hidden values, the fields, the button and the answer. A form that went through
  *  is cleared and `onDone` reloads the page; a refusal keeps what was typed. */
-export function ActForm({ name, label, hidden = {}, fields = [], kind = 'primary', onDone, extra, guide }: {
+export function ActForm({ name, label, hidden = {}, fields = [], kind = 'primary', onDone, extra, guide, freeTimes }: {
   name: string; label: string; guide?: string; hidden?: Record<string, string>; fields?: F[]; kind?: 'primary' | 'quiet'; onDone?: (d: Done) => void; extra?: () => Params;
+  /** a schedule form: what names the job when a refusal asks for the nearest free times */ freeTimes?: Record<string, string>;
 }) {
   const [values, setValues] = useState<Record<string, string | boolean>>(() => initOf(fields));
   const [busy, setBusy] = useState(false); const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [free, setFree] = useState<Array<{ label: string; set: Record<string, string> }>>([]);
   const [ask, setAsk] = useState<{ c: Confirm; params: Params } | null>(null);
   const set = (k: string, v: string | boolean) => setValues((o) => ({ ...o, [k]: v }));
   const need = missing(fields.filter((f) => f.need).map((f) => [f.k, f.need!] as [string, string]), values);
   async function send(params: Params) {
     if (busy) return;
-    setBusy(true); setMsg(null);
+    setBusy(true); setMsg(null); setFree([]);
     const r = await staff.act(name, params);
     setBusy(false);
-    if (!r.ok) { setAsk(null); setMsg({ ok: false, text: r.error }); return; }
+    if (!r.ok) { setAsk(null); setMsg({ ok: false, text: r.error });
+      if (freeTimes) { const f = await staff.read<typeof free>('job_free_times', { ...freeTimes, ...Object.fromEntries(['fleet_id', 'date', 'start', 'end'].map((k) => [k, String(params[k] ?? '')])) }); if (f.ok) setFree(f.data); }
+      return;
+    }
     // a money action asks first: the same fields are sent again only after Confirm
     if (r.data.confirm) { setAsk({ c: r.data.confirm, params }); return; }
     setAsk(null); success(); setMsg({ ok: true, text: r.data.message }); setValues(initOf(fields)); onDone?.(r.data);
@@ -215,6 +220,7 @@ export function ActForm({ name, label, hidden = {}, fields = [], kind = 'primary
       <FormFields fields={fields} values={values} set={set} />
       {guide ? <GuideTarget name={guide}><Button title={label} kind={kind} busy={busy} onPress={go} /></GuideTarget> : <Button title={label} kind={folds ? 'primary' : kind} busy={busy} onPress={go} />}
       {msg ? <Note kind={msg.ok ? 'ok' : 'bad'}>{msg.text}</Note> : null}
+      {free.length ? <><P quiet>Free instead. A tap fills the form; nothing is saved until you press the button.</P>{free.map((f) => <Button key={f.label} kind="quiet" title={f.label} onPress={() => { setValues((o) => ({ ...o, ...f.set })); setFree([]); setMsg(null); }} />)}</> : null}
       <ConfirmSheet ask={ask?.c ?? null} busy={busy} onCancel={() => setAsk(null)} onConfirm={() => { if (ask) send(confirmed(ask.params, ask.c) as Params); }} />
     </View></Fold>
   );

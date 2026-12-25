@@ -180,6 +180,8 @@ export const JOBS: readonly Job[] = [
   { name: 'game_purge', dailyAt: '03:30', run: () => server('job_game_purge') },
   // subcontractors (0037): offers that ran out, documents near or past expiry; approved payouts after their hold
   { name: 'sub_watch', every: 5, run: () => server('job_sub_watch') },
+  // near the start of a job (0160): not ready, a crew that has not started, somebody at the door
+  { name: 'job_start_watch', every: 1, run: () => server('job_start_watch') },
   { name: 'photo_watch', every: 60, run: () => server('job_photo_watch') },
   // the forecast for outdoor jobs (0128), before the day starts and in the afternoon before the next one
   { name: 'weather_morning', dailyAt: '06:10', run: () => readWeather() },
@@ -228,7 +230,7 @@ export async function runTick(now = new Date()) {
     heal: () => server('kit_job_heal')
   }, now, torontoOffsetMinutes(now));
   // quiet minutes are not logged; a failure always is
-  const worth = results.filter((r) => !r.ok || !['request_waiting', 'texts', 'pdf_jobs', 'heal', 'admin_digest', 'glance'].includes(r.name));
+  const worth = results.filter((r) => !r.ok || !['request_waiting', 'texts', 'pdf_jobs', 'heal', 'admin_digest', 'glance', 'job_start_watch'].includes(r.name));
   if (worth.length) await server('job_log', { runs: worth }).catch(() => {});
   return results;
 }

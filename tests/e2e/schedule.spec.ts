@@ -30,6 +30,12 @@ test('Dispatch schedule with the calendar, a clash is refused or booked anyway, 
   await schedule('10:00', '12:00');
   await page.getByRole('button', { name: 'Schedule the job' }).click();
   await expect(page.getByText(/This crew is not free then: Busy with job/)).toBeVisible();
+  // the nearest free time fills the form; then the taken one is booked anyway
+  const instead = page.getByTestId('free-instead').getByRole('button');
+  await expect(instead.first()).toContainText('at 11:30 a.m.');
+  await instead.first().click();
+  await expect(page.locator('form input[name="start"]')).toHaveValue('11:30');
+  await schedule('10:00', '12:00');
   await page.getByLabel('Book anyway').check();
   await page.getByRole('button', { name: 'Schedule the job' }).click();
   await expect(page.getByText('Scheduled. The client and the company have the date by email.')).toBeVisible();

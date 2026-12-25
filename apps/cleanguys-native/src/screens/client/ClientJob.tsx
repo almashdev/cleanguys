@@ -40,6 +40,12 @@ function Contact({ j, reload }: { j: JobView; reload: () => Promise<void> }) {
 }
 function Change({ j, reload }: { j: JobView; reload: () => Promise<void> }) {
   const act = useAct(); const [open, setOpen] = useState<'' | 'date' | 'hours' | 'cancel'>(''); const [date, setDate] = useState(''); const [note, setNote] = useState(''); const [hours, setHours] = useState('1'); const [reason, setReason] = useState(''); const [ok, setOk] = useState(false);
+  const [free, setFree] = useState<Array<{ label: string; set: { date: string; anyway?: '1' } }>>([]);
+  const move = async (day: string, anyway = false) => {
+    setFree([]);
+    if (await act.run(() => cl.jobChange(j.id, { kind: 'reschedule', date: day, note, anyway }), reload)) return;
+    const r = await cl.freeDays(j.id, day); if (r.ok) setFree(r.data);
+  };
   const toggle = (k: typeof open) => { setOpen(open === k ? '' : k); act.say(''); };
   const cx = j.cancel;
   return (
@@ -47,7 +53,8 @@ function Change({ j, reload }: { j: JobView; reload: () => Promise<void> }) {
       <Card>
         <Button kind="quiet" title="Move the date (same price)" onPress={() => toggle('date')} />
         {open === 'date' ? <><DateField label="New date" value={date} onChange={setDate} min={torontoToday()} /><Field label="Note (optional)" value={note} onChangeText={setNote} maxLength={500} />
-          <Msg m={act.msg} /><Button title="Ask for this date" busy={act.busy} onPress={() => isDay(date) ? act.run(() => cl.jobChange(j.id, { kind: 'reschedule', date, note }), reload) : act.say('Choose the new day.')} /></> : null}
+          <Msg m={act.msg} /><Button title="Ask for this date" busy={act.busy} onPress={() => isDay(date) ? move(date) : act.say('Choose the new day.')} />
+          {free.length ? <P quiet>Ask for</P> : null}{free.map((f) => <Button key={f.label} kind="quiet" title={f.label} busy={act.busy} onPress={() => { setDate(f.set.date); move(f.set.date, f.set.anyway === '1'); }} />)}</> : null}
       </Card>
       <Card>
         <Button kind="quiet" title="Add hours to the job" onPress={() => toggle('hours')} />

@@ -11,11 +11,12 @@ import { server, showable } from '@/lib/db';
 import { clientIp, rateKey } from '@/server/request';
 import { busy, payLink, said, SLOW, TOKEN } from '@/server/pay-link';
 import { clientEmail } from '@/server/client';
+import type { FormChoice } from '@/server/actions/staff';
 
 // What a client does by their private links (the quote, the agreement, the pay page, the invoice) and in their
 // account. The link or the signed-in email is the key; every rule is checked again in the database. The card goes to
 // the payment provider's own frame, never to this server.
-export interface ClientState { ok: boolean; message: string }
+export interface ClientState { ok: boolean; message: string; choices?: FormChoice[] }
 // ------------------------------------------------------------------ the quote
 export async function applyCode(_: ClientState, f: FormData): Promise<ClientState> {
   const token = String(f.get('token') ?? '');
@@ -158,10 +159,14 @@ export async function askQuote(_: ClientState, f: FormData): Promise<ClientState
 export async function askChange(_: ClientState, f: FormData): Promise<ClientState> {
   const email = await mine();
   if (!email) return { ok: false, message: 'Sign in again to continue.' };
-  const id = String(f.get('job_id') ?? '');
+  const id = String(f.get('job_id') ?? ''), date = String(f.get('date') ?? '');
   try {
-    await server('job_change_ask', { email, job_id: id, kind: String(f.get('kind') ?? ''), date: String(f.get('date') ?? ''), hours: String(f.get('hours') ?? ''), note: String(f.get('note') ?? '').slice(0, 500) });
-  } catch (e) { return { ok: false, message: showable(e) }; }
+    await server('job_change_ask', { email, job_id: id, kind: String(f.get('kind') ?? ''), date, hours: String(f.get('hours') ?? ''), note: String(f.get('note') ?? '').slice(0, 500), anyway: String(f.get('anyway') ?? '') });
+  } catch (e) {
+    // the crew is not free that day: the nearest days it is free (0160)
+    const choices = f.get('kind') === 'reschedule' ? await server<FormChoice[]>('client_free_days', { email, id, date }).catch(() => []) : [];
+    return { ok: false, message: showable(e), choices };
+  }
   revalidatePath(`/account/jobs/${id}`);
   return { ok: true, message: 'Request sent. Our dispatch team answers by email within one business day.' };
 }
