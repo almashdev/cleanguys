@@ -15,10 +15,10 @@ export function StaffApprovals() {
   const rows = r.data ?? [];
   return (
     <ListPage<Ask> title="Approvals" sub="Nobody approves a refund they asked for. The client is emailed when the refund is sent." read={r} rows={rows}
-      top={<P quiet>{`${rows.filter((x) => x.status === 'waiting').length} waiting`}</P>} empty="Nothing waits for approval." keyOf={(x) => x.id}
+      top={<P quiet>{[`${rows.filter((x) => x.status === 'waiting').length} waiting`, rows.some((x) => x.status === 'approved') ? `${rows.filter((x) => x.status === 'approved').length} to check` : ''].filter(Boolean).join(', ')}</P>} empty="Nothing waits for approval." keyOf={(x) => x.id}
       render={(x) => (
         <View style={{ gap: space.s }}>
-          <Go title={`${dollars(x.amount_cents)} on ${x.job_number}`} detail={[x.reason, `asked by ${x.asked_by}`, when(x.created_at), x.decided_by ? `decided by ${x.decided_by}` : null, x.error].filter(Boolean).join(' · ')} onPress={() => go('StaffJob', { id: x.job_id })} />
+          <Go title={`${dollars(x.amount_cents)} on ${x.job_number}`} detail={[x.reason, `asked by ${x.asked_by}`, when(x.created_at), x.decided_by ? `decided by ${x.decided_by}` : null, x.status === 'approved' ? null : x.error].filter(Boolean).join(' · ')} onPress={() => go('StaffJob', { id: x.job_id })} />
           {x.status === 'waiting' && !x.mine
             ? <ActForm name="decideRefund" label="Save" hidden={{ id: x.id }} fields={[{ k: 'answer', label: 'Decision', type: 'select', options: [['approve', 'Approve and send'], ['decline', 'Decline']] }]} onDone={r.reload} />
             : x.status === 'approved'

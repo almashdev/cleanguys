@@ -16,15 +16,16 @@ export default async function Approvals() {
   let rows: Ask[];
   try { rows = await door<Ask[]>(me, 'staff_read', 'approvals'); } catch (e) { if (e instanceof Refusal) return <Empty>{e.message}</Empty>; throw e; }
   const waiting = rows.filter((r) => r.status === 'waiting');
+  const toCheck = rows.filter((r) => r.status === 'approved').length;
   return (
     <>
       <PageTitle title="Approvals" sub="Nobody approves a refund they asked for. The client is emailed when the refund is sent." />
-      <Card title={`${waiting.length} waiting`}>
+      <Card title={`${waiting.length} waiting${toCheck ? `, ${toCheck} to check` : ''}`}>
         {rows.length === 0 ? <Empty>Nothing waits for approval.</Empty> : (
           <ul className="divide-y divide-slate-100">{rows.map((a) => (
             <li key={a.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
               <div><p className="font-semibold">{dollars(a.amount_cents)} on <Link className="underline" href={`/staff/jobs/${a.job_id}`}>{a.job_number}</Link></p>
-                <p className="text-sm text-slate-700">{a.reason} · asked by {a.asked_by} · {when(a.created_at)}{a.decided_by ? ` · decided by ${a.decided_by}` : ''}{a.error ? ` · ${a.error}` : ''}</p></div>
+                <p className="text-sm text-slate-700">{a.reason} · asked by {a.asked_by} · {when(a.created_at)}{a.decided_by ? ` · decided by ${a.decided_by}` : ''}{a.error && a.status !== 'approved' ? ` · ${a.error}` : ''}</p></div>
               {a.status === 'waiting' && !a.mine ? (
                 <ActionForm action={decideRefund} label="Save" hidden={{ id: a.id }}><label className="text-sm font-semibold">Decision<select name="answer" className="mt-1 block min-h-11 rounded-md border border-slate-300 bg-white px-2"><option value="approve">Approve and send</option><option value="decline">Decline</option></select></label></ActionForm>
               ) : a.status === 'approved' ? (
