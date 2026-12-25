@@ -57,7 +57,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with: { name: standalone, path: .next/standalone, include-hidden-files: true, retention-days: 3 }
       - if: failure()
-        run: tail -n 80 /tmp/cleanguys-server.log || true
+        run: tail -n 80 /tmp/cleanguys-server.log /tmp/cleanguys-desktop-server.log || true
       - if: failure()
         uses: actions/upload-artifact@v4
         with: { name: lighthouse, path: test-results/lighthouse, if-no-files-found: ignore, retention-days: 3 }
