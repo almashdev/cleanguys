@@ -5,7 +5,8 @@ import type { EmailRuleRow } from '@almash/kit/ui';
 import type { ReplyChannelRow } from '@almash/kit/reply-watch/model';
 import { door, server, type DoorCall } from '@/lib/db';
 import type { DoorNames } from '@/lib/db/types';
-import { ADMIN_COPY, ADMIN_NAV, JOB_FILTERS, JOB_STATUSES, JOB_WORKING, sitesSub, staffAccessSub } from '@/features/admin/copy';
+import { settingText } from '@/features/admin/setting-text';
+import { ADMIN_COPY, ADMIN_NAV, JOB_FILTERS, JOB_STATUSES, JOB_WORKING, sitePlanLine, sitesSub, staffAccessSub, type SitePlanRow } from '@/features/admin/copy';
 import { stuckPayout, type StuckPayout } from '@/features/admin/payouts';
 import { dollars } from '@/lib/money';
 import { adminCustomers, adminDashboard, adminFinancials, adminFleetFee, adminFleets, adminInvoiceStatus, adminInvoices, adminJob, adminJobMessage, adminJobSave, adminJobs, adminServiceSave, adminServices } from '@/features/admin/legacy';
@@ -67,12 +68,13 @@ export const READS: Record<string, (me: AppStaff, p: P) => Promise<unknown>> = {
     return { ...d, failed: d.failed.map((f) => ({ ...f, ...stuckPayout(f) })), copy: ADMIN_COPY.payouts };
   },
   settings: async (me) => {
-    const [settings, legal, emailRules] = await Promise.all([door(me, 'admin_read', 'settings'), door(me, 'admin_read', 'legal'), server<EmailRuleRow[]>('kit_admin_email_rules_read', { p_by: me.id })]);
-    return { settings, legal, emailRules, copy: ADMIN_COPY.settings };
+    const [settings, legal, emailRules] = await Promise.all([door<Array<{ value: unknown }>>(me, 'admin_read', 'settings'), door(me, 'admin_read', 'legal'), server<EmailRuleRow[]>('kit_admin_email_rules_read', { p_by: me.id })]);
+    // a list or a table goes as the text its box shows, also for the apps installed before 0112
+    return { settings: settings.map((s) => (typeof s.value === 'object' && s.value !== null ? { ...s, value: settingText(s.value) } : s)), legal, emailRules, copy: ADMIN_COPY.settings };
   },
   sites: async (me) => {
-    const d = await door<{ fee_pct: number; root: string; domain_price_cents: number; grace_days: number }>(me, 'admin_read', 'wl_sites');
-    return { ...d, sub: sitesSub(d.fee_pct, d.root, dollars(d.domain_price_cents), d.grace_days), copy: ADMIN_COPY.sites };
+    const d = await door<{ fee_pct: number; root: string; domain_price_cents: number; grace_days: number; rows: SitePlanRow[] }>(me, 'admin_read', 'wl_sites');
+    return { ...d, rows: d.rows.map((x) => ({ ...x, plan_line: sitePlanLine(x) })), sub: sitesSub(d.fee_pct, d.root, dollars(d.domain_price_cents), d.grace_days), copy: ADMIN_COPY.sites };
   },
   staff_access: async (me) => { const d = await door<{ days: number }>(me, 'admin_read', 'staff_access'); return { ...d, sub: staffAccessSub(d.days), copy: ADMIN_COPY.staffAccess }; },
   replyChannels: async (me) => ({ rows: await door<ReplyChannelRow[]>(me, 'admin_read', 'reply_channels'), copy: ADMIN_COPY.replyChannels }),
@@ -192,6 +194,10 @@ export const ACTS: Record<string, (me: AppStaff, p: P) => Promise<Out>> = {
     if (p.fee_pct !== undefined) q.fee_pct = str(p, 'fee_pct', 6);
     if (str(p, 'status', 10)) { q.status = str(p, 'status', 10); q.reason = str(p, 'reason', 300); }
     return doorAct(me, 'admin_do', 'wl_site', q, 'Saved.');
+  },
+  sitePlan: (me, p) => {
+    const on = str(p, 'do', 5) === 'grant';
+    return doorAct(me, 'admin_do', 'wl_plan', { fleet_id: str(p, 'fleet_id', 40), do: on ? 'grant' : 'end', until: str(p, 'until', 10), note: str(p, 'note', 300) }, on ? ADMIN_COPY.sites.proOn : ADMIN_COPY.sites.proOff);
   },
   saveFloor: async (me, p) => {
     const raw = str(p, 'floor', 12).replace(/[$,\s]/g, '');

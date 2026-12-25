@@ -100,6 +100,11 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `subcontractor_domain_payment_failed` | subcontractor | transactional | Your own domain payment failed | yes |
 | `subcontractor_domain_ending` | subcontractor | transactional | Your own domain ends soon | yes |
 | `subcontractor_domain_ended` | subcontractor | transactional | Your site is back on its free address | yes |
+| `subcontractor_plan_on` | subcontractor | transactional | Pro is on for your site (the first month's receipt, or included by an Admin) | yes |
+| `subcontractor_plan_receipt` | subcontractor | transactional | Pro renewed: receipt | yes |
+| `subcontractor_plan_payment_failed` | subcontractor | transactional | Your Pro payment did not go through (again two days before the grace ends) | yes |
+| `subcontractor_plan_ending` | subcontractor | transactional | Pro ends soon | yes |
+| `subcontractor_plan_ended` | subcontractor | transactional | Your site is on the free plan | yes |
 | `subcontractor_new_lead` | subcontractor | transactional | New request from your site | yes |
 | `subcontractor_site_booking` | subcontractor | transactional | Booked from your site | yes |
 | `staff_subcontractor_application` | staff | staff | New subcontractor application | yes |

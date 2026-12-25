@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 // A stand-in for the client and crew sign-in service (GoTrue) and the private file storage, for local and CI runs only.
 // Data is in memory. Never used in production.
-//   POST /__user {email, unconfirmed?}  makes the user and answers {cookie: {name, value}}: put it in the browser and it is signed in
+//   POST /__user {email, unconfirmed?, password?, banned?}  makes the user and answers {cookie: {name, value}}: put it in the browser and it is signed in
 //   GET  /__link?email=                 the last sign-in link "sent" to an address
 //   GET  /__state                       how many users and files there are, for checks
-//   /auth/v1/*      otp, verify, token (pkce, password, refresh_token), signup, recover, resend, user, logout, admin user delete
+//   /auth/v1/*      otp, verify, token (pkce, password, refresh_token), signup, recover, resend, user, logout, admin user delete, admin generate_link
 //   /storage/v1/*   upload, download, remove, signed links (one or many)
 import { createServer } from 'node:http';
 import { createHash, randomUUID } from 'node:crypto';
@@ -53,7 +53,8 @@ createServer(async (req, res) => {
 
   if (p === '/__user' && m === 'POST') {
     const b = body(); if (!b.email) return json(400, { error: 'email' });
-    const s = session(userOf(b.email, !b.unconfirmed));
+    const made = userOf(b.email, !b.unconfirmed); if (b.password) passwords.set(made.email, b.password); if (b.banned) made.banned_until = '2099-01-01T00:00:00Z';
+    const s = session(made);
     // the name and the coding @supabase/ssr reads: sb-<first part of the host>-auth-token
     return json(200, { user: s.user, access_token: s.access_token, cookie: { name: 'sb-127-auth-token', value: `base64-${b64(s)}` } });
   }
@@ -78,6 +79,18 @@ createServer(async (req, res) => {
       else { to.searchParams.set('error', 'access_denied'); to.searchParams.set('error_code', 'otp_expired'); to.searchParams.set('error_description', 'Email link is invalid or has expired'); }
       res.writeHead(303, { location: to.toString() }); return res.end();
     }
+    if (at === '/admin/generate_link' && m === 'POST') {
+      if (req.headers.apikey !== (process.env.SUPABASE_SERVICE_ROLE_KEY ?? 'local-service')) return no(403, 'not_admin', 'User not allowed');
+      const b = body(), email = norm(b.email), type = users.has(email) ? 'magiclink' : 'signup', user = { ...userOf(email, false) }, token = randomUUID();
+      waiting.set(token, { email, id: user.id });
+      return json(200, { ...user, action_link: `${ORIGIN}/auth/v1/verify?token=${token}&type=${type}`, email_otp: '000000', hashed_token: token, redirect_to: '', verification_type: type });
+    }
+    if (at === '/verify' && m === 'POST') {
+      const w = waiting.get(body().token_hash), x = w && byId(w.id); waiting.delete(body().token_hash);
+      if (!x) return no(403, 'otp_expired', 'Email link is invalid or has expired');
+      if (x.banned_until) return no(403, 'user_banned', 'User is banned');
+      return json(200, session(userOf(x.email)));
+    }
     if (at === '/token' && m === 'POST') {
       const b = body(); const kind = u.searchParams.get('grant_type');
       if (kind === 'pkce') {
@@ -92,10 +105,11 @@ createServer(async (req, res) => {
     if (at === '/signup' && m === 'POST') { const b = body(); passwords.set(norm(b.email), b.password); return json(200, userOf(b.email, false)); }
     if (at === '/user' && (m === 'GET' || m === 'PUT')) { const me = caller(req); return me ? json(200, me) : no(401, 'bad_jwt', 'invalid JWT'); }
     if (at === '/logout' && m === 'POST') { const me = caller(req); if (me) for (const t of [access, refresh]) for (const [k, id] of t) if (id === me.id) t.delete(k); res.writeHead(204, CORS); return res.end(); }
-    if (at.startsWith('/admin/users/') && m === 'DELETE') {
+    if (at.startsWith('/admin/users/') && (m === 'DELETE' || m === 'GET')) {
       if (req.headers.apikey !== (process.env.SUPABASE_SERVICE_ROLE_KEY ?? 'local-service')) return no(403, 'not_admin', 'User not allowed');
       const x = byId(at.split('/').pop()); if (!x) return no(404, 'user_not_found', 'User not found');
-      users.delete(x.email); for (const t of [access, refresh]) for (const [k, id] of t) if (id === x.id) t.delete(k);
+      if (m === 'GET') return json(200, x);
+      users.delete(x.email); passwords.delete(x.email); for (const t of [access, refresh]) for (const [k, id] of t) if (id === x.id) t.delete(k);
       return json(200, x);
     }
     return no(404, 'not_found', `the fake sign-in service has no ${m} ${at}`);

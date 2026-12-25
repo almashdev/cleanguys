@@ -8,6 +8,7 @@ import { door } from '@/lib/db';
 import { approveLegal, saveSetting } from '@/server/actions/staff';
 import { requireAdmin } from '@/server/session';
 import { ADMIN_COPY } from '@/features/admin/copy';
+import { isTable, settingText } from '@/features/admin/setting-text';
 
 interface Setting { key: string; value: unknown; section: string; label: string; hint: string | null; updated_at: string }
 interface Legal { slug: string; version: number; title: string; approved_at: string | null }
@@ -35,7 +36,9 @@ export default async function Settings() {
                     <label className="w-full min-w-0 flex-1 text-sm font-semibold sm:w-auto sm:min-w-[16rem]" htmlFor={`s_${s.key}`}>{s.label}{s.hint ? <span className="block font-normal text-slate-700">{s.hint}</span> : null}</label>
                     {typeof s.value === 'boolean'
                       ? <select id={`s_${s.key}`} name="value" defaultValue={String(s.value)} className="min-h-11 rounded-md border border-slate-300 bg-white px-2 text-sm"><option value="true">{C.on}</option><option value="false">{C.off}</option></select>
-                      : <input id={`s_${s.key}`} name="value" defaultValue={s.value === null ? '' : String(s.value)} className="min-h-11 w-72 max-w-full rounded-md border border-slate-300 px-2 text-sm" />}
+                      : isTable(s.value)
+                        ? <textarea id={`s_${s.key}`} name="value" rows={8} spellCheck={false} defaultValue={settingText(s.value)} className="w-full rounded-md border border-slate-300 p-2 font-mono text-xs" />
+                        : <input id={`s_${s.key}`} name="value" defaultValue={settingText(s.value)} className="min-h-11 w-72 max-w-full rounded-md border border-slate-300 px-2 text-sm" />}
                   </ActionForm>
                 </li>
               ))}

@@ -10,7 +10,7 @@ const TOO_MANY = 'You asked for a link a few times. Wait a minute and try again.
 const NOT_SENT = 'We could not send the link. Check the address and try again.';
 const OFF = 'Sign-in is not available right now. Try again in a few minutes, or call us.';
 
-export function EmailLinkForm({ notice }: { notice?: string }) {
+export function EmailLinkForm({ notice, next }: { notice?: string; next?: string | null }) {
   const [email, setEmail] = useState('');
   const [state, setState] = useState<'ask' | 'sending' | 'sent'>('ask');
   const [error, setError] = useState('');
@@ -20,7 +20,7 @@ export function EmailLinkForm({ notice }: { notice?: string }) {
     if (!publicClientEnv().supabaseUrl) { setError(OFF); return; }
     setState('sending');
     try {
-      const { error: no } = await createBrowserClient().auth.signInWithOtp({ email: email.trim(), options: { emailRedirectTo: `${window.location.origin}/auth/callback` } });
+      const { error: no } = await createBrowserClient().auth.signInWithOtp({ email: email.trim(), options: { emailRedirectTo: `${window.location.origin}/auth/callback${next ? `?next=${encodeURIComponent(next)}` : ''}` } });
       if (no) { setError(no.status === 429 ? TOO_MANY : no.status && no.status < 500 ? NOT_SENT : OFF); setState('ask'); return; }
       setState('sent');
     } catch { setError(OFF); setState('ask'); }

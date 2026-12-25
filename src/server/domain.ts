@@ -1,7 +1,7 @@
 import 'server-only';
 import { promises as dns } from 'node:dns';
-import { checkDomainRecord, type DnsLookup } from './domain-dns';
+import { checkOwnDomain, type DnsLookup } from './domain-dns';
 
-const real: DnsLookup = { cname: (h) => dns.resolveCname(h).catch(() => []), a: (h) => dns.resolve4(h).catch(() => []), aaaa: (h) => dns.resolve6(h).catch(() => []) };
-/** The domain's DNS record points at the site's free address (a CNAME to it, or the same server addresses for a bare domain). */
-export const domainPointsAtSite = (domain: string, target: string) => checkDomainRecord(domain, target, real);
+const real: DnsLookup = { cname: (h) => dns.resolveCname(h).catch(() => []), a: (h) => dns.resolve4(h).catch(() => []), aaaa: (h) => dns.resolve6(h).catch(() => []), txt: (h) => dns.resolveTxt(h).catch(() => []) };
+/** The company's TXT record is there and the domain points at our server for partner sites. */
+export const ownDomainState = (domain: string, target: string, token: string) => checkOwnDomain(domain, target, token, real);

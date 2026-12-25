@@ -1,7 +1,7 @@
 import { paymentEventCalls, readWebhook, settlePayLink } from '@almash/kit/payments';
+import { planPaid } from '@almash/kit/plans/run';
 import type { ServerName } from '@/lib/db/types';
 import { payDb, payments } from '@/integrations/payments';
-import { domainEventCall } from '@/integrations/subscriptions/core';
 import { server } from '@/lib/db';
 
 // The payment provider's webhook. The signature is checked on the raw body and anything else is refused (fails
@@ -38,8 +38,6 @@ async function applyEvent(setup: ReturnType<typeof payments>, e: { id: string; t
   const link = o.object === 'payment_intent' ? o.metadata?.payment_request_id : undefined;
   if (link && /^[0-9a-f-]{36}$/.test(link) && typeof o.id === 'string' && ['payment_intent.amount_capturable_updated', 'payment_intent.succeeded'].includes(e.type)) {
     await settlePayLink(setup.adapter, payDb, { id: link, kind: 'charge', intent_id: o.id });   // a failure releases the event, so it is sent again
+    await planPaid(payDb, o.metadata?.reference ?? '');   // a plan's month (0111)
   }
-  // a partner site's own-domain subscription (0040): the database moves the add-on's state and tells the company
-  const domain = domainEventCall(e as never);
-  if (domain) await server('wl_domain_event', domain);
 }

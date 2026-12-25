@@ -9,10 +9,10 @@ import { SITE } from '@/lib/site';
 
 // Partner sites (0038): a subcontractor company's own branded copy of the site. The proxy decides from the host name
 // whether a request is for a partner site and passes the host on in x-wl-host (a value a visitor sends is dropped);
-// the database says which live site that host is. A partner page never shows CleanGuys.
+// the database says which live site that host is. A partner page shows the company; CleanGuys only in the one line at the foot of a free site.
 export interface PartnerSite {
   id: string; brand_name: string; tagline: string | null; about: string | null; color: string; logo_key: string | null; phone: string | null; email: string | null; origin: string; slug: string;
-  services: Array<{ slug: string; name: string; summary: string; from_cents: number; price_unit: string | null }>; areas: string[]; tax_rate_bp: number;
+  services: Array<{ slug: string; name: string; summary: string; from_cents: number; price_unit: string | null }>; areas: string[]; tax_rate_bp: number; badge: boolean;
 }
 export const partnerHost = cache(async (): Promise<string | null> => {
   const h = (await headers()).get('x-wl-host');

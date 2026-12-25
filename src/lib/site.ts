@@ -13,4 +13,6 @@ export const SITE: SiteSeo = {
 };
 export const BRAND = { teal: '#0EA5A0', tealDark: '#0B7F7B', ink: '#0F172A', paper: '#FFFFFF', mist: '#F1F5F9' } as const;
 /** Paths search engines must not index or crawl. One list for robots.txt, the headers and the audit. */
-export const PRIVATE_PATHS = ['/admin', '/investor', '/staff', '/staff-restore', '/account', '/fleet', '/subcontractor', '/sign-in', '/sso', '/api/', '/internal/', '/auth/', '/my-request', '/unsubscribe', '/q/', '/sign/', '/pay/', '/invoice/', '/review/', '/refer/', '/link-expired'] as const;
+export const PRIVATE_PATHS = ['/admin', '/investor', '/staff', '/staff-restore', '/account', '/fleet', '/subcontractor', '/sign-in', '/sso', '/api/', '/internal/', '/auth/', '/my-request', '/unsubscribe', '/q/', '/sign/', '/pay/', '/invoice/', '/review/', '/refer/', '/tip/', '/link-expired'] as const;
+/** One rule for noindex (the proxy), the visitor beacon and the chat bubble: a page that is somebody's own. */
+export const isPrivatePath = (path: string): boolean => PRIVATE_PATHS.some((p) => (p.endsWith('/') ? path.startsWith(p) : path === p || path.startsWith(`${p}/`)));

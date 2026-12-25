@@ -173,11 +173,14 @@ test('a partner site in the company\'s brand: request, quote, sign and pay on it
   expect(home?.status()).toBe(200);
   await expect(client.getByRole('heading', { level: 1 })).toHaveText(`Acme ${tag.slice(-4)}`);
   await expect(client.getByTestId('wl-services')).toContainText('From $180.00');
-  const noBrand = async (where: string) => expect((await client.content()).replace(/<script[\s\S]*?<\/script>/g, ''), where).not.toMatch(/clean\s*guys|almash/i);
+  // on Free the one line at the foot names CleanGuys, nothing else does
+  const noBrand = async (where: string) => expect((await client.content()).replace(/<script[\s\S]*?<\/script>/g, '').replace('Powered by <strong>CleanGuys</strong>', ''), where).not.toMatch(/clean\s*guys|almash/i);
   await noBrand('partner home');
   await expectAccessible(client, 'partner home');
+  await expect(client.getByText('Powered by CleanGuys')).toBeVisible();
   expect((await client.goto('/staff'))?.status()).toBe(404);
   expect((await client.goto('/about'))?.status()).toBe(404);
+  expect((await client.goto('/account/almash/start'))?.status(), 'the Almash login is never on a partner site').toBe(404);
   await noBrand('partner 404');
   const robots = await (await client.goto('/robots.txt'))!.text();
   expect(robots).toContain(`Sitemap: https://${host}/sitemap.xml`);
@@ -228,23 +231,46 @@ test('a partner site in the company\'s brand: request, quote, sign and pay on it
   await expect(page.getByTestId('sub-schedule')).toContainText('from your site');
   expect(today()).toMatch(/^\d{4}-/);
 
-  // the free address was live from the first click; an own domain is a paid add-on, proven by DNS first
+  // the free address was live from the first click. An own domain needs the company's own TXT record, then Pro
+  const own = `own-${tag}.example.test`;
+  const allowed = async () => (await page.request.get(`/internal/tls-allowed?domain=${own}`)).status();
   await page.goto('/subcontractor/site');
   await expect(page.getByTestId('free-address')).toContainText(`https://${host}`);
-  await page.getByLabel('Your domain').fill(`own-${tag}.example.test`);
+  await page.getByLabel('Your domain').fill(own);
   await page.getByRole('button', { name: 'Add a domain' }).click();
-  await expect(page.getByTestId('domain-record')).toContainText(`CNAME · own-${tag}.example.test · ${host}`);
-  await expectAccessible(page, 'own domain record');
+  const record = page.getByTestId('domain-record');
+  await expect(record).toContainText(`_cleanguys.${own}`);
+  await expect(record).toContainText(sql(`select domain_token from app.sub_site where fleet_id = '${id}'`));
+  await expect(record).toContainText('sites.wl.test');
+  await expectAccessible(page, 'own domain records');
   await page.getByRole('button', { name: 'Check my domain' }).click();
-  await expect(page.getByText(/We do not see the record yet/)).toBeVisible();
-  expect((await page.request.get(`/internal/tls-allowed?domain=own-${tag}.example.test`)).status()).toBe(404);
+  await expect(page.getByText(/We do not see your TXT record yet/)).toBeVisible();
+  expect(await allowed()).toBe(404);
   sql(`update app.sub_site set domain_verified_at = now() where fleet_id = '${id}'`);   // the DNS lookup itself is unit-tested
   await page.reload();
-  await expectAccessible(page, 'own domain subscribe');
-  await page.getByRole('button', { name: /Subscribe for \$15\.00 a month/ }).click();
-  await expect(page.getByTestId('domain-state')).toContainText('Own domain: on');
-  expect((await page.request.get(`/internal/tls-allowed?domain=own-${tag}.example.test`)).status()).toBe(200);
-  await page.getByRole('button', { name: 'Cancel the monthly payment' }).click();
-  await expect(page.getByTestId('domain-state')).toContainText('cancelled, on until');
+  await expect(page.getByTestId('domain-state')).toBeVisible();
+  expect(await allowed(), 'proven, but on Free').toBe(404);
+
+  // Pro: paid on our own pay page, then the domain opens and the badge goes
+  await expectAccessible(page, 'the plans');
+  await page.getByRole('button', { name: 'Upgrade to Pro' }).click();
+  await page.waitForURL(/\/pay\//);
+  await expectAccessible(page, 'pay for Pro');
+  await expect(page.getByTestId('plan-terms')).toBeVisible();
+  await page.getByRole('button', { name: 'Pay $15.00' }).click();
+  await expect.poll(() => sql(`select status from app.plan_subscription where subject = '${id}'`)).toBe('active');
+  await page.goto('/subcontractor/site');
+  await expect(page.getByTestId('plan-picker')).toContainText('Pro renews on');
+  await expect(page.getByTestId('domain-state')).toContainText(own);
+  expect(await allowed()).toBe(200);
+  expect(sql(`select count(*) from app.notification_outbox where template = 'subcontractor_plan_on' and to_address = '${email}'`)).toBe('1');
+  await client.goto(`${origin}/quote`);
+  expect((await client.content()).replace(/<script[\s\S]*?<\/script>/g, ''), 'no badge on Pro').not.toMatch(/clean\s*guys|almash/i);
+
+  // stopping keeps the month that was paid for
+  await page.getByText('Go back to Free').click();
+  await page.getByRole('button', { name: 'Stop Pro' }).click();
+  await expect(page.getByTestId('plan-picker')).toContainText('Pro ends on');
+  expect(await allowed()).toBe(200);
   await ctx.close();
 });

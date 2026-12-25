@@ -35,11 +35,13 @@ export interface Calendar { teams: number; custom: boolean; hours: Record<string
   days: Array<{ day: string; window: { starts: string; ends: string } | null; off: boolean; jobs: JobRow[] }>; copy: Record<string, string> }
 export interface GuideSection { slug: string; kind: string; title: string; blurb: string; html: string }
 export interface Guide { portal: string; title: string; blurb: string; sections: GuideSection[] }
-export interface SiteDomain { name: string | null; verified: boolean; status: string | null; live: boolean; period_end: string | null; grace_until: string | null; target: string }
+export interface SiteDomain { name: string | null; verified: boolean; status: string | null; live: boolean; period_end: string | null; grace_until: string | null; target: string; txt_name: string | null; token: string }
+export interface PlanCard { title: string; notice: string | null; note: string | null; before: string | null; receipts: Array<{ number: string; line: string }>;
+  plans: Array<{ key: string; name: string; blurb: string; price: string; current: boolean; lines: Array<{ text: string; has: boolean }>; act: 'choose' | 'pay' | 'cancel' | 'resume' | null; label: string | null; ask: string | null }> }
 export interface SiteInfo { slug: string; brand_name: string; tagline: string | null; about: string | null; color: string; logo_key: string | null; phone: string | null; email: string | null; status: string; paused_reason: string | null; origin: string; free_origin: string; live_at: string | null; domain: SiteDomain }
 export interface Lead { id: string; number: string; name: string; service: string; city: string | null; status: string; created_at: string; quote: { number: string; status: string; total_cents: number } | null }
 export interface SitePage {
-  on: boolean; company_status: string; root: string | null; fee_pct: number; domain_price_cents: number; domain_grace_days: number; site: SiteInfo | null;
+  on: boolean; company_status: string; root: string | null; fee_pct: number; site: SiteInfo | null; plan_card: PlanCard;
   services: Array<{ slug: string; name: string; floor_cents: number | null; from_cents: number | null }>; leads: Lead[]; copy: Record<string, string>;
 }
 export interface LeadPage { id: string; number: string; name: string; email: string; phone: string | null; address: string | null; city: string | null; postal: string | null; service: string; preferred_date: string | null; notes: string | null; status: string; created_at: string;
@@ -79,8 +81,7 @@ export function createCrewApi(call: Call) {
     publish: (live: boolean) => post('/crew/site/publish', { live }),
     setDomain: (domain: string) => post('/crew/site/domain', { domain }),
     checkDomain: () => post('/crew/site/domain/check'),
-    subscribeDomain: () => post<{ url: string }>('/crew/site/domain/subscribe'),
-    cancelDomain: () => post('/crew/site/domain/cancel'),
+    plan: (what: 'choose' | 'pay' | 'cancel' | 'resume') => post<{ url?: string; message?: string }>('/crew/site/plan', { do: what }),
     lead: (id: string) => get<LeadPage>(`/crew/site/leads/${seg(id)}`),
     sendQuote: (id: string, lines: Array<{ label: string; quantity: string; unit: string }>, note: string) => post(`/crew/site/leads/${seg(id)}/quote`, { lines, note })
   };

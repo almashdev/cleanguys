@@ -1,9 +1,12 @@
+import '@almash/kit/plans/plans.css';
 import Image from 'next/image';
 import Link from 'next/link';
+import { PlanBadge } from '@almash/kit/plans';
+import { env } from '@/lib/env';
 import { phoneDisplay } from '@/server/facts';
 import type { PartnerSite } from '@/server/partner';
 
-// The frame of a partner site: the company's name and logo, its colour, its phone and email. Nothing else.
+// The frame of a partner site: the company's name and logo, its colour, its phone and email. A free site has one line more, at its foot (0111).
 export function PartnerChrome({ site, children }: { site: PartnerSite | null; children: React.ReactNode }) {
   const style = site ? ({ '--primary': site.color, '--primary-foreground': '#ffffff', '--ring': site.color } as React.CSSProperties) : undefined;
   return (
@@ -31,6 +34,8 @@ export function PartnerChrome({ site, children }: { site: PartnerSite | null; ch
               {site.email ? <li><a className="underline" href={`mailto:${site.email}`}>{site.email}</a></li> : null}
               <li><Link className="underline" href="/privacy">Privacy</Link></li>
             </ul>
+            {/* followed to CleanGuys' own site, with the site's name so its visitors are counted */}
+            {site.badge ? <div className="w-full"><PlanBadge show brand="CleanGuys" href={`${env.siteOrigin}/become-a-subcontractor?utm_source=partner_site&utm_medium=badge&utm_campaign=${site.slug}`} /></div> : null}
           </div>
         </footer>) : null}
     </div>

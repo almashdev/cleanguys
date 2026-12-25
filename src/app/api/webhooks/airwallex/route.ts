@@ -1,4 +1,5 @@
 import { airwallexWebhook, paymentEventCalls, settlePayLink } from '@almash/kit/payments';
+import { planPaid } from '@almash/kit/plans/run';
 import type { ServerName } from '@/lib/db/types';
 import { airwallexOnly, payDb, payments } from '@/integrations/payments';
 import { server } from '@/lib/db';
@@ -27,6 +28,7 @@ export async function POST(req: Request): Promise<Response> {
       const link = o.metadata?.payment_request_id;
       if (link && /^[0-9a-f-]{36}$/.test(link) && ['payment_intent.amount_capturable_updated', 'payment_intent.succeeded'].includes(w.event.type)) {
         await settlePayLink(a, payDb, { id: link, kind: 'charge', intent_id: o.id });   // a failure releases the event, so it is sent again
+        await planPaid(payDb, o.metadata?.reference ?? '');   // a plan's month (0111)
       }
     } else if (w.other) {
       const obj = w.other.object, objId = typeof obj.id === 'string' ? obj.id : '', intent = typeof obj.payment_intent_id === 'string' ? obj.payment_intent_id : '';
