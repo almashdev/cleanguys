@@ -34,12 +34,12 @@ export async function POST(req: Request): Promise<Response> {
       const obj = w.other.object, objId = typeof obj.id === 'string' ? obj.id : '', intent = typeof obj.payment_intent_id === 'string' ? obj.payment_intent_id : '';
       if (objId && intent && w.other.name.startsWith('refund.')) {
         const r = (await a.api.refunds({ payment_intent_id: intent, page_size: 100 })).items.find((x) => x.id === objId);
-        if (r) await server('kit_refund_event', { refund_id: r.id, status: String(r.status).toUpperCase() === 'FAILED' ? 'failed' : String(r.status).toUpperCase() === 'ACCEPTED' || String(r.status).toUpperCase() === 'SETTLED' ? 'succeeded' : 'pending',
-          amount: Math.round(Number(r.amount ?? 0) * 100), intent_id: intent, charge_id: null, failure_reason: r.failure_details?.message ?? null });
+        if (r) await server('kit_refund_event', { p: { refund_id: r.id, status: String(r.status).toUpperCase() === 'FAILED' ? 'failed' : String(r.status).toUpperCase() === 'ACCEPTED' || String(r.status).toUpperCase() === 'SETTLED' ? 'succeeded' : 'pending',
+          amount: Math.round(Number(r.amount ?? 0) * 100), intent_id: intent, charge_id: null, failure_reason: r.failure_details?.message ?? null } });
       } else if (objId && intent && w.other.name.startsWith('payment_dispute.')) {
         const d = (await a.api.disputes({ payment_intent_id: intent, size: 100 })).items.find((x) => x.id === objId);
-        if (d) await server('kit_dispute_event', { dispute_id: d.id, status: String(d.status ?? 'unknown').toLowerCase(), amount: Math.round(Number(d.amount ?? 0) * 100), reason: d.reason?.type ?? null,
-          intent_id: intent, charge_id: null, evidence_due_at: d.due_at ?? null });
+        if (d) await server('kit_dispute_event', { p: { dispute_id: d.id, status: String(d.status ?? 'unknown').toLowerCase(), amount: Math.round(Number(d.amount ?? 0) * 100), reason: d.reason?.type ?? null,
+          intent_id: intent, charge_id: null, evidence_due_at: d.due_at ?? null } });
       }
     }
   } catch {

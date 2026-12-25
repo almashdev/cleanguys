@@ -179,7 +179,7 @@ CleanGuys does no work in house: every job is done by a subcontractor company. *
 2. A client paid by e-transfer, cash or cheque? Open the job, write the amount, choose how, and press **Record the payment**. The invoice closes when it is covered and the client gets a receipt. Your role has a limit per payment.
 3. To refund a card payment, open the job, choose the payment, write the amount and why, and press **Refund**. Up to the Finance limit it goes at once; above it, it waits on **Approvals** for an Admin.
 4. A refund of a gift card payment goes back on the gift card at once. **Payments**, **Gift cards** looks a card up, gives one free with a reason, records an e-transfer for one, sends it again or voids it. In the app both desks are in the menu, and a money action asks you to check the amount first.
-5. **Approvals** lists refunds that wait. You never approve one you asked for. Refunds owed after a cancellation wait here too: send them within your limit.
+5. **Approvals** lists refunds that wait. You never approve one you asked for. Refunds owed after a cancellation wait here too: send them within your limit. **No clear answer yet** means the card company did not reply: press **Check again**. It is never sent twice.
 6. Invoices past due are chased by themselves: an email the day after, an email and a text a week later, then a To-do for you to call.
 
 ## Accounting (Finance) {#accounting}
@@ -315,6 +315,7 @@ Each staff role has one agent. It answers people who wait too long, prepares wor
 | A quote will not send | It needs a price: save at least one line with a price first |
 | The client cannot pick a date | The earliest date is a setting (two days ahead); book sooner with **Book it now** |
 | A refund shows failed | Read the reason on the job; the card may be closed. Give it back by e-transfer and record it |
+| A refund has no clear answer yet | Press **Check again** on **Approvals**. Do not ask for a second refund |
 | A job is not on **To schedule** | It has a crew and a date already: look under **Open** |
 | "No active company does this service in this area yet" | Assign a company by hand with **Offer to this company only**, or bring in a company for that area |
 | A payout will not approve | Answer the open problem or close the major flag on that job first; above the Finance limit an Admin approves |

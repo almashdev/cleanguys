@@ -8,7 +8,7 @@ import { redirect } from 'next/navigation';
 import { requestHubCall } from '@almash/kit/comms';
 import { env } from '@/lib/env';
 import { server } from '@/lib/db';
-import { payments } from '@/integrations/payments';
+import { sendRefund } from '@/server/refund';
 import { storeFile } from '@/server/sub';
 import { sendLeadEmail, type LeadEmailResult } from '@almash/kit/email';
 import { investorDeps } from '@/server/investor';
@@ -129,18 +129,9 @@ async function money<C extends DoorCall>(call: C, name: DoorNames[C], p: Record<
   for (const path of paths) revalidatePath(path);
   if (r.ready !== true) return { ok: true, message: r.returned ? 'The money is back on the gift card. The client gets an email.' : r.declined ? 'Declined.' : done.replace('{waiting}', 'It waits for an Admin who did not ask for it.') };
   // ready: the refund goes to the processor now; the webhook records it in the ledger as well
-  let ok = false, error = '';
-  try {
-    const out = await payments().adapter.refund({ paymentIntentId: (r.intent_id as string) ?? null, chargeId: (r.charge_id as string) ?? null, amountCents: Number(r.amount_cents), idempotencyKey: String(r.key), metadata: { reference: String(r.reference ?? ''), refund_ask_id: String(r.ask_id) } });
-    ok = out.status === 'succeeded' || out.status === 'pending';
-    error = out.failureReason ?? '';
-    await server('refund_result', { id: r.ask_id, ok, error, ...(ok ? { refund: { refund_id: out.id, intent_id: r.intent_id, charge_id: r.charge_id, amount: out.amountCents, status: out.status } } : {}) });
-  } catch (e) {
-    error = e instanceof Error ? e.message.slice(0, 200) : 'the processor did not answer';
-    await server('refund_result', { id: r.ask_id, ok: false, error }).catch(() => undefined);
-  }
+  const out = await sendRefund(r);
   for (const path of paths) revalidatePath(path);
-  return ok ? { ok: true, message: 'Refund sent. The client gets an email.' } : { ok: false, message: `The refund did not go through: ${error || 'try again'}.` };
+  return out;
 }
 export async function askRefund(_: ActionState, f: FormData) {
   return money('staff_do', 'refund_ask', { job_id: str(f, 'job_id'), payment_id: str(f, 'payment_id'), amount: str(f, 'amount'), reason: str(f, 'reason') }, 'Refund asked. {waiting}', jobPaths(f));
@@ -148,6 +139,8 @@ export async function askRefund(_: ActionState, f: FormData) {
 export async function decideRefund(_: ActionState, f: FormData) {
   return money('staff_do', 'refund_decide', { id: id(f), approve: str(f, 'answer') === 'approve' }, 'Saved.', ['/staff/approvals', '/staff/jobs']);
 }
+/** An approved refund whose answer was lost: asked for again with the same key, so it is never sent twice. */
+export async function retryRefund(_: ActionState, f: FormData) { return money('staff_do', 'refund_retry', { id: id(f) }, 'Saved.', ['/staff/approvals', '/staff/jobs', '/staff/todos']); }
 /** Money the processor holds that no job knows: put on a job, or marked as given back after the refund at the processor. */
 export async function matchPayment(_: ActionState, f: FormData) {
   const s = await staff();

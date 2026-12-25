@@ -51,6 +51,27 @@ select test.throws('an Admin cannot approve the refund they asked for', format($
 select pg_temp.sv('kit_refund_event', jsonb_build_object('p', jsonb_build_object('refund_id', 're_1', 'intent_id', (select intent_id from app.payment where id = (select id from pm)), 'amount', 1000, 'status', 'succeeded')));
 select test.eq('a refund sent emails the client', (select vars ->> 'amount' from app.notification_outbox where template = 'client_refund_issued' and to_address = 'nia@example.test'), '$10.00');
 
+-- a refund with no clear answer (0137): $260 approved above is still open, and another refund of the payment did not close it
+create temp table ra as select (r ->> 'ask_id')::uuid as id from big;
+select test.eq('another refund does not close an approved one', (select status from app.refund_ask where id = (select id from ra)), 'approved');
+create temp table lf as select app.refund_left((select id from pm)) as cents;
+select pg_temp.sv('refund_result', jsonb_build_object('id', (select id from ra), 'ok', false, 'open', true, 'error', 'fetch failed'));
+select pg_temp.sv('refund_result', jsonb_build_object('id', (select id from ra), 'ok', false, 'open', true, 'error', 'fetch failed'));
+select test.eq('a lost answer keeps it open, still counted, with one To-do', (select status || ':' || error from app.refund_ask where id = (select id from ra)) || ':' || (app.refund_left((select id from pm)) = (select cents from lf))
+  || ':' || (select count(*) from app.todo where source = 'refund:' || (select id from ra) and role = 'finance' and done_at is null), 'approved:fetch failed:true:1');
+select test.eq('and it is listed before the closed ones', (select x ->> 'status' from jsonb_array_elements(pg_temp.d('mf', 'staff_read', 'approvals')) x where x ->> 'id' = (select id::text from ra)), 'approved');
+select test.throws('Finance cannot check one above the limit again', format($$select pg_temp.d('mg', 'staff_do', 'refund_retry', '{"id":"%s"}')$$, (select id from ra)), 'needs an Admin');
+select test.throws('Dispatch cannot at all', format($$select pg_temp.d('md', 'staff_do', 'refund_retry', '{"id":"%s"}')$$, (select id from ra)), 'role does not include');
+select test.eq('an Admin checks again with the same key', pg_temp.d('ma', 'staff_do', 'refund_retry', jsonb_build_object('id', (select id from ra))) ->> 'key', 'refund:' || (select id from ra));
+select pg_temp.sv('refund_result', jsonb_build_object('id', (select id from ra), 'ok', true, 'refund', jsonb_build_object('refund_id', 're_2', 'intent_id', (select intent_id from app.payment where id = (select id from pm)),
+  'amount', (select amount_cents from app.refund_ask where id = (select id from ra)), 'status', 'pending')));
+select test.eq('the answer closes it and its To-do; money on its way still counts', (select status from app.refund_ask where id = (select id from ra)) || ':' || (app.refund_left((select id from pm)) = (select cents from lf))
+  || ':' || (select count(*) from app.todo where source = 'refund:' || (select id from ra) and done_at is null), 'done:true:0');
+select test.throws('an answered one is not checked again', format($$select pg_temp.d('ma', 'staff_do', 'refund_retry', '{"id":"%s"}')$$, (select id from ra)), 'already has its answer');
+select pg_temp.sv('kit_refund_event', jsonb_build_object('p', jsonb_build_object('refund_id', 're_2', 'intent_id', (select intent_id from app.payment where id = (select id from pm)), 'amount', 1, 'status', 'failed', 'failure_reason', 'card closed')));
+select test.eq('it failed later: the ask says so, Finance are told and the money can be asked for again', (select status || ':' || error from app.refund_ask where id = (select id from ra)) || ':' || (app.refund_left((select id from pm)) = (select cents from lf) + (select amount_cents from app.refund_ask where id = (select id from ra)))
+  || ':' || (select count(*) from app.todo where source = 'refund:' || (select id from ra) and title like '%failed' and done_at is null), 'failed:card closed:true:1');
+
 -- manual payments
 select test.throws('Dispatch cannot record payments', format($$select pg_temp.d('md', 'staff_do', 'payment_manual', '{"job_id":"%s","amount":"10","method":"cash"}')$$, (select id from jb)), 'role does not include');
 select test.throws('Finance is held to its limit', format($$select pg_temp.d('mf', 'staff_do', 'payment_manual', '{"job_id":"%s","amount":"6000","method":"cash"}')$$, (select id from jb)), 'up to $5000.00');

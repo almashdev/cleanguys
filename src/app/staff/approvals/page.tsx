@@ -3,13 +3,14 @@ import { ActionForm } from '@/features/staff/ActionForm';
 import { Card, Empty, PageTitle, Pill, when } from '@/features/staff/ui';
 import { door, Refusal } from '@/lib/db';
 import { dollars } from '@/lib/money';
-import { decideRefund } from '@/server/actions/staff';
+import { decideRefund, retryRefund } from '@/server/actions/staff';
 import { requireStaff } from '@/server/session';
 
 interface Ask { id: string; job_id: string; job_number: string; amount_cents: number; reason: string; status: string; asked_by: string; mine: boolean; decided_by: string | null; created_at: string; error: string | null }
 
 // Refunds that wait: above the Finance limit (an Admin approves, never the one who asked) and refunds owed after a
-// cancellation (Finance sends them within the limit).
+// cancellation (Finance sends them within the limit). An approved refund still listed as open had no clear answer from the
+// card company: Check again asks with the same key, so it is never sent twice.
 export default async function Approvals() {
   const me = await requireStaff('/staff/approvals');
   let rows: Ask[];
@@ -26,6 +27,8 @@ export default async function Approvals() {
                 <p className="text-sm text-slate-700">{a.reason} · asked by {a.asked_by} · {when(a.created_at)}{a.decided_by ? ` · decided by ${a.decided_by}` : ''}{a.error ? ` · ${a.error}` : ''}</p></div>
               {a.status === 'waiting' && !a.mine ? (
                 <ActionForm action={decideRefund} label="Save" hidden={{ id: a.id }}><label className="text-sm font-semibold">Decision<select name="answer" className="mt-1 block min-h-11 rounded-md border border-slate-300 bg-white px-2"><option value="approve">Approve and send</option><option value="decline">Decline</option></select></label></ActionForm>
+              ) : a.status === 'approved' ? (
+                <ActionForm action={retryRefund} label="Check again" hidden={{ id: a.id }}><p className="text-sm text-amber-900">No clear answer yet</p></ActionForm>
               ) : <Pill value={a.mine && a.status === 'waiting' ? 'waits for another person' : a.status} />}
             </li>))}</ul>
         )}
