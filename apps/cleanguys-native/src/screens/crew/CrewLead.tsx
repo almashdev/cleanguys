@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { phoneText } from '../../ui/phone';
 import { Badge, Button, Card, Field, H1, H2, P, Row } from '@almash/kit/native-app/ui';
 import { money, words } from '../../api';
 import { longDay, priceText, when } from '../../api/crew';
@@ -19,7 +20,7 @@ export function CrewLead({ id }: { id: string }) {
   const items = [
     <H1 key="t">{`${l.service} for ${l.name}`}</H1>, <P key="s" quiet>{`Request ${l.number} · ${when(l.created_at)}`}</P>,
     <Card key="req"><H2>{c.requestTitle}</H2><Badge>{words(l.status)}</Badge>
-      <P>Client: {l.name} · {l.email}{l.phone ? ` · ${l.phone}` : ''}</P><P>Property: {[l.address, l.city, l.postal].filter(Boolean).join(', ')}</P><P>Preferred date: {l.preferred_date ? longDay(l.preferred_date) : 'Any'}</P>
+      <P>Client: {l.name} · {l.email}{l.phone ? ` · ${phoneText(l.phone)}` : ''}</P><P>Property: {[l.address, l.city, l.postal].filter(Boolean).join(', ')}</P><P>Preferred date: {l.preferred_date ? longDay(l.preferred_date) : 'Any'}</P>
       {l.notes ? <P quiet>{l.notes}</P> : null}</Card>,
     ...(l.quote ? [<Card key="q"><H2>{`Quote ${l.quote.number}`}</H2><Badge>{words(l.quote.status)}</Badge>
       {l.quote.lines.map((x, i) => <Row key={i} title={x.label} trailing={money(x.total_cents)} />)}

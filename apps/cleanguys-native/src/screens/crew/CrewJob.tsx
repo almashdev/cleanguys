@@ -9,6 +9,7 @@ import { takePhoto, usePrivatePhoto } from './files';
 import { writeOrKeep, useWaiting } from './offline';
 import { crewApi, Missing, PageList, Pick, Result, Tick, useAct, useLoad, Waiting } from './parts';
 import { Flag, upper, WeatherSource } from '../../ui/flag';
+import { phoneText } from '../../ui/phone';
 import { useGo } from '../../nav';
 import { slot } from '../../ui/month';
 
@@ -67,8 +68,8 @@ export function CrewJob({ id }: { id: string }) {
       <P>Arrive: {longDay(j.date)}{j.start ? `, ${slot(j.start, j.end)}` : ''}</P>
       {j.payout_cents ? <P>Payout: {money(j.payout_cents)}</P> : null}
       {j.client ? <P>Client: {j.client}</P> : null}
-      {j.client_phone ? <Button kind="quiet" title={`Call ${j.client_phone}`} onPress={() => Linking.openURL(`tel:${j.client_phone}`)} /> : null}
-      {j.alt_contact ? <><P>Lets you in: {j.alt_contact.name}</P>{j.alt_contact.phone ? <Button kind="quiet" title={`Call ${j.alt_contact.phone}`} onPress={() => Linking.openURL(`tel:${j.alt_contact!.phone}`)} /> : null}</> : null}
+      {j.client_phone ? <Button kind="quiet" title={`Call ${phoneText(j.client_phone)}`} onPress={() => Linking.openURL(`tel:${j.client_phone}`)} /> : null}
+      {j.alt_contact ? <><P>Lets you in: {j.alt_contact.name}</P>{j.alt_contact.phone ? <Button kind="quiet" title={`Call ${phoneText(j.alt_contact.phone)}`} onPress={() => Linking.openURL(`tel:${j.alt_contact!.phone}`)} /> : null}</> : null}
       {(j.lines ?? []).map((l, i) => <P key={i} quiet>{l.label} x {l.quantity}</P>)}
       {j.notes ? <P quiet>{j.notes}</P> : null}
       {j.access_notes ? <Flag title="Getting in"><P>{j.access_notes}</P><P quiet>For your crew only. It goes away when the job is done.</P></Flag> : null}

@@ -1,6 +1,7 @@
 import { Linking, View } from 'react-native';
 import { Button, Card, P } from '@almash/kit/native-app/ui';
 import { Empty } from '../../ui/rows';
+import { phoneText } from '../../ui/phone';
 import { space } from '@almash/kit/native-app/theme';
 import { dollars, longDay } from '../../api/staff';
 import type { ScreenProps } from '../../slice';
@@ -77,12 +78,12 @@ export function StaffSub({ params }: ScreenProps) {
       <Section title="Ratings" i={5}>{s.ratings.length === 0 ? <Empty title="No rating yet." /> : s.ratings.map((x, i) => <P key={i}>{`${x.stars} of 5 by ${x.by === 'staff' ? 'Dispatch' : 'the client'}${x.job_number ? ` on ${x.job_number}` : ''}${x.note ? `: ${x.note}` : ''}`}</P>)}</Section>
       <Section title="Company" i={6}>
         <Facts rows={[
-          ['Legal name', s.legal_name ?? 'not given'], ['Business number', s.business_number ?? 'not given'], ['Contact', `${s.contact_name ?? ''} · ${s.email} · ${s.phone ?? ''}`],
+          ['Legal name', s.legal_name ?? 'not given'], ['Business number', s.business_number ?? 'not given'], ['Contact', `${s.contact_name ?? ''} · ${s.email} · ${s.phone ? phoneText(s.phone) : ''}`],
           ['Address', [s.address, s.city, s.postal].filter(Boolean).join(', ') || 'not given'], ['Services', s.services.join(', ')], ['Areas', s.areas.join(', ')],
           ...(s.years != null ? [['Years in business', String(s.years)] as [string, string]] : []), ...(s.crew_size ? [['Crew size', String(s.crew_size)] as [string, string]] : []),
           ...(s.about ? [['About', s.about] as [string, string]] : []), ['Agreement', s.agreement_signed_at ? `signed ${when(s.agreement_signed_at)}` : 'not signed']]} />
         <Button kind="quiet" title={`Email ${s.email}`} onPress={() => Linking.openURL(`mailto:${s.email}`)} />
-        {s.phone ? <Button kind="quiet" title={`Call ${s.phone}`} onPress={() => Linking.openURL(`tel:${s.phone}`)} /> : null}
+        {s.phone ? <Button kind="quiet" title={`Call ${phoneText(s.phone)}`} onPress={() => Linking.openURL(`tel:${s.phone}`)} /> : null}
       </Section>
       <Section title="Payouts" i={7}>{s.payouts.length === 0 ? <Empty title="No payout yet." /> : s.payouts.map((p) => <P key={p.id}>{`${p.job_number} · ${dollars(p.payout_cents)} · ${p.status.replace(/_/g, ' ')}`}</P>)}</Section>
       {dispatch && ['active', 'paused', 'onboarding', 'suspended'].includes(s.status) ? (

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { phoneText } from '../../ui/phone';
 import { Badge, Button, Card, Field, H1, H2, P, Photo } from '@almash/kit/native-app/ui';
 import { Lined, LinkRow } from '../../ui/rows';
 import { isDay, longDay, missing, type Account } from '../../api/crew';
@@ -15,7 +16,7 @@ function DocShot({ k, alt }: { k: string; alt: string }) {
 
 export function Details({ d, done }: { d: Account; done: () => void }) {
   const c = d.company; const a = useAct();
-  const [f, setF] = useState({ legal_name: c.legal_name ?? '', contact_name: c.contact_name ?? '', business_number: c.business_number ?? '', phone: c.phone ?? '', address: c.address ?? '', city: c.city ?? '', postal: c.postal ?? '' });
+  const [f, setF] = useState({ legal_name: c.legal_name ?? '', contact_name: c.contact_name ?? '', business_number: c.business_number ?? '', phone: c.phone ? phoneText(c.phone) : '', address: c.address ?? '', city: c.city ?? '', postal: c.postal ?? '' });
   const [services, setServices] = useState<string[]>(c.services); const [areas, setAreas] = useState<string[]>(c.areas);
   const toggle = (list: string[], set: (v: string[]) => void, v: string) => set(list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
   const miss = missing([['your legal business name', f.legal_name], ['the contact person', f.contact_name], ['your phone', f.phone], ['the business address', f.address], ['the city', f.city]]);

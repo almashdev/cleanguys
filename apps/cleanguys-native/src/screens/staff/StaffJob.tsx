@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Linking, View } from 'react-native';
 import { Button, Card, Note, P } from '@almash/kit/native-app/ui';
 import { Empty } from '../../ui/rows';
+import { phoneText } from '../../ui/phone';
 import { space } from '@almash/kit/native-app/theme';
 import { can, dollars, longDay } from '../../api/staff';
 import { staffTierLine, type RewardStatus } from '../../api/rewards';
@@ -180,8 +181,8 @@ export function StaffJob({ params }: ScreenProps) {
       <Section title="Client" i={3}>
         {j.client ? <><P>{j.client.name ?? 'No name'}</P>
           <Button kind="quiet" title={j.client.email} onPress={() => Linking.openURL(`mailto:${j.client!.email}`)} />
-          {j.client.phone ? <Button kind="quiet" title={j.client.phone} onPress={() => Linking.openURL(`tel:${j.client!.phone}`)} /> : <P quiet>No phone</P>}{j.rewards ? <P>{staffTierLine(j.rewards)}</P> : null}</> : <Empty title="No client record." />}
-        {j.alt_contact ? <P>{`Lets the crew in: ${j.alt_contact.name}${j.alt_contact.phone ? `, ${j.alt_contact.phone}` : ''}`}</P> : null}
+          {j.client.phone ? <Button kind="quiet" title={phoneText(j.client.phone)} onPress={() => Linking.openURL(`tel:${j.client!.phone}`)} /> : <P quiet>No phone</P>}{j.rewards ? <P>{staffTierLine(j.rewards)}</P> : null}</> : <Empty title="No client record." />}
+        {j.alt_contact ? <P>{`Lets the crew in: ${j.alt_contact.name}${j.alt_contact.phone ? `, ${phoneText(j.alt_contact.phone)}` : ''}`}</P> : null}
       </Section>
       <Section title="Repeat visits" i={4}>
         {j.series ? <>

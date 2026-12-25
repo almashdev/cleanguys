@@ -1,6 +1,7 @@
 import { Share, View } from 'react-native';
 import { Button, P } from '@almash/kit/native-app/ui';
 import { Empty } from '../../ui/rows';
+import { phoneText } from '../../ui/phone';
 import { space } from '@almash/kit/native-app/theme';
 import { dollars } from '../../api/staff';
 import type { ScreenProps } from '../../slice';
@@ -31,7 +32,7 @@ function packLines(p: Pack): Array<[string, string[]]> {
   return [
     ['Cover letter', [`${p.business.legal_name || p.business.name}${p.business.address ? `, ${p.business.address}` : ''}`, `Re: ${c.processor_id ? `dispute ${c.processor_id}, ` : ''}job ${j.job_number}${c.amount_cents ? `, ${dollars(c.amount_cents)}` : ''}`, p.letter, ...(c.notes ? [c.notes] : [])]],
     ['1. The client and the agreement', [
-      `${p.client?.name ?? 'Client'} · ${p.client?.email ?? ''} · ${p.client?.phone ?? 'no phone'}`,
+      `${p.client?.name ?? 'Client'} · ${p.client?.email ?? ''} · ${p.client?.phone ? phoneText(p.client.phone) : 'no phone'}`,
       ...(p.request ? [`Quote request ${p.request.number}, sent ${when(p.request.created_at)}${p.request.source ? ` (came from ${p.request.source})` : ''}.`] : []),
       p.quote ? `Quote ${p.quote.number} for ${dollars(p.quote.total_cents)}${p.quote.signed_at ? `, signed ${when(p.quote.signed_at)}` : ', not signed'}${p.quote.deposit_paid_at ? `; deposit ${dollars(p.quote.deposit_cents)} paid ${when(p.quote.deposit_paid_at)}` : ''}.` : 'No quote on this job.',
       'Signing proof:', ...(p.signatures.length ? p.signatures.map((s) => `${when(s.signed_at)} · ${s.name ?? 'signed'} (${s.method}) · network address ${s.ip ?? 'not kept'} · ${s.device ?? 'device not kept'} · document fingerprint ${s.content_sha256.slice(0, 16)}`) : ['No signature on file.']),
