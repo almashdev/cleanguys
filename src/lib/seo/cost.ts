@@ -20,8 +20,8 @@ export const CHOICES: Record<string, { heading: string; answer: string; head: [s
     rows: [['Best for', 'Siding, painted wood, stucco', 'Concrete, stone, brick paving'], ['What cleans', 'Solution and a gentle rinse', 'Water at high pressure'], ['Good at', 'Algae, mildew and dust', 'Ground-in dirt, moss and tire marks'], ['Take care with', 'Plants near the wall: rinse them well', 'Soft wood, old mortar and window seals']]
   },
   'junk-removal': {
-    heading: 'Junk removal or a bin rental?', answer: 'A bin suits a project that fills up over days. Junk removal suits things that are ready to go now, when you would rather not do the lifting.',
-    head: ['Question', 'Junk removal', 'Bin rental'],
+    heading: 'Junk removal or a bin?', answer: 'A bin suits a project that fills up over days. Junk removal suits things that are ready to go now, when you would rather not do the lifting.',
+    head: ['Question', 'Junk removal', 'A bin'],
     rows: [['Who loads', 'The crew', 'You'], ['Time on your property', 'One visit', 'Usually several days'], ['Space needed', 'Room for the truck during the visit', 'A place for the bin the whole time'], ['Fits best', 'Furniture, appliances, a clear-out', 'A long renovation or a roof']]
   }
 };
