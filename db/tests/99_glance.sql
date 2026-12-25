@@ -10,6 +10,12 @@ insert into public.cleanguys_jobs (id, job_number, customer_email, fleet_id, sta
   (test.id('job:gl1'), 'CG-J-990001', 'Glance@Example.test', test.id('fleet:gl'), 'scheduled', '{"street": "12 Example Street", "city": "Ajax"}', 'window_cleaning', pg_temp.today(), '09:30'),
   (test.id('job:gl2'), 'CG-J-990002', 'glance@example.test', test.id('fleet:gl'), 'scheduled', '{"street": "14 Example Street", "city": "Ajax"}', 'snow_removal', pg_temp.today() + 3, null);
 
+select test.eq('late: the arrival time is over and nobody set off', (select string_agg(app.glance_late(jsonb_populate_record(j, x))::text, ' ' order by n) from public.cleanguys_jobs j,
+  (values (1, jsonb_build_object('scheduled_date', (now() at time zone 'America/Toronto' - interval '3 hours')::date, 'scheduled_time_start', (now() at time zone 'America/Toronto' - interval '3 hours')::time)),
+          (2, jsonb_build_object('scheduled_date', (now() at time zone 'America/Toronto' - interval '3 hours')::date, 'scheduled_time_start', (now() at time zone 'America/Toronto' - interval '3 hours')::time, 'status', 'en_route')),
+          (3, jsonb_build_object('scheduled_date', (now() at time zone 'America/Toronto' + interval '3 hours')::date, 'scheduled_time_start', (now() at time zone 'America/Toronto' - interval '3 hours')::time, 'scheduled_time_end', (now() at time zone 'America/Toronto' + interval '3 hours')::time)),
+          (4, jsonb_build_object('scheduled_date', pg_temp.today() - 1))) v(n, x) where j.id = test.id('job:gl2')), 'true false false false');
+
 create temp table o as select public.server('glance_open', jsonb_build_object('kind', 'client', 'email', 'Glance@example.test', 'token', repeat('g', 40), 'platform', 'ios', 'app', '1.1.0', 'start', repeat('ab', 32))) v;
 select test.eq('a client sees their own visits, the next first', (select string_agg(x ->> 'number', ',') from o, jsonb_array_elements(v -> 'facts' -> 'jobs') x), 'CG-J-990001,CG-J-990002');
 select test.eq('with the time in Toronto', (select (v -> 'facts' -> 'jobs' -> 0 ->> 'at')::timestamptz from o), (pg_temp.today() + time '09:30') at time zone 'America/Toronto');
@@ -19,6 +25,8 @@ select test.eq('who the body names does not count', public.server('glance_open',
 select test.throws('a crew phone needs its session', $$select public.server('glance_open', jsonb_build_object('kind', 'crew', 'session', 'nope'))$$, 'ign');
 select test.throws('a staff member who is not active is nobody', $$select public.server('glance_open', jsonb_build_object('kind', 'staff', 'staff_id', test.id('staff:none')))$$, 'Sign in');
 select test.eq('staff see the counts of the day', (public.server('glance_open', jsonb_build_object('kind', 'staff', 'staff_id', test.id('staff:gl'), 'token', repeat('s', 40), 'platform', 'ios', 'app', '1.1.0', 'start', repeat('ab', 32))) -> 'facts' ->> 'role'), 'dispatch');
+select test.ok('with the late jobs and the quotes that wait for a client', (select (v ->> 'late')::integer >= 0 and (v ->> 'sent')::integer >= 0 from (select public.server('glance_facts', jsonb_build_object('who', 'staff:' || test.id('staff:gl'))) v) x));
+select test.eq('a crew''s week counts its open jobs of seven days', public.server('glance_facts', jsonb_build_object('who', 'crew:' || test.id('fleet:gl'))) ->> 'week', '2');
 select test.ok('and a staff phone is never given a card', (select start_token is null from app.glance_phone where token = repeat('s', 40)));
 
 select test.eq('the tick is handed the client''s phone', jsonb_array_length(public.server('glance_due', '{"limit": 10}')), 1);

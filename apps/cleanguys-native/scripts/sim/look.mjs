@@ -65,7 +65,7 @@ const who = Object.keys(people).filter((w) => !only.length || only.includes(w));
 const step = async (name, run) => { try { await run(); } catch (e) { fault(`${name}: ${String(e.stderr || e.message).trim().slice(0, 300)}`); } };
 for (const w of who) {
   if (kind !== 'duo') { await step(w, () => filmed(`${w}-video`, () => tour(w, 'tall'))); continue; }
-  await step(`${w} folded`, async () => { duo('close'); await sleep(2000); await tour(w, 'folded'); });
+  await step(`${w} folded`, async () => { for (let i = 0; ; i++) { try { duo('close'); break; } catch (e) { if (i > 5) throw e; await sleep(10_000); } } await sleep(2000); await tour(w, 'folded'); });
   await step(`${w} opened with the last screen up`, async () => { duo('open', '--duration', 1); await sleep(2500); await picture(`${w}-opened-same-screen`); });
   await step(`${w} open`, () => filmed(`${w}-video`, async () => { duo('rotate', 'landscape'); await sleep(1500); await tour(w, 'open'); duo('rotate', 'portrait'); await sleep(2000); await picture(`${w}-turned-same-screen`); duo('rotate', 'landscape'); }));
 }

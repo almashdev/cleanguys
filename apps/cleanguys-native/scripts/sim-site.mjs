@@ -7,24 +7,27 @@ import { glanceView } from '../../../src/features/mobile/glance-view.ts';
 
 const MIN = 60_000;
 const at = (m) => new Date(Date.now() + m * MIN).toISOString();
-const job = (n, service, status, m, more = {}) => ({ id: `job-${n}`, number: `CG-${n}`, service, status, at: at(m), timed: true, since: null, clocked: false, ...more });
+const job = (n, service, status, m, more = {}) => ({ id: `job-${n}`, number: `CG-${n}`, service, status, at: at(m), timed: true, since: null, clocked: false, late: false, ...more });
 const later = () => [job(1043, 'Gutter Cleaning', 'scheduled', 26 * 60), job(1050, 'Pressure Washing', 'scheduled', 74 * 60)];
 const DAYS = {
-  'crew-on-site': () => ({ kind: 'crew', jobs: [job(1042, 'Window Cleaning', 'in_progress', -40, { since: at(-38), clocked: true }), ...later()], offers: [] }),
-  'crew-driving': () => ({ kind: 'crew', jobs: [job(1042, 'Window Cleaning', 'en_route', 35, { since: at(-5) }), ...later()], offers: [{ id: 'offer-1', job_id: 'job-1060', expires_at: at(180), service: 'Snow Removal' }] }),
-  'crew-offer': () => ({ kind: 'crew', jobs: [], offers: [{ id: 'offer-1', job_id: 'job-1060', expires_at: at(180), service: 'Snow Removal' }] }),
+  'crew-on-site': () => ({ kind: 'crew', jobs: [job(1042, 'Window Cleaning', 'in_progress', -40, { since: at(-38), clocked: true }), ...later()], week: 3, offers: [] }),
+  'crew-driving': () => ({ kind: 'crew', jobs: [job(1042, 'Window Cleaning', 'en_route', 35, { since: at(-5) }), ...later()], week: 3, offers: [{ id: 'offer-1', job_id: 'job-1060', expires_at: at(180), service: 'Snow Removal' }] }),
+  // the first job's time is over and nobody set off: the mark in the corner
+  'crew-late': () => ({ kind: 'crew', jobs: [job(1042, 'Window Cleaning', 'assigned', -45, { late: true }), ...later()], week: 3, offers: [] }),
+  'crew-offer': () => ({ kind: 'crew', jobs: [], week: 0, offers: [{ id: 'offer-1', job_id: 'job-1060', expires_at: at(180), service: 'Snow Removal' }] }),
   client: () => ({ kind: 'client', jobs: [job(1042, 'Window Cleaning', 'en_route', 25, { since: at(-5) }), job(1050, 'Gutter Cleaning', 'scheduled', 74 * 60)], quotes: [{ number: 'Q-2031', expires_at: at(5000) }] }),
-  admin: () => ({ kind: 'staff', role: 'admin', jobs: later(), today: 12, running: 3, requests: 4, no_crew: 2, payouts: 6 }),
-  nothing: () => ({ kind: 'crew', jobs: [], offers: [] })
+  admin: () => ({ kind: 'staff', role: 'admin', jobs: later(), today: 12, running: 3, late: 2, sent: 5, requests: 4, no_crew: 2, payouts: 6 }),
+  nothing: () => ({ kind: 'crew', jobs: [], week: 0, offers: [] })
 };
 export const signIn = `subcontractor/sign-in/${'s'.repeat(40)}`;
 export const menu = 'Today|Jobs|Calendar|Earnings';
 export const people = [
   { who: 'crew-on-site', home: 'On site|Job CG-1042', live: 'Job CG-1042' },
   { who: 'crew-driving', home: 'On the way|Job offer', live: 'On the way to the job' },
+  { who: 'crew-late', home: 'Next job|1 late', live: null },
   { who: 'crew-offer', home: 'Offers waiting', live: 'Job offer' },
   { who: 'client', home: 'On the way|Your crew', live: 'Your crew is on the way' },
-  { who: 'admin', home: 'jobs today|New requests', live: null },
+  { who: 'admin', home: 'jobs today|New requests|2 late', live: null },
   { who: 'nothing', home: 'All clear', live: null }
 ];
 
