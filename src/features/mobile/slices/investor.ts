@@ -32,7 +32,9 @@ export const readInvestorCode = (b: unknown): string | null => normCode(b && typ
 export function libraryView(lib: Library | null | undefined) {
   return shownKinds(lib).map((k) => ({ key: k.key, label: k.label, items: k.items.map((i) => ({ id: i.id, title: i.title, file_kind: i.file_kind, line: `${versionLine(i)}${i.size_bytes ? `, ${fileSize(i.size_bytes)}` : ''}` })) }));
 }
-const meView = (me: InvestorMe) => ({ name: me.name, email: me.email, unread: me.unread, notices: me.notices.map((n) => ({ item: n.item, title: n.title, version: n.version, read: n.read, date: longDate(n.at) })) });
+/** The day a moment falls on here: longDate reads the date as written, which in the evening is already tomorrow's. */
+export const inToronto = (t: string) => new Date(t).toLocaleDateString('en-CA', { timeZone: 'America/Toronto' });
+const meView = (me: InvestorMe) => ({ name: me.name, email: me.email, unread: me.unread, notices: me.notices.map((n) => ({ item: n.item, title: n.title, version: n.version, read: n.read, date: longDate(inToronto(n.at)) })) });
 const feedView = () => investorFeedItems().map((f) => ({ id: f.id, title: f.title, date: f.date ? longDate(f.date) : null, points: f.points }));
 
 async function handle(ctx: MobileCtx): Promise<Response> {

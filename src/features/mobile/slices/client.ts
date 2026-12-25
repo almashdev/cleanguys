@@ -126,7 +126,7 @@ const DAY = /^\d{4}-\d{2}-\d{2}$/;
 /** Who sent this client: a referral partner's six characters or a friend's eight, or nothing. */
 const sentBy = (o: Record<string, unknown>) => { const ref = str(o.ref, 12), friend = str(o.friend, 12); return { ref: /^[A-Za-z0-9]{6}$/.test(ref) ? ref : '', friend: /^[A-Za-z0-9]{8}$/.test(friend) ? friend : '' }; };
 /** What was paid with a gift card, in the site's words. The code is never written to a log or an answer. */
-async function useGiftCard(req: Request, on: 'quote' | 'invoice', token: string, o: Record<string, unknown>): Promise<Response> {
+async function payByGiftCard(req: Request, on: 'quote' | 'invoice', token: string, o: Record<string, unknown>): Promise<Response> {
   if (!UUID_TOKEN.test(token) || !(await ours(on, token))) return notFound(on === 'quote' ? 'That quote' : 'That invoice');
   if (await busy(req, 'gift-code', 10)) return slow();
   const x = await server<{ used_cents: number; left_cents: number }>('gift_use', { on, token, code: str(o.code, 40), amount: str(o.amount, 12) });
@@ -254,8 +254,8 @@ async function handle(ctx: MobileCtx): Promise<Response> {
       const x = await server<{ balance_cents: number }>('gift_balance', { code: str(o.code, 40) });
       return done({ message: x.balance_cents ? `This gift card holds ${dollars(x.balance_cents)}. It never expires.` : 'This gift card is used up.' });
     }
-    case 'POST /client/quote/:token/gift': return useGiftCard(req, 'quote', token, o);
-    case 'POST /client/invoice/:token/gift': return useGiftCard(req, 'invoice', token, o);
+    case 'POST /client/quote/:token/gift': return payByGiftCard(req, 'quote', token, o);
+    case 'POST /client/invoice/:token/gift': return payByGiftCard(req, 'invoice', token, o);
     case 'GET /client/partner/:token': {
       const v = UUID_TOKEN.test(token) ? await server('referral_view', { token }) : null;
       return v ? done(v) : notFound('That page');

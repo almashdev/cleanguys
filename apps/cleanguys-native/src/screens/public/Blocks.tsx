@@ -1,6 +1,6 @@
 import { LinkRow } from '../../ui/rows';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Animated, Easing, Text, View } from 'react-native';
+import { Animated, Easing, Text, useWindowDimensions, View } from 'react-native';
 import { Button, Card, H1, H2, P, Photo, Pressy, Reveal, Row } from '@almash/kit/native-app/ui';
 import { HIT, radius, space, type, useTheme } from '@almash/kit/native-app/theme';
 import { useLayout } from '@almash/kit/native-app/Layout';
@@ -49,11 +49,12 @@ function Bubbles() {
 
 function Hero({ b, open, i }: { b: Extract<Blk, { type: 'hero' }>; open: Open; i: number }) {
   const { c } = useTheme();
-  const rich = !!b.wash || !!b.mark;
+  const rich = !!b.wash || !!b.mark; const low = useWindowDimensions().height < 500;
+  const photo = b.image ? <Reveal i={i}><Photo uri={b.image} alt={b.imageAlt ?? b.title} ratio={low ? 16 / 6 : 16 / 10} /></Reveal> : null; // on a phone on its side it goes under the words, so the title shows
   return (
     <View style={{ gap: space.m }}>
       {b.wash ? <Bubbles /> : null}
-      {b.image ? <Reveal i={i}><Photo uri={b.image} alt={b.imageAlt ?? b.title} ratio={16 / 10} /></Reveal> : null}
+      {low ? null : photo}
       {b.mark ? <Reveal i={0}><HeroMark /></Reveal> : null}
       {b.eyebrow ? <Reveal i={1}><View style={{ alignSelf: 'flex-start', backgroundColor: c.surface, borderRadius: 999, paddingHorizontal: space.m, paddingVertical: space.xs }}><Text style={{ color: c.ink2, fontWeight: '600', fontSize: type.small }}>{b.eyebrow}</Text></View></Reveal> : null}
       <Reveal i={2}>
@@ -64,6 +65,7 @@ function Hero({ b, open, i }: { b: Extract<Blk, { type: 'hero' }>; open: Open; i
       {b.lead ? <Reveal i={3}><P quiet>{b.lead}</P></Reveal> : null}
       {b.actions?.length ? <Reveal i={4}><Actions actions={b.actions} open={open} /></Reveal> : null}
       {b.points?.length ? <Reveal i={5}><View style={{ gap: space.xs }}>{b.points.map((p) => <View key={p} style={{ flexDirection: 'row', alignItems: 'center', gap: space.s }}><View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: c.ink }} /><Text style={{ color: c.text, fontWeight: '600', fontSize: type.body, flex: 1 }}>{p}</Text></View>)}</View></Reveal> : null}
+      {low ? photo : null}
       {b.wash ? <Reveal i={3}><WashReveal {...b.wash} /></Reveal> : null}
     </View>
   );
@@ -115,8 +117,8 @@ function Faq({ items }: { items: Array<{ question: string; answer: string }> }) 
 
 function Chip({ label, onPress }: { label: string; onPress?: () => void }) {
   const { c } = useTheme();
-  const body = <View style={{ minHeight: HIT, justifyContent: 'center', paddingHorizontal: space.l, borderRadius: 999, backgroundColor: c.surface }}><Text style={{ color: c.text, fontSize: type.body, fontWeight: '500' }}>{label}</Text></View>;
-  return onPress ? <Pressy onPress={onPress} role="link" label={label}>{body}</Pressy> : <View style={{ minHeight: 36, justifyContent: 'center', paddingHorizontal: space.m, borderRadius: 999, backgroundColor: c.surface }}><Text style={{ color: c.text, fontSize: type.body, fontWeight: '500' }}>{label}</Text></View>;
+  const body = <View style={{ minHeight: HIT, justifyContent: 'center', paddingHorizontal: space.l, paddingVertical: space.s, borderRadius: HIT / 2, backgroundColor: c.surface }}><Text style={{ color: c.text, fontSize: type.body, fontWeight: '500' }}>{label}</Text></View>;
+  return onPress ? <Pressy onPress={onPress} role="link" label={label} style={{ maxWidth: '100%' }}>{body}</Pressy> : <View style={{ maxWidth: '100%', minHeight: 36, justifyContent: 'center', paddingHorizontal: space.m, borderRadius: 999, backgroundColor: c.surface }}><Text style={{ color: c.text, fontSize: type.body, fontWeight: '500' }}>{label}</Text></View>;
 }
 
 export function BlockView({ b, open, i }: { b: Blk; open: Open; i: number }): ReactNode {

@@ -169,7 +169,9 @@ function looks(insets) {
   function scrolls(e) { for (let p = e.parentElement; p; p = p.parentElement) if (/auto|scroll/.test(getComputedStyle(p).overflowY)) return true; return false; }
   const thin = leaves.filter((e) => { const c = getComputedStyle(e); const line = parseFloat(c.lineHeight) || parseFloat(c.fontSize) * 1.2; const t = e.innerText.trim(); return t.length > 6 && box(e).height > line * 2.5 && box(e).width < parseFloat(c.fontSize) * 3; }).map(say);
   const cut = leaves.filter((e) => e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).textOverflow === 'ellipsis' || e.scrollHeight > e.clientHeight + 4 && getComputedStyle(e).webkitLineClamp !== 'none').map(say);
-  const still = leaves.filter((e) => !e.closest('[data-testid=overlays]')).map((e) => { const r = document.createRange(); r.selectNodeContents(e); return [e, [...r.getClientRects()]]; }); const over = [];
+  // only what shows: words cut off by the edge of a scroller or after their last line are not on the screen
+  const frame = (e) => { let [t, u] = [0, innerHeight]; for (let p = e; p; p = p.parentElement) if (getComputedStyle(p).overflowY !== 'visible') { t = Math.max(t, box(p).top); u = Math.min(u, box(p).bottom); } return [t, u]; };
+  const still = leaves.filter((e) => !e.closest('[data-testid=overlays]')).map((e) => { const r = document.createRange(); r.selectNodeContents(e); const [t, u] = frame(e); return [e, [...r.getClientRects()].map((q) => ({ left: q.left, right: q.right, top: Math.max(q.top, t), bottom: Math.min(q.bottom, u) }))]; }); const over = [];
   for (let i = 0; i < still.length; i++) for (let k = i + 1; k < still.length; k++) {
     const [a, x] = still[i]; const [b, y] = still[k]; if (a.contains(b) || b.contains(a)) continue;
     if (x.some((q) => y.some((z) => Math.min(q.right, z.right) - Math.max(q.left, z.left) > 4 && Math.min(q.bottom, z.bottom) - Math.max(q.top, z.top) > 5))) over.push(`${say(a)} / ${say(b)}`);

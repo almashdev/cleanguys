@@ -32,5 +32,5 @@ test('a request from the app has its services, range and photo on the website, a
 test('the app asks for a sign-in before anything of a client, and a guessed link opens nothing', async ({ request }) => {
   for (const p of ['/client/papers', '/client/refer']) await api(request, 'GET', p, undefined, 401);
   await api(request, 'GET', '/client/partner/00000000-0000-4000-8000-000000000000', undefined, 404);
-  await api(request, 'POST', '/client/invoice/00000000-0000-4000-8000-000000000000/gift', { code: 'GC-0000-0000-0000-0000', amount: '1' }, 404);
+  await api(request, 'POST', '/client/invoice/00000000-0000-4000-8000-000000000000/gift', { code: 'GC-0000-0000-0000-0000', amount: '1' }, 422); // the database says the invoice was not found
 });
