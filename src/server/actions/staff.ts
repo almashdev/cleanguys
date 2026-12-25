@@ -142,7 +142,7 @@ export async function askRefund(_: ActionState, f: FormData) {
   return money('staff_do', 'refund_ask', { job_id: str(f, 'job_id'), payment_id: str(f, 'payment_id'), amount: str(f, 'amount'), reason: str(f, 'reason') }, 'Refund asked. {waiting}', jobPaths(f));
 }
 export async function decideRefund(_: ActionState, f: FormData) {
-  return money('staff_do', 'refund_decide', { id: id(f), approve: str(f, 'answer') === 'approve' }, 'Saved.', ['/staff/approvals', '/staff/jobs']);
+  return money('staff_do', 'refund_decide', { id: id(f), approve: str(f, 'answer') === 'approve', amount: str(f, 'amount') }, 'Saved.', ['/staff/approvals', '/staff/jobs']);
 }
 /** An approved refund whose answer was lost: asked for again with the same key, so it is never sent twice. */
 export async function retryRefund(_: ActionState, f: FormData) { return money('staff_do', 'refund_retry', { id: id(f) }, 'Saved.', ['/staff/approvals', '/staff/jobs', '/staff/todos']); }

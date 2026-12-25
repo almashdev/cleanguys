@@ -127,16 +127,6 @@ export async function payInvoice(_: ClientState, f: FormData): Promise<ClientSta
   redirect(go);
 }
 
-/** Pay on a finished job with no invoice yet: its invoice is made now, for what is owed now, and opens. */
-export async function payJob(_: ClientState, f: FormData): Promise<ClientState> {
-  const email = await mine();
-  if (!email) return { ok: false, message: 'Sign in again to continue.' };
-  const id = String(f.get('job_id') ?? '');
-  if (!TOKEN.test(id)) return { ok: false, message: 'That job was not found.' };
-  let go: string;
-  try { const x = await server<{ token: string | null }>('job_pay_open', { email, job_id: id }); go = x.token ? `/invoice/${x.token}` : `/account/jobs/${id}`; } catch (e) { return { ok: false, message: said(e, 'That did not open. Try again.') }; }
-  redirect(go);
-}
 /** The client says the e-Transfer is sent: Finance checks the bank, and the pages say it is on its way. */
 export async function sentETransfer(_: ClientState, f: FormData): Promise<ClientState> {
   const link = String(f.get('link') ?? '');

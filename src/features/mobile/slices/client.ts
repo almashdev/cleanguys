@@ -75,7 +75,6 @@ export const routes: readonly MobileRoute[] = [
   r('GET', '/client/account', 'client', 120, 'The account: quotes, jobs, invoices, documents, updates, repeat visits'),
   r('GET', '/client/jobs/:id', 'client', 120, 'One of my jobs with its money, photos and messages'),
   r('POST', '/client/jobs/:id/change', 'client', 20, 'Ask to move the date or add hours'),
-  r('POST', '/client/jobs/:id/pay', 'client', 20, 'Pay what is left on a finished job: its invoice'),
   r('POST', '/client/jobs/:id/cancel', 'client', 10, 'Cancel a job'),
   r('POST', '/client/jobs/:id/contact', 'client', 20, 'Someone else lets the crew in'),
   r('POST', '/client/jobs/:id/rate', 'client', 20, 'Rate a finished job'),
@@ -419,10 +418,6 @@ async function handle(ctx: MobileCtx): Promise<Response> {
       const kind = str(o.kind, 20);
       if (!(CHANGE_KINDS as readonly string[]).includes(kind)) return bad('Choose what to change.');
       return jobAnswer(ctx, () => server('job_change_ask', { email: mine, job_id: id, kind, date: str(o.date, 10), hours: str(o.hours, 3), note: str(o.note, 500) }), 'Request sent. Our dispatch team answers by email within one business day.');
-    }
-    case 'POST /client/jobs/:id/pay': {
-      if (!UUID_TOKEN.test(id)) return notFound('That job');
-      return done(await server<{ token: string | null }>('job_pay_open', { email: mine, job_id: id }));
     }
     case 'POST /client/jobs/:id/cancel': {
       if (!UUID_TOKEN.test(id)) return notFound('That job');

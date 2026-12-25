@@ -8,8 +8,9 @@ import { Card, Empty, PageTitle } from '@/features/staff/ui';
 import { dateTo, slot } from '@/lib/clock';
 import { server } from '@/lib/db';
 import { dollars, longDay } from '@/lib/money';
-import { payJob, setRepeat } from '@/server/actions/client';
-import { OwedList } from '@/features/pay/OwedList';
+import { setRepeat } from '@/server/actions/client';
+import { OwedList } from '@almash/kit/payments/OwedList';
+import { OWED_LOOK } from '@/features/pay/owed';
 import { owedList } from '@/server/owed';
 import { AccountMore } from '@/features/client/refer/AccountMore';
 import { clientEmail } from '@/server/client';
@@ -35,7 +36,7 @@ export default async function AccountHome({ searchParams }: { searchParams: Prom
       <PageTitle title={first ? `Hi ${first}` : 'Your account'} sub="Your next visit, your quotes and your invoices." />
       <div className="space-y-6">
         {sp.requested ? <p role="status" className="rounded-lg bg-emerald-50 p-4 text-sm text-emerald-900">Thanks. We got your request and will send your quote by email within one business day.</p> : null}
-        <OwedList rows={owed} renderPay={(r) => <ClientForm action={payJob} label={`Pay ${dollars(r.cents)}`} hidden={{ job_id: r.job_id ?? '' }} />} />
+        <OwedList rows={owed} money={dollars} day={longDay} look={OWED_LOOK} />
         {next ? (
           <section aria-labelledby="next" className="rounded-xl border-2 border-primary bg-white p-5" data-testid="next-visit">
             <h2 id="next" className="text-base font-bold text-slate-900">Your next visit</h2>

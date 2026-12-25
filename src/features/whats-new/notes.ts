@@ -2,12 +2,21 @@ import type { ReleaseNote } from '@almash/kit/whatsnew';
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the release name is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
-  { release: 'p2026-12-25j', date: '2026-12-25', summary: 'Change a quote or a price without withdrawing it first, with or without an email.',
+  { release: 'p2026-12-25k', date: '2026-12-25', summary: 'Change a quote or a price without withdrawing it first, with or without an email.',
     items: [
       'Sales: change a quote that is out and save it. The client gets the new version at once, with your note, and an old pay link stops working.',
       'Dispatch and Finance: Change the price on a job adds to it or takes off it. The open invoice follows. After payment, less becomes one refund that waits on Approvals.',
       'Everyone: untick Tell the client by email to save quietly. The quote or job says it was not emailed, and Email it now sends it.',
+      'Approvals: who lowers a price asks for its refund, so a large one waits for another person. If the amount changed since you opened the page, you check it again.',
       'Finance: a client can say an e-Transfer was sent. You get a To-do to check the bank, and recording the payment closes it.'
+    ] },
+  { release: 'p2026-12-25j', date: '2026-12-25', summary: 'One To do for each person, and To dos that close by themselves.',
+    items: [
+      'Two reasons to contact the same person now make one To do. The other reason shows after "Also:". Do them all in one contact.',
+      'Work an agent handed back closes by itself once somebody answered the person.',
+      'A To do goes to the role that can do it. An Admin only gets what no other role may do.',
+      'You get an alert when an Admin says yes or no to a refund you asked for.',
+      'Admins: a bug report opens again if the fault comes back after the fix.'
     ] },
   { release: 'p2026-12-25i', date: '2026-12-25', summary: 'Pick many photos at once and carry on while they send.',
     items: [

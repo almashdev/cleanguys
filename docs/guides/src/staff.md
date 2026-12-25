@@ -31,7 +31,7 @@ sort: 1
 
 A To-do opens by itself when a request arrives and closes by itself when it is handled.
 
-1. Open **To do**. Each line says what to do, when it is due and who it is for.
+1. Open **To do**. Each line says what to do, when it is due and who it is for. **Also:** on a To do means that the same person has more than one thing waiting. Do them all in one contact, then press **Done**.
 2. Press the title to open the lead it belongs to (Sales and Admins).
 3. When it is finished, press **Done**.
 4. If it cannot be done today, press **Tomorrow**. It comes back the next day.
@@ -109,7 +109,7 @@ A client can ask for a closed quote again with one tap. You get a To-do: reopen 
 3. Under **Change requests**, answer a new date or added hours: choose Approve or Decline and press **Send the answer**. A decline needs a short note the client reads. An approved new date moves the job; approved hours are added to the bill at the hourly price.
 4. A price changed after booking? In the money panel choose **Add to the price** or **Take off the price**, write what for and the price before tax, and press **Change the price**. An open invoice follows it. On a paid job, more gets its own invoice and less becomes one refund that waits on **Approvals** and follows later changes. The client gets one email with the new total and what is left.
    Untick **Tell the client by email** there, or when you schedule, to send nothing. The job then says so, and **Email it now** sends it.
-5. When the job is done, press the invoice button: it bills what is left to pay, by email with a pay link. A client can also pay from the account first, which makes the invoice. A job that is fully paid needs no invoice.
+5. When the job is done, press the invoice button: it bills what is left to pay, by email with a pay link. The client sees it under **Still to pay** from then on, not before: money taken by hand may not be written down yet. A job that is fully paid needs no invoice.
 6. A client reports a problem after the job? It is on **Problems on jobs** with their photos. Write the answer, or open **Come back and make it right**, choose the day and the crew and press **Book the free visit**. Nothing can be charged on that visit.
 7. Need to cancel? Write the reason the client reads and press **Cancel the job**. Everything they paid goes to Finance to refund.
 
@@ -184,7 +184,7 @@ CleanGuys does no work in house: every job is done by a subcontractor company. *
 2. A client paid by e-transfer, cash or cheque? Open the job, write the amount, choose how, and press **Record the payment**. The invoice closes when it is covered and the client gets a receipt. Your role has a limit per payment.
 3. To refund a card payment, open the job, choose the payment, write the amount and why, and press **Refund**. Up to the Finance limit it goes at once; above it, it waits on **Approvals** for an Admin.
 4. A refund of a gift card payment goes back on the gift card at once. **Payments**, **Gift cards** looks a card up, gives one free with a reason, records an e-transfer for one, sends it again or voids it. In the app both desks are in the menu, and a money action asks you to check the amount first.
-5. **Approvals** lists refunds that wait. You never approve one you asked for. Refunds owed after a cancellation wait here too: send them within your limit. A price that went down after it was paid waits here as a refund for the lower price. **No clear answer yet** means the card company did not reply: press **Check again**. It is never sent twice.
+5. **Approvals** lists refunds that wait. You never approve one you asked for. Refunds owed after a cancellation wait here too: send them within your limit. A price that went down after it was paid waits here as a refund for the lower price. You may approve it for a price you lowered yourself up to the Finance limit; above it another person does. If its amount changed since you opened the page, check it again. **No clear answer yet** means the card company did not reply: press **Check again**. It is never sent twice.
 6. Invoices past due are chased by themselves: an email the day after, an email and a text a week later, then a To-do for you to call.
 
 > Tip: The client says an e-Transfer was sent? You get a To-do. Check the bank, then **Record the payment** on the job; the To-do closes itself. A deposit on a quote: Sales book it first with **Book it now**.

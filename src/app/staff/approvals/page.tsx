@@ -19,7 +19,7 @@ export default async function Approvals() {
   const toCheck = rows.filter((r) => r.status === 'approved').length;
   return (
     <>
-      <PageTitle title="Approvals" sub="Nobody approves a refund they asked for. The client is emailed when the refund is sent." />
+      <PageTitle title="Approvals" sub="Nobody approves a refund they asked for, or a large one for a price they lowered. The client is emailed when the refund is sent." />
       <Card title={`${waiting.length} waiting${toCheck ? `, ${toCheck} to check` : ''}`}>
         {rows.length === 0 ? <Empty>Nothing waits for approval.</Empty> : (
           <ul className="divide-y divide-slate-100">{rows.map((a) => (
@@ -27,7 +27,7 @@ export default async function Approvals() {
               <div><p className="font-semibold">{dollars(a.amount_cents)} on <Link className="underline" href={`/staff/jobs/${a.job_id}`}>{a.job_number}</Link></p>
                 <p className="text-sm text-slate-700">{a.reason} · asked by {a.asked_by} · {when(a.created_at)}{a.decided_by ? ` · decided by ${a.decided_by}` : ''}{a.error && a.status !== 'approved' ? ` · ${a.error}` : ''}</p></div>
               {a.status === 'waiting' && !a.mine ? (
-                <ActionForm action={decideRefund} label="Save" hidden={{ id: a.id }}><label className="text-sm font-semibold">Decision<select name="answer" className="mt-1 block min-h-11 rounded-md border border-slate-300 bg-white px-2"><option value="approve">Approve and send</option><option value="decline">Decline</option></select></label></ActionForm>
+                <ActionForm action={decideRefund} label="Save" hidden={{ id: a.id, amount: (a.amount_cents / 100).toFixed(2) }}><label className="text-sm font-semibold">Decision<select name="answer" className="mt-1 block min-h-11 rounded-md border border-slate-300 bg-white px-2"><option value="approve">Approve and send</option><option value="decline">Decline</option></select></label></ActionForm>
               ) : a.status === 'approved' ? (
                 <ActionForm action={retryRefund} label="Check again" hidden={{ id: a.id }}><p className="text-sm text-amber-900">No clear answer yet</p></ActionForm>
               ) : <Pill value={a.mine && a.status === 'waiting' ? 'waits for another person' : a.status} />}

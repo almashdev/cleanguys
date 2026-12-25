@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { expectAccessible, signInAs, signInClient, sql, unique } from './helpers';
 
-// What a client owes (0159) at 375 and 1440 with axe: every open amount with its own Pay button, a price that changes after
+// What a client owes (0162) at 375 and 1440 with axe: every open amount with its own Pay button, a price that changes after
 // the job, a change saved without an email, and a quote that is changed, closed and asked for again.
 test('a client sees each open amount, pays one, and a price change follows them', async ({ page, browser }) => {
   test.setTimeout(150_000);
@@ -11,24 +11,23 @@ test('a client sees each open amount, pays one, and a price change follows them'
     insert into public.cleanguys_jobs (job_number, customer_id, customer_email, status, service_address, service_type, scheduled_date, quoted_amount_cad, final_amount_cad)
       select '${t}-' || x.k, c, '${client}', 'completed', '{"line1":"1 Test Lane","city":"Oakville"}', x.s, (now() at time zone 'America/Toronto')::date - 2, x.p, x.p
       from (values ('A', 'window_cleaning', 200), ('B', 'gutter_cleaning', 113)) x (k, s, p);
-    select id into j from public.cleanguys_jobs where job_number = '${t}-A';
-    perform app.invoice_make(jsonb_build_object('job_id', j));
+    for j in select id from public.cleanguys_jobs where job_number like '${t}-%' loop perform app.invoice_make(jsonb_build_object('job_id', j)); end loop;
   end $$`);
   const job = sql(`select id from public.cleanguys_jobs where job_number = '${t}-B'`);
   const mails = (template: string) => sql(`select count(*) from app.notification_outbox where to_address = '${client}' and template = '${template}'`);
 
   await signInClient(page, client);
   await page.goto('/account');
-  await expect(page.getByTestId('owed-row')).toHaveCount(2);
-  await expect(page.getByTestId('owed-total')).toHaveText('$313.00');
-  await expect(page.getByTestId('to-pay').getByRole('link', { name: 'Pay $200.00' })).toBeVisible();
+  await expect(page.getByTestId('owed').getByRole('listitem')).toHaveCount(2);
+  await expect(page.getByTestId('owed-total')).toHaveText('Total $313.00');
+  await expect(page.getByTestId('owed').getByRole('link', { name: 'Pay $200.00' })).toBeVisible();
   await expectAccessible(page, 'the account with two open amounts');
 
-  // the job without an invoice: Pay makes it, and paying it again in another tab lands on the paid page
+  // the job's own page: Pay opens its invoice, and paying it again in another tab lands on the paid page
   await page.goto(`/account/jobs/${job}`);
-  await expect(page.getByTestId('owed-row')).toHaveCount(1);
+  await expect(page.getByTestId('owed').getByRole('listitem')).toHaveCount(1);
   await expectAccessible(page, 'a job with an open amount');
-  await page.getByTestId('to-pay').getByRole('button', { name: 'Pay $113.00' }).click();
+  await page.getByTestId('owed').getByRole('link', { name: 'Pay $113.00' }).click();
   await page.waitForURL(/\/invoice\//);
   const invoice = new URL(page.url()).pathname;
   const other = await page.context().newPage();
@@ -59,7 +58,7 @@ test('a client sees each open amount, pays one, and a price change follows them'
   expect(mails('client_extra_charge'), 'saved without an email').toBe('0');
   await expectAccessible(desk, 'the job with a change that was not emailed');
   await page.goto('/account');
-  await expect(page.getByTestId('owed-total')).toHaveText('$256.50');
+  await expect(page.getByTestId('owed-total')).toHaveText('Total $256.50');
   await desk.getByRole('button', { name: 'Email it now' }).click();
   await expect.poll(() => mails('client_extra_charge')).toBe('1');
   await desk.reload();
@@ -70,8 +69,17 @@ test('a client sees each open amount, pays one, and a price change follows them'
   await expect.poll(() => sql(`select string_agg(status || ':' || amount_cents, ',') from app.refund_ask where job_id = '${job}'`)).toBe('waiting:2260');
   await page.goto(`/account/jobs/${job}`);
   await expect(page.getByTestId('job-refunds')).toContainText('$22.60 is coming back to you.');
-  await expect(page.getByTestId('to-pay')).toHaveCount(0);
+  await expect(page.getByTestId('owed')).toHaveCount(0);
   await expectAccessible(page, 'a job with money coming back');
+
+  // the amount on the approvals page changes while it is open: the press is refused and names the new one
+  await desk.goto('/staff/approvals');
+  const row = desk.getByRole('listitem').filter({ hasText: `${t}-B` });
+  await expect(row).toContainText('$22.60');
+  sql(`do $$ begin insert into app.job_charge (job_id, kind, label, amount_cents, tax_cents) values ('${job}', 'less', 'A discount', -1000, -130); perform app.job_price_follow('${job}'); end $$`);
+  await row.getByRole('button', { name: 'Save' }).click();
+  await expect(row.getByText('The amount is now $33.90. Check it again.')).toBeVisible();
+  await expectAccessible(desk, 'the approvals page with a changed amount');
   await ctx.close();
 });
 

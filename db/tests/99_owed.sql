@@ -1,5 +1,5 @@
 select test.suite('99 what a client owes');
--- 0159: every open amount in one list, a changed price that the offer and the invoice follow, quiet changes, no dead ends
+-- 0162: every open amount in one list, a changed price that the offer and the invoice follow, quiet changes, no dead ends
 \ir _jobs.psql
 create function pg_temp.mails(p_to text, p_code text) returns bigint language sql as $$ select count(*) from app.notification_outbox where to_address = p_to and template = p_code $$;
 create function pg_temp.last(p_to text, p_code text) returns jsonb language sql as $$ select vars from app.notification_outbox where to_address = p_to and template = p_code order by ctid desc limit 1 $$;
@@ -77,11 +77,10 @@ select pg_temp.price((select id from j1), 'extra', '100');
 select test.eq('a charge before the work waits for the end', pg_temp.owed('ann.owed@example.test'), 'none');
 select test.eq('its email has the new total and what is left', (select v ->> 'total' || '|' || (v ->> 'left') || '|' || (v ->> 'later') from pg_temp.last('ann.owed@example.test', 'client_extra_charge') v), '$1,243.00|$960.50|true');
 update public.cleanguys_jobs set status = 'completed' where id = (select id from j1);
-select test.eq('done and not invoiced: the rest is owed', pg_temp.owed('ann.owed@example.test'), 'job:96050');
-create temp table p1 as select pg_temp.sv('job_pay_open', jsonb_build_object('email', 'ann.owed@example.test', 'job_id', (select id from j1))) ->> 'token' as token;
-select test.eq('Pay makes the invoice for it', pg_temp.owed('ann.owed@example.test'), 'invoice:96050');
-select test.eq('pressed again, the same invoice', pg_temp.sv('job_pay_open', jsonb_build_object('email', 'ann.owed@example.test', 'job_id', (select id from j1))) ->> 'token', (select token from p1));
-select test.throws('never for another client', format($$select pg_temp.sv('job_pay_open', '{"email":"olive.owed@example.test","job_id":"%s"}')$$, (select id from j1)), 'not found');
+select test.eq('done and not invoiced: staff see the rest, the client is asked for nothing', app.job_to_invoice((select id from j1)) || ':' || pg_temp.owed('ann.owed@example.test') || ':' || coalesce(pg_temp.sv('client_job', jsonb_build_object('email', 'ann.owed@example.test', 'id', (select id from j1))) #>> '{money,balance_cents}', 'not said'), '96050:none:not said');
+select pg_temp.d('jf', 'staff_do', 'invoice_make', jsonb_build_object('job_id', (select id from j1)));
+create temp table p1 as select view_token::text as token from public.cleanguys_invoices where job_id = (select id from j1);
+select test.eq('its invoice is what is owed', pg_temp.owed('ann.owed@example.test'), 'invoice:96050');
 create temp table n1 as select number, id from public.cleanguys_invoices where job_id = (select id from j1);
 -- a part payment, and a pay link that never takes more than is left
 select pg_temp.sv('invoice_pay_begin', jsonb_build_object('token', (select token from p1), 'token_sha256', repeat('3', 64)));
@@ -95,7 +94,7 @@ select test.eq('Pay again asks what is left', pg_temp.sv('invoice_pay_begin', js
 select pg_temp.price((select id from j1), 'extra', '50');
 select test.eq('an added charge is on the open invoice', pg_temp.owed('ann.owed@example.test'), 'invoice:91700');
 select test.eq('the link of the old amount is closed', (select status from app.payment_request where token_sha256 = repeat('4', 64)), 'canceled');
-select test.eq('one email, with what is left and the invoice to pay', (select v ->> 'left' || '|' || (v ->> 'later') || '|' || (v ->> 'pay_url' like '%/invoice/%') from pg_temp.last('ann.owed@example.test', 'client_extra_charge') v) || '|' || pg_temp.mails('ann.owed@example.test', 'client_invoice_ready'), '$917.00|false|true|0');
+select test.eq('one email, with what is left and the invoice to pay', (select v ->> 'left' || '|' || (v ->> 'later') || '|' || (v ->> 'pay_url' like '%/invoice/%') from pg_temp.last('ann.owed@example.test', 'client_extra_charge') v) || '|' || pg_temp.mails('ann.owed@example.test', 'client_invoice_ready'), '$917.00|false|true|1');
 select pg_temp.price((select id from j1), 'less', '50');
 select test.eq('a lower price lowers the open invoice', pg_temp.owed('ann.owed@example.test') || '|' || pg_temp.credit((select id from j1)), 'invoice:86050|none');
 -- the e-Transfer that was sent
@@ -125,7 +124,7 @@ select pg_temp.price((select id from j2), 'less', '80');
 select test.eq('covered again: no invoice is left', pg_temp.owed('ben.owed@example.test') || ':' || pg_temp.credit((select id from j2)) || ':' || (select status from public.cleanguys_jobs where id = (select id from j2)), 'none:none:paid');
 select pg_temp.price((select id from j2), 'less', '40');
 create temp table a2 as select id from app.refund_ask where job_id = (select id from j2) and status = 'waiting';
-select pg_temp.d('jf', 'staff_do', 'refund_decide', jsonb_build_object('id', (select id from a2), 'approve', true));
+select pg_temp.d('jf', 'staff_do', 'refund_decide', jsonb_build_object('id', (select id from a2), 'approve', true, 'amount', '45.20'));
 select test.eq('approved, it is not asked for twice', pg_temp.credit((select id from j2)), 'none');
 select pg_temp.price((select id from j2), 'extra', '10');
 select test.eq('a charge while the refund is on its way is owed in full', pg_temp.owed('ben.owed@example.test'), 'invoice:1130');
@@ -177,8 +176,8 @@ create temp table j6 as with c as (insert into public.cleanguys_customers (name,
   insert into public.cleanguys_jobs (job_number, customer_id, customer_email, status, service_address, service_type, scheduled_date, quoted_amount_cad, final_amount_cad)
   select 'CG-J-OWED6', id, 'fern.owed@example.test', 'completed', '{"city":"Ajax"}', 'gutter_cleaning', pg_temp.today() - 2, 113, 113 from c returning id) select id from j;
 select pg_temp.price((select id from j6), 'extra', '10');
-select test.eq('no quote: the charge is on top once', pg_temp.owed('fern.owed@example.test'), 'job:12430');
-select pg_temp.sv('job_pay_open', jsonb_build_object('email', 'fern.owed@example.test', 'job_id', (select id from j6)));
+select test.eq('no quote: the charge is on top once', app.job_to_invoice((select id from j6)), 12430);
+select pg_temp.d('jf', 'staff_do', 'invoice_make', jsonb_build_object('job_id', (select id from j6)));
 select test.eq('and still once on its invoice', pg_temp.owed('fern.owed@example.test') || '|' || (app.job_money((select id from j6)) ->> 'total_cents'), 'invoice:12430|12430');
 insert into app.payment (reference, kind, method, status, amount_cents, captured_cents, currency) select number, 'charge', 'card', 'succeeded', 12430, 12430, 'cad' from public.cleanguys_invoices where job_id = (select id from j6);
 select app.invoice_settle(number) from public.cleanguys_invoices where job_id = (select id from j6);
@@ -189,3 +188,112 @@ select test.eq('no quote: more, then less, leaves one refund of the difference',
 select pg_temp.price((select id from j6), 'extra', '100');
 insert into app.todo (title, priority, source, kind, role, job_id) values ('Check the bank', 1, 'etransfer:' || (select number from public.cleanguys_invoices where job_id = (select id from j6) and status = 'paid' limit 1), 'etransfer_sent', 'finance', (select id from j6));
 select test.eq('an older e-Transfer note is not about the new invoice', app.client_owed('fern.owed@example.test') #>> '{0,told}', 'false');
+
+-- ---------------------------------------------------------------- nobody is shown or emailed a debt they may not have
+create function pg_temp.visit(p_tag text, p_cad numeric, p_status text default 'completed') returns uuid language sql as $$
+  with c as (insert into public.cleanguys_customers (name, email) values ('Vic Test', p_tag || '.vis@example.test') returning id)
+  insert into public.cleanguys_jobs (job_number, customer_id, customer_email, status, service_address, service_type, scheduled_date, quoted_amount_cad)
+  select 'CG-J-' || upper(p_tag), id, p_tag || '.vis@example.test', p_status, '{"city":"Ajax"}', 'gutter_cleaning', pg_temp.today() - 2, p_cad from c returning id $$;
+create function pg_temp.invoiced(p_job uuid, p_paid boolean) returns uuid language plpgsql as $$ declare i public.cleanguys_invoices; begin
+  update public.cleanguys_jobs set status = 'completed' where id = p_job and status = 'quote_accepted';
+  perform pg_temp.d('jf', 'staff_do', 'invoice_make', jsonb_build_object('job_id', p_job));
+  if p_paid then perform pg_temp.carded(p_job); end if; return p_job; end $$;
+create function pg_temp.carded(p_job uuid) returns void language plpgsql as $$ declare i public.cleanguys_invoices; begin
+  select * into i from public.cleanguys_invoices where job_id = p_job and status not in ('paid', 'void');
+  insert into app.payment (reference, kind, method, status, amount_cents, captured_cents, currency) select i.number, 'charge', 'card', 'succeeded', x, x, 'cad' from (select app.invoice_left(i) x) y;
+  perform app.invoice_settle(i.number); end $$;
+create function pg_temp.asks(p_job uuid) returns text language sql as $$ select coalesce(string_agg(kind || ':' || status || ':' || amount_cents, ',' order by created_at, amount_cents), 'none') from app.refund_ask where job_id = p_job $$;
+create temp table v as select 'gone' k, pg_temp.invoiced(pg_temp.visit('gone', 113), false) id;
+select pg_temp.d('ja', 'admin_do', 'desk_invoice_void', jsonb_build_object('id', (select id from public.cleanguys_invoices where job_id = (select id from v where k = 'gone'))));
+select pg_temp.price((select id from v where k = 'gone'), 'extra', '20');
+select test.eq('an invoice staff cancelled is not asked for again, also after a change', pg_temp.owed('gone.vis@example.test') || ':' || (select count(*) from public.cleanguys_invoices where job_id = (select id from v where k = 'gone')), 'none:1');
+select test.ok('and the email names no amount that is left', (pg_temp.last('gone.vis@example.test', 'client_extra_charge') ->> 'left') is null);
+insert into v select 'outside', pg_temp.visit('outside', 113, 'paid');
+update public.cleanguys_jobs set paid_outside_cents = 11300 where id = (select id from v where k = 'outside');
+select test.eq('paid outside this site: nothing is owed or billed', pg_temp.owed('outside.vis@example.test') || ':' || app.job_to_invoice((select id from v where k = 'outside')), 'none:0');
+select pg_temp.price((select id from v where k = 'outside'), 'extra', '10');
+select test.eq('a new charge bills only itself', pg_temp.owed('outside.vis@example.test'), 'invoice:1130');
+insert into v select 'gift', pg_temp.visit('gift', 113);
+select pg_temp.d('jf', 'staff_do', 'payment_manual', jsonb_build_object('job_id', (select id from v where k = 'gift'), 'amount', '113', 'method', 'cash'));
+update app.payment set refunded_cents = 3000 where reference = 'CG-J-GIFT';
+select test.throws('goodwill on a job paid by hand with no invoice is never billed', format($$select pg_temp.d('jf', 'staff_do', 'invoice_make', '{"job_id":"%s"}')$$, (select id from v where k = 'gift')), 'Nothing is left to pay');
+insert into v select 'part', pg_temp.invoiced(pg_temp.visit('part', 113), false);
+select pg_temp.d('jf', 'staff_do', 'payment_manual', jsonb_build_object('job_id', (select id from v where k = 'part'), 'amount', '50', 'method', 'cash'));
+update app.payment set refunded_cents = 5000 where reference = (select number from public.cleanguys_invoices where job_id = (select id from v where k = 'part'));
+select test.eq('nor on an open invoice', pg_temp.owed('part.vis@example.test'), 'invoice:6300');
+select pg_temp.carded((select id from v where k = 'part'));
+select test.eq('and paying what it asks closes it', (select status from public.cleanguys_jobs where id = (select id from v where k = 'part')), 'paid');
+
+-- who approves the refund of a lower price, and what they approve
+insert into v select 'own', pg_temp.invoiced(pg_temp.booked('own.owed@example.test', 5), true);
+select pg_temp.d('ja', 'staff_do', 'job_charge_add', jsonb_build_object('job_id', (select id from v where k = 'own'), 'kind', 'less', 'label', 'Half was done', 'amount', '700'));
+select test.eq('who took the price down is who asked', (select s.name from app.refund_ask a join app.staff s on s.id = a.asked_by where a.job_id = (select id from v where k = 'own') and a.status = 'waiting' limit 1), 'Jo Admin');
+create function pg_temp.approve(p_who text, p_job uuid, p_amount text) returns text language sql as $$ select format('select pg_temp.d(%L, ''staff_do'', ''refund_decide'', %L)', p_who, jsonb_strip_nulls(jsonb_build_object('id', (select id from app.refund_ask where job_id = p_job and status = 'waiting' order by amount_cents desc limit 1), 'approve', true, 'amount', p_amount))) $$;
+select test.throws('one Admin alone cannot lower a price and approve a refund above the limit', pg_temp.approve('ja', (select id from v where k = 'own'), '508.50'), 'another person');
+select test.eq('the page says so', (select string_agg(x ->> 'mine', ',') from jsonb_array_elements(pg_temp.d('ja', 'staff_read', 'approvals')) x where x ->> 'job_id' = (select id::text from v where k = 'own') and x ->> 'status' = 'waiting'), 'true,true');
+select test.throws('Finance alone neither, above its limit', pg_temp.approve('jf', (select id from v where k = 'own'), '508.50'), 'needs an Admin');
+insert into v select 'small', pg_temp.invoiced(pg_temp.booked('small.owed@example.test', 5), true);
+select pg_temp.d('ja', 'staff_do', 'job_charge_add', jsonb_build_object('job_id', (select id from v where k = 'small'), 'kind', 'less', 'label', 'A window', 'amount', '50'));
+select test.throws('an approval names its amount', pg_temp.approve('ja', (select id from v where k = 'small'), null), 'names the amount');
+select pg_temp.price((select id from v where k = 'small'), 'less', '100');
+select test.throws('an amount that changed since is not approved', pg_temp.approve('ja', (select id from v where k = 'small'), '56.50'), 'The amount is now $169.50');
+select test.lives('up to the limit one person may, as before', pg_temp.approve('ja', (select id from v where k = 'small'), '169.50'));
+select test.eq('approved once', pg_temp.asks((select id from v where k = 'small')), 'price:approved:16950');
+update app.refund_ask set status = 'failed' where job_id = (select id from v where k = 'small');
+select test.eq('a refund the card company could not send waits again', pg_temp.asks((select id from v where k = 'small')), 'price:failed:16950,price:waiting:16950');
+select test.ok('an approval and a price change take the job first', (select position('from public.cleanguys_jobs' in prosrc) < position('from app.refund_ask where id = (p ->> ''id'')::uuid for update' in prosrc) from pg_proc where oid = 'app.refund_decide(jsonb)'::regprocedure)
+  and (select position('for update' in prosrc) < position('app.job_credit(' in prosrc) from pg_proc where oid = 'app.job_credit_sync(uuid)'::regprocedure));
+insert into v select 'byhand', pg_temp.visit('byhand', 1130);
+select pg_temp.d('ja', 'staff_do', 'payment_manual', jsonb_build_object('job_id', (select id from v where k = 'byhand'), 'amount', '1130', 'method', 'etransfer'));
+select pg_temp.d('ja', 'staff_do', 'job_charge_add', jsonb_build_object('job_id', (select id from v where k = 'byhand'), 'kind', 'less', 'label', 'Half', 'amount', '500'));
+select test.throws('nor is money given back by hand recorded by who lowered the price, above the limit', format($$select pg_temp.d('ja', 'staff_do', 'refund_hand_done', '{"job_id":"%s","amount":"565"}')$$, (select id from v where k = 'byhand')), 'another person');
+
+-- the sums after a price that went up and down, a goodwill refund, and a job with no price
+insert into v select 'vee', pg_temp.invoiced(pg_temp.booked('vee.owed@example.test', 5), true);
+select pg_temp.price((select id from v where k = 'vee'), 'extra', '50'); select pg_temp.price((select id from v where k = 'vee'), 'less', '100');
+select test.lives('the refund of the difference is approved', pg_temp.approve('ja', (select id from v where k = 'vee'), '56.50'));
+select pg_temp.price((select id from v where k = 'vee'), 'extra', '200');
+select test.eq('a later charge asks for all of itself', pg_temp.owed('vee.owed@example.test'), 'invoice:22600');
+insert into v select 'kind', pg_temp.invoiced(pg_temp.booked('kind.owed@example.test', 5), true);
+update app.payment set refunded_cents = 11300 where reference = (select number from public.cleanguys_invoices where job_id = (select id from v where k = 'kind'));
+select pg_temp.price((select id from v where k = 'kind'), 'less', '100');
+select test.eq('goodwill never uses up a later price cut, and the email says it', pg_temp.credit((select id from v where k = 'kind')) || ':' || (pg_temp.last('kind.owed@example.test', 'client_extra_charge') ->> 'credit'), '11300:$113.00');
+insert into v select 'noprice', pg_temp.visit('noprice', null);
+select pg_temp.price((select id from v where k = 'noprice'), 'extra', '100'); select pg_temp.invoiced((select id from v where k = 'noprice'), false);
+select test.eq('a job with no price counts its charge once', app.job_money((select id from v where k = 'noprice')) ->> 'total_cents' || ':' || pg_temp.owed('noprice.vis@example.test'), '11300:invoice:11300');
+select pg_temp.carded((select id from v where k = 'noprice')); select pg_temp.price((select id from v where k = 'noprice'), 'less', '20');
+select test.eq('and gives back what was taken off', pg_temp.owed('noprice.vis@example.test') || ':' || pg_temp.credit((select id from v where k = 'noprice')), 'none:2260');
+
+-- a payment and a price change at the same moment (two sessions: the script in the review)
+insert into v select 'now', pg_temp.invoiced(pg_temp.booked('now.owed@example.test', 5), false);
+select pg_temp.sv('invoice_pay_begin', jsonb_build_object('token', (select view_token from public.cleanguys_invoices where job_id = (select id from v where k = 'now')), 'token_sha256', repeat('7', 64)));
+select pg_temp.sv('kit_payreq_attach', jsonb_build_object('p_id', id, 'p_intent', 'pi_owed7')) from app.payment_request where token_sha256 = repeat('7', 64);
+select pg_temp.sv('kit_payreq_settle', jsonb_build_object('p_id', id, 'p_intent', jsonb_build_object('id', 'pi_owed7', 'status', 'requires_capture', 'amount', amount_cents))) from app.payment_request where token_sha256 = repeat('7', 64);
+select test.throws('the price waits while the money is taken', format($$select pg_temp.price('%s', 'less', '100')$$, (select id from v where k = 'now')), 'paying right now');
+select pg_temp.pay((select number from public.cleanguys_invoices where job_id = (select id from v where k = 'now')));
+select pg_temp.price((select id from v where k = 'now'), 'less', '100');
+select test.eq('then it goes down, with one refund', (select status from public.cleanguys_jobs where id = (select id from v where k = 'now')) || ':' || pg_temp.credit((select id from v where k = 'now')), 'paid:11300');
+
+-- what hangs on the price: the thank-you to a friend, the partner's commission, the deposit link, the words about money by hand
+insert into public.cleanguys_customers (name, email, refer_code) values ('Rae Test', 'rae.owed@example.test', 'RAEOWED1');
+insert into v select 'friend', pg_temp.booked('friend.owed@example.test', 5);
+insert into app.referral (referrer_id, friend_key, status) select id, app.email_key('friend.owed@example.test'), 'open' from public.cleanguys_customers where email = 'rae.owed@example.test';
+update public.cleanguys_customers set phone = null where email in ('friend.owed@example.test', 'rae.owed@example.test');
+select pg_temp.invoiced((select id from v where k = 'friend'), false);
+select pg_temp.price((select id from v where k = 'friend'), 'less', '750');
+select test.eq('paid because the price went down: the friend who sent them is thanked', (select status from public.cleanguys_jobs where id = (select id from v where k = 'friend')) || ':' || pg_temp.mails('rae.owed@example.test', 'client_referral_earned'), 'paid:1');
+insert into v select 'partner', pg_temp.booked('partner.owed@example.test', 5);
+insert into app.referral_partner (name, kind, email, code) values ('Pat Partner', 'other', 'pat.owed@example.test', 'PATOWE');
+update app.lead set referral_partner_id = (select id from app.referral_partner where code = 'PATOWE') where id = (select lead_id from app.quote_request where email = 'partner.owed@example.test');
+select pg_temp.price((select id from v where k = 'partner'), 'less', '500'); select pg_temp.invoiced((select id from v where k = 'partner'), true);
+select test.eq('a partner earns on the price that was paid', (select sum(base_cents) from app.referral_earning where job_id = (select id from v where k = 'partner')), 50000::bigint);
+create temp table q9 as select pg_temp.quoted('dep.owed@example.test', '900') as q;
+update public.cleanguys_quotes set signed_at = now(), chosen_date = pg_temp.today() + 5 where id = (select (q ->> 'id')::uuid from q9);
+select pg_temp.sv('deposit_begin', jsonb_build_object('token', (select q ->> 'token' from q9), 'token_sha256', repeat('8', 64)));
+select pg_temp.d('js', 'staff_do', 'quote_book_now', jsonb_build_object('id', (select q ->> 'id' from q9), 'reason', 'Agreed on the phone'));
+insert into v select 'dep', job_id from public.cleanguys_quotes where id = (select (q ->> 'id')::uuid from q9);
+select pg_temp.d('jf', 'staff_do', 'payment_manual', jsonb_build_object('job_id', (select id from v where k = 'dep'), 'amount', '1130', 'method', 'cash'));
+select test.eq('a deposit link takes nothing once the job is paid', app.payreq_due((select q ->> 'number' from q9)), 0);
+select pg_temp.price((select id from v where k = 'dep'), 'less', '100');
+select pg_temp.d('jf', 'staff_do', 'refund_hand_done', jsonb_build_object('job_id', (select id from v where k = 'dep'), 'amount', '113'));
+update public.cleanguys_jobs set status = 'completed' where id = (select id from v where k = 'byhand');

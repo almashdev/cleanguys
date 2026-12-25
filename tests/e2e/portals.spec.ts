@@ -70,7 +70,7 @@ test('the client account: every page, the next visit, a change, a rating, a paym
   await expect(next).toContainText('2 Test Lane, Oakville');
   await expect(next).toContainText('1:00');
   await expect(next.getByTestId('job-steps')).toBeAttached();
-  await expect(page.getByTestId('to-pay')).toContainText('$200.00');
+  await expect(page.getByTestId('owed')).toContainText('$200.00');
   await opens(page, '/account/history', 'History');
   await opens(page, '/account/notifications', 'Updates');
   await opens(page, '/account/guide', /.+/);
@@ -110,14 +110,14 @@ test('the client account: every page, the next visit, a change, a rating, a paym
   await page.waitForURL(/\/tip\//);
   await expect(page.locator('h1')).toHaveCount(1);
   await page.goto('/account');
-  await page.getByTestId('to-pay').getByRole('link', { name: 'Pay $200.00' }).click();
+  await page.getByTestId('owed').getByRole('link', { name: 'Pay $200.00' }).click();
   await page.waitForURL(/\/invoice\//);
   await page.getByRole('button', { name: /^Pay/ }).click();
   await page.waitForURL(/\/pay\//);
   await page.getByRole('button', { name: /^Pay \$/ }).click();
   await expect(page.getByTestId('paid')).toContainText('Paid: $200.00');
   await page.goto('/account');
-  await expect(page.getByTestId('to-pay')).toHaveCount(0);
+  await expect(page.getByTestId('owed')).toHaveCount(0);
   await expect(page.getByTestId('documents')).toContainText('$200.00');
 
   // a new request

@@ -1,4 +1,4 @@
--- 0159 (almash REQ-112): what a client owes, in one list, and a changed price that the offer, the pay link and the invoice follow.
+-- 0162 (almash REQ-112): what a client owes, in one list, and a changed price that the offer, the pay link and the invoice follow.
 -- A: client_owed is every open amount of a client or of one job; a pay link never takes more than is still due.
 -- B: a sent quote that is changed goes out again at once. After booking a price can go up or down: dearer is added to the open
 --    invoice or gets its own, cheaper waits as one refund to approve that follows later changes. One email says it all.
@@ -23,61 +23,69 @@ alter table public.cleanguys_quotes add column emailed boolean not null default 
 alter table app.refund_ask drop constraint refund_ask_status_check;
 alter table app.refund_ask add constraint refund_ask_status_check check (status in ('waiting', 'approved', 'declined', 'done', 'failed', 'withdrawn')),
   add column kind text not null default 'asked' check (kind in ('asked', 'price'));
+-- a job the site counts as paid, though its payments here are less than its price: the difference was settled outside this site
+alter table public.cleanguys_jobs add column paid_outside_cents integer not null default 0 check (paid_outside_cents >= 0);
+-- the moment a card payment was let through and its money is being taken
+alter table app.payment_request add column taking_at timestamptz;
 create unique index refund_ask_price_one on app.refund_ask (payment_id) where kind = 'price' and status = 'waiting';
 
--- 2. A quiet change: no email to the client leaves the database while it is saved. The reminder the day before is about the visit, so it stays.
+-- 2. A quiet change: no email to the client leaves the database while it is saved. The reminder the day before is about the visit, and the
+-- thank-you for a friend goes to another client, so both stay.
 create function app.quiet(p_on boolean) returns void language sql security definer set search_path = pg_catalog, pg_temp as $$
   select set_config('app.quiet', case when p_on then '1' else '' end, true) $$;
 create function app.tell_of(p jsonb) returns boolean language sql immutable set search_path = pg_catalog, pg_temp as $$
   select coalesce(nullif(p ->> 'tell', ''), 'true') not in ('false', '0', 'off', 'no') $$;
 select pg_temp.patch_fn('app.notify(text, text, jsonb, text, timestamptz)'::regprocedure, $old$  if not found then raise exception 'Unknown notification %', p_code; end if;
 $old$, $new$  if not found then raise exception 'Unknown notification %', p_code; end if;
-  if current_setting('app.quiet', true) = '1' and p_code like 'client\_%' and p_code <> 'client_job_reminder' then return null; end if;
+  if current_setting('app.quiet', true) = '1' and p_code like 'client\_%' and p_code not in ('client_job_reminder', 'client_referral_earned') then return null; end if;
 $new$);
 
--- 3. What is still due on an invoice, on a pay link's number and on a job.
+-- 3. What is still due on a job, on an invoice and on a pay link's number. One rule for all of them: what was taken in counts in full, so a
+-- refund given for goodwill is never owed again and never uses up a lower price; only money that went back because the price went down does.
+create function app.job_price_sent(p_job uuid) returns integer language sql stable security definer set search_path = pg_catalog, pg_temp as $$
+  select (coalesce((select sum(amount_cents) from app.refund_ask where job_id = p_job and kind = 'price' and status in ('approved', 'done')), 0)
+    + coalesce((select sum(amount_cents) from app.payment where reference = any (app.job_refs(p_job)) and kind = 'refund' and refund_id like 'hand:%' and status = 'succeeded'), 0))::integer $$;
+select pg_temp.patch_fn('app.job_money(uuid)'::regprocedure, $old$ filter (where status = 'succeeded'), 0)::integer c from pay)$old$, $new$ filter (where status = 'succeeded'), 0)::integer c from pay),
+  took as (select coalesce(sum(greatest(captured_cents - app.payment_tip_cents(id), 0)) filter (where status = 'succeeded'), 0)::integer - app.job_price_sent(p_job) + coalesce((select paid_outside_cents from j), 0) c from pay)$new$);
+select pg_temp.patch_fn('app.job_money(uuid)'::regprocedure, $old$+ (select c from extras) - (select c from paid),$old$, $new$+ (select c from extras) - (select c from took),$new$);
 create function app.invoice_left(i public.cleanguys_invoices) returns integer language sql stable security definer set search_path = pg_catalog, pg_temp as $$
   select case when i.status in ('paid', 'void') then 0 else greatest(round(i.amount_cad * 100)::integer
-    - coalesce((select sum(greatest(captured_cents - refunded_cents - app.payment_tip_cents(id), 0)) from app.payment where reference = i.number and kind in ('charge', 'manual') and status = 'succeeded'), 0)::integer, 0) end $$;
+    - coalesce((select sum(greatest(captured_cents - app.payment_tip_cents(id), 0)) from app.payment where reference = i.number and kind in ('charge', 'manual') and status = 'succeeded'), 0)::integer, 0) end $$;
 create function app.payreq_due(p_reference text) returns integer language sql stable security definer set search_path = pg_catalog, pg_temp as $$
   select coalesce((select app.invoice_left(i) from public.cleanguys_invoices i where i.number = p_reference),
-                  (select greatest(q.deposit_cents - app.gift_on(q.number), 0) from public.cleanguys_quotes q where q.number = p_reference)) $$;
--- money already on its way back: approved, or at the card company
-create function app.job_going_back(p_job uuid) returns integer language sql stable security definer set search_path = pg_catalog, pg_temp as $$
-  select (coalesce((select sum(amount_cents) from app.refund_ask where job_id = p_job and status = 'approved'), 0)
-    + coalesce((select sum(r.amount_cents) from app.payment r join app.payment y on y.id = r.parent_id where y.reference = any (app.job_refs(p_job)) and r.kind = 'refund' and r.status = 'pending'
-        and not exists (select 1 from app.refund_ask a where a.refund_id = r.refund_id and a.status = 'approved')), 0))::integer $$;
--- what the next invoice asks: the balance. After a paid invoice only what was added since, so a refund given for goodwill is never billed again.
+    -- a deposit, and on a job that staff booked without it never more than the job still asks for
+    (select greatest(least(q.deposit_cents - app.gift_on(q.number), case when q.job_id is not null then (app.job_money(q.job_id) ->> 'balance_cents')::integer end), 0) from public.cleanguys_quotes q where q.number = p_reference)) $$;
+-- what the next invoice asks
 create function app.job_to_invoice(p_job uuid) returns integer language sql stable security definer set search_path = pg_catalog, pg_temp as $$
-  select case when exists (select 1 from public.cleanguys_invoices where job_id = p_job and status not in ('paid', 'void')) then 0
-    else greatest(case when exists (select 1 from public.cleanguys_invoices where job_id = p_job and status = 'paid')
-      then least(b + app.job_going_back(p_job), coalesce((select sum(c.amount_cents + c.tax_cents) from app.job_charge c left join public.cleanguys_invoices i on i.id = c.invoice_id
-        where c.job_id = p_job and c.evidence_status <> 'needs_evidence' and (c.invoice_id is null or i.status = 'void')), 0)) else b end, 0)::integer end
-  from (select (app.job_money(p_job) ->> 'balance_cents')::integer b) x $$;
--- what comes back because a price went down: never more than was taken off the price, and less what a person said no to
+  select case when exists (select 1 from public.cleanguys_invoices where job_id = p_job and status not in ('paid', 'void')) then 0 else greatest((app.job_money(p_job) ->> 'balance_cents')::integer, 0) end $$;
+-- what comes back because a price went down: never more than was taken off, less what a person said no to, and never more than is left on the payments
 create function app.job_credit(p_job uuid) returns integer language sql stable security definer set search_path = pg_catalog, pg_temp as $$
-  select greatest(least(-b - other - declined, less - sent - declined), 0)::integer from (
-    select (app.job_money(p_job) ->> 'balance_cents')::integer + app.job_going_back(p_job) b,
-      coalesce((select -sum(amount_cents + tax_cents) from app.job_charge where job_id = p_job and kind = 'less'), 0) less,
-      coalesce(sum(a.amount_cents) filter (where a.kind = 'asked' and a.status = 'waiting'), 0) other,
-      coalesce(sum(a.amount_cents) filter (where a.kind = 'price' and a.status = 'declined'), 0) declined,
-      coalesce(sum(a.amount_cents) filter (where a.kind = 'price' and a.status in ('approved', 'done')), 0)
-        + coalesce((select sum(r.amount_cents) from app.payment r where r.reference = any (app.job_refs(p_job)) and r.kind = 'refund' and r.refund_id like 'hand:%' and r.status = 'succeeded'), 0) sent
-    from (select 1) one left join app.refund_ask a on a.job_id = p_job) x $$;
+  select greatest(least(-(app.job_money(p_job) ->> 'balance_cents')::integer - declined, less - app.job_price_sent(p_job) - declined, held), 0)::integer from (
+    select coalesce((select -sum(amount_cents + tax_cents) from app.job_charge where job_id = p_job and kind = 'less'), 0) less,
+      coalesce((select sum(amount_cents) from app.refund_ask where job_id = p_job and kind = 'price' and status = 'declined'), 0) declined,
+      coalesce((select sum(greatest(app.refund_left(y.id) - app.payment_tip_cents(y.id) + coalesce((select a.amount_cents from app.refund_ask a where a.payment_id = y.id and a.kind = 'price' and a.status = 'waiting'), 0), 0))
+        from app.payment y where y.reference = any (app.job_refs(p_job)) and y.kind in ('charge', 'manual') and y.status = 'succeeded'), 0) held) x $$;
+-- The person who took the price down is the one who asked for its refund. As with every refund, one person alone goes no further than the
+-- limit in the settings; above it another person says yes. All that comes back on the job counts, also when it is split over payments.
+create function app.price_refund_own(p_job uuid) returns boolean language sql stable security definer set search_path = pg_catalog, pg_temp as $$
+  select app.job_credit(p_job) > app.setting_int('refund_finance_limit_cents', 25000) and exists (select 1 from app.job_charge where job_id = p_job and kind = 'less' and added_by = app.actor()) $$;
 
 -- 4. The credit waits as one refund per payment, newest first. Money paid by hand is one To do for Finance.
 create function app.job_credit_sync(p_job uuid) returns void language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
-declare j public.cleanguys_jobs; y app.payment; a app.refund_ask; v_left integer := app.job_credit(p_job); v_all integer := v_left; v_take integer; v_new boolean := false; v_wait integer;
+declare j public.cleanguys_jobs; y app.payment; a app.refund_ask; v_left integer; v_all integer; v_take integer; v_new boolean := false; v_wait integer; v_by uuid;
 begin
-  select * into j from public.cleanguys_jobs where id = p_job;
+  -- the job first, then the figures: an approval that is being saved is counted
+  select * into j from public.cleanguys_jobs where id = p_job for update;
   if j.status = 'cancelled' then return; end if;
+  v_left := app.job_credit(p_job); v_all := v_left;
+  select added_by into v_by from app.job_charge where job_id = p_job and kind = 'less' order by created_at desc, id limit 1;
   for y in select * from app.payment where reference = any (app.job_refs(p_job)) and (kind = 'charge' or kind = 'manual' and method = 'gift_card') and status = 'succeeded' order by created_at desc, id loop
     select * into a from app.refund_ask where payment_id = y.id and kind = 'price' and status = 'waiting' for update;
     v_take := greatest(least(v_left, app.refund_left(y.id) + coalesce(a.amount_cents, 0) - app.payment_tip_cents(y.id)), 0);
     if v_take > 0 and a.id is null then
-      insert into app.refund_ask (job_id, payment_id, amount_cents, reason, kind) values (p_job, y.id, v_take, 'The price went down after it was paid', 'price');
+      insert into app.refund_ask (job_id, payment_id, amount_cents, reason, kind, asked_by) values (p_job, y.id, v_take, 'The price went down after it was paid', 'price', v_by);
       v_new := true;
-    elsif v_take > 0 and a.amount_cents <> v_take then update app.refund_ask set amount_cents = v_take where id = a.id;
+    elsif v_take > 0 and a.amount_cents <> v_take then update app.refund_ask set amount_cents = v_take, asked_by = v_by where id = a.id;
     elsif v_take = 0 and a.id is not null then update app.refund_ask set status = 'withdrawn', decided_at = now() where id = a.id; end if;
     v_left := v_left - v_take;
   end loop;
@@ -107,6 +115,7 @@ begin
   v_all := coalesce(app.job_hand_back(v_job), 0); v_left := v_all;
   if v_all <= 0 then raise exception 'Nothing is left to give back by hand on this job.' using errcode = 'P0001'; end if;
   if app.cents(p ->> 'amount') is distinct from v_all then raise exception 'The amount to give back is %. Open the job again and check it.', app.money(v_all) using errcode = 'P0001'; end if;
+  if app.price_refund_own(v_job) then raise exception 'You took the price down, so another person records money back of this size.' using errcode = '42501'; end if;
   for y in select * from app.payment where reference = any (app.job_refs(v_job)) and kind = 'manual' and method <> 'gift_card' and status = 'succeeded' order by created_at desc, id for update loop
     v_take := least(v_left, app.refund_left(y.id) - app.payment_tip_cents(y.id));
     continue when v_take <= 0;
@@ -124,11 +133,14 @@ begin
 end $$;
 
 -- 5. After any change of a booked job's price: the open invoice follows it, or a new one asks for what was added, or the credit does.
+create function app.being_paid(p_refs text[]) returns boolean language sql stable security definer set search_path = pg_catalog, pg_temp as $$
+  select exists (select 1 from app.payment_request where reference = any (p_refs) and status = 'open' and taking_at > clock_timestamp() - interval '2 minutes') $$;
 create function app.job_price_follow(p_job uuid) returns void language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
 declare j public.cleanguys_jobs; i public.cleanguys_invoices; v_more integer; v_now integer; v_paid integer; v_quiet text := current_setting('app.quiet', true);
 begin
   select * into j from public.cleanguys_jobs where id = p_job for update;
   if j.status = 'cancelled' then return; end if;
+  if app.being_paid(app.job_refs(p_job)) then raise exception 'The client is paying right now. Try again in a minute.' using errcode = 'P0001'; end if;
   -- the one email about the change carries the invoice, so the invoice does not send its own
   perform app.quiet(true);
   select * into i from public.cleanguys_invoices where job_id = p_job and status not in ('paid', 'void') order by created_at desc limit 1 for update;
@@ -141,11 +153,11 @@ begin
       if v_now = 0 then update public.cleanguys_invoices set status = 'void', amount_cad = 0 where id = i.id;
       else update public.cleanguys_invoices set amount_cad = v_now / 100.0 where id = i.id; perform app.invoice_settle(i.number); end if;
     end if;
-  elsif j.status in ('invoiced', 'paid') then
-    if app.job_to_invoice(p_job) > 0 then perform app.invoice_make(jsonb_build_object('job_id', p_job));
-    else update app.job_charge set invoice_id = (select id from public.cleanguys_invoices where job_id = p_job and status = 'paid' order by created_at desc limit 1) where job_id = p_job and invoice_id is null and evidence_status <> 'needs_evidence'; end if;
+  -- a job whose only invoice was cancelled by staff gets its next one from staff
+  elsif (j.status = 'paid' or exists (select 1 from public.cleanguys_invoices where job_id = p_job and status = 'paid')) and app.job_to_invoice(p_job) > 0 then
+    perform app.invoice_make(jsonb_build_object('job_id', p_job));
   end if;
-  update public.cleanguys_jobs set quoted_amount_cad = coalesce(quoted_amount_cad, final_amount_cad), final_amount_cad = (app.job_money(p_job) ->> 'total_cents')::integer / 100.0 where id = p_job and status in ('invoiced', 'paid');
+  update public.cleanguys_jobs set quoted_amount_cad = coalesce(quoted_amount_cad, final_amount_cad, 0), final_amount_cad = (app.job_money(p_job) ->> 'total_cents')::integer / 100.0 where id = p_job and status in ('invoiced', 'paid');
   perform app.gift_job_paid(p_job);
   perform app.job_credit_sync(p_job);
   perform set_config('app.quiet', coalesce(v_quiet, ''), true);
@@ -153,12 +165,18 @@ end $$;
 -- a finished job that is fully paid is paid, however it was paid
 select pg_temp.patch_fn('app.gift_job_paid(uuid)'::regprocedure, $old$  if exists (select 1 from app.payment where reference = any (app.job_refs(p_job)) and method = 'gift_card' and kind = 'manual') and (app.job_money(p_job) ->> 'balance_cents')::integer <= 0 then$old$,
   $new$  if (app.job_money(p_job) ->> 'paid_cents')::integer > 0 and (app.job_money(p_job) ->> 'balance_cents')::integer <= 0 then$new$);
+select pg_temp.patch_fn('app.invoice_settle(text)'::regprocedure, $old$  if v_paid >= round(i.amount_cad * 100) then$old$, $new$  if app.invoice_left(i) = 0 then$new$);
+select pg_temp.patch_fn('app.invoice_settle(text)'::regprocedure, $old$  select coalesce(sum(greatest(captured_cents - refunded_cents - app.payment_tip_cents(id), 0)), 0) into v_paid from app.payment where reference = i.number and kind in ('charge', 'manual') and status = 'succeeded';
+$old$, '');
+select pg_temp.patch_fn('app.invoice_settle(text)'::regprocedure, '; v_paid integer;', ';');
 select pg_temp.patch_fn('app.gift_job_paid(uuid)'::regprocedure, $old$and status = 'completed' and$old$, $new$and status in ('completed', 'invoiced') and$new$);
 
--- One email for a change of price: what changed, the new total, what is left and where to pay it.
+-- One email for a change of price: what changed, the new total, what is left and where to pay it. When the work is done and no invoice is
+-- open, the site cannot know what was paid by hand and not written down, so the email names no amount that is left.
 create function app.job_price_vars(p_job uuid) returns jsonb language sql stable security definer set search_path = pg_catalog, pg_temp as $$
   select jsonb_build_object('first_name', (select split_part(coalesce(name, ''), ' ', 1) from public.cleanguys_customers where id = j.customer_id), 'job_number', j.job_number, 'later', i.id is null,
-    'total', app.money((m ->> 'total_cents')::bigint), 'left', app.money(case when i.id is not null then app.invoice_left(i) else greatest((m ->> 'balance_cents')::integer, 0) end), 'due', to_char(case when i.due_date >= (now() at time zone 'America/Toronto')::date then i.due_date end, 'FMMonth FMDD, YYYY'),
+    'total', app.money((m ->> 'total_cents')::bigint), 'left', case when i.id is not null then app.money(app.invoice_left(i)) when j.status = 'paid' or j.status not in ('completed', 'invoiced') or exists (select 1 from public.cleanguys_invoices x where x.job_id = j.id and x.status = 'paid')
+      then app.money(greatest((m ->> 'balance_cents')::integer, 0)) end, 'due', to_char(case when i.due_date >= (now() at time zone 'America/Toronto')::date then i.due_date end, 'FMMonth FMDD, YYYY'),
     'number', i.number, 'pay_url', app.setting_text('site_origin') || '/invoice/' || i.view_token, 'credit', case when app.job_credit(j.id) > 0 then app.money(app.job_credit(j.id)) end)
   from public.cleanguys_jobs j cross join lateral (select app.job_money(j.id) m) mm
     left join lateral (select * from public.cleanguys_invoices x where x.job_id = j.id and x.status not in ('paid', 'void') order by x.created_at desc limit 1) i on true
@@ -205,6 +223,10 @@ select pg_temp.patch_fn('app.job_change_decide(jsonb)'::regprocedure, $old$  upd
 -- an invoice asks for what is really owed, and a manual or matched payment finishes a job as a card does
 select pg_temp.patch_fn('app.invoice_make(jsonb)'::regprocedure, $old$  v_bal := (m ->> 'balance_cents')::integer;$old$, $new$  v_bal := app.job_to_invoice(j.id);$new$);
 select pg_temp.patch_fn('app.invoice_make(jsonb)'::regprocedure, $old$where job_id = j.id and invoice_id is null and evidence_status <> 'needs_evidence';$old$, $new$where job_id = j.id and evidence_status <> 'needs_evidence' and (invoice_id is null or invoice_id in (select id from public.cleanguys_invoices where job_id = j.id and status = 'void'));$new$);
+-- the job first, in the order a card payment takes its locks: a payment and a change of the price never work from an old figure
+select pg_temp.patch_fn('app.payment_manual(jsonb)'::regprocedure, $old$from public.cleanguys_jobs where id = (p ->> 'job_id')::uuid;$old$, $new$from public.cleanguys_jobs where id = (p ->> 'job_id')::uuid for update;$new$);
+select pg_temp.patch_fn('app.payment_match(jsonb)'::regprocedure, $old$(select job_id from public.cleanguys_invoices where number = v_ref));$old$, $new$(select job_id from public.cleanguys_invoices where number = v_ref)) for update;$new$);
+select pg_temp.patch_fn('app.refund_ask(jsonb)'::regprocedure, $old$from public.cleanguys_jobs where id = (p ->> 'job_id')::uuid;$old$, $new$from public.cleanguys_jobs where id = (p ->> 'job_id')::uuid for update;$new$);
 select pg_temp.patch_fn('app.payment_manual(jsonb)'::regprocedure, $old$perform app.invoice_settle(i.number); end if;$old$, $new$perform app.invoice_settle(i.number); else perform app.gift_job_paid(j.id); end if;
   perform app.etransfer_arrived(j.id);
   perform app.job_credit_sync(j.id);$new$);
@@ -215,23 +237,43 @@ select pg_temp.patch_fn('app.job_cancel_do(cleanguys_jobs, text, text, integer)'
   update app.todo set done_at = now(), closed_by = 'rule' where source in ('price:' || j.id, 'price_hand:' || j.id) and done_at is null;
   for y in select * from app.payment$new$);
 select pg_temp.patch_fn('app.approvals_list(jsonb)'::regprocedure, $old$coalesce(s.name, 'Client cancellation')$old$, $new$coalesce(s.name, case when a.kind = 'price' then 'The lower price' else 'Client cancellation' end)$new$);
+select pg_temp.patch_fn('app.approvals_list(jsonb)'::regprocedure, $old$'mine', a.asked_by = app.actor(),$old$, $new$'mine', case when a.kind = 'price' then app.price_refund_own(a.job_id) else a.asked_by = app.actor() end,$new$);
 select pg_temp.patch_fn('app.approvals_list(jsonb)'::regprocedure, $old$from (select * from app.refund_ask order by$old$, $new$from (select * from app.refund_ask where status <> 'withdrawn' order by$new$);
--- a job without a quote: its agreed price is quoted_amount_cad. final_amount_cad already holds the added charges, so a total built on it counted them twice
-update public.cleanguys_jobs j set quoted_amount_cad = final_amount_cad where quote_id is null and final_amount_cad is distinct from quoted_amount_cad and final_amount_cad is not null
-  and not exists (select 1 from app.job_charge where job_id = j.id);
+-- A job without a quote: its agreed price is quoted_amount_cad. final_amount_cad is the total its first invoice wrote, with the charges on
+-- that invoice in it, so a total built on it counted them twice.
 select pg_temp.patch_fn('app.job_money(uuid)'::regprocedure, $old$coalesce(final_amount_cad, quoted_amount_cad) from j$old$, $new$coalesce(quoted_amount_cad, final_amount_cad) from j$new$);
-select pg_temp.patch_fn('app.invoice_make(jsonb)'::regprocedure, $old$set status = 'invoiced', final_amount_cad = $old$, $new$set status = 'invoiced', quoted_amount_cad = coalesce(quoted_amount_cad, final_amount_cad), final_amount_cad = $new$);
+select pg_temp.patch_fn('app.invoice_make(jsonb)'::regprocedure, $old$set status = 'invoiced', final_amount_cad = $old$, $new$set status = 'invoiced', quoted_amount_cad = coalesce(quoted_amount_cad, final_amount_cad, 0), final_amount_cad = $new$);
 select pg_temp.patch_fn('app.job_money(uuid)'::regprocedure, $old$where id = a.asked_by), 'Client cancellation')$old$, $new$where id = a.asked_by), case when a.kind = 'price' then 'The lower price' else 'Client cancellation' end)$new$);
 select pg_temp.patch_fn('app.job_money(uuid)'::regprocedure, $old$from app.refund_ask a where a.job_id = p_job))$old$, $new$from app.refund_ask a where a.job_id = p_job and a.status <> 'withdrawn'))$new$);
 select pg_temp.patch_fn('app.job_money(uuid)'::regprocedure, $old$'invoiced', c.invoice_id is not null,$old$, $new$'invoiced', c.invoice_id is not null, 'emailed', c.emailed,$new$);
 select pg_temp.patch_fn('app.job_money_client(uuid)'::regprocedure, $old$c - 'evidence' -$old$, $new$c - 'emailed' - 'evidence' -$new$);
+-- the job first, so a price that is being changed is counted; and the amount approved is the amount that was on the screen
+select pg_temp.patch_fn('app.refund_decide(jsonb)'::regprocedure, $old$begin
+$old$, $new$begin
+  perform 1 from public.cleanguys_jobs where id = (select job_id from app.refund_ask where id = (p ->> 'id')::uuid) for update;
+$new$);
+select pg_temp.patch_fn('app.refund_decide(jsonb)'::regprocedure, $old$  if a.asked_by = app.actor() then raise$old$, $new$  if v_approve and a.kind = 'price' and nullif(p ->> 'amount', '') is null then raise exception 'Load the page again: an approval names the amount it is for.' using errcode = 'P0001'; end if;
+  if v_approve and nullif(p ->> 'amount', '') is not null and app.cents(p ->> 'amount') is distinct from a.amount_cents then raise exception 'The amount is now %. Check it again.', app.money(a.amount_cents) using errcode = 'P0001'; end if;
+  if (case when a.kind = 'price' then app.price_refund_own(a.job_id) else a.asked_by = app.actor() end) then raise$new$);
+-- a refund for a lower price that the card company could not send is asked for again by the same rule
+create function app.price_refund_failed() returns trigger language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
+begin perform app.job_credit_sync(new.job_id); return null; end $$;
+create trigger price_refund_failed after update of status on app.refund_ask for each row when (new.kind = 'price' and new.status = 'failed' and old.status is distinct from 'failed') execute function app.price_refund_failed();
+select pg_temp.patch_fn('app.refund_todo(app.refund_ask, text, text)'::regprocedure, $old$select p_title, p_detail,$old$, $new$select p_title, case when a.kind = 'price' and p_title like '% failed' then 'The card company could not send the money back. The refund waits on Approvals again.' else p_detail end,$new$);
 -- approving the refund of a lower price closes only its own To do, never another one of the job
 select pg_temp.patch_fn('app.refund_decide(jsonb)'::regprocedure, $old$where job_id = a.job_id and kind = 'refund_send' and done_at is null;$old$, $new$where job_id = a.job_id and kind = 'refund_send' and done_at is null
     and (source = 'price:' || a.job_id) = (a.kind = 'price') and not exists (select 1 from app.refund_ask x where x.job_id = a.job_id and x.kind = a.kind and x.status = 'waiting');$new$);
 
--- 6. The pay link: asked again just before the money is taken, it never takes more than is still due.
+-- 6. The pay link: asked again just before the money is taken, it never takes more than is still due. From that moment, and for two minutes
+-- at most, the price of what is being paid cannot change.
 select pg_temp.patch_fn('app.payreq_settle(uuid, jsonb)'::regprocedure, $old$and not app.payreq_payable(r.reference) then$old$, $new$and (not app.payreq_payable(r.reference)
       or r.amount_cents - coalesce((select sum(t.amount_cents) from app.tip t where t.payment_request_id = r.id), 0) > app.payreq_due(r.reference)) then$new$);
+select pg_temp.patch_fn('app.payreq_settle(uuid, jsonb)'::regprocedure, $old$  v_done := case r.kind$old$, $new$  if r.kind = 'charge' and v_status = 'requires_capture' then update app.payment_request set taking_at = clock_timestamp() where id = p_id; end if;
+  v_done := case r.kind$new$);
+select pg_temp.patch_fn('app.invoice_pay_begin(jsonb)'::regprocedure, $old$  select coalesce(sum(greatest(captured_cents - refunded_cents - app.payment_tip_cents(id), 0)), 0) into v_paid from app.payment where reference = i.number and kind in ('charge', 'manual') and status = 'succeeded';
+  v_cents := round(i.amount_cad * 100)::integer - v_paid;$old$, $new$  v_cents := app.invoice_left(i);$new$);
+select pg_temp.patch_fn('app.invoice_pay_begin(jsonb)'::regprocedure, 'v_cents integer; v_paid integer; v_tip', 'v_cents integer; v_tip');
+select pg_temp.patch_fn('app.gift_use(jsonb)'::regprocedure, $old$    v_due := round(i.amount_cad * 100)::integer - (select coalesce(sum(greatest(captured_cents - refunded_cents - app.payment_tip_cents(id), 0)), 0) from app.payment where reference = i.number and kind in ('charge', 'manual') and status = 'succeeded');$old$, $new$    v_due := app.invoice_left(i);$new$);
 select pg_temp.patch_fn('app.invoice_view(jsonb)'::regprocedure, $old$'due_date', i.due_date, 'paid_at', i.paid_at,
     'job_number'$old$, $new$'left_cents', app.invoice_left(i), 'due_date', i.due_date, 'paid_at', i.paid_at,
     'job_number'$new$);
@@ -263,8 +305,8 @@ end $$;
 
 select pg_temp.patch_fn('app.pay_view(jsonb)'::regprocedure, $old$'job_number', j.job_number,$old$, $new$'job_number', j.job_number, 'told', app.etransfer_told(array[r.reference]),$new$);
 
--- 8. Every open amount of one client, or of one of their jobs: the signed quote's deposit, each open invoice (what is left of it), and
--- a finished job's rest that has no invoice yet. Never a cancelled job.
+-- 8. Every open amount of one client, or of one of their jobs: the signed quote's deposit and each open invoice (what is left of it). A
+-- finished job with no open invoice is not in it: the site cannot know what was paid by hand and not written down, so staff make the invoice.
 create function app.client_owed(p_email text, p_job uuid default null) returns jsonb language sql stable security definer set search_path = pg_catalog, pg_temp as $$
   with me as (select lower(btrim(coalesce(p_email, ''))) e),
   r as (
@@ -277,31 +319,19 @@ create function app.client_owed(p_email text, p_job uuid default null) returns j
         || case when app.invoice_left(i) < round(i.amount_cad * 100) then '. ' || app.money(round(i.amount_cad * 100)::bigint - app.invoice_left(i)) || ' of ' || app.money(round(i.amount_cad * 100)::bigint) || ' is paid' else '' end,
         app.invoice_left(i), i.due_date, i.view_token, j.id, j.site_id, i.number, array[i.number], j.job_number
       from public.cleanguys_invoices i join public.cleanguys_jobs j on j.id = i.job_id, me
-     where lower(j.customer_email) = me.e and (p_job is null or j.id = p_job) and i.status not in ('paid', 'void') and j.status <> 'cancelled'
-    union all
-    select 'job:' || j.job_number, 'job', app.services_of(j.quote_id, j.service_type), 'Left to pay on job ' || j.job_number, app.job_to_invoice(j.id), null, null, j.id, j.site_id, j.job_number, array[j.job_number], j.job_number
-      from public.cleanguys_jobs j, me where lower(j.customer_email) = me.e and (p_job is null or j.id = p_job) and j.status in ('completed', 'invoiced', 'paid') and j.redo_of is null)
+     where lower(j.customer_email) = me.e and (p_job is null or j.id = p_job) and i.status not in ('paid', 'void') and j.status <> 'cancelled')
   select coalesce(jsonb_agg(jsonb_build_object('key', r.key, 'kind', r.kind, 'title', r.title, 'note', r.note, 'cents', r.cents, 'due_on', r.due_on, 'overdue', coalesce(r.due_on < (now() at time zone 'America/Toronto')::date, false),
       'token', r.token, 'job_id', r.job_id, 'say', r.say, 'origin', (select app.wl_origin(s) from app.sub_site s where s.fleet_id = r.site_id), 'told', app.etransfer_told(r.refs),
       'checking', exists (select 1 from app.payment y join app.payment_request x on x.intent_id = y.intent_id where y.reference = r.ref and y.kind = 'charge' and y.status = 'pending' and x.status = 'open' and x.expires_at > now()))
     order by coalesce(r.due_on, (now() at time zone 'America/Toronto')::date), r.key), '[]'::jsonb) from r where r.cents > 0 $$;
--- Pay on a finished job with no invoice yet: the invoice is made now, for what is owed now, and its page takes the payment
-create function app.job_pay_open(p jsonb) returns jsonb language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
-declare j public.cleanguys_jobs := app.client_job_of(p ->> 'email', (p ->> 'job_id')::uuid); v_token uuid;
-begin
-  if j.id is null then raise exception 'That job was not found.' using errcode = 'P0001'; end if;
-  perform 1 from public.cleanguys_jobs where id = j.id for update;
-  if j.status in ('completed', 'invoiced', 'paid') and app.job_to_invoice(j.id) > 0 then
-    perform app.quiet(true); perform app.invoice_make(jsonb_build_object('job_id', j.id)); perform app.quiet(false);
-  end if;
-  select view_token into v_token from public.cleanguys_invoices where job_id = j.id and status not in ('paid', 'void') order by created_at desc limit 1;
-  return jsonb_build_object('token', v_token);
-end $$;
 create function app.job_refunds_client(p_job uuid) returns jsonb language sql stable security definer set search_path = pg_catalog, pg_temp as $$
   select coalesce(jsonb_agg(x order by x ->> 'at' desc), '[]'::jsonb) from (
     select jsonb_build_object('cents', r.amount_cents, 'done', true, 'at', r.created_at) x from app.payment r where r.reference = any (app.job_refs(p_job)) and r.kind = 'refund' and r.status in ('succeeded', 'pending')
     union all select jsonb_build_object('cents', a.amount_cents, 'done', false, 'at', a.created_at) from app.refund_ask a where a.job_id = p_job and (a.status = 'waiting' or a.status = 'approved' and a.refund_id is null)
     union all select jsonb_build_object('cents', app.job_hand_back(p_job), 'done', false, 'at', now()) where app.job_hand_back(p_job) > 0) z $$;
+-- the client's job page: once the work is done, what is left is what the open invoices ask, and nothing is said when there is none
+select pg_temp.patch_fn('app.job_money_client(uuid)'::regprocedure, $old$(m - 'refunds') || jsonb_build_object($old$, $new$(m - 'refunds') || jsonb_build_object('balance_cents', case when (select status from public.cleanguys_jobs where id = p_job) in ('completed', 'invoiced', 'paid')
+    then coalesce((select sum(app.invoice_left(i))::integer from public.cleanguys_invoices i where i.job_id = p_job and i.status <> 'void'), (select 0 from public.cleanguys_jobs where id = p_job and status = 'paid')) else (m ->> 'balance_cents')::integer end, $new$);
 select pg_temp.patch_fn('app.client_account(jsonb)'::regprocedure, $old$    'rewards', (select$old$, $new$    'owed', (select app.client_owed(me.e) from me),
     'rewards', (select$new$);
 select pg_temp.patch_fn('app.client_account(jsonb)'::regprocedure, $old$'due_date', i.due_date,
@@ -311,6 +341,11 @@ select pg_temp.patch_fn('app.client_job(jsonb)'::regprocedure, $old$    'money',
 select pg_temp.patch_fn('app.job_get(jsonb)'::regprocedure, $old$    'money', app.job_money(j.id),$old$, $new$    'money', app.job_money(j.id), 'owed', app.client_owed(j.customer_email, j.id), 'to_invoice_cents', app.job_to_invoice(j.id), 'hand_back_cents', app.job_hand_back(j.id),
     'not_emailed', not j.day_emailed or exists (select 1 from app.job_charge c where c.job_id = j.id and not c.emailed),
     'history', (select coalesce(jsonb_agg(jsonb_build_object('summary', a.summary, 'at', a.at) order by a.id desc), '[]'::jsonb) from (select * from app.activity where url = '/staff/jobs/' || j.id order by id desc limit 20) a),$new$);
+
+-- a partner earns on the price that was asked in the end, never on more than the quote
+select pg_temp.patch_fn('app.referral_sync(uuid)'::regprocedure, $old$e.base_cents := app.job_net_cents(j);$old$, $new$e.base_cents := app.job_net_cents(j) + case when j.quote_id is null then 0 else least((select coalesce(sum(amount_cents), 0) from app.job_charge where job_id = j.id and evidence_status <> 'needs_evidence'), 0) end;$new$);
+-- the email about money that went back says how it went
+select pg_temp.patch_fn('app.payment_notice()'::regprocedure, $old$'gift', new.method = 'gift_card')$old$, $new$'gift', new.method = 'gift_card', 'method', new.method)$new$);
 
 -- 9. A quote that is out: a saved change is its next version and goes out at once. What was agreed on other lines, the rewards
 -- discount and a code that has since ended stay as they were.
@@ -327,6 +362,7 @@ begin
   if not found then raise exception 'That quote was not found.' using errcode = 'P0001'; end if;
   if q.status = 'accepted' then raise exception 'This quote is booked and cannot be changed here. Change the price on its job.' using errcode = 'P0001'; end if;
   if q.status not in ('pending', 'sent') then raise exception 'This quote is % and cannot be changed. Reopen it first.', q.status using errcode = 'P0001'; end if;
+  if app.being_paid(array[q.number]) then raise exception 'The client is paying right now. Try again in a minute.' using errcode = 'P0001'; end if;
   w := q;
   v_lines := app.quote_row(q) -> 'lines';
   if jsonb_typeof(p -> 'lines') is distinct from 'array' or jsonb_array_length(p -> 'lines') = 0 then raise exception 'Add at least one line to the quote.' using errcode = 'P0001'; end if;
@@ -442,18 +478,56 @@ end $$;
 select pg_temp.patch_fn('public.server(text, jsonb)'::regprocedure, $old$    when 'deposit_begin' then return app.deposit_begin(p);$old$, $new$    when 'deposit_begin' then return app.deposit_begin(p);
     when 'quote_again' then return app.quote_again(p);
     when 'quote_day' then return app.quote_day(p);
-    when 'job_pay_open' then return app.job_pay_open(p);
     when 'etransfer_sent' then return app.etransfer_sent(p);$new$);
 select pg_temp.patch_fn('app.door(uuid, text, text, text, jsonb)'::regprocedure, $old$    when 'staff_do:job_charge_add' then$old$, $new$    when 'staff_do:job_tell' then perform app.require_role('dispatch', 'finance'); return app.job_tell(p);
     when 'staff_do:refund_hand_done' then perform app.require_role('finance'); return app.refund_hand_done(p);
     when 'staff_do:job_charge_add' then$new$);
 do $$ declare f regprocedure; begin
-  for f in select p.oid::regprocedure from pg_proc p where p.pronamespace = 'app'::regnamespace and p.proname in ('quiet', 'tell_of', 'invoice_left', 'payreq_due', 'job_going_back', 'job_to_invoice', 'job_credit', 'job_credit_sync', 'job_hand_back',
-    'refund_hand_done', 'job_price_follow', 'job_price_vars', 'job_price_tell', 'etransfer_told', 'etransfer_arrived', 'etransfer_sent', 'client_owed', 'job_pay_open', 'job_refunds_client', 'quote_again', 'quote_day', 'job_tell') loop
+  for f in select p.oid::regprocedure from pg_proc p where p.pronamespace = 'app'::regnamespace and p.proname in ('quiet', 'tell_of', 'invoice_left', 'payreq_due', 'job_price_sent', 'price_refund_own', 'price_refund_failed', 'being_paid', 'job_to_invoice', 'job_credit', 'job_credit_sync', 'job_hand_back',
+    'refund_hand_done', 'job_price_follow', 'job_price_vars', 'job_price_tell', 'etransfer_told', 'etransfer_arrived', 'etransfer_sent', 'client_owed', 'job_refunds_client', 'quote_again', 'quote_day', 'job_tell') loop
     execute format('revoke all on function %s from public, anon, authenticated, service_role', f);
   end loop;
 end $$;
 
+-- 13. The rows that are there today, once. Only what is certain is touched; the rest stays as it is, and Finance gets one To do that names it.
+create temp table old_job on commit drop as
+  select j.id, j.job_number, j.status, round(j.quoted_amount_cad * 100)::integer quoted, round(j.final_amount_cad * 100)::integer final, f.first_cents, f.first_id,
+      -- the final price is the agreed price and the charges on the first invoice: nothing else changed it
+      j.quoted_amount_cad is null and round(j.final_amount_cad * 100) >= f.first_cents or round(j.final_amount_cad * 100) = round(j.quoted_amount_cad * 100) + f.first_cents clear
+    from public.cleanguys_jobs j cross join lateral (select x.id first_id, coalesce((select sum(amount_cents + tax_cents) from app.job_charge where invoice_id = x.id), 0)::integer first_cents
+      from (select 1) one left join lateral (select id from public.cleanguys_invoices where job_id = j.id order by created_at, number limit 1) x on true) f
+   where j.quote_id is null and j.status <> 'cancelled' and j.final_amount_cad is not null;
+-- no charge is in the final price: it is the agreed price, so the total stays what it was. Or no price was agreed: it is the final price without the charges
+update public.cleanguys_jobs j set quoted_amount_cad = (o.final - o.first_cents) / 100.0 from old_job o where o.id = j.id and o.final >= o.first_cents and (o.first_cents = 0 or o.quoted is null)
+  and j.quoted_amount_cad is distinct from (o.final - o.first_cents) / 100.0;
+-- a later invoice asked for the charges of the first one again: when that explains the difference to the cent and nothing was paid on it, it asks for the right amount now
+do $$ declare r record; begin
+  for r in select i.id, i.number, i.job_id, i.amount_cad, (app.job_money(o.id) ->> 'balance_cents')::integer due from old_job o join public.cleanguys_invoices i on i.job_id = o.id and i.status not in ('paid', 'void') and i.id <> o.first_id
+      where o.clear and o.first_cents > 0 and (select count(*) from public.cleanguys_invoices x where x.job_id = o.id) = 2
+        and exists (select 1 from public.cleanguys_invoices x where x.id = o.first_id and x.status = 'paid' and round(x.amount_cad * 100) = (select sum(captured_cents - refunded_cents - app.payment_tip_cents(y.id)) from app.payment y where y.reference = x.number and y.kind in ('charge', 'manual') and y.status = 'succeeded'))
+        and not exists (select 1 from app.payment y where y.reference = i.number)
+        and (app.job_money(o.id) ->> 'balance_cents')::integer > 0 and round(i.amount_cad * 100) = (app.job_money(o.id) ->> 'balance_cents')::integer + o.first_cents loop
+    update public.cleanguys_invoices set amount_cad = r.due / 100.0 where id = r.id;
+    insert into app.activity (kind, summary, url) values ('invoice', 'Invoice ' || r.number || ' corrected from ' || app.money(round(r.amount_cad * 100)::bigint) || ' to ' || app.money(r.due) || ': a charge that was paid before was on it again', '/staff/jobs/' || r.job_id);
+  end loop;
+end $$;
+-- a job that counts as paid owes nothing for what it does not explain: nobody is asked for it later
+update public.cleanguys_jobs j set paid_outside_cents = x.gap from (select j.id, (app.job_money(j.id) ->> 'balance_cents')::integer - coalesce((select sum(app.invoice_left(i)) from public.cleanguys_invoices i where i.job_id = j.id), 0)::integer gap
+    from public.cleanguys_jobs j where j.status = 'paid' or j.status <> 'cancelled' and exists (select 1 from public.cleanguys_invoices i where i.job_id = j.id and i.status = 'paid')) x
+  where x.id = j.id and x.gap > 0;
+with odd as (
+  -- the price was changed by hand after its invoice, or a charge was counted twice in what was asked or paid
+  select o.job_number from old_job o where o.first_cents > 0 and (not coalesce(o.clear, false) or (app.job_money(o.id) ->> 'balance_cents')::integer <> coalesce((select sum(app.invoice_left(i)) from public.cleanguys_invoices i where i.job_id = o.id), 0) and o.status in ('invoiced', 'paid'))
+  union
+  -- paid here for a part, with a charge that was never on an invoice
+  select j.job_number from public.cleanguys_jobs j where j.paid_outside_cents > 0 and exists (select 1 from app.payment y where y.reference = any (app.job_refs(j.id)) and y.kind in ('charge', 'manual') and y.status = 'succeeded')
+    and exists (select 1 from app.job_charge c where c.job_id = j.id and c.invoice_id is null and c.evidence_status <> 'needs_evidence')),
+  n as (select job_number, row_number() over (order by job_number) k, count(*) over () c from odd)
+insert into app.todo (title, detail, priority, source, kind, role, due_at, due, url)
+select 'Check the price of ' || max(c) || case when max(c) = 1 then ' older job' else ' older jobs' end, 'The price, the added charges and the payments do not add up to what was asked. Nothing was changed on them and no client was told anything: '
+    || string_agg(job_number, ', ' order by k) filter (where k <= 80) || case when max(c) > 80 then ' and ' || (max(c) - 80) || ' more' else '' end || '. Open each job, compare its invoices with its payments, then correct it with Change the price or a refund.',
+  2, 'old_prices', 'old_prices', 'finance', now() + interval '3 days', (now() at time zone 'America/Toronto')::date + 3, '/staff/jobs' from n having count(*) > 0;
+
 update app.notification_catalogue set label = 'The price of your job changed', trigger = 'Staff add a charge or added hours, or take something off the price.' where code = 'client_extra_charge';
 
-update app.schema_marker set version = 159, applied_at = now();
+update app.schema_marker set version = 162, applied_at = now();

@@ -9,8 +9,8 @@ type Call = Api['call'];
 const e = encodeURIComponent;
 
 export interface Labels { job: Record<string, string>; quote: Record<string, string>; invoice: Record<string, string>; steps: string[] }
-/** One open amount: the title, what it is, the amount and its due day. how says what to do instead of a Pay button (0159). */
-export interface Owed { key: string; kind: 'quote' | 'invoice' | 'job'; token: string | null; job_id: string | null; title: string; note?: string; cents: number; dueOn?: string | null; overdue?: boolean; href?: string | null; how?: string | null }
+/** One open amount: the title, what it is, the amount and its due day. how says what to do instead of a Pay button (0162). */
+export interface Owed { key: string; kind: 'quote' | 'invoice'; token: string; job_id: string | null; title: string; note?: string; cents: number; dueOn?: string | null; overdue?: boolean; href?: string | null; how?: string | null }
 export interface Account {
   owed: Owed[];
   customer: { name: string | null; phone: string | null; address: string | null; city: string | null; texts_on?: boolean; birthday?: string | null } | null;
@@ -31,7 +31,7 @@ export interface JobView {
   lines: Array<{ label: string; quantity: number; total_cents: number }>; photos: Array<{ id: string; type: string; url: string }>;
   messages: Array<{ id: string; from: string; body: string; at: string }>;
   changes: Array<{ kind: string; new_date: string | null; hours: number | null; status: string; answer: string | null; created_at: string }>;
-  money: { total_cents: number; paid_cents: number; balance_cents: number; invoices: Array<{ number: string; amount_cents: number; status: string; token: string }>; charges: Array<{ label: string; amount_cents: number; tax_cents: number }> };
+  money: { total_cents: number; paid_cents: number; balance_cents: number | null; invoices: Array<{ number: string; amount_cents: number; status: string; token: string }>; charges: Array<{ label: string; amount_cents: number; tax_cents: number }> };
   more?: JobMore | null; my_rating: { stars: number; note: string | null } | null; can_rate: boolean; review_url: string | null;
   cancel: { fee_cents: number; fee_pct: number; refund_cents: number; paid_cents: number; hours_left: number | null }; added_hour_cents: number; can_change: boolean; updates: Array<{ label: string; at: string }>; labels: Labels;
 }
@@ -124,7 +124,6 @@ export function makeClientApi(call: Call) {
     account: () => me<Account>('GET', '/client/account'),
     job: (id: string) => me<JobView>('GET', `/client/jobs/${e(id)}`),
     jobChange: (id: string, b: { kind: 'reschedule' | 'add_hours'; date?: string; hours?: string; note?: string }) => me<Message>('POST', `/client/jobs/${e(id)}/change`, b),
-    jobPay: (id: string) => me<{ token: string | null }>('POST', `/client/jobs/${e(id)}/pay`, {}),
     jobCancel: (id: string, fee: number, reason: string) => me<Message>('POST', `/client/jobs/${e(id)}/cancel`, { fee, reason, confirm: true }),
     jobContact: (id: string, name: string, phone: string) => me<Message>('POST', `/client/jobs/${e(id)}/contact`, { name, phone }),
     jobRate: (id: string, stars: number, note: string) => me<Message>('POST', `/client/jobs/${e(id)}/rate`, { stars: String(stars), note }),

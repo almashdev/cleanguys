@@ -254,7 +254,7 @@ export const ACTS: Record<string, Act> = {
   answerChange: a('staff_do', 'job_change_decide', (p) => ({ id: v(p, 'id'), approve: str(p, 'answer') === 'approve', answer: str(p, 'note') }), 'Answered. The client was emailed.'),
   cancelJobStaff: a('staff_do', 'job_cancel', (p) => ({ id: str(p, 'job_id'), reason: str(p, 'reason') }), 'Cancelled. The client was told and any refund is on Approvals.'),
   askRefund: a('staff_do', 'refund_ask', (p) => ({ job_id: str(p, 'job_id'), payment_id: str(p, 'payment_id'), amount: str(p, 'amount'), reason: str(p, 'reason') }), 'Refund asked. {waiting}', { money: 'refund' }),
-  decideRefund: a('staff_do', 'refund_decide', (p) => ({ id: v(p, 'id'), approve: str(p, 'answer') === 'approve' }), 'Saved.', { money: 'refund' }),
+  decideRefund: a('staff_do', 'refund_decide', (p) => ({ id: v(p, 'id'), approve: str(p, 'answer') === 'approve', amount: str(p, 'amount') }), 'Saved.', { money: 'refund' }),
   retryRefund: a('staff_do', 'refund_retry', (p) => ({ id: v(p, 'id') }), 'Saved.', { money: 'refund' }),
   recordPayment: a('staff_do', 'payment_manual', (p) => ({ job_id: str(p, 'job_id'), amount: str(p, 'amount'), method: str(p, 'method'), note: str(p, 'note') }), 'Payment recorded and a receipt emailed.', { money: 'grace' }),
   savePromo: a('admin_do', 'promo_save', (p) => ({ code: str(p, 'code'), label: str(p, 'label'), percent: str(p, 'percent'), amount: str(p, 'amount'), starts_on: str(p, 'starts_on'), ends_on: str(p, 'ends_on'), max_uses: str(p, 'max_uses'), active: p.active !== 'off' }), 'Code saved.'),

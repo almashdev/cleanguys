@@ -43,7 +43,7 @@ export function guideBlocks(html: string): GuideBlock[] {
       const label = /<span class="gd-lbl">([\s\S]*?)<\/span>/.exec(body)?.[1];
       out.push({ t: attrs.includes('gd-box--warn') ? 'warn' : 'tip', text: text(body.replace(/<span class="gd-lbl">[\s\S]*?<\/span>/, '')), ...(label ? { label: text(label) } : {}) });
     } else if (tag === 'table') {
-      out.push({ t: 'table', head: all(body, /<th[^>]*>([\s\S]*?)<\/th>/g).map(text), rows: all(body, /<tr>([\s\S]*?)<\/tr>/g).map((r) => all(r, /<td>([\s\S]*?)<\/td>/g).map(text)).filter((r) => r.length) });
+      out.push({ t: 'table', head: all(body, /<th[^>]*>([\s\S]*?)<\/th>/g).map(text), rows: all(body, /<tr[^>]*>([\s\S]*?)<\/tr>/g).map((r) => all(r, /<td[^>]*>([\s\S]*?)<\/td>/g).map(text)).filter((r) => r.length) });
     } else if (tag === 'figure') out.push(...figures(m[0]));
   }
   return out;
