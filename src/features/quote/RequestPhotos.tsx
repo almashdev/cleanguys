@@ -1,5 +1,5 @@
 'use client';
-import { useEffect } from 'react';
+import { useLayoutEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { guestKey } from '@almash/kit/uploads';
 import { MultiPhoto } from '@almash/kit/uploads/picker';
@@ -9,7 +9,7 @@ import { box } from '@/features/uploads/boxes';
 export function RequestPhotos({ token, count, max, canAdd }: { token: string; count: number; max: number; canAdd: boolean }) {
   const router = useRouter();
   const b = box('request');
-  useEffect(() => { void b.setUser(guestKey('cg')); return b.onSaved(() => router.refresh()); }, [b, router]);
+  useLayoutEffect(() => { void b.setUser(guestKey('cg')); return b.onSaved(() => router.refresh()); }, [b, router]);
   if (!count && !canAdd) return null;
   return (
     <section className="mt-10" aria-labelledby="photos_h">
