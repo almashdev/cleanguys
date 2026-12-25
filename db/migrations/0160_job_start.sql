@@ -317,4 +317,4 @@ select pg_temp.patch_fn('app.door(uuid, text, text, text, jsonb)'::regprocedure,
 revoke all on function app.crew_day_free(uuid, date, time, integer, uuid, integer), app.job_free_times(jsonb), app.client_free_days(jsonb), app.job_ready(public.cleanguys_jobs, boolean), app.job_not_ready(public.cleanguys_jobs, boolean),
   app.job_start_checks(), app.job_start_watch(timestamptz) from public, anon, authenticated, service_role;
 
-update app.schema_marker set version = 159, applied_at = now();
+update app.schema_marker set version = 160, applied_at = now();
