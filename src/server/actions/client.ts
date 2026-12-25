@@ -163,7 +163,7 @@ export async function askChange(_: ClientState, f: FormData): Promise<ClientStat
   try {
     await server('job_change_ask', { email, job_id: id, kind: String(f.get('kind') ?? ''), date, hours: String(f.get('hours') ?? ''), note: String(f.get('note') ?? '').slice(0, 500), anyway: String(f.get('anyway') ?? '') });
   } catch (e) {
-    // the crew is not free that day: the nearest days it is free (0160)
+    // the crew is not free that day: the nearest days it is free (0162)
     const choices = f.get('kind') === 'reschedule' ? await server<FormChoice[]>('client_free_days', { email, id, date }).catch(() => []) : [];
     return { ok: false, message: showable(e), choices };
   }

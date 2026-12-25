@@ -31,7 +31,7 @@ sort: 1
 
 A To-do opens by itself when a request arrives and closes by itself when it is handled.
 
-1. Open **To do**. Each line says what to do, when it is due and who it is for.
+1. Open **To do**. Each line says what to do, when it is due and who it is for. **Also:** on a To do means that the same person has more than one thing waiting. Do them all in one contact, then press **Done**.
 2. Press the title to open the lead it belongs to (Sales and Admins).
 3. When it is finished, press **Done**.
 4. If it cannot be done today, press **Tomorrow**. It comes back the next day.

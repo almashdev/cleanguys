@@ -1,4 +1,4 @@
--- 0160 (almash REQ-112): the start of a job. A taken day or time offers the nearest free ones, Good to go or Not yet before the crew
+-- 0162 (almash REQ-112): the start of a job. A taken day or time offers the nearest free ones, Good to go or Not yet before the crew
 -- starts, and a job that is not ready, a crew that has not started and "nobody is here" each open one To do whose alert comes back.
 -- Test: db/tests/40_job_start.sql.
 -- From here to the next numbered part: @almash/kit sql/start-watch.sql.tmpl.
@@ -317,4 +317,4 @@ select pg_temp.patch_fn('app.door(uuid, text, text, text, jsonb)'::regprocedure,
 revoke all on function app.crew_day_free(uuid, date, time, integer, uuid, integer), app.job_free_times(jsonb), app.client_free_days(jsonb), app.job_ready(public.cleanguys_jobs, boolean), app.job_not_ready(public.cleanguys_jobs, boolean),
   app.job_start_checks(), app.job_start_watch(timestamptz) from public, anon, authenticated, service_role;
 
-update app.schema_marker set version = 160, applied_at = now();
+update app.schema_marker set version = 162, applied_at = now();

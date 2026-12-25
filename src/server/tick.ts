@@ -180,7 +180,7 @@ export const JOBS: readonly Job[] = [
   { name: 'game_purge', dailyAt: '03:30', run: () => server('job_game_purge') },
   // subcontractors (0037): offers that ran out, documents near or past expiry; approved payouts after their hold
   { name: 'sub_watch', every: 5, run: () => server('job_sub_watch') },
-  // near the start of a job (0160): not ready, a crew that has not started, somebody at the door
+  // near the start of a job (0162): not ready, a crew that has not started, somebody at the door
   { name: 'job_start_watch', every: 1, run: () => server('job_start_watch') },
   { name: 'photo_watch', every: 60, run: () => server('job_photo_watch') },
   // the forecast for outdoor jobs (0128), before the day starts and in the afternoon before the next one

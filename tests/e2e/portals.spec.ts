@@ -82,7 +82,7 @@ test('the client account: every page, the next visit, a change, a rating, a paym
   await expect(page.locator('h1')).toHaveCount(1);
   await expectAccessible(page, 'a visit');
   await page.getByText('Move the date (same price)').click();
-  // a Wednesday: a day off for the crew would offer its nearest free days instead (0160)
+  // a Wednesday: a day off for the crew would offer its nearest free days instead (0162)
   await page.getByLabel('New date').fill(day(sql(`select 7 + (3 - extract(dow from (now() at time zone 'America/Toronto')::date + 7)::integer + 7) % 7`)));
   await page.getByRole('button', { name: 'Ask for this date' }).click();
   await expect(page.getByText('Request sent. Our dispatch team answers')).toBeVisible();

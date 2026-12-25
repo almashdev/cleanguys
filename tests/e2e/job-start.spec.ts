@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { expect, test } from '@playwright/test';
 import { expectAccessible, noOverflow, signInAs, signInClient, sql, unique } from './helpers';
 
-// The start of a job (0160) at 375 and 1440 with axe: Not yet turns into Good to go, the crew cannot start an
+// The start of a job (0162) at 375 and 1440 with axe: Not yet turns into Good to go, the crew cannot start an
 // unconfirmed job, "nobody is here" is a To-do, and a client who asks for a taken day gets the nearest free ones.
 const sha = (s: string) => createHash('sha256').update(s).digest('hex');
 const today = `(now() at time zone 'America/Toronto')::date`;
