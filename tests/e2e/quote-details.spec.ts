@@ -99,8 +99,6 @@ test('an Admin sets rates and the form shows a range, which stays on the request
   const ctx = await browser.newContext({ viewport: page.viewportSize()! });
   const admin = await ctx.newPage();
   try {
-    // the news opens over the page on a first visit; close it the way a person does
-    await admin.addLocatorHandler(admin.getByRole('button', { name: 'Got it' }), (b) => b.click());
     await signInAs(admin, 'admin', '/admin/services');
     const row = admin.getByTestId('rate-window-cleaning');
     await expect(row).toContainText('Not shown');
