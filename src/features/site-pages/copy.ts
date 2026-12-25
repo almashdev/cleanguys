@@ -1,3 +1,5 @@
+import { QUOTE_SERVICES } from '@/lib/quote-options';
+
 // The words of the public pages, in one place. The website's components and the native app's page builders both read
 // them, so a change to a sentence lands on the site and in the app together. Pure data: no JSX, no server code.
 
@@ -5,8 +7,8 @@ export const HERO = {
   chip: 'Serving the GTA Since 2018',
   titleLead: 'Exterior Property Services You Can',
   titleAccent: 'Count On',
-  lead: 'Window cleaning, gutter cleaning, pressure washing, driveway sealing, landscaping, and snow removal for homes and businesses across Toronto and the GTA.',
-  points: ['Fully insured', 'Homes and businesses', 'Across the GTA'],
+  lead: 'Window cleaning, gutter cleaning, pressure washing, driveway sealing, landscaping, snow removal, junk removal and yard cleanups for homes and businesses across Toronto and the GTA.',
+  points: ['Insured crews', 'Homes and businesses', 'Across the GTA'],
   estimate: 'Get a Free Estimate',
   services: 'View Our Services',
   washImage: '/images/pressure-washing.jpg',
@@ -15,17 +17,17 @@ export const HERO = {
   washLabel: 'Wash the driveway: drag to compare before and after'
 } as const;
 
-export const TRUST = ['Fully Insured', 'Residential & Commercial', 'Serving GTA Since 2018'] as const;
+export const TRUST = ['Insured Crews', 'Residential & Commercial', 'Serving GTA Since 2018'] as const;
 
 export const SERVICES_HEAD = { title: 'Our Services', lead: 'Professional exterior property care for homes and businesses', more: 'Learn More', cta: 'Need multiple services? We can handle it all in one visit.' } as const;
 
 export const WHY = {
   title: 'Why CleanGuys',
   items: [
-    { id: 'insured', title: 'Fully Insured', description: 'Licensed and insured for all residential and commercial work' },
-    { id: 'since', title: 'Serving GTA Since 2018', description: 'Over 8 years of trusted service across Toronto' },
+    { id: 'insured', title: 'Insured Crews', description: 'Every crew company shows us proof of liability insurance and its WSIB papers before it takes a job' },
+    { id: 'since', title: 'Serving GTA Since 2018', description: 'Homes and businesses across Toronto and the cities around it' },
     { id: 'both', title: 'Residential & Commercial', description: 'From single homes to multi-location businesses' },
-    { id: 'reliable', title: 'Reliable Scheduling', description: 'We show up when we say we will. No surprises.' }
+    { id: 'reliable', title: 'Clear Scheduling', description: 'You choose the day, and we email you the crew and the arrival window' }
   ]
 } as const;
 
@@ -34,23 +36,23 @@ export const ABOUT = {
   image: '/images/team-work.jpg',
   imageAlt: 'CleanGuys team at work',
   p1: 'CleanGuys was founded in 2018 with one goal: deliver reliable exterior property services that Toronto homeowners and businesses can count on.',
-  p2: 'What started with a commitment to quality has grown into a full-service exterior maintenance company serving hundreds of properties across the Greater Toronto Area.',
+  p2: 'Today one request covers the whole outside of a property. We price the work in writing, book the day and send an insured crew to do it.',
   more: [
-    'Our team takes pride in every job, treating each property as if it were our own. We believe in honest communication, reliable scheduling, and results you can see.',
-    'From small residential projects to large commercial contracts, CleanGuys has the experience and equipment to handle it all professionally and efficiently.'
+    'Every job has photos from before and after, so you can see what was done even if you were out. If something is not right, tell us and we sort it out.',
+    'From small residential projects to large commercial contracts, you deal with one team for the quote, the booking and the invoice.'
   ],
   p3: "We handle everything outside: windows, gutters, driveways, pressure washing, landscaping, and snow removal, so you don't have to.",
   stats: [
-    { value: '8+', label: 'Years in Business' },
-    { value: '2,500+', label: 'Properties Served' },
-    { value: '20+', label: 'Crews Available' }
+    { value: '2018', label: 'Founded' },
+    { value: String(QUOTE_SERVICES.length), label: 'Outdoor Services' },
+    { value: '1', label: 'Business Day to a Quote' }
   ]
 } as const;
 
 export const VALUES = {
   title: 'Our Values',
   items: [
-    { title: 'Quality First', body: 'We never cut corners. Every job gets our full attention and professional care, regardless of size.' },
+    { title: 'Quality First', body: 'Every service has a checklist the crew works through, with photos before and after, whatever the size of the job.' },
     { title: 'Honest Communication', body: 'Clear pricing, realistic timelines, and straightforward service. We say what we mean and do what we say.' },
     { title: 'Customer Focused', body: "Your satisfaction drives everything we do. We're not happy until you're happy with the results." }
   ]
@@ -60,21 +62,20 @@ export const COMMERCIAL = {
   title: 'Commercial Property Services',
   image: '/images/commercial-building.jpg',
   imageAlt: 'Commercial building exterior maintained by CleanGuys',
-  lead: 'CleanGuys serves commercial clients across the GTA, including restaurants, retail locations, office buildings, and multi-unit properties. Our team delivers consistent, professional results that keep your business looking sharp.',
-  more: "We understand that commercial properties have unique needs. That's why we offer flexible scheduling, professional invoicing, and the ability to service multiple locations efficiently.",
+  lead: 'CleanGuys serves commercial clients across the GTA, including restaurants, retail locations, office buildings, and multi-unit properties. You get one written quote, a visit time that suits your customers and an invoice your office can use.',
+  more: "We understand that commercial properties have unique needs. That's why we offer flexible scheduling, clear invoices, and one contact for all your locations.",
   servicesTitle: 'Services for Commercial:',
-  services: ['Window Cleaning', 'Pressure Washing', 'Gutter Cleaning', 'Snow Removal', 'Landscaping', 'Junk Removal'],
   cta: 'Request a Commercial Quote',
-  clientsTitle: 'Trusted by Leading Businesses',
-  clients: ["Burger's Priest", 'Loblaws', 'Green Press', "Domino's Pizza", 'Porthouse', 'Buffalo Wild Wings', 'Walmart', 'Subway'],
+  clientsTitle: 'Properties We Quote For',
+  clients: ['Restaurants', 'Retail stores', 'Plazas', 'Offices', 'Condo boards', 'Property managers', 'Apartment buildings', 'Warehouses'],
   whyTitle: 'Why Businesses Choose CleanGuys',
   why: [
-    { title: 'Consistent Quality', body: 'We deliver the same professional results every time, so your business always looks its best. Our team follows standardized processes for reliable outcomes.' },
+    { title: 'Consistent Quality', body: 'Crews follow a written checklist for each service and take photos before and after, so every visit is done the same way.' },
     { title: 'Flexible Scheduling', body: 'We work around your business hours to minimize disruption. Early mornings, evenings, or weekends. We accommodate your schedule.' },
-    { title: 'Professional Invoicing', body: 'Clear, detailed invoices for easy expense tracking. We offer monthly billing and contract options for regular service.' },
-    { title: 'Multi-Location Service', body: 'Managing multiple properties? We can service all your locations throughout the GTA with consistent quality and coordinated scheduling.' },
-    { title: 'Fully Insured', body: "Complete peace of mind with comprehensive liability insurance. We're fully covered for all commercial work." },
-    { title: 'Seasonal Contracts', body: 'Lock in pricing and priority service with seasonal or annual maintenance contracts. Ideal for snow removal and regular property upkeep.' }
+    { title: 'Clear Invoicing', body: 'Each invoice lists the work line by line. Pay online by card, by e-transfer or by cheque.' },
+    { title: 'Multi-Location Service', body: 'Managing multiple properties? We can service all your locations throughout the GTA. Put every address on one request and we plan the visits together.' },
+    { title: 'Insured Crews', body: 'Crew companies must keep liability insurance and WSIB papers up to date. When a document expires, they get no new jobs until it is renewed.' },
+    { title: 'Seasonal Contracts', body: 'Arrange the whole season in one quote. It suits snow removal and regular upkeep.' }
   ]
 } as const;
 
@@ -88,6 +89,12 @@ export const REVIEWS = {
 } as const;
 
 export const AREAS = { title: 'Proudly Serving Toronto and the GTA', note: "Don't see your area? Call us. We likely cover it." } as const;
+
+/** The headings of the city pages; the words under them are in src/lib/seo/city-copy.ts. */
+export const CITY = {
+  homes: (c: string) => `The homes of ${c}`, services: (c: string) => `What to know before you book in ${c}`, season: (c: string) => `The outdoor year in ${c}`,
+  rules: (c: string) => `Local rules in ${c}`, hoods: (c: string) => `Neighbourhoods we serve in ${c}`, nearby: 'Nearby places'
+} as const;
 
 export const QUOTE = {
   title: 'Get Your Free Estimate',
@@ -127,6 +134,7 @@ export const CAREERS = {
   intro: 'Join the team that keeps GTA homes and businesses looking their best. Applications are handled by Almash, our parent company.'
 } as const;
 
+export const EMPTY_BLOG = { lead: 'Our first guides are being written. Until then, here is when to book each service.', calendar: 'The year at a glance', services: 'What each service includes' } as const;
 export const BLOG_PAGE = {
   title: 'Property care tips',
   intro: 'Guides and seasonal advice for looking after the outside of your home or business in the GTA.',

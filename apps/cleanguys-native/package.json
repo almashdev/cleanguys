@@ -8,11 +8,12 @@
     "ios": "expo run:ios",
     "android": "expo run:android",
     "typecheck": "tsc --noEmit",
-    "test": "node --test --experimental-strip-types --no-warnings src/*.test.ts src/api/*.test.ts"
+    "test": "node --test --experimental-strip-types --no-warnings src/*.test.ts src/api/*.test.ts src/ui/*.test.ts"
   },
   "dependencies": {
-    "@almash/kit": "github:almashdev/almash#kit-v0.56.0",
+    "@almash/kit": "github:almashdev/almash#kit-v0.58.0",
     "@expo/app-integrity": "~58.0.2",
+    "@maplibre/maplibre-react-native": "^11.5.2",
     "@react-native-firebase/app": "^27.1.1",
     "@react-native-firebase/messaging": "^27.1.1",
     "@react-navigation/bottom-tabs": "7.4.7",
@@ -45,6 +46,8 @@
   },
   "devDependencies": {
     "@types/react": "~19.3.0",
+    "react-dom": "^19.3.0",
+    "react-native-web": "^0.22.0",
     "typescript": "5.9.3"
   }
 }

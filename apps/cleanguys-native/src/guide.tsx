@@ -1,10 +1,12 @@
 import { useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import type { ViewRef } from './rn-types';
-import { Animated, Easing, Pressable, Text, View, useWindowDimensions } from 'react-native';
+import { Animated, Easing, Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { NavigationContainerRefContext } from '@react-navigation/native';
 import { back as goBack, canNext, currentStep, flowsFor, next as goNext, onPage, pageFirst, place, progress, routeMatches, skip as goSkip, startFor, startRun, sync, type Box, type Flow, type Run, type Step } from '@almash/kit/guide-me';
 import { Button, P, Pressy } from '@almash/kit/native-app/ui';
 import { HIT, motion, radius, space, type, useTheme } from '@almash/kit/native-app/theme';
+import { offerGuide } from './guide-button';
 import { pathFor, probeOf, scrollOffset } from './guide-core';
 import { registry } from './guide-target';
 import { extrasApi, type GuideState } from './api/extras';
@@ -12,7 +14,7 @@ import { matchLink } from './links';
 import { allLinks, allScreens } from './slices';
 import { api } from './session';
 
-// Guide me in the app (the website's kit guide-me, the same step files and words): a "Guide me" button, a menu of the
+// Guide me in the app (the website's kit guide-me, the same step files and words): a "Guide me" button in the top bar, a menu of the
 // workflows this person may run (this page's first), a ring around the element a step points at and a small card with
 // Back, Skip and Next. The coach never takes a tap: the ring ignores touches, and a step moves on by itself when its
 // condition turns true. Elements carry their guide name through <GuideTarget name="...">, the app's data-guide.
@@ -20,6 +22,8 @@ const x = extrasApi(api.call);
 type As = 'client' | 'staff';
 const PORTAL: Record<As, string> = { staff: 'staff', client: 'account' };
 const BASE = '';
+/** The height of the bar at the top of every screen; the menu opens under it. */
+const BAR = 56;
 type View_ = { flow: Flow; run: Run; as: As } | null;
 type Ui = { key: string; here: boolean; nextOk: boolean; ring: Box | null };
 
@@ -43,10 +47,11 @@ async function reveal(name: string, animated: boolean): Promise<boolean> {
   return true;
 }
 
-export function GuideOverlay({ roles, fns, bottom }: { roles: string[]; fns: string[]; bottom: number }) {
+export function GuideOverlay({ roles, fns, bottom, left }: { roles: string[]; fns: string[]; bottom: number; /** Where the free part of the window begins. */ left: number }) {
   const { c, reduce } = useTheme();
   const nav = useContext(NavigationContainerRefContext);
-  const win = useWindowDimensions();
+  const win = useWindowDimensions(); const e = useSafeAreaInsets();
+  const w = Math.min(352, win.width - left - e.right - 2 * space.l);
   const ways = useMemo<As[]>(() => [...(roles.includes('staff') ? ['staff' as const] : []), ...(roles.includes('client') ? ['client' as const] : [])], [roles]);
   const waysKey = ways.join(',');
   const [flows, setFlows] = useState<Flow[]>([]);
@@ -167,9 +172,17 @@ export function GuideOverlay({ roles, fns, bottom }: { roles: string[]; fns: str
   const key = view ? `${view.flow.id}:${view.run.index}` : '';
   const shown = ui && ui.key === key ? ui : null;
   const here = shown ? shown.here : true;
-  const pos = useMemo(() => (view && step ? place(shown?.ring ?? null, { w: Math.min(352, win.width - 32), h: cardH }, { w: win.width, h: win.height }, [{ x: 0, y: win.height - bottom - HIT - 24, w: win.width, h: HIT + 24 }]) : null), [view, step, shown, cardH, win, bottom]);
+  const pos = useMemo(() => {
+    if (!view || !step) return null;
+    const p = place(shown?.ring ?? null, { w, h: cardH }, { w: win.width, h: win.height }, [{ x: win.width - e.right - HIT - 2 * space.l, y: win.height - bottom - HIT - space.xl, w: HIT + 2 * space.l, h: HIT + space.xl }]);
+    // never on the tabs or under an edge the phone keeps
+    return { x: Math.min(Math.max(p.x, left + space.l), win.width - e.right - space.l - w), y: Math.max(p.y, e.top + space.s) };
+  }, [view, step, shown, cardH, win, bottom, w, left, e]);
   const card = useRef(new Animated.Value(reduce ? 1 : 0)).current;
   useEffect(() => { if (reduce) { card.setValue(1); return; } card.setValue(0); Animated.timing(card, { toValue: 1, duration: motion.t2, easing: Easing.bezier(0.4, 0, 0.2, 1), useNativeDriver: true }).start(); }, [key, reduce, card]);
+
+  useEffect(() => { offerGuide({ has: mine.length > 0, on: on || view !== null }, () => setMenu((m) => !m)); }, [mine.length, on, view]);
+  useEffect(() => () => offerGuide({ has: false, on: false }, () => {}), []);
 
   if (!mine.length) return null;
   const groups = menu ? pageFirst(mine, view?.run.portal ?? PORTAL[asOf(mine[0]!)], path, '', [BASE]) : { here: [], rest: [] };
@@ -180,18 +193,11 @@ export function GuideOverlay({ roles, fns, bottom }: { roles: string[]; fns: str
   );
   const pg = view ? progress(view.run) : null;
   const href = step?.href ?? null;
-  const w = Math.min(352, win.width - 32);
   return (
     <>
-      <View pointerEvents="box-none" style={{ position: 'absolute', left: space.l, bottom }}>
-        <Pressy label="Guide me" onPress={() => setMenu((m) => !m)}>
-          <View style={{ minHeight: HIT, paddingHorizontal: space.l, borderRadius: 999, borderWidth: 1, borderColor: on || view ? c.ink : c.line, backgroundColor: c.card, alignItems: 'center', justifyContent: 'center' }}>
-            <Text style={{ color: c.ink, fontWeight: '700', fontSize: type.body }}>Guide me</Text>
-          </View>
-        </Pressy>
-      </View>
       {menu ? (
-        <View accessibilityViewIsModal style={{ position: 'absolute', left: space.l, bottom: bottom + HIT + space.s, width: w, maxHeight: win.height * 0.6, backgroundColor: c.card, borderRadius: radius.outer, borderWidth: 1, borderColor: c.line, padding: space.l, gap: space.s }}>
+        <View accessibilityViewIsModal style={{ position: 'absolute', right: e.right + space.s, top: e.top + BAR, width: w, maxHeight: win.height - e.top - BAR - bottom, backgroundColor: c.card, borderRadius: radius.outer, borderWidth: 1, borderColor: c.line, overflow: 'hidden' }}>
+          <ScrollView contentContainerStyle={{ padding: space.l, gap: space.s }}>
           <Pressable accessibilityRole="switch" accessibilityState={{ checked: on }} onPress={() => keepOn(!on)} style={{ minHeight: HIT, justifyContent: 'center' }}>
             <Text style={{ color: c.text, fontWeight: '700', fontSize: type.body }}>{on ? '✓ ' : ''}Keep Guide me on</Text>
             <Text style={{ color: c.text2, fontSize: type.small }}>On the first page of a workflow, it offers to walk you through it.</Text>
@@ -199,9 +205,10 @@ export function GuideOverlay({ roles, fns, bottom }: { roles: string[]; fns: str
           {groups.here.length ? <><Text style={{ color: c.text2, fontSize: type.small, fontWeight: '700' }}>On this page</Text>{groups.here.map(item)}</> : null}
           {groups.rest.length ? <><Text style={{ color: c.text2, fontSize: type.small, fontWeight: '700' }}>{groups.here.length ? 'Everything else' : 'Walk me through'}</Text>{groups.rest.map(item)}</> : null}
           {view ? <Button kind="quiet" title="Stop the guide" onPress={() => { setMenu(false); finish('exited'); }} /> : null}
+          </ScrollView>
         </View>
       ) : null}
-      {view && step && shown?.ring ? <View pointerEvents="none" style={{ position: 'absolute', left: shown.ring.x, top: shown.ring.y, width: shown.ring.w, height: shown.ring.h, borderRadius: radius.inner, borderWidth: 3, borderColor: c.accent }} /> : null}
+      {view && step && shown?.ring ? <View pointerEvents="none" style={{ position: 'absolute', left: shown.ring.x, top: shown.ring.y, width: shown.ring.w, height: shown.ring.h, borderRadius: radius.inner, borderWidth: 3, borderColor: c.ink }} /> : null}
       {view && step && pg && pos ? (
         <Animated.View accessibilityLiveRegion="polite" onLayout={(e) => setCardH(Math.round(e.nativeEvent.layout.height))}
           style={{ position: 'absolute', left: pos.x, top: pos.y, width: w, opacity: card, backgroundColor: c.card, borderRadius: radius.outer, borderWidth: 1, borderColor: c.line, padding: space.l, gap: space.s }}>
@@ -222,7 +229,7 @@ export function GuideOverlay({ roles, fns, bottom }: { roles: string[]; fns: str
         </Animated.View>
       ) : null}
       {!view && offer ? (
-        <View style={{ position: 'absolute', left: 16, bottom: bottom + HIT + space.s, width: w, backgroundColor: c.card, borderRadius: radius.outer, borderWidth: 1, borderColor: c.line, padding: space.l, gap: space.s }}>
+        <View style={{ position: 'absolute', left: left + space.l, bottom, width: w, backgroundColor: c.card, borderRadius: radius.outer, borderWidth: 1, borderColor: c.line, padding: space.l, gap: space.s }}>
           <P>Guide me through {offer.title.charAt(0).toLowerCase() + offer.title.slice(1)}?</P>
           <View style={{ flexDirection: 'row', gap: space.s }}>
             <View style={{ flex: 1 }}><Button title="Start" onPress={() => start(offer.id)} /></View>
@@ -230,7 +237,7 @@ export function GuideOverlay({ roles, fns, bottom }: { roles: string[]; fns: str
           </View>
         </View>
       ) : null}
-      {done ? <View accessibilityLiveRegion="polite" style={{ position: 'absolute', left: 16, bottom: bottom + HIT + space.s, width: w, backgroundColor: c.card, borderRadius: radius.outer, borderWidth: 1, borderColor: c.line, padding: space.l }}><Text style={{ color: c.ok, fontSize: type.body, fontWeight: '700' }}>✓ {done}: all done.</Text></View> : null}
+      {done ? <View accessibilityLiveRegion="polite" style={{ position: 'absolute', left: left + space.l, bottom, width: w, backgroundColor: c.card, borderRadius: radius.outer, borderWidth: 1, borderColor: c.line, padding: space.l }}><Text style={{ color: c.ok, fontSize: type.body, fontWeight: '700' }}>✓ {done}: all done.</Text></View> : null}
     </>
   );
 }

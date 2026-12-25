@@ -2,21 +2,27 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import { Card, P } from '@almash/kit/native-app/ui';
 import { space } from '@almash/kit/native-app/theme';
+import { LiveMap } from '@almash/kit/native-app/LiveMap';
 import type { Visitors } from '../../api/staff-ops';
 import type { ScreenProps } from '../../slice';
-import { Chips, Go, ListPage, Pill, useOpen, when } from '../staff/parts';
-import { useOps } from './parts';
+import { Go, ListPage, Pill, useOpen, when } from '../staff/parts';
+import { SITE, useOps } from './parts';
 
-// The site's /staff/visitors: who is on the site and how ready they look. Live now reads again every 10 seconds.
+// The site's /staff/visitors: the Live map (street map where this build has MapLibre, else the list alone), then who is on the
+// site and how ready they look. Live now reads again every 10 seconds, the map every 30.
 type Row = Visitors['rows'][number];
 export function StaffVisitors({ params }: ScreenProps) {
   const [view, setView] = useState(params.view === 'history' ? 'history' : 'live'); const open = useOpen();
   const r = useOps<Visitors>('visitors', { view }, view === 'live' ? 10 : 0); const v = r.data;
+  const map = useOps<unknown>('live_map', {}, 30);
   return (
-    <ListPage<Row> title={r.copy.title ?? 'Visitors'} sub={r.copy.sub} read={r} rows={v?.rows ?? []} keyOf={(x) => x.sid}
+    <ListPage<Row> bare title={r.copy.title ?? 'Visitors'} sub={r.copy.sub} read={r} rows={v?.rows ?? []} keyOf={(x) => x.sid}
       empty={view === 'live' ? `Nobody has been on the site in the last ${v?.live_minutes ?? 0} minutes.` : 'No visits recorded yet.'}
       filters={{ options: [['live', 'Live now'], ['history', 'History']], value: view, onChange: setView }}
-      top={<P quiet>{view === 'live' ? `${v?.on_site_now ?? 0} on the site now` : 'Last 30 days'}</P>}
+      top={<View style={{ gap: space.m }}>
+        {map.data ? <LiveMap site={SITE} data={map.data} area="Ontario" words={{ lead: 'Lead', order: 'Job' }} onOpen={(href) => open(href)?.()} /> : null}
+        <P quiet>{view === 'live' ? `Visits in the last ${v?.live_minutes ?? 0} minutes` : 'Last 30 days'}</P>
+      </View>}
       render={(x) => {
         const go = x.lead_id ? open(`/staff/leads/${x.lead_id}`) : null;
         return (

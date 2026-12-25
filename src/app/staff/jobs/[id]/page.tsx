@@ -7,6 +7,7 @@ import { dollars, longDay } from '@/lib/money';
 import { addFee, attachEvidence, decideClaim, openClaim, openDispute, overrideEvidence, removeFee, addCharge, addJobNote, recordTip, answerChange, askRefund, cancelJobStaff, makeInvoice, recordPayment, repeatJob, scheduleJob, setSeries } from '@/server/actions/staff';
 import { requireStaff } from '@/server/session';
 import { staffTierLine, type RewardStatus } from '@/features/client/rewards';
+import { WeatherSource } from '@/features/staff-ops/WeekGrid';
 import { JobSubs } from '@/features/subs/JobSubs';
 import { DataCheckPopup, type Issue } from '@/features/checks/DataCheckPopup';
 
@@ -23,6 +24,7 @@ interface Job {
       evidence: { photos: number; photos_needed: number; how: string; missing: string[]; items: Array<{ id: string; kind: string; key: string | null; note: string | null }> } | null }>;
     invoices: Array<{ id: string; number: string; amount_cents: number; status: string; due_date: string | null; token: string }>; refunds: Array<{ id: string; amount_cents: number; reason: string; status: string; asked_by: string; error: string | null }> };
   cancel: { fee_cents: number; refund_cents: number; paid_cents: number }; refund_limit_cents: number; manual_limit_cents: number | null;
+  weather: { why: string; summary: string | null; next: string | null } | null;
   clash: string | null; free: Array<{ id: string; name: string; why: string | null; next: { date: string; start: string } | null }> | null;
   notes_crew: Array<{ body: string; at: string; by: string | null; crew: boolean }>; clock: Array<{ in: string; out: string | null; minutes: number | null; at_in: boolean; at_out: boolean }>;
   series: { id: string; number: string; every_weeks: number; next_on: string; until_on: string | null; status: string } | null;
@@ -33,13 +35,15 @@ interface Job {
 }
 const input = 'mt-1 block min-h-11 rounded-md border border-slate-300 bg-white px-2';
 
-export default async function JobPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function JobPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ day?: string }> }) {
   const me = await requireStaff('/staff/jobs');
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
   let j: Job | null = null;
   try { j = await door<Job | null>(me, 'staff_read', 'job', { id }); } catch (e) { if (e instanceof Refusal) return <Empty>{e.message}</Empty>; throw e; }
   if (!j) notFound();
+  // the day "Offer another day" put in the form; it is only saved when Dispatch press the button
+  const asked = (await searchParams).day, draftDay = asked && /^\d{4}-\d{2}-\d{2}$/.test(asked) && asked !== j.date ? asked : null;
   const can = (...roles: string[]) => me.role === 'admin' || roles.includes(me.role);
   const open = !['cancelled', 'paid'].includes(j.status);
   const cards = j.money.payments.filter((p) => p.kind === 'charge' && p.status === 'succeeded' && p.captured_cents > p.refunded_cents);
@@ -58,14 +62,21 @@ export default async function JobPage({ params }: { params: Promise<{ id: string
               <div><dt className="text-slate-700">Agreement</dt><dd className="font-semibold">{j.quote?.signed_at ? `Signed ${when(j.quote.signed_at)}` : j.quote?.booked_by ? `Booked by ${j.quote.booked_by}: ${j.quote.book_reason}` : 'Not signed'}</dd></div>
             </dl>
             {['requested', 'quote_accepted', 'scheduled', 'assigned'].includes(j.status) && can('dispatch') ? (
-              <div className="mt-4"><ActionForm action={scheduleJob} guide="job-schedule" label={j.date ? 'Save the new schedule' : 'Schedule the job'} hidden={{ job_id: j.id }}>
+              <div className="mt-4 scroll-mt-24" id="schedule">{draftDay ? <p role="status" className="mb-3 rounded-md bg-teal-50 p-3 text-sm text-teal-950">{longDay(draftDay)} is filled in, not saved. Agree it with the client, then press Save the new schedule: the client and the crew get the new day by email.</p> : null}<ActionForm action={scheduleJob} guide="job-schedule" label={j.date ? 'Save the new schedule' : 'Schedule the job'} hidden={{ job_id: j.id }}>
                 <label className="text-sm font-semibold">Crew<select name="fleet_id" defaultValue={j.fleet_id ?? ''} className={input}><option value="">Choose a crew</option>{j.crews.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
-                <label className="text-sm font-semibold">Date<input type="date" name="date" defaultValue={j.date ?? j.preferred_date ?? ''} className={input} /></label>
+                <label className="text-sm font-semibold">Date<input type="date" name="date" key={draftDay ?? 'saved'} defaultValue={draftDay ?? j.date ?? j.preferred_date ?? ''} className={input} /></label>
                 <label className="text-sm font-semibold">Arrives from<input type="time" name="start" defaultValue={j.start?.slice(0, 5) ?? ''} className={input} /></label>
                 <label className="text-sm font-semibold">Until<input type="time" name="end" defaultValue={j.end?.slice(0, 5) ?? ''} className={input} /></label>
                 <label className="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" name="force" className="h-5 w-5" />Book anyway</label>
               </ActionForm><p className="mt-2 text-xs text-slate-700">The client is emailed the crew and the window, gets a reminder the evening before, and the To-do closes itself. A crew that is not free is refused unless you tick Book anyway; a clash alerts Dispatch.</p></div>
             ) : null}
+            {j.weather ? (
+              <div className="mt-3 space-y-2 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950" data-testid="job-weather">
+                <p><span className="font-semibold">Weather on the day:</span> {j.weather.why}.{j.weather.summary ? ` ${j.weather.summary}` : ''}</p>
+                {can('dispatch') ? j.weather.next && !draftDay ? <p><Link href={`/staff/jobs/${j.id}?day=${j.weather.next}#schedule`} className="inline-flex min-h-11 items-center rounded-md border border-border bg-background px-4 font-semibold text-foreground">Offer another day: {longDay(j.weather.next)}</Link></p>
+                  : !j.weather.next ? <p>No fine day with this crew free in the forecast yet.</p> : null : null}
+                <WeatherSource />
+              </div>) : null}
             {j.clash ? <p role="alert" className="mt-3 rounded-md bg-red-50 p-3 text-sm text-red-900">Calendar clash: {j.clash}</p> : null}
             {j.free?.length && can('dispatch', 'sales') ? (
               <details className="mt-4 text-sm"><summary className="cursor-pointer font-semibold">Who is free <span className="font-normal">({j.free.filter((c) => !c.why).length} of {j.free.length} free)</span></summary>

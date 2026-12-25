@@ -4,19 +4,21 @@ import { ActionForm } from '@/features/staff/ActionForm';
 import { Card, Empty, PageTitle, Pill, when } from '@/features/staff/ui';
 import { door, Refusal } from '@/lib/db';
 import { addLeadNote, callLead, claimLead, draftQuote, emailLead, mergeLead, referLeadAsSub, setLeadStatus } from '@/server/actions/staff';
+import { tagReferral } from '@/server/actions/referrals';
 import { LeadEmailBox } from '@almash/kit/ui/lead-email-box';
 import '@almash/kit/ui/lead-email.css';
 import { dollars } from '@/lib/money';
 import { requireStaff } from '@/server/session';
+import { RequestBits, type RequestInfo } from '@/features/quote/RequestBits';
 import { staffTierLine, type RewardStatus } from '@/features/client/rewards';
 
 interface Detail {
   rewards: RewardStatus | null;
   id: string; created_at: string; status: string; form: string; name: string | null; email: string | null; phone: string | null; city: string | null; postal: string | null; service: string | null;
-  source_detail: string | null; search_terms: string | null; landing: string | null; campaign: string | null; merged_into: string | null;
+  source_detail: string | null; search_terms: string | null; landing: string | null; campaign: string | null; referred_by: string | null; merged_into: string | null;
   duplicate_of: { id: string; name: string | null; created_at: string; status: string } | null; repeats: Array<{ id: string; created_at: string; form: string }>;
   owner_id: string | null; owner_name: string | null; in_service_area: boolean | null; message: string | null; next_step: string | null;
-  requests: Array<{ id: string; number: string; status: string; service: string; property_type: string; address: string | null; city: string | null; postal: string | null; in_service_area: boolean | null; preferred_date: string | null; notes: string | null; created_at: string; quote: { id: string; status: string; total_cents: number } | null }>;
+  requests: Array<RequestInfo & { id: string; number: string; status: string; service: string; property_type: string; address: string | null; city: string | null; postal: string | null; in_service_area: boolean | null; preferred_date: string | null; notes: string | null; created_at: string; quote: { id: string; status: string; total_cents: number } | null }>;
   notes: Array<{ id: string; body: string; at: string; by: string | null }>;
   todos: Array<{ id: string; title: string; due_at: string | null; done_at: string | null }>;
   history: Array<{ from: string | null; to: string; at: string; by: string | null }>;
@@ -67,11 +69,11 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
           {l.requests.map((r) => (
             <Card key={r.id} title={`Quote request ${r.number}`} action={<Pill value={r.status} />}>
               <dl className="grid gap-3 text-sm sm:grid-cols-2">
-                <div><dt className="text-slate-700">Service</dt><dd className="font-semibold">{r.service}</dd></div>
                 <div><dt className="text-slate-700">Property</dt><dd className="font-semibold">{r.property_type}</dd></div>
                 <div><dt className="text-slate-700">Address</dt><dd className="font-semibold">{[r.address, r.city, r.postal].filter(Boolean).join(', ') || 'Not given'}</dd></div>
                 <div><dt className="text-slate-700">Preferred date</dt><dd className="font-semibold">{r.preferred_date ?? 'Not given'}</dd></div>
               </dl>
+              <div className="mt-4"><RequestBits r={r} /></div>
               {r.notes ? <p className="mt-4 whitespace-pre-wrap rounded-lg bg-slate-50 p-3 text-sm">{r.notes}</p> : null}
               <div className="mt-4">{r.quote ? <p className="text-sm">Quote: <Link href={`/staff/quotes/${r.quote.id}`} className="font-semibold underline">{r.quote.status === 'pending' ? 'draft' : r.quote.status}{r.quote.total_cents ? `, ${dollars(r.quote.total_cents)}` : ''}</Link></p>
                 : <ActionForm action={draftQuote} label="Build the quote" hidden={{ request_id: r.id }} />}</div>
@@ -91,7 +93,10 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
               <div><dt className="inline font-semibold">Search words: </dt><dd className="inline">{l.search_terms ?? 'Not given by the search site'}</dd></div>
               <div><dt className="inline font-semibold">Landing page: </dt><dd className="inline break-all">{l.landing ?? 'Not known'}</dd></div>
               {l.campaign ? <div><dt className="inline font-semibold">Listing or campaign: </dt><dd className="inline">{l.campaign}</dd></div> : null}
+              {l.referred_by ? <div><dt className="inline font-semibold">Referred by: </dt><dd className="inline" data-testid="lead-referred">{l.referred_by}</dd></div> : null}
             </dl>
+            {!l.referred_by && !l.merged_into && (me.role === 'sales' || me.role === 'admin') ? <div className="mt-4"><ActionForm action={tagReferral} label="Add the referral" tone="quiet" hidden={{ id: l.id }}>
+              <label className="text-sm font-semibold">Referral code<input name="code" maxLength={6} autoComplete="off" className="mt-1 block min-h-11 w-28 rounded-md border border-slate-300 px-2 uppercase" /></label></ActionForm></div> : null}
           </Card>
           {l.email && l.owner_id && ['new', 'contacted', 'qualified'].includes(l.status) ? (
             <Card title="A contractor, not a client?">

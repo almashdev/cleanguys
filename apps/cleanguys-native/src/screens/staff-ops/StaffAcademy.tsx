@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
-import { Button, Empty, Note, P, Row } from '@almash/kit/native-app/ui';
+import { Button, Note, P, Row } from '@almash/kit/native-app/ui';
+import { Empty } from '../../ui/rows';
 import { space } from '@almash/kit/native-app/theme';
 import { bps, passedCount, STATUS_WORDS, type AcademyHome } from '../../api/staff-ops';
 import { useGo } from '../../nav';

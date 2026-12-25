@@ -10,7 +10,6 @@ import { readPublicForm } from '@/features/site-pages/forms';
 import { kitText } from '@/features/kit/engine';
 import { getServiceBySlug } from '@/lib/services';
 import { parse, pathOf } from '@/lib/seo/grid';
-import { placeBySlug, placeIndex } from '@/lib/seo/world';
 import { catalogue, facts } from '@/server/facts';
 import { cache } from 'react';
 import { post, posts } from '@/server/blog';
@@ -90,7 +89,7 @@ async function staticPage(slug: string, ctx: MobileCtx): Promise<Response> {
       const cat = await catalogue().catch(() => ({ services: [], areas: [], terms: [] }));
       return done(subcontractorDoc(cat.services.map((s) => ({ slug: s.slug, name: s.name })), cat.areas.filter((a) => a.kind === 'municipality').map((a) => ({ slug: a.slug, name: a.name }))));
     }
-    case 'in': { const ca = placeBySlug('canada-ontario'); return done(placesIndexDoc(ca, ca ? placeIndex().children(ca, 24) : [])); }
+    case 'in': { const cat = await catalogue().catch(() => null); return done(placesIndexDoc(cat?.areas ?? [])); }
     case 'search': return done({ items: searchItems() });
     case 'get': case 'versus': {
       const parts = (new URL(ctx.req.url).searchParams.get('p') ?? '').split('/').filter(Boolean);
@@ -115,7 +114,7 @@ async function handlePage(ctx: MobileCtx): Promise<Response> {
   const c = await site();
   switch (ctx.route.path) {
     case '/pages/:slug': return staticPage(p.slug!, ctx);
-    case '/pages/services/:service': { const d = serviceDoc(c, p.service!); return d ? done(d) : notFound(); }
+    case '/pages/services/:service': { const cat = await catalogue().catch(() => null); const d = serviceDoc(c, p.service!, cat?.services.find((s) => s.slug === p.service)?.from_price_cents); return d ? done(d) : notFound(); }
     case '/pages/services/:service/:place': {
       if (!SLUG.test(p.service!) || !SLUG.test(p.place!)) return notFound();
       const pg = await seoPage(p.service!, p.place!);

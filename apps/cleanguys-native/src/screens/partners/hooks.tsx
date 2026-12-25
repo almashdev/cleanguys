@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Button, Note } from '@almash/kit/native-app/ui';
 import type { Answer } from '../../api';
+import { useReloadWhenShown } from '../../shown';
+import { useGo } from '../../nav';
 
 /** One read from the API with a reload: the data, the error words, the error kind, and whether it is loading. Keeps the last data on a failed reload. */
 export function useLoad<T>(fn: () => Promise<Answer<T>>, deps: unknown[] = []) {
@@ -12,16 +14,18 @@ export function useLoad<T>(fn: () => Promise<Answer<T>>, deps: unknown[] = []) {
   }, []);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { Promise.resolve().then(reload); }, [reload, ...deps]);
+  useReloadWhenShown(reload);
   return { data, setData, err, code, loading, reload };
 }
 
 /** The error of a read: the words, and a retry (offline or a failed call) or the way back in (the session ended). */
 export function Problem({ err, code, retry }: { err: string | null; code: string | null; retry: () => void }) {
+  const go = useGo();
   if (!err) return null;
   return (
     <>
-      <Note kind={code === 'offline' ? 'warn' : 'bad'}>{code === 'auth' ? 'Your sign-in ended. Open the Account tab and sign in again.' : err}</Note>
-      {code === 'auth' ? null : <Button kind="quiet" title="Try again" onPress={retry} />}
+      <Note kind={code === 'offline' ? 'warn' : 'bad'}>{code === 'auth' ? 'Your sign-in ended.' : err}</Note>
+      {code === 'auth' ? <Button title="Sign in again" onPress={() => go('Account')} /> : <Button kind="quiet" title="Try again" onPress={retry} />}
     </>
   );
 }

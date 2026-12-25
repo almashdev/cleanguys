@@ -1,7 +1,10 @@
 import { useState } from 'react';
-import { Card, Field, H1, H2, P, Reveal, Row, Sheet, Button } from '@almash/kit/native-app/ui';
+import { Card, Field, H1, H2, P, Reveal, Row, Button } from '@almash/kit/native-app/ui';
 import { DAY_NAMES, isClock, isDay, longDay, type Calendar } from '../../api/crew';
 import { useGo } from '../../nav';
+import { DateField, ScrollSheet } from '../../ui/fields';
+import { space } from '@almash/kit/native-app/theme';
+import { torontoToday } from '../../ui/month';
 import { JobCard } from './JobCard';
 import { Missing, PageList, Result, Tick, crewApi, useAct, useLoad, Waiting } from './parts';
 
@@ -18,7 +21,7 @@ export function CrewCalendar() {
   if (!c) return <PageList items={[<Waiting key="w" err={err} offline={offline} retry={reload} />]} onRefresh={reload} />;
   const h = hours ?? fromCal(c); const t = teams ?? String(c.teams);
   const badTimes = DAY_NAMES.flatMap((n, d) => (h[String(d)]!.on && !(isClock(h[String(d)]!.start) && isClock(h[String(d)]!.end)) ? [`${n} times like 08:00`] : []));
-  const offMissing = [...(isDay(from) ? [] : ['the first day (2026-12-24)']), ...(to && !isDay(to) ? ['a last day like 2026-12-26 or none'] : [])];
+  const offMissing = isDay(from) ? [] : ['the first day'];
   const set = (d: number, p: Partial<Hours[string]>) => setHours({ ...h, [String(d)]: { ...h[String(d)]!, ...p } });
   const items = [
     <H1 key="t">{c.copy.title}</H1>, <P key="s" quiet>{c.copy.sub}</P>,
@@ -45,14 +48,14 @@ export function CrewCalendar() {
   return (
     <>
       <PageList items={items} onRefresh={reload} actions={[{ id: 'off', label: 'Add time off' }]} onAction={() => setAdding(true)} />
-      <Sheet open={adding} onClose={() => setAdding(false)} title="Add time off">
-        <Field label="First day" value={from} onChangeText={setFrom} placeholder="2026-12-24" inputMode="numeric" maxLength={10} />
-        <Field label="Last day" value={to} onChangeText={setTo} placeholder="2026-12-26" inputMode="numeric" maxLength={10} />
+      <ScrollSheet gap={space.m} open={adding} onClose={() => setAdding(false)} title="Add time off">
+        <DateField label="First day" value={from} onChange={(v) => { setFrom(v); if (to && to < v) setTo(v); }} min={torontoToday()} />
+        <DateField label="Last day" value={to} onChange={setTo} min={from || torontoToday()} optional empty="The same day" />
         <Field label="Why (optional)" value={why} onChangeText={setWhy} maxLength={200} />
         <Missing list={offMissing} />
         <Result ok={a.ok} bad={a.bad} />
         <Button title="Add time off" disabled={offMissing.length > 0} busy={a.busy === 'off'} onPress={async () => { if (await a.run('off', () => crewApi.addTimeOff(from, to || from, why), reload)) { setAdding(false); setFrom(''); setTo(''); setWhy(''); } }} />
-      </Sheet>
+      </ScrollSheet>
     </>
   );
 }

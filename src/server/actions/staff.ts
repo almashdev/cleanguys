@@ -40,6 +40,10 @@ export async function saveSetting(_: ActionState, f: FormData) {
   else if (raw === '' && f.get('nullable') === '1') value = null;
   return act('admin_do', 'setting_set', { key: String(f.get('key') ?? ''), value }, 'Setting saved.', ['/admin/settings', '/cancellation-policy']);
 }
+export async function saveQuoteRate(_: ActionState, f: FormData) {
+  return act('admin_do', 'quote_rate_save', { slug: str(f, 'slug'), base: str(f, 'base'), storey: str(f, 'storey'), medium_pct: str(f, 'medium_pct'), large_pct: str(f, 'large_pct'), xlarge_pct: str(f, 'xlarge_pct'), spread_pct: str(f, 'spread_pct') },
+    'Saved. The quote form uses these rates now.', ['/admin/services']);
+}
 export async function approveLegal(_: ActionState, f: FormData) { return act('admin_do', 'legal_approve', { slug: String(f.get('slug') ?? ''), version: Number(f.get('version') ?? 0) }, 'Approved.', ['/admin/settings']); }
 export async function useGameCode(_: ActionState, f: FormData) { return act('staff_do', 'game_code_use', { code: String(f.get('code') ?? '') }, 'Code marked as used.', ['/staff/games']); }
 export async function saveGamePrize(_: ActionState, f: FormData) {
@@ -123,7 +127,7 @@ async function money<C extends DoorCall>(call: C, name: DoorNames[C], p: Record<
   let r: Record<string, unknown>;
   try { r = await door<Record<string, unknown>>(s, call, name, p); } catch (e) { return { ok: false, message: showable(e) }; }
   for (const path of paths) revalidatePath(path);
-  if (r.ready !== true) return { ok: true, message: r.declined ? 'Declined.' : done.replace('{waiting}', 'It waits for an Admin who did not ask for it.') };
+  if (r.ready !== true) return { ok: true, message: r.returned ? 'The money is back on the gift card. The client gets an email.' : r.declined ? 'Declined.' : done.replace('{waiting}', 'It waits for an Admin who did not ask for it.') };
   // ready: the refund goes to the processor now; the webhook records it in the ledger as well
   let ok = false, error = '';
   try {
@@ -143,6 +147,13 @@ export async function askRefund(_: ActionState, f: FormData) {
 }
 export async function decideRefund(_: ActionState, f: FormData) {
   return money('staff_do', 'refund_decide', { id: id(f), approve: str(f, 'answer') === 'approve' }, 'Saved.', ['/staff/approvals', '/staff/jobs']);
+}
+/** Money the processor holds that no job knows: put on a job, or marked as given back after the refund at the processor. */
+export async function matchPayment(_: ActionState, f: FormData) {
+  const s = await staff();
+  if (s?.grace) return { ok: false, message: 'Money actions wait until the sign-in service answers again.' };
+  const back = str(f, 'given_back') === '1';
+  return act('staff_do', 'payment_match', { intent_id: str(f, 'intent_id'), reference: str(f, 'reference'), given_back: back }, back ? 'Marked as given back.' : 'Matched. The job shows it as paid.', ['/staff/payments', '/staff/jobs', '/staff/todos']);
 }
 export async function recordPayment(_: ActionState, f: FormData) {
   const s = await staff();

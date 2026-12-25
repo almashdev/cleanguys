@@ -33,17 +33,16 @@ export function Navbar() {
   return (
     <header
       className={cn(
-        "fixed top-0 left-0 right-0 z-50 transition-all duration-300",
-        isScrolled
-          ? "bg-background/95 backdrop-blur-sm shadow-md"
-          : "bg-transparent"
+        // solid on every page: the logo and the links read the same over a light or a dark top
+        "fixed top-0 left-0 right-0 z-50 border-b border-border bg-background/95 backdrop-blur-sm transition-shadow duration-300",
+        isScrolled && "shadow-md"
       )}
     >
       <nav className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="flex h-20 items-center justify-between">
           {/* Logo */}
-          <Link href="/" onClick={handleLinkClick} aria-label="CleanGuys home">
-            <Logo className="h-10 w-auto" variant={isScrolled || pathname === "/" ? "light" : "dark"} />
+          <Link href="/" onClick={handleLinkClick} aria-label="CleanGuys home" className="flex min-h-11 items-center">
+            <Logo className="h-10 w-auto" />
           </Link>
 
           {/* Desktop Navigation */}

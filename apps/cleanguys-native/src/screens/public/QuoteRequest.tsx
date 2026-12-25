@@ -1,5 +1,5 @@
 import type { ScreenProps } from '../../slice';
-import { DocScreen } from './DocView';
+import { ClientQuoteForm } from '../client/ClientQuoteForm';
 
-// The free estimate form on its own page (the site's /quote). Prefilled from the link when it names a service.
-export function QuoteRequest(_: ScreenProps) { return <DocScreen path="/quote" />; }
+// The free estimate form opened from a page or a pull: the Quote tab's form, started with what the link names.
+export function QuoteRequest({ params }: ScreenProps) { return <ClientQuoteForm q={params} />; }

@@ -16,7 +16,7 @@ export function StaffGuide({ params }: ScreenProps) {
   const list = guides ?? []; const g = list.find((x) => x.portal === portal) ?? list[0];
   const needle = q.toLowerCase(); const shown = (g?.sections ?? []).filter((s) => !needle || `${s.title} ${s.blurb} ${s.html.replace(/<[^>]+>/g, ' ')}`.toLowerCase().includes(needle));
   return (
-    <ListPage<Sec> title={g?.title ?? 'Guide'} sub={g?.blurb} read={{ error, loading, reload: load }} rows={shown} keyOf={(s) => s.slug} search={q} onSearch={setQ}
+    <ListPage<Sec> bare title={g?.title ?? 'Guide'} sub={g?.blurb} read={{ error, loading, reload: load }} rows={shown} keyOf={(s) => s.slug} search={q} onSearch={setQ}
       empty={guides && !g ? 'The guide for your portal is being written. It shows here once it is ready.' : g && !g.sections.length ? 'This guide has no sections yet.' : q ? 'No section matches.' : ''}
       top={list.length > 1 ? <Chips label="Guides" options={list.map((x) => [x.portal, x.title] as const)} value={g?.portal ?? ''} onChange={setPortal} /> : undefined}
       render={(s) => <Card><H2>{s.title}</H2>{s.blurb ? <P quiet>{s.blurb}</P> : null}<GuideBody html={s.html} /></Card>} />

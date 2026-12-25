@@ -126,13 +126,13 @@ select pg_temp.use('sales', :'other', 'lead', jsonb_build_object('id', :'lead'))
 select test.ok('a second email within 12 hours is refused', pg_temp.use('sales', :'other', 'lead_reply', jsonb_build_object('id', :'lead', 'body', 'One more thing about your gutters.')) ->> 'message' like '%12 hours%');
 select test.ok('a tool of another role is refused', pg_temp.use('sales', :'item', 'invoice_make', jsonb_build_object('job_id', :'job')) ->> 'message' like '%not one of yours%');
 select test.throws('and the business''s own tool checks the role too', format($$select app._agent_own_tool(%L, 'dispute_note', jsonb_build_object('id', %L, 'note', 'The quote is signed by the client.'))$$, pg_temp.agent('sales'), :'dispute'), 'role does not include');
-select test.ok('an agent never marks a lead won', pg_temp.use('sales', :'item', 'lead_status', jsonb_build_object('id', :'lead', 'status', 'won')) ->> 'message' like 'The quote moves a lead%');
+select test.ok('an agent never marks a lead won', pg_temp.use('sales', :'item', 'lead_status', jsonb_build_object('id', :'lead', 'status', 'won')) ->> 'message' like '"status" takes one of%');
 select pg_temp.op('sales', 'finish', jsonb_build_object('id', :'item', 'result', 'done', 'summary', 'Answered.'));
 select test.eq('an answered lead is on no list', pg_temp.listed('lead:' || :'lead' || '@%'), 'nobody');
 -- a quiet lead comes back in the daily check, and only then is there one
-select test.eq('no quiet lead, no daily check', pg_temp.listed('sales:%'), 'nobody');
+select test.eq('no quiet lead, no daily check', (select count(*) from app._agent_work('sales') where source = 'routine'), 0::bigint);
 update app.lead set last_contact_at = now() - interval '4 days' where id = :'lead';
-select test.eq('a lead quiet for three days is in the daily check', pg_temp.listed('sales:%'), 'sales:routine');
+select test.eq('a lead quiet for three days is a daily check of its own', pg_temp.listed('lead:' || :'lead' || '@%'), 'sales:routine');
 
 -- ------------------------------------------------------------ Dispatch answers the date change and the problem
 select pg_temp.take('dispatch', 'change:' || :'change' || '@%') as item \gset
@@ -153,7 +153,7 @@ select pg_temp.take('dispatch', 'issue:' || :'issue' || '@%') as item \gset
 select pg_temp.use('dispatch', :'item', 'job', jsonb_build_object('id', :'job'));
 select test.eq('it opens the problem', pg_temp.use('dispatch', :'item', 'problem', jsonb_build_object('id', :'issue')) #>> '{result,body}', 'The gate is locked and nobody answers.');
 select test.ok('a company that did not say yes is never put on a job', (pg_temp.use('dispatch', :'item', 'free_companies', jsonb_build_object('id', :'job')) ? 'result')
-  and pg_temp.use('dispatch', :'item', 'job_schedule', jsonb_build_object('id', :'job', 'date', ((now() at time zone 'America/Toronto')::date + 15)::text, 'start', '09:00', 'end', '11:00', 'fleet_id', :'company')) ->> 'message' like 'This company has not said yes%');
+  and pg_temp.use('dispatch', :'item', 'job_schedule', jsonb_build_object('id', :'job', 'date', ((now() at time zone 'America/Toronto')::date + 15)::text, 'start', '09:00', 'end', '11:00')) ->> 'message' like 'No company has said yes%');
 select pg_temp.use('dispatch', :'item', 'problem_answer', jsonb_build_object('id', :'issue', 'answer', 'Use the side gate on the left.'));
 select pg_temp.use('dispatch', :'item', 'problem_answer', jsonb_build_object('id', :'issue', 'answer', 'Use the side gate on the left.'), true);
 select test.eq('the problem is answered', (select status || ': ' || answer from app.job_issue where id = :'issue'), 'closed: Use the side gate on the left.');

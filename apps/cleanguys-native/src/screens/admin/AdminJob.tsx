@@ -1,9 +1,12 @@
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
-import { Button, Empty, Field, Note, P, Photo, success } from '@almash/kit/native-app/ui';
+import { Button, Field, Note, P, Photo, success } from '@almash/kit/native-app/ui';
+import { Empty } from '../../ui/rows';
 import { space } from '@almash/kit/native-app/theme';
 import type { ScreenProps } from '../../slice';
-import { jobRef, spaced } from '../../api/admin';
+import { words } from '../../api';
+import { longDay } from '../../api/staff';
+import { cad, jobRef, spaced } from '../../api/admin';
 import { Choice, Facts, Page, Pill, Section, when } from '../staff/parts';
 import { AdminForm, admin, useAdminRead, type Copy } from './parts';
 
@@ -52,25 +55,25 @@ export function AdminJob({ params }: ScreenProps) {
       {d && j ? <>
         <Pill value={j.status} />
         <Section title={C.details} i={0}>
-          <Facts rows={[[C.serviceType, spaced(j.service_type)], [C.customer, j.customer_email], [C.address, `${addr?.line1 ?? ''}, ${addr?.city ?? ''}`],
-            [C.scheduled, `${s(j.scheduled_date) || C.notSet} ${s(j.scheduled_time_start)}`.trim()], [C.quoted, j.quoted_amount_cad ? `$${s(j.quoted_amount_cad)}` : C.notSet],
-            [C.final, j.final_amount_cad ? `$${s(j.final_amount_cad)}` : C.notSet], ...(j.notes ? [[C.customerNotes, s(j.notes)] as [string, string]] : [])]} />
+          <Facts rows={[[C.serviceType, words(j.service_type)], [C.customer, j.customer_email], [C.address, [addr?.line1, addr?.city].filter(Boolean).join(', ') || C.notSet],
+            [C.scheduled, [longDay(s(j.scheduled_date)) || C.notSet, s(j.scheduled_time_start).slice(0, 5)].filter(Boolean).join(', ')], [C.quoted, j.quoted_amount_cad ? cad(Number(j.quoted_amount_cad)) : C.notSet],
+            [C.final, j.final_amount_cad ? cad(Number(j.final_amount_cad)) : C.notSet], ...(j.notes ? [[C.customerNotes, s(j.notes)] as [string, string]] : [])]} />
         </Section>
         <Section title={C.controls} i={1}><Controls d={d} reload={r.reload} /></Section>
         {d.photos.length ? <Section title={C.photos} i={2}>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
-            {d.photos.map((p) => <View key={p.id} style={{ width: '31%', gap: space.xs }}><Photo uri={p.url} alt={p.photo_type} ratio={1} /><P quiet>{p.photo_type}</P></View>)}
+            {d.photos.map((p) => <View key={p.id} style={{ width: '31%', gap: space.xs }}><Photo uri={p.url} alt={p.photo_type} ratio={1} /><P quiet>{words(p.photo_type)}</P></View>)}
           </View>
         </Section> : null}
         {d.items.length ? <Section title={C.items} i={3}>
-          {d.items.map((it) => <P key={it.id}>{`${it.description} · ${ic.qty} ${it.quantity} · ${ic.unit} $${it.unit_price_cad} · ${ic.total} $${it.total_cad}`}</P>)}
+          {d.items.map((it) => <P key={it.id}>{`${it.description} · ${ic.qty} ${it.quantity} · ${ic.unit} ${cad(it.unit_price_cad)} · ${ic.total} ${cad(it.total_cad)}`}</P>)}
         </Section> : null}
         {d.timeEntries.length ? <Section title={C.time} i={4}>
           {d.timeEntries.map((t) => <P key={t.id}>{`${C.timeIn}: ${t.clock_in ? when(t.clock_in) : C.notSet} · ${C.timeOut}: ${t.clock_out ? when(t.clock_out) : C.notSet}${t.duration_mins ? ` · ${t.duration_mins} min` : ''}`}</P>)}
         </Section> : null}
         <Section title={C.messages} i={5}>
           {d.messages.length === 0 ? <Empty title={C.messagesEmpty} /> : d.messages.map((m) => (
-            <View key={m.id} style={{ gap: 2 }}><P quiet>{`${m.sender_type} · ${m.sender_email}`}</P><P>{m.message}</P></View>))}
+            <View key={m.id} style={{ gap: 2 }}><P quiet>{`${words(m.sender_type)} · ${m.sender_email}`}</P><P>{m.message}</P></View>))}
           <AdminForm name="jobMessage" label={C.send} hidden={{ job_id: j.id }} fields={[{ k: 'message', label: C.messages, placeholder: C.messagePlaceholder, max: 2000, need: 'the message' }]} onDone={r.reload} />
         </Section>
       </> : null}

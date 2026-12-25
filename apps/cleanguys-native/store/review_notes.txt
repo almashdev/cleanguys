@@ -1,5 +1,13 @@
-CleanGuys books home and office cleaning in the Greater Toronto Area. Clients ask for a quote and follow their jobs. Cleaning crews see job offers, today's jobs with the checklist and clock in and out (their place is recorded only when they press the button). Paying and signing open the same secure pages as the website. Cleaning is a real-world service, so in-app purchase does not apply.
+CleanGuys is an exterior property maintenance company in the Greater Toronto Area (windows, gutters, pressure washing, driveways, landscaping, snow). Clients ask for a quote, sign, follow their job and pay. Crew companies see offers and their job day. Staff run the desk. Every screen is native.
 
-Native features to try: Book, Jobs, the crew home and offers, phone alerts (Settings, Send a test alert), face or fingerprint unlock and account deletion (Settings).
+What to try without an account: Home, Services, and Quote (the form can be filled in; please do not send it).
+What to try with the demo account (Sign in tab, Clients): the next visit on Home, History, an invoice, Settings.
 
-A demo account for the review goes in the stores' sign-in fields at submission. Export compliance: the app uses only standard HTTPS (the build sets ITSAppUsesNonExemptEncryption to false).
+Payments: the services are done in person, at a property, so in-app purchase does not apply. While card payments are paused, the pay screen shows the Interac e-Transfer steps.
+Location: asked for only when a crew member presses Clock in or Clock out, and read once. There is no background location.
+Camera and photos: before and after photos of a job, and a company's documents.
+Account deletion: Settings, Your details and delete account, Delete my account.
+Alerts: Settings, Turn alerts on. A test alert is sent at once.
+Export compliance: only standard HTTPS (ITSAppUsesNonExemptEncryption is false).
+
+The demo account goes in the stores' sign-in fields at submission.

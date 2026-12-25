@@ -4,6 +4,7 @@ import { PageShell } from '@/components/page-shell';
 import { pageMeta } from '@/lib/meta';
 import { PAGES } from '@/lib/pages';
 import { SITE } from '@/lib/site';
+import { SeasonCalendar } from '@/features/seo/SeasonCalendar';
 import { postDate, posts } from '@/server/blog';
 import { BLOG_PAGE } from '@/features/site-pages/copy';
 
@@ -16,7 +17,7 @@ export default async function Blog() {
   return (
     <PageShell title={BLOG_PAGE.title} intro={BLOG_PAGE.intro} trail={[['Blog']]} path="/blog">
       {list.length === 0 ? (
-        <p className="text-lg text-muted-foreground">New guides are on the way. In the meantime, see <Link href="/services" className="text-primary underline">our exterior property services</Link> or <Link href="/faq" className="text-primary underline">read the questions and answers</Link>.</p>
+        <SeasonCalendar />
       ) : (
         <ul className="grid gap-8 md:grid-cols-2">
           {list.map((p) => (

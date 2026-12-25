@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { nextDays, openTarget, pageRequest, publicApi, quoteProblems, searchItems } from './api/public.ts';
+import { nextDays, openTarget, pageRequest, publicApi, searchItems } from './api/public.ts';
 import { createApi } from './api.ts';
 
 test('a site path becomes its page request', () => {
@@ -44,10 +44,6 @@ test('the date list starts tomorrow and counts days', () => {
   const d = nextDays(new Date('2026-12-07T15:00:00Z'), 3);
   assert.deepEqual(d.map((x) => x.value), ['2026-12-08', '2026-12-09', '2026-12-10']);
   assert.match(d[0]!.label, /Dec/);
-});
-test('the quote form names what is missing', () => {
-  assert.deepEqual(quoteProblems({ name: 'A', phone: '', email: '', service: '' }), ['Add your full name.', 'Add a phone number or an email address.', 'Choose the service you need.']);
-  assert.deepEqual(quoteProblems({ name: 'Ana Li', phone: '', email: 'a@b.ca', service: 'snow-removal' }), []);
 });
 test('page and form calls carry no token and use the public routes', async () => {
   const seen: Array<{ url: string; method: string; headers: Record<string, string>; body?: string }> = [];

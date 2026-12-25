@@ -1,5 +1,7 @@
 import { View } from 'react-native';
-import { Empty, P, Row } from '@almash/kit/native-app/ui';
+import { P, Row } from '@almash/kit/native-app/ui';
+import { Empty } from '../../ui/rows';
+import { words } from '../../api';
 import { space } from '@almash/kit/native-app/theme';
 import { Page, Section, useOpen, when } from '../staff/parts';
 import { AdminForm, useAdminRead, type Copy } from './parts';
@@ -12,7 +14,7 @@ interface Rule { template: string; label: string | null; default: 'now' | 'diges
 interface Data { settings: Setting[]; legal: Legal[]; emailRules: Rule[]; copy: Copy }
 // the words of the kit's email rules card (@almash/kit/ui AdminEmailRules)
 const WORD = { now: 'At once', digest: 'Daily email', off: 'Off' } as const;
-const ruleName = (r: Rule) => r.label ?? r.template.replace(/^staff_/, '').replace(/_/g, ' ');
+const ruleName = (r: Rule) => r.label ?? words(r.template.replace(/^staff_/, ''));
 
 export function AdminSettings() {
   const open = useOpen();
@@ -26,9 +28,8 @@ export function AdminSettings() {
           <P quiet>Staff emails to an Admin come in one daily email at 07:00, except those you choose to get at once (at most 3 an hour; more wait for the daily email). Security codes, legal notices, pay and receipts always come at once. Everything still shows in the bell.</P>
           {d.emailRules.length === 0 ? <Empty title="No staff emails yet." /> : d.emailRules.map((x) => (
             <View key={x.template} style={{ gap: space.s, paddingBottom: space.m }}>
-              <P>{ruleName(x)}</P>
-              {x.locked ? <P quiet>Always at once</P> : <AdminForm name="emailRule" label={C.save} kind="quiet" keep hidden={{ template: x.template }} onDone={r.reload}
-                fields={[{ k: 'mode', label: 'How it comes', type: 'select', init: x.mine ?? '', options: [['', `Default (${WORD[x.default]})`], ['now', WORD.now], ['digest', WORD.digest], ['off', WORD.off]] }]} />}
+              {x.locked ? <><P>{ruleName(x)}</P><P quiet>Always at once</P></> : <AdminForm name="emailRule" label={C.save} kind="quiet" keep hidden={{ template: x.template }} onDone={r.reload}
+                fields={[{ k: 'mode', label: ruleName(x), type: 'select', init: x.mine ?? '', options: [['', `Default (${WORD[x.default]})`], ['now', WORD.now], ['digest', WORD.digest], ['off', WORD.off]] }]} />}
             </View>))}
         </Section>
         {[...bySection].map(([section, rows], i) => (

@@ -6,7 +6,10 @@ import { space, type, useTheme } from '@almash/kit/native-app/theme';
 import { addressLine, dateTo, hhmm, isDay, jobStep, longDay, type JobView } from '../../api/client';
 import { money } from '../../api';
 import { useGo } from '../../nav';
-import { Check, Choice, Facts, Loaded, Msg, Section, Steps, cl, useAct, useLoad } from './parts';
+import { DateField } from '../../ui/fields';
+import { torontoToday } from '../../ui/month';
+import { JobMore } from './JobMore';
+import { Check, Choice, Facts, Loaded, Msg, Section, Stars, Steps, toneOf, cl, useAct, useLoad } from './parts';
 
 function Rate({ j, reload }: { j: JobView; reload: () => Promise<void> }) {
   const act = useAct(); const [stars, setStars] = useState(j.my_rating?.stars ?? 5); const [note, setNote] = useState(j.my_rating?.note ?? '');
@@ -14,7 +17,7 @@ function Rate({ j, reload }: { j: JobView; reload: () => Promise<void> }) {
     <Card>
       <H2>How did we do?</H2>
       <P quiet>{j.my_rating ? `You gave this job ${j.my_rating.stars} of 5. Thank you. You can change it below.` : 'Rate the work from 1 to 5. Dispatch read every rating.'}</P>
-      <Choice label="Stars" value={String(stars)} options={[5, 4, 3, 2, 1].map((n) => ({ value: String(n), label: `${n} of 5` }))} onChange={(v) => setStars(Number(v))} />
+      <Stars value={stars} onChange={setStars} />
       <Field label="Anything to add (optional)" value={note} onChangeText={setNote} multiline maxLength={1000} />
       <Msg m={act.msg} />
       <Button kind="quiet" title={j.my_rating ? 'Change my rating' : 'Send my rating'} busy={act.busy} onPress={() => act.run(() => cl.jobRate(j.id, stars, note), reload)} />
@@ -42,8 +45,8 @@ function Change({ j, reload }: { j: JobView; reload: () => Promise<void> }) {
     <View style={{ gap: space.m }}>
       <Card>
         <Button kind="quiet" title="Move the date (same price)" onPress={() => toggle('date')} />
-        {open === 'date' ? <><Field label="New date (2026-12-04)" value={date} onChangeText={setDate} keyboardType="numbers-and-punctuation" /><Field label="Note (optional)" value={note} onChangeText={setNote} maxLength={500} />
-          <Msg m={act.msg} /><Button title="Ask for this date" busy={act.busy} onPress={() => isDay(date) ? act.run(() => cl.jobChange(j.id, { kind: 'reschedule', date, note }), reload) : act.say('Choose a day, like 2026-12-04.')} /></> : null}
+        {open === 'date' ? <><DateField label="New date" value={date} onChange={setDate} min={torontoToday()} /><Field label="Note (optional)" value={note} onChangeText={setNote} maxLength={500} />
+          <Msg m={act.msg} /><Button title="Ask for this date" busy={act.busy} onPress={() => isDay(date) ? act.run(() => cl.jobChange(j.id, { kind: 'reschedule', date, note }), reload) : act.say('Choose the new day.')} /></> : null}
       </Card>
       <Card>
         <Button kind="quiet" title="Add hours to the job" onPress={() => toggle('hours')} />
@@ -70,11 +73,12 @@ export function ClientJob({ id }: { id: string }) {
       const L = j.labels; const step = jobStep(j.status, L.steps); const addr = addressLine(j.address);
       return (
         <Screen>
-          <View style={{ gap: space.s }}><H1>{j.service}</H1><Badge>{L.job[j.status] ?? j.status}</Badge></View>
+          <View style={{ gap: space.s }}><H1>{j.service}</H1><Badge kind={toneOf(j.status)}>{L.job[j.status] ?? j.status}</Badge></View>
           {j.status !== 'cancelled' && step >= 0 ? <Steps steps={L.steps} at={step} names={L.job} /> : null}
           <Card>
             <Facts rows={[['Date', j.date ? `${longDay(j.date)}${j.start ? `, ${hhmm(j.start)}${j.end ? ` to ${hhmm(j.end)}` : ''}` : ''}` : j.preferred_date ? `You asked for ${longDay(j.preferred_date)}; we confirm by email` : 'Date to be confirmed'], ['Crew', j.crew ?? 'Being assigned'], ['Address', addr || 'On file'], ['Job number', j.job_number]]} />
             {j.cancel_reason ? <P>Cancelled: {j.cancel_reason}</P> : null}
+            {addr ? <Button kind="quiet" title="Open in maps" onPress={() => Linking.openURL(`https://maps.google.com/?q=${encodeURIComponent(addr)}`)} /> : null}
             {j.ics_url ? <Button kind="quiet" title="Add the job to your calendar" onPress={() => Linking.openURL(j.ics_url!)} /> : null}
           </Card>
           <Card>
@@ -84,6 +88,7 @@ export function ClientJob({ id }: { id: string }) {
             <Facts rows={[['Total with HST', money(j.money.total_cents)], ['Paid', money(j.money.paid_cents)], ['Left to pay', money(Math.max(j.money.balance_cents, 0))]]} />
             {j.money.invoices.length ? j.money.invoices.map((i) => <Button key={i.number} kind="quiet" title={`Invoice ${i.number}, ${money(i.amount_cents)}, ${L.invoice[i.status] ?? i.status}`} onPress={() => go('ClientInvoice', { token: i.token })} />) : <P quiet>Your invoice for the balance comes by email when the job is done.</P>}
           </Card>
+          {j.more ? <JobMore m={j.more} reload={s.load} /> : null}
           {j.can_rate ? <Rate j={j} reload={s.load} /> : null}
           {j.tip_token ? <Card><H2>Thank your crew</H2><P quiet>{j.tipped_cents > 0 ? `You tipped ${money(j.tipped_cents)}. Thank you.` : 'Happy with the work? A tip goes to the crew who did it and the person who booked it.'}</P><Button kind="quiet" title="Add a tip" onPress={() => go('ClientTip', { token: j.tip_token!, from: 'account' })} /></Card> : null}
           {j.photos.length ? <Section title="Before and after">{j.photos.map((p) => <Photo key={p.id} uri={p.url} alt={`${p.type === 'after' ? 'After' : 'Before'} the work`} />)}</Section> : null}

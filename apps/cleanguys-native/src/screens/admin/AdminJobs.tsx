@@ -1,7 +1,10 @@
 import { useState } from 'react';
 import type { ScreenProps } from '../../slice';
 import { useGo } from '../../nav';
+import { beside } from '../../ui/split';
+import { words } from '../../api';
 import { jobAmount, jobRef, spaced } from '../../api/admin';
+import { longDay } from '../../api/staff';
 import { Go, ListPage } from '../staff/parts';
 import { useAdminRead, type Copy } from './parts';
 
@@ -10,7 +13,7 @@ interface Row { id: string; job_number: string | null; service_type: string; cus
 interface Data { rows: Row[]; filters: string[]; copy: Copy }
 const FILTERS = ['', 'requested', 'scheduled', 'in_progress', 'completed', 'invoiced', 'paid', 'cancelled'];
 
-export function AdminJobs({ params }: Partial<ScreenProps>) {
+function List({ params }: Partial<ScreenProps>) {
   const go = useGo();
   const [status, setStatus] = useState(FILTERS.includes(params?.status ?? '') ? params!.status! : '');
   const r = useAdminRead<Data>('jobs', { status, ...(params?.fleet ? { fleet: params.fleet } : {}) }); const C = r.data?.copy ?? ({} as Copy);
@@ -20,7 +23,8 @@ export function AdminJobs({ params }: Partial<ScreenProps>) {
   return (
     <ListPage<Row> title={C.title ?? 'Jobs'} read={r} rows={r.data?.rows ?? []} keyOf={(j) => j.id} empty={C.empty ?? ''}
       filters={{ options, value: status || 'all', onChange: (v) => setStatus(v === 'all' ? '' : v) }}
-      render={(j) => <Go title={`${jobRef(j)} · ${spaced(j.service_type)}`} trailing={spaced(j.status)} onPress={() => go('AdminJob', { id: j.id })}
-        detail={[j.customer_email, `${cols.fleet}: ${j.cleanguys_fleets?.name ?? C.notSet}`, `${cols.date}: ${j.scheduled_date ?? C.notSet}`, `${cols.amount}: ${jobAmount(j, C.notSet)}`].join(' · ')} />} />
+      render={(j) => <Go title={`${jobRef(j)} · ${words(j.service_type)}`} status={j.status} onPress={() => go('AdminJob', { id: j.id })}
+        detail={[j.customer_email, `${cols.fleet}: ${j.cleanguys_fleets?.name ?? C.notSet}`, `${cols.date}: ${longDay(j.scheduled_date) || C.notSet}`, `${cols.amount}: ${jobAmount(j, C.notSet)}`].join(' · ')} />} />
   );
 }
+export const AdminJobs = beside({ opens: ['AdminJob'], title: 'Jobs', icon: 'jobs', empty: 'Choose a job to see it here.' }, List);

@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform } from 'react-native';
 import * as Device from 'expo-device';
 import { Button, Field, H1, Note, P, success } from '@almash/kit/native-app/ui';
 import { Screen } from '../../guide-scroll';
@@ -36,30 +35,28 @@ export function StaffSignIn({ onDone }: { onDone: () => void }) {
     await saveToken('staff', r.data.token); await saveFunctions(r.data.functions); forgetMe(); success(); onDone();
   }
   return (
-    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <Screen>
-        <H1>Sign in</H1>
-        <P quiet>Staff sign in with their Almash account and a second step.</P>
-        {flow ? (
-          <>
-            <P>{flow.second_step}</P>
-            <Field label={recovery ? 'Recovery code' : 'Code'} value={code} onChangeText={setCode} keyboardType={recovery ? 'default' : 'number-pad'} autoCapitalize="none" autoComplete={recovery ? 'off' : 'one-time-code'} textContentType={recovery ? 'none' : 'oneTimeCode'} enterKeyHint="go" onSubmitEditing={second} maxLength={64} />
-            {err ? <Note kind="bad">{err}</Note> : null}
-            <Button title="Sign in" onPress={second} busy={busy} />
-            <Button kind="quiet" title={recovery ? 'Use the code from my app' : 'Use a recovery code'} onPress={() => { setRecovery(!recovery); setCode(''); }} />
-            <Button kind="quiet" title="Start again" onPress={() => { setFlow(null); setCode(''); setErr(null); setRecovery(false); }} />
-          </>
-        ) : (
-          <>
-            <Field label="Almash email" value={email} onChangeText={setEmail} keyboardType="email-address" autoComplete="email" textContentType="emailAddress" autoCapitalize="none" inputMode="email" enterKeyHint="next" />
-            <Field label="Password" value={password} onChangeText={setPassword} secureTextEntry autoComplete="current-password" textContentType="password" enterKeyHint="go" onSubmitEditing={first} />
-            {enrol ? <Note kind="warn">{enrol}</Note> : null}
-            {err ? <Note kind="bad">{err}</Note> : null}
-            <Button title="Staff: sign in with Almash" onPress={first} busy={busy} />
-          </>
-        )}
-        <P quiet>Clients and subcontractors use the email on their CleanGuys account: pick Client or Crew company on the Sign in tab.</P>
-      </Screen>
-    </KeyboardAvoidingView>
+    <Screen>
+      <H1>Sign in</H1>
+      <P quiet>Staff sign in with their Almash account and a second step.</P>
+      {flow ? (
+        <>
+          <P>{flow.second_step}</P>
+          <Field label={recovery ? 'Recovery code' : 'Code'} value={code} onChangeText={setCode} keyboardType={recovery ? 'default' : 'number-pad'} autoCapitalize="none" autoComplete={recovery ? 'off' : 'one-time-code'} textContentType={recovery ? 'none' : 'oneTimeCode'} enterKeyHint="go" onSubmitEditing={second} maxLength={64} />
+          {err ? <Note kind="bad">{err}</Note> : null}
+          <Button title="Sign in" onPress={second} busy={busy} />
+          <Button kind="quiet" title={recovery ? 'Use the code from my app' : 'Use a recovery code'} onPress={() => { setRecovery(!recovery); setCode(''); }} />
+          <Button kind="quiet" title="Start again" onPress={() => { setFlow(null); setCode(''); setErr(null); setRecovery(false); }} />
+        </>
+      ) : (
+        <>
+          <Field label="Almash email" value={email} onChangeText={setEmail} keyboardType="email-address" autoComplete="email" textContentType="emailAddress" autoCapitalize="none" inputMode="email" enterKeyHint="next" />
+          <Field label="Password" value={password} onChangeText={setPassword} secureTextEntry autoComplete="current-password" textContentType="password" enterKeyHint="go" onSubmitEditing={first} />
+          {enrol ? <Note kind="warn">{enrol}</Note> : null}
+          {err ? <Note kind="bad">{err}</Note> : null}
+          <Button title="Staff: sign in with Almash" onPress={first} busy={busy} />
+        </>
+      )}
+      <P quiet>Clients and subcontractors use the email on their CleanGuys account: pick Client or Crew company on the Sign in tab.</P>
+    </Screen>
   );
 }

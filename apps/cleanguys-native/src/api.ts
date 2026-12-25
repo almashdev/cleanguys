@@ -25,7 +25,7 @@ export interface Booking { service: string; property_type: string; address: stri
 
 type Fetch = (url: string, init: { method: string; headers: Record<string, string>; body?: string }) => Promise<{ status: number; json: () => Promise<unknown> }>;
 /** The signed-out writes that carry the phone check (the server marks the same routes `attest: true`). */
-export const ATTEST_PATHS: readonly string[] = ['/public/contact', '/public/quote', '/public/apply', '/public/partner-request', '/client/quote-request',
+export const ATTEST_PATHS: readonly string[] = ['/public/contact', '/public/quote', '/public/apply', '/public/partner-request', '/client/quote-request', '/client/gifts/buy',
   '/auth/sign-up', '/auth/forgot', '/auth/email-link', '/auth/crew/begin', '/fleet/auth/begin', '/investor/auth/begin', '/chat/open'];
 /** The server's side of the phone check: a one-use challenge, and (iPhone, once per install) keeping the App Attest key. */
 export interface AttestAsk {

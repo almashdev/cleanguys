@@ -1,6 +1,6 @@
 select test.suite('22 partner domains');
--- 0040: every partner site is free at <name>.<root>; an own domain is a paid monthly add-on, proven by DNS, served only
--- while the subscription is paid (grace after a failed payment, the paid month after a cancel), then back to the free address
+-- 0040, 0131: every partner site is free at <name>.<root>; an own domain is proven by the company's own TXT record and served
+-- while it is paid. The monthly own domain of 0040 (its subscription columns) keeps working beside Pro (db/tests/99_plans.sql).
 create function pg_temp.sha(p text) returns text language sql as $$ select encode(sha256(convert_to(p, 'UTF8')), 'hex') $$;
 create function pg_temp.sv(p_name text, p jsonb default '{}') returns jsonb language sql as $$ select public.server(p_name, p || jsonb_build_object('session', pg_temp.sha('wd-bee'))) $$;
 update app.settings set value = '"partners.test"' where key = 'wl_root_domain';
@@ -23,10 +23,12 @@ select test.throws('a bad domain is refused', $$select pg_temp.sv('wl_domain_set
 select pg_temp.sv('wl_domain_set', '{"domain":"https://www.Bee-Exterior.example.test/"}');
 select test.eq('the domain is saved in plain form', (select custom_domain from app.sub_site where fleet_id = test.id('fleet:bee')), 'bee-exterior.example.test');
 select test.eq('an unpaid, unproven domain is no site and no certificate', coalesce(public.server('wl_site_public', '{"host":"bee-exterior.example.test"}')::text, 'none') || ':' || (public.server('wl_tls_allowed', '{"host":"bee-exterior.example.test"}') ->> 'ok'), 'none:false');
-select test.throws('no subscription before the DNS record works', $$select pg_temp.sv('wl_domain_context', '{"for":"subscribe"}')$$, 'check your domain first');
-select pg_temp.sv('wl_domain_verified', '{"domain":"bee-exterior.example.test"}');
+select test.eq('the check asks for a name of ours and a token of the company''s own', (select (c ->> 'target') || ':' || (c ->> 'token' ~ '^cleanguys-site-[0-9a-f]{32}$') from (select pg_temp.sv('wl_domain_context') c) x), 'sites.partners.test:true');
+select test.throws('no token: not proven', $$select pg_temp.sv('wl_domain_verified', '{"domain":"bee-exterior.example.test"}')$$, 'TXT record');
+select test.throws('a wrong token: not proven', $$select pg_temp.sv('wl_domain_verified', '{"domain":"bee-exterior.example.test","token":"cleanguys-site-00000000000000000000000000000000"}')$$, 'TXT record');
+create function pg_temp.prove(p_domain text) returns jsonb language sql as $$ select pg_temp.sv('wl_domain_verified', jsonb_build_object('domain', p_domain, 'token', (select domain_token from app.sub_site where fleet_id = test.id('fleet:bee')))) $$;
+select pg_temp.prove('bee-exterior.example.test');
 select test.eq('proven but not paid: still not served', public.server('wl_tls_allowed', '{"host":"bee-exterior.example.test"}') ->> 'ok', 'false');
-select test.eq('the checkout facts', pg_temp.sv('wl_domain_context', '{"for":"subscribe"}') ->> 'price_cents', '1500');
 
 -- an event for another company's domain cannot touch this site; the first event is matched by the checkout's company id
 select test.eq('an unknown subscription is ignored', public.server('wl_domain_event', '{"sub_id":"sub_zzz","status":"active"}') ->> 'ignored', 'true');
@@ -35,7 +37,7 @@ select test.eq('paid: the own domain serves and is the site''s address', (public
 select test.eq('the free address keeps working beside it', public.server('wl_tls_allowed', '{"host":"bee.partners.test"}') ->> 'ok', 'true');
 select test.eq('the company is told', (select count(*) from app.notification_outbox where template = 'subcontractor_domain_on'), 1::bigint);
 select test.eq('both hosts are on the proxy map', (select jsonb_agg(h order by h)::text from jsonb_array_elements_text(public.server('wl_hosts')) h where h like 'bee%'), '["bee-exterior.example.test", "bee.partners.test"]');
-select test.throws('a second subscription is refused', $$select pg_temp.sv('wl_domain_context', '{"for":"subscribe"}')$$, 'already on');
+select test.throws('Pro is refused while the old monthly domain is paid: it has all of Pro', $$select pg_temp.sv('wl_plan_begin')$$, 'already paid');
 select test.eq('a second subscription event is not applied', public.server('wl_domain_event', jsonb_build_object('sub_id', 'sub_bee2', 'fleet_id', test.id('fleet:bee'), 'status', 'active')) ->> 'ignored', 'true');
 select test.eq('another company cannot use the domain', (select count(*) from app.sub_site where custom_domain = 'bee-exterior.example.test'), 1::bigint);
 
@@ -66,7 +68,7 @@ select test.eq('a late event about the ended subscription changes nothing', publ
 select test.eq('the Admin sees it', (select count(*) from app.activity where summary like 'Own domain ended for Bee Exterior%'), 1::bigint);
 
 -- subscribing again, then cancelling: on to the end of the paid month
-select test.lives('it can be bought again', $$select pg_temp.sv('wl_domain_context', '{"for":"subscribe"}')$$);
+select test.lives('Pro can be bought now', $$select pg_temp.sv('wl_plan_begin')$$);
 select public.server('wl_domain_event', jsonb_build_object('sub_id', 'sub_bee3', 'fleet_id', test.id('fleet:bee'), 'status', 'active', 'period_end', (now() + interval '20 days')::text));
 select public.server('wl_domain_event', jsonb_build_object('sub_id', 'sub_bee3', 'status', 'active', 'cancel_at_period_end', true, 'period_end', (now() + interval '20 days')::text));
 select test.eq('cancelled: still on until the month ends', (select domain_sub_status from app.sub_site where fleet_id = test.id('fleet:bee')) || ':' || (public.server('wl_tls_allowed', '{"host":"bee-exterior.example.test"}') ->> 'ok'), 'canceling:true');
@@ -83,3 +85,19 @@ select pg_temp.sv('wl_domain_set', '{"domain":"bee-two.example.test"}');
 select test.eq('a changed domain is not proven', (select domain_verified_at is null from app.sub_site where fleet_id = test.id('fleet:bee')), true);
 select pg_temp.sv('wl_domain_set', '{"domain":""}');
 select test.eq('clearing the domain', (select custom_domain is null from app.sub_site where fleet_id = test.id('fleet:bee')), true);
+
+-- one company can never take another's domain, and never block it by writing it down (0131)
+insert into public.cleanguys_fleets (id, slug, name, owner_email, phone, contact_name, legal_name, services, service_areas, status, platform_fee_pct)
+values (test.id('fleet:wasp'), 'wasp-test', 'Wasp Exterior', 'wasp@example.test', '+14165550181', 'Wo Wasp', 'Wasp Exterior Inc.', '{gutter-cleaning}', '{oakville}', 'active', 0);
+insert into app.sub_session (token_sha256, fleet_id, expires_at) values (pg_temp.sha('wd-wasp'), test.id('fleet:wasp'), now() + interval '1 day');
+create function pg_temp.wasp(p_name text, p jsonb default '{}') returns jsonb language sql as $$ select public.server(p_name, p || jsonb_build_object('session', pg_temp.sha('wd-wasp'))) $$;
+select pg_temp.wasp('wl_site_save', '{"brand_name":"Wasp Exterior","slug":"wasp","color":"#1e40af","email":"hello@wasp.example.test","prices":[{"service":"gutter-cleaning","from":"180"}]}');
+select pg_temp.wasp('wl_domain_set', '{"domain":"shared.example.test"}');
+select test.lives('a name another company only wrote down is free to write', $$select pg_temp.sv('wl_domain_set', '{"domain":"shared.example.test"}')$$);
+select test.throws('another company''s token proves nothing', $$select pg_temp.wasp('wl_domain_verified', jsonb_build_object('domain', 'shared.example.test', 'token', (select domain_token from app.sub_site where fleet_id = test.id('fleet:bee'))))$$, 'TXT record');
+select pg_temp.prove('shared.example.test');
+select test.throws('once proven, a second company cannot prove it', $$select pg_temp.wasp('wl_domain_verified', jsonb_build_object('domain', 'shared.example.test', 'token', (select domain_token from app.sub_site where fleet_id = test.id('fleet:wasp'))))$$, 'used by another site');
+select pg_temp.wasp('wl_domain_set', '{"domain":""}');
+select test.throws('nor write it again', $$select pg_temp.wasp('wl_domain_set', '{"domain":"www.shared.example.test"}')$$, 'used by another site');
+select test.eq('the two companies have tokens of their own', (select count(distinct domain_token) from app.sub_site where fleet_id in (test.id('fleet:bee'), test.id('fleet:wasp'))), 2::bigint);
+select test.eq('checking again keeps the day it was proven', (select (pg_temp.prove('shared.example.test') ->> 'ok')), 'true');

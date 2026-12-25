@@ -1,11 +1,13 @@
 import { useState } from 'react';
 import { Linking, View } from 'react-native';
-import { Button, Card, Empty, Note, P } from '@almash/kit/native-app/ui';
+import { Button, Card, Note, P } from '@almash/kit/native-app/ui';
+import { Empty } from '../../ui/rows';
 import { space } from '@almash/kit/native-app/theme';
 import { can, dollars, longDay } from '../../api/staff';
 import { staffTierLine, type RewardStatus } from '../../api/rewards';
 import type { ScreenProps } from '../../slice';
 import { useGo } from '../../nav';
+import { Flag, upper, WeatherSource } from '../../ui/flag';
 import { ActForm, Facts, FilePhoto, Go, Page, Pill, Section, useMe, useRead, when, type F } from './parts';
 import { FLAG_KINDS, SEVERITY } from './labels';
 import { DataChecks, type Issue } from './DataCheckPopup';
@@ -27,6 +29,7 @@ interface Job {
       evidence: { photos: number; photos_needed: number; how: string; missing: string[]; items: Ev[] } | null }>;
     invoices: Array<{ id: string; number: string; amount_cents: number; status: string; due_date: string | null; token: string }>; refunds: Array<{ id: string; amount_cents: number; reason: string; status: string; asked_by: string; error: string | null }> };
   cancel: { fee_cents: number; refund_cents: number; paid_cents: number }; refund_limit_cents: number; manual_limit_cents: number | null;
+  weather: { why: string; summary: string | null; next: string | null } | null;
   clash: string | null; free: Array<{ id: string; name: string; why: string | null; next: { date: string; start: string } | null }> | null;
   notes_crew: Array<{ body: string; at: string; by: string | null; crew: boolean }>; clock: Array<{ in: string; out: string | null; minutes: number | null; at_in: boolean; at_out: boolean }>;
   series: { id: string; number: string; every_weeks: number; next_on: string; until_on: string | null; status: string } | null;
@@ -100,7 +103,7 @@ export function StaffJob({ params }: ScreenProps) {
   const id = params.id ?? '';
   const me = useMe(); const go = useGo();
   const r = useRead<Job | null>('job', { id }); const j = r.data;
-  const [showFree, setShowFree] = useState(false);
+  const [showFree, setShowFree] = useState(false); const [day, setDay] = useState('');
   if (!j) return <Page title="Job" loading={r.loading} error={r.error ?? (r.loading ? null : 'That job was not found.')} reload={r.reload} />;
   const role = me?.role ?? null;
   const ok = (...roles: Array<'sales' | 'dispatch' | 'finance'>) => can(role, ...roles);
@@ -120,10 +123,15 @@ export function StaffJob({ params }: ScreenProps) {
           ['Quote', j.quote ? (ok('sales') ? <Go title={j.quote.number} onPress={() => go('StaffQuote', { id: j.quote!.id })} /> : j.quote.number) : 'None'],
           ['Agreement', j.quote?.signed_at ? `Signed ${when(j.quote.signed_at)}` : j.quote?.booked_by ? `Booked by ${j.quote.booked_by}: ${j.quote.book_reason}` : 'Not signed']]} />
         {where ? <Button kind="quiet" title="Open in maps" onPress={() => Linking.openURL(`https://maps.google.com/?q=${encodeURIComponent(where)}`)} /> : null}
+        {j.weather ? <Flag title="Weather on the day">
+          <P>{`${upper(j.weather.why)}.${j.weather.summary ? ` ${j.weather.summary}` : ''}`}</P>
+          {ok('dispatch') ? j.weather.next ? day === j.weather.next ? <P>{`${longDay(day)} is in the form below. Save it to move the job.`}</P> : <Button kind="quiet" title={`Offer another day: ${longDay(j.weather.next)}`} onPress={() => setDay(j.weather!.next!)} /> : <P>No fine day with this crew free in the forecast yet.</P> : null}
+          <WeatherSource />
+        </Flag> : null}
         {['requested', 'quote_accepted', 'scheduled', 'assigned'].includes(j.status) && ok('dispatch') ? <>
-          <ActForm name="scheduleJob" guide="job-schedule" label={j.date ? 'Save the new schedule' : 'Schedule the job'} hidden={{ job_id: j.id }} onDone={done} fields={[
+          <ActForm key={day} name="scheduleJob" guide="job-schedule" label={j.date ? 'Save the new schedule' : 'Schedule the job'} hidden={{ job_id: j.id }} onDone={done} fields={[
             { k: 'fleet_id', label: 'Crew', type: 'select', init: j.fleet_id ?? '', options: [['', 'Choose a crew'], ...j.crews.map((c) => [c.id, c.name] as const)] },
-            { k: 'date', label: 'Date', type: 'date', init: j.date ?? j.preferred_date ?? '' }, { k: 'start', label: 'Arrives from', type: 'time', init: j.start?.slice(0, 5) ?? '' },
+            { k: 'date', label: 'Date', type: 'date', init: day || (j.date ?? j.preferred_date ?? '') }, { k: 'start', label: 'Arrives from', type: 'time', init: j.start?.slice(0, 5) ?? '' },
             { k: 'end', label: 'Until', type: 'time', init: j.end?.slice(0, 5) ?? '' }, { k: 'force', label: 'Book anyway', type: 'switch' }]} />
           <P quiet>The client is emailed the crew and the window, gets a reminder the evening before, and the To-do closes itself. A crew that is not free is refused unless you tick Book anyway; a clash alerts Dispatch.</P>
         </> : null}

@@ -30,29 +30,33 @@ export const ADMIN_NAV: ReadonlyArray<{ href: string; label: string }> = [
 export const JOB_STATUSES = ['requested', 'quoted', 'quote_accepted', 'scheduled', 'assigned', 'en_route', 'in_progress', 'completed', 'invoiced', 'paid', 'cancelled'] as const;
 /** The status filters of the Jobs list ('' is All). */
 export const JOB_FILTERS = ['', 'requested', 'scheduled', 'in_progress', 'completed', 'invoiced', 'paid', 'cancelled'] as const;
-export const SERVICE_UNITS = ['per_visit', 'per_sqft', 'per_hour', 'quote_required'] as const;
+/** The statuses an Admin sets by hand; invoiced, paid and cancelled come from the invoice, the payment and the cancellation. */
+export const JOB_WORKING: readonly string[] = JOB_STATUSES.slice(0, 8);
 
 export const ADMIN_COPY = {
-  dashboard: { title: 'Dashboard', active: 'Active Jobs', pending: 'Pending Requests', completedToday: 'Completed Today', revenue: 'Revenue This Month',
-    attention: 'Jobs Needing Attention', attentionEmpty: 'All clear', upcoming: 'Upcoming Jobs', upcomingEmpty: 'No upcoming jobs', unassigned: 'Unassigned' },
-  jobs: { title: 'Jobs', all: 'All', empty: 'No jobs found', notSet: 'Not set',
-    cols: { number: 'Job #', service: 'Service', customer: 'Customer', fleet: 'Fleet', date: 'Date', status: 'Status', amount: 'Amount' } },
-  job: { title: 'Job', details: 'Job Details', serviceType: 'Service Type', customer: 'Customer', address: 'Address', scheduled: 'Scheduled', quoted: 'Quoted', final: 'Final Amount',
-    customerNotes: 'Customer Notes', controls: 'Admin Controls', status: 'Status', fleet: 'Assign Fleet', unassigned: 'Unassigned', internalNotes: 'Internal Notes',
-    save: 'Save Changes', saving: 'Saving...', createInvoice: 'Create Invoice', photos: 'Photos', items: 'Line Items',
-    itemCols: { description: 'Description', qty: 'Qty', unit: 'Unit Price', total: 'Total' }, time: 'Time Entries', timeIn: 'In', timeOut: 'Out',
-    messages: 'Messages', messagesEmpty: 'No messages yet', messagePlaceholder: 'Type a message...', send: 'Send', notSet: 'Not set', notFound: 'That job was not found.' },
-  customers: { title: 'Customers', empty: 'No customers yet', notSet: 'Not set', commercial: 'Commercial', residential: 'Residential',
-    cols: { name: 'Name', email: 'Email', phone: 'Phone', city: 'City', type: 'Type', joined: 'Joined' } },
-  financials: { title: 'Financials', total: 'Total Revenue (All Time)', outstanding: 'Outstanding', fees: 'Platform Fees (This Month)', payouts: 'Fleet Payouts (This Month)',
-    recent: 'Recent Payments', empty: 'No payments yet', notSet: 'Not set' },
-  fleets: { title: 'Fleets', fleetsTab: 'fleets', applicationsTab: 'applications', empty: 'No fleets', applicationsEmpty: 'No pending applications', notSet: 'Not set',
-    connected: 'Connected', approve: 'Approve', suspend: 'Suspend', save: 'Save', services: 'Services', areas: 'Areas', experience: 'yrs experience', approveApplication: 'Approve to onboard', decline: 'Decline', reason: 'Reason the applicant reads',
-    cols: { fleet: 'Fleet', plan: 'Plan', status: 'Status', fee: 'Fee %', rating: 'Rating', payout: 'Old payout account', actions: 'Actions' } },
-  invoices: { title: 'Invoices', empty: 'No invoices', notSet: 'Not set', markPaid: 'Mark Paid',
-    cols: { job: 'Job', customer: 'Customer', amount: 'Amount', status: 'Status', due: 'Due', actions: 'Actions' } },
-  services: { title: 'Services Catalog', add: 'Add Service', newTitle: 'New Service', name: 'Name', basePrice: 'Base Price', description: 'Description', save: 'Save', cancel: 'Cancel',
-    edit: 'Edit', active: 'Active', inactive: 'Inactive', notSet: 'Not set', cols: { name: 'Name', price: 'Base Price', unit: 'Unit', active: 'Active', actions: 'Actions' } },
+  dashboard: { title: 'Dashboard', sub: 'The jobs, the requests and the money received today and this month.', active: 'Active jobs', pending: 'New requests', completedToday: 'Finished today', revenue: 'Received this month',
+    attention: 'Jobs that wait for you', attentionEmpty: 'Nothing waits. New requests and quotes show here.', upcoming: 'Next visits', upcomingEmpty: 'No visit is booked yet.', unassigned: 'No crew yet', all: 'All jobs' },
+  jobs: { title: 'Jobs', sub: 'Every job, newest first. Open one to see its photos, messages and hours.', all: 'All', empty: 'No jobs here.', emptyFor: 'No job matches that search.', notSet: 'Not set', noCrew: 'No crew yet', noDate: 'No date yet', add: 'New job', find: 'Find a job', findHint: 'Job number, client, email, street', search: 'Search', clear: 'Clear',
+    cols: { number: 'Job', service: 'Service', customer: 'Client', fleet: 'Crew', date: 'Date', status: 'Status', amount: 'Amount' } },
+  job: { title: 'Job', details: 'Job details', serviceType: 'Service', customer: 'Client', address: 'Address', scheduled: 'Date', quoted: 'Quoted', final: 'Final amount',
+    customerNotes: 'Notes from the client', controls: 'Crew, status and notes', status: 'Status', fleet: 'Crew', unassigned: 'No crew yet', internalNotes: 'Staff notes (the client does not see these)',
+    save: 'Save', saving: 'Saving', saved: 'Saved.', createInvoice: 'Make the invoice', invoiced: 'Invoice made and emailed to the client.', openInvoice: 'Open invoice', photos: 'Photos', photosEmpty: 'No photos yet. The crew adds them before and after the work.', items: 'What is included',
+    itemCols: { description: 'Description', qty: 'Quantity', unit: 'Unit price', total: 'Total' }, time: 'Hours', timeEmpty: 'The crew has not clocked in yet.', timeIn: 'In', timeOut: 'Out', stillIn: 'Still clocked in',
+    messages: 'Messages', messagesEmpty: 'No messages yet.', messagePlaceholder: 'Write to the crew', send: 'Send', sent: 'Sent.', notSet: 'Not set', notFound: 'That job was not found.',
+    closed: 'This job is closed. Its status and its crew stay as they are.', staffPortal: 'Schedule, offer, take a payment or cancel', back: 'All jobs' },
+  customers: { title: 'Clients', sub: 'Everyone who asked for a quote or booked, newest first.', empty: 'No clients yet.', emptyFor: 'No client matches that search.', notSet: 'Not set', commercial: 'Business', residential: 'Home', find: 'Find a client', findHint: 'Name, email, phone, city', search: 'Search', clear: 'Clear', jobs: 'See the jobs',
+    cols: { name: 'Name', email: 'Email', phone: 'Phone', city: 'City', type: 'Type', joined: 'Since', jobs: 'Jobs' } },
+  financials: { title: 'Money', sub: 'Payments received less refunds. Tips are not counted: they go to the crews.', total: 'Received, all time', outstanding: 'Invoiced and not paid', fees: 'Our share this month', payouts: 'Crew payouts this month',
+    recent: 'Latest payments', empty: 'No payments yet.', notSet: 'Not set' },
+  fleets: { title: 'Crews', sub: 'The companies that do the work, and the ones that asked to join.', fleetsTab: 'Crews', applicationsTab: 'Applications to answer', empty: 'No crew yet.', applicationsEmpty: 'No application waits for an answer.', notSet: 'Not set', open: 'Open in the staff portal',
+    connected: 'Connected', approve: 'Turn on', suspend: 'Suspend', suspendReason: 'Reason the company reads', pausedFor: 'Reason', save: 'Save the fee', services: 'Services', areas: 'Areas', experience: 'years of experience', approveApplication: 'Approve', decline: 'Decline', reason: 'Reason the applicant reads',
+    cols: { fleet: 'Crew', plan: 'Plan', status: 'Status', fee: 'Our fee (percent)', rating: 'Rating', payout: 'Old payout account', actions: 'Actions' } },
+  invoices: { title: 'Invoices', sub: 'Newest first. To take a payment, open the job in the staff portal: the client then gets a receipt.', all: 'All', empty: 'No invoices here.', notSet: 'Not set', view: 'See the invoice', takePayment: 'Take a payment', cancel: 'Cancel the invoice', cancelled: 'Invoice cancelled.', late: 'late',
+    cols: { job: 'Job', customer: 'Client', amount: 'Amount', status: 'Status', due: 'Due', actions: 'Actions' } },
+  services: { title: 'Services', sub: 'The services on the website, with the price each page starts from.', name: 'Name', basePrice: 'From price ($, empty for none)', unit: 'Unit, like per visit', description: 'Description', save: 'Save', saved: 'Saved. The website shows it now.', cancel: 'Cancel',
+    edit: 'Edit', active: 'On the website', inactive: 'Hidden', notSet: 'No price', empty: 'No services yet.', cols: { name: 'Name', price: 'From', unit: 'Unit', active: 'On the website', actions: 'Actions' } },
+  quoteRates: { title: 'Instant estimate rates', sub: 'The quote form shows a price range for a service once it has a starting price and a spread. Leave them empty and the form shows no price. Four storeys or more, commercial sites and a size with no percent always wait for the written quote.',
+    base: 'Starting price ($)', storey: 'Each extra storey ($)', storeyHint: '0 if the price is the same', size: 'Add for size (%)', spread: 'Spread (%)', spreadHint: '15 shows 15 percent below to 15 above', save: 'Save', on: 'Shown', off: 'Not shown', empty: 'No service is active.' },
   audit: { title: 'Audit log', sub: 'Who did what. Entries cannot be changed or removed.', people: 'People', everyone: 'Everyone', ended: 'ended', lastSignIn: 'last sign-in',
     latest: 'latest entries', empty: 'Nothing recorded yet.' },
   replyChannels: { title: 'Reply channels', sub: 'Every message gets a reply within its window. A late one opens a To do.' },
@@ -66,17 +70,27 @@ export const ADMIN_COPY = {
     byHand: 'No verified bank account: paid by hand', failed: 'Payouts that did not go', release: 'Release', cancel: 'Cancel', why: 'Why' },
   settings: { title: 'Settings', sub: 'Changes apply at once and are recorded in the audit log.', save: 'Save', on: 'On', off: 'Off', legal: 'Terms and privacy', approve: 'Approve',
     draft: 'draft, waiting for approval', approved: 'approved',
-    sections: { business: 'Business', email: 'Email', leads: 'Leads and follow-up', security: 'Limits', visitors: 'Visitors', services: 'Services and prices', search: 'Search pages', careers: 'Careers', privacy: 'Privacy', reviews: 'Reviews', rewards: 'Rewards', social: 'Social plan' } as Record<string, string> },
+    sections: { business: 'Business', email: 'Email', leads: 'Leads and follow-up', security: 'Limits', visitors: 'Visitors', services: 'Services and prices', search: 'Search pages', careers: 'Careers', privacy: 'Privacy', reviews: 'Reviews', rewards: 'Rewards', referral: 'Refer a friend', season: 'Seasonal reminders', gift_cards: 'Gift cards', problems: 'Problems after a job', social: 'Social plan', weather: 'Weather', referrals: 'Referral partners' } as Record<string, string> },
   sites: { title: 'Partner sites', notReady: 'Sites can go live once the address root is set in Settings. Until then companies can build their site as a draft.',
     floors: 'Minimum prices (before tax)', floorsSub: 'A partner site cannot sell a service below its minimum, and a service with no minimum cannot be sold on partner sites at all.',
     floorLabel: 'minimum ($)', closed: 'not open for partner sites', save: 'Save', empty: 'No company has made a site yet.', ownFee: 'Own fee (percent, empty for the standard)',
-    saveFee: 'Save the fee', unpause: 'Unpause (back to draft)', pause: 'Pause the site', reason: 'Reason' },
+    saveFee: 'Save the fee', pro: 'Include Pro', proEnd: 'Take Pro back', proUntil: 'Until (empty: no end)', proNote: 'Note (optional)', proOn: 'Pro is included at no charge. The company is told.', proOff: 'Pro is taken back. The company is told.', unpause: 'Unpause (back to draft)', pause: 'Pause the site', reason: 'Reason' },
   staffAccess: { title: 'Staff access', suspended: 'Suspended', empty: 'Nobody is suspended.', restore: 'Restore access', everyone: 'Everyone', never: 'never signed in',
     lastUsed: 'last used', chats: 'work chats', chatsNone: 'work chats not confirmed', since: 'since', asked: 'asked for access back' }
 } as const;
 
 /** The line under Partner sites, with its numbers. */
 export const sitesSub = (feePct: number, root: string, domainPrice: string, graceDays: number) =>
-  `Subcontractors' own booking sites. Standard platform fee ${feePct} percent of the price before tax. Free addresses: name.${root || 'not set'}. Own domain: ${domainPrice} a month, ${graceDays} days of grace after a failed payment (Settings, section partner sites).`;
+  `Subcontractors' own booking sites. Standard platform fee ${feePct} percent of the price before tax. Free addresses: name.${root || 'not set'}. Pro: ${domainPrice} a month, ${graceDays} days of grace after a failed payment (Settings, section partner sites).`;
+export interface SitePlanRow { domain: string | null; domain_status: string | null; domain_live: boolean; domain_verified: boolean; before_plans: boolean;
+  plan: { status: string; source: string; price_cents: number; period_end: string | null; grace_until: string | null; note: string | null } | null }
+/** A site's plan and its own domain in one line, for the Admin's page and the phone app. */
+export function sitePlanLine(r: SitePlanRow): string {
+  const day = (v: string | null) => (v ? new Date(v).toLocaleDateString('en-CA', { dateStyle: 'medium', timeZone: 'America/Toronto' }) : '');
+  const p = r.plan;
+  const plan = p?.source === 'granted' ? `Pro, included${p.period_end ? ` until ${day(p.period_end)}` : ''}${p.note ? ` (${p.note})` : ''}` : p?.status === 'past_due' ? `Pro, payment failed, on until ${day(p.grace_until)}` : p?.status === 'canceling' ? `Pro, ends ${day(p.period_end)}`
+    : p ? `Pro, renews ${day(p.period_end)}` : r.domain_status && r.domain_status !== 'ended' ? `Own domain paid by the month (from before Pro): ${r.domain_status.replace('_', ' ')}` : `Free${r.before_plans ? ', from before the plans' : ''}`;
+  return `${plan}${r.domain ? ` · ${r.domain}: ${r.domain_live ? 'serving' : r.domain_verified ? 'proven, not serving' : 'not proven'}` : ''}`;
+}
 /** The line under Staff access, with the days. */
 export const staffAccessSub = (days: number) => `A staff account that is not used for ${days} days in a row is suspended (warned by email first). Admins are never suspended. Change the days in Settings, section staff.`;

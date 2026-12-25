@@ -2,6 +2,7 @@ import { cleanBeacon, cleanBeat, isBeat, isBot, MAX_BEACON_BYTES, within, BEACON
 import { env } from '@/lib/env';
 import { server } from '@/lib/db';
 import { rateKey } from '@/server/request';
+import { seeVisit } from '@/server/live-map';
 
 // The first-party beacon. Crawlers are dropped; a batch is cleaned before the one database call; the answer never
 // waits long on the database. Nothing a visitor types is ever in a batch.
@@ -15,12 +16,14 @@ export async function POST(req: Request) {
   try { body = JSON.parse(raw); } catch { return done(); }
   if (isBeat(body)) {
     const beat = cleanBeat(body);
-    if (beat) await within(server('track_beat', { ...beat }), BEAT_WAIT_MS);
+    if (beat) await Promise.all([within(server('track_beat', { ...beat }), BEAT_WAIT_MS), within(seeVisit(req.headers, beat.end ? 'end' : 'beat', beat), BEAT_WAIT_MS)]);
     return done();
   }
   const b = cleanBeacon(body, ua);
   if (!b) return done();
-  await within(server('track_ingest', { ...b, rate_key: await rateKey(req.headers) }), BEACON_WAIT_MS);
-  if (b.end) await within(server('track_beat', { sid: b.sid, vid: b.vid, end: '1' }), BEAT_WAIT_MS);
+  const views = b.events.filter((e) => e.k === 'page_view');
+  await Promise.all([within(server('track_ingest', { ...b, rate_key: await rateKey(req.headers) }), BEACON_WAIT_MS),
+    views.length ? within(seeVisit(req.headers, 'page', { sid: b.sid, path: views.at(-1)!.path, ref: b.ref, utm: b.utm }), BEAT_WAIT_MS) : null]);
+  if (b.end) await Promise.all([within(server('track_beat', { sid: b.sid, vid: b.vid, end: '1' }), BEAT_WAIT_MS), within(seeVisit(req.headers, 'end', { sid: b.sid }), BEAT_WAIT_MS)]);
   return done();
 }

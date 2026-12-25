@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createCrewApi, isClock, isDay, longDay, missing, priceText, slot } from './api/crew.ts';
+import { createCrewApi, isClock, isDay, longDay, missing, priceText, slot, directions, photosToAdd } from './api/crew.ts';
 import { enqueue, flush, MAX_QUEUED, pending, type QueueStore } from './api/crew-queue.ts';
 import { guideBlocks } from './api/crew-guide.ts';
 
@@ -61,4 +61,12 @@ test('guide html becomes blocks: steps, bullets, boxes, tables, flows, bold', ()
   assert.equal((b[1] as { items: unknown[] }).items.length, 2);
   assert.deepEqual((b[3] as { warn: boolean; label: string }).warn, true);
   assert.deepEqual((b[4] as { rows: unknown[][] }).rows.length, 1);
+});
+test('the route of a day goes through each stop in order, ten at most', () => {
+  assert.equal(directions(['1 Main St, Ajax', null, '2 King St']), 'https://www.google.com/maps/dir/?api=1&travelmode=driving&destination=2%20King%20St&waypoints=1%20Main%20St%2C%20Ajax');
+  assert.equal((directions(Array.from({ length: 14 }, (_, i) => `stop${i}`)).match(/stop/g) ?? []).length, 10);
+});
+test('a finished job still takes the photo it lacks, a cancelled one takes none', () => {
+  assert.deepEqual(photosToAdd({ status: 'completed', photos: [{ kind: 'before' }] } as never), ['after']);
+  assert.deepEqual(photosToAdd({ status: 'cancelled', photos: [] } as never), []);
 });

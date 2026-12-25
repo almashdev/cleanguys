@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { faq } from '@almash/kit/seo';
 import { JsonLd } from '@/components/json-ld';
 import { PageShell } from '@/components/page-shell';
-import { HOME_FAQ, MORE_FAQ } from '@/lib/faq';
+import { CARE_FAQ, HOME_FAQ, MORE_FAQ } from '@/lib/faq';
 import { pageMeta } from '@/lib/meta';
 import { PAGES } from '@/lib/pages';
 import { SITE } from '@/lib/site';
@@ -12,7 +12,7 @@ import { FAQ_PAGE } from '@/features/site-pages/copy';
 export const metadata: Metadata = pageMeta(SITE, PAGES.faq);
 
 export default function Faq() {
-  const items = [...HOME_FAQ, ...MORE_FAQ];
+  const items = [...HOME_FAQ, ...CARE_FAQ, ...MORE_FAQ];
   return (
     <PageShell title={FAQ_PAGE.title} intro={FAQ_PAGE.intro} trail={[['FAQ']]} path="/faq">
       <dl className="space-y-8">

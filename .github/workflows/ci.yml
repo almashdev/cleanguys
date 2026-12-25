@@ -33,6 +33,8 @@ jobs:
       - run: npm ci
       - name: "Native parity (REQ-094), every site page has a native screen and no web view"
         run: node node_modules/@almash/kit/bin/native-parity-check.mjs cleanguys
+      - name: "Phone app design rules (REQ-117), tokens, type, touch sizes and words"
+        run: node node_modules/@almash/kit/bin/native-style-check.mjs
       # The kit is installed from its kit-vX.Y.Z tag (almash REQ-078); every step of its check job runs from this repository's one
       # script, in the same order: text, lint, types, migration guard, unit, database suite on a throwaway Postgres,
       # generated types, build, smoke with one tick, contract test, SEO audit, end to end at 375 and 1440 with axe

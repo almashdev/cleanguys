@@ -3,6 +3,7 @@ import { View } from 'react-native';
 import { Button, Card, Field, H1, H2, Note, P, Photo, Skeleton, success } from '@almash/kit/native-app/ui';
 import { Screen } from '../../guide-scroll';
 import { space } from '@almash/kit/native-app/theme';
+import { words } from '../../api';
 import { clearRole } from '../../session';
 import { Problem, useLoad } from '../partners/hooks';
 import { pickImage } from '../partners/media';
@@ -31,7 +32,7 @@ export function FleetAccount() {
   }
   async function signOut() {
     setOut(true); await fleetAlertsOff().catch(() => {}); await fleet.signOut(); await clearRole('fleet');
-    setMsg({ kind: 'ok', text: 'You are signed out of the fleet portal on this phone.' });
+    setMsg({ kind: 'ok', text: 'You are signed out of the crew portal on this phone.' });
   }
   return (
     <Screen>
@@ -43,21 +44,21 @@ export function FleetAccount() {
           <Card>
             <H2>Profile</H2>
             <View style={{ width: 96 }}><Photo uri={logo} alt="Logo" ratio={1} /></View>
-            <Button kind="quiet" title="Upload Logo" onPress={pickLogo} />
-            <Field label="Business Name" value={name} onChangeText={setName} maxLength={120} />
+            <Button kind="quiet" title="Choose a logo" onPress={pickLogo} />
+            <Field label="Company name" value={name} onChangeText={setName} maxLength={120} />
             <Field label="Phone" value={phone} onChangeText={setPhone} keyboardType="phone-pad" textContentType="telephoneNumber" maxLength={40} />
-            <Field label="Email (managed by auth)" value={a.email} editable={false} />
+            <Field label="Email (it signs you in, so it cannot be changed here)" value={a.email} editable={false} />
           </Card>
           <Card>
-            <H2>Services Offered</H2>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>{(copy?.services ?? []).map((s) => <Button key={s} kind={services.includes(s) ? 'primary' : 'quiet'} title={s.replace(/_/g, ' ')} onPress={() => setServices(toggle(services, s))} />)}</View>
+            <H2>Services you do</H2>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>{(copy?.services ?? []).map((s) => <Button key={s} kind={services.includes(s) ? 'primary' : 'quiet'} title={words(s.replace(/-/g, ' '))} onPress={() => setServices(toggle(services, s))} />)}</View>
           </Card>
           <Card>
-            <H2>Service Areas</H2>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>{(copy?.areas ?? []).map((s) => <Button key={s} kind={areas.includes(s) ? 'primary' : 'quiet'} title={s} onPress={() => setAreas(toggle(areas, s))} />)}</View>
+            <H2>Where you work</H2>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>{(copy?.areas ?? []).map((s) => <Button key={s} kind={areas.includes(s) ? 'primary' : 'quiet'} title={words(s)} onPress={() => setAreas(toggle(areas, s))} />)}</View>
           </Card>
           {msg ? <Note kind={msg.kind}>{msg.text}</Note> : null}
-          <Button title={saved ? 'Saved!' : 'Save Changes'} onPress={save} busy={saving} />
+          <Button title={saved ? 'Saved!' : 'Save'} onPress={save} busy={saving} />
           <Card>
             <H2>{copy?.copy.payoutsTitle ?? 'Payouts'}</H2>
             <P>{copy?.copy.payoutsNote ?? ''}</P>

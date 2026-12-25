@@ -1,14 +1,13 @@
 import { rt } from '@/lib/runtime-env';
 import { NextResponse, type NextRequest } from 'next/server';
 import { createServerClient } from '@supabase/ssr';
-import { createShield, crossSiteRefusal, crossSiteWriteRefused, cspHeader, DEFAULT_PORTAL_SEGMENTS, newNonce, securityHeaders, shieldResponse, unusedFrameworkPath } from '@almash/kit/security';
+import { createShield, crossSiteRefusal, crossSiteWriteRefused, cspHeader, DEFAULT_PORTAL_SEGMENTS, newNonce, safeNext, securityHeaders, shieldResponse, unusedFrameworkPath } from '@almash/kit/security';
 import { SCHEMA_MARKER } from '@/lib/schema-marker';
-import { PRIVATE_PATHS } from '@/lib/site';
+import { isPrivatePath } from '@/lib/site';
 
 // Runs before every page and route: the cross-site write guard, the bot shield, a nonce content security policy and
 // the other security headers, noindex on private pages, and the schema marker on every response.
-const shield = createShield({ portalSegments: [...DEFAULT_PORTAL_SEGMENTS, 'fleet', 'subcontractor', 'staff-restore', 'my-request', 'unsubscribe', 'q', 'sign', 'pay', 'invoice', 'review'], queryViewPattern: /^\/(services|locations|blog)(\/|$)/ }).shield;
-const isPrivate = (path: string) => PRIVATE_PATHS.some((p) => (p.endsWith('/') ? path.startsWith(p) : path === p || path.startsWith(`${p}/`)));
+const shield = createShield({ portalSegments: [...DEFAULT_PORTAL_SEGMENTS, 'fleet', 'subcontractor', 'staff-restore', 'my-request', 'unsubscribe', 'q', 'sign', 'pay', 'invoice', 'review', 'refer', 'tip'], queryViewPattern: /^\/(services|locations|blog)(\/|$)/ }).shield;
 const https = process.env.INSECURE_COOKIES !== '1';
 
 // Partner sites (0038): any host that is not CleanGuys' own is a partner site candidate. Its public pages are served
@@ -65,13 +64,15 @@ export async function proxy(req: NextRequest) {
   const to = partner ? partnerPath(path) : null;
   let res = to ? NextResponse.rewrite(new URL(to + req.nextUrl.search, req.url), { request: { headers } }) : NextResponse.next({ request: { headers } });
 
-  // The existing client and crew portals keep their Supabase session fresh here (they move to the door in R2 and R3).
+  // The client and older crew portals keep their sign-in session fresh here.
   if (!partner && (path.startsWith('/account') || path.startsWith('/fleet')) && rt('NEXT_PUBLIC_SUPABASE_URL') && rt('NEXT_PUBLIC_SUPABASE_ANON_KEY')) {
     const supabase = createServerClient(rt('NEXT_PUBLIC_SUPABASE_URL')!, rt('NEXT_PUBLIC_SUPABASE_ANON_KEY')!, {
       cookies: {
         getAll: () => req.cookies.getAll(),
         setAll: (list) => {
           list.forEach(({ name, value }) => req.cookies.set(name, value));
+          // the page reads the fresh session too, not the one it just replaced
+          headers.set('cookie', req.cookies.toString());
           res = NextResponse.next({ request: { headers } });
           list.forEach(({ name, value, options }) => res.cookies.set(name, value, options));
         }
@@ -79,17 +80,23 @@ export async function proxy(req: NextRequest) {
     });
     const { data: { user } } = await supabase.auth.getUser();
     const login = path.startsWith('/fleet') ? '/fleet/login' : '/account/login';
-    if (!user && path !== login) return NextResponse.redirect(new URL(login, req.url), { headers: base });
+    // the Almash login runs signed out: its two routes start and finish the sign-in themselves (REQ-114)
+    if (!user && path !== login && !path.startsWith('/account/almash/')) {
+      const to = new URL(login, req.url);
+      // the page they wanted opens after the sign-in; a form or an app's fetch is not a page
+      if (req.method === 'GET' && path !== login.replace('/login', '')) to.searchParams.set('next', safeNext(path + req.nextUrl.search, login.replace('/login', '')));
+      return NextResponse.redirect(to, { headers: base });
+    }
   }
 
   for (const [k, v] of Object.entries(base)) res.headers.set(k, v);
   res.headers.set('content-security-policy', csp);
   if (pay) res.headers.set('permissions-policy', 'camera=(self), microphone=(self), geolocation=(self), payment=(self "https://checkout.airwallex.com" "https://static.airwallex.com"), usb=(), interest-cohort=()');
-  if (isPrivate(path) || (partner && to === '/wl/missing')) res.headers.set('x-robots-tag', 'noindex, nofollow');
+  if (isPrivatePath(path) || (partner && to === '/wl/missing')) res.headers.set('x-robots-tag', 'noindex, nofollow');
   return res;
 }
 
-export const config = { matcher: ['/((?!_next/static|images/|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|txt|xml)$).*)', '/robots.txt', '/sitemap.xml', '/llms.txt'] };
+export const config = { matcher: ['/((?!_next/static|images/|live-map/|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|txt|xml)$).*)', '/robots.txt', '/sitemap.xml', '/llms.txt'] };
 
 /** Airwallex's payment form (REQ-064: card, Apple Pay and Google Pay in Airwallex's own frames) loads on the pay page only:
  *  its script, frames and calls are added to the kit's CSP for that page. Every other page keeps the kit policy as it is. */

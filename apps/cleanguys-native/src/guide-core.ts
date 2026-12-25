@@ -15,6 +15,9 @@ export class GuideRegistry {
   private subs = new Set<() => void>();
   /** Names tapped since the step opened (the engine's `clicked`). */
   readonly clicks = new Set<string>();
+  /** The site path of the tab on screen (src/shell.tsx), or null before the shell shows. */
+  private tab: string | null = null;
+  setTab(path: string) { if (this.tab !== path) { this.tab = path; this.bump(); } }
   private scrolls = new Map<number, Scroller>();
   private scrollSeq = 0;
   version = 0;
@@ -41,8 +44,9 @@ export class GuideRegistry {
   scrollOf(id: number | null): Scroller | null { return id === null ? null : this.scrolls.get(id) ?? null; }
   first(name: string): Item | null { const m = this.items.get(name); return m ? [...m.values()][0] ?? null : null; }
   has(name: string) { return this.items.has(name); }
-  /** The page the most recently shown element says it is on (the tab on screen), or null. */
+  /** The page of the tab on screen: what the shell says, else what the most recently shown element says, or null. */
   homePage(): string | null {
+    if (this.tab !== null) return this.tab;
     let page: string | null = null;
     for (const m of this.items.values()) for (const it of m.values()) if (it.page) page = it.page;
     return page;

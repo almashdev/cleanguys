@@ -38,7 +38,8 @@ const store: TokenStore = {
   async refresh() {
     const r = await get(K.refresh); if (!r) return null;
     const a = await createApi(base, build, { get: async () => null, refresh: async () => null }).refresh(r);
-    if (!a.ok) { await clearAll(); return null; }
+    // only the server's refusal ends the client's sign-in; no signal or a fault leaves it, and never touches another portal's
+    if (!a.ok) { if (a.code === 'auth') await clearRole('client'); return null; }
     await saveClient(a.data); return a.data.token;
   }
 };

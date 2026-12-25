@@ -2,6 +2,31 @@ import type { ReleaseNote } from '@almash/kit/whatsnew';
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the release name is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
+  { release: 'p2026-12-25b', date: '2026-12-25', summary: 'Release 4.3: one menu, a better quote form, gift cards, referral partners and the crew\'s day.',
+    items: [
+      'Everyone: one menu in groups (Today, Clients, Jobs, Money, Growth, Help) on phone, tablet and computer. The pages you open most sit at the foot of a phone.',
+      'Sales: a quote request can hold several services, answers about the property, photos and access notes. The quote starts with one line for each service.',
+      'Sales and Finance: Referral partners lists people who send clients, their code and what they earn. Finance prepares each payout.',
+      'Sales and Finance: Gift cards looks a card up, sends it again or records a payment for one. The site sells them once an Admin turns them on.',
+      'Dispatch: a finished job without a before or after photo opens a To-do and reminds the crew. A job in weather it cannot take shows in amber with the next fine day.',
+      'Dispatch: a client can report a problem after a job. Answer it on Problems, or book a free visit to make it right.',
+      'Clients have a friend link, a rating after the job, book again and their documents in one place. Crews see their whole day on one screen, and their own site has a Free and a Pro plan.',
+      'Admin: turn on gift cards and seasonal reminders in Settings, and fill in the estimate rates on Services to show a price range on the quote form.'
+    ] },
+  { release: 'p2026-11-20', date: '2026-11-20', summary: 'Fees carry their evidence, and claims, disputes, listings and data checks have their own pages.',
+    items: [
+      'Dispatch and Finance: a no-show, lockout, extra time or damage fee is billed only with its evidence. Damage claims are decided on the job.',
+      'Finance: Disputes builds the evidence pack and warns you before the due date.',
+      'Sales: every lead says where it came from, and a repeat merges into the earlier lead in one step.',
+      'Sales and Dispatch: Listings writes a post for contractors or clients and counts what it brings in.',
+      'Everyone: a pop-up names what looks wrong on a record. Choose your emails on Alerts, and join the groups on Work chats.',
+      'Everyone: an account not used for 5 days in a row is suspended, with a warning on day 3. Press Ask for my access back.'
+    ] },
+  { release: 'p2026-12-25', date: '2026-12-25', summary: 'Visitors has a live map.',
+    items: [
+      'Admin and Sales: open Visitors to see who is on the site now on a street map, with the leads and jobs of the last 7 days.',
+      'Tap a pin for the town, the page and how the person found us. The map updates by itself.'
+    ] },
   { release: 'p2026-12-24', date: '2026-12-24', summary: 'Each staff role has an agent, and an Agents page to ask it.',
     items: [
       'Agents is in the menu: ask the agent of your role, and read what it did.',

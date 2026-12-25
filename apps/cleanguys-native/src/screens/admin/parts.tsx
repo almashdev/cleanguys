@@ -3,12 +3,13 @@
 // and one form per site action (fields kept on a refusal, the refusal shown in plain words beside the button).
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, View } from 'react-native';
-import { Button, Field, Note, success } from '@almash/kit/native-app/ui';
+import { Button, Note, success } from '@almash/kit/native-app/ui';
 import { space } from '@almash/kit/native-app/theme';
 import { api } from '../../session';
 import { createAdminApi, type AdminParams } from '../../api/admin';
 import { confirmed, missing, type Confirm } from '../../api/staff';
-import { Choice, ConfirmSheet, SwitchRow, type F } from '../staff/parts';
+import { ConfirmSheet, Fold, FormFields, formLook, type F } from '../staff/parts';
+import { useReloadWhenShown, useShown } from '../../shown';
 
 export const admin = createAdminApi(api.call);
 /** The words of a page, as the server sends them with its data (src/features/admin/copy.ts in the site). */
@@ -18,7 +19,7 @@ export type Copy = Record<string, string> & { cols?: Record<string, string>; ite
 export function useAdminRead<T>(name: string, params: Record<string, string> = {}) {
   const key = JSON.stringify(params);
   const [data, setData] = useState<T | null>(null); const [error, setError] = useState<string | null>(null); const [loading, setLoading] = useState(true);
-  const live = useRef(true);
+  const live = useRef(true); const shown = useShown(); const seen = useRef(shown); seen.current = shown;
   const load = useCallback(async () => {
     const r = await admin.read<T>(name, JSON.parse(key) as Record<string, string>);
     if (!live.current) return;
@@ -27,9 +28,10 @@ export function useAdminRead<T>(name: string, params: Record<string, string> = {
   }, [name, key]);
   useEffect(() => {
     live.current = true; setLoading(true); Promise.resolve().then(load);
-    const t = setInterval(() => { if (AppState.currentState === 'active') load(); }, 30_000);
+    const t = setInterval(() => { if (AppState.currentState === 'active' && seen.current) load(); }, 30_000);
     return () => { live.current = false; clearInterval(t); };
   }, [load]);
+  useReloadWhenShown(load);
   return { data, error, loading, reload: load };
 }
 
@@ -61,20 +63,13 @@ export function AdminForm({ name, label, hidden = {}, fields = [], kind = 'prima
     if (more === null) return;
     await send({ ...hidden, ...values, ...more });
   }
+  const { folds, idle } = formLook({ fields, kind, keep, values, saved: initOf(fields) });
   return (
-    <View style={{ gap: space.m }}>
-      {fields.map((f) => {
-        const val = values[f.k];
-        if (f.type === 'select') return <Choice key={f.k} f={f} value={String(val)} onChange={(v) => set(f.k, v)} />;
-        if (f.type === 'switch') return <SwitchRow key={f.k} label={f.label} value={val === true} onChange={(v) => set(f.k, v)} />;
-        return <Field key={f.k} label={f.label} value={String(val ?? '')} onChangeText={(t) => set(f.k, t)} maxLength={f.max ?? (f.type === 'area' ? 4000 : 300)}
-          multiline={f.type === 'area'} placeholder={f.placeholder}
-          keyboardType={f.type === 'money' ? 'decimal-pad' : f.type === 'int' ? 'number-pad' : f.type === 'url' ? 'url' : 'default'}
-          autoCapitalize={f.type === 'url' ? 'none' : 'sentences'} />;
-      })}
-      <Button title={label} kind={kind} busy={busy} onPress={go} />
+    <Fold on={folds} label={label}><View style={{ gap: space.m }}>
+      <FormFields fields={fields} values={values} set={set} />
+      {idle ? null : <Button title={label} kind={kind === 'quiet' && fields.length ? 'primary' : kind} busy={busy} onPress={go} />}
       {msg ? <Note kind={msg.ok ? 'ok' : 'bad'}>{msg.text}</Note> : null}
       <ConfirmSheet ask={ask?.c ?? null} busy={busy} onCancel={() => setAsk(null)} onConfirm={() => { if (ask) send(confirmed(ask.params, ask.c)); }} />
-    </View>
+    </View></Fold>
   );
 }

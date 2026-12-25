@@ -24,8 +24,8 @@ export default async function Listings() {
       <div className="space-y-6">
         <Card title="Where we stand, per service">
           {need.length ? <p className="mb-3 text-sm text-amber-900" role="status">Contractors needed for: {need.map((s) => s.name).join(', ')}.</p> : null}
-          <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Crews and listings per service"><table className="w-full min-w-[32rem] text-left text-sm"><thead><tr className="text-slate-700"><th className="py-1 pr-3">Service</th><th className="py-1 pr-3">Active crews</th><th className="py-1 pr-3">Listings for contractors</th><th className="py-1">Listings for clients</th></tr></thead>
-            <tbody>{d.services.map((s) => <tr key={s.slug} className="border-t border-slate-100"><td className="py-1 pr-3 font-semibold">{s.name}</td><td className="py-1 pr-3">{s.crews}{s.needs_contractors ? ' (needs more)' : ''}</td><td className="py-1 pr-3">{s.contractor_listings}</td><td className="py-1">{s.customer_listings}</td></tr>)}</tbody></table></div>
+          <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Crews and listings per service"><table className="w-full min-w-[32rem] rows-on-phone text-left text-sm"><thead><tr className="text-slate-700"><th className="py-1 pr-3">Service</th><th className="py-1 pr-3">Active crews</th><th className="py-1 pr-3">Listings for contractors</th><th className="py-1">Listings for clients</th></tr></thead>
+            <tbody>{d.services.map((s) => <tr key={s.slug} className="border-t border-slate-100"><td className="py-1 pr-3 font-semibold">{s.name}</td><td className="py-1 pr-3" data-th="Active crews">{s.crews}{s.needs_contractors ? ' (needs more)' : ''}</td><td className="py-1 pr-3" data-th="Listings for contractors">{s.contractor_listings}</td><td className="py-1" data-th="Listings for clients">{s.customer_listings}</td></tr>)}</tbody></table></div>
         </Card>
         <Card title="Write a listing">
           <ActionForm action={draftListing} label="Write the draft">

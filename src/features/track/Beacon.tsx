@@ -2,17 +2,17 @@
 import { useEffect } from 'react';
 import { usePathname } from 'next/navigation';
 import { takeWaitingTracks, type TrackDetail } from '@almash/kit/track/emit';
+import { isPrivatePath } from '@/lib/site';
 import { cookieChoice, visitorIds } from './ids';
 
 // The first-party beacon: page views always (essential), the detailed signals only with analytics consent. It batches
 // events and sends them to this site's own /api/t; a heartbeat keeps "on the site now" true while the tab is open.
 type Ev = { k: string; path: string; d?: Record<string, string> };
-const PRIVATE = /^\/(admin|staff|account|fleet|sign-in|sso|my-request|review|unsubscribe)(\/|$)/;
 
 export function Beacon() {
   const path = usePathname() ?? '/';
   useEffect(() => {
-    if (PRIVATE.test(path)) return;
+    if (isPrivatePath(path)) return;
     const { vid, sid } = visitorIds();
     const queue: Ev[] = [];
     let timer: ReturnType<typeof setTimeout> | null = null;
@@ -39,7 +39,7 @@ export function Beacon() {
       else if (/(^|\/)quote(\b|$)|#quote/.test(href)) push({ k: 'cta_click', path: location.pathname });
     };
     document.addEventListener('click', onClick);
-    const beat = setInterval(() => { if (document.visibilityState === 'visible') void fetch('/api/t', { method: 'POST', body: JSON.stringify({ beat: 1, sid, vid, path: location.pathname }), headers: { 'content-type': 'application/json' }, keepalive: true }).catch(() => {}); }, 60_000);
+    const beat = setInterval(() => { if (document.visibilityState === 'visible') void fetch('/api/t', { method: 'POST', body: JSON.stringify({ beat: 1, sid, vid, path: location.pathname }), headers: { 'content-type': 'application/json' }, keepalive: true }).catch(() => {}); }, 45_000);
     const onHide = () => send(true);
     window.addEventListener('pagehide', onHide);
     return () => { window.removeEventListener('almash:track', onTrack); document.removeEventListener('click', onClick); window.removeEventListener('pagehide', onHide); clearInterval(beat); if (timer) { clearTimeout(timer); send(); } };

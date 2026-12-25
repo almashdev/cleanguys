@@ -37,13 +37,13 @@ sort: 13
 ## Run the job day {#jobs}
 > blurb: On the way, started, done, with the checklist and photos.
 
-1. **Today** on **Home** lists today's jobs; **Jobs** shows your whole schedule. Open the job for the address, the client's first name, a **Call** link and the notes. When someone else lets you in, their name and a **Call** link show under **Lets you in**.
+1. **Today** on **Home** lists today's jobs by time, each with **Directions** and a call button; **Route for the day** opens every stop in one map. **Jobs** shows your whole schedule. Open the job for the address, the client's first name, a **Call** link and the notes. A gate code or other access notes show under **Getting in** until the job is done. When someone else lets you in, their name and a **Call** link show under **Lets you in**.
 2. Press **On my way** when you leave. The client is told by email and text.
 3. Take before photos of every work area: **Add a before photo**. Then press **Start the job**.
 4. Tick each line of the checklist as you go and press **Save the checklist**.
 5. Take after photos: **Add an after photo**. Then press **Job done**. The client is told, and your payout goes to Finance.
 
-> Watch out: **Job done** needs at least one before photo, one after photo and every checklist line ticked.
+> Watch out: **Job done** needs at least one before photo, one after photo and every checklist line ticked. Forgot one? A done job still takes the photo it lacks, and you get one reminder.
 
 ## Your calendar {#calendar}
 > blurb: Working hours, teams, time off and the next two weeks.
@@ -79,12 +79,12 @@ sort: 13
 1. Open **My site** once your company is active. Fill in the name clients know you by, a site name, your colour, the email clients write to, and your starting price for each service you want to sell. Press **Save the site**.
 2. A service shows "not open for partner sites" until CleanGuys sets its minimum price. Your price cannot be below the minimum.
 3. Press **Put the site live**. It works at your free address at once, with nothing to buy and nothing to set up.
-4. Want a domain of your own, like yourcompany.ca? In **Your own domain**, write it and press **Add a domain**. At your domain provider, add the DNS record shown, then press **Check my domain**. When it works, press the **Subscribe** button: the price is shown on it, by the month. Your site then opens on your domain too.
-5. If a monthly payment fails, your domain stays on for a few days. Update your card in that time. If it is not paid, your site goes back to the free address and you get an email. Press **Cancel the monthly payment** any time: your domain stays on to the end of the month you paid for.
+4. The free plan has the free address, up to 5 services and a small "Powered by CleanGuys" line. **Pro** is a monthly plan with your own domain, every service, no such line, and your logo in your clients' emails. Under **Plan**, press **Upgrade to Pro** and pay by card. A site that was set up before Pro keeps every service and has no such line.
+5. Own domain, like yourcompany.ca: in **Your own domain**, write it and press **Add a domain**. At your domain provider, add the two DNS records shown, then press **Check my domain**. If a monthly payment fails, Pro stays on for a few days: press **Pay with another card**. **Go back to Free** stops Pro at the end of the month you paid for.
 6. Requests from your site arrive in the requests list on the same page, and by email. Open one, write the lines and prices, and press **Send the quote**. The client gets it by email in your name and books, signs and pays on your site.
 7. A booked job is yours at once and shows in **Jobs**. Your payout is the price before tax less the platform fee.
 
-> Tip: Your clients see only your name, logo and colour, in every email and page. The only place the platform appears is the end of your free address.
+> Tip: Your clients see only your name, logo and colour, in every email and page. On the free plan the platform appears at the end of your address and in one small line at the bottom of the site.
 
 ## Details to fix and damage claims {#details}
 > blurb: The notice that names what to fix on your company record, and what a damage claim means.

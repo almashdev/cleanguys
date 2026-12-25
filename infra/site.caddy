@@ -59,6 +59,9 @@ api.cleanguys.ca {
 # api-end
 
 
-# Partner sites (0038, 0040): subcontractors' own branded sites. Caddy allows only one https:// catch-all per server and
-# Zillions owns it, so partner-site hosts get no on-demand certificate until a shared host router exists
-# (docs/handoff/SHARED_TODO.md).
+# Partner sites on their free address, <name>.cleanguys.ca (0038, REQ-115): the server's own white-label rules and the Cloudflare
+# Origin certificate. A partner's own domain is answered by the server's shared https:// block, which asks almash-hosts, which asks
+# this app's /internal/tls-allowed.
+*.cleanguys.ca {
+	import almash_white_label
+}

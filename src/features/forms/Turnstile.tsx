@@ -3,7 +3,7 @@ import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { publicClientEnv } from '@/lib/public-client';
 
 // The bot check on a public form (Cloudflare Turnstile). The site key is read from the page at run time; without one
-// (local runs, a preview) nothing is drawn and the server allows the form outside production. The answer lands in a
+// nothing is drawn and the server takes the form only from our own page (src/server/human.ts). The answer lands in a
 // hidden field named "turnstile" inside the form, which every form sends along.
 interface Api { render: (el: HTMLElement, o: Record<string, unknown>) => string; remove: (id: string) => void }
 const SRC = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';

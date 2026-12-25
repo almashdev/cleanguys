@@ -1,9 +1,8 @@
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform } from 'react-native';
 import { Button, Field, H1, Note, P, success } from '@almash/kit/native-app/ui';
 import { Screen } from '../guide-scroll';
 import { api, saveClient } from '../session';
-import type { AuthMethod } from '../slice';
+import { stillIn, type AuthMethod } from '../slice';
 import { cl } from './client/parts';
 import type { Tokens } from '../api';
 import { CrewSignIn } from './crew/CrewSignIn';
@@ -35,26 +34,24 @@ function ClientSignIn({ onDone }: { onDone: () => void }) {
   const blurb = { in: 'Book a clean, follow your jobs and pay.', link: 'We email you a link. Open it to sign in, no password needed.', up: 'Make an account to follow your jobs and pay.', forgot: 'We email you a link to choose a new password.' }[mode];
   const label = { in: 'Sign in', link: 'Email me the link', up: 'Create account', forgot: 'Email me the reset link' }[mode];
   return (
-    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <Screen>
-        <H1>{title}</H1>
-        <P quiet>{blurb}</P>
-        <Field label="Email" value={email} onChangeText={setEmail} keyboardType="email-address" autoComplete="email" textContentType="emailAddress" autoCapitalize="none" inputMode="email" enterKeyHint={mode === 'in' || mode === 'up' ? 'next' : 'go'} onSubmitEditing={mode === 'in' || mode === 'up' ? undefined : go} />
-        {mode === 'in' || mode === 'up' ? <Field label="Password" value={password} onChangeText={setPassword} secureTextEntry autoComplete={mode === 'up' ? 'new-password' : 'current-password'} textContentType={mode === 'up' ? 'newPassword' : 'password'} enterKeyHint="go" onSubmitEditing={go} /> : null}
-        {err ? <Note kind="bad">{err}</Note> : null}
-        {ok ? <Note kind="ok">{ok}</Note> : null}
-        <Button title={label} onPress={go} busy={busy} />
-        {mode !== 'in' ? <Button kind="quiet" title="Back to sign in" onPress={() => move('in')} /> : (
-          <>
-            <Button kind="quiet" title="Email me a sign-in link" onPress={() => move('link')} />
-            <Button kind="quiet" title="Forgot password" onPress={() => move('forgot')} />
-            <Button kind="quiet" title="Create an account" onPress={() => move('up')} />
-          </>
-        )}
-      </Screen>
-    </KeyboardAvoidingView>
+    <Screen>
+      <H1>{title}</H1>
+      <P quiet>{blurb}</P>
+      <Field label="Email" value={email} onChangeText={setEmail} keyboardType="email-address" autoComplete="email" textContentType="emailAddress" autoCapitalize="none" inputMode="email" enterKeyHint={mode === 'in' || mode === 'up' ? 'next' : 'go'} onSubmitEditing={mode === 'in' || mode === 'up' ? undefined : go} />
+      {mode === 'in' || mode === 'up' ? <Field label="Password" value={password} onChangeText={setPassword} secureTextEntry autoComplete={mode === 'up' ? 'new-password' : 'current-password'} textContentType={mode === 'up' ? 'newPassword' : 'password'} enterKeyHint="go" onSubmitEditing={go} /> : null}
+      {err ? <Note kind="bad">{err}</Note> : null}
+      {ok ? <Note kind="ok">{ok}</Note> : null}
+      <Button title={label} onPress={go} busy={busy} />
+      {mode !== 'in' ? <Button kind="quiet" title="Back to sign in" onPress={() => move('in')} /> : (
+        <>
+          <Button kind="quiet" title="Email me a sign-in link" onPress={() => move('link')} />
+          <Button kind="quiet" title="Forgot password" onPress={() => move('forgot')} />
+          <Button kind="quiet" title="Create an account" onPress={() => move('up')} />
+        </>
+      )}
+    </Screen>
   );
 }
 
-export const clientAuth: AuthMethod = { role: 'client', label: 'Client', blurb: 'Book a clean, follow your jobs and pay.', Component: ClientSignIn, probe: async () => (await api.me()).ok };
-export const crewAuth: AuthMethod = { role: 'crew', label: 'Crew company', blurb: 'Subcontractors: jobs, offers and earnings.', Component: CrewSignIn, probe: async () => (await api.crewHome()).ok };
+export const clientAuth: AuthMethod = { role: 'client', label: 'Client', blurb: 'Book a clean, follow your jobs and pay.', Component: ClientSignIn, probe: async () => stillIn(await api.me()) };
+export const crewAuth: AuthMethod = { role: 'crew', label: 'Crew company', blurb: 'Subcontractors: jobs, offers and earnings.', Component: CrewSignIn, probe: async () => stillIn(await api.crewHome()) };

@@ -14,5 +14,8 @@
   "/quote": "ClientQuoteForm",
   "/review/[token]": "ClientReview",
   "/sign/[token]": "ClientSign",
-  "/tip/[token]": "ClientTip"
+  "/tip/[token]": "ClientTip",
+  "/refer/[token]": "MyReferrals",
+  "/account/documents": "ClientDocuments",
+  "/gift-cards": "GiftCards"
 }

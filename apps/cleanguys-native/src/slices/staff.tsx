@@ -1,10 +1,9 @@
 import type { ReactNode } from 'react';
-import { emptySlice, type AuthMethod, type Slice } from '../slice';
+import { emptySlice, stillIn, type AuthMethod, type Slice } from '../slice';
 import { StaffSignIn } from '../screens/staff/StaffSignIn';
 import { StaffRestore } from '../screens/staff/StaffRestore';
 import { StaffSettings } from '../screens/staff/StaffSettings';
 import { StaffHome } from '../screens/staff/StaffHome';
-import { StaffMenu } from '../screens/staff/StaffMenu';
 import { StaffJobs } from '../screens/staff/StaffJobs';
 import { StaffJob } from '../screens/staff/StaffJob';
 import { StaffQuotes } from '../screens/staff/StaffQuotes';
@@ -27,21 +26,32 @@ import { StaffApprovals } from '../screens/staff/StaffApprovals';
 import { StaffPromos } from '../screens/staff/StaffPromos';
 import { StaffListings } from '../screens/staff/StaffListings';
 import { StaffSocial } from '../screens/staff/StaffSocial';
+import { StaffGiftCards } from '../screens/staff/StaffGiftCards';
+import { StaffReferrals } from '../screens/staff/StaffReferrals';
 import { StaffIncidents } from '../screens/staff/StaffIncidents';
+import { StaffTodos } from '../screens/staff-ops/StaffTodos';
+import { StaffMessages } from '../screens/staff-ops/StaffMessages';
 import { staff, useMe } from '../screens/staff/parts';
 
-// The staff slice: sign-in through the Almash hub with the second step, the Staff portal (Overview, Jobs and the menu of
-// every staff page the role may open) and its pages. A suspended person sees only the restore request, as on the site.
+// The staff slice: sign-in through the Almash hub with the second step, the Staff portal (its role's
+// everyday pages as tabs, every other page the role may open in the All tab) and its pages. A suspended person sees only the restore request, as on the site.
 const Gate = ({ children }: { children: ReactNode }) => { const me = useMe(); return me?.suspended ? <StaffRestore /> : <>{children}</>; };
-const auth: AuthMethod = { role: 'staff', label: 'Staff', blurb: 'CleanGuys staff: sign in with Almash and your second step.', Component: StaffSignIn, probe: async () => (await staff.me()).ok };
+const auth: AuthMethod = { role: 'staff', label: 'Staff', blurb: 'CleanGuys staff: sign in with Almash and your second step.', Component: StaffSignIn, probe: async () => stillIn(await staff.me()) };
 
 export const slice: Slice = {
   ...emptySlice,
   auth: [auth],
-  portals: [{ id: 'staff', label: 'Staff', role: 'staff', tabs: [
-    { id: 'overview', label: 'Overview', render: () => <Gate><StaffHome /></Gate> },
-    { id: 'jobs', label: 'Jobs', render: () => <Gate><StaffJobs /></Gate> },
-    { id: 'more', label: 'More', render: () => <Gate><StaffMenu /></Gate> }
+  // the first four a role may see are its tabs: the everyday page of each role comes first
+  portals: [{ id: 'staff', tabs: [
+    { id: 'overview', label: 'Overview', icon: 'home', path: '/staff', render: () => <Gate><StaffHome /></Gate> },
+    { id: 'leads', label: 'Leads', icon: 'user', path: '/staff/leads', fns: ['sales'], render: () => <Gate><StaffLeads /></Gate> },
+    { id: 'quotes', label: 'Quotes', icon: 'quote', path: '/staff/quotes', fns: ['sales'], render: () => <Gate><StaffQuotes /></Gate> },
+    { id: 'payments', label: 'Payments', icon: 'money', path: '/staff/payments', fns: ['finance'], render: () => <Gate><StaffPayments /></Gate> },
+    { id: 'payouts', label: 'Payouts', icon: 'crew', path: '/staff/payouts', fns: ['finance'], render: () => <Gate><StaffPayouts /></Gate> },
+    { id: 'jobs', label: 'Jobs', icon: 'jobs', path: '/staff/jobs', fns: ['admin', 'dispatch'], render: () => <Gate><StaffJobs /></Gate> },
+    { id: 'schedule', label: 'Schedule', icon: 'calendar', path: '/staff/schedule', fns: ['dispatch'], render: () => <Gate><StaffSchedule params={{}} /></Gate> },
+    { id: 'todos', label: 'To do', icon: 'todo', path: '/staff/todos', render: () => <Gate><StaffTodos /></Gate> },
+    { id: 'messages', label: 'Messages', icon: 'chat', path: '/staff/messages', fns: ['admin'], render: () => <Gate><StaffMessages params={{}} /></Gate> }
   ] }],
   screens: {
     StaffSignIn: { title: 'Sign in', Component: () => <StaffSignIn onDone={() => {}} /> },
@@ -70,7 +80,9 @@ export const slice: Slice = {
     StaffPromos: { title: 'Promo codes', Component: () => <Gate><StaffPromos /></Gate> },
     StaffListings: { title: 'Listings', Component: () => <Gate><StaffListings /></Gate> },
     StaffSocial: { title: 'Social plan', Component: () => <Gate><StaffSocial /></Gate> },
-    StaffIncidents: { title: 'Problems on jobs', Component: () => <Gate><StaffIncidents /></Gate> }
+    StaffIncidents: { title: 'Problems on jobs', Component: () => <Gate><StaffIncidents /></Gate> },
+    StaffReferrals: { title: 'Referral partners', Component: ({ params }) => <Gate><StaffReferrals params={params} /></Gate> },
+    StaffGiftCards: { title: 'Gift cards', Component: ({ params }) => <Gate><StaffGiftCards params={params} /></Gate> }
   },
-  links: { '/staff-restore': 'StaffRestore', '/staff': 'StaffHome', '/staff/jobs': 'StaffJobs', '/staff/jobs/:id': 'StaffJob', '/staff/quotes': 'StaffQuotes', '/staff/quotes/:id': 'StaffQuote', '/staff/leads': 'StaffLeads', '/staff/leads/:id': 'StaffLead', '/staff/disputes': 'StaffDisputes', '/staff/disputes/:id': 'StaffDispute', '/staff/subcontractors': 'StaffSubs', '/staff/subcontractors/:id': 'StaffSub', '/staff/check-ins': 'StaffCheckIns', '/staff/schedule': 'StaffSchedule', '/staff/payments': 'StaffPayments', '/staff/payouts': 'StaffPayouts', '/staff/accounting': 'StaffAccounting', '/staff/kpis': 'StaffKpis', '/staff/tips': 'StaffTips', '/staff/reviews': 'StaffReviews', '/staff/approvals': 'StaffApprovals', '/staff/promos': 'StaffPromos', '/staff/listings': 'StaffListings', '/staff/social': 'StaffSocial', '/staff/incidents': 'StaffIncidents' }
+  links: { '/staff-restore': 'StaffRestore', '/staff': 'StaffHome', '/staff/jobs': 'StaffJobs', '/staff/jobs/:id': 'StaffJob', '/staff/quotes': 'StaffQuotes', '/staff/quotes/:id': 'StaffQuote', '/staff/leads': 'StaffLeads', '/staff/leads/:id': 'StaffLead', '/staff/disputes': 'StaffDisputes', '/staff/disputes/:id': 'StaffDispute', '/staff/subcontractors': 'StaffSubs', '/staff/subcontractors/:id': 'StaffSub', '/staff/check-ins': 'StaffCheckIns', '/staff/schedule': 'StaffSchedule', '/staff/payments': 'StaffPayments', '/staff/payouts': 'StaffPayouts', '/staff/accounting': 'StaffAccounting', '/staff/kpis': 'StaffKpis', '/staff/tips': 'StaffTips', '/staff/reviews': 'StaffReviews', '/staff/approvals': 'StaffApprovals', '/staff/promos': 'StaffPromos', '/staff/listings': 'StaffListings', '/staff/social': 'StaffSocial', '/staff/incidents': 'StaffIncidents', '/staff/referrals': 'StaffReferrals', '/staff/gift-cards': 'StaffGiftCards' }
 };

@@ -15,7 +15,7 @@ export function AdminReplyChannels() {
           <Section key={c.channel} title={c.label} i={i}>
             <Badge kind={h === 'ok' ? 'ok' : h === 'off' ? 'accent' : 'warn'}>{HEALTH_WORDS[h]}</Badge>
             {c.missing && !c.connected ? <P quiet>{c.missing}</P> : null}
-            <P>{`Last message in ${ago(c.last_in, now)}, last reply ${ago(c.last_reply, now)}`}</P>
+            <P>{c.last_in ? `Last message in ${ago(c.last_in, now)}, last reply ${ago(c.last_reply, now)}` : 'No message yet'}</P>
             <P>{`This week: ${c.code_7d} by code, ${c.assistant_7d} by the assistant, ${c.person_7d} by a person`}</P>
             <P>{`Waiting over ${c.window_minutes} min: ${c.unanswered}`}</P>
           </Section>);

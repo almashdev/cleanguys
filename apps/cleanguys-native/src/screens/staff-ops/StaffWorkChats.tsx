@@ -1,5 +1,6 @@
 import { Share } from 'react-native';
-import { Button, Card, Empty, Note, P } from '@almash/kit/native-app/ui';
+import { Button, Card, Note, P } from '@almash/kit/native-app/ui';
+import { Empty } from '../../ui/rows';
 import type { Chats } from '../../api/staff-ops';
 import { Page, Section, when } from '../staff/parts';
 import { OpsForm, openExternal, useOps } from './parts';

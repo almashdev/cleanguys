@@ -11,7 +11,7 @@ export function StaffUnanswered() {
   const r = useOps<{ sla_minutes: number; rows: Row[] }>('unanswered', {}, 15); const open = useOpen();
   const rows = r.data?.rows ?? []; const late = rows.filter((x) => x.late).length;
   return (
-    <ListPage<Row> title={r.copy.title ?? 'Unanswered'} sub={r.copy.sub} read={r} rows={rows} keyOf={(x) => `${x.kind}-${x.ref}`} empty={r.copy.empty ?? ''}
+    <ListPage<Row> bare title={r.copy.title ?? 'Unanswered'} sub={r.copy.sub} read={r} rows={rows} keyOf={(x) => `${x.kind}-${x.ref}`} empty={r.copy.empty ?? ''}
       top={<H2>{`${rows.length} waiting${late ? `, ${late} late` : ''}`}</H2>}
       render={(x) => {
         const go = open(x.url);

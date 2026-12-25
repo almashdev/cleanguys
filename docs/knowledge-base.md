@@ -46,7 +46,7 @@ Hub roles map in `src/server/session.ts` (`ROLE_MAP`). An unknown hub role is no
 | Quote form | `src/components/quote-form.tsx` to `/api/quote-request` to `app.submit_quote_request` |
 | Place pages (CG1) | `src/app/services/[service]/[place]`, read `app.seo_page`; text from `src/features/kit` |
 | Staff portal | `src/app/staff/*`, parts in `src/features/staff`, actions in `src/server/actions/staff.ts` |
-| Role agents (REQ-050) | What each may do and how: `docs/agents` (`agents.json`, `rules.md`, one file a role; after an edit write a migration with the output of `agents-sql.mjs`); SQL 0099 and 0111 (`app._agent_work`, `_agent_own`, `_agent_own_tool`, `_agent_door`, `_agent_view`, `_agent_seen`, `_agent_words`, `_agent_handback` are ours, the rest is the kit's; limits live in the hooks, never in the briefs alone); runner address `/api/agent`; page `/staff/agents` and `/admin/agents` from `src/features/agents`; switched off until an Admin turns one on |
+| Role agents (REQ-050) | What each may do and how: `docs/agents` (`agents.json`, `rules.md`, one file a role; after an edit write a migration with the output of `agents-sql.mjs`); SQL 0099 and 0137 (`app._agent_work`, `_agent_own`, `_agent_own_tool`, `_agent_door`, `_agent_view`, `_agent_seen`, `_agent_words`, `_agent_handback` are ours, the rest is the kit's; limits live in the hooks, never in the briefs alone); runner address `/api/agent`; page `/staff/agents` and `/admin/agents` from `src/features/agents`; switched off until an Admin turns one on |
 | Admin | `src/app/admin/*` (existing screens plus `settings`, `logs`, `audit`) |
 | Hub sign-in | `src/app/sso/*`, session in `src/server/session.ts` |
 | Hub API | `src/app/internal/v1/[...path]/route.ts` |
@@ -81,7 +81,7 @@ Client rewards (section `rewards`: tier thresholds and percents, birthday percen
 ## Flags for the owner (not invented, not removed silently)
 
 - Removed: four hard-coded testimonials and the 5.0 from 50 reviews rating markup. Neither could be traced to a source. The site links to the Google and HomeStars pages instead.
-- Still on the site, unverified: "2,500+ Properties Served", "20+ Crews Available", "Fully Insured", and the named retail clients on the commercial page. Confirm or change them.
+- Removed (REQ-068), no source found: "2,500+ Properties Served", "20+ Crews Available", "8+ Years", the named retail clients on the commercial page, "24/7 emergency response", "monthly billing" and similar lines. "Fully Insured" is now "Insured Crews": migration 0037 stops offers to a company without approved insurance and WSIB proof. A line comes back only with proof from the owner.
 - Privacy and terms texts are first drafts and show as drafts in Admin until approved.
 - Prize game values are defaults to confirm: 5% (40), 10% (28), $25 (15), 15% (8), another go (5), $50 rare (4), off the first clean, 30 days. Change them in `/staff/games`.
 - R4.1 defaults to confirm: no-show fee $75, lockout fee $50, extra time at the added-hour price, 2 photos on a damage claim, suspension after 5 days without the portal (warning on day 3), listings renewed after 7 days, 2 active crews wanted per service. The two WhatsApp group links are empty until pasted in Settings. The home hero shows the house mark drawn in where the wordmark was.

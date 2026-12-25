@@ -17,6 +17,6 @@ test('money, references and amounts read as on the older Admin pages', () => {
   assert.equal(cad(12.5), '$12.50'); assert.equal(cad(null), '$0.00');
   assert.equal(spaced('quote_accepted'), 'quote accepted');
   assert.equal(jobRef({ id: 'abcdef1234', job_number: null }), 'abcdef12'); assert.equal(jobRef({ id: 'x', job_number: 'CG-1' }), 'CG-1');
-  assert.equal(jobAmount({ final_amount_cad: 0, quoted_amount_cad: 90 }, 'Not set'), '$90');
+  assert.equal(jobAmount({ final_amount_cad: 0, quoted_amount_cad: 90 }, 'Not set'), '$90.00');
   assert.equal(jobAmount({}, 'Not set'), 'Not set');
 });

@@ -3,16 +3,19 @@ import { COPY } from '@/features/subs/copy';
 import { ActionForm } from '@/features/staff/ActionForm';
 import { Card, Empty, PageTitle, Pill, when } from '@/features/staff/ui';
 import { STEP_LABEL } from '@/features/subs/labels';
+import { directions } from '@/lib/maps';
 import { dollars, longDay } from '@/lib/money';
 import { readNotices } from '@/server/actions/sub';
 import { subCall, type SubHome, type SubJobRow } from '@/server/sub';
 
+const tap = 'inline-flex min-h-11 items-center rounded-md px-4 text-sm font-semibold';
 const slot = (j: SubJobRow) => [j.start?.slice(0, 5), j.end?.slice(0, 5)].filter(Boolean).join(' to ');
 
 // The portal's home: the next thing first. Setting up: the steps left. Active: open offers, today, coming up.
 export default async function SubHomePage() {
   const h = await subCall<SubHome>('sub_home');
   const left = Object.entries(h.steps).filter(([, ok]) => !ok).map(([k]) => STEP_LABEL[k] ?? k);
+  const route = h.today.map((j) => j.address).filter(Boolean);
   const first = (h.company.contact_name ?? '').split(' ')[0];
   return (
     <>
@@ -34,8 +37,20 @@ export default async function SubHomePage() {
                   <p className="text-sm text-slate-700">{o.area ?? o.city} · payout {dollars(o.offer_payout_cents)} · {o.mode === 'assigned' ? 'offered to you' : 'first to accept'} · open until {when(o.expires_at)}</p></div>
               </li>))}</ul>)}
         </Card>
-        <Card title={COPY.home.todayTitle}>
-          {h.today.length === 0 ? <Empty>{COPY.home.todayEmpty}</Empty> : <ul className="divide-y divide-slate-100">{h.today.map((j) => <li key={j.id} className="flex items-center justify-between gap-3 py-3"><Link href={`/subcontractor/jobs/${j.id}`} className="font-semibold underline">{j.job_number} · {j.service}</Link><span className="text-sm">{slot(j)} <Pill value={j.status} /></span></li>)}</ul>}
+        <Card title={COPY.home.todayTitle} action={route.length > 1 ? <a href={directions(route)} target="_blank" rel="noopener" className={`${tap} bg-primary text-primary-foreground`}>{COPY.home.route}</a> : undefined}>
+          {h.today.length === 0 ? <Empty>{COPY.home.todayEmpty}</Empty> : (
+            <ol className="divide-y divide-slate-100" data-testid="crew-day">{h.today.map((j) => (
+              <li key={j.id} className="space-y-2 py-4 first:pt-0 last:pb-0">
+                <div className="flex items-start justify-between gap-3">
+                  <Link href={`/subcontractor/jobs/${j.id}`} className="min-w-0 font-semibold underline">{slot(j) || COPY.home.anyTime} · {j.service}</Link><span className="shrink-0"><Pill value={j.status} /></span>
+                </div>
+                <p className="text-sm text-slate-700">{j.job_number} · {j.address || j.city}</p>
+                <div className="flex flex-wrap gap-2">
+                  {j.address ? <a href={directions([j.address])} target="_blank" rel="noopener" className={`${tap} border border-border bg-background text-foreground`}>{COPY.home.directions}</a> : null}
+                  {j.client_phone ? <a href={`tel:${j.client_phone}`} className={`${tap} border border-border bg-background text-foreground`}>{COPY.home.call(j.client || 'the client')}</a> : null}
+                  {j.alt_contact?.phone ? <a href={`tel:${j.alt_contact.phone}`} className={`${tap} border border-border bg-background text-foreground`}>{COPY.home.call(j.alt_contact.name)}</a> : null}
+                </div>
+              </li>))}</ol>)}
         </Card>
         <Card title={COPY.home.upcomingTitle}>
           {h.upcoming.length === 0 ? <Empty>{COPY.home.upcomingEmpty}</Empty> : <ul className="space-y-2 text-sm">{h.upcoming.map((j) => <li key={j.id}><Link href={`/subcontractor/jobs/${j.id}`} className="underline">{j.job_number}</Link> · {j.service} · {longDay(j.date)}{slot(j) ? `, ${slot(j)}` : ''} · {j.city}</li>)}</ul>}

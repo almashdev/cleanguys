@@ -1,14 +1,16 @@
 import { useNavigation } from '@react-navigation/native';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { KeyboardAvoidingView, Platform, Text, View } from 'react-native';
-import { Button, Card, Empty, Field, H2, Note, P, Pressy, Reveal, Sheet, Skeleton, success } from '@almash/kit/native-app/ui';
-import { Screen } from '../../guide-scroll';
-import { PullActionsList } from '@almash/kit/native-app/PullActions';
+import { Text, View } from 'react-native';
+import { Button, Card, Field, H2, Note, P, Pressy, Reveal, Skeleton, success } from '@almash/kit/native-app/ui';
+import { Refresh, Screen } from '../../guide-scroll';
+import { useReloadWhenShown } from '../../shown';
+import { PickField, ScrollSheet } from '../../ui/fields';
+import { Empty, LinkRow, type Tone } from '../../ui/rows';
+import { PullList } from '../../ui/pull-list';
 import { HIT, radius, space, type, useTheme } from '@almash/kit/native-app/theme';
 import type { Answer } from '../../api';
 import { makeClientApi } from '../../api/client';
 import { api } from '../../session';
-import { guideScroll } from '../../guide-scroll';
 
 /** The client slice's API, on the app's one api client (tokens, refresh and the offline answer are its job). */
 export const cl = makeClientApi(api.call);
@@ -21,14 +23,15 @@ export function useLoad<T>(fn: () => Promise<Answer<T>>, deps: unknown[] = []) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     deps);
   useEffect(() => { alive.current = true; Promise.resolve().then(load); return () => { alive.current = false; }; }, [load]);
+  useReloadWhenShown(load);
   return { data, err, load };
 }
 
 /** Loading, then the error (offline, not found, refused) with a retry, then the page. */
 export function Loaded<T>({ s, children }: { s: { data: T | null; err: { error: string; code: string } | null; load: () => Promise<void> }; children: (d: T) => ReactNode }) {
-  if (s.data) return <>{children(s.data)}</>;
+  if (s.data) return <Refresh.Provider value={s.load}>{children(s.data)}</Refresh.Provider>;
   if (s.err) return <Screen><Empty title={s.err.code === 'offline' ? 'You are offline' : s.err.code === 'not_found' ? 'Not found' : 'This did not load'} body={s.err.error} /><Button title="Try again" onPress={s.load} /></Screen>;
-  return <Screen><Skeleton lines={5} /></Screen>;
+  return <Screen><Skeleton lines={2} /><Skeleton rows={4} height={84} /></Screen>;
 }
 
 /** One write: busy while it runs, the answer in words under the button. A refusal keeps what was typed. */
@@ -47,21 +50,34 @@ export function useAct() {
 }
 export function Msg({ m }: { m: { ok: boolean; text: string } | null }) { return m ? <Note kind={m.ok ? 'ok' : 'bad'}>{m.text}</Note> : null; }
 
-export function Form({ children }: { children: ReactNode }) {
-  return <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}><Screen>{children}</Screen></KeyboardAvoidingView>;
-}
+export function Form({ children }: { children: ReactNode }) { return <Screen>{children}</Screen>; }
 
-/** One choice from a few (radio rows), each at least 44 pt tall. */
+/** One choice from a few: up to four show side by side or stacked, more open a sheet. */
 export function Choice<V extends string>({ label, value, options, onChange }: { label: string; value: V; options: Array<{ value: V; label: string }>; onChange: (v: V) => void }) {
   const { c } = useTheme();
+  if (options.length > 6) return <PickField label={label} value={value} options={options.map((o) => [o.value, o.label] as const)} onChange={(v) => onChange(v as V)} />;
+  const side = options.every((o) => o.label.length <= 14);
   return (
     <View style={{ gap: space.s }} accessibilityRole="radiogroup">
       <Text style={{ fontSize: type.small, fontWeight: '600', color: c.text2 }}>{label}</Text>
-      {options.map((o) => (
-        <Pressy key={o.value} role="button" label={o.label} onPress={() => onChange(o.value)}>
-          <View accessibilityState={{ selected: o.value === value }} style={{ minHeight: HIT, justifyContent: 'center', paddingHorizontal: space.m, borderRadius: radius.inner, borderWidth: 1, borderColor: o.value === value ? c.ink : c.line, backgroundColor: o.value === value ? c.surface : c.card }}>
+      <View style={{ flexDirection: side ? 'row' : 'column', flexWrap: side ? 'wrap' : 'nowrap', gap: space.s }}>{options.map((o) => (
+        <Pressy key={o.value} role="button" label={o.value === value ? `${o.label}, chosen` : o.label} onPress={() => onChange(o.value)} style={side ? { flexGrow: 1 } : undefined}>
+          <View accessibilityState={{ selected: o.value === value }} style={{ minHeight: HIT, justifyContent: 'center', alignItems: side ? 'center' : 'stretch', paddingHorizontal: space.m, borderRadius: radius.inner, borderWidth: 1, borderColor: o.value === value ? c.ink : c.line, backgroundColor: o.value === value ? c.surface : c.card }}>
             <Text style={{ fontSize: type.body, color: c.text, fontWeight: o.value === value ? '700' : '400' }}>{o.label}</Text>
           </View>
+        </Pressy>
+      ))}</View>
+    </View>
+  );
+}
+/** One to five stars, each its own 48 point target. */
+export function Stars({ value, onChange }: { value: number; onChange: (n: number) => void }) {
+  const { c } = useTheme();
+  return (
+    <View accessibilityRole="radiogroup" accessibilityLabel="Your rating" style={{ flexDirection: 'row', justifyContent: 'space-between', maxWidth: 320 }}>
+      {[1, 2, 3, 4, 5].map((n) => (
+        <Pressy key={n} label={`${n} ${n === 1 ? 'star' : 'stars'}${n === value ? ', chosen' : ''}`} onPress={() => onChange(n)}>
+          <View style={{ width: 52, height: 52, alignItems: 'center', justifyContent: 'center' }}><Text style={{ fontSize: type.display, lineHeight: 42, color: n <= value ? c.ink : c.text2 }}>{n <= value ? '\u2605' : '\u2606'}</Text></View>
         </Pressy>
       ))}
     </View>
@@ -86,12 +102,16 @@ export function Facts({ rows }: { rows: Array<[string, string]> }) {
   const { c } = useTheme();
   return <View style={{ gap: space.s }}>{rows.map(([k, v]) => <View key={k} style={{ flexDirection: 'row', justifyContent: 'space-between', gap: space.l }}><Text style={{ flex: 1, fontSize: type.body, color: c.text2 }}>{k}</Text><Text style={{ flex: 1, textAlign: 'right', fontSize: type.body, fontWeight: '600', color: c.text }}>{v}</Text></View>)}</View>;
 }
-/** The site's progress bar of a job: one segment per step. */
+/** Where a job is: the step in words, how many are left, and one segment per step. */
 export function Steps({ steps, at, names }: { steps: readonly string[]; at: number; names: Record<string, string> }) {
-  const { c } = useTheme();
+  const { c } = useTheme(); const now = Math.max(at, 0); const next = steps[now + 1];
   return (
-    <View accessibilityLabel={`Progress: ${names[steps[Math.max(at, 0)] ?? ''] ?? ''}`} style={{ flexDirection: 'row', gap: 4 }}>
-      {steps.map((s, i) => <View key={s} accessibilityLabel={`${names[s] ?? s}${i <= at ? ', done' : ''}`} style={{ flex: 1, height: 6, borderRadius: 3, backgroundColor: i <= at ? c.ink : c.surface }} />)}
+    <View accessible accessibilityLabel={`Step ${now + 1} of ${steps.length}: ${names[steps[now] ?? ''] ?? ''}`} style={{ gap: space.s }}>
+      <View style={{ flexDirection: 'row', gap: 4 }}>{steps.map((s, i) => <View key={s} style={{ flex: 1, height: 8, borderRadius: 4, backgroundColor: i <= now ? c.ink : c.surface }} />)}</View>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: space.m }}>
+        <Text style={{ fontSize: type.small, fontWeight: '700', color: c.text }}>{`Step ${now + 1} of ${steps.length}: ${names[steps[now] ?? ''] ?? ''}`}</Text>
+        {next ? <Text style={{ flexShrink: 1, textAlign: 'right', fontSize: type.small, color: c.text2 }}>{`Next: ${names[next] ?? next}`}</Text> : null}
+      </View>
     </View>
   );
 }
@@ -104,7 +124,7 @@ export function ListScreen({ items, groups, onNew, newLabel, onRefresh, header, 
   const { c } = useTheme();
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
-      <PullActionsList<ListItem> renderScrollComponent={guideScroll}
+      <PullList<ListItem>
         data={shown} keyExtractor={(i) => i.key} onRefresh={onRefresh} hasSearch onSearch={() => setShowSearch(true)}
         actions={[{ id: 'search', label: 'Search' }, ...(onNew ? [{ id: 'new', label: newLabel ?? 'New' }] : []), { id: 'filter', label: 'Filter' }]}
         onAction={(id) => { if (id === 'search') setShowSearch(true); else if (id === 'new') onNew?.(); else if (id === 'filter') setSheet(true); }}
@@ -113,30 +133,19 @@ export function ListScreen({ items, groups, onNew, newLabel, onRefresh, header, 
         renderItem={({ item, index }) => <Reveal i={index}>{item.node}</Reveal>}
         ListEmptyComponent={<View>{empty}</View>}
       />
-      <Sheet open={sheet} onClose={() => setSheet(false)} title="Show">
+      <ScrollSheet gap={space.m} open={sheet} onClose={() => setSheet(false)} title="Show">
         {[{ id: 'all', label: 'Everything' }, ...groups].map((g) => <Button key={g.id} kind={g.id === group ? 'primary' : 'quiet'} title={g.label} onPress={() => { setGroup(g.id); setSheet(false); }} />)}
-      </Sheet>
+      </ScrollSheet>
     </View>
   );
 }
 
-/** A tappable summary card: title and detail on the left, amount and status on the right. */
-export function SummaryCard({ title, detail, right, onPress }: { title: string; detail?: string; right?: string; onPress?: () => void }) {
-  const { c } = useTheme();
-  return (
-    <Card onPress={onPress}>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: space.m }}>
-        <View style={{ flex: 1, gap: 2 }}><Text numberOfLines={2} style={{ fontSize: type.body, fontWeight: '700', color: c.text }}>{title}</Text>{detail ? <Text style={{ fontSize: type.small, color: c.text2 }}>{detail}</Text> : null}</View>
-        {right ? <Text style={{ flexShrink: 1, textAlign: 'right', fontSize: type.small, fontWeight: '600', color: c.text }}>{right}</Text> : null}
-      </View>
-    </Card>
-  );
+const GOOD = new Set(['paid', 'accepted', 'completed', 'active']); const YOURS = new Set(['sent', 'pending']); const LATE = new Set(['overdue', 'cancelled', 'declined']);
+/** The colour of a status: done, waiting for you, late or over, or on its way. */
+export const toneOf = (status: string): Tone => (GOOD.has(status) ? 'ok' : LATE.has(status) ? 'bad' : YOURS.has(status) ? 'warn' : 'accent');
+/** A summary card: title and detail, the amount on the right and the status under it. Tapping opens it. */
+export function SummaryCard({ title, detail, right, status, tone = 'accent', onPress }: { title: string; detail?: string; right?: string; status?: string; tone?: Tone; onPress?: () => void }) {
+  return <Card><LinkRow title={title} detail={detail} trailing={right} status={status} tone={tone} onPress={onPress} /></Card>;
 }
 
-/** Reload when this screen comes back into view (after signing, paying or closing a quote on the next screen). */
-export function useReloadOnFocus(load: () => Promise<void>) {
-  const nav = useNavigation();
-  const first = useRef(true);
-  useEffect(() => nav.addListener('focus', () => { if (first.current) { first.current = false; return; } load(); }), [nav, load]);
-}
 export const useBack = () => { const nav = useNavigation(); return () => { if (nav.canGoBack()) nav.goBack(); }; };

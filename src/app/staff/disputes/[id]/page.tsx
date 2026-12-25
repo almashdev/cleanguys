@@ -57,7 +57,7 @@ export default async function DisputePage({ params }: { params: Promise<{ id: st
           {p.request ? <p className="text-sm">Quote request {p.request.number}, sent {when(p.request.created_at)}{p.request.source ? ` (came from ${p.request.source})` : ''}.</p> : null}
           {p.quote ? <p className="text-sm">Quote {p.quote.number} for {dollars(p.quote.total_cents)}{p.quote.signed_at ? `, signed ${when(p.quote.signed_at)}` : ', not signed'}{p.quote.deposit_paid_at ? `; deposit ${dollars(p.quote.deposit_cents)} paid ${when(p.quote.deposit_paid_at)}` : ''}.</p> : <Empty>No quote on this job.</Empty>}
           <H>Signing proof</H>
-          {p.signatures.length ? <ul className="mt-1 space-y-1 text-sm">{p.signatures.map((s, i) => <li key={i} className="break-all">{when(s.signed_at)} · {s.name ?? 'signed'} ({s.method}) · network address {s.ip ?? 'not kept'} · {s.device ?? 'device not kept'} · document fingerprint {s.content_sha256.slice(0, 16)}</li>)}</ul> : <Empty>No signature on file.</Empty>}
+          {p.signatures.length ? <ul className="mt-1 space-y-1 text-sm">{p.signatures.map((s, i) => <li key={i} className="[overflow-wrap:anywhere]">{when(s.signed_at)} · {s.name ?? 'signed'} ({s.method}) · network address {s.ip ?? 'not kept'} · {s.device ?? 'device not kept'} · document fingerprint {s.content_sha256.slice(0, 16)}</li>)}</ul> : <Empty>No signature on file.</Empty>}
           <H>What was agreed</H>
           <ul className="mt-1 space-y-1 text-sm">{p.lines.map((l, i) => <li key={i}>{l.label} · {l.quantity} · {dollars(l.total_cents)}</li>)}</ul>
           <p className="mt-2 text-sm">Earlier jobs for this client: {p.history.jobs}, paid in full: {p.history.paid}.</p>
@@ -83,7 +83,7 @@ export default async function DisputePage({ params }: { params: Promise<{ id: st
           {p.claims.length ? <><H>Damage claims</H><ul className="mt-1 space-y-1 text-sm">{p.claims.map((d) => <li key={d.id}>{d.number} · {d.status} · liable: {d.liable} · {d.photos} photos · {d.description}{d.resolution ? ` Outcome: ${d.resolution}` : ''}</li>)}</ul></> : null}
         </Card>
         <Card title="4. What the client was told">
-          {p.notices.length ? <ul className="mt-1 space-y-1 text-sm">{p.notices.map((n, i) => <li key={i} className="break-all">{when(n.created_at)} · {n.subject || n.template.replace(/_/g, ' ')} · {n.status}{n.sent_at ? ` ${when(n.sent_at)}` : ''}{n.message_id ? ` · ${n.provider} id ${n.message_id}` : ''}</li>)}</ul> : <Empty>No email on record for this job.</Empty>}
+          {p.notices.length ? <ul className="mt-1 space-y-1 text-sm">{p.notices.map((n, i) => <li key={i} className="[overflow-wrap:anywhere]">{when(n.created_at)} · {n.subject || n.template.replace(/_/g, ' ')} · {n.status}{n.sent_at ? ` ${when(n.sent_at)}` : ''}{n.message_id ? ` · ${n.provider} id ${n.message_id}` : ''}</li>)}</ul> : <Empty>No email on record for this job.</Empty>}
           {p.texts.length ? <><H>Texts</H><ul className="mt-1 space-y-1 text-sm">{p.texts.map((t, i) => <li key={i}>{t.template.replace(/_/g, ' ')} · {t.status}{t.sent_at ? ` ${when(t.sent_at)}` : ''}{t.outcome ? ` · ${t.outcome}` : ''}</li>)}</ul></> : null}
         </Card>
       </div>

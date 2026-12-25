@@ -55,7 +55,7 @@ export async function GridPage({ parts }: { parts: string[] }) {
           <Crumbs trail={c.crumbs} path={path} />
           <h1 className="mt-6 font-heading text-4xl font-bold text-secondary-foreground sm:text-5xl md:text-6xl">{c.heading}</h1>
           <p className="mt-6 text-xl text-muted-foreground md:text-2xl">{c.lead}</p>
-          {c.ok ? <p className="mt-8"><a href="#quote" className="inline-flex min-h-14 items-center rounded-md bg-primary px-8 text-xl font-semibold text-primary-foreground">{c.cta}</a></p> : null}
+          {c.ok ? <p className="mt-8"><a href="#quote" className="inline-flex min-h-14 items-center rounded-md bg-primary px-8 py-3 text-xl font-semibold text-primary-foreground">{c.cta}</a></p> : null}
         </div>
       </section>
       <section className="bg-background py-12 md:py-16"><div className="mx-auto max-w-4xl space-y-8 px-4 sm:px-6 lg:px-8">

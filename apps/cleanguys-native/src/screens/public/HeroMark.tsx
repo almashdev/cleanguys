@@ -19,7 +19,7 @@ let drawn = false;
 const AnimatedPath = Animated.createAnimatedComponent(Path);
 
 export function HeroMark() {
-  const { c, reduce, dark } = useTheme();
+  const { c, reduce } = useTheme();
   const play = useRef(!reduce && !drawn).current;
   const house = useRef(new Animated.Value(play ? LEN_HOUSE : 0)).current;
   const pillars = useRef(new Animated.Value(play ? LEN_PILLAR : 0)).current;
@@ -35,14 +35,14 @@ export function HeroMark() {
     a.start();
     return () => a.stop();
   }, [play, house, pillars, heart]);
-  const stroke = dark ? c.text : '#0F1F1F';
+  const stroke = c.text;
   const common = { fill: 'none', stroke, strokeWidth: 7, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
   return (
     <Svg width={51} height={56} viewBox="0 0 100 110" accessibilityLabel="CleanGuys" accessibilityRole="image">
       <AnimatedPath d={HOUSE} {...common} strokeDasharray={[LEN_HOUSE, LEN_HOUSE]} strokeDashoffset={house} />
       <AnimatedPath d={PILLAR_L} {...common} strokeDasharray={[LEN_PILLAR, LEN_PILLAR]} strokeDashoffset={pillars} />
       <AnimatedPath d={PILLAR_R} {...common} strokeDasharray={[LEN_PILLAR, LEN_PILLAR]} strokeDashoffset={pillars} />
-      <AnimatedPath d={HEART} fill={dark ? '#2BC4C4' : '#009B9B'} fillOpacity={heart} />
+      <AnimatedPath d={HEART} fill={c.ink} fillOpacity={heart} />
     </Svg>
   );
 }

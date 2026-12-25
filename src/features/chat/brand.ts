@@ -1,5 +1,5 @@
 import type { BrandChat, Faq } from '@almash/kit/chat';
-import { HOME_FAQ, MORE_FAQ } from '@/lib/faq';
+import { CARE_FAQ, HOME_FAQ, MORE_FAQ } from '@/lib/faq';
 import { QUOTE_SERVICES } from '@/lib/quote-options';
 import { HOLD } from './topics';
 
@@ -26,7 +26,7 @@ export function cleanguysChat(d: ChatDeps): BrandChat {
       `Quotes are free, written by our team and sent within one business day. A quote request is not a booking. You never state a price.`,
       `Phone ${d.facts.phone}. Email ${d.facts.email}. Hours: ${d.facts.hours}.`,
       ...HOME_FAQ.map((f) => `Q: ${f.question} A: ${f.answer}`),
-      ...MORE_FAQ.map((f) => `Q: ${f.question} A: ${f.answer}`)
+      ...[...CARE_FAQ, ...MORE_FAQ].map((f) => `Q: ${f.question} A: ${f.answer}`)
     ].join('\n'),
     allowed: () => ({ cents: [], percents: [] }),
     neverSay: ['a price', 'a discount', 'a booked date'],
