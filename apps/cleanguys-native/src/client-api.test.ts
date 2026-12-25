@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { DONE_JOB, addressLine, dateTo, homeParts, isDay, jobStep, longDay, makeClientApi, quoteMissing, nextVisit } from './api/client.ts';
+import { DONE_JOB, addressLine, dateTo, homeParts, isDay, jobStep, longDay, makeClientApi, quoteMissing, nextVisit, toPay } from './api/client.ts';
 import { matchLink } from './links.ts';
 import { links } from './slices/client-links.ts';
 
@@ -43,4 +43,9 @@ test('the next visit is the one under way, else the soonest from today', () => {
   assert.equal(nextVisit({ jobs: [j('a', 'scheduled', '2026-12-30'), j('b', 'assigned', '2026-12-26'), j('c', 'scheduled', '2026-12-01'), j('d', 'quote_accepted', null)] }, '2026-12-24')?.id, 'b');
   assert.equal(nextVisit({ jobs: [j('b', 'assigned', '2026-12-26'), j('e', 'in_progress', '2026-12-24')] }, '2026-12-24')?.id, 'e');
   assert.equal(nextVisit({ jobs: [j('p', 'paid', '2026-12-26')] }, '2026-12-24'), null);
+});
+
+test('the pay button asks for what the card is charged: less what a gift card paid', () => {
+  assert.equal(toPay(28250, 7500), 20750);
+  assert.equal(toPay(28250), 28250);
 });

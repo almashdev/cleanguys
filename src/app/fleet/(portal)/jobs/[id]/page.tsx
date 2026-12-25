@@ -13,7 +13,7 @@ import { crewMessage, crewPhoto, crewStep } from '@/server/actions/crew';
 import { crewCall, withSignedUrls } from '@/server/legacy-portal';
 
 interface CrewJob extends CrewJobRow {
-  notes: string | null; address: { line1?: string | null; unit?: string | null; city?: string | null; province?: string | null; postal_code?: string | null };
+  notes: string | null; access_notes?: string | null; address: { line1?: string | null; unit?: string | null; city?: string | null; province?: string | null; postal_code?: string | null };
   photos: Array<{ id: string; photo_type: string; uploaded_at: string; key: string | null; url: string | null }>;
   messages: Array<{ id: string; sender_type: string; message: string; created_at: string }>;
   time_entries: Array<{ id: string; clock_in: string | null; clock_out: string | null; duration_mins: number | null }>;
@@ -42,6 +42,7 @@ export default async function FleetJobPage({ params }: { params: Promise<{ id: s
             <Fact label="Address">{where || 'To be confirmed'}{where ? <><br /><a href={`https://maps.google.com/?q=${encodeURIComponent([a.line1, a.city].filter(Boolean).join(', '))}`} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center font-normal text-teal-800 underline">Open the map</a></> : null}</Fact>
             {j.notes ? <Fact label="Notes"><span className="whitespace-pre-line font-normal">{j.notes}</span></Fact> : null}
           </dl>
+          {j.access_notes ? <div className="mt-4 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm" data-testid="access-notes"><p className="font-semibold">Getting in</p><p className="whitespace-pre-wrap">{j.access_notes}</p><p className="mt-1 text-slate-700">For your crew only. It goes away when the job is done.</p></div> : null}
           {next ? (
             <div className="mt-5 border-t border-slate-200 pt-5" data-testid="crew-step">
               {blocked ? <p role="status" className="rounded-md bg-amber-50 p-3 text-sm text-amber-900">{blocked}</p> : <ClockForm key={j.status} action={crewStep} id={`${j.id}:${next.next}`} mode="in" label={next.label} />}

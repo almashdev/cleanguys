@@ -70,6 +70,7 @@ export function CrewJob({ id }: { id: string }) {
       {j.alt_contact ? <><P>Lets you in: {j.alt_contact.name}</P>{j.alt_contact.phone ? <Button kind="quiet" title={`Call ${j.alt_contact.phone}`} onPress={() => Linking.openURL(`tel:${j.alt_contact!.phone}`)} /> : null}</> : null}
       {(j.lines ?? []).map((l, i) => <P key={i} quiet>{l.label} x {l.quantity}</P>)}
       {j.notes ? <P quiet>{j.notes}</P> : null}
+      {j.access_notes ? <Note kind="warn">{`Getting in: ${j.access_notes}\nFor your crew only. It goes away when the job is done.`}</Note> : null}
       {j.address ? <Button kind="quiet" title="Open in maps" onPress={() => Linking.openURL(mapsUrl(j))} /> : null}
       {open ? next.map(([to, label], i) => <Button key={to} kind={i === 0 ? 'primary' : 'quiet'} title={label} onPress={() => status(to, label)} />) : null}
       {j.status === 'in_progress' ? <P quiet>{c.doneNeeds}</P> : null}
