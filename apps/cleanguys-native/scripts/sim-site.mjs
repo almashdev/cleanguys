@@ -4,7 +4,6 @@
 // the widget and the card draw what the site answers, whoever's day it is.
 import { createServer } from 'node:http';
 import { glanceView } from '../../../src/features/mobile/glance-view.ts';
-import { HERO, TRUST } from '../../../src/features/site-pages/copy.ts';
 
 const MIN = 60_000;
 const at = (m) => new Date(Date.now() + m * MIN).toISOString();
@@ -19,7 +18,7 @@ const DAYS = {
   nothing: () => ({ kind: 'crew', jobs: [], offers: [] })
 };
 export const signIn = `subcontractor/sign-in/${'s'.repeat(40)}`;
-export const menu = 'Today|My jobs|My calendar|Earnings';
+export const menu = 'Today|Jobs|Calendar|Earnings';
 export const people = [
   { who: 'crew-on-site', home: 'On site|Job CG-1042', live: 'Job CG-1042' },
   { who: 'crew-driving', home: 'On the way|Job offer', live: 'On the way to the job' },
@@ -30,6 +29,8 @@ export const people = [
 ];
 
 // the first tab of the app is the site's home page: a short one, in the shape of src/features/site-pages/doc.ts
+const HERO = { chip: 'Serving the GTA', titleLead: 'Exterior property services you can', titleAccent: 'count on', lead: 'Windows, gutters, driveways and yards across Toronto and the GTA.', points: ['Homes and businesses', 'Across the GTA'], estimate: 'Get a Free Estimate' };
+const TRUST = ['Homes and businesses', 'Across the GTA'];
 const HOME = { path: '/', title: 'CleanGuys', trail: [], blocks: [
   { type: 'hero', eyebrow: HERO.chip, title: HERO.titleLead, accent: HERO.titleAccent, lead: HERO.lead, points: [...HERO.points], actions: [{ label: HERO.estimate, href: '/quote', kind: 'primary' }] },
   { type: 'chips', items: TRUST.map((label) => ({ label })) }

@@ -85,7 +85,7 @@ export function glanceView(f: GlanceFacts, now = Date.now()): { view: GlanceView
 
 /** The card's colours when the server starts it (the app's own: apps/cleanguys-native/src/brand.ts; a test keeps them the same). */
 const dark = { bg: '#142120', card: '#1B2D2B', text: '#ECF4F3', dim: '#A6B9B6', brand: '#2BB5AC', good: '#6FCF9F', warn: '#F0A060', bad: '#F08A80' };
-const light = { bg: '#FFFFFF', card: '#E8F1F1', text: '#10211F', dim: '#4F625F', brand: '#007C7A', good: '#1E6B4A', warn: '#A14A00', bad: '#A3271D' };
+const light = { bg: '#FFFFFF', card: '#E8F1F1', text: '#000000', dim: '#4F625F', brand: '#007C7A', good: '#1E6B4A', warn: '#A14A00', bad: '#A3271D' };
 export const LOOK: GlanceLook = { name: 'CleanGuys', scheme: 'cleanguys', symbol: 'sparkles', light, dark };
 /** The first app version that can draw a card. */
 export const GLANCE_MIN_APP = '1.1.0';

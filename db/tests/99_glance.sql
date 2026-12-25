@@ -43,6 +43,7 @@ select test.eq('an offer reaches the crew''s phone', jsonb_array_length(public.s
 select test.ok('with its end and never its money', (select v ->> 'expires_at' is not null and v::text !~ '12345' from (select public.server('glance_facts', jsonb_build_object('who', 'crew:' || test.id('fleet:gl'))) -> 'offers' -> 0 v) x));
 
 select test.eq('a phone nobody is signed in on is forgotten', public.server('glance_forget', jsonb_build_object('token', repeat('g', 40))) ->> 'n', '1');
+select test.eq('its row is gone', (select count(*) from app.glance_phone where token = repeat('g', 40)), 0::bigint);
 select test.eq('with everything about it', (select count(*) from app.glance_card where token = repeat('g', 40)) + (select count(*) from app.glance_send where token = repeat('g', 40)), 0::bigint);
 
 -- the tick asks with no session: whose access ended is shown nothing, and signing in again brings it back
@@ -51,6 +52,9 @@ select test.eq('a suspended staff member''s phone shows nothing', public.server(
 update app.staff set suspended_at = null, active = false where id = test.id('staff:gl');
 select test.eq('nor one who left', public.server('glance_facts', jsonb_build_object('who', 'staff:' || test.id('staff:gl'))), '{"kind": "none"}'::jsonb);
 update public.cleanguys_fleets set status = 'suspended' where id = test.id('fleet:gl');
+select test.throws('and its app is told to sign in again, which empties the widget', $$select public.server('glance_open', jsonb_build_object('kind', 'crew', 'session', pg_temp.sha('gl-crew')))$$, 'Sign in again');
 select test.eq('nor a suspended crew company''s', public.server('glance_facts', jsonb_build_object('who', 'crew:' || test.id('fleet:gl'))), '{"kind": "none"}'::jsonb);
 update public.cleanguys_fleets set status = 'active' where id = test.id('fleet:gl');
 select test.eq('back on, the crew sees its jobs', public.server('glance_facts', jsonb_build_object('who', 'crew:' || test.id('fleet:gl'))) ->> 'kind', 'crew');
+select public.server('glance_open', jsonb_build_object('kind', 'client', 'email', 'glance@example.test', 'token', lpad(i::text, 40, 'x'), 'platform', 'ios', 'app', '1.1.0')) from generate_series(1, 14) i;
+select test.eq('a person keeps ten phones at most', (select count(*) from app.glance_phone where who = 'client:glance@example.test'), 10::bigint);

@@ -162,7 +162,10 @@ end $$;
 create function app.glance_who(p jsonb) returns text language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
 declare v_email text := lower(nullif(btrim(coalesce(p ->> 'email', '')), ''));
 begin
-  if p ->> 'kind' = 'crew' then return 'crew:' || (app.sub_of(p)).id; end if;
+  if p ->> 'kind' = 'crew' then
+    -- a paused or declined company gets the same answer as an ended sign-in: the app then forgets the phone
+    begin return 'crew:' || (app.sub_of(p)).id; exception when insufficient_privilege then null; end;
+  end if;
   if p ->> 'kind' = 'client' and v_email is not null then return 'client:' || v_email; end if;
   if p ->> 'kind' = 'staff' and exists (select 1 from app.staff s where s.id = (p ->> 'staff_id')::uuid and s.active and s.suspended_at is null) then return 'staff:' || (p ->> 'staff_id'); end if;
   raise exception 'Sign in again to continue.' using errcode = '42501';
@@ -173,14 +176,17 @@ create function app.glance_open(p jsonb) returns jsonb language plpgsql security
 declare v_who text := app.glance_who(p); v jsonb := '{"showing": null, "seen": []}';
 begin
   -- a staff phone has the widget and no card, so the tick has nothing to look at
-  if length(coalesce(p ->> 'token', '')) >= 20 then v := app.glance_phone_put(p || jsonb_build_object('who', v_who, 'start', case when p ->> 'kind' <> 'staff' then p ->> 'start' end)); end if;
+  if length(coalesce(p ->> 'token', '')) >= 20 then v := app.glance_phone_put(p || jsonb_build_object('who', v_who, 'start', case when p ->> 'kind' <> 'staff' then p ->> 'start' end));
+    -- ten phones a person, the ones opened longest ago go
+    delete from app.glance_phone where token in (select g.token from app.glance_phone g where g.who = v_who order by g.opened_at desc, g.token = p ->> 'token' desc offset 10);
+  end if;
   return v || jsonb_build_object('facts', app.glance_facts(jsonb_build_object('who', v_who)));
 end $$;
 create function app.glance_card_of(p jsonb) returns jsonb language sql security definer set search_path = pg_catalog, pg_temp as $$
   select app.glance_card_put((p - 'who') || jsonb_build_object('who', app.glance_who(p))) $$;
 -- nobody is signed in on the phone any more. Its Firebase token is the only proof it can still give, and all this does is forget it
 create function app.glance_forget(p jsonb) returns jsonb language sql security definer set search_path = pg_catalog, pg_temp as $$
-  with n as (select count(*) c from app.glance_phone where token = p ->> 'token'), d as (select app.glance_phone_drop(p ->> 'token', null)) select jsonb_build_object('n', n.c) from n, d $$;
+  with n as (select count(*) c from app.glance_phone where token = p ->> 'token'), d as (select app.glance_phone_drop(null, p ->> 'token')) select jsonb_build_object('n', n.c) from n, d $$;
 
 -- ------------------------------------------------------------------ what a person's phone may know: numbers, times, states
 create function app.glance_job(j public.cleanguys_jobs) returns jsonb language sql stable security definer set search_path = pg_catalog, pg_temp as $$
@@ -224,6 +230,9 @@ begin
   end if;
   raise exception 'glance: nobody' using errcode = '22023';
 end $$;
+
+create index cleanguys_jobs_customer_lower on public.cleanguys_jobs (lower(customer_email));
+create index cleanguys_quotes_customer_lower on public.cleanguys_quotes (lower(customer_email));
 
 -- ------------------------------------------------------------------ a change here is looked at on the next minute, not in five
 create function app.glance_on_job() returns trigger language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
@@ -320,6 +329,10 @@ create or replace function app.push_title(p_code text) returns text language sql
     when 'subcontractor_domain_ending' then 'Your own domain ends soon'
     when 'subcontractor_domain_ended' then 'Your site is back on its free address'
     else 'An update from CleanGuys' end $$;
+-- an alert can now wait for weeks: the clean-up counts from the day it is due, and a phone that changes hands leaves the old person's waiting alerts behind
+select pg_temp.patch_fn('app.push_result(jsonb)'::regprocedure, 'created_at < now()', 'greatest(created_at, send_after) < now()');
+select pg_temp.patch_fn('app.push_register(jsonb)'::regprocedure, '  insert into app.push_device (token', $new$  delete from app.push_outbox o using app.push_device d where o.token = v_token and o.status = 'queued' and d.token = o.token and (d.email is distinct from v_email or d.fleet_id is distinct from v_fleet);
+  insert into app.push_device (token$new$);
 -- app.sub_tell puts /subcontractor in front: these two said it twice, so the email, the bell and the alert opened no page
 select pg_temp.patch_fn('app.damage_claim_decide(jsonb)'::regprocedure, $old$'/subcontractor/jobs/' || j.id$old$, $new$'/jobs/' || j.id$new$);
 select pg_temp.patch_fn('app.data_check_remind(jsonb)'::regprocedure, $old$ on your company record', '/subcontractor',$old$, $new$ on your company record', '',$new$);

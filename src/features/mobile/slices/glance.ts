@@ -45,7 +45,8 @@ async function handle(ctx: MobileCtx): Promise<Response> {
   const who = { kind: ctx.route.auth, email: ctx.email, session: ctx.session };
   switch (ctx.route.path) {
     case '/glance': case '/crew/glance': return open(who, ctx.body);
-    case '/staff/glance': return staffDoor(ctx, (me) => open({ kind: 'staff', staff_id: me.id }, ctx.body));
+    // a suspended person gets through to the database, whose "sign in again" makes the app empty the widget
+    case '/staff/glance': return staffDoor(ctx, (me) => open({ kind: 'staff', staff_id: me.id }, ctx.body), { suspended: true });
     case '/glance/card': case '/crew/glance/card': {
       const c = readCard(ctx.body);
       return c ? done(await server('glance_card', { ...c, ...who })) : fail('That is not a card.', 'bad_request', 400);
