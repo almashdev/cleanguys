@@ -39,7 +39,7 @@ export function ChatButton({ words = false }: { words?: boolean }) {
       <View style={{ minWidth: HIT, height: HIT, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.s, paddingHorizontal: words ? space.m : 0 }}>
         <View>
           <Icon name="chat" size={22} color={c.ink} />
-          {s.unread > 0 ? <View style={{ position: 'absolute', top: -7, right: -9, minWidth: 18, height: 18, borderRadius: 9, backgroundColor: c.ink, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 }}><Text maxFontSizeMultiplier={1.2} style={{ color: c.onInk, fontSize: 11, fontWeight: '700' }}>{s.unread}</Text></View> : null}
+          {s.unread > 0 ? <View style={{ position: 'absolute', top: -7, right: -9, minWidth: 20, height: 20, borderRadius: 10, backgroundColor: c.ink, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 }}><Text maxFontSizeMultiplier={1.2} style={{ color: c.onInk, fontSize: type.small, fontWeight: '700' }}>{s.unread}</Text></View> : null}
         </View>
         {words ? <Text style={{ color: c.ink, fontSize: type.body, fontWeight: '600' }}>Chat</Text> : null}
       </View>
