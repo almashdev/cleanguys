@@ -14,6 +14,7 @@ import { askChange, cancelJob, rateJob, saveContact } from '@/server/actions/cli
 import { clientEmail } from '@/server/client';
 import { JobMore } from '@/features/client/after/JobMore';
 import { withSignedUrls } from '@/server/legacy-portal';
+import { phoneDisplay } from '@/server/facts';
 
 interface Job {
   id: string; job_number: string; status: string; service: string; address: { line1?: string; city?: string; postal?: string } | null; date: string | null; start: string | null; end: string | null;
@@ -96,7 +97,7 @@ export default async function ClientJob({ params }: { params: Promise<{ id: stri
           <div className="mt-3"><ClientForm action={saveContact} label="Save the contact" hidden={{ job_id: j.id }}>
             <p className="text-sm text-slate-700">The crew calls this person on the day if they need access. Clear both boxes to remove them.</p>
             <label className={labelCls}>Name<input name="name" defaultValue={j.alt_contact.name ?? ''} maxLength={120} className={field} /></label>
-            <label className={labelCls}>Mobile phone<input name="phone" type="tel" defaultValue={j.alt_contact.phone ?? ''} className={field} /></label>
+            <label className={labelCls}>Mobile phone<input name="phone" type="tel" defaultValue={phoneDisplay(j.alt_contact.phone ?? '')} className={field} /></label>
           </ClientForm></div></details>
       ) : null}
       {j.can_change ? (

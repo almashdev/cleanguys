@@ -10,6 +10,7 @@ import { DateField } from '../../ui/fields';
 import { torontoToday, shortDay } from '../../ui/month';
 import { JobMore } from './JobMore';
 import { Check, Choice, Facts, Loaded, Msg, Section, Stars, Steps, toneOf, cl, useAct, useLoad } from './parts';
+import { phoneText } from '../../ui/phone';
 
 function Rate({ j, reload }: { j: JobView; reload: () => Promise<void> }) {
   const act = useAct(); const [stars, setStars] = useState(j.my_rating?.stars ?? 5); const [note, setNote] = useState(j.my_rating?.note ?? '');
@@ -26,7 +27,7 @@ function Rate({ j, reload }: { j: JobView; reload: () => Promise<void> }) {
   );
 }
 function Contact({ j, reload }: { j: JobView; reload: () => Promise<void> }) {
-  const act = useAct(); const [open, setOpen] = useState(false); const [name, setName] = useState(j.alt_contact.name ?? ''); const [phone, setPhone] = useState(j.alt_contact.phone ?? '');
+  const act = useAct(); const [open, setOpen] = useState(false); const [name, setName] = useState(j.alt_contact.name ?? ''); const [phone, setPhone] = useState(phoneText(j.alt_contact.phone ?? ''));
   return (
     <Card>
       <Button kind="quiet" title="Someone else lets the crew in" onPress={() => setOpen(!open)} />

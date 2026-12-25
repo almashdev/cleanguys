@@ -5,6 +5,7 @@ import { docLabel, STEP_LABEL, subFile } from '@/features/subs/labels';
 import { longDay } from '@/lib/money';
 import { saveSubBank, saveSubProfile, startSubAgreement, uploadSubDocument } from '@/server/actions/sub';
 import { subCall, type SubHome } from '@/server/sub';
+import { phoneDisplay } from '@/server/facts';
 
 const input = 'mt-1 block min-h-11 w-full rounded-md border border-slate-300 bg-white px-2';
 const done = (ok: boolean) => <span className={`ml-2 rounded-full px-2 py-0.5 text-xs font-semibold ${ok ? 'bg-emerald-100 text-emerald-900' : 'bg-amber-100 text-amber-900'}`}>{ok ? 'Done' : 'To do'}</span>;
@@ -27,7 +28,7 @@ export default async function Onboarding({ searchParams }: { searchParams: Promi
               <label className="text-sm font-semibold">Legal business name<input name="legal_name" defaultValue={c.legal_name ?? ''} required maxLength={160} className={input} /></label>
               <label className="text-sm font-semibold">Contact person<input name="contact_name" defaultValue={c.contact_name ?? ''} required maxLength={120} autoComplete="name" className={input} /></label>
               <label className="text-sm font-semibold">Business number (optional)<input name="business_number" defaultValue={c.business_number ?? ''} maxLength={20} placeholder="123456789RT0001" className={input} /></label>
-              <label className="text-sm font-semibold">Phone<input name="phone" type="tel" defaultValue={c.phone ?? ''} required autoComplete="tel" className={input} /></label>
+              <label className="text-sm font-semibold">Phone<input name="phone" type="tel" defaultValue={phoneDisplay(c.phone ?? '')} required autoComplete="tel" className={input} /></label>
               <label className="text-sm font-semibold sm:col-span-2">Business address<input name="address" defaultValue={c.address ?? ''} required maxLength={200} autoComplete="street-address" className={input} /></label>
               <label className="text-sm font-semibold">City<input name="city" defaultValue={c.city ?? ''} required maxLength={80} className={input} /></label>
               <label className="text-sm font-semibold">Postal code<input name="postal" defaultValue={c.postal ?? ''} maxLength={10} autoComplete="postal-code" className={input} /></label>

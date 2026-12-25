@@ -5,6 +5,7 @@ import { Card, PageTitle, Pill, when } from '@/features/staff/ui';
 import { dollars, longDay } from '@/lib/money';
 import { sendPartnerQuote } from '@/server/actions/sub';
 import { subCall } from '@/server/sub';
+import { phoneDisplay } from '@/server/facts';
 
 interface Lead { id: string; number: string; name: string; email: string; phone: string | null; address: string | null; city: string | null; postal: string | null; service: string; preferred_date: string | null; notes: string | null; status: string; created_at: string;
   from_cents: number | null; floor_cents: number | null; quote: { number: string; status: string; total_cents: number; tax_cents: number; deposit_cents: number; sent_at: string | null; lines: Array<{ label: string; quantity: number; total_cents: number }> } | null }
@@ -25,7 +26,7 @@ export default async function SiteLead({ params }: { params: Promise<{ id: strin
       <div className="space-y-6">
         <Card title="The request" action={<Pill value={l.status} />}>
           <dl className="grid gap-2 text-sm sm:grid-cols-2">
-            <div><dt className="text-slate-700">Client</dt><dd className="font-semibold">{l.name} · {l.email}{l.phone ? ` · ${l.phone}` : ''}</dd></div>
+            <div><dt className="text-slate-700">Client</dt><dd className="font-semibold">{l.name} · {l.email}{l.phone ? ` · ${phoneDisplay(l.phone)}` : ''}</dd></div>
             <div><dt className="text-slate-700">Property</dt><dd className="font-semibold">{[l.address, l.city, l.postal].filter(Boolean).join(', ')}</dd></div>
             <div><dt className="text-slate-700">Preferred date</dt><dd className="font-semibold">{l.preferred_date ? longDay(l.preferred_date) : 'Any'}</dd></div>
           </dl>

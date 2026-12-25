@@ -5,6 +5,7 @@ import { Card, PageTitle } from '@/features/staff/ui';
 import { server } from '@/lib/db';
 import { deleteAccount, saveProfile } from '@/server/actions/client';
 import { clientEmail } from '@/server/client';
+import { phoneDisplay } from '@/server/facts';
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const two = (n: number) => String(n).padStart(2, '0');
@@ -21,7 +22,7 @@ export default async function Settings() {
       <Card title="Your details">
         <ClientForm action={saveProfile} label="Save">
           <label className={labelCls}>Name<input name="name" defaultValue={c?.name ?? ''} maxLength={120} autoComplete="name" className={field} /></label>
-          <label className={labelCls}>Mobile phone<input name="phone" type="tel" defaultValue={c?.phone ?? ''} autoComplete="tel" className={field} /></label>
+          <label className={labelCls}>Mobile phone<input name="phone" type="tel" defaultValue={phoneDisplay(c?.phone ?? '')} autoComplete="tel" className={field} /></label>
           <label className="flex items-start gap-3 text-sm"><input type="checkbox" name="texts_on" defaultChecked={c?.texts_on ?? true} role="switch" className="switch" /><span><span className="font-semibold">Text me when it is urgent</span><br />A card that did not go through, your crew on the way, your job done. Emails always come.</span></label>
           <label className={labelCls}>Address<input name="address" defaultValue={c?.address ?? ''} maxLength={200} autoComplete="street-address" className={field} /></label>
           <label className={labelCls}>City<input name="city" defaultValue={c?.city ?? ''} maxLength={80} autoComplete="address-level2" className={field} /></label>

@@ -11,6 +11,7 @@ import { staffTierLine, type RewardStatus } from '@/features/client/rewards';
 import { WeatherSource } from '@/features/staff-ops/WeekGrid';
 import { JobSubs } from '@/features/subs/JobSubs';
 import { DataCheckPopup, type Issue } from '@/features/checks/DataCheckPopup';
+import { phoneDisplay } from '@/server/facts';
 
 interface Pay { id: string; reference: string; kind: string; method: string; status: string; amount_cents: number; captured_cents: number; refunded_cents: number; card: string | null; error: string | null; note: string | null; created_at: string }
 interface Job {
@@ -138,8 +139,8 @@ export default async function JobPage({ params, searchParams }: { params: Promis
           </Card>
         </div>
         <div className="min-w-0 space-y-6">
-          <Card title="Client">{j.client ? <p className="text-sm">{j.client.name ?? 'No name'}<br />{j.client.email}<br />{j.client.phone ?? 'No phone'}{j.rewards ? <span className="mt-2 block" data-testid="client-tier">{staffTierLine(j.rewards)}</span> : null}</p> : <Empty>No client record.</Empty>}
-            {j.alt_contact ? <p className="mt-3 text-sm">Lets the crew in: {j.alt_contact.name}{j.alt_contact.phone ? `, ${j.alt_contact.phone}` : ''}</p> : null}</Card>
+          <Card title="Client">{j.client ? <p className="text-sm">{j.client.name ?? 'No name'}<br />{j.client.email}<br />{j.client.phone ? phoneDisplay(j.client.phone) : 'No phone'}{j.rewards ? <span className="mt-2 block" data-testid="client-tier">{staffTierLine(j.rewards)}</span> : null}</p> : <Empty>No client record.</Empty>}
+            {j.alt_contact ? <p className="mt-3 text-sm">Lets the crew in: {j.alt_contact.name}{j.alt_contact.phone ? `, ${phoneDisplay(j.alt_contact.phone)}` : ''}</p> : null}</Card>
           <Card title="Repeat visits">
             {j.series ? (
               <div className="space-y-3 text-sm"><p>{j.series.number}: every {j.series.every_weeks === 1 ? 'week' : `${j.series.every_weeks} weeks`}, next {longDay(j.series.next_on)}{j.series.until_on ? `, until ${longDay(j.series.until_on)}` : ''} <Pill value={j.series.status} /></p>

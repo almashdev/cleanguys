@@ -4,7 +4,7 @@ import { FLEET_COPY } from '@/features/site-pages/fleet';
 import { ActionForm } from '@/features/staff/ActionForm';
 import { Card, PageTitle } from '@/features/staff/ui';
 import { crewAccount } from '@/server/actions/crew';
-import { catalogue } from '@/server/facts';
+import { catalogue, phoneDisplay } from '@/server/facts';
 import { crewCall, signedUrl } from '@/server/legacy-portal';
 
 interface Account { name: string; phone: string | null; email: string; plan: string; logo_key: string | null; logo_url: string | null; services: string[]; service_areas: string[] }
@@ -26,7 +26,7 @@ export default async function FleetAccountPage() {
             {logo ? <div className="relative h-20 w-20 overflow-hidden rounded-lg border border-slate-200 bg-white"><Image src={logo} alt={`${a.name} logo`} fill unoptimized className="object-contain" /></div> : null}
             <label className="w-full text-sm font-semibold">Logo (PNG or JPEG, optional)<input type="file" name="logo" accept="image/jpeg,image/png" className="mt-1 block min-h-11 w-full text-sm font-normal" /></label>
             <label className="w-full text-sm font-semibold">Company name<input name="name" required maxLength={120} defaultValue={a.name} autoComplete="organization" className={deskInput} /></label>
-            <label className="w-full text-sm font-semibold">Phone<input name="phone" type="tel" maxLength={40} defaultValue={a.phone ?? ''} autoComplete="tel" className={deskInput} /></label>
+            <label className="w-full text-sm font-semibold">Phone<input name="phone" type="tel" maxLength={40} defaultValue={phoneDisplay(a.phone ?? '')} autoComplete="tel" className={deskInput} /></label>
             {boxes('services', 'Services you do', c.services, a.services)}
             {boxes('service_areas', 'Where you work', c.areas, a.service_areas)}
           </ActionForm>

@@ -7,6 +7,7 @@ import { door, Refusal } from '@/lib/db';
 import { dollars } from '@/lib/money';
 import { setDispute } from '@/server/actions/staff';
 import { requireStaff } from '@/server/session';
+import { phoneDisplay } from '@/server/facts';
 
 interface Charge { id: string; label: string; amount_cents: number; tax_cents: number; evidence_status: string; note: string | null; override_reason: string | null; evidence: { photos: number; items: Array<{ kind: string; key: string | null; note: string | null; at: string }> } | null }
 interface Pack {
@@ -53,7 +54,7 @@ export default async function DisputePage({ params }: { params: Promise<{ id: st
           <div className="mt-4 print:hidden"><ActionForm action={setDispute} label="Save notes" tone="quiet" hidden={{ id: c.id }}><label className="w-full text-sm font-semibold">Notes added to the letter<textarea name="notes" defaultValue={c.notes ?? ''} rows={3} maxLength={4000} className="mt-1 block w-full rounded-md border border-slate-300 p-2" /></label></ActionForm></div>
         </Card>
         <Card title="1. The client and the agreement">
-          <p className="text-sm">{p.client?.name ?? 'Client'} · {p.client?.email} · {p.client?.phone ?? 'no phone'}</p>
+          <p className="text-sm">{p.client?.name ?? 'Client'} · {p.client?.email} · {p.client?.phone ? phoneDisplay(p.client.phone) : 'no phone'}</p>
           {p.request ? <p className="text-sm">Quote request {p.request.number}, sent {when(p.request.created_at)}{p.request.source ? ` (came from ${p.request.source})` : ''}.</p> : null}
           {p.quote ? <p className="text-sm">Quote {p.quote.number} for {dollars(p.quote.total_cents)}{p.quote.signed_at ? `, signed ${when(p.quote.signed_at)}` : ', not signed'}{p.quote.deposit_paid_at ? `; deposit ${dollars(p.quote.deposit_cents)} paid ${when(p.quote.deposit_paid_at)}` : ''}.</p> : <Empty>No quote on this job.</Empty>}
           <H>Signing proof</H>

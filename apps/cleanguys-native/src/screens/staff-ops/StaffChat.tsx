@@ -11,6 +11,7 @@ import { useGo } from '../../nav';
 import { beside } from '../../ui/split';
 import { SwitchRow, ListPage } from '../staff/parts';
 import { ops } from './parts';
+import { phoneText } from '../../ui/phone';
 
 // The site's /staff/chat (kit chat inbox): every visitor chat, the assistant's replies and the hand-overs waiting for a
 // person. The list and the open chat read again every 4 seconds while on screen. Take over, reply, add a staff-only note,
@@ -72,7 +73,7 @@ function Open({ id }: { id: string }) {
     <Screen>
       <H1>{t.name ?? t.number}</H1>
       <Badge kind={t.status === 'waiting' ? 'warn' : t.status === 'closed' ? 'accent' : 'ok'}>{CHAT_WORDS[t.status] ?? t.status}</Badge>
-      <P quiet>{[t.email, t.phone, t.page].filter(Boolean).join(' · ') || 'No contact yet'}{t.visitor_online ? ' · on the site now' : ''}</P>
+      <P quiet>{[t.email, t.phone && phoneText(t.phone), t.page].filter(Boolean).join(' · ') || 'No contact yet'}{t.visitor_online ? ' · on the site now' : ''}</P>
       {t.reason ? <Note kind="warn">{`Handed over: ${t.reason}`}</Note> : null}
       {t.status !== 'human' && t.status !== 'closed' ? <Button title="Take this chat" busy={busy} onPress={() => act('take')} /> : null}
       {t.status === 'human' ? <Button kind="quiet" title="Hand back" busy={busy} onPress={() => act('release')} /> : null}

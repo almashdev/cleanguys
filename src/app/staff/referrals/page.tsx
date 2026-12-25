@@ -6,6 +6,7 @@ import { door, Refusal } from '@/lib/db';
 import { dollars } from '@/lib/money';
 import { addReferralPartner, changeReferralPartner, prepareReferralPayout } from '@/server/actions/referrals';
 import { requireStaff } from '@/server/session';
+import { phoneDisplay } from '@/server/facts';
 
 interface Row { id: string; name: string; kind: string; code: string; link: string; active: boolean; leads: number; jobs: number; earned_cents: number; sent_cents: number; preparing_cents: number; owed_cents: number }
 interface One extends Row { email: string; phone: string | null; lines: Array<{ id: string; at: string; job_id: string; job_number: string; base_cents: number; rate_bp: number; cents: number }>;
@@ -28,7 +29,7 @@ export default async function Referrals({ searchParams }: { searchParams: Promis
         {o ? (
           <Card title={o.name} action={<Pill value={o.active ? 'active' : 'paused'} />}>
             <div data-testid="referral-one" className="space-y-5 text-sm">
-              <p>{KIND[o.kind]} · <a className="underline" href={`mailto:${o.email}`}>{o.email}</a>{o.phone ? ` · ${o.phone}` : ''}</p>
+              <p>{KIND[o.kind]} · <a className="underline" href={`mailto:${o.email}`}>{o.email}</a>{o.phone ? ` · ${phoneDisplay(o.phone)}` : ''}</p>
               <p>Link for clients: <CopyTag tag={o.link} /></p>
               <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">{([['Leads', o.leads], ['Earned', signed(o.earned_cents)], ['Paid out', dollars(o.sent_cents)], ['Owed', signed(o.owed_cents)]] as const).map(([k, x]) => <div key={k}><dt className="text-slate-700">{k}</dt><dd className="text-lg font-bold">{x}</dd></div>)}</dl>
               {finance ? o.owed_cents >= Math.max(d.min_cents, 1) ? <ActionForm action={prepareReferralPayout} label="Prepare the payout" hidden={{ id: o.id, cents: String(o.owed_cents) }} />
