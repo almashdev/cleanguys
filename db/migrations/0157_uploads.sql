@@ -1,4 +1,4 @@
--- 0155 (almash REQ-112): photos and files go to the server behind the person. A photo sent twice (a lost answer, a retry) is stored and
+-- 0157 (almash REQ-112): photos and files go to the server behind the person. A photo sent twice (a lost answer, a retry) is stored and
 -- recorded once, only for the account that sent it; what is sent and never saved is removed after 9 days.
 -- Test: db/tests/99_uploads.sql.
 -- From here to the next numbered part: @almash/kit sql/uploads.sql.tmpl.
@@ -126,4 +126,4 @@ select pg_temp.patch_fn('app.client_problem_add(jsonb)'::regprocedure, $old$left
 select pg_temp.patch_fn('app.sub_document_add(jsonb)'::regprocedure, $old$p ->> 'file_key', v_exp) returning * into d;$old$, $new$p ->> 'file_key', v_exp) returning * into d;
   delete from app.quote_upload where key = d.file_key and request_id is null;$new$);
 
-update app.schema_marker set version = 155, applied_at = now();
+update app.schema_marker set version = 157, applied_at = now();

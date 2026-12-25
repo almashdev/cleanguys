@@ -1,4 +1,4 @@
--- 0155 (REQ-112): photos sent behind the person. One photo per upload, for the account that sent it only; nothing waits for ever.
+-- 0157 (REQ-112): photos sent behind the person. One photo per upload, for the account that sent it only; nothing waits for ever.
 select test.suite('99 uploads');
 create function pg_temp.sha(p text) returns text language sql as $$ select encode(sha256(convert_to(p, 'UTF8')), 'hex') $$;
 create function pg_temp.up(p_name text, p_owner text, p_key text, p_more jsonb default '{}') returns jsonb language sql as $$
