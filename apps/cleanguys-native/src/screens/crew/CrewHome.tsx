@@ -1,8 +1,9 @@
+import { Linking } from 'react-native';
 import { Card, H1, H2, P, Button, Reveal } from '@almash/kit/native-app/ui';
 import { money } from '../../api';
 import { useGo } from '../../nav';
 import { LinkRow } from '../../ui/rows';
-import { longDay, when, type Dashboard } from '../../api/crew';
+import { directions, longDay, when, type Dashboard } from '../../api/crew';
 import { JobCard } from './JobCard';
 import { useOpenPath } from './links';
 import { flushNow, useWaiting } from './offline';
@@ -18,6 +19,7 @@ export function CrewHome() {
   if (!d) return <PageList items={[<Waiting key="w" err={err} offline={offline} retry={reload} />]} onRefresh={reload} />;
   const c = d.copy; const st = d.company.status;
   const today = s.shown.filter((j) => d.today.some((t) => t.id === j.id)); const upcoming = s.shown.filter((j) => !d.today.some((t) => t.id === j.id));
+  const route = d.today.map((j) => j.address).filter(Boolean);
   const items = [
     <H1 key="t">{d.company.name}</H1>,
     ...(d.checks.length ? [<Card key="checks"><H2>{d.checks.some((i) => i.severity === 'blocking') ? 'Fix before going on: your company record' : 'Please check: your company record'}</H2>
@@ -29,6 +31,7 @@ export function CrewHome() {
     <H2 key="oh">{c.offersTitle ?? ''}</H2>,
     ...(d.offers.length ? d.offers.map((o, i) => <Reveal key={o.offer_id} i={i}><Card><LinkRow title={`${o.service} on ${longDay(o.date)}`} detail={[o.area ?? o.city, `open until ${when(o.expires_at)}`].filter(Boolean).join(' · ')} trailing={money(o.offer_payout_cents)} status={o.mode === 'assigned' ? 'Offered to you' : 'First to accept'} tone="warn" onPress={() => open(o.id)} /></Card></Reveal>) : [<P key="oe" quiet>{c.offersEmpty}</P>]),
     <H2 key="th">{c.todayTitle ?? ''}</H2>,
+    ...(route.length > 1 ? [<Button key="route" kind="quiet" title="Route for the day" onPress={() => Linking.openURL(directions(route))} />] : []),
     ...(today.length ? today.map((j, i) => <Reveal key={j.id} i={i}><JobCard j={j} open={open} /></Reveal>) : [<P key="te" quiet>{c.todayEmpty}</P>]),
     <H2 key="uh">{c.upcomingTitle ?? ''}</H2>,
     ...(upcoming.length ? upcoming.map((j, i) => <Reveal key={j.id} i={i}><JobCard j={j} open={open} /></Reveal>) : [<P key="ue" quiet>{c.upcomingEmpty}</P>]),

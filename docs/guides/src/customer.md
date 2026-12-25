@@ -57,7 +57,7 @@ Your quote comes by email with a button to see and book it. The page is private 
 1. Open the invoice email and press **Pay your invoice**. The page shows every line, what is paid and what is left.
 2. Press the pay button and pay by card. Your receipt comes by email.
 3. Prefer e-transfer or a cheque? Reply to the invoice email and we send the details.
-4. Got a gift card? Open **Have a gift card?** on the invoice, or on your quote once it is signed, type the code and press **Use my gift card**. Use all of it or a part; what is left stays on the card.
+4. Got a gift card? Open **Have a gift card?** on the invoice, or on your quote once it is signed, type the code and press **Use my gift card**. Use all of it or a part; what is left stays on the card. The CleanGuys app has the same button, and **Gift cards** and **Documents** in its menu.
 
 ## Tip your crew {#tip}
 > blurb: Thank the crew after the job.

@@ -5,6 +5,7 @@ import { space } from '@almash/kit/native-app/theme';
 import { n } from '../../api/staff';
 import type { ScreenProps } from '../../slice';
 import { useGo } from '../../nav';
+import { beside } from '../../ui/split';
 import { ActForm, Chips, Go, ListPage, Pill, useRead, when } from './parts';
 
 // The site's /staff/leads: every form on the site, newest first. Take a lead to make it yours.
@@ -12,7 +13,7 @@ interface Lead { id: string; created_at: string; status: string; form: string; n
 const WHO = [['all', 'Everyone'], ['unassigned', 'No owner'], ['mine', 'Mine']] as const;
 const STATUS = [['open', 'Open'], ['new', 'New'], ['contacted', 'Contacted'], ['quoted', 'Quoted'], ['won', 'Won'], ['lost', 'Lost'], ['all', 'All']] as const;
 
-export function StaffLeads({ params }: Partial<ScreenProps>) {
+function List({ params }: Partial<ScreenProps>) {
   const go = useGo();
   const [who, setWho] = useState(WHO.some(([k]) => k === params?.who) ? params!.who! : 'all');
   const [status, setStatus] = useState(STATUS.some(([k]) => k === params?.status) ? params!.status! : 'open');
@@ -33,3 +34,4 @@ export function StaffLeads({ params }: Partial<ScreenProps>) {
       )} />
   );
 }
+export const StaffLeads = beside({ opens: ['StaffLead'], title: 'Leads', icon: 'user', empty: 'Choose a lead to see it here.' }, List);

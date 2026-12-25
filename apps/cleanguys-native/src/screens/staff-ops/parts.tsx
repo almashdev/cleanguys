@@ -4,13 +4,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, Linking, Text, View } from 'react-native';
 import Constants from 'expo-constants';
-import { File, Paths } from 'expo-file-system';
-import * as Sharing from 'expo-sharing';
 import * as DocumentPicker from 'expo-document-picker';
 import { Button, Card, H2, Note, P, Row, success } from '@almash/kit/native-app/ui';
 import { space, type, useTheme } from '@almash/kit/native-app/theme';
 import { api } from '../../session';
-import { createStaffOpsApi, type Copy, type Done, type FileData, type Vals } from '../../api/staff-ops';
+import { createStaffOpsApi, type Copy, type Done, type Vals } from '../../api/staff-ops';
 import { guideBlocks, type GuideBlock, type Run } from '../../api/crew-guide';
 import { missing } from '../../api/staff';
 import { Fold, FormFields, formLook, type F } from '../staff/parts';
@@ -95,20 +93,6 @@ function Block({ b }: { b: GuideBlock }) {
 }
 /** One guide section's HTML, drawn natively. */
 export function GuideBody({ html }: { html: string }) { return <View style={{ gap: space.s }}>{guideBlocks(html).map((b, i) => <Block key={i} b={b} />)}</View>; }
-
-/** A file the server sent as base64: an image comes back as a data address to show here; anything else (a PDF) is saved to
- *  the cache and handed to the phone's own viewer. Returns words to show when it failed. */
-export async function openFile(f: FileData): Promise<{ image: string | null; error: string | null }> {
-  if (f.type.startsWith('image/')) return { image: `data:${f.type};base64,${f.data}`, error: null };
-  try {
-    const file = new File(Paths.cache, f.name.replace(/[^A-Za-z0-9._-]/g, '-'));
-    if (file.exists) file.delete();
-    file.create(); file.write(Uint8Array.from(atob(f.data), (ch) => ch.charCodeAt(0)));
-    if (!(await Sharing.isAvailableAsync())) return { image: null, error: 'This phone cannot open a PDF from here.' };
-    await Sharing.shareAsync(file.uri, { mimeType: f.type, dialogTitle: f.name });
-    return { image: null, error: null };
-  } catch { return { image: null, error: 'The file could not be opened. Check your signal and try again.' }; }
-}
 
 /** A PDF or photo file chosen from the phone as base64, at most 8 MB; null when the person cancels, words when refused. */
 export async function chooseDoc(): Promise<{ data: string } | { error: string } | null> {

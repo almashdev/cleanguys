@@ -105,12 +105,3 @@ export function nextDays(from: Date, n = 60): Array<{ value: string; label: stri
   }
   return out;
 }
-
-/** The first thing missing from the quote form, in the words the site's form uses, or null. */
-export function quoteProblems(v: { name: string; phone: string; email: string; service: string }): string[] {
-  const p: string[] = [];
-  if (v.name.trim().length < 2) p.push('Add your full name.');
-  if (!v.phone.trim() && !v.email.trim()) p.push('Add a phone number or an email address.');
-  if (!v.service) p.push('Choose the service you need.');
-  return p;
-}

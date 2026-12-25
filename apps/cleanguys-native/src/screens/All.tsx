@@ -1,19 +1,22 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { Card, Field, H1, H2 } from '@almash/kit/native-app/ui';
 import { space } from '@almash/kit/native-app/theme';
 import { useSession } from '../app-session';
 import { Screen } from '../guide-scroll';
 import { matchLink } from '../links';
-import { VIEW_LABEL, findIn, groupsFor, staffRole, type ViewId } from '../menu';
+import { GIFTS, VIEW_LABEL, findIn, groupsFor, staffRole, type ViewId } from '../menu';
 import { useGo } from '../nav';
 import { allLinks, allScreens } from '../slices';
+import { cl } from './client/parts';
 import { Empty, LinkRow, Lined } from '../ui/rows';
 
 /** The last tab of every portal: each page this person may open, in groups, with a search; then the other portals and this phone's settings. */
 export function All({ view, views, setView }: { view: ViewId; views: ViewId[]; setView: (v: ViewId) => void }) {
   const go = useGo(); const { roles, fns } = useSession(); const [q, setQ] = useState('');
-  const groups = findIn(groupsFor(view, staffRole(fns)), q);
+  const [gifts, setGifts] = useState(false);
+  useEffect(() => { let live = true; cl.gifts().then((r) => { if (live) setGifts(r.ok && r.data.shown); }).catch(() => undefined); return () => { live = false; }; }, []);
+  const groups = findIn(groupsFor(view, staffRole(fns)).map((g) => ({ ...g, items: g.items.filter((x) => x !== GIFTS || gifts) })), q);
   const others = views.filter((v) => v !== view);
   return (
     <Screen>

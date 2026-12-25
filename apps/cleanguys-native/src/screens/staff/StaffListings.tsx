@@ -20,7 +20,7 @@ export function StaffListings() {
       {d ? <>
         <Section title="Where we stand, per service" i={0}>
           {need.length ? <Note kind="warn">Contractors needed for: {need.map((s) => s.name).join(', ')}.</Note> : null}
-          {d.services.map((s) => <P key={s.slug}>{`${s.name}: ${s.crews} active crews${s.needs_contractors ? ' (needs more)' : ''} · ${s.contractor_listings} listings for contractors · ${s.customer_listings} for clients`}</P>)}
+          {d.services.map((s) => <P key={s.slug}>{`${s.name}: ${s.crews === 1 ? '1 active crew' : `${s.crews} active crews`}${s.needs_contractors ? ' (needs more)' : ''} · ${s.contractor_listings} listings for contractors · ${s.customer_listings} for clients`}</P>)}
         </Section>
         <Section title="Write a listing" i={1}>
           <ActForm name="draftListing" label="Write the draft" onDone={r.reload} fields={[

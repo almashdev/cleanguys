@@ -1,9 +1,10 @@
 import * as SecureStore from 'expo-secure-store';
 import { randomUUID } from 'expo-crypto';
+import { sentBy } from './api/client';
 
 // Small things this phone keeps for the site-wide widgets (the website keeps them in localStorage): the cookie choice, the
 // visitor id and the live chat's conversation token. Sign-in tokens are session.ts's job and never live here.
-const K = { cookies: 'cleanguys.cookies', vid: 'cleanguys.vid', chat: 'cleanguys.chat' };
+const K = { cookies: 'cleanguys.cookies', vid: 'cleanguys.vid', chat: 'cleanguys.chat', sent: 'cleanguys.sent-by' };
 const opts: SecureStore.SecureStoreOptions = { keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY };
 const get = (k: string) => SecureStore.getItemAsync(k, opts).catch(() => null);
 const put = (k: string, v: string | null) => (v ? SecureStore.setItemAsync(k, v, opts) : SecureStore.deleteItemAsync(k, opts)).catch(() => undefined);
@@ -17,3 +18,7 @@ export const keepCookieChoice = (c: CookieChoice) => put(K.cookies, c);
 
 export const chatToken = () => get(K.chat);
 export const keepChatToken = (t: string | null) => put(K.chat, t);
+
+/** Who sent this client, kept from the link that opened the app until a quote request goes out (the website keeps it for the visit). */
+export async function keptSentBy(): Promise<{ ref?: string; friend?: string }> { return sentBy(await get(K.sent)); }
+export const keepSentBy = (s: { ref?: string; friend?: string } | null) => put(K.sent, s && (s.ref || s.friend) ? `?${s.ref ? `ref=${s.ref}` : ''}${s.friend ? `&friend=${s.friend}` : ''}` : null);

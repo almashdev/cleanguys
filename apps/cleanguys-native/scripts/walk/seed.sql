@@ -40,6 +40,22 @@ select public.server('submit_quote_request', '{"service":"pressure-washing","ema
 select public.server('submit_quote_request', '{"service":"driveway-sealing","email":"lee@example.test","name":"Lee Lead","phone":"+14165550143","city":"Oakville","message":"Double driveway"}');
 select public.server('submit_contact', '{"email":"sam@example.test","name":"Sam Contact","message":"Do you clean gutters in winter?"}');
 
+-- what the newer pages show: gift cards on sale (one paid, one free, one waiting), a referral partner with a lead, price ranges, a
+-- windy day on today's job, a gate code for the crew, and a client's report on a finished job
+select pg_temp.d('ja', 'admin_do', 'setting_set', '{"key":"gift_cards_on","value":true}');
+select public.server('gift_buy_begin', jsonb_build_object('token_sha256', pg_temp.sha('gift-' || k), 'amount', a, 'buyer_name', 'Bo Buyer', 'buyer_email', 'bo@example.test', 'to_name', 'Rita Receiver', 'to_email', 'rita@example.test', 'message', 'Enjoy')) ->> 'reference' as ref from (values ('paid', '100'), ('waits', '50')) g(k, a);
+select pg_temp.pay((select number from app.gift_card where amount_cents = 10000));
+select pg_temp.d('jf', 'staff_do', 'gift_free', '{"amount":"25","to_name":"Nia Test","to_email":"nia@example.test","message":"Sorry for the wait","reason":"The crew came late"}');
+select pg_temp.d('js', 'staff_do', 'referral_add', '{"name":"Riley Realtor","kind":"realtor","email":"riley@example.test","phone":"+14165550181"}');
+select pg_temp.d('js', 'staff_do', 'referral_add', '{"name":"Parkside Property Management","kind":"property_manager","email":"park@example.test"}');
+select pg_temp.d('js', 'staff_do', 'referral_lead', jsonb_build_object('id', (select lead_id from app.quote_request where email = 'lee@example.test'), 'code', (select code from app.referral_partner where email = 'riley@example.test')));
+select pg_temp.d('ja', 'admin_do', 'quote_rate_save', jsonb_build_object('slug', slug, 'base', '180', 'storey', '60', 'medium_pct', '20', 'large_pct', '50', 'xlarge_pct', '90', 'spread_pct', '15')) from app.service where slug in ('window-cleaning', 'gutter-cleaning');
+select public.server('submit_quote_request', '{"service":"window-cleaning","services":["window-cleaning","gutter-cleaning"],"details":{"storeys":"2","property":"medium"},"access_notes":"Gate code 4417, dog in the yard","email":"max@example.test","name":"Max Many","phone":"+14165550144","city":"Ajax","address":"14 Test Lane","message":"Both before the long weekend, please."}');
+update app.quote_request set access_notes = 'Gate code 4417, dog in the yard' where id = (select q.quote_request_id from public.cleanguys_quotes q where q.job_id = (select id from j where k = 'today'));
+select pg_temp.sv('weather_save', jsonb_build_object('stations', jsonb_build_array(jsonb_build_object('name', 'Ajax', 'lat', 43.86, 'lng', -79.04, 'days',
+  (select jsonb_agg(jsonb_build_object('day', pg_temp.day(n), 'wet_pct', case when n < 2 then 80 else 0 end, 'wind_kmh', case when n < 2 then 60 else 10 end, 'low_c', 5, 'high_c', 12, 'text', case when n < 2 then 'Rain and strong wind.' else 'Sunny.' end)) from generate_series(0, 6) n)))));
+select public.server('client_problem_add', jsonb_build_object('email', 'nia@example.test', 'job_id', (select id from j where k = 'paid'), 'kind', 'missed', 'body', 'The back gutter was not cleaned.'));
+
 -- staff on their phones: one app sign-in per role, checked with the hub far in the future so the walk never waits on it
 select public.server('staff_app_session_start', jsonb_build_object('token_sha256', pg_temp.sha(pg_temp.key(r.role)), 'staff_id', s.id, 'sid', 'walk-' || r.role, 'aal', 'aal2', 'sfa', extract(epoch from now())::bigint, 'mv', 1, 'device', 'Walk phone'))
   from (values ('admin', 'ja'), ('sales', 'js'), ('dispatch', 'jd'), ('finance', 'jf')) r(role, who) join app.staff s on s.id = test.id('staff:' || r.who);
@@ -61,4 +77,4 @@ select jsonb_build_object('today', (select id from j where k = 'today'), 'soon',
   'company', (select id from co), 'quote_token', (select q ->> 'token' from oq), 'quote', (select q ->> 'id' from oq), 'invoice_token', (select view_token from public.cleanguys_invoices where job_id = (select id from j where k = 'done')),
   'paid_invoice_token', (select view_token from public.cleanguys_invoices where job_id = (select id from j where k = 'paid')),
   'request_token', (select view_token from app.quote_request where email = 'nia@example.test' order by number desc limit 1),
-  'tip_token', (select tip_token from public.cleanguys_jobs where id = (select id from j where k = 'done')), 'review_token', (select token from app.job_review_ask where job_id = (select id from j where k = 'done')), 'lead', (select lead_id from app.quote_request where email = 'lee@example.test'), 'dispute', (select id from app.dispute_case limit 1));
+  'tip_token', (select tip_token from public.cleanguys_jobs where id = (select id from j where k = 'done')), 'review_token', (select token from app.job_review_ask where job_id = (select id from j where k = 'done')), 'lead', (select lead_id from app.quote_request where email = 'lee@example.test'), 'lead_many', (select lead_id from app.quote_request where email = 'max@example.test'), 'request_many', (select view_token from app.quote_request where email = 'max@example.test'), 'partner', (select id from app.referral_partner where email = 'riley@example.test'), 'partner_token', (select view_token from app.referral_partner where email = 'riley@example.test'), 'dispute', (select id from app.dispute_case limit 1));

@@ -9,19 +9,19 @@ export function ClientPay({ token }: { token: string }) {
   const s = useLoad(() => cl.pay(token), [token]); const back = useBack();
   return (
     <Loaded s={s}>{(v) => {
-      const total = money(v.amount_cents); const what = v.what === 'deposit' ? 'your deposit' : v.what === 'tip' ? 'your tip' : 'your invoice';
+      const total = money(v.amount_cents); const gift = v.what === 'gift'; const what = v.what === 'deposit' ? 'your deposit' : v.what === 'tip' ? 'your tip' : gift ? 'for your gift card' : 'your invoice';
       return (
         <Screen>
-          <H1>{v.status === 'paid' ? 'Thank you, it is paid' : v.what === 'deposit' ? 'Pay your deposit' : v.what === 'tip' ? 'Pay your tip' : 'Pay your invoice'}</H1>
+          <H1>{v.status === 'paid' ? 'Thank you, it is paid' : v.what === 'deposit' ? 'Pay your deposit' : v.what === 'tip' ? 'Pay your tip' : gift ? 'Pay for your gift card' : 'Pay your invoice'}</H1>
           <P quiet>{`${v.reason ?? v.reference}: ${total}`}</P>
           {v.status === 'paid' ? (
             <Card>
               <P>{`Paid: ${total}. Your receipt is on its way by email.`}</P>
-              <P>{v.what === 'deposit' ? 'Your job is booked. We email you the crew and the arrival window before the day.' : v.what === 'tip' ? 'Thank you. Your tip goes to the people who did your job.' : 'Thank you for choosing CleanGuys.'}</P>
-              <Button title={v.what === 'deposit' ? 'See your booking' : v.what === 'tip' ? 'Back to the tip page' : 'See your invoice'} onPress={back} />
+              <P>{v.what === 'deposit' ? 'Your job is booked. We email you the crew and the arrival window before the day.' : v.what === 'tip' ? 'Thank you. Your tip goes to the people who did your job.' : gift ? 'The gift card goes to them by email on the day you chose.' : 'Thank you for choosing CleanGuys.'}</P>
+              <Button title={v.what === 'deposit' ? 'See your booking' : v.what === 'tip' ? 'Back to the tip page' : gift ? 'Back to gift cards' : 'See your invoice'} onPress={back} />
             </Card>
           ) : v.status !== 'open' ? (
-            <Card><P>{`This payment link is no longer open. Start again from your ${v.what === 'deposit' ? 'quote' : 'invoice'}.`}</P><Button title="Go back" onPress={back} /></Card>
+            <Card><P>{`This payment link is no longer open. Start again from ${v.what === 'deposit' ? 'your quote' : gift ? 'the gift card page' : 'your invoice'}.`}</P><Button title="Go back" onPress={back} /></Card>
           ) : (
             <Card>
               <H2>Interac e-Transfer</H2>

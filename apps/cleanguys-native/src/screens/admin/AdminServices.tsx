@@ -1,6 +1,7 @@
 import { View } from 'react-native';
 import { Badge, Card, H2, P } from '@almash/kit/native-app/ui';
 import { words } from '../../api';
+import { cad } from '../../api/admin';
 import { space } from '@almash/kit/native-app/theme';
 import { ListPage } from '../staff/parts';
 import { AdminForm, useAdminRead, type Copy } from './parts';
@@ -15,7 +16,7 @@ export function AdminServices() {
     <ListPage<Service> title={C.title ?? 'Services'} read={r} rows={r.data?.rows ?? []} keyOf={(s) => s.id} empty={C.empty ?? ''}
       render={(s) => (
         <View style={{ gap: space.s }}>
-          <P>{`${s.name} · ${s.base_price_cad ? `$${s.base_price_cad}` : C.notSet} · ${words(s.unit ?? '')}`}</P>
+          <P>{[s.name, s.base_price_cad ? cad(s.base_price_cad) : C.notSet, words(s.unit ?? '')].filter(Boolean).join(' · ')}</P>
           <Badge kind={s.active ? 'ok' : 'warn'}>{s.active ? C.active : C.inactive}</Badge>
           <AdminForm name="serviceSave" label={C.save ?? 'Save'} kind="quiet" keep hidden={{ id: s.id }} onDone={r.reload} fields={[
             { k: 'base_price_cad', label: C.basePrice, type: 'money', init: s.base_price_cad == null ? '' : String(s.base_price_cad) },

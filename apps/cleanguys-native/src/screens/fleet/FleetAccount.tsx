@@ -51,7 +51,7 @@ export function FleetAccount() {
           </Card>
           <Card>
             <H2>Services you do</H2>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>{(copy?.services ?? []).map((s) => <Button key={s} kind={services.includes(s) ? 'primary' : 'quiet'} title={words(s)} onPress={() => setServices(toggle(services, s))} />)}</View>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>{(copy?.services ?? []).map((s) => <Button key={s} kind={services.includes(s) ? 'primary' : 'quiet'} title={words(s.replace(/-/g, ' '))} onPress={() => setServices(toggle(services, s))} />)}</View>
           </Card>
           <Card>
             <H2>Where you work</H2>

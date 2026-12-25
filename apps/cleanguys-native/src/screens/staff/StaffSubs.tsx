@@ -2,9 +2,11 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import { P } from '@almash/kit/native-app/ui';
 import { space } from '@almash/kit/native-app/theme';
+import { words } from '../../api';
 import { longDay, n } from '../../api/staff';
 import type { ScreenProps } from '../../slice';
 import { useGo } from '../../nav';
+import { beside } from '../../ui/split';
 import { Go, ListPage, Pill, useRead } from './parts';
 import { STEP_LABEL } from './labels';
 
@@ -14,7 +16,7 @@ interface Row { id: string; name: string; status: string; paused_reason: string 
   open_flags: number; docs_waiting: number; next_expiry: string | null; steps: Record<string, boolean>; applied_at: string; site: string | null }
 const FILTERS = [['all', 'All'], ['applied', 'Applications'], ['onboarding', 'Setting up'], ['active', 'Active'], ['paused', 'Paused']] as const;
 
-export function StaffSubs({ params }: Partial<ScreenProps>) {
+function List({ params }: Partial<ScreenProps>) {
   const go = useGo();
   const [filter, setFilter] = useState(FILTERS.some(([k]) => k === params?.filter) ? params!.filter! : 'all');
   const r = useRead<Row[]>('subs', { filter });
@@ -27,7 +29,7 @@ export function StaffSubs({ params }: Partial<ScreenProps>) {
         return (
           <View style={{ gap: space.xs }}>
             <Go title={`${x.name}${x.contact_name ? ` · ${x.contact_name}` : ''}`} onPress={() => go('StaffSub', { id: x.id })}
-              detail={[x.services.join(', '), x.areas.length ? n(x.areas.length, 'area') : null, x.rating ? `${Number(x.rating).toFixed(1)} of 5 (${x.review_count})` : null, x.open_flags ? n(x.open_flags, 'open flag') : null,
+              detail={[words(x.services.join(', ').replace(/-/g, ' ')), x.areas.length ? n(x.areas.length, 'area') : null, x.rating ? `${Number(x.rating).toFixed(1)} of 5 (${x.review_count})` : null, x.open_flags ? n(x.open_flags, 'open flag') : null,
                 x.docs_waiting ? `${n(x.docs_waiting, 'document')} to check` : null, x.next_expiry ? `documents good until ${longDay(x.next_expiry)}` : null, x.site ? `partner site ${x.site}` : null].filter(Boolean).join(' · ')} />
             {x.status === 'onboarding' && left.length ? <P quiet>Left: {left.join(', ')}</P> : null}
             <Pill value={x.status === 'pending' ? 'applied' : x.status} />
@@ -36,3 +38,4 @@ export function StaffSubs({ params }: Partial<ScreenProps>) {
       }} />
   );
 }
+export const StaffSubs = beside({ opens: ['StaffSub'], title: 'Subcontractors', icon: 'crew', empty: 'Choose a company to see it here.' }, List);

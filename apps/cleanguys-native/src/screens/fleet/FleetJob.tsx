@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Linking, View } from 'react-native';
 import * as Location from 'expo-location';
-import { Button, Card, Field, H1, H2, Badge, Note, P, Photo, Reveal, Sheet, Skeleton, success } from '@almash/kit/native-app/ui';
+import { Button, Card, Field, H1, H2, Badge, Note, P, Photo, Reveal, Skeleton, success } from '@almash/kit/native-app/ui';
 import { Empty } from '../../ui/rows';
 import { Screen } from '../../guide-scroll';
 import { space } from '@almash/kit/native-app/theme';
@@ -12,6 +12,7 @@ import { Problem, useLoad, when } from '../partners/hooks';
 import { pickImage } from '../partners/media';
 import { StatusBadge } from './JobRow';
 import { fleet, useFleetCopy } from './data';
+import { ScrollSheet } from '../../ui/fields';
 
 const KINDS = [['before', 'Before'], ['in_progress', 'In progress'], ['after', 'After']] as const;
 /** /fleet/jobs/[id]: the job's details, its next step, photos, time and messages with the admin. */
@@ -107,10 +108,10 @@ export function FleetJob({ params }: ScreenProps) {
           </>
         ) : null}
       </Screen>
-      <Sheet open={adding !== null} onClose={() => setAdding(null)} title={adding === 'before' ? 'Add a before photo' : 'Add an after photo'}>
+      <ScrollSheet gap={space.m} open={adding !== null} onClose={() => setAdding(null)} title={adding === 'before' ? 'Add a before photo' : 'Add an after photo'}>
         <Button title="Take a photo" onPress={() => add('camera')} />
         <Button kind="quiet" title="Choose from your photos" onPress={() => add('library')} />
-      </Sheet>
+      </ScrollSheet>
     </>
   );
 }

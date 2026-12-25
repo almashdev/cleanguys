@@ -3,7 +3,7 @@ import { Linking, Text, View, type FlatList } from 'react-native';
 import { Button, H1, Pressy, Skeleton } from '@almash/kit/native-app/ui';
 import { Empty } from '../../ui/rows';
 import { Screen } from '../../guide-scroll';
-import { PullActionsList } from '@almash/kit/native-app/PullActions';
+import { PullList } from '../../ui/pull-list';
 import { HIT, ThemeProvider, space, type, useTheme, type BrandTheme } from '@almash/kit/native-app/theme';
 import { brand } from '../../brand';
 import { openTarget, publicApi, type PageDoc } from '../../api/public';
@@ -12,7 +12,6 @@ import { allLinks, allScreens } from '../../slices';
 import { api } from '../../session';
 import { reopenCookies } from '../../cookies';
 import { BlockView } from './Blocks';
-import { guideScroll } from '../../guide-scroll';
 
 // One page of the site as a native screen: fetch its page document, draw its blocks in a pull-down list (refresh, and the
 // tray: get a quote, search, contact), with loading, empty, error and offline states. Pages are kept for five minutes so
@@ -66,7 +65,7 @@ export function DocScreen({ path }: { path: string }) {
   }
   const d = state.doc; const first = d.blocks[0]; // a page that opens with a plain heading gets it as its title
   const view = (
-    <PullActionsList<PageDoc['blocks'][number]> renderScrollComponent={guideScroll}
+    <PullList<PageDoc['blocks'][number]>
       {...({ ref: list } as object)}
       data={d.blocks} keyExtractor={(_b, i) => String(i)} actions={actions} onAction={run} onRefresh={reload}
       contentContainerStyle={{ padding: space.l, gap: space.m }} keyboardShouldPersistTaps="handled"

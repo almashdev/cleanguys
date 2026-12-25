@@ -90,14 +90,14 @@ export function gridContent(l: Loaded, pg: SeoPage | null, path: string, idx: Pl
   const placeStats: VizStat[] = [
     ...(place?.population && !local.own ? [{ value: pop(place.population), label: `People in ${place.name} (GeoNames)`, icon: 'users' }] : []),
     ...dataFacts.map((x): VizStat => x.key === 'median_quote_cents' ? { value: dollars(Number(x.value)), label: `Median accepted quote in ${area!.name}`, key: true, icon: 'dollar' } : x.key === 'next_crew_date' ? { value: shortDate(String(x.value)), label: `Next crew in ${area!.name}`, key: true, icon: 'calendar' } : { value: String(x.value), unit: 'km', label: `${area!.name} from the crew base`, key: true, icon: 'route' }),
-    ...(dist !== null ? [{ value: String(dist), unit: 'km', label: 'From downtown Toronto', icon: 'pin' }] : [])
+    ...(dist ? [{ value: String(dist), unit: 'km', label: 'From downtown Toronto', icon: 'pin' }] : [])
   ];
   const placeParas = place ? [
     ...(ok ? [] : ['This place is outside our service area. Service here is coming soon.']),
     `${place.name} is ${place.kind === 'country' ? 'a country' : place.kind === 'region' ? `in ${place.country}` : `in ${place.region || place.country}`}${place.population && !local.own ? `, with a population of about ${pop(place.population)} (GeoNames)` : ''}.`,
     ...(ok && area ? [area.name === place.name ? `${place.name} is one of our service areas.` : `${place.name} is served from our ${area.name} area.`] : []),
     ...dataFacts.map((x) => factSentence(x, area!.name)),
-    ...(dist !== null ? [`${place!.name} is about ${dist} km from downtown Toronto${ok ? ', so the crew plans the trip in with the rest of the day' : ''}.`] : []),
+    ...(dist ? [`${place!.name} is about ${dist} km from downtown Toronto${ok ? ', so the crew plans the trip in with the rest of the day' : ''}.`] : []),
     ...(parent ? [`${place.name} sits near ${parent.name}. Tell us about parking and access when you ask.`] : [])
   ] : [];
   const more: VizLink[] = [

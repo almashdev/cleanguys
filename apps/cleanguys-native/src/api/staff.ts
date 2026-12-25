@@ -70,7 +70,9 @@ export const MENU: Array<{ href: string; label: string; roles?: StaffRole[] }> =
   { href: '/staff/work-chats', label: 'Work chats' },
   { href: '/staff/bug-reports', label: 'Bug reports' },
   { href: '/admin', label: 'Jobs and money', roles: ['admin'] },
-  { href: '/staff/promos', label: 'Promo codes', roles: ['admin'] }
+  { href: '/staff/promos', label: 'Promo codes', roles: ['admin'] },
+  { href: '/staff/referrals', label: 'Referral partners', roles: ['admin', 'sales', 'finance'] },
+  { href: '/staff/gift-cards', label: 'Gift cards', roles: ['admin', 'sales', 'finance'] }
 ];
 export const menuFor = (role: StaffRole | null) => MENU.filter((m) => !m.roles || (role !== null && m.roles.includes(role)));
 /** The role may act as one of these (Admin may act as every role), as the pages' `can(...)`. */
@@ -78,10 +80,12 @@ export const can = (role: StaffRole | null, ...roles: StaffRole[]) => role === '
 
 /** Cents as dollars, the way CleanGuys writes money: "$1,130.00" (the site's lib/money). */
 export const dollars = (cents: number | null | undefined): string => `$${((cents ?? 0) / 100).toLocaleString('en-CA', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-/** "2026-11-20" as "Friday, November 20" (a calendar date, no time zone shift). */
+/** The calendar day of a value: a date as it is, a moment as its day in Toronto (an evening there is already the next day in UTC). */
+const dayOf = (d: string): string => (d.length > 10 ? new Date(d).toLocaleDateString('en-CA', { timeZone: 'America/Toronto' }) : d);
+/** "2026-11-20" as "Friday, November 20". */
 export const longDay = (d: string | null | undefined): string => {
   if (!d || !/^\d{4}-\d{2}-\d{2}/.test(d)) return '';
-  return new Date(`${d.slice(0, 10)}T12:00:00Z`).toLocaleDateString('en-CA', { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC' });
+  return new Date(`${dayOf(d)}T12:00:00Z`).toLocaleDateString('en-CA', { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC' });
 };
 /** "2026-11-20" moved by days. */
 export const shift = (d: string, days: number) => { const x = new Date(`${d}T12:00:00Z`); x.setUTCDate(x.getUTCDate() + days); return x.toISOString().slice(0, 10); };

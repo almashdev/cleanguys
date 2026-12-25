@@ -23,8 +23,8 @@ export function LinkRow({ title, detail, trailing, status, tone = 'accent', icon
     <View style={{ minHeight: HIT, flexDirection: 'row', alignItems: 'center', gap: space.m, paddingVertical: space.xs }}>
       {icon ? <View style={{ width: 36, height: 36, borderRadius: radius.inner, backgroundColor: c.surface, alignItems: 'center', justifyContent: 'center' }}><Icon name={icon} size={20} /></View> : null}
       <View style={{ flex: 1, gap: 2 }}>
-        <Text numberOfLines={2} style={{ color: c.text, fontSize: type.body, fontWeight: '600' }}>{title}</Text>
-        {detail ? <Text numberOfLines={3} style={{ color: c.text2, fontSize: type.small, lineHeight: 18 }}>{detail}</Text> : null}
+        <Text style={{ color: c.text, fontSize: type.body, fontWeight: '600' }}>{title}</Text>
+        {detail ? <Text numberOfLines={6} style={{ color: c.text2, fontSize: type.small, lineHeight: 18 }}>{detail}</Text> : null}
         {status ? <View style={{ paddingTop: 2 }}><Badge kind={tone}>{status}</Badge></View> : null}
       </View>
       {trailing ? <Text style={{ maxWidth: '40%', textAlign: 'right', color: c.text2, fontSize: type.small }}>{trailing}</Text> : null}

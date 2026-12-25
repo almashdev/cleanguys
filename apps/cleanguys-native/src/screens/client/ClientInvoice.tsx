@@ -6,6 +6,7 @@ import { dateTo, longDay, toPay } from '../../api/client';
 import { money } from '../../api';
 import { useGo } from '../../nav';
 import { Facts, Loaded, Msg, cl, useAct, useLoad } from './parts';
+import { GiftUse } from './GiftUse';
 import { TipChoices, type TipPick } from './TipChoices';
 
 /** Your invoice by its private link: every line, what is paid and what is left, then the way to pay. Works signed out. */
@@ -32,6 +33,7 @@ export function ClientInvoice({ token }: { token: string }) {
                 <Msg m={act.msg} />
                 <Button title={`Pay ${money(toPay(i.amount_cents, i.gift_cents))}`} busy={act.busy} onPress={() => act.run(() => cl.invoicePay(token, tip), (d) => go('ClientPay', { token: d.pay_token }), () => '')} />
               </Card>}
+          {i.gift_ok ? <GiftUse on="invoice" token={token} reload={s.load} /> : null}
           {open ? <P quiet>Prefer e-transfer or a cheque? Reply to the invoice email and we will send the details.</P> : null}
           <P>Questions about this invoice? Reply to the invoice email.</P>
         </Screen>

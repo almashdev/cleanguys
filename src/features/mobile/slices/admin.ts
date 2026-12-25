@@ -1,4 +1,5 @@
 import { adminArchive, adminRead, adminSaveDocument, adminSaveInvestor, adminSendLink, adminVersionGet, longDate, shownKinds, versionLine, type AdminResult } from '@almash/kit/investor';
+import { inToronto } from './investor';
 import { learnError, parseAdminChange, scenesText, type DeckUpdate } from '@almash/kit/learn';
 import { crawlerVerdict, healSections, type HealStatus } from '@almash/kit/heal';
 import type { EmailRuleRow } from '@almash/kit/ui';
@@ -40,8 +41,8 @@ async function investors(me: AppStaff) {
   const d = await adminRead(investorDeps(), me.id);
   return {
     kinds: shownKinds(d.library, true).map((k) => ({ key: k.key, label: k.label, items: k.items.map((i) => ({ id: i.id, title: i.title, archived: Boolean(i.archived), version: i.version, line: versionLine(i),
-      history: (i.history ?? []).map((h) => ({ id: h.id, line: `Version ${h.version}, ${longDate(h.created_at)}${h.uploaded_by ? `, ${h.uploaded_by}` : ''}${h.note ? `: ${h.note}` : ''}` })) })) })),
-    investors: d.investors.map((v) => ({ id: v.id, name: v.name, email: v.email, status: v.status, seen: v.last_seen_at ? `last seen ${longDate(v.last_seen_at)}` : 'not signed in yet' }))
+      history: (i.history ?? []).map((h) => ({ id: h.id, line: `Version ${h.version}, ${longDate(inToronto(h.created_at))}${h.uploaded_by ? `, ${h.uploaded_by}` : ''}${h.note ? `: ${h.note}` : ''}` })) })) })),
+    investors: d.investors.map((v) => ({ id: v.id, name: v.name, email: v.email, status: v.status, seen: v.last_seen_at ? `last seen ${longDate(inToronto(v.last_seen_at))}` : 'not signed in yet' }))
   };
 }
 

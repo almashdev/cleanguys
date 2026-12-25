@@ -10,17 +10,19 @@ export interface Group { title: string; items: Item[] }
 export type ViewId = 'public' | 'client' | 'crew' | 'fleet' | 'investor' | 'staff';
 
 const i = (href: string, label: string, icon: IconName, detail?: string): Item => ({ href, label, icon, ...(detail ? { detail } : {}) });
+/** Offered only while gift cards are on sale or a card is still out (the page says which). */
+export const GIFTS: Item = i('/gift-cards', 'Gift cards', 'gift', 'Give one, or check a balance');
 const HELP: Group = { title: 'Help', items: [i('/contact', 'Contact us', 'phone', 'Call, text or write'), i('/faq', 'Questions and answers', 'help')] };
 
 const PUBLIC: Group[] = [
-  { title: 'Book', items: [i('/quote', 'Get a quote', 'quote', 'Free, by email or phone'), i('/services', 'Services', 'services'), i('/commercial', 'Commercial cleaning', 'jobs'), i('/areas', 'Areas we serve', 'map'), i('/how-it-works', 'How it works', 'check')] },
+  { title: 'Book', items: [i('/quote', 'Get a quote', 'quote', 'Free, by email or phone'), i('/services', 'Services', 'services'), i('/commercial', 'Commercial cleaning', 'jobs'), i('/areas', 'Areas we serve', 'map'), i('/how-it-works', 'How it works', 'check'), GIFTS] },
   { title: 'About CleanGuys', items: [i('/about', 'About us', 'home'), i('/blog', 'Blog', 'book'), i('/notes', 'Notes', 'folder'), i('/careers', 'Careers', 'crew'), i('/become-a-subcontractor', 'Become a subcontractor', 'tools')] },
   { ...HELP, items: [...HELP.items, i('/guide', 'Client guide', 'book'), i('/search', 'Search the site', 'search')] },
   { title: 'Policies', items: [i('/cancellation-policy', 'Cancellation policy', 'calendar'), i('/terms', 'Terms', 'folder'), i('/privacy', 'Privacy', 'shield')] }
 ];
 const CLIENT: Group[] = [
-  { title: 'Your account', items: [i('/account', 'Home', 'home'), i('/account/request', 'Ask for a quote', 'quote'), i('/account/history', 'History', 'history', 'Past jobs, invoices and quotes'), i('/account/notifications', 'Updates', 'bell', 'Everything we sent you'), i('/account/settings', 'Your details', 'user', 'Name, phone, texts, delete account')] },
-  { title: 'Services', items: [i('/services', 'All services', 'services'), i('/areas', 'Areas we serve', 'map')] },
+  { title: 'Your account', items: [i('/account', 'Home', 'home'), i('/account/request', 'Ask for a quote', 'quote'), i('/account/history', 'History', 'history', 'Past jobs, invoices and quotes'), i('/account/documents', 'Documents', 'folder', 'Agreements, quotes, invoices and receipts'), i('/account/notifications', 'Updates', 'bell', 'Everything we sent you'), i('/account/settings', 'Your details', 'user', 'Name, phone, texts, delete account')] },
+  { title: 'Services', items: [i('/services', 'All services', 'services'), i('/areas', 'Areas we serve', 'map'), GIFTS] },
   { ...HELP, items: [i('/account/guide', 'Guide', 'book', 'How to use your account'), ...HELP.items, i('/cancellation-policy', 'Cancellation policy', 'calendar')] }
 ];
 const CREW: Group[] = [
@@ -35,13 +37,13 @@ const ICON: Record<string, IconName> = {
   '/staff': 'home', '/staff/todos': 'todo', '/staff/live': 'today', '/staff/unanswered': 'alert', '/staff/messages': 'chat', '/staff/chat': 'chat', '/staff/search': 'search', '/staff/leads': 'user', '/staff/listings': 'map', '/staff/social': 'globe',
   '/staff/quotes': 'quote', '/staff/jobs': 'jobs', '/staff/schedule': 'calendar', '/staff/subcontractors': 'crew', '/staff/reviews': 'star', '/staff/company-documents': 'folder', '/staff/check-ins': 'phone', '/staff/incidents': 'alert', '/staff/kpis': 'chart',
   '/staff/payments': 'money', '/staff/tips': 'gift', '/staff/payouts': 'money', '/staff/accounting': 'chart', '/staff/approvals': 'check', '/staff/disputes': 'shield', '/staff/data-checks': 'check', '/staff/visitors': 'globe', '/staff/seo': 'search', '/staff/games': 'gift',
-  '/staff/alerts': 'bell', '/staff/guide': 'book', '/staff/academy': 'star', '/staff/work-chats': 'chat', '/staff/bug-reports': 'tools', '/admin': 'chart', '/staff/promos': 'gift'
+  '/staff/alerts': 'bell', '/staff/guide': 'book', '/staff/academy': 'star', '/staff/work-chats': 'chat', '/staff/bug-reports': 'tools', '/admin': 'chart', '/staff/promos': 'gift', '/staff/gift-cards': 'gift', '/staff/referrals': 'user'
 };
 const STAFF_GROUPS: Array<[string, string[]]> = [
   ['Now', ['/staff', '/staff/todos', '/staff/live', '/staff/unanswered', '/staff/messages', '/staff/chat', '/staff/alerts', '/staff/search']],
-  ['Leads and quotes', ['/staff/leads', '/staff/quotes', '/staff/visitors', '/staff/reviews']],
+  ['Leads and quotes', ['/staff/leads', '/staff/quotes', '/staff/referrals', '/staff/visitors', '/staff/reviews']],
   ['Jobs and crews', ['/staff/jobs', '/staff/schedule', '/staff/subcontractors', '/staff/check-ins', '/staff/incidents', '/staff/data-checks']],
-  ['Money', ['/staff/payments', '/staff/payouts', '/staff/approvals', '/staff/disputes', '/staff/accounting', '/staff/kpis', '/staff/tips', '/admin']],
+  ['Money', ['/staff/payments', '/staff/payouts', '/staff/approvals', '/staff/disputes', '/staff/accounting', '/staff/kpis', '/staff/tips', '/staff/gift-cards', '/admin']],
   ['Growth', ['/staff/listings', '/staff/social', '/staff/seo', '/staff/games', '/staff/promos']],
   ['Team and help', ['/staff/work-chats', '/staff/guide', '/staff/academy', '/staff/company-documents', '/staff/bug-reports']]
 ];

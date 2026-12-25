@@ -1,20 +1,21 @@
 import { useMemo, useState } from 'react';
 import { View } from 'react-native';
-import { PullActionsList } from '@almash/kit/native-app/PullActions';
-import { Button, Field, H1, Reveal, Sheet, Skeleton } from '@almash/kit/native-app/ui';
+import { ScrollSheet } from '../../ui/fields';
+import { PullList } from '../../ui/pull-list';
+import { Button, Field, H1, Reveal, Skeleton } from '@almash/kit/native-app/ui';
 import { Empty } from '../../ui/rows';
 import { space, useTheme } from '@almash/kit/native-app/theme';
 import { words } from '../../api';
 import { useGo } from '../../nav';
+import { beside } from '../../ui/split';
 import { place, type FleetJobRow } from '../../api/fleet';
 import { Problem, useLoad } from '../partners/hooks';
 import { JobRow } from './JobRow';
 import { fleet, useFleetCopy } from './data';
-import { guideScroll } from '../../guide-scroll';
 
 const ACTIONS = [{ id: 'search', label: 'Search' }, { id: 'filter', label: 'Filter' }];
 /** /fleet/jobs: every job of the company, newest first, with the site's status filter. Pull down: refresh, search, filter. */
-export function FleetJobs() {
+function List() {
   const go = useGo(); const { c } = useTheme(); const { copy } = useFleetCopy();
   const [status, setStatus] = useState(''); const [q, setQ] = useState(''); const [searching, setSearching] = useState(false); const [sheet, setSheet] = useState(false);
   const { data, err, code, loading, reload } = useLoad(() => fleet.jobs(status), [status]);
@@ -35,13 +36,14 @@ export function FleetJobs() {
   );
   return (
     <>
-      <PullActionsList<FleetJobRow> renderScrollComponent={guideScroll}
+      <PullList<FleetJobRow>
         data={rows} keyExtractor={(j) => j.id} header={header} actions={ACTIONS} hasSearch onSearch={() => setSearching(true)} onRefresh={reload}
         onAction={(id) => { if (id === 'search') setSearching(true); else setSheet(true); }}
         renderItem={({ item, index }) => <View style={{ paddingHorizontal: space.l, paddingBottom: space.m }}><Reveal i={index}><JobRow j={item} open={() => go('FleetJob', { id: item.id })} /></Reveal></View>}
         ListEmptyComponent={data ? <Empty title={copy?.copy.noJobs ?? 'No jobs found'} /> : undefined}
       />
-      <Sheet open={sheet} onClose={() => setSheet(false)} title="Filter by status">{chips(() => setSheet(false))}</Sheet>
+      <ScrollSheet gap={space.m} open={sheet} onClose={() => setSheet(false)} title="Filter by status">{chips(() => setSheet(false))}</ScrollSheet>
     </>
   );
 }
+export const FleetJobs = beside({ opens: ['FleetJob'], title: 'Jobs', icon: 'jobs', empty: 'Choose a job to see it here.' }, List);

@@ -8,6 +8,7 @@ import { space, type, useTheme } from '@almash/kit/native-app/theme';
 import { CHAT_FILTERS, CHAT_WORDS, type ChatRow, type ChatThread, type Copy } from '../../api/staff-ops';
 import type { ScreenProps } from '../../slice';
 import { useGo } from '../../nav';
+import { beside } from '../../ui/split';
 import { SwitchRow, ListPage } from '../staff/parts';
 import { ops } from './parts';
 
@@ -92,4 +93,5 @@ function Open({ id }: { id: string }) {
     </Screen>
   );
 }
-export function StaffChat({ params }: ScreenProps) { return params.id ? <Open id={params.id} /> : <Inbox />; }
+function List({ params }: ScreenProps) { return params.id ? <Open id={params.id} /> : <Inbox />; }
+export const StaffChat = beside({ opens: ['StaffChat'], title: 'Live chat', icon: 'chat', empty: 'Choose a chat to see it here.' }, List);
