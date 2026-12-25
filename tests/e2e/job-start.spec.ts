@@ -46,9 +46,9 @@ test('a job is ready before it starts, and a taken day offers free ones', async 
   await page.reload();
   await expect(ready).toContainText('Good to go');
 
-  // the client writes from the door
+  // the crew writes that nobody is there
   sql(`update public.cleanguys_jobs set scheduled_time_start = null, scheduled_time_end = null where id = '${a}'`);
-  sql(`insert into public.cleanguys_messages (job_id, sender_type, sender_email, message, created_at) values ('${a}', 'customer', '${email}', 'I''m outside and nobody is here', (${today} + time '12:00') at time zone 'America/Toronto')`);
+  sql(`insert into public.cleanguys_messages (job_id, sender_type, sender_email, message, created_at) values ('${a}', 'fleet', '${tag}-crew@example.test', 'No one is here, the gate is locked', (${today} + time '12:00') at time zone 'America/Toronto')`);
   sql(`select app.job_start_watch((${today} + time '12:05') at time zone 'America/Toronto')`);
   await page.goto('/staff/todos');
   await expect(page.getByText(`Job CG-J-R1${tag.slice(-6)}: somebody is at the door`).first()).toBeVisible();
