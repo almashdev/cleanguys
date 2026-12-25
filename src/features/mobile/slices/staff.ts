@@ -183,6 +183,8 @@ export const READS: Record<string, { call: 'staff_read' | 'admin_read'; name: st
   leads: { call: 'staff_read', name: 'leads', keys: { who: /^(all|unassigned|mine)$/, status: /^(open|new|contacted|quoted|won|lost|all)$/ } }, lead: { call: 'staff_read', name: 'lead', keys: { id: UUID } },
   disputes: { call: 'staff_read', name: 'disputes' }, dispute_pack: { call: 'staff_read', name: 'dispute_pack', keys: { id: UUID } },
   subs: { call: 'staff_read', name: 'subs', keys: { filter: /^(all|applied|onboarding|active|paused)$/ } }, sub: { call: 'staff_read', name: 'sub', keys: { id: UUID } },
+  start_checks: { call: 'staff_read', name: 'start_checks' },
+  job_free_times: { call: 'staff_read', name: 'job_free_times', keys: { id: UUID, issue_id: UUID, fleet_id: UUID, date: DAY, start: /^\d{2}:\d{2}$/, end: /^\d{2}:\d{2}$/ } },
   photo_checks: { call: 'staff_read', name: 'photo_checks', keys: { days: 'int' } }, sched_board: { call: 'staff_read', name: 'sched_board', keys: { from: DAY } },
   payments: { call: 'staff_read', name: 'payments' }, sub_payouts: { call: 'staff_read', name: 'sub_payouts' },
   accounting: { call: 'staff_read', name: 'accounting', keys: { view: new RegExp(`^(${Object.keys(VIEWS).join('|')})$`), from: DAY, to: DAY, account: /^\d{4}$/ } },

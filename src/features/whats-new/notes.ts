@@ -2,6 +2,12 @@ import type { ReleaseNote } from '@almash/kit/whatsnew';
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the release name is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
+  { release: 'p2026-12-25k', date: '2026-12-25', summary: 'See which jobs are Good to go, and hear about a job that is not ready before it starts.',
+    items: [
+      'Dispatch: Check-ins and each job say Good to go or Not yet, with what is missing. A crew cannot start a job the client has not confirmed.',
+      'Dispatch: a job near its start that is not ready, a crew that has not started, or somebody who writes that nobody is here opens a To-do. The alert comes back until somebody closes it.',
+      'Dispatch and Admin: when a crew is taken on a day, the schedule form shows the nearest free days and times. Press one to pick it.'
+    ] },
   { release: 'p2026-12-25j', date: '2026-12-25', summary: 'One To do for each person, and To dos that close by themselves.',
     items: [
       'Two reasons to contact the same person now make one To do. The other reason shows after "Also:". Do them all in one contact.',

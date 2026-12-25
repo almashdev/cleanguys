@@ -392,7 +392,12 @@ async function handle(ctx: MobileCtx): Promise<Response> {
       if (!UUID_TOKEN.test(id)) return notFound('That job');
       const kind = str(o.kind, 20);
       if (!(CHANGE_KINDS as readonly string[]).includes(kind)) return bad('Choose what to change.');
-      return jobAnswer(ctx, () => server('job_change_ask', { email: mine, job_id: id, kind, date: str(o.date, 10), hours: str(o.hours, 3), note: str(o.note, 500) }), 'Request sent. Our dispatch team answers by email within one business day.');
+      return jobAnswer(ctx, () => server('job_change_ask', { email: mine, job_id: id, kind, date: str(o.date, 10), hours: str(o.hours, 3), note: str(o.note, 500), anyway: o.anyway === true ? '1' : '' }), 'Request sent. Our dispatch team answers by email within one business day.');
+    }
+    // the nearest days the crew is free, when the asked day is taken
+    case 'POST /client/jobs/:id/free-days': {
+      if (!UUID_TOKEN.test(id)) return notFound('That job');
+      return done(await server('client_free_days', { email: mine, id, date: str(o.date, 10) }));
     }
     case 'POST /client/jobs/:id/cancel': {
       if (!UUID_TOKEN.test(id)) return notFound('That job');

@@ -92,6 +92,9 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `client_problem_answered` | client | transactional | Our answer to that report (app.job_issue_close) | yes |
 | `client_review_request` | client | transactional | How did we do? (once, 24 h after a job is done; app.job_reviews, hourly tick) | yes |
 | `subcontractor_tip` | subcontractor | transactional | A tip for your crew | yes |
+| `staff_job_not_ready` | staff | staff | A job is near its start and not ready | yes |
+| `staff_job_late` | staff | staff | A crew has not started | yes |
+| `staff_job_here` | staff | staff | Somebody is at the door | yes |
 | `staff_calendar_conflict` | staff | staff | A calendar clash | yes |
 | `staff_recurring_changed` | staff | staff | A client changed repeat visits | yes |
 | `subcontractor_job_moved` | subcontractor | transactional | A job moved | yes |

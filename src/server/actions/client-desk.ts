@@ -2,6 +2,7 @@
 import { revalidatePath } from 'next/cache';
 import { door, showable, type DoorCall } from '@/lib/db';
 import type { DoorNames } from '@/lib/db/types';
+import { freeTimes } from '@/server/free-times';
 import { giveBackGiftCard } from '@/server/gift-refund';
 import { staff } from '@/server/session';
 import type { ActionState } from '@/server/actions/staff';
@@ -31,6 +32,8 @@ export async function giveBackGift(_: ActionState, f: FormData): Promise<ActionS
 }
 
 export async function answerProblem(_: ActionState, f: FormData) { return act('staff_do', 'job_issue_close', { id: v(f, 'id', 40), answer: v(f, 'answer', 1000) }, 'Answer sent.', '/staff/incidents'); }
-export async function bookVisit(_: ActionState, f: FormData) {
-  return act('staff_do', 'problem_visit', { id: v(f, 'id', 40), date: v(f, 'date', 10), start: v(f, 'start', 5), end: v(f, 'end', 5), fleet_id: v(f, 'fleet_id', 40), force: f.get('force') === 'on' }, 'Booked. The client and the crew have the date by email. Nothing is charged.', '/staff/incidents');
+export async function bookVisit(_: ActionState, f: FormData): Promise<ActionState> {
+  const p = { date: v(f, 'date', 10), start: v(f, 'start', 5), end: v(f, 'end', 5), fleet_id: v(f, 'fleet_id', 40) }, id = v(f, 'id', 40);
+  const said = await act('staff_do', 'problem_visit', { ...p, id, force: f.get('force') === 'on' }, 'Booked. The client and the crew have the date by email. Nothing is charged.', '/staff/incidents');
+  return said.ok ? said : { ...said, choices: await freeTimes({ ...p, issue_id: id }) };
 }
