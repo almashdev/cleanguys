@@ -5,28 +5,7 @@ select test.suite('68 role agents');
 select set_config('agents.roles', 'admin,sales,dispatch,finance', false);
 \ir ../../node_modules/@almash/kit/src/sql/checks/role-agents.sql
 
-create function pg_temp.op(p_role text, p_op text, p_args jsonb default '{}') returns jsonb language sql as $$ select public.server('agent_op', jsonb_build_object('key', md5(p_role) || md5(p_role), 'op', p_op, 'args', p_args)) $$;
-create function pg_temp.agent(p_role text) returns uuid language sql as $$ select staff_id from app.agent_role where role = p_role $$;
--- who has this wait on the list, over every role
-create function pg_temp.listed(p_like text) returns text language sql as $$ select coalesce(string_agg(r.role || ':' || w.source, ',' order by r.role), 'nobody') from app.agent_role r, app._agent_work(r.role) w where w.ref like p_like $$;
-create function pg_temp.sweep(p_role text) returns jsonb language plpgsql as $$ begin update app.agent_setting set swept_at = null; return pg_temp.op(p_role, 'sweep'); end $$;
--- takes queued work of the role until it holds the wait that is asked for; anything before it is put aside as done
-create function pg_temp.take(p_role text, p_like text) returns uuid language plpgsql as $$
-declare v jsonb; e app.agent_item;
-begin
-  update app.agent_role set max_per_hour = 120, max_per_day = 500 where role = p_role;
-  perform pg_temp.sweep(p_role);
-  for n in 1..60 loop
-    v := pg_temp.op(p_role, 'next') -> 'item';
-    if v is null or v = 'null'::jsonb then raise exception 'no work like % for %', p_like, p_role; end if;
-    select * into e from app.agent_item where id = (v ->> 'id')::uuid;
-    if e.source_ref like p_like then return e.id; end if;
-    update app.agent_item set status = 'cancelled' where id = e.id;
-  end loop;
-  raise exception 'not reached';
-end $$;
-create function pg_temp.use(p_role text, p_item uuid, p_tool text, p_args jsonb default '{}', p_confirm boolean default false) returns jsonb language sql as $$
-  select pg_temp.op(p_role, 'call', jsonb_build_object('id', p_item, 'tool', p_tool, 'args', p_args, 'confirm', p_confirm)) $$;
+\ir _agents.psql
 
 -- ------------------------------------------------------------ an agent is not a person
 select test.eq('a key that is not ours opens nothing', public.server('agent_op', '{"key":"no","op":"alive"}') ->> 'status', '401');
@@ -109,7 +88,7 @@ select test.ok('a message is refused before the conversation was read', pg_temp.
 select pg_temp.use('sales', :'item', 'chat', jsonb_build_object('id', :'chat'));
 select test.eq('reading it is not an answer: it still waits', (select staff_read_id from app.chat_conversation where id = :'chat'), 0::bigint);
 select pg_temp.use('sales', :'item', 'facts');
-select test.ok('a person nobody read in this run gets no message', pg_temp.use('sales', :'item', 'chat_reply', jsonb_build_object('id', test.id('none'), 'body', 'Hello, yes we do.')) ->> 'message' like 'You have not read%');
+select test.ok('a person nobody read in this run gets no message', pg_temp.use('sales', :'item', 'chat_reply', jsonb_build_object('id', test.id('none'), 'body', 'Hello, yes we do.')) ->> 'message' like 'This item is not about%');
 select test.ok('an email address never goes out', pg_temp.use('sales', :'item', 'chat_reply', jsonb_build_object('id', :'chat', 'body', 'Write to sam@example.test please.')) ->> 'message' like '%never carries an email%');
 select test.ok('a promise on price never goes out', pg_temp.use('sales', :'item', 'chat_reply', jsonb_build_object('id', :'chat', 'body', 'Yes, with a guaranteed price.')) ->> 'message' like '%never says that%');
 select jsonb_build_object('id', :'chat', 'body', 'Yes, we serve Pickering. Which service do you need? Send the quote form and our team writes your quote.') as say \gset
@@ -125,9 +104,13 @@ select test.eq('Sales finishes it', pg_temp.op('sales', 'finish', jsonb_build_ob
 select test.eq('an answered chat is on no list', pg_temp.listed('chat:' || :'chat' || '@%'), 'nobody');
 -- a person who has the chat keeps it
 select app.chat_visitor_message(:'tok', 'And on Saturday?');
-update app.chat_message set at = at - interval '30 minutes' where conversation_id = :'chat' and body = 'And on Saturday?';
+update app.chat_message set at = at - interval '20 minutes' where conversation_id = :'chat' and body = 'And on Saturday?';
 update app.chat_conversation set status = 'human', assigned_to = test.id('staff:js'), last_visitor_at = now() - interval '30 minutes' where id = :'chat';
-select app._agent_own(pg_temp.agent('sales'), 'chat_reply', jsonb_build_object('id', :'chat', 'body', 'Yes, we work on Saturday.'));
+select pg_temp.take('sales', 'chat:' || :'chat' || '@%') as item \gset
+select pg_temp.use('sales', :'item', 'chat', jsonb_build_object('id', :'chat'));
+select pg_temp.use('sales', :'item', 'facts');
+select test.eq('a person who has the chat gets help with it', pg_temp.does('sales', :'item', 'chat_reply', jsonb_build_object('id', :'chat', 'body', 'Yes, we work on Saturday.')), 'done');
+select pg_temp.op('sales', 'finish', jsonb_build_object('id', :'item', 'result', 'done', 'summary', 'Answered.'));
 select test.eq('a chat a person has stays theirs', (select status || ' ' || (assigned_to = test.id('staff:js')) from app.chat_conversation where id = :'chat'), 'human true');
 
 select pg_temp.take('sales', 'lead:' || :'lead' || '@%') as item \gset
@@ -138,9 +121,11 @@ select pg_temp.use('sales', :'item', 'lead_reply', :'say');
 select test.eq('the lead is contacted', pg_temp.use('sales', :'item', 'lead_reply', :'say', true) #>> '{result,status}', 'contacted');
 select test.eq('by one email', (select count(*) from app.notification_outbox where to_address = 'lea@agents-check.example' and template = 'client_lead_reply'), 1::bigint);
 select test.eq('with a note, and nobody owns it, so Sales still sees it', (select count(*) || ' ' || coalesce((select owner_id::text from app.lead where id = :'lead'), 'open') from app.lead_note where lead_id = :'lead' and body like 'Emailed the client: %'), '1 open');
-select test.throws('a second email within 12 hours is refused', format($$select app._agent_own(%L, 'lead_reply', jsonb_build_object('id', %L, 'body', 'One more thing about your gutters.'))$$, pg_temp.agent('sales'), :'lead'), '12 hours');
+select pg_temp.ask('sales') as other \gset
+select pg_temp.use('sales', :'other', 'lead', jsonb_build_object('id', :'lead'));
+select test.ok('a second email within 12 hours is refused', pg_temp.use('sales', :'other', 'lead_reply', jsonb_build_object('id', :'lead', 'body', 'One more thing about your gutters.')) ->> 'message' like '%12 hours%');
 select test.ok('a tool of another role is refused', pg_temp.use('sales', :'item', 'invoice_make', jsonb_build_object('job_id', :'job')) ->> 'message' like '%not one of yours%');
-select test.throws('and the business''s own tool checks the role too', format($$select app._agent_own(%L, 'dispute_note', jsonb_build_object('id', %L, 'note', 'The quote is signed by the client.'))$$, pg_temp.agent('sales'), :'dispute'), 'role does not include');
+select test.throws('and the business''s own tool checks the role too', format($$select app._agent_own_tool(%L, 'dispute_note', jsonb_build_object('id', %L, 'note', 'The quote is signed by the client.'))$$, pg_temp.agent('sales'), :'dispute'), 'role does not include');
 select test.ok('an agent never marks a lead won', pg_temp.use('sales', :'item', 'lead_status', jsonb_build_object('id', :'lead', 'status', 'won')) ->> 'message' like 'The quote moves a lead%');
 select pg_temp.op('sales', 'finish', jsonb_build_object('id', :'item', 'result', 'done', 'summary', 'Answered.'));
 select test.eq('an answered lead is on no list', pg_temp.listed('lead:' || :'lead' || '@%'), 'nobody');
@@ -153,7 +138,7 @@ select test.eq('a lead quiet for three days is in the daily check', pg_temp.list
 select pg_temp.take('dispatch', 'change:' || :'change' || '@%') as item \gset
 select pg_temp.use('dispatch', :'item', 'job', jsonb_build_object('id', :'job'));
 select pg_temp.use('dispatch', :'item', 'free_companies', jsonb_build_object('id', :'job', 'date', ((now() at time zone 'America/Toronto')::date + 15)::text));
-select jsonb_build_object('id', :'change', 'approve', true, 'answer', 'Your job moves to the day you asked for.') as say \gset
+select jsonb_build_object('id', :'job', 'date', ((now() at time zone 'America/Toronto')::date + 15)::text, 'approve', true, 'answer', 'Your job moves to the day you asked for.') as say \gset
 select pg_temp.use('dispatch', :'item', 'date_answer', :'say');
 select test.eq('the day is approved', pg_temp.use('dispatch', :'item', 'date_answer', :'say', true) #>> '{result,status}', 'approved');
 select test.eq('the job has the new day', (select preferred_date from public.cleanguys_jobs where id = :'job'), (now() at time zone 'America/Toronto')::date + 15);
@@ -161,11 +146,14 @@ select test.eq('the client hears it', (select count(*) from app.notification_out
 select pg_temp.op('dispatch', 'finish', jsonb_build_object('id', :'item', 'result', 'done', 'summary', 'Moved.'));
 select test.eq('an answered change is on no list', pg_temp.listed('change:' || :'change' || '@%'), 'nobody');
 insert into app.job_change (job_id, kind, hours) values (:'job', 'add_hours', 2) returning id as hours \gset
-select test.throws('added hours change the price: a person decides', format($$select app._agent_own(%L, 'date_answer', jsonb_build_object('id', %L, 'approve', true, 'answer', 'Two more hours are fine.'))$$, pg_temp.agent('dispatch'), :'hours'), 'changes the price');
+select pg_temp.ask('dispatch') as other \gset
+select pg_temp.use('dispatch', :'other', 'job', jsonb_build_object('id', :'job')); select pg_temp.use('dispatch', :'other', 'free_companies', jsonb_build_object('id', :'job'));
+select test.ok('added hours change the price: a person decides', pg_temp.use('dispatch', :'other', 'date_answer', jsonb_build_object('id', :'job', 'date', '2027-01-01', 'approve', true, 'answer', 'Two more hours are fine.')) ->> 'message' like '%changes the price%');
 select pg_temp.take('dispatch', 'issue:' || :'issue' || '@%') as item \gset
 select pg_temp.use('dispatch', :'item', 'job', jsonb_build_object('id', :'job'));
+select test.eq('it opens the problem', pg_temp.use('dispatch', :'item', 'problem', jsonb_build_object('id', :'issue')) #>> '{result,body}', 'The gate is locked and nobody answers.');
 select test.ok('a company that did not say yes is never put on a job', (pg_temp.use('dispatch', :'item', 'free_companies', jsonb_build_object('id', :'job')) ? 'result')
-  and pg_temp.use('dispatch', :'item', 'job_schedule', jsonb_build_object('id', :'job', 'date', ((now() at time zone 'America/Toronto')::date + 15)::text, 'fleet_id', :'company')) ->> 'message' like 'This company has not said yes%');
+  and pg_temp.use('dispatch', :'item', 'job_schedule', jsonb_build_object('id', :'job', 'date', ((now() at time zone 'America/Toronto')::date + 15)::text, 'start', '09:00', 'end', '11:00', 'fleet_id', :'company')) ->> 'message' like 'This company has not said yes%');
 select pg_temp.use('dispatch', :'item', 'problem_answer', jsonb_build_object('id', :'issue', 'answer', 'Use the side gate on the left.'));
 select pg_temp.use('dispatch', :'item', 'problem_answer', jsonb_build_object('id', :'issue', 'answer', 'Use the side gate on the left.'), true);
 select test.eq('the problem is answered', (select status || ': ' || answer from app.job_issue where id = :'issue'), 'closed: Use the side gate on the left.');
@@ -203,7 +191,7 @@ select app._agent_own(pg_temp.agent('sales'), 'todo_add', jsonb_build_object('ti
 select test.throws('the same To do is not made twice', format($$select app._agent_own(%L, 'todo_add', jsonb_build_object('title', 'Call about the gate', 'detail', 'The client wants a call.', 'for_role', 'dispatch', 'job_id', %L))$$, pg_temp.agent('sales'), :'job'), 'already open');
 update app.todo set created_at = now() - interval '1 hour' where kind = 'agent_request';
 select test.eq('and no agent picks up what an agent asked: a person does', pg_temp.listed((select id::text from app.todo where kind = 'agent_request')), 'nobody');
-select test.throws('an agent closes no To do of a person', format($$select app._agent_door(%L, 'staff_do', 'todo_close', '{"id":"%s"}')$$, pg_temp.agent('finance'), :'money'), 'for a person');
+select test.eq('Finance and Admin have no tool that closes a To do', (select count(*) from app.agent_tool where role in ('finance', 'admin') and name in ('todo_close', 'todo_snooze')), 0::bigint);
 -- leave the later suites as they were: agents off, no work of theirs
 update app.agent_role set enabled = false where true;
 delete from app.agent_item where true;

@@ -42,8 +42,8 @@
 
 ### An agent for every staff role (platform REQ-050)
 - Status: in progress
-- Proof: docs/agents (agents.json, rules.md, one brief per role), db/migrations/0099_role_agents.sql, src/app/api/agent/route.ts, src/features/agents/AgentsPage.tsx (/staff/agents, /admin/agents), apps/cleanguys-native/src/screens/staff-ops/StaffAgents.tsx; the kit's agents module
-- Test: db/tests/68_role_agents.sql (the kit's check of every tool, then one item finished end to end for each role), tests/e2e/agents.spec.ts, `agents-sql.mjs --check` in CI
+- Proof: docs/agents (agents.json, rules.md, one brief per role), db/migrations/0099_role_agents.sql, db/migrations/0101_agent_guards.sql (stricter rules for every tool, Dec 24), src/app/api/agent/route.ts, src/features/agents/AgentsPage.tsx (/staff/agents, /admin/agents), apps/cleanguys-native/src/screens/staff-ops/StaffAgents.tsx; the kit's agents module
+- Test: db/tests/68_role_agents.sql (the kit's check of every tool, then one item finished end to end for each role), db/tests/69_agent_guards.sql (each limit, and each tool's normal path), tests/e2e/agents.spec.ts, `agents-sql.mjs --check` in CI
 - Asked: Dec 24 2026
 - Owner: "Make sure you build the agents for every single type of staff, for every single build"
 - Rule: one agent for Admin, Sales, Dispatch and Finance (crews are subcontractors with their own portal). An agent is a staff account of its role with a fixed list of tools; it previews each change, never moves money, never changes access or settings, and hands the rest to a person as a To do. Admin's agent only previews. Every agent is off until an Admin switches it on, and works only while it has passed its academy.

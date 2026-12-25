@@ -1,0 +1,34 @@
+-- Shared by the suites of the role agents (\ir): the runner's steps, taking one item, asking an agent, using a tool.
+create function pg_temp.op(p_role text, p_op text, p_args jsonb default '{}') returns jsonb language sql as $$ select public.server('agent_op', jsonb_build_object('key', md5(p_role) || md5(p_role), 'op', p_op, 'args', p_args)) $$;
+create function pg_temp.agent(p_role text) returns uuid language sql as $$ select staff_id from app.agent_role where role = p_role $$;
+-- who has this wait on the list, over every role
+create function pg_temp.listed(p_like text) returns text language sql as $$ select coalesce(string_agg(r.role || ':' || w.source, ',' order by r.role), 'nobody') from app.agent_role r, app._agent_work(r.role) w where w.ref like p_like $$;
+create function pg_temp.sweep(p_role text) returns jsonb language plpgsql as $$ begin update app.agent_setting set swept_at = null; return pg_temp.op(p_role, 'sweep'); end $$;
+-- takes queued work of the role until it holds the wait that is asked for; anything before it is put aside as done
+create function pg_temp.take(p_role text, p_like text) returns uuid language plpgsql as $$
+declare v jsonb; e app.agent_item;
+begin
+  update app.agent_role set max_per_hour = 120, max_per_day = 500 where role = p_role;
+  perform pg_temp.sweep(p_role);
+  for n in 1..60 loop
+    v := pg_temp.op(p_role, 'next') -> 'item';
+    if v is null or v = 'null'::jsonb then raise exception 'no work like % for %', p_like, p_role; end if;
+    select * into e from app.agent_item where id = (v ->> 'id')::uuid;
+    if e.source_ref like p_like then return e.id; end if;
+    update app.agent_item set status = 'cancelled' where id = e.id;
+  end loop;
+  raise exception 'not reached';
+end $$;
+create function pg_temp.use(p_role text, p_item uuid, p_tool text, p_args jsonb default '{}', p_confirm boolean default false) returns jsonb language sql as $$
+  select pg_temp.op(p_role, 'call', jsonb_build_object('id', p_item, 'tool', p_tool, 'args', p_args, 'confirm', p_confirm)) $$;
+-- a running item a colleague asked for
+create function pg_temp.ask(p_role text, p_detail text default 'Please look at this.') returns uuid language sql as $$
+  insert into app.agent_item (role, source, title, detail, status, claimed_at) values (p_role, 'staff', 'A colleague asks', p_detail, 'running', now()) returning id $$;
+-- preview, then confirm: 'done', or the reason why not
+create function pg_temp.does(p_role text, p_item uuid, p_tool text, p_args jsonb) returns text language plpgsql as $$
+declare v jsonb := pg_temp.use(p_role, p_item, p_tool, p_args);
+begin
+  if v ? 'refused' then return v ->> 'message'; end if;
+  v := pg_temp.use(p_role, p_item, p_tool, p_args, true);
+  return coalesce(v ->> 'message', 'done');
+end $$;

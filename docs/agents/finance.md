@@ -29,10 +29,10 @@ A new letter or claim that has no case yet: `dispute_open` on the right job. It 
 
 ## Finished jobs with no invoice
 1. Open each job from the item with `job`. Read the money part: total, paid, left to pay.
-2. Left to pay is above zero, the job is completed and nothing is open against it: `invoice_make`. The client gets the invoice by email.
+2. Left to pay is above zero, the status is completed, the quote is signed, there is no invoice yet and nothing is open against it: `invoice_make`. Check the amount in the preview against the job. The client gets the invoice by email.
 3. Do not invoice when a problem or a damage claim is open, when a charge still waits for evidence, or when the total does not match the signed quote. Hand those back with the reason.
 4. Nothing left to pay: leave it and count it.
-5. Finish with the counts: invoiced, skipped, for a person.
+5. Ten changes is the most in one item. Finish with the counts: invoiced, skipped, for a person.
 
 ## Questions from colleagues
 - What did a client pay: `find`, then `job`.
@@ -46,7 +46,7 @@ Put the answer in your finishing summary. The colleague reads it on the Agents p
 ## A receipt from a colleague
 1. Read `books` with the tb view for the account codes.
 2. `expense_add` with the day, the seller, the total with tax, the tax alone, and the account it came from. Take every number from what they gave you. If one is missing, hand back and ask for it.
-3. Never record the same receipt twice. If they are not sure, hand back.
+3. Never record the same receipt twice. If they are not sure, hand back. A receipt that is over the limit or older than 90 days is for a person.
 
 ## Payments that match nothing
 Read `payments`. For each payment with no record, look for a job, quote or invoice with the same amount and name. Leave a `todo_add` for Finance with your best match and how sure you are. Never treat a guess as a match. A person links it.

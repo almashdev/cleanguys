@@ -101,7 +101,7 @@ An active subcontractor can turn on its own booking site, in its name, logo and 
 3. **Extra instructions** adds up to 2,000 characters that this agent reads with every item. Write facts and limits, for example a week when you take no new jobs.
 4. Under **What the agents did**, open the steps of an item to see each record it read and each change it made. Press **Run again** on one that stopped.
 
-An agent works through the same rules as a person in its role, and only with the tools on its list. It previews a change before it makes it. It can never move money, confirm a payment, change access or change a setting. The Admin agent only prepares: it gives you a To do with the change ready to make. Agents are not on **Staff access**, get no email and own no lead.
+An agent works through the same rules as a person in its role, and only with the tools on its list. It previews a change before it makes it. It can never move money, confirm a payment, change access or change a setting. Each tool has its own limits, for example one offer at a time for a job, three emails to a lead in 30 days and no message that states an amount. When a limit stops it, the step shows the reason and a person gets a To do. The Admin agent only prepares: it gives you a To do with the change ready to make. Agents are not on **Staff access**, get no email and own no lead.
 
 > Watch out: An agent answers clients in the name of CleanGuys. Read its first answers each day after you switch it on.
 
