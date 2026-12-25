@@ -9,7 +9,7 @@
 - The Airwallex webhook sent refund and chargeback events to the database in the wrong shape, so none could be recorded. Fixed.
 - The books called account 1000 by an old processor's name. It is Card processor balance now.
 - The To-do for a problem a client reports says it in words.
-- Emails, texts and refusals write a time as 1:30 p.m. (`app.clock_words`), like the website and the app. They said 13:30.
+- Emails (moved job, booked job, reminder, job offer) and refusals write a time as 1:30 p.m. (`app.clock_words`), like the website and the app. They said 13:30 or 1:30 pm.
 - The Admin's latest payments name the job, the client and how it was paid, and open the job (website and app).
 - Trial balance shows 0.00 for an account with nothing on it. App rows use short days (Mon, Dec 21), and a crew company with no logo shows its initials.
 

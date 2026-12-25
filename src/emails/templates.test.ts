@@ -31,6 +31,13 @@ describe('email templates', () => {
       }
     });
   }
+  it('ends a sentence after a time with one full stop', () => {
+    for (const code of ['subcontractor_job_moved', 'client_job_reminder']) {
+      const m = renderEmail(code, { ...SAMPLE, window: '9:00 a.m. to 11:00 a.m.' }, brand)!;
+      expect(m.text).toContain('11:00 a.m.'); expect(m.text + m.html).not.toContain('a.m..');
+    }
+  });
+
   it('every template declares the category the database uses for it', () => {
     const local = readFileSync(new URL('../../db/migrations/0021_email_routing_local.sql', import.meta.url), 'utf8');
     expect(local).toContain("set category = 'account' where code like 'account\\_%'");

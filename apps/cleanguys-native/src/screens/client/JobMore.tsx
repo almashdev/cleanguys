@@ -34,7 +34,7 @@ export function JobMore({ m, reload }: { m: More; reload: () => Promise<void> })
           <H2>{`Your report: ${p.status === 'closed' ? 'answered' : p.visit ? 'we are coming back' : 'we are looking at it'}`}</H2>
           <P quiet>{[PROBLEM_KINDS.find((k) => k.value === p.kind)?.label ?? p.kind, dateTo(p.created_at), p.photos ? `${p.photos} photo${p.photos === 1 ? '' : 's'}` : ''].filter(Boolean).join(', ')}</P>
           <P>{p.body}</P>
-          {p.visit?.date ? <P>{`${p.status === 'closed' ? 'We came back on' : 'We come back on'} ${longDay(p.visit.date)}${p.visit.start ? `, ${slot(p.visit.start, p.visit.end)}` : ''}. There is nothing to pay.`}</P> : null}
+          {p.visit?.date ? <P>{`${p.status === 'closed' ? 'We came back on' : 'We come back on'} ${longDay(p.visit.date)}${p.visit.start ? `, ${slot(p.visit.start, p.visit.end)}` : '.'} There is nothing to pay.`}</P> : null}
           {p.answer ? <P>{`Our answer: ${p.answer}`}</P> : p.visit ? null : <P quiet>We answer by email within one business day.</P>}
         </Card>
       ))}
