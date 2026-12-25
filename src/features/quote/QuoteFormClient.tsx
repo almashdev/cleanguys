@@ -227,7 +227,7 @@ export function QuoteFormClient({ defaultPropertyType, defaultService, defaultCi
   const asks = asksFor(snap.services)
   return (
     <section id="quote" className={`${standalone ? "py-12 md:py-16" : "py-20 md:py-28"} bg-background`}>
-      <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         {standalone ? null : (
           <div className="text-center mb-12">
             <HouseIcon className="h-14 w-auto mx-auto mb-5" variant="teal" />
@@ -249,7 +249,7 @@ export function QuoteFormClient({ defaultPropertyType, defaultService, defaultCi
                 <input type="text" id="company_website" name="company_website" tabIndex={-1} autoComplete="off" />
               </div>
 
-              <ol className="grid grid-cols-3 gap-2" aria-label="Progress" data-testid="quote-steps">
+              <ol className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,5.5rem),1fr))] gap-2" aria-label="Progress" data-testid="quote-steps">
                 {STEPS.map((s, i) => (
                   <li key={s} aria-current={i === step ? "step" : undefined}>
                     <button type="button" onClick={() => go(i)} disabled={i === step || (i > step && !snap.services.length)} title={i > step && !snap.services.length ? "Choose a service first." : undefined}

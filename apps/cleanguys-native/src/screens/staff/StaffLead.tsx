@@ -1,6 +1,7 @@
 import { Linking, View } from 'react-native';
 import { Button, Card, Note, P } from '@almash/kit/native-app/ui';
 import { Empty } from '../../ui/rows';
+import { phoneText } from '../../ui/phone';
 import { space } from '@almash/kit/native-app/theme';
 import { dollars } from '../../api/staff';
 import { staffTierLine, type RewardStatus } from '../../api/rewards';
@@ -56,7 +57,7 @@ export function StaffLead({ params }: ScreenProps) {
       </Section>
       <Section title="Contact" i={1}>
         <Facts rows={[
-          ['Phone', l.phone ? <Button kind="quiet" title={l.phone} onPress={() => Linking.openURL(`tel:${l.phone}`)} /> : 'Not given'],
+          ['Phone', l.phone ? <Button kind="quiet" title={phoneText(l.phone)} onPress={() => Linking.openURL(`tel:${l.phone}`)} /> : 'Not given'],
           ['Email', l.email ? <Button kind="quiet" title={l.email} onPress={() => Linking.openURL(`mailto:${l.email}`)} /> : 'Not given'],
           ['City', [l.city, l.postal].filter(Boolean).join(', ') || 'Not given'],
           ['Service area', l.in_service_area === true ? 'Inside' : l.in_service_area === false ? 'Outside the service area' : 'Not known yet'], ...(l.rewards ? [['Rewards', staffTierLine(l.rewards)] as [string, string]] : [])]} />

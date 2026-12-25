@@ -1,4 +1,5 @@
 import { Linking, View } from 'react-native';
+import { phoneText } from '../../ui/phone';
 import * as ExpoLinking from 'expo-linking';
 import { Badge, Button, Card, H1, H2, P } from '@almash/kit/native-app/ui';
 import { space } from '@almash/kit/native-app/theme';
@@ -24,7 +25,7 @@ export function ClientQuoteForm({ q = {} }: { q?: Record<string, string> }) {
         <Card>
           <H2>{opt.copy.callTitle}</H2>
           <P>{opt.copy.callBody}</P>
-          <Button title={opt.phone_display} onPress={() => Linking.openURL(`tel:${opt.phone}`)} />
+          <Button title={phoneText(opt.phone_display)} onPress={() => Linking.openURL(`tel:${opt.phone}`)} />
           <Button kind="quiet" title="WhatsApp us" onPress={() => Linking.openURL(`https://wa.me/${opt.phone.replace(/\D/g, '')}`)} />
         </Card>
       </Form>

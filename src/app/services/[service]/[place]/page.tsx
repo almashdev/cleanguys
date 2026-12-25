@@ -44,16 +44,16 @@ export default async function PlacePage({ params }: Props) {
   return (
     <>
       <section className="bg-secondary pt-32 pb-12 md:pt-40 md:pb-16">
-        <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8"><div className="max-w-4xl">
           <Crumbs trail={[['Services', '/services'], ...(pg.service.has_page ? [[pg.service.name, `/services/${pg.service.slug}`] as const] : []), [pg.place.name]]} path={path} />
           <h1 className="mt-6 font-heading text-4xl font-bold text-secondary-foreground sm:text-5xl md:text-6xl">{pg.service.name} in {pg.place.name}</h1>
           <p className="mt-6 text-xl text-muted-foreground md:text-2xl">{pg.service.summary}</p>
           {pg.also_searched.length ? <p className="mt-4 text-base text-muted-foreground">Also searched as: {pg.also_searched.join(', ')}.</p> : null}
           <p className="mt-8"><a href="#quote" className="inline-flex min-h-14 max-w-full items-center justify-center rounded-md py-3 text-center bg-primary px-8 text-xl font-semibold text-primary-foreground">Get a Free Estimate in {pg.place.name}</a></p>
-        </div>
+        </div></div>
       </section>
 
-      <section className="bg-background py-12 md:py-16"><div className="mx-auto max-w-4xl space-y-8 px-4 sm:px-6 lg:px-8">
+      <section className="bg-background py-12 md:py-16"><div className="mx-auto max-w-7xl space-y-8 px-4 sm:px-6 lg:px-8">
         <VizBoard sections={pc.sections} />
         {pc.sources.length ? <p className="text-sm text-muted-foreground">Sources: {pc.sources.join('; ')}.</p> : null}
         <VizFaq items={pc.qa} title={pc.qaTitle} />

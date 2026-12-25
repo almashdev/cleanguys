@@ -1,4 +1,5 @@
 // Calendar days as text (2026-12-04), with no time zone in the way: the date sheet's months (pure, so it is tested).
+import { isoDay } from '@almash/kit/time';
 const at = (d: string) => new Date(`${d.length === 7 ? `${d}-01` : d}T12:00:00Z`);
 /** "2026-12" moved by months. */
 export const shiftMonth = (m: string, by: number) => { const x = at(m); x.setUTCMonth(x.getUTCMonth() + by); return x.toISOString().slice(0, 7); };
@@ -13,7 +14,7 @@ export function monthWeeks(m: string): Array<Array<string | null>> {
   return Array.from({ length: cells.length / 7 }, (_, w) => cells.slice(w * 7, w * 7 + 7));
 }
 /** Today in Toronto, where the work is. */
-export const torontoToday = (now = new Date()) => now.toLocaleDateString('en-CA', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' });
+export const torontoToday = (now = new Date()) => isoDay(now);
 /** "2026-12-21" as "Mon, Dec 21", for a row where the long day would break; a moment as its day in Toronto. */
 export function shortDay(d: string | null | undefined): string {
   if (!d || !/^\d{4}-\d{2}-\d{2}/.test(d)) return '';

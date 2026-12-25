@@ -1,6 +1,7 @@
 // Staff routes of the CleanGuys API (server: src/features/mobile/slices/staff.ts in the site). Pure TypeScript, so it
 // runs under node --test: the caller passes `call` (api.call from session.ts). Reads and actions go by the site page's
 // own names; the server allows only its list and the database checks the role.
+import { isoDay } from '@almash/kit/time';
 import type { Answer } from '@almash/kit/native-app/api-core';
 
 type Call = <T>(who: 'public' | 'staff', method: 'GET' | 'POST', path: string, body?: unknown) => Promise<Answer<T>>;
@@ -82,7 +83,7 @@ export const can = (role: StaffRole | null, ...roles: StaffRole[]) => role === '
 /** Cents as dollars, the way CleanGuys writes money: "$1,130.00" (the site's lib/money). */
 export const dollars = (cents: number | null | undefined): string => `$${((cents ?? 0) / 100).toLocaleString('en-CA', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 /** The calendar day of a value: a date as it is, a moment as its day in Toronto (an evening there is already the next day in UTC). */
-const dayOf = (d: string): string => (d.length > 10 ? new Date(d).toLocaleDateString('en-CA', { timeZone: 'America/Toronto' }) : d);
+const dayOf = (d: string): string => (d.length > 10 ? isoDay(d) : d);
 /** "2026-11-20" as "Friday, November 20". */
 export const longDay = (d: string | null | undefined): string => {
   if (!d || !/^\d{4}-\d{2}-\d{2}/.test(d)) return '';

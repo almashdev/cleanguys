@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Menu, X } from 'lucide-react';
+import { Banknote, Briefcase, Calendar, CreditCard, File, FileText, History, House, ListTodo, Menu, Plus, User, Users, X, type LucideIcon } from 'lucide-react';
 import { MotionPauseToggle } from '@almash/kit/motion';
 import { Logo } from '@/components/logo';
 import { activeHref } from './paths';
@@ -28,6 +28,13 @@ interface Props {
   width?: 'wide' | 'narrow';
   children: ReactNode;
 }
+// the bar's icons by the last part of the address; the portal's own home is a house
+const ICONS: Record<string, LucideIcon> = { todos: ListTodo, leads: Users, jobs: Briefcase, quotes: FileText, schedule: Calendar, calendar: Calendar, payments: CreditCard, payouts: Banknote, earnings: Banknote, account: User, request: Plus, history: History, documents: File };
+function FootIcon({ href, home }: { href: string; home: string }) {
+  const Icon = href === home ? House : ICONS[href.split('/').pop() ?? ''] ?? File;
+  return <Icon className="h-5 w-5" aria-hidden="true" />;
+}
+
 const Count = ({ n }: { n?: number }) => (n ? <span className="ml-auto rounded-full bg-red-700 px-1.5 text-xs font-semibold leading-5 text-white">{n > 99 ? '99+' : n}<span className="sr-only"> new</span></span> : null);
 
 function Groups({ groups, active, onGo }: { groups: Props['groups']; active: string | null; onGo?: () => void }) {
@@ -102,8 +109,8 @@ export function PortalFrame({ portal, home, who, groups, tabs, tools, signOut, n
         <ul className="mx-auto flex max-w-xl">
           {foot.map((i) => (
             <li key={i.href} className="min-w-0 flex-1">
-              <Link href={i.href} aria-current={i.href === active ? 'page' : undefined} className={`relative flex min-h-14 items-center justify-center border-t-[3px] px-1 text-center text-xs leading-tight ${i.href === active ? 'border-teal-700 font-bold text-teal-900' : 'border-transparent font-semibold text-slate-700'}`}>
-                {i.label}{i.count ? <span className="absolute right-1 top-1 rounded-full bg-red-700 px-1.5 text-[0.6875rem] leading-4 text-white">{i.count > 99 ? '99+' : i.count}<span className="sr-only"> new</span></span> : null}</Link>
+              <Link href={i.href} aria-current={i.href === active ? 'page' : undefined} className={`relative flex min-h-14 flex-col items-center justify-center border-t-[3px] px-1 text-center text-xs leading-tight ${i.href === active ? 'border-teal-700 font-bold text-teal-900' : 'border-transparent font-semibold text-slate-700'}`}>
+                <FootIcon href={i.href} home={home} />{i.label}{i.count ? <span className="absolute right-1 top-1 rounded-full bg-red-700 px-1.5 text-[0.6875rem] leading-4 text-white">{i.count > 99 ? '99+' : i.count}<span className="sr-only"> new</span></span> : null}</Link>
             </li>))}
           <li className="min-w-0 flex-1">
             <button type="button" onClick={() => setOpenOn(path)} aria-haspopup="dialog" className={`relative flex min-h-14 w-full flex-col items-center justify-center border-t-[3px] px-1 text-xs leading-tight ${inFoot ? 'border-transparent font-semibold text-slate-700' : 'border-teal-700 font-bold text-teal-900'}`}>

@@ -246,6 +246,16 @@
   padding: 0;
 }
 
+/* very large screens (over about 2300 px): the whole page grows with the screen, up to 1.5 times (the kit's rule in ui/tokens.css) */
+@media (min-width: 2200px) { :root { font-size: max(100%, min(0.7vw, 24px)); } }
+
+/* browsers without color-mix show a tint as the full colour: the teal icon on its pale square would be invisible */
+@supports not (color: color-mix(in srgb, red, red)) { .bg-primary\/10 { background-color: #e5f2f2; } }
+
+/* the notes pages start at the same left edge as every other page */
+.notes-page { max-width: 80rem; margin-inline: auto; }
+.notes-page .bl__wrap { max-width: 56rem; margin-inline: 0; }
+
 /* Smooth scrolling for anchor links */
 html {
   scroll-behavior: smooth;
@@ -266,6 +276,19 @@ button, a, input, select, textarea {
 
 input[type="radio"], input[type="checkbox"] {
   min-height: auto;
+}
+/* every photo and file field: the browser's plain button in the site's own style */
+input[type="file"]::file-selector-button {
+  min-height: 2.25rem;
+  margin: 0.25rem 0.75rem 0.25rem 0;
+  padding: 0 1rem;
+  border: 1px solid var(--primary);
+  border-radius: 0.5rem;
+  background: #fff;
+  color: var(--primary);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
 }
 
 /* Phone net (ported from CarmaCars Release 46). At 375 and 320 px: every dialog, drawer, sheet, popover and panel (the

@@ -1,8 +1,9 @@
 // Discount games (migrations 0069, 0081, 0094, 0100, 0171, 0172 and 0176): the rules that decide when a game may show (first, again after
-// a close, in the request-to-book form), the rotation, and the layouts the games draw. Pure functions (no browser, no imports) so they are
+// a close, in the request-to-book form), the rotation, and the layouts the games draw. Pure functions (no browser) so they are
 // unit tested and shared by the trigger and the games. The prize itself is drawn by the database; nothing here can
 // change it.
 
+import { isoDay } from '@almash/kit/time';
 export { type PrizeWord, wheelSlices, wheelStop, plinkoSlots, plinkoPath, handValue, deck, settle, cupSwaps, shortScale, packCards, tearProgress, TORN, slotStrip, slotStops, dieFace, coinFlip } from '@almash/kit/games/play';
 // the games' show helpers live in the kit (REQ-078); this file keeps the brand's triggers and memory
 export type GameKind = 'wheel' | 'scratch' | 'blackjack' | 'cups' | 'plinko' | 'pack' | 'coin' | 'dice' | 'slots' | 'drop' | 'mystery' | 'jar';
@@ -54,7 +55,7 @@ export function claimMemory(againAfter: string | null | undefined, now: number):
 }
 
 /** The browser's day (Toronto), for the most games in one day (0094). */
-export const gameDay = (now: number) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(now));
+export const gameDay = (now: number) => isoDay(now);
 /** How many games this browser showed today (0094). */
 export const shownToday = (m: GameMemory, now: number) => (m.day === gameDay(now) ? m.dayShows ?? 0 : 0);
 /** The memory after one more game shown today. */

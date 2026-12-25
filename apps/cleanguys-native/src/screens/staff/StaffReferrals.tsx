@@ -5,6 +5,7 @@ import { dollars } from '../../api/staff';
 import { useGo } from '../../nav';
 import type { ScreenProps } from '../../slice';
 import { Empty } from '../../ui/rows';
+import { phoneText } from '../../ui/phone';
 import { ShareLink } from '../../ui/share';
 import { beside } from '../../ui/split';
 import { ActForm, Facts, Go, ListPage, Page, Pill, Section, Tiles, useMe, useRead, when } from './parts';
@@ -33,7 +34,7 @@ function Partner({ id }: { id: string }) {
       </Section> : null}
       <Section title="Link for clients" i={1}><ShareLink url={o.link} /></Section>
       <Section title="Contact" i={2}>
-        <Facts rows={[['Email', <Button key="e" kind="quiet" title={o.email} onPress={() => Linking.openURL(`mailto:${o.email}`)} />], ['Phone', o.phone ? <Button key="p" kind="quiet" title={o.phone} onPress={() => Linking.openURL(`tel:${o.phone}`)} /> : 'Not given']]} />
+        <Facts rows={[['Email', <Button key="e" kind="quiet" title={o.email} onPress={() => Linking.openURL(`mailto:${o.email}`)} />], ['Phone', o.phone ? <Button key="p" kind="quiet" title={phoneText(o.phone)} onPress={() => Linking.openURL(`tel:${o.phone}`)} /> : 'Not given']]} />
         {sales ? <>
           <ActForm name="changeReferralPartner" label="Send a new private link" kind="quiet" hidden={{ id: o.id, do: 'new_link' }} onDone={r.reload} />
           <ActForm key={String(o.active)} name="changeReferralPartner" label={o.active ? 'Pause' : 'Resume'} kind="quiet" hidden={{ id: o.id, do: o.active ? 'pause' : 'resume' }} onDone={r.reload} />

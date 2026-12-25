@@ -15,7 +15,7 @@
 /* Discount games (migration 0069): the card and the five games. Loaded with the game only, after a trigger. Fixed in
    place, so nothing on the page moves (no layout shift). A slide-in card on a computer (bottom left, the chat is on the
    right), a bottom sheet on a phone (never full screen). */
-.ccg { position: fixed; left: 16px; bottom: 16px; z-index: 61; width: 380px; max-width: calc(100vw - 32px); max-height: calc(100dvh - 32px); overflow-y: auto;
+.ccg { position: fixed; left: 16px; bottom: 16px; z-index: 61; width: 380px; max-width: calc(100vw - 32px); max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px); overflow-y: auto;
   background: var(--white); color: var(--black); border-radius: 18px; box-shadow: 0 16px 48px rgb(0 0 0 / 0.28); font-family: var(--font-text); overscroll-behavior: contain; }
 .ccg-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding: 16px 16px 12px; background: var(--black); color: var(--white);
   border-radius: 18px 18px 0 0; position: sticky; top: 0; z-index: 1; }
@@ -234,7 +234,7 @@
 @media (max-width: 599px) {
   .ccg--slim, .ccg--saved, .ccg--two { left: 12px; right: 84px; bottom: 16px; width: auto; max-width: none; border-radius: 14px; padding-bottom: 8px; }
   .ccg-two__acts .btn { padding-left: 0.5rem; padding-right: 0.5rem; }
-  .ccg:not(.ccg--slim):not(.ccg--saved):not(.ccg--two) { left: 0; right: 0; bottom: 0; width: 100%; max-width: none; max-height: 85dvh; border-radius: 18px 18px 0 0; padding-bottom: env(safe-area-inset-bottom); }
+  .ccg:not(.ccg--slim):not(.ccg--saved):not(.ccg--two) { left: 0; right: 0; bottom: 0; width: 100%; max-width: none; max-height: 85vh; max-height: 85dvh; border-radius: 18px 18px 0 0; padding-bottom: env(safe-area-inset-bottom); }
   .ccg-stage { min-height: 260px; }
   .ccg-wheel { width: min(240px, 100%); }
 }

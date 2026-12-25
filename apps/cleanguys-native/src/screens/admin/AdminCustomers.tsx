@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { LinkRow } from '../../ui/rows';
+import { phoneText } from '../../ui/phone';
 import { ListPage } from '../staff/parts';
 import { useAdminRead, type Copy } from './parts';
 import { shortDay } from '../../ui/month';
@@ -15,6 +16,6 @@ export function AdminCustomers() {
   return (
     <ListPage<Customer> title={C.title ?? 'Customers'} read={r} rows={rows} keyOf={(c) => c.id} empty={C.empty ?? ''} search={q} onSearch={setQ}
       render={(c) => <LinkRow title={c.name ?? C.notSet} trailing={c.is_commercial ? `${C.commercial}${c.company_name ? ` · ${c.company_name}` : ''}` : C.residential}
-        detail={[c.email, c.phone ?? C.notSet, c.city ?? C.notSet, `${C.cols?.joined}: ${shortDay(c.created_at)}`].join(' · ')} />} />
+        detail={[c.email, c.phone ? phoneText(c.phone) : C.notSet, c.city ?? C.notSet, `${C.cols?.joined}: ${shortDay(c.created_at)}`].join(' · ')} />} />
   );
 }

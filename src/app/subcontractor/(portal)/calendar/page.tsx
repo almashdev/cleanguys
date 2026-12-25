@@ -1,3 +1,4 @@
+import { isoDay } from '@almash/kit/time';
 import Link from 'next/link';
 import { COPY } from '@/features/subs/copy';
 import { ActionForm } from '@/features/staff/ActionForm';
@@ -19,7 +20,7 @@ const input = 'mt-1 block min-h-12 rounded-md border border-slate-300 bg-white p
 // Offers go only to a company that is free for the job, so keeping this right brings the right offers.
 export default async function SubCalendar() {
   const c = await subCall<Cal>('sub_calendar');
-  const today = new Date().toISOString().slice(0, 10);
+  const today = isoDay();
   return (
     <>
       <PageTitle title={COPY.calendar.title} sub={COPY.calendar.sub} />

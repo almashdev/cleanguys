@@ -1,4 +1,5 @@
 import { LinkRow } from '../../ui/rows';
+import { phoneText } from '../../ui/phone';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Animated, Easing, Text, useWindowDimensions, View } from 'react-native';
 import { Button, Card, H1, H2, P, Photo, Pressy, Reveal, Row } from '@almash/kit/native-app/ui';
@@ -149,7 +150,7 @@ export function BlockView({ b, open, i }: { b: Blk; open: Open; i: number }): Re
     case 'callout': return <View style={{ borderLeftWidth: 4, borderColor: b.tone === 'warn' ? c.bad : c.ink, backgroundColor: c.surface, padding: space.m, borderRadius: radius.inner }}><Runs runs={b.runs} open={open} /></View>;
     case 'contact': return (
       <Card>
-        <LinkRow icon="phone" title={`Phone and text: ${b.phoneDisplay}`} onPress={() => open(`tel:${b.phone}`)} />
+        <LinkRow icon="phone" title={`Phone and text: ${phoneText(b.phoneDisplay)}`} onPress={() => open(`tel:${b.phone}`)} />
         <LinkRow icon="chat" title={`Email: ${b.email}`} onPress={() => open(`mailto:${b.email}`)} />
         <Row title={`Hours: ${b.hours}`} />
       </Card>);

@@ -5,6 +5,7 @@ import { telUrl, type Thread } from '../../api/staff-ops';
 import type { ScreenProps } from '../../slice';
 import { useGo } from '../../nav';
 import { beside } from '../../ui/split';
+import { phoneText } from '../../ui/phone';
 import { ListPage, Page, Section, when } from '../staff/parts';
 import { useOps } from './parts';
 
@@ -26,11 +27,11 @@ function List({ params }: ScreenProps) {
   if (id) {
     if (!open) return <Page title={r.copy.title ?? 'Messages'} loading={r.loading} error={r.error ?? (r.loading ? null : 'That conversation was not found.')} reload={r.reload} />;
     return (
-      <Page title={open.name ?? open.phone} sub={r.copy.title}>
+      <Page title={open.name ?? phoneText(open.phone)} sub={r.copy.title}>
         <Section title="Conversation">
           {(open.messages ?? []).length === 0 ? <P quiet>No messages yet.</P> : (open.messages ?? []).map((m, i) => <Bubble key={i} m={m} />)}
         </Section>
-        <Button title={`Call ${open.phone}`} onPress={() => Linking.openURL(telUrl(open.phone))} />
+        <Button title={`Call ${phoneText(open.phone)}`} onPress={() => Linking.openURL(telUrl(open.phone))} />
         {open.opted_out ? <Note kind="warn">{r.copy.optedOut}</Note> : null}
       </Page>
     );
@@ -38,7 +39,7 @@ function List({ params }: ScreenProps) {
   return (
     <ListPage<Thread> bare title={r.copy.title ?? 'Messages'} sub={r.copy.sub} read={r} rows={threads} keyOf={(t) => t.id} empty={r.copy.empty ?? ''}
       top={<P quiet>{`${threads.length} conversations`}</P>}
-      render={(t) => <Card><Row title={`${t.name ?? t.phone}${t.unread > 0 ? ` (${t.unread} new)` : ''}`} detail={t.last ? `${t.last.direction === 'out' ? 'You: ' : ''}${t.last.body}` : ''} trailing={when(t.last_at)} onPress={() => go('StaffMessages', { id: t.id })} /></Card>} />
+      render={(t) => <Card><Row title={`${t.name ?? phoneText(t.phone)}${t.unread > 0 ? ` (${t.unread} new)` : ''}`} detail={t.last ? `${t.last.direction === 'out' ? 'You: ' : ''}${t.last.body}` : ''} trailing={when(t.last_at)} onPress={() => go('StaffMessages', { id: t.id })} /></Card>} />
   );
 }
 export const StaffMessages = beside({ opens: ['StaffMessages'], title: 'Messages', icon: 'chat', empty: 'Choose a conversation to see it here.' }, List);

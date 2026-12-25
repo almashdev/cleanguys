@@ -14,5 +14,5 @@ export async function generateMetadata({ params }: Props) {
 export default async function Note({ params }: Props) {
   const p = await publishedNote((await params).slug);
   if (!p) notFound();
-  return <div className="pt-28"><BlogPostView seo={SITE} cfg={NOTES} post={p} /></div>;
+  return <div className="pt-28"><div className="notes-page sm:px-2 lg:px-4"><BlogPostView seo={SITE} cfg={NOTES} post={p} /></div></div>;
 }

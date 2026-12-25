@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Button, Card, Field, P } from '@almash/kit/native-app/ui';
 import { Empty } from '../../ui/rows';
+import { phoneText } from '../../ui/phone';
 import { dollars } from '../../api/staff';
 import { staffTierLine, type RewardStatus } from '../../api/rewards';
 import type { ScreenProps } from '../../slice';
@@ -81,7 +82,7 @@ export function StaffQuote({ params }: ScreenProps) {
         {q.status === 'sent' ? <ActForm name="withdrawQuote" label="Withdraw" kind="quiet" hidden={{ id: q.id }} onDone={done} fields={[{ k: 'reason', label: 'Reason the client reads (optional)', max: 300 }]} /> : null}
         {['expired', 'declined', 'withdrawn'].includes(q.status) ? <ActForm name="reopenQuote" label="Reopen as a draft" hidden={{ id: q.id }} onDone={done} /> : null}
       </Section>
-      <Section title="Contact" i={3}><P>{q.email}</P><P>{q.phone ?? 'No phone'}</P>{q.rewards ? <P>{staffTierLine(q.rewards)}</P> : null}{q.preferred_date ? <P quiet>Asked for {shortDay(q.preferred_date)}</P> : null}</Section>
+      <Section title="Contact" i={3}><P>{q.email}</P><P>{q.phone ? phoneText(q.phone) : 'No phone'}</P>{q.rewards ? <P>{staffTierLine(q.rewards)}</P> : null}{q.preferred_date ? <P quiet>Asked for {shortDay(q.preferred_date)}</P> : null}</Section>
       <Section title="History" i={4}>{q.history.length ? q.history.map((h, i) => <P key={i}>{`${h.summary} · ${when(h.at)}`}</P>) : <Empty title="Nothing yet." />}</Section>
     </Page>
   );

@@ -239,7 +239,7 @@ CleanGuys does no work in house: every job is done by a subcontractor company. *
 ## Disputes (Finance) {#disputes}
 > blurb: The evidence pack and the cover letter for a card dispute, an e-transfer dispute or small claims.
 
-1. A card dispute from the payment processor appears on **Disputes** by itself, with its due date, and you are alerted.
+1. A card dispute from the payment processor appears on **Disputes** by itself, with its due date, and you are alerted. Only disputes of CleanGuys payments are listed.
 2. For an e-transfer or cash dispute, or small claims, open the job and press **Open a dispute**.
 3. Open the dispute. The pack is built from the job: the signed agreement with its signing proof, the work with the clock record and photos, every charge with its evidence, the payments, and every email and text the client got.
 4. Press **Print the pack or save it as a PDF**, add the job photos from the job page, and send it to the processor or the court.
@@ -311,10 +311,12 @@ Each staff role has one agent. It answers people who wait too long, prepares wor
 | **Call on the shared line** is not shown | The lead has no phone, or nobody owns it yet. Press **Take this lead** first |
 | A save shows a red message | Read it: it says what was refused. Fix it and press the button again |
 | A To-do keeps coming back | Its cause is still open. Finish the lead or job it belongs to |
-| A page shows an error after an update | It reloads once by itself; if it stays, reload the page |
+| A line says the site was just updated | Finish what you are typing, then press **Refresh** |
+| A page shows an error after an update | It loads the new version once by itself; if the error stays, reload the page |
 | A quote will not send | It needs a price: save at least one line with a price first |
 | The client cannot pick a date | The earliest date is a setting (two days ahead); book sooner with **Book it now** |
 | A refund shows failed | Read the reason on the job; the card may be closed. Give it back by e-transfer and record it |
+| A To-do says a refund failed after it was accepted | The bank returned it. Check it with the card company, then send the money by e-transfer. The books already show it as given back |
 | A refund has no clear answer yet | Press **Check again** on **Approvals**. Do not ask for a second refund |
 | A job is not on **To schedule** | It has a crew and a date already: look under **Open** |
 | "No active company does this service in this area yet" | Assign a company by hand with **Offer to this company only**, or bring in a company for that area |
