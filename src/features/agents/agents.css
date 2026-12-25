@@ -1,0 +1,5 @@
+/* The Agents page in CleanGuys colours (kit agents/agents.css reads these). Each text colour is 4.5:1 or more on its surface. */
+.akag {
+  --akag-ink: #0f172a; --akag-muted: #475569; --akag-surface: #fff; --akag-field: #fff; --akag-line: #e2e8f0; --akag-edge: #64748b; --akag-radius: 12px;
+  --akag-accent: var(--primary); --akag-on-accent: var(--primary-foreground); --akag-good: #166534; --akag-bad: #b91c1c;
+}

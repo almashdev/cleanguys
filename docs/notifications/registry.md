@@ -78,6 +78,7 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `subcontractor_site_live` | subcontractor | transactional | Your partner site is live | yes |
 | `staff_ledger_statement` | staff | staff | The month in the books | yes |
 | `client_chat_reply` | client | transactional | A reply to your chat | yes |
+| `client_lead_reply` | client | transactional | An answer to your message (the Sales agent answers a message or a quote request from the site, REQ-050) | yes |
 | `client_tip_thanks` | client | transactional | Thanks for your tip | yes |
 | `client_birthday_code` | client | marketing | On the client's birthday, their own one-use code (once a year, only with marketing consent; app.job_birthdays, daily at 09:00) | yes |
 | `client_review_request` | client | transactional | How did we do? (once, 24 h after a job is done; app.job_reviews, hourly tick) | yes |

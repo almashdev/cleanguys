@@ -91,6 +91,20 @@ An active subcontractor can turn on its own booking site, in its name, logo and 
 
 **Reply channels** lists each way customers write to us (now the live chat). For each one it shows when the last message came in, when the last reply went out, who answered this week (code, the assistant or a person) and how many messages waited past the window. A message with no reply in 10 minutes also opens a To do for Admins. Answer the guest, and the row is good again.
 
+## Agents {#agents}
+> blurb: Switch the agent of each role on or off, and read every step it took.
+
+**Agents** lists one agent for each staff role: Admin, Sales, Dispatch and Finance. Every agent starts off. The server makes its key, and it must pass the academy of its role before it can be switched on.
+
+1. Open **Agents**. Each card says where the agent stands, what waits for it now, and what it did in the last 7 days.
+2. Press Switch on when the card says it is ready. Press Switch off to stop it at once.
+3. **Extra instructions** adds up to 2,000 characters that this agent reads with every item. Write facts and limits, for example a week when you take no new jobs.
+4. Under **What the agents did**, open the steps of an item to see each record it read and each change it made. Press **Run again** on one that stopped.
+
+An agent works through the same rules as a person in its role, and only with the tools on its list. It previews a change before it makes it. It can never move money, confirm a payment, change access or change a setting. The Admin agent only prepares: it gives you a To do with the change ready to make. Agents are not on **Staff access**, get no email and own no lead.
+
+> Watch out: An agent answers clients in the name of CleanGuys. Read its first answers each day after you switch it on.
+
 ## Lens {#lens}
 > blurb: Where people click and get stuck, replays, heat maps and a live visitor's page.
 

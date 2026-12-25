@@ -1,6 +1,7 @@
 {
   "/admin": "AdminHome",
   "/admin/academy": "AdminAcademy",
+  "/admin/agents": "none: the same page as /staff/agents (the app opens StaffAgents)",
   "/admin/audit": "AdminAudit",
   "/admin/customers": "AdminCustomers",
   "/admin/deck": "AdminDeck",

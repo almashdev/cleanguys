@@ -16,6 +16,7 @@ export const ADMIN_NAV: ReadonlyArray<{ href: string; label: string }> = [
   { href: '/admin/self-healing', label: 'Self-healing' },
   { href: '/admin/reply-channels', label: 'Reply channels' },
   { href: '/admin/lens', label: 'Lens' },
+  { href: '/admin/agents', label: 'Agents' },
   { href: '/admin/settings', label: 'Settings' },
   { href: '/admin/payouts', label: 'Payouts to banks' },
   { href: '/admin/staff-access', label: 'Staff access' },

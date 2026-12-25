@@ -1,3 +1,4 @@
+import { agentState, SOURCE_WORDS, STATUS_WORDS, type AgentOverview } from '@almash/kit/agents';
 import { readBugReport, BUG_STATUSES } from '@almash/kit/bug-report';
 import { learnError } from '@almash/kit/learn';
 import { gscConfig } from '@/integrations/search';
@@ -41,11 +42,15 @@ export const READS: Record<string, Read> = {
   game_prizes: { call: 'admin_read', name: 'game_prizes', copy: 'games' },
   live_now: { call: 'staff_read', name: 'live_now', copy: 'live' },
   alerts: { call: 'staff_read', name: 'alerts', copy: 'alerts' },
+  agents: { call: 'staff_read', name: 'agents', copy: 'agents' },
   notice_prefs: { call: 'staff_read', name: 'notice_prefs', copy: 'alerts' },
   visitors: { call: 'staff_read', name: 'visitors', copy: 'visitors', keys: { view: /^(live|history)$/ }, defaults: { view: 'live' } },
   seo: { call: 'staff_read', name: 'seo', copy: 'seo' },
   company_documents: { call: 'admin_read', name: 'company_documents', copy: 'companyDocuments' }
 };
+/** The Agents page in words, so the app shows what the site shows (kit agents). */
+const agentWords = (d: AgentOverview) => ({ ...d, roles: d.roles.map((r) => ({ ...r, state: agentState(r), can_switch: d.admin && (r.enabled || r.has_key && r.academy.trained) })),
+  items: d.items.slice(0, 40).map((i) => ({ ...i, status_word: STATUS_WORDS[i.status], source_word: SOURCE_WORDS[i.source] })) });
 /** The words the site page shows around its data, sent with the data so the app and the site read one module. */
 export function copyFor(name: string, d: unknown): Record<string, unknown> {
   const c: Record<string, unknown> = { ...COPY[READS[name]!.copy] };
@@ -71,6 +76,7 @@ const a = (call: Act['call'], name: string, params: Act['params'], words: string
 export const ACTS: Record<string, Act> = {
   closeTodo: a('staff_do', 'todo_close', (p) => ({ id: trim(p, 'id') }), 'Done.'),
   snoozeTodo: a('staff_do', 'todo_snooze', (p) => ({ id: trim(p, 'id'), until: new Date(Date.now() + 24 * 3600_000).toISOString() }), 'Waiting until tomorrow.'),
+  agentDesk: a('staff_do', 'agent_desk', (p) => ({ action: trim(p, 'action', 20), p: { role: trim(p, 'role', 40), id: trim(p, 'id', 40), title: trim(p, 'title', 200), detail: trim(p, 'detail', 4000), on: yes(p, 'on') } }), 'Saved.'),
   readAlerts: a('staff_do', 'alert_read', (p) => (trim(p, 'id') ? { id: trim(p, 'id') } : {}), 'Marked as read.'),
   setNoticePref: a('staff_do', 'notice_pref_set', (p) => ({ code: str(p, 'code'), email: yes(p, 'email') }), 'Saved.'),
   confirmWorkChat: a('staff_do', 'work_chat_confirm', (p) => ({ grp: str(p, 'grp'), joined: yes(p, 'joined'), tag_set: yes(p, 'tag_set') }), 'Saved. Welcome to the group.'),
@@ -86,7 +92,7 @@ async function act(me: AppStaff, name: string, raw: unknown): Promise<Response> 
   const spec = Object.hasOwn(ACTS, name) ? ACTS[name] : undefined;
   if (!spec) return fail('Not found.', 'not_found', 404);
   const p = obj(raw);
-  if (me.grace && spec.call === 'admin_do') return fail(GRACE_ADMIN, 'refused', 503);
+  if (me.grace && (spec.call === 'admin_do' || name === 'agentDesk' && p.action === 'switch')) return fail(GRACE_ADMIN, 'refused', 503);
   await door(me, spec.call, spec.name as DoorNames[typeof spec.call], spec.params(p));
   return done({ message: name === 'saveCompanyDocument' && !trim(p, 'id') ? 'Added. Now add its file.' : spec.done });
 }
@@ -201,6 +207,7 @@ export const mobileModule: MobileModule = {
       let d = await door<unknown>(me, spec.call, spec.name as DoorNames[typeof spec.call], p);
       if (name === 'seo') d = { ...(d as object), grid: await gridCounts().catch(() => null), keys: !!gscConfig(env.siteOrigin).keys };
       if (name === 'unanswered') d = { ...(d as { rows: Array<{ minutes: number }> }), rows: (d as { rows: Array<{ minutes: number }> }).rows.map((x) => ({ ...x, wait: wait(x.minutes) })) };
+      if (name === 'agents') d = agentWords(d as AgentOverview);
       return done({ copy: copyFor(name, d), data: d });
     });
     if (route === R.act) return staffDoor(ctx, (me) => act(me, trim(obj(body), 'name', 40), obj(body).params));
