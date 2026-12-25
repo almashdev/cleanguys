@@ -265,11 +265,11 @@ Each staff role has one agent. It answers people who wait too long, prepares wor
 
 | Agent | What it does by itself | What stays with you |
 | --- | --- | --- |
-| Sales | Answers late chats, messages and quote requests, opens draft quotes, follows up quiet leads | Every price, sending a quote, calls |
-| Dispatch | Answers a new date a client asks for, answers a crew's question, offers jobs to free companies | Damage, safety, added hours, companies and their documents |
-| Finance | Writes the notes for a dispute, makes the invoice of a finished job | Every payment, refund, payout and approval |
+| Sales | Answers late chats, messages and quote requests, opens draft quotes from our price list, follows up quiet leads | Every price and discount, sending a quote, calls |
+| Dispatch | Answers a new date a client asks for, answers a crew's question, offers jobs to free companies at the standard payout | Problems a client reports, damage, safety, added hours, companies and their documents |
+| Finance | Writes the notes for a dispute, makes the invoice of a completed job with a signed quote and nothing open on it | Every payment, refund, payout and approval |
 
-> Note: A lead you took is yours. The Sales agent does not see it. An agent's answer in a chat shows as CleanGuys, and you can answer in the same chat at any time.
+> Note: A lead you took is yours. The Sales agent does not see it. An agent's answer in a chat shows as CleanGuys, and you can answer in the same chat at any time. An agent does not know who writes in a chat, so it opens no job there and asks the client to sign in. It works on one person at a time, never states an amount in a message, and never follows up with somebody who opted out of our email.
 
 ## Work chats {#work-chats}
 > blurb: Join the WhatsApp groups and set your member tag.
