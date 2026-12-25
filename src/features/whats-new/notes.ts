@@ -2,6 +2,12 @@ import type { ReleaseNote } from '@almash/kit/whatsnew';
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the release name is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
+  { release: 'p2026-12-25g', date: '2026-12-25', summary: 'To-dos go to the people who can act on them, and the phone widget says what is late.',
+    items: [
+      'Admin: To-dos about bug reports, crashes, self-healing and AI spend show to Admins, and to the person you give one to.',
+      'Dispatch and Admin: the phone app widget says how many jobs are late. A job is late when its arrival time is over and nobody has set off.',
+      'Everyone: hold the widget on an iPhone and tap Edit Widget to pick what it shows. Phone numbers read as (416) 555-0144 on every page.'
+    ] },
   { release: 'p2026-12-25f', date: '2026-12-25', summary: 'Offer emails have their own switch in Settings.',
     items: [
       'Admin: Send offer emails is off. Birthday codes, prize reminders and seasonal reminders go out only after you switch it on.',

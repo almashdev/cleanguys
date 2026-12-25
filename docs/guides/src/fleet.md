@@ -96,7 +96,7 @@ sort: 13
 ## Your day on your phone {#phone}
 > blurb: The widget, the job timer on the Lock Screen and the menu on the icon.
 
-1. In the phone app, add the **CleanGuys** widget to your Home Screen or Lock Screen. It shows your next job and the offers that wait for an answer.
+1. In the phone app, add the **CleanGuys** widget to your Home Screen or Lock Screen. It shows your next job and the offers that wait for an answer. A job that should have started shows as late in the corner. To see your week or only your offers on an iPhone, hold the widget, tap Edit Widget and choose one beside Show.
 2. After you clock in, an iPhone's Lock Screen shows the job timer. A new offer shows how long you have left to answer.
 3. Hold the app icon for **Today**, **Jobs**, **Calendar** and **Earnings**. Tap an alert to open its job.
 

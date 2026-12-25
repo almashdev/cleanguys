@@ -392,7 +392,7 @@ html:root { --bm-ledge: oklch(0.36 0.09 193 / 0.85); --bm-glow: rgb(255 255 255 
 .ckbar .ckbar__ok, .ckbar .ckbar__quiet { min-height: 2.75rem; }
 /* while the bar is open the footer keeps room under its last row, so its links stay reachable on a phone and a tablet */
 @media (max-width: 64rem) { body:has(.ckbar) footer { padding-bottom: 9rem; } }
-.lr-toc a { display: inline-flex; min-height: 2.75rem; align-items: center; }
+.lr-toc a, .lr-tabs a { display: inline-flex; min-height: 2.75rem; align-items: center; }
 :root { --ck-bg: var(--background); --ck-fg: var(--foreground); --ck-accent: var(--primary); --ck-accent-fg: var(--primary-foreground); --ck-border: var(--border); }
 
 /* The kit alerts list and leads dashboard in this brand's colours (REQ-112). */
