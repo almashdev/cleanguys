@@ -1,15 +1,17 @@
-import { createClient } from '@/lib/supabase/server'
-import { signedUrl } from '@/server/legacy-portal'
+import { redirect } from 'next/navigation'
+import { createServiceClient } from '@/lib/supabase/server'
+import { crewOf, signedUrl } from '@/server/legacy-portal'
 import FleetAccountForm from '@/components/fleet/account-form'
 
 export default async function FleetAccountPage() {
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
+  const crew = await crewOf()
+  if (!crew) redirect('/account')
+  const supabase = createServiceClient()
 
   const { data: fleet } = await supabase
     .from('cleanguys_fleets')
-    .select('*')
-    .eq('owner_email', user!.email!)
+    .select('name, phone, services, service_areas, owner_email, plan, logo_key, logo_url')
+    .eq('id', crew.fleet.id)
     .single()
 
   return (
