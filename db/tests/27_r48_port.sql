@@ -81,7 +81,7 @@ select public.server('kit_dispute_event', jsonb_build_object('p', jsonb_build_ob
 select test.eq('a card dispute opens its case with the cover letter for its reason', (select variant || ':' || left(app.dispute_letter(reason, variant), 26) from app.dispute_case where dispute_id = 'dp_r48_1'), 'card:The service was delivered.');
 select public.server('kit_dispute_event', jsonb_build_object('p', jsonb_build_object('dispute_id', 'dp_r48_1', 'intent_id', null, 'status', 'won', 'amount', 28250)));
 select test.eq('and its result closes it', (select status from app.dispute_case where dispute_id = 'dp_r48_1'), 'won');
--- the card account is shared: a dispute of another site's payment changes nothing here (0140)
+-- the card account is shared: a dispute of another site's payment changes nothing here (0141)
 select public.server('kit_dispute_event', jsonb_build_object('p', jsonb_build_object('dispute_id', 'dp_other_1', 'intent_id', 'int_other_site', 'status', 'needs_response', 'amount', 5000)));
 select test.eq('a dispute of an unknown payment is ignored', (select count(*) from app.payment_dispute where dispute_id = 'dp_other_1') + (select count(*) from app.dispute_case where dispute_id = 'dp_other_1'), 0::bigint);
 
