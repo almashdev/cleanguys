@@ -7,9 +7,9 @@
       "title": "Getting paid",
       "scenes": [
         {
-          "caption": "A completed job is invoiced. The customer pays with Pay Now in their account, and the invoice then shows paid.",
+          "caption": "A completed job is invoiced. The customer presses Pay beside the amount in their account, and the invoice then shows paid.",
           "points": [
-            "Outstanding is what is still owed"
+            "Invoiced and not paid is what is still owed"
           ]
         }
       ]
@@ -51,7 +51,7 @@
           "visual": {
             "kind": "flow",
             "heading": "Getting paid",
-            "alt": "Three steps: the job is completed and invoiced, the customer presses Pay Now, the invoice shows paid",
+            "alt": "Three steps: the job is completed and invoiced, the customer presses Pay, the invoice shows paid",
             "steps": [
               {
                 "icon": "check",
@@ -59,7 +59,7 @@
               },
               {
                 "icon": "card",
-                "label": "Pay Now in their account"
+                "label": "Pay in their account"
               },
               {
                 "icon": "wallet",
@@ -115,7 +115,7 @@
     {
       "prompt": "How does a customer pay an invoice?",
       "options": [
-        "Pay Now in their account",
+        "Pay in their account",
         "Cash to the office",
         "A bank transfer to a staff member"
       ],
@@ -145,12 +145,12 @@
     {
       "prompt": "Where does an Admin see the money owed to CleanGuys?",
       "options": [
-        "Outstanding, on Financials",
+        "Invoiced and not paid, on Financials",
         "Logs",
         "Audit"
       ],
       "answer": 0,
-      "explain": "Financials shows revenue, outstanding, fees and payouts."
+      "explain": "Financials shows money received, invoiced and not paid, our share and crew payouts."
     },
     {
       "prompt": "The sign-in service is not answering. Can you take a money action?",

@@ -26,9 +26,7 @@
     "node_modules/@almash/kit/src/agents",
     "node_modules/@almash/kit/src/client-error"
   ],
-  "ignoreLabels": [
-    "Pay Now"
-  ],
+  "ignoreLabels": [],
   "sql": {
     "staffTable": "app.staff",
     "staffActive": "s.active",
