@@ -273,6 +273,10 @@ select pg_temp.patch_fn('app.ledger_sweep(jsonb)'::regprocedure, $old$        el
         else perform app.ledger_post(r.k, 'expense',$new$);
 select pg_temp.patch_fn('app.ledger_sweep(jsonb)'::regprocedure, $old$else 'Payout to the subcontractor for ' end$old$, $new$when o.reference like 'CG-R-%' then 'Payout to the referral partner for ' else 'Payout to the subcontractor for ' end$new$);
 
+-- the payout list to the banks names a referral partner too
+select pg_temp.patch_fn('app.s_payout_approvals(jsonb)'::regprocedure, $old$(select f.name from public.cleanguys_fleets f where f.id = y.party_id)$old$,
+  $new$coalesce((select f.name from public.cleanguys_fleets f where f.id = y.party_id), (select r.name from app.referral_partner r where r.id = y.party_id))$new$);
+
 select pg_temp.patch_fn('public.server(text, jsonb)'::regprocedure, $old$    when 'job_sub_watch' then$old$, $new$    when 'referral_view' then return app.referral_view(p);
     when 'job_sub_watch' then$new$);
 select pg_temp.patch_fn('app.door(uuid, text, text, text, jsonb)'::regprocedure, $old$    when 'staff_do:lead_merge' then$old$, $new$    when 'staff_read:referrals' then perform app.require_role('sales', 'finance'); return app.referral_list(p);

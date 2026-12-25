@@ -56,7 +56,7 @@ test('staff portal as every role: each page opens or is refused by role, with no
   // 80 page loads with an accessibility scan each: on the shared 2-CPU build machine under load this passes 3 minutes
   test.setTimeout(480_000);
   const desks: Record<string, string[]> = { '/staff/unanswered': ['admin', 'sales', 'dispatch'], '/staff/messages': ['admin', 'sales', 'dispatch'], '/staff/search': ['admin', 'sales', 'dispatch', 'finance'], '/staff/kpis': ['admin', 'sales', 'finance'], '/staff/incidents': ['admin', 'dispatch'], '/staff/check-ins': ['admin', 'dispatch'], '/staff/reviews': ['admin', 'sales', 'dispatch'] };
-  const pages = { all: ['/staff', '/staff/live', '/staff/todos', '/staff/alerts', '/staff/guide', '/staff/academy', '/staff/jobs', '/staff/schedule', '/staff/tips', '/staff/subcontractors'], sales: ['/staff/leads', '/staff/visitors', '/staff/games', '/staff/quotes'], finance: ['/staff/payments', '/staff/approvals', '/staff/payouts', '/staff/accounting'], admin: ['/admin/settings', '/admin/logs', '/admin/audit', '/admin/academy', '/admin/deck', '/staff/promos', '/admin/sites'] };
+  const pages = { all: ['/staff', '/staff/live', '/staff/todos', '/staff/alerts', '/staff/guide', '/staff/academy', '/staff/jobs', '/staff/schedule', '/staff/tips', '/staff/subcontractors', '/staff/agents'], sales: ['/staff/leads', '/staff/visitors', '/staff/games', '/staff/quotes'], finance: ['/staff/payments', '/staff/approvals', '/staff/payouts', '/staff/accounting'], admin: ['/admin/settings', '/admin/logs', '/admin/audit', '/admin/academy', '/admin/deck', '/staff/promos', '/admin/sites', '/admin/agents'] };
   for (const role of ['admin', 'sales', 'dispatch', 'finance'] as const) {
     await page.context().clearCookies();
     await signInAs(page, role);

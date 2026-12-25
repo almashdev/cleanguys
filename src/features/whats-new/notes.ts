@@ -2,10 +2,16 @@ import type { ReleaseNote } from '@almash/kit/whatsnew';
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the release name is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
-  { release: 'p2026-12-24', date: '2026-12-24', summary: 'Visitors has a live map.',
+  { release: 'p2026-12-25', date: '2026-12-25', summary: 'Visitors has a live map.',
     items: [
       'Admin and Sales: open Visitors to see who is on the site now on a street map, with the leads and jobs of the last 7 days.',
       'Tap a pin for the town, the page and how the person found us. The map updates by itself.'
+    ] },
+  { release: 'p2026-12-24', date: '2026-12-24', summary: 'Each staff role has an agent, and an Agents page to ask it.',
+    items: [
+      'Agents is in the menu: ask the agent of your role, and read what it did.',
+      'An agent answers people who wait, prepares work and hands the rest to a person as a To do.',
+      'An agent never moves money, never changes access, and each one starts switched off until an Admin turns it on.'
     ] },
   { release: 'p2026-12-19', date: '2026-12-19', summary: 'The chat answers a damage or payment question at once.',
     items: [

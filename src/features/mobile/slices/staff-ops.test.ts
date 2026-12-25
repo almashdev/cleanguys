@@ -47,7 +47,7 @@ describe('reads', () => {
     expect(readParams('visitors', { view: 'history' })).toEqual({ view: 'history' });
     expect(readParams('visitors', { view: 'all' })).toEqual({ view: 'live' });
     expect(readParams('search', { q: 'ab\ncd' })).toEqual({});
-    expect(Object.keys(READS).length).toBe(15);
+    expect(Object.keys(READS).length).toBe(16);
     expect(READS.live_map).toMatchObject({ call: 'staff_read', name: 'live_map' });
   });
   it('run the door read the site page runs, with the caller as the person', async () => {
@@ -75,6 +75,13 @@ describe('reads', () => {
     expect((await call('/staff/ops/read', { name: 'search', params: { q: 'a' } })).json.data.data).toEqual([]);
     expect(m.door).not.toHaveBeenCalled();
   });
+  it('say where each agent stands, in the site\'s words', async () => {
+    m.door.mockResolvedValue({ admin: true, roles: [{ role: 'sales', label: 'Sales', enabled: false, has_key: false, academy: { sections: 5, passed: 0, trained: false } }], items: [{ id: 'i', status: 'handed_back', source: 'inbox' }] });
+    const r = (await call('/staff/ops/read', { name: 'agents', params: {} })).json.data.data;
+    expect(m.door).toHaveBeenCalledWith(m.me, 'staff_read', 'agents', {});
+    expect(r.roles[0]).toMatchObject({ state: 'Off: its key is not made yet', can_switch: false });
+    expect(r.items[0]).toMatchObject({ status_word: 'Needs a person', source_word: 'Someone waited for an answer' });
+  });
   it('add the grid counts to the SEO read', async () => {
     m.door.mockResolvedValue({ link: {} });
     expect((await call('/staff/ops/read', { name: 'seo', params: {} })).json.data.data).toMatchObject({ grid: { indexed: 5 }, keys: false });
@@ -91,6 +98,14 @@ describe('actions', () => {
     await call('/staff/ops/act', { name: 'saveGamePrize', params: { key: 'k', label: 'L', weight: '5', active: false } });
     expect(m.door).toHaveBeenLastCalledWith(m.me, 'admin_do', 'game_prize_save', { key: 'k', label: 'L', weight: 5, active: false });
   });
+  it('ask an agent as the signed-in person, and switch one only while the hub answers', async () => {
+    m.door.mockResolvedValue(null);
+    await call('/staff/ops/act', { name: 'agentDesk', params: { action: 'ask', role: 'sales', title: 'Which leads are quiet?' } });
+    expect(m.door).toHaveBeenLastCalledWith(m.me, 'staff_do', 'agent_desk', { action: 'ask', p: { role: 'sales', id: '', title: 'Which leads are quiet?', detail: '', on: false } });
+    m.me.grace = true; m.door.mockClear();
+    expect((await call('/staff/ops/act', { name: 'agentDesk', params: { action: 'switch', role: 'sales', on: true } })).status).toBe(503);
+    expect(m.door).not.toHaveBeenCalled();
+  });
   it('snooze to tomorrow, about 24 hours on', async () => {
     m.door.mockResolvedValue(null);
     await call('/staff/ops/act', { name: 'snoozeTodo', params: { id: 'abc' } });
@@ -101,7 +116,7 @@ describe('actions', () => {
     expect((await call('/staff/ops/act', { name: 'deleteEverything', params: {} })).status).toBe(404);
     expect((await call('/staff/ops/act', { name: '__proto__', params: {} })).status).toBe(404);
     expect(m.door).not.toHaveBeenCalled();
-    expect(Object.keys(ACTS).length).toBe(11);
+    expect(Object.keys(ACTS).length).toBe(12);
   });
   it('say "Now add its file" for a new company document and "Saved" for an edit', async () => {
     m.door.mockResolvedValue(null);

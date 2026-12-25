@@ -16,7 +16,7 @@ export function payments(): CardSetup {
     AIRWALLEX_CLIENT_ID: e.AIRWALLEX_CLIENT_ID, AIRWALLEX_API_KEY: e.AIRWALLEX_API_KEY, AIRWALLEX_WEBHOOK_SECRET: e.AIRWALLEX_WEBHOOK_SECRET, AIRWALLEX_ENV: e.AIRWALLEX_ENV,
     ALMASH_ENV: e.APP_ENV === 'production' ? 'production' : e.APP_ENV ?? 'development', NODE_ENV: e.APP_ENV === 'production' ? 'production' : 'development' },
   (c) => airwallexAdapter(airwallexApi(c), { env: c.env, descriptor: 'CLEANGUYS', brand: 'CleanGuys', customerPrefix: 'CG',
-    // a payment that cannot open: an alert, a To do and the Admins' email, all from the one database call (0130)
+    // a payment that cannot open: an alert, a To do and the Admins' email, all from the one database call (0101)
     onRefused: cardRefusedAlert(() => payDb, { url: () => '/staff/payments' }) }));
   return g.__cgPayments;
 }

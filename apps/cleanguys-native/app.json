@@ -655,6 +655,11 @@
             {
               "scheme": "https",
               "host": "cleanguys.ca",
+              "path": "/staff/agents"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
               "path": "/staff/bug-reports"
             },
             {
@@ -826,6 +831,11 @@
               "scheme": "https",
               "host": "cleanguys.ca",
               "path": "/admin/lens"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
+              "path": "/admin/agents"
             },
             {
               "scheme": "https",

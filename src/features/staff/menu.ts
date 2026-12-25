@@ -14,6 +14,7 @@ export const STAFF_MENU: readonly MenuGroup[] = [
     { href: '/staff', label: 'Overview' },
     { href: '/staff/todos', label: 'To do' },
     { href: '/staff/alerts', label: 'Alerts' },
+    { href: '/staff/agents', label: 'Agents' },
     { href: '/staff/unanswered', label: 'Unanswered', roles: DESK },
     { href: '/staff/live', label: 'Live' },
     { href: '/staff/search', label: 'Search', roles: ALL }
@@ -71,6 +72,7 @@ export const STAFF_MENU: readonly MenuGroup[] = [
   { title: 'System', items: [
     { href: '/staff/data-checks', label: 'Data checks', roles: ALL },
     { href: '/admin/self-healing', label: 'Self-healing', roles: A },
+    { href: '/admin/agents', label: 'Agent switches', roles: A },
     { href: '/admin/reply-channels', label: 'Reply channels', roles: A },
     { href: '/admin/lens', label: 'Lens', roles: A },
     { href: '/admin/logs', label: 'Logs', roles: A },

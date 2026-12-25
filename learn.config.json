@@ -22,7 +22,8 @@
     "node_modules/@almash/kit/src/motion",
     "node_modules/@almash/kit/src/loader",
     "node_modules/@almash/kit/src/lens",
-    "node_modules/@almash/kit/src/live-map"
+    "node_modules/@almash/kit/src/live-map",
+    "node_modules/@almash/kit/src/agents"
   ],
   "ignoreLabels": [
     "Pay Now"

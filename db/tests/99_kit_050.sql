@@ -1,4 +1,4 @@
--- 0130: the kit 0.50.0 parts as wired here (REQ-112, REQ-103): the site reaches each through public.server, and nothing else.
+-- 0101: the kit 0.50.0 parts as wired here (REQ-112, REQ-103): the site reaches each through public.server, and nothing else.
 select test.suite('kit 0.50.0');
 insert into app.staff (id, email, name, role, active) values
   ('00000000-0000-4000-8000-000000500001', 'k50-adm@example.test', 'Kay Admin', 'admin', true), ('00000000-0000-4000-8000-000000500002', 'k50-fin@example.test', 'Kit Finance', 'finance', true),
@@ -74,7 +74,9 @@ update app.payout set status = 'canceled' where reference like 'K50-%';
 select test.eq('a refused payment is told', pg_temp.srv('kit_card_payment_refused', '{"key": "K50-9", "reference": "K50-9", "what": "Deposit", "reason": "400 bad", "url": "/staff/payments"}') ->> 'alerted', 'true');
 select test.eq('not twice in 30 minutes', pg_temp.srv('kit_card_payment_refused', '{"key": "K50-9", "reference": "K50-9", "reason": "400 bad"}') ->> 'alerted', 'false');
 select test.eq('an alert for Admin and Finance, none for Sales', (select string_agg(s.name, ',' order by s.name) from app.alert a join app.staff s on s.id = a.staff_id where a.code = 'card_payment_refused' and s.email like 'k50-%'), 'Kay Admin,Kit Finance');
-select test.eq('one email, to the Admin', (select string_agg(to_address || '|' || (vars ->> 'title'), ',') from app.notification_outbox where template = 'card_payment_refused' and to_address like 'k50-%'), 'k50-adm@example.test|K50-9: the customer cannot pay by card');
+select test.eq('none for an agent', (select count(*) from app.alert where code = 'card_payment_refused' and app.is_agent(staff_id)), 0::bigint);
+select test.eq('the site gets an empty list of addresses, never none', pg_temp.srv('kit_card_payment_refused', '{"key": "K50-10", "reference": "K50-10", "reason": "400 bad"}') -> 'to', '[]'::jsonb);
+select test.eq('one email, to the Admin', (select string_agg(to_address || '|' || (vars ->> 'title'), ',') from app.notification_outbox where template = 'card_payment_refused' and to_address like 'k50-%' and vars ->> 'title' like 'K50-9:%'), 'k50-adm@example.test|K50-9: the customer cannot pay by card');
 select test.eq('Finance has the To do', (select role || '|' || url from app.todo where source = 'card_refused:K50-9' and done_at is null), 'finance|/staff/payments');
 insert into app.payment (reference, kind, status, amount_cents, captured_cents) values ('K50-9', 'charge', 'succeeded', 5000, 5000);
 select test.eq('paid: it closes', (select count(*) from app.todo where source = 'card_refused:K50-9' and done_at is null), 0::bigint);

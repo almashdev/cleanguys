@@ -1,4 +1,4 @@
--- 0130 Kit 0.50.0 for CleanGuys (almash REQ-112, REQ-103, REQ-001). The kit's templates, in this order; each part says what it does:
+-- 0101 Kit 0.50.0 for CleanGuys (almash REQ-112, REQ-103, REQ-001). The kit's templates, in this order; each part says what it does:
 --   1 lead-email      staff email a lead from the site       2 alert-who     one person's alerts are one card
 --   3 company         the caller's company for the hub       4 payouts       airwallex-payout-proven, whole
 --   5 card-refused    a payment that cannot open is told      6 unlinked      payments-webhook-guards part 2 (part 1 is 0054)
@@ -279,7 +279,7 @@ select pg_temp.patch_fn('app.door(uuid, text, text, text, jsonb)'::regprocedure,
 -- the page lists every payout with a way out: failed, tried and unsure, stopped by a refund or a dispute, not approved in Airwallex
 select pg_temp.patch_fn('app.s_payout_approvals(jsonb)'::regprocedure, $old$'error', y.error) order by$old$,
   $new$'error', y.error, 'status', y.status, 'request_id', y.request_id, 'transfer_id', y.transfer_id,
-        'company', coalesce((select f.name from public.cleanguys_fleets f where f.id = y.party_id), (select r.name from app.referral_partner r where r.id = y.party_id))) order by$new$);
+        'company', (select f.name from public.cleanguys_fleets f where f.id = y.party_id)) order by$new$);
 select pg_temp.patch_fn('app.s_payout_approvals(jsonb)'::regprocedure, $old$where y.status = 'failed')$old$,
   $new$where y.status = 'failed' or app.payout_awx_back(y) or (y.status = 'pending' and (y.request_id is not null or (y.approved_at is not null and app.payout_awx_refused(y.id)))))$new$);
 
@@ -339,10 +339,10 @@ begin
   if r.rule is not null then
     insert into app.alert (staff_id, code, tier, title, body, url, grp)
     select s.id, r.rule, r.tier, v_title, left(v_detail, 400), v_url, r.grp
-      from app.staff s where s.active and (s.role = any (r.who) or (s.owner and 'admin' = any (r.who)));
+      from app.staff s where s.active and not app.is_agent(s.id) and (s.role = any (r.who) or (s.owner and 'admin' = any (r.who)));
   end if;
   return jsonb_build_object('alerted', true, 'title', v_title, 'detail', v_detail, 'url', v_url,
-    'to', coalesce((select jsonb_agg(s.email order by s.email) from app.staff s where s.active and (s.role = 'admin' or s.owner)), '[]'::jsonb));
+    'to', coalesce((select jsonb_agg(s.email order by s.email) from app.staff s where s.active and not app.is_agent(s.id) and (s.role = 'admin' or s.owner)), '[]'::jsonb));
 end $$;
 
 -- the reference was paid, or it ended: its To do closes, and a later refusal alerts at once
@@ -399,7 +399,8 @@ begin
   for a in select jsonb_array_elements_text(coalesce(v -> 'to', '[]'::jsonb)) loop
     perform app.notify('card_payment_refused', a, jsonb_build_object('title', v ->> 'title', 'detail', v ->> 'detail', 'url', v ->> 'url'));
   end loop;
-  return v - 'to';
+  -- the emails are queued here: the site gets an empty list, which it reads as nobody left to write to
+  return case when v ? 'to' then jsonb_set(v, '{to}', '[]') else v end;
 end $$;
 revoke all on function app.card_refused_tell(jsonb) from public, anon, authenticated, service_role;
 select pg_temp.patch_fn('public.server(text, jsonb)'::regprocedure, $old$    when 'kit_payout_awx_due' then$old$, $new$    when 'kit_card_payment_refused' then return app.card_refused_tell(p -> 'p');
@@ -497,4 +498,4 @@ select pg_temp.patch_fn('app.learn_seed(jsonb)'::regprocedure,
   on conflict do nothing;
   return jsonb_build_object('guides', (select count(*) from app.guide), 'sections',$new$);
 
-update app.schema_marker set version = 130, applied_at = now();
+update app.schema_marker set version = 101, applied_at = now();
