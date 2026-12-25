@@ -48,6 +48,8 @@ async function filmed(name, run) {
 const people = await (await fetch(`${demo}/__people`)).json();
 sim('boot', id); sh('xcrun', ['simctl', 'bootstatus', id, '-b'], { timeout: 900_000 });
 for (let i = 0; i < 40 && Number(sh('sysctl', ['-n', 'vm.loadavg']).match(/[\d.]+/)[0]) > 20; i++) await sleep(15_000); // a first start keeps a small Mac busy
+// the iPhone Duo's screens can come up after the start: no fold works before that
+if (kind === 'duo') for (let i = 0; ; i++) { try { duo('screenshot', '/tmp/start.png'); break; } catch (e) { if (i > 40) throw e; await sleep(15_000); } }
 sim('install', id, app);
 // without this the first link shows "Open in CleanGuys?" over every picture
 spawnSync('xcrun', ['simctl', 'spawn', id, 'defaults', 'write', 'com.apple.launchservices.schemeapproval', `com.apple.CoreSimulator.CoreSimulatorBridge-->${SCHEME}`, BUNDLE]);

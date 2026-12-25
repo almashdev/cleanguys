@@ -51,3 +51,19 @@ select test.throws('a suspended person is refused at once', $$select pg_temp.d('
 update app.lead set created_at = now() - interval '20 minutes' where email = 'msg@example.test';
 select test.eq('a request with no owner after the alert time is flagged', (public.server('job_request_waiting') ->> 'n')::integer >= 1, true);
 select test.eq('and only once', public.server('job_request_waiting') ->> 'n', '0');
+
+-- a To do only an Admin can act on: Admins see it, and the person an Admin gives it to
+insert into app.todo (title, source) values ('A crash to look at', 'crash:todo-seen') returning id as crash \gset
+create function pg_temp.sees(p_who text, p_id text) returns boolean language sql as $$
+  select exists (select 1 from jsonb_array_elements(pg_temp.d(p_who, 'staff_read', 'todos', '{"limit":200}')) t where t ->> 'id' = p_id) $$;
+create function pg_temp.counts(p_who text) returns text language sql as $$
+  select concat_ws(' ', pg_temp.d(p_who, 'staff_read', 'overview') ->> 'open_todos', pg_temp.d(p_who, 'staff_read', 'live_now') ->> 'open_todos') $$;
+select count(*) as all_open, count(*) - 1 as less_one from app.todo where done_at is null and role is distinct from 'admin' or id = :'crash' \gset
+select count(*) as admin_open from app.todo where done_at is null \gset
+select test.eq('an Admin sees a crash To do, Sales does not', concat_ws(' ', pg_temp.sees('ada', :'crash'), pg_temp.sees('sal', :'crash')), 't f');
+select test.eq('the numbers on Overview and Live leave it out for Sales', pg_temp.counts('sal'), :'less_one' || ' ' || :'less_one');
+select test.eq('and count it for an Admin', pg_temp.counts('ada'), :'admin_open' || ' ' || :'admin_open');
+update app.todo set assignee = test.id('staff:sal') where id = :'crash';
+select test.eq('given to Sal, Sal sees it and Dispatch does not', concat_ws(' ', pg_temp.sees('sal', :'crash'), pg_temp.sees('dis', :'crash')), 't f');
+select test.eq('Sal''s numbers count it', pg_temp.counts('sal'), :'all_open' || ' ' || :'all_open');
+delete from app.todo where id = :'crash';
