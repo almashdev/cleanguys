@@ -176,7 +176,7 @@ export const TEMPLATES: Record<string, Template> = {
     const more = s(v.request_url) ? 'Have photos to add? Add them on your request page, or reply to this email.' : 'Have photos or details to add? Reply to this email and we will attach them to your request.';
     const next = out
       ? 'Your address looks to be outside the area our crews cover today. We saved your request and will contact you if we can help.'
-      : 'A member of our team reviews every request. You will get your quote by email within one business day, often the same day.';
+      : 'A member of our team reviews every request. You will get your quote by email within one business day.';
     return { kind: 'client', subject: `We got your quote request ${s(v.number)}`, preheader: out ? 'Saved. Your address is outside our area today.' : 'Your quote is on its way within one business day.', heading: 'We got your request',
       bodyHtml: p(hello(v)) + p(`Thanks for asking CleanGuys for a quote.`) + facts([['Request', s(v.number)], [label, s(v.service)], ...(s(v.area) ? [['Area', s(v.area)] as [string, string]] : [])]) + p(esc(next)) + (s(v.request_url) ? button('See your request', url) : '') + p(more),
       bodyText: `${helloText(v)}\n\nThanks for asking CleanGuys for a quote.\n\nRequest: ${s(v.number)}\n${label}: ${s(v.service)}${s(v.area) ? `\nArea: ${s(v.area)}` : ''}\n\n${next}${s(v.request_url) ? `\n\nSee your request: ${url}` : ''}\n\n${more}` };
@@ -280,7 +280,7 @@ Object.assign(TEMPLATES, {
     lines: [`Your quote for ${s(v.service, 'your job')} is open until ${s(v.valid_until, 'soon')}. Book it before then to keep the price and your spot in our calendar.`],
     rows: rowsOf([['Quote', v.number], ['Total with HST', v.amount]]), cta: ['See and book your quote', v.quote_url ?? '/account'], after: ['Want to change something first? Reply to this email and we will adjust it.'] }),
   client_quote_expired: (v, b) => simple({ kind: 'client', v, b, subject: 'Your CleanGuys quote has ended', preheader: 'Still interested? We can send a fresh quote today.', heading: 'Your quote has ended',
-    lines: [`Your quote ${s(v.number)} for ${s(v.service, 'your job')} has passed its date, so we closed it.`, 'Still want the work done? Reply to this email or ask again online and we will send a fresh quote, usually the same day.'],
+    lines: [`Your quote ${s(v.number)} for ${s(v.service, 'your job')} has passed its date, so we closed it.`, 'Still want the work done? Reply to this email or ask again online and we will send a fresh quote within one business day.'],
     cta: ['Ask for a new quote', '/quote'] }),
   client_quote_withdrawn: (v, b) => simple({ kind: 'client', v, b, subject: 'Your CleanGuys quote was withdrawn', preheader: `Quote ${s(v.number)} is no longer open.`, heading: 'Your quote was withdrawn',
     lines: [`We withdrew quote ${s(v.number)} for ${s(v.service, 'your job')}.${s(v.reason) ? ` ${s(v.reason)}` : ''}`, 'A member of our team will be in touch with the next step. Questions? Reply to this email.'] }),
@@ -302,7 +302,7 @@ Object.assign(TEMPLATES, {
     lines: [`As agreed, we added this to job ${s(v.job_number)}.`, v.later === true || v.later === 'true' ? 'It is included in your final invoice.' : 'Your invoice for it follows by email.'],
     rows: rowsOf([['For', v.label], ['Amount with HST', v.amount]]), cta: ['See your job', '/account'], after: ['Something not right? Reply to this email and we will look at it right away.'] }),
   client_change_received: (v, b) => simple({ kind: 'client', v, b, subject: 'We got your change request', preheader: `You asked for ${changeWhat(v)} on job ${s(v.job_number)}.`, heading: 'We got your request',
-    lines: [`You asked for ${changeWhat(v)} on job ${s(v.job_number)}. Our dispatch team answers within one business day, usually sooner.`], cta: ['See your job', '/account'] }),
+    lines: [`You asked for ${changeWhat(v)} on job ${s(v.job_number)}. Our dispatch team answers within one business day.`], cta: ['See your job', '/account'] }),
   client_change_approved: (v, b) => simple({ kind: 'client', v, b, subject: 'Your change is approved', preheader: `Job ${s(v.job_number)}: ${changeWhat(v)} is approved.`, heading: 'Your change is approved',
     lines: [`Good news: ${changeWhat(v)} on job ${s(v.job_number)} is approved.`, ...(s(v.amount) ? [`The added time is ${s(v.amount)} with HST, on your final invoice.`] : []), ...(s(v.answer) ? [s(v.answer)] : [])], cta: ['See your job', '/account'] }),
   client_change_declined: (v, b) => simple({ kind: 'client', v, b, subject: 'About your change request', preheader: `We could not make that change on job ${s(v.job_number)}.`, heading: 'About your change request',

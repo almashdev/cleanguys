@@ -9,10 +9,10 @@ export default async function NotFound() {
       <h1 className="font-heading text-4xl font-bold text-foreground md:text-5xl">This page is not here</h1>
       <p className="mt-6 text-xl text-muted-foreground">The address may have changed. These will get you where you were going.</p>
       <ul className="mt-8 flex flex-wrap justify-center gap-4 text-lg">
-        {partner ? <><li><Link className="text-primary underline" href="/">Home page</Link></li><li><Link className="text-primary underline" href="/quote">Get a free quote</Link></li></> : <>
-          <li><Link className="text-primary underline" href="/services">Exterior property services</Link></li>
-          <li><Link className="text-primary underline" href="/quote">Get a free estimate</Link></li>
-          <li><Link className="text-primary underline" href="/contact">Contact CleanGuys</Link></li></>}
+        {partner ? <><li><Link className="inline-flex min-h-11 items-center text-primary underline" href="/">Home page</Link></li><li><Link className="inline-flex min-h-11 items-center text-primary underline" href="/quote">Get a free quote</Link></li></> : <>
+          <li><Link className="inline-flex min-h-11 items-center text-primary underline" href="/services">Exterior property services</Link></li>
+          <li><Link className="inline-flex min-h-11 items-center text-primary underline" href="/quote">Get a free estimate</Link></li>
+          <li><Link className="inline-flex min-h-11 items-center text-primary underline" href="/contact">Contact CleanGuys</Link></li></>}
       </ul>
     </section>
   );

@@ -149,7 +149,7 @@ export default async function ServicePage({ params }: PageProps) {
                   <p className="text-lg text-muted-foreground mb-2">
                     Or call us directly:
                   </p>
-                  <a href={`tel:${f.support_phone}`} className="text-2xl font-bold text-primary hover:text-primary/80 transition-colors">
+                  <a href={`tel:${f.support_phone}`} className="inline-flex min-h-11 items-center text-2xl font-bold text-primary hover:text-primary/80 transition-colors">
                     {phoneDisplay(f.support_phone)}
                   </a>
                 </div>

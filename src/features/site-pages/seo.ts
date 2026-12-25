@@ -2,11 +2,13 @@
 // sections of the kit's board, the questions and the links. The website pages draw them with the kit's board; the native
 // app draws the same data as blocks (vizToBlocks). Moved out of the pages so both read one source. Pure code.
 import type { VizLink, VizSection, VizStat } from '@almash/kit/seo-viz';
+import { locations } from '@/lib/locations';
 import type { KitText } from '@/features/kit/engine';
 import { DOWNTOWN, km, MAX_MODS, MOD_DIMS, modBySlug, pathOf, ptBySlug, PROPERTY_TYPES, ucBySlug, USE_CASES, type Addr, type Area } from '@/lib/seo/grid';
+import { cityLocal } from '@/lib/seo/city';
 import { localBoard, placeLocal } from '@/lib/seo/local';
-import { placeIndex, placeLabel, type Place, type PlaceIndex } from '@/lib/seo/world';
-import { seasonSection, visitSections } from './service-sections';
+import { placeBySlug, placeIndex, placeLabel, type Place, type PlaceIndex } from '@/lib/seo/world';
+import { goodMonths, seasonSection, visitSections } from './service-sections';
 import type { SeoFact, SeoPage } from '@/server/seo-page';
 import { factSentence } from '@/server/seo-page';
 
@@ -96,7 +98,7 @@ export function gridContent(l: Loaded, pg: SeoPage | null, path: string, idx: Pl
     ...(ok && area ? [area.name === place.name ? `${place.name} is one of our service areas.` : `${place.name} is served from our ${area.name} area.`] : []),
     ...dataFacts.map((x) => factSentence(x, area!.name)),
     ...(dist !== null ? [`${place!.name} is about ${dist} km from downtown Toronto${ok ? ', so the crew plans the trip in with the rest of the day' : ''}.`] : []),
-    ...(parent ? [`${place.name} sits near ${parent.name}, and crews who work there know the local streets, parking and access rules.`] : [])
+    ...(parent ? [`${place.name} sits near ${parent.name}. Tell us about parking and access when you ask.`] : [])
   ] : [];
   const more: VizLink[] = [
     { href: `/services/${svc.slug}`, label: `${svc.name} across the GTA` },
@@ -117,6 +119,21 @@ export function gridContent(l: Loaded, pg: SeoPage | null, path: string, idx: Pl
   ];
   const crumbs: Array<readonly [string, string?]> = [['Services', '/services'], [svc.name, `/services/${svc.slug}`], place ? [place.name] : [w.core]];
   return { sources: [...new Set([...(season ? [season.source] : []), ...local.sources])], ok, where, heading: `${w.core}${where}`, lead: `${svc.summary}${w.use ? ` For ${w.use.audience}.` : ''}`, sections, qa, qaTitle: `Questions about ${w.name.toLowerCase()}${where}`, more, dataFacts, stem, cta: `Get a Free Estimate${where}`, crumbs };
+}
+
+// ---- /in ---------------------------------------------------------------------------------------------------------------
+export interface PlacesContent { title: string; lead: string; cities: Array<{ name: string; note: string; href: string }>; moreTitle: string; more: VizLink[]; beyondTitle: string; beyond: string; beyondLinks: VizLink[] }
+/** Where we work: the city pages, then the other municipalities of the catalogue, then what lies outside the service area. */
+export function placesContent(areas: ReadonlyArray<{ slug: string; name: string; kind?: string }>): PlacesContent {
+  const own = new Set(locations.map((l) => l.slug));
+  return {
+    title: 'Where we work', lead: 'We work across the Greater Toronto Area. Pick your city to see its services, its seasons and the local rules that matter for outdoor work.',
+    cities: locations.map((l) => ({ name: l.city, note: (cityLocal(l.slug)?.hoods ?? []).slice(0, 4).map((h) => h.name).join(', '), href: `/locations/${l.slug}` })),
+    moreTitle: 'Also in our service area',
+    more: areas.filter((a) => a.kind === 'municipality' && !own.has(a.slug)).map((a) => ({ label: a.name, href: `/in/canada-ontario-${a.slug}` })).filter((a) => placeBySlug(a.href.slice(4))),
+    beyondTitle: 'Somewhere else', beyond: 'Service outside the Greater Toronto Area is coming soon. The quote form tells you right away if your address is covered.',
+    beyondLinks: [{ href: '/in/canada-ontario', label: 'Places in Ontario' }, { href: '/quote', label: 'Check your address' }]
+  };
 }
 
 // ---- /in/<place> ------------------------------------------------------------------------------------------------------
@@ -141,7 +158,8 @@ export interface VersusContent { title: string; lead: string; sections: VizSecti
 export function versusContent(a: VersusService, b: VersusService, place: Place | null, ok: boolean): VersusContent {
   const path = `/versus/${a.slug}/${b.slug}${place ? `/in/${place.slug}` : ''}`; const where = place ? ` in ${place.name}` : '';
   const price = (s: VersusService) => (s.from_price_cents ? `From $${(s.from_price_cents / 100).toLocaleString('en-CA', { maximumFractionDigits: 0 })}` : 'Written quote');
-  const rows: Array<[string, string, string]> = [['What it covers', a.summary, b.summary], ['Price', price(a), price(b)], ['Season', a.seasonal ? 'Seasonal' : 'Any time of year', b.seasonal ? 'Seasonal' : 'Any time of year']];
+  const months = (s: VersusService) => goodMonths(s.slug) ?? (s.seasonal ? 'Seasonal' : 'Any month');
+  const rows: Array<[string, string, string]> = [['What it covers', a.summary, b.summary], ['Price', price(a), price(b)], ['Good months', months(a), months(b)]];
   return {
     path, ok, where, title: `${a.name} or ${b.name}${where}`, lead: 'Two services side by side: what each covers and which one fits your property.',
     sections: [

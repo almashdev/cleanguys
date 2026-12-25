@@ -12,9 +12,9 @@ export default function LinkExpired() {
         <h1 className="font-heading text-4xl font-bold text-foreground sm:text-5xl">{LINK_EXPIRED.title}</h1>
         <p className="mt-6 text-xl text-muted-foreground">{LINK_EXPIRED.lead}</p>
         <ul className="mt-8 space-y-3 text-lg">
-          <li>Have an account? <Link href="/sign-in" className="text-primary underline">Sign in</Link> and everything is there.</li>
-          <li>Waiting on a quote? <Link href="/contact" className="text-primary underline">Tell us</Link> and we will send a fresh link.</li>
-          <li>New here? <Link href="/quote" className="text-primary underline">Ask for a free estimate</Link>.</li>
+          <li>Have an account? <Link href="/sign-in" className="inline-flex min-h-11 items-center text-primary underline">Sign in</Link> and everything is there.</li>
+          <li>Waiting on a quote? <Link href="/contact" className="inline-flex min-h-11 items-center text-primary underline">Tell us</Link> and we will send a fresh link.</li>
+          <li>New here? <Link href="/quote" className="inline-flex min-h-11 items-center text-primary underline">Ask for a free estimate</Link>.</li>
         </ul>
       </div>
     </section>

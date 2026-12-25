@@ -8,7 +8,7 @@ import type { SeoPage } from '@/server/seo-page';
 import { h2, para, shell, trailOf, run, tel, type Blk, type PageDoc } from './doc';
 import { type Ctx, quoteSection } from './pages';
 import { vizToBlocks } from './viz-blocks';
-import { gridContent, hubContent, placeContent, versusContent, type Loaded, type Qa, type VersusService } from './seo';
+import { gridContent, hubContent, placeContent, placesContent, versusContent, type Loaded, type Qa, type VersusService } from './seo';
 
 export { vizToBlocks };
 
@@ -40,10 +40,14 @@ export function hubDoc(place: Place, area: Area | null, services: Array<{ slug: 
   const h = hubContent(place, area, services, idx);
   return { path: `/in/${place.slug}`, title: h.title, trail: trailOf([['Places', '/in'], [place.name]]), blocks: [shell(h.title, h.lead), ...vizToBlocks(h.sections)] };
 }
-export function placesIndexDoc(ontario: Place | null, kids: Place[]): PageDoc {
+export function placesIndexDoc(areas: Parameters<typeof placesContent>[0]): PageDoc {
+  const p = placesContent(areas);
   return {
-    path: '/in', title: 'Where we work', trail: trailOf([['Places']]),
-    blocks: [shell('Where we work', 'We work across the Greater Toronto Area. Other places are coming soon.'), { type: 'chips', items: [...(ontario ? [{ label: 'Ontario', href: `/in/${ontario.slug}` }] : []), ...kids.map((p) => ({ label: p.name, href: `/in/${p.slug}` }))] }]
+    path: '/in', title: p.title, trail: trailOf([['Places']]),
+    blocks: [
+      shell(p.title, p.lead), { type: 'cards', items: p.cities.map((c) => ({ title: c.name, body: c.note, href: c.href })) },
+      ...(p.more.length ? [h2(p.moreTitle), { type: 'chips', items: p.more } as Blk] : []), h2(p.beyondTitle), para(p.beyond), { type: 'chips', items: p.beyondLinks }
+    ]
   };
 }
 export function versusDoc(c: Ctx, a: VersusService, b: VersusService, place: Place | null, ok: boolean): PageDoc {
