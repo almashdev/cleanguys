@@ -4,10 +4,11 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 PORT="${1:-${PORT:-3103}}"
-[ -f "$ROOT/.next/standalone/server.js" ] || { echo "build first: npm run build" >&2; exit 2; }
-rm -rf "$ROOT/.next/standalone/.next/static" "$ROOT/.next/standalone/public"
-cp -r "$ROOT/.next/static" "$ROOT/.next/standalone/.next/static"
-cp -r "$ROOT/public" "$ROOT/.next/standalone/public"
+APP="${STANDALONE_DIR:-$ROOT/.next/standalone}" # a second server beside this one runs from its own copy (scripts/check-all.sh)
+[ -f "$APP/server.js" ] || { echo "build first: npm run build" >&2; exit 2; }
+rm -rf "$APP/.next/static" "$APP/public"
+cp -r "$ROOT/.next/static" "$APP/.next/static"
+cp -r "$ROOT/public" "$APP/public"
 DB_PORT="${CLEANGUYS_LOCAL_PORT:-54403}"
 export NODE_ENV=production APP_ENV="${APP_ENV:-test}" PORT HOSTNAME=127.0.0.1
 export SITE_ORIGIN="${SITE_ORIGIN:-http://localhost:$PORT}"
@@ -29,4 +30,4 @@ for _ in $(seq 1 "$([ -n "${FAKE_SUPABASE_PORT:-}" ] && echo 20 || echo 1)"); do
   sleep 0.25
 done
 export EMAIL_PROVIDER=fake PAYMENTS_PROVIDER=fake INSECURE_COOKIES=1 ALLOW_HEADLESS=1
-exec node "$ROOT/.next/standalone/server.js"
+exec node "$APP/server.js"
