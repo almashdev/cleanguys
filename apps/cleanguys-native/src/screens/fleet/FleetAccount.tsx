@@ -45,7 +45,7 @@ export function FleetAccount() {
           <Card>
             <H2>Profile</H2>
             {logo ? <View style={{ width: 96 }}><Photo uri={logo} alt="Logo" ratio={1} /></View>
-              : <View style={{ width: 96, height: 96, borderRadius: radius.inner, backgroundColor: c.surface, alignItems: 'center', justifyContent: 'center' }} accessibilityLabel="No logo yet" accessible><Text style={{ fontSize: type.h1, fontWeight: '700', color: c.ink }}>{initials(name || a.name)}</Text></View>}
+              : <View style={{ width: 96, height: 96, borderRadius: radius.inner, backgroundColor: c.surface, alignItems: 'center', justifyContent: 'center' }} accessibilityLabel="No logo yet" accessible><Text style={{ fontSize: type.h1, fontWeight: '700', color: c.text }}>{initials(name || a.name)}</Text></View>}
             <Button kind="quiet" title={logo ? 'Change the logo' : 'Choose a logo'} onPress={pickLogo} />
             <Field label="Company name" value={name} onChangeText={setName} maxLength={120} />
             <Field label="Phone" value={phone} onChangeText={setPhone} keyboardType="phone-pad" textContentType="telephoneNumber" maxLength={40} />
