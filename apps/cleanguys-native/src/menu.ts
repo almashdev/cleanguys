@@ -2,7 +2,7 @@
 // Native). The tabs hold the everyday pages; everything else is here, a search away.
 import { menuFor, type StaffRole } from './api/staff.ts';
 
-export type IconName = 'home' | 'services' | 'quote' | 'user' | 'all' | 'history' | 'bell' | 'calendar' | 'jobs' | 'money' | 'today' | 'crew' | 'folder' | 'chat' | 'todo' | 'chart' | 'search' | 'settings'
+export type IconName = 'home' | 'services' | 'quote' | 'user' | 'all' | 'history' | 'bell' | 'calendar' | 'jobs' | 'money' | 'today' | 'crew' | 'folder' | 'chat' | 'mail' | 'todo' | 'chart' | 'search' | 'settings'
   | 'book' | 'map' | 'star' | 'shield' | 'globe' | 'phone' | 'alert' | 'gift' | 'exit' | 'tools' | 'next' | 'down' | 'back' | 'check' | 'help';
 export interface Item { href: string; label: string; detail?: string; icon: IconName }
 export interface Group { title: string; items: Item[] }
