@@ -208,6 +208,14 @@
       "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">Open <b class=\"gd-ui\">Prize games</b>. Each claim is also a lead with a To-do to call.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">Press <b class=\"gd-ui\">Open the lead</b> to call the person.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">3</span><div class=\"gd-t\">When the customer uses the code on a job, press <b class=\"gd-ui\">Mark used</b>.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">4</span><div class=\"gd-t\"><b class=\"gd-ui\">Preview the game</b> shows the game as a visitor sees it; nothing is recorded.</div></li></ol></div>"
     },
     {
+      "slug": "phone",
+      "kind": "chapter",
+      "title": "CleanGuys on your phone",
+      "blurb": "The widget and the icon menu of the phone app.",
+      "body_md": "1. In the phone app, add the **CleanGuys** widget to your Home Screen or Lock Screen. It shows how many jobs run today and what waits for your role: new requests, jobs with no crew or payouts to approve.\n2. Hold the app icon for the pages your role opens most.\n3. A client asks what the card on their Lock Screen is? It shows that their crew is on the way or at work. It ends with the job, and they can swipe it away.",
+      "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">In the phone app, add the <b class=\"gd-ui\">CleanGuys</b> widget to your Home Screen or Lock Screen. It shows how many jobs run today and what waits for your role: new requests, jobs with no crew or payouts to approve.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">Hold the app icon for the pages your role opens most.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">3</span><div class=\"gd-t\">A client asks what the card on their Lock Screen is? It shows that their crew is on the way or at work. It ends with the job, and they can swipe it away.</div></li></ol></div>"
+    },
+    {
       "slug": "trouble",
       "kind": "reference",
       "title": "If something goes wrong",

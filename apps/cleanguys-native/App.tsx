@@ -5,13 +5,19 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { SafeAreaProvider, SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import * as Linking from 'expo-linking';
+import * as Notifications from 'expo-notifications';
+import * as QuickActions from 'expo-quick-actions';
+import { getInitialNotification, getMessaging, onNotificationOpenedApp } from '@react-native-firebase/messaging';
 import { ThemeProvider, useTheme } from '@almash/kit/native-app/theme';
+import { useAlertTaps, useGlance, useQuickActions } from '@almash/kit/native-app/useGlance';
 import { Button, H1, Note, P, Screen, Skeleton } from '@almash/kit/native-app/ui';
 import { linkToken, type Meta } from './src/api';
 import { SessionCtx, type AppSession } from './src/app-session';
 import { brand } from './src/brand';
 import { api, clearAll, clearRole, getFunctions, getRoles, saveCrew, saveFunctions, unlock, type Role } from './src/session';
-import { onAlertTap, refreshAlerts } from './src/push';
+import { refreshAlerts } from './src/push';
+import { glance } from './src/glance';
+import { QUICK } from './src/quick';
 import { matchLink } from './src/links';
 import { sentBy } from './src/api/client';
 import { keepSentBy } from './src/local';
@@ -39,6 +45,9 @@ const linking: LinkingOptions<Stack> = {
   }
 };
 
+const openPath = (path: string) => { const m = matchLink(path, allLinks); if (m && allScreens[m.screen] && nav.isReady()) nav.navigate('Page', m); };
+const taps = { initial: () => getInitialNotification(getMessaging()), opened: (l: (m: { data?: Record<string, unknown> }) => void) => onNotificationOpenedApp(getMessaging(), l) };
+
 /** A page keeps clear of what the phone keeps for itself at its sides; the bar above does so by itself. */
 function Sides({ children }: { children: ReactNode }) {
   const { c } = useTheme(); const e = useSafeAreaInsets();
@@ -46,14 +55,13 @@ function Sides({ children }: { children: ReactNode }) {
 }
 
 function Main({ roles, fns }: { roles: Role[]; fns: string[] }) {
-  const { c, dark } = useTheme();
+  const { c, dark } = useTheme(); const [ready, setReady] = useState(false);
   const base = dark ? DarkTheme : DefaultTheme;
-  // a tapped alert opens its page; one tapped before the app was ready waits for the navigation
-  const wait = useRef<string | null>(null);
-  const openPath = useCallback((path: string) => { if (!nav.isReady()) { wait.current = path; return; } const m = matchLink(path, allLinks); if (m && allScreens[m.screen]) nav.navigate('Page', m); }, []);
-  useEffect(() => onAlertTap(openPath), [openPath]);
+  // a tapped alert and a pick from the icon's menu open their page once the navigation is ready, also when they started the app
+  useQuickActions(QuickActions, QUICK, [...roles, ...fns], openPath, ready);
+  useAlertTaps(Notifications, taps, openPath, ready);
   return (
-    <NavigationContainer ref={nav} onReady={() => { if (wait.current) { openPath(wait.current); wait.current = null; } }} linking={linking} theme={{ ...base, colors: { ...base.colors, primary: c.ink, background: c.bg, card: c.card, text: c.text, border: c.line } }}>
+    <NavigationContainer ref={nav} onReady={() => setReady(true)} linking={linking} theme={{ ...base, colors: { ...base.colors, primary: c.ink, background: c.bg, card: c.card, text: c.text, border: c.line } }}>
       {/* iPhone moves a scrolled page for the keyboard itself (guide-scroll); Android draws under it, so the whole window gives way */}
       <KeyboardAvoidingView style={{ flex: 1 }} enabled={Platform.OS === 'android'} behavior="padding">
         <S.Navigator>
@@ -91,7 +99,13 @@ function Root() {
     if (live.length !== held.length) { await show(live); setNote('Your sign-in ended. Sign in again to carry on.'); }
     if (live.includes('client') || live.includes('crew')) refreshAlerts().catch(() => {});
   }, []);
-  useEffect(() => { Promise.resolve().then(check); }, [check]);
+  // an alert can start the app behind the Lock Screen (it renews the widget): asking for Face ID or reading the keychain waits for the front
+  useEffect(() => {
+    if (AppState.currentState !== 'background') { Promise.resolve().then(check); return; }
+    const s = AppState.addEventListener('change', (a) => { if (a === 'active') { s.remove(); check(); } });
+    return () => s.remove();
+  }, [check]);
+  useGlance(glance, [...roles, ...fns].join(), state === 'in');
   // the crew sign-in link from the email opens the app (universal link or app link): finish it with its one-use token
   useEffect(() => {
     const finish = async (url: string | null) => {

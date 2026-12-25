@@ -1,7 +1,6 @@
 import * as Notifications from 'expo-notifications';
 import * as Device from 'expo-device';
-import { getInitialNotification, getMessaging, getToken, onNotificationOpenedApp, onTokenRefresh, registerDeviceForRemoteMessages } from '@react-native-firebase/messaging';
-import { alertPath } from './links';
+import { getMessaging, getToken, onTokenRefresh, registerDeviceForRemoteMessages } from '@react-native-firebase/messaging';
 import { api, platform } from './session';
 
 // Phone alerts: the site sends through Firebase Cloud Messaging on both platforms (@almash/kit/push; iPhone through
@@ -9,7 +8,7 @@ import { api, platform } from './session';
 // are the person's notification choices on the server. Standard file from the kit (node_modules/@almash/kit/bin/native-app-scaffold.mjs).
 Notifications.setNotificationHandler({ handleNotification: async () => ({ shouldShowBanner: true, shouldShowList: true, shouldPlaySound: false, shouldSetBadge: true }) });
 
-async function fcmToken(): Promise<string> {
+export async function fcmToken(): Promise<string> {
   if (platform === 'ios') await registerDeviceForRemoteMessages(getMessaging());
   return getToken(getMessaging());
 }
@@ -36,19 +35,4 @@ export async function refreshAlerts(): Promise<void> {
 export async function turnOffAlerts(): Promise<void> {
   const t = Device.isDevice ? await fcmToken().catch(() => null) : null;
   await api.pushRemove(t);
-}
-
-/** Calls `open` with the site path of an alert the person taps, also the one that started the app. Firebase reports an alert
- *  it showed itself, expo-notifications one shown while the app was open; the same tap reported by both opens once. */
-export function onAlertTap(open: (path: string) => void): () => void {
-  let last = { path: '', at: 0 };
-  const tap = (data: unknown) => {
-    const path = alertPath(data); if (!path || (path === last.path && Date.now() - last.at < 4000)) return;
-    last = { path, at: Date.now() }; open(path);
-  };
-  const dataOf = (r: Notifications.NotificationResponse | null) => { const q = r?.notification.request; const t = q?.trigger as { payload?: unknown; remoteMessage?: { data?: unknown } } | null | undefined; return alertPath(q?.content.data) ? q?.content.data : t?.payload ?? t?.remoteMessage?.data; };
-  getInitialNotification(getMessaging()).then((m) => tap(m?.data)).catch(() => {});
-  const a = onNotificationOpenedApp(getMessaging(), (m) => tap(m?.data));
-  const b = Notifications.addNotificationResponseReceivedListener((r) => tap(dataOf(r)));
-  return () => { a(); b.remove(); };
 }

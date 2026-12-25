@@ -4,4 +4,5 @@ export const getPermissionsAsync = async () => ({ granted: false });
 export const requestPermissionsAsync = async () => ({ granted: false });
 export const setBadgeCountAsync = async (_n: number) => true;
 export const addNotificationResponseReceivedListener = (_f: unknown) => ({ remove() {} });
-export const getLastNotificationResponseAsync = async () => null;
+export const getLastNotificationResponse = () => null;
+export const clearLastNotificationResponse = () => {};

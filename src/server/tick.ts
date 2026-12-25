@@ -16,6 +16,7 @@ import { planCharge, renewDue } from '@almash/kit/plans/run';
 import { facts } from './facts';
 import { runPush } from './push';
 import { forecast, type Box } from '@/integrations/weather';
+import { runGlance } from './glance';
 import { gscSync } from '@/integrations/search';
 import { sitemapUrls } from './sitemap';
 import { sweepQuoteUploads } from './quote-photos';
@@ -167,6 +168,7 @@ export const JOBS: readonly Job[] = [
   { name: 'balance_chase', dailyAt: '10:05', run: () => server('job_balance_chase') },
   { name: 'outbox', every: 1, run: () => sendOutbox() },
   { name: 'push', every: 1, run: () => runPush() },
+  { name: 'glance', every: 1, run: () => runGlance() },
   { name: 'request_waiting', every: 1, run: () => server('job_request_waiting') },
   { name: 'site_check', every: 5, run: siteCheck },
   { name: 'indexnow', every: 5, run: indexNow },
@@ -226,7 +228,7 @@ export async function runTick(now = new Date()) {
     heal: () => server('kit_job_heal')
   }, now, torontoOffsetMinutes(now));
   // quiet minutes are not logged; a failure always is
-  const worth = results.filter((r) => !r.ok || !['request_waiting', 'texts', 'pdf_jobs', 'heal', 'admin_digest'].includes(r.name));
+  const worth = results.filter((r) => !r.ok || !['request_waiting', 'texts', 'pdf_jobs', 'heal', 'admin_digest', 'glance'].includes(r.name));
   if (worth.length) await server('job_log', { runs: worth }).catch(() => {});
   return results;
 }

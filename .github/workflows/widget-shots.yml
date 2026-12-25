@@ -1,0 +1,19 @@
+name: widget-shots
+# The Home and Lock Screen widgets, the Lock Screen card, the Dynamic Island and the icon menu of the app on the iPhone
+# Simulator, with made-up jobs (REQ-120). The shared workflow in almashdev/almash does the work. Pictures: branch app-shots,
+# folder <run id>/widgets. Run by hand, or by a push to a working branch that changes this file. No secret is used.
+on:
+  workflow_dispatch:
+  push:
+    branches: ['claude/**']
+    paths: ['.github/workflows/widget-shots.yml']
+permissions: { contents: write }
+jobs:
+  widgets:
+    uses: almashdev/almash/.github/workflows/native-shots.yml@main
+    with:
+      app_dir: apps/cleanguys-native
+      scheme: cleanguys
+      runner: macos-26
+      screens: '[]'
+      site: apps/cleanguys-native/scripts/sim-site.mjs

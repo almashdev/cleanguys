@@ -299,6 +299,13 @@ Each staff role has one agent. It answers people who wait too long, prepares wor
 3. When the customer uses the code on a job, press **Mark used**.
 4. **Preview the game** shows the game as a visitor sees it; nothing is recorded.
 
+## CleanGuys on your phone {#phone}
+> blurb: The widget and the icon menu of the phone app.
+
+1. In the phone app, add the **CleanGuys** widget to your Home Screen or Lock Screen. It shows how many jobs run today and what waits for your role: new requests, jobs with no crew or payouts to approve.
+2. Hold the app icon for the pages your role opens most.
+3. A client asks what the card on their Lock Screen is? It shows that their crew is on the way or at work. It ends with the job, and they can swipe it away.
+
 ## If something goes wrong {#trouble}
 > kind: reference
 > blurb: Quick answers to the usual problems.
