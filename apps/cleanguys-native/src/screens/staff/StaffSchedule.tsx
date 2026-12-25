@@ -1,15 +1,17 @@
 import { useState } from 'react';
 import { View } from 'react-native';
-import { Button, Card, Empty, Note, P } from '@almash/kit/native-app/ui';
+import { Button, Card, Note, P } from '@almash/kit/native-app/ui';
+import { Empty } from '../../ui/rows';
 import { space } from '@almash/kit/native-app/theme';
 import { longDay, shift } from '../../api/staff';
 import type { ScreenProps } from '../../slice';
 import { useGo } from '../../nav';
+import { WeatherSource } from '../../ui/flag';
 import { ActForm, Go, Page, Pill, Section, useMe, useRead } from './parts';
 
 // The site's /staff/schedule: the week board for Dispatch. Each company's days (hours, time off, jobs with any clash),
 // the jobs still to schedule, and the repeat visits. Sales and Finance read it.
-interface BoardJob { id: string; job_number: string; status: string; start: string | null; end: string | null; city: string | null; service: string; series: boolean; clash: string | null }
+interface BoardJob { id: string; job_number: string; status: string; start: string | null; end: string | null; city: string | null; service: string; series: boolean; clash: string | null; weather: string | null }
 interface Board {
   from: string; days: string[];
   crews: Array<{ id: string; name: string; teams: number; days: Array<{ day: string; window: { starts: string; ends: string } | null; off: string | null; off_set: boolean; jobs: BoardJob[] }> }>;
@@ -24,7 +26,7 @@ export function StaffSchedule({ params }: Partial<ScreenProps>) {
   const r = useRead<Board>('sched_board', from ? { from } : {}); const b = r.data;
   const dispatch = me?.role === 'admin' || me?.role === 'dispatch';
   return (
-    <Page title="Schedule" sub="Each company's week: its hours, time off and jobs. A clash shows in red and alerts Dispatch at once. Repeat visits are made ahead of time." {...r}>
+    <Page title="Schedule" sub="Each company's week: its hours, time off and jobs. A clash shows in red and alerts Dispatch at once. A day with weather the job cannot take is marked. Repeat visits are made ahead of time." {...r}>
       {b ? <>
         <P>{longDay(b.from)} to {longDay(shift(b.from, 6))}</P>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
@@ -45,9 +47,11 @@ export function StaffSchedule({ params }: Partial<ScreenProps>) {
                   <View key={j.id}>
                     <Go title={`${j.start ? `${j.start} to ${j.end}` : 'Any time'} · ${j.job_number}${j.series ? ' (repeat)' : ''}`} detail={`${j.service}${j.city ? `, ${j.city}` : ''}`} onPress={() => go('StaffJob', { id: j.id })} />
                     {j.clash ? <Note kind="bad">Clash: {j.clash}</Note> : null}
+                    {j.weather ? <Note kind="warn">{`Weather: ${j.weather}`}</Note> : null}
                   </View>))}
               </Card>))}
           </Section>))}
+        {b.crews.some((c) => c.days.some((d) => d.jobs.some((j) => j.weather))) ? <WeatherSource /> : null}
         <Section title={`Repeat visits (${b.series.length})`} i={b.crews.length + 1}>
           {b.series.length === 0 ? <Empty title="No job repeats yet. Open a job and use Repeat this job." /> : b.series.map((s) => (
             <View key={s.id} style={{ gap: space.s, paddingBottom: space.m }}>

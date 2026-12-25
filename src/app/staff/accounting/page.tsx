@@ -43,7 +43,7 @@ export default async function Accounting({ searchParams }: { searchParams: Promi
         {ledgerTables(d).map((t) => (
           <Card key={t.title} title={t.title}>
             {t.rows.length === 0 ? <Empty>Nothing in this period.</Empty> : (
-              <div className="overflow-x-auto"><table className="w-full text-left text-sm" data-testid={`ledger-${view}`}><caption className="sr-only">{t.title}</caption>
+              <div className="overflow-x-auto" tabIndex={0} role="region" aria-label={t.title}><table className="w-full text-left text-sm" data-testid={`ledger-${view}`}><caption className="sr-only">{t.title}</caption>
                 <thead><tr>{t.head.map((h) => <th key={h} scope="col" className="border-b border-slate-200 py-2 pr-3 font-semibold">{h}</th>)}</tr></thead>
                 <tbody>{t.rows.map((r, i) => <tr key={i} className="border-b border-slate-100">{r.map((c, k) => <td key={k} className="py-1.5 pr-3 align-top">{c}</td>)}</tr>)}</tbody></table></div>)}
           </Card>))}

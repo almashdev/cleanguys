@@ -2,6 +2,7 @@
 import { revalidatePath } from 'next/cache';
 import { door, showable, type DoorCall } from '@/lib/db';
 import type { DoorNames } from '@/lib/db/types';
+import { ADMIN_COPY } from '@/features/admin/copy';
 import { staff } from '@/server/session';
 
 // Staff actions on subcontractor companies, offers, payouts and partner sites. Each goes through the door: the
@@ -29,7 +30,7 @@ export async function reviewDocument(_: State, f: FormData) {
   return act('staff_do', 'sub_document_review', { id: v(f, 'id', 40), approve, note: v(f, 'note', 500) }, approve ? 'Approved.' : 'Sent back with your note.', subPaths(v(f, 'fleet_id', 40)));
 }
 export async function setSubStatus(_: State, f: FormData) {
-  return act('staff_do', 'sub_status', { id: v(f, 'id', 40), status: v(f, 'status', 20), reason: v(f, 'reason', 300) }, 'Saved. The company is told.', subPaths(v(f, 'id', 40)));
+  return act('staff_do', 'sub_status', { id: v(f, 'id', 40), status: v(f, 'status', 20), reason: v(f, 'reason', 300) }, 'Saved. The company is told.', ['/admin/fleets', ...subPaths(v(f, 'id', 40))]);
 }
 export async function offerJob(_: State, f: FormData) {
   const mode = v(f, 'mode', 20);
@@ -68,6 +69,11 @@ export async function saveSite(_: State, f: FormData) {
   if (f.has('fee_pct')) p.fee_pct = v(f, 'fee_pct', 6);
   if (v(f, 'status', 10)) { p.status = v(f, 'status', 10); p.reason = v(f, 'reason', 300); }
   return act('admin_do', 'wl_site', p, 'Saved.', ['/admin/sites']);
+}
+/** Pro at no charge for a partner site, or taken back (0131). */
+export async function setSitePlan(_: State, f: FormData) {
+  const on = v(f, 'do', 5) === 'grant';
+  return act('admin_do', 'wl_plan', { fleet_id: v(f, 'fleet_id', 40), do: on ? 'grant' : 'end', until: v(f, 'until', 10), note: v(f, 'note', 300) }, on ? ADMIN_COPY.sites.proOn : ADMIN_COPY.sites.proOff, ['/admin/sites']);
 }
 export async function saveFloor(_: State, f: FormData) {
   const raw = v(f, 'floor', 12).replace(/[$,\s]/g, '');

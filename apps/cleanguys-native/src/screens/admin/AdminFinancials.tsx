@@ -1,4 +1,5 @@
-import { Empty, Row } from '@almash/kit/native-app/ui';
+import { Row } from '@almash/kit/native-app/ui';
+import { Empty } from '../../ui/rows';
 import { cad } from '../../api/admin';
 import { longDay } from '../../api/staff';
 import { Page, Section, Tiles } from '../staff/parts';

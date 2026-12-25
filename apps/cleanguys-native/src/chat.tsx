@@ -1,12 +1,14 @@
+import { Icon } from './ui/icons';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ScrollRef } from './rn-types';
-import { ActivityIndicator, Animated, AppState, Easing, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Text, View } from 'react-native';
+import { ActivityIndicator, Animated, AppState, Easing, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Button, Field, Note, P, Pressy } from '@almash/kit/native-app/ui';
-import { HIT, motion, radius, space, type, useTheme } from '@almash/kit/native-app/theme';
+import { motion, radius, space, type, useTheme } from '@almash/kit/native-app/theme';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CHAT, POLL_CLOSED_MS, POLL_OPEN_MS, askContact, chatTitle, contactBody, emptyChat, extrasApi, mergeChat, shownMessages, validChatToken, type ChatState, type Poll } from './api/extras';
 import { chatToken, keepChatToken, visitorId } from './local';
 import { api } from './session';
+import { SHEET } from './ui/shape';
 
 // Live chat, the visitor's side, as the website's chat bubble (kit ChatWidget): a button in the corner, a panel with the
 // conversation, "Talk to a person" and a way to leave a phone or email. The conversation's secret stays on this phone;
@@ -87,19 +89,19 @@ export function ChatLauncher({ page, bottom }: { page: string; bottom: number })
   return (
     <>
       {open ? null : (
-        <View pointerEvents="box-none" style={{ position: 'absolute', right: space.l, bottom }}>
+        <View pointerEvents="box-none" style={{ position: 'absolute', right: insets.right + space.l, bottom }}>
           <Pressy label={s.unread ? `${CHAT.launch}, ${s.unread} new` : CHAT.launch} onPress={() => setOpen(true)}>
-            <View style={{ minHeight: HIT, minWidth: HIT, paddingHorizontal: space.l, borderRadius: 999, backgroundColor: c.ink, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: space.s }}>
-              <Text style={{ color: c.onInk, fontWeight: '700', fontSize: type.body }}>{CHAT.launch}</Text>
-              {s.unread > 0 ? <View style={{ minWidth: 22, height: 22, borderRadius: 11, backgroundColor: c.accent, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 5 }}><Text style={{ color: c.ink, fontSize: type.small, fontWeight: '800' }}>{s.unread}</Text></View> : null}
+            <View style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: c.ink, alignItems: 'center', justifyContent: 'center', elevation: 4, shadowColor: '#000', shadowOpacity: 0.2, shadowRadius: 6, shadowOffset: { width: 0, height: 2 } }}>
+              <Icon name="chat" color={c.onInk} />
+              {s.unread > 0 ? <View style={{ position: 'absolute', top: -4, right: -4, minWidth: 22, height: 22, borderRadius: 11, borderWidth: 1, borderColor: c.ink, backgroundColor: c.card, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 5 }}><Text style={{ color: c.ink, fontSize: type.small, fontWeight: '700' }}>{s.unread}</Text></View> : null}
             </View>
           </Pressy>
         </View>
       )}
       <Modal visible={open} transparent animationType="none" onRequestClose={() => setOpen(false)}>
-        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, justifyContent: 'flex-end' }}>
-          <Pressable accessibilityLabel={CHAT.close} style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.4)' }} onPress={() => setOpen(false)} />
-          <Animated.View accessibilityViewIsModal style={{ height: '72%', backgroundColor: c.card, borderTopLeftRadius: radius.outer, borderTopRightRadius: radius.outer, paddingBottom: Math.max(insets.bottom, space.m), opacity: pop, transform: [{ translateY: pop.interpolate({ inputRange: [0, 1], outputRange: [32, 0] }) }] }}>
+        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, justifyContent: 'flex-end', paddingTop: insets.top, paddingLeft: insets.left, paddingRight: insets.right, backgroundColor: 'rgba(0,0,0,0.4)' }}>
+          <Pressable accessibilityLabel={CHAT.close} style={StyleSheet.absoluteFill} onPress={() => setOpen(false)} />
+          <Animated.View accessibilityViewIsModal style={{ height: '78%', width: '100%', maxWidth: SHEET, alignSelf: 'center', backgroundColor: c.card, borderTopLeftRadius: radius.outer, borderTopRightRadius: radius.outer, paddingBottom: Math.max(insets.bottom, space.m), opacity: pop, transform: [{ translateY: pop.interpolate({ inputRange: [0, 1], outputRange: [32, 0] }) }] }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: space.l, borderBottomWidth: 1, borderColor: c.line }}>
               <Text accessibilityRole="header" style={{ color: c.text, fontSize: type.h3, fontWeight: '700', flex: 1, paddingVertical: space.m }}>{chatTitle(s.agent)}</Text>
               <Pressy label={CHAT.close} onPress={() => setOpen(false)}><Text style={{ color: c.ink, fontSize: type.h2, paddingHorizontal: space.m }}>×</Text></Pressy>

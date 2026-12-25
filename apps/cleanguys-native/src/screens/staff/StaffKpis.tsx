@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Empty, P } from '@almash/kit/native-app/ui';
+import { P } from '@almash/kit/native-app/ui';
+import { Empty } from '../../ui/rows';
 import type { ScreenProps } from '../../slice';
 import { Chips, Page, Section, Tiles, useRead } from './parts';
 

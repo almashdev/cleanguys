@@ -21,7 +21,7 @@ export default async function AlertsPage() {
       <div className="mt-6"><Card title="Your notification preferences">
         <p className="mb-3 text-sm text-slate-700">{COPY.alerts.prefs}</p>
         <ul className="divide-y divide-slate-100" data-testid="notice-prefs">{prefs.map((p) => (
-          <li key={p.code} className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm"><span className="min-w-0 flex-1"><span className="font-semibold">{p.label}</span><span className="block text-slate-700">{p.trigger}</span></span>
+          <li key={p.code} className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm"><span className="min-w-56 flex-1"><span className="font-semibold">{p.label}</span><span className="block text-slate-700">{p.trigger}</span></span>
             {p.locked ? <span className="text-slate-700">Email always on</span> : <ActionForm action={setNoticePref} label={p.email ? `Turn the email off: ${p.label}` : `Turn the email on: ${p.label}`} tone="quiet" hidden={{ code: p.code, email: p.email ? 'off' : 'on' }} />}</li>))}</ul>
       </Card></div>
     </>

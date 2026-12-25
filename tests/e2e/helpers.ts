@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import AxeBuilder from '@axe-core/playwright';
-import { expect, type Locator, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 
 const HUB = process.env.FAKE_HUB_URL ?? 'http://127.0.0.1:3193';
 const DB = process.env.E2E_DATABASE_URL ?? `postgresql://postgres@127.0.0.1:${process.env.CLEANGUYS_LOCAL_PORT ?? '54403'}/${process.env.CLEANGUYS_LOCAL_DB ?? 'cleanguys'}`;
@@ -12,9 +12,23 @@ export const sql = (query: string): string => execFileSync('psql', ['-X', '-At',
 export async function signInAs(page: Page, role: 'admin' | 'sales' | 'dispatch' | 'finance', next = '/staff') {
   const r = await fetch(`${HUB}/__staff`, { method: 'POST', body: JSON.stringify({ role }) });
   expect(r.ok).toBe(true);
+  // the What's new pop-up opens once per person after a release and covers the desk on a fresh database: close it when it shows
+  await page.addLocatorHandler(page.getByTestId('whats-new'), () => page.getByTestId('whats-new-dismiss').click());
   await page.goto(`/sso/start?next=${encodeURIComponent(next)}`);
   await page.waitForURL((u) => u.pathname === next.split('?')[0]);
 }
+
+const SIGN_IN = process.env.FAKE_SUPABASE_URL ?? `http://127.0.0.1:${process.env.FAKE_SUPABASE_PORT ?? '3194'}`;
+/** Sign in as a client or an older crew company with this confirmed email (tests/tools/fake-supabase.mjs). */
+export async function signInClient(page: Page, email: string) {
+  const r = await fetch(`${SIGN_IN}/__user`, { method: 'POST', body: JSON.stringify({ email }) });
+  expect(r.ok).toBe(true);
+  const { cookie } = (await r.json()) as { cookie: { name: string; value: string } };
+  const base = test.info().project.use.baseURL ?? 'http://localhost:3103';
+  await page.context().addCookies([{ ...cookie, url: base }]);
+}
+/** The last sign-in link the fake service "sent" to an address. */
+export const lastSignInLink = async (email: string): Promise<string | null> => ((await (await fetch(`${SIGN_IN}/__link?email=${encodeURIComponent(email)}`)).json()) as { link: string | null }).link;
 
 /** No serious or critical accessibility problem, and no sideways scroll. */
 export async function expectAccessible(page: Page, where: string) {
@@ -28,7 +42,25 @@ export async function expectAccessible(page: Page, where: string) {
   expect(bad, `accessibility on ${where}`).toEqual([]);
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow, `sideways scroll on ${where}`).toBeLessThanOrEqual(1);
+  expect(await splitWords(page), `words or amounts broken over two lines on ${where}`).toEqual([]);
 }
+/** A short word or an amount that breaks in the middle: its box is too narrow (a menu one letter wide, "$13.0" over "0"). */
+export const splitWords = (page: Page) => page.evaluate(() => {
+  const bad: string[] = []; const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); const r = document.createRange();
+  for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+    const el = n.parentElement;
+    if (!el || !el.checkVisibility() || el.closest('svg, script, style, [aria-hidden="true"]')) continue;
+    // words kept for screen readers only stand in a box of one pixel
+    let hidden = false; for (let p: HTMLElement | null = el; p && !hidden; p = p.parentElement) hidden = p.offsetWidth <= 1 && getComputedStyle(p).position === 'absolute';
+    if (hidden) continue;
+    for (const m of (n.textContent ?? '').matchAll(/(?<![^\s])[$\p{L}\d.,%]{2,16}(?![^\s])/gu)) {
+      r.setStart(n, m.index); r.setEnd(n, m.index + m[0].length);
+      const tops = [...r.getClientRects()].filter((b) => b.width > 0).map((b) => b.top);
+      if (tops.length > 1 && Math.max(...tops) - Math.min(...tops) > 4) bad.push(`"${m[0]}" in ${el.tagName.toLowerCase()} "${(el.textContent ?? '').trim().slice(0, 40)}"`);
+    }
+  }
+  return bad.slice(0, 5);
+});
 export const unique = (p: string) => `${p}-${Date.now().toString(36)}${Math.floor(Math.random() * 1e4)}`;
 
 /** No sideways scroll on the page (ported from CarmaCars Release 46). */
@@ -52,13 +84,13 @@ export async function panelFits(page: Page, panel: Locator) {
   expect(wide, 'nothing inside the panel past the edge').toEqual([]);
 }
 
-/** Each label of the portal's top row stays inside its own button: it wraps instead of running over its neighbours. */
-export async function labelsInButtons(page: Page, selector = 'nav[aria-label="Staff"] a') {
+/** Each label of the bar at the foot of a phone stays inside its own button: it wraps instead of running over its neighbours. */
+export async function labelsInButtons(page: Page, selector = '.portal-foot a, .portal-foot button') {
   const out = await page.evaluate((sel) => [...document.querySelectorAll(sel)].filter((b) => (b as HTMLElement).offsetParent).map((b) => {
-    const range = document.createRange(); range.selectNodeContents(b);
+    const range = document.createRange(); range.selectNodeContents(b.querySelector('.sr-only') ? [...b.childNodes].find((n) => n.nodeType === 3) ?? b : b);
     const lr = range.getBoundingClientRect(); const br = b.getBoundingClientRect();
     if (lr.width <= 1) return null;
     return lr.left < br.left - 0.5 || lr.right > br.right + 0.5 || br.right > window.innerWidth + 0.5 ? `"${b.textContent}" ${Math.round(lr.left)}..${Math.round(lr.right)} in ${Math.round(br.left)}..${Math.round(br.right)}` : null;
   }).filter(Boolean), selector);
-  expect(out, 'top row labels past their button').toEqual([]);
+  expect(out, 'labels past their button').toEqual([]);
 }

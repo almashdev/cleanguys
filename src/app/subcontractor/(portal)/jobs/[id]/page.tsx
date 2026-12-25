@@ -3,7 +3,9 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ActionForm } from '@/features/staff/ActionForm';
 import { Card, Empty, PageTitle, Pill, when } from '@/features/staff/ui';
+import { WeatherSource } from '@/features/staff-ops/WeekGrid';
 import { ISSUE_KINDS, subFile } from '@/features/subs/labels';
+import { directions } from '@/lib/maps';
 import { dollars, longDay } from '@/lib/money';
 import { addJobPhoto, addSubNote, answerOffer, clockJob, reportIssue, saveChecklist, setJobStatus } from '@/server/actions/sub';
 import { ClockForm } from '@/features/subs/ClockForm';
@@ -12,9 +14,10 @@ import { subCall } from '@/server/sub';
 interface Job {
   id: string; job_number: string; status: string; service: string; city: string | null; area?: string | null; date: string | null; start: string | null; end: string | null; payout_cents: number | null; site: boolean; mine: boolean;
   offer_id?: string; mode?: string; offer_payout_cents?: number; expires_at?: string;
-  address?: string; client?: string | null; client_phone?: string | null; alt_contact?: { name: string; phone: string | null } | null; notes?: string | null; lines?: Array<{ label: string; quantity: number }>;
+  address?: string; client?: string | null; client_phone?: string | null; alt_contact?: { name: string; phone: string | null } | null; notes?: string | null; access_notes?: string | null; lines?: Array<{ label: string; quantity: number }>;
   checklist: string[]; ticked?: Record<string, boolean>; photos?: Array<{ id: string; kind: string; key: string }>;
   issues?: Array<{ id: string; kind: string; body: string; status: string; answer: string | null; created_at: string }>;
+  weather?: { why: string; summary: string | null } | null;
   clocked_in?: string | null; minutes?: number; job_notes?: Array<{ body: string; at: string; from: 'you' | 'dispatch' }>;
 }
 const input = 'mt-1 block min-h-12 w-full rounded-md border border-slate-300 bg-white px-2';
@@ -50,14 +53,16 @@ export default async function SubJob({ params }: { params: Promise<{ id: string 
           <>
             <Card title="Where and when" action={<Pill value={j.status} />}>
               <dl className="grid gap-3 text-sm sm:grid-cols-2">
-                <div><dt className="text-slate-700">Address</dt><dd className="font-semibold">{j.address || j.city}</dd></div>
+                <div><dt className="text-slate-700">Address</dt><dd className="font-semibold">{j.address || j.city}{j.address ? <><br /><a className="inline-flex min-h-11 items-center underline" href={directions([j.address])} target="_blank" rel="noopener">Directions</a></> : null}</dd></div>
                 <div><dt className="text-slate-700">Arrive</dt><dd className="font-semibold">{longDay(j.date)}{j.start ? `, ${j.start.slice(0, 5)}${j.end ? ` to ${j.end.slice(0, 5)}` : ''}` : ''}</dd></div>
                 <div><dt className="text-slate-700">Client</dt><dd className="font-semibold">{j.client || 'The client'}{j.client_phone ? <> · <a className="underline" href={`tel:${j.client_phone}`}>Call</a></> : null}</dd></div>
                 {j.alt_contact ? <div><dt className="text-slate-700">Lets you in</dt><dd className="font-semibold">{j.alt_contact.name}{j.alt_contact.phone ? <> · <a className="underline" href={`tel:${j.alt_contact.phone}`}>Call</a></> : null}</dd></div> : null}
                 <div><dt className="text-slate-700">Your payout</dt><dd className="font-semibold">{j.payout_cents ? dollars(j.payout_cents) : j.site ? 'Price before tax less the platform fee' : 'As offered'}</dd></div>
               </dl>
+              {j.weather ? <div className="mt-3 space-y-2 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950" data-testid="job-weather"><p><span className="font-semibold">Weather on the day:</span> {j.weather.why}. Dispatch see this too. Not safe to work? Tell them below.</p><WeatherSource /></div> : null}
               {j.lines?.length ? <ul className="mt-3 space-y-1 text-sm">{j.lines.map((l, i) => <li key={i}>{l.label}{Number(l.quantity) !== 1 ? ` x ${Number(l.quantity)}` : ''}</li>)}</ul> : null}
               {j.notes ? <p className="mt-3 whitespace-pre-wrap rounded-md bg-slate-50 p-3 text-sm">{j.notes}</p> : null}
+              {j.access_notes ? <div className="mt-3 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm" data-testid="access-notes"><p className="font-semibold">Getting in</p><p className="whitespace-pre-wrap">{j.access_notes}</p><p className="mt-1 text-slate-700">For your crew only. It goes away when the job is done.</p></div> : null}
               {open && NEXT[j.status] ? <div className="mt-4 flex flex-wrap gap-3">{NEXT[j.status]!.map(([to, label]) => <ActionForm key={to} action={setJobStatus} label={label} tone={to === 'completed' ? 'primary' : 'quiet'} hidden={{ id: j.id, status: to }} />)}</div> : null}
               {j.status === 'in_progress' ? <p className="mt-2 text-xs text-slate-700">Job done needs at least one before photo, one after photo and every checklist line ticked.</p> : null}
             </Card>
@@ -79,10 +84,10 @@ export default async function SubJob({ params }: { params: Promise<{ id: string 
             <Card title={`Photos (${photos.length})`}>
               {photos.length ? <ul className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-4" data-testid="sub-photos">{photos.map((p, i) => (
                 <li key={p.id}><a href={subFile(p.key)} target="_blank" rel="noopener"><Image src={subFile(p.key)} alt={`${p.kind} photo ${i + 1}`} width={240} height={240} unoptimized className="aspect-square w-full rounded-md object-cover" /></a><span className="text-xs">{p.kind}</span></li>))}</ul> : <Empty>No photo yet. Take before photos when you arrive and after photos when you finish.</Empty>}
-              {open ? (['before', 'after'] as const).map((k) => (
+              {(['before', 'after'] as const).filter((k) => open || (['completed', 'invoiced', 'paid'].includes(j.status) && !photos.some((p) => p.kind === k))).map((k) => (
                 <div key={k} className="mt-3"><ActionForm action={addJobPhoto} label={k === 'before' ? 'Add a before photo' : 'Add an after photo'} tone="quiet" hidden={{ id: j.id, kind: k }}>
                   <label className="text-sm font-semibold">{k === 'before' ? 'Before' : 'After'} photo<input name="photo" type="file" accept="image/jpeg,image/png" capture="environment" required className={input} /></label>
-                </ActionForm></div>)) : null}
+                </ActionForm></div>))}
             </Card>
             <Card title="Tell Dispatch about a problem">
               {(j.issues ?? []).length ? <ul className="mb-4 space-y-2 text-sm">{j.issues!.map((i) => <li key={i.id}><span className="font-semibold">{i.kind.replace(/_/g, ' ')}</span> · {when(i.created_at)} · <Pill value={i.status} /><br />{i.body}{i.answer ? <><br />Dispatch: {i.answer}</> : null}</li>)}</ul> : null}

@@ -10,7 +10,7 @@ sort: 2
 
 An Admin has every staff page plus **Jobs and money**, **Settings**, **Logs**, **Audit**, **Academy setup** and **Investor deck**. **Jobs and money** opens the Admin side menu: **Dashboard**, **Jobs**, **Quotes**, **Customers**, **Fleets**, **Invoices**, **Financials** and **Services**.
 
-1. Start each day on **Dashboard**: **Jobs Needing Attention**, **Upcoming Jobs**, **Active Jobs**, **Pending Requests**, **Completed Today** and **Revenue This Month**.
+1. Start each day on **Dashboard**: **Jobs that wait for you**, **Next visits**, **Active jobs**, **New requests**, **Finished today** and **Received this month**.
 2. Then check **To do** and **Alerts** like every staff member.
 
 ## Run a job {#jobs}
@@ -18,9 +18,9 @@ An Admin has every staff page plus **Jobs and money**, **Settings**, **Logs**, *
 
 1. Open **Jobs**. Filter by status. Each row shows the job number, service, customer, crew, date, status and amount.
 2. Open a job. **Job Details** shows the service, the customer, the address, the date, the quote and the final amount.
-3. Under **Admin Controls**, set the **Status** and choose the crew in **Assign Fleet**. Add **Internal Notes** the customer never sees.
-4. Press **Save Changes**.
-5. Read **Photos** (before and after), **Line Items**, **Time Entries** and **Messages**. Write to the crew and the customer in **Messages**.
+3. Under **Crew, status and notes**, set the **Status**, choose the **Crew** and add **Staff notes** the client never sees. Invoiced, paid and cancelled are not set here: press **Schedule, offer, take a payment or cancel** to open the job in the staff portal.
+4. Press **Save**.
+5. Read **Photos** (before and after), **What is included**, **Hours** and **Messages**. Write to the crew in **Messages**.
 
 > Watch out: A crew must upload a before photo before marking a job started, and an after photo before marking it completed.
 
@@ -35,8 +35,8 @@ An Admin has every staff page plus **Jobs and money**, **Settings**, **Logs**, *
 > blurb: Who does the work and what we sell.
 
 1. **Subcontractors** is where the companies that do our jobs are approved, onboarded, paused and rated (see the staff guide). **Old crew list** keeps the crew list of the old site until it moves over.
-2. **Services** is the catalogue. Press **New Service** to add one; press **Edit** to change a name, base price, unit or description, then **Save**. A service that is not active is not offered.
-3. **Financials** shows **Total Revenue (All Time)**, **Outstanding**, **Platform Fees (This Month)**, **Fleet Payouts (This Month)** and **Recent Payments**.
+2. **Services** lists what the website sells. Press **Edit** to change the price it starts from, its unit or whether it is **On the website**, then **Save**. **Instant estimate rates** below set the price range on the quote form: a service shows one once it has a **Starting price** and a **Spread**.
+3. **Financials** shows **Received, all time**, **Invoiced and not paid**, **Our share this month**, **Crew payouts this month** and **Latest payments**.
 
 ## Payouts to banks {#payouts-to-banks}
 > blurb: Verify a company's bank account; approved payouts go through Airwallex.
@@ -54,12 +54,12 @@ An Admin has every staff page plus **Jobs and money**, **Settings**, **Logs**, *
 ## Partner sites {#partner-sites}
 > blurb: Subcontractors' own branded sites, minimum prices and the platform fee.
 
-An active subcontractor can turn on its own booking site, in its name, logo and colour, at a free address under our own domain (name.cleanguys.ca, nothing to buy), or at a domain of its own for a monthly fee. Its clients book it at its prices; CleanGuys collects the payment, keeps the platform fee and pays the company. Nothing on the site or in its emails names CleanGuys except the free address itself.
+An active subcontractor can turn on its own booking site, in its name, logo and colour, at a free address under our own domain (name.cleanguys.ca, nothing to buy), or on Pro, a monthly plan, at a domain of its own. Its clients book it at its prices; CleanGuys collects the payment, keeps the platform fee and pays the company. On the free plan the address and one small line at the bottom name CleanGuys; on Pro nothing does.
 
-1. In **Settings**, section partner sites: the platform fee (percent of the price before tax), the address root (cleanguys.ca), the own domain price per month and the grace days after a failed payment. Each site sends its emails from no-reply@name.cleanguys.ca in the company's name.
+1. In **Settings**, section partner sites: the platform fee (percent of the price before tax), the address root (cleanguys.ca), the Pro price per month, the number of services on the free plan and the grace days after a failed payment. Each site sends its emails from no-reply@name.cleanguys.ca in the company's name.
 2. Open **Partner sites**. Under minimum prices, set the lowest price before tax each service may be sold at, and press **Save**. A service with no minimum cannot be sold on partner sites. A To-do reminds you when a company asks for one.
 3. Each site shows its address, status, requests, jobs and the fees kept. Give one site its own fee, or press **Pause the site** with a reason; the company is told. **Unpause (back to draft)** lets the company put it live again.
-4. A site with an own domain shows its subscription under its address: on, payment failed with the grace date, cancelled, or ended. A domain serves only while it is paid; after the grace, or after a cancelled month, the site is back on its free address and the company is told. Nothing for you to do.
+4. Each site shows its plan: Free, Pro, payment failed with the grace date, or stopped with its last day. After the grace the site is back on its free address and the company is told. An Admin can press **Include Pro** to give Pro at no charge until a date, and **Take Pro back**.
 5. Partner jobs show on **Jobs** like any other, marked as the company's own: they get no offer round and no scheduling To-do. Payouts are approved on **Payouts** as usual.
 
 > Watch out: card statements show the payment processor account's name. The partner sites use the CleanGuys processor account until each company takes payments on its own.
@@ -69,7 +69,7 @@ An active subcontractor can turn on its own booking site, in its name, logo and 
 
 1. **Settings** holds every money rule: the HST rate, how long a quote stays open and when its reminder goes, the rush surcharge, the total from which a deposit is asked and its percent, the Finance refund limit, the days to pay an invoice, the cancellation tiers and the price of an added hour.
 2. A refund above the Finance limit waits on **Approvals**. Approve it there; a refund you asked for yourself waits for another Admin.
-3. **Promo codes** makes seasonal codes: a percent or dollars off, between two dates, with a limit of uses. Press **Save the code**. A code counts as used when its quote is booked. Prize game codes work on quotes too. A holiday offer is a promo code with the two dates of the holiday.
+3. **Promo codes** makes seasonal codes: a percent or dollars off, between two dates, with a limit of uses. Press **Save the code**. A code counts as used when its quote is booked. Prize game codes work on quotes too. A holiday offer is a promo code with the two dates of the holiday. The same page lists the friends clients sent and who would get a seasonal reminder; turn reminders and gift cards on in **Settings**.
 4. **Rewards** in Settings holds the client tiers (paid jobs or money in 12 months, and the percent off) and the birthday code (percent and days). 0 turns one off. The larger of the tier and a code applies, never both.
 5. Every morning each staff member gets a digest with the counts for their role. The hour is a setting.
 
@@ -134,9 +134,9 @@ An agent works through the same rules as a person in its role, and only with the
 
 | What you see | What to do |
 | --- | --- |
-| A job has no crew on **Dashboard** | Open it and choose one in **Assign Fleet**, then **Save Changes** |
+| A job has no crew on **Dashboard** | Open it and choose one in **Crew**, then **Save** |
 | A crew cannot mark a job started | They need a before photo first; ask them to upload it |
 | A client says their card fails | They get a link to try again by email and text; check **Payments** for the reason |
-| A crew is not paid | Check **Fleets**: Stripe must show as connected |
+| A crew is not paid | Open **Payouts** in the staff portal: Finance approves each payout there |
 | A setting does not seem to apply | Check **Audit** for the change and its time; public pages refresh within a minute |
 | **Page errors** shows a new error | Read it, then report it with the page and the time |

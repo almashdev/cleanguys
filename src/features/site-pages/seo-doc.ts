@@ -1,5 +1,4 @@
 // The SEO pages (place pages, the grid, place hubs, service against service, partner sites) as page documents.
-import type { VizSection } from '@almash/kit/seo-viz';
 import type { KitText } from '@/features/kit/engine';
 import { dollars } from '@/lib/money';
 import type { Area } from '@/lib/seo/grid';
@@ -8,21 +7,11 @@ import type { PartnerSite } from '@/server/partner';
 import type { SeoPage } from '@/server/seo-page';
 import { h2, para, shell, trailOf, run, tel, type Blk, type PageDoc } from './doc';
 import { type Ctx, quoteSection } from './pages';
-import { gridContent, hubContent, placeContent, versusContent, type Loaded, type Qa, type VersusService } from './seo';
+import { vizToBlocks } from './viz-blocks';
+import { gridContent, hubContent, placeContent, placesContent, versusContent, type Loaded, type Qa, type VersusService } from './seo';
 
-/** The kit board's sections as blocks: a heading, its text, its figures, its table and its links. */
-export function vizToBlocks(sections: VizSection[]): Blk[] {
-  const out: Blk[] = [];
-  for (const s of sections) {
-    out.push(h2(s.heading, { id: s.id }));
-    for (const p of s.paras) out.push(para(p));
-    if (s.stats?.length) out.push({ type: 'stats', items: s.stats.map((x) => ({ value: x.unit ? `${x.value} ${x.unit}` : x.value, label: x.label })) });
-    if (s.chart) out.push({ type: 'table', head: [s.chart.caption, ''], rows: s.chart.bars.map((b) => [b.label, b.text ?? String(b.value)]) });
-    if (s.table) out.push({ type: 'table', head: s.table.head, rows: s.table.rows });
-    if (s.links?.length) out.push({ type: 'chips', items: s.links.map((l) => ({ label: l.label, href: l.href })) });
-  }
-  return out;
-}
+export { vizToBlocks };
+
 const faqBlocks = (qa: Qa[], title: string): Blk[] => [h2(title), { type: 'faq', items: qa }];
 
 export function placeDoc(c: Ctx, pg: SeoPage, text: KitText): PageDoc {
@@ -31,7 +20,7 @@ export function placeDoc(c: Ctx, pg: SeoPage, text: KitText): PageDoc {
     path, title: pc.title, trail: trailOf([['Services', '/services'], ...(pg.service.has_page ? [[pg.service.name, `/services/${pg.service.slug}`] as const] : []), [pg.place.name]]),
     blocks: [
       { type: 'hero', title: pc.title, lead: pg.service.summary, actions: [{ label: `Get a Free Estimate in ${pg.place.name}`, href: '#quote', kind: 'primary' }], points: pg.also_searched.length ? [`Also searched as: ${pg.also_searched.join(', ')}.`] : undefined },
-      ...vizToBlocks(pc.sections), ...faqBlocks(pc.qa, pc.qaTitle), ...vizToBlocks([{ id: 'more', heading: 'More from CleanGuys', paras: [], links: pc.more }]),
+      ...vizToBlocks(pc.sections), ...(pc.sources.length ? [para(`Sources: ${pc.sources.join('; ')}.`)] : []), ...faqBlocks(pc.qa, pc.qaTitle), ...vizToBlocks([{ id: 'more', heading: 'More from CleanGuys', paras: [], links: pc.more }]),
       ...quoteSection(c, { service: pg.service.slug, city: pg.place.name })
     ]
   };
@@ -51,10 +40,14 @@ export function hubDoc(place: Place, area: Area | null, services: Array<{ slug: 
   const h = hubContent(place, area, services, idx);
   return { path: `/in/${place.slug}`, title: h.title, trail: trailOf([['Places', '/in'], [place.name]]), blocks: [shell(h.title, h.lead), ...vizToBlocks(h.sections)] };
 }
-export function placesIndexDoc(ontario: Place | null, kids: Place[]): PageDoc {
+export function placesIndexDoc(areas: Parameters<typeof placesContent>[0]): PageDoc {
+  const p = placesContent(areas);
   return {
-    path: '/in', title: 'Where we work', trail: trailOf([['Places']]),
-    blocks: [shell('Where we work', 'We work across the Greater Toronto Area. Other places are coming soon.'), { type: 'chips', items: [...(ontario ? [{ label: 'Ontario', href: `/in/${ontario.slug}` }] : []), ...kids.map((p) => ({ label: p.name, href: `/in/${p.slug}` }))] }]
+    path: '/in', title: p.title, trail: trailOf([['Places']]),
+    blocks: [
+      shell(p.title, p.lead), { type: 'cards', items: p.cities.map((c) => ({ title: c.name, body: c.note, href: c.href })) },
+      ...(p.more.length ? [h2(p.moreTitle), { type: 'chips', items: p.more } as Blk] : []), h2(p.beyondTitle), para(p.beyond), { type: 'chips', items: p.beyondLinks }
+    ]
   };
 }
 export function versusDoc(c: Ctx, a: VersusService, b: VersusService, place: Place | null, ok: boolean): PageDoc {

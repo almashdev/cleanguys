@@ -7,7 +7,7 @@ import { verifiedEmail } from '@/lib/identity';
 // The signed-in client: CleanGuys' own sign-in (Supabase Auth: email link, password, Google). Only the verified email
 // leaves here; every read and write of the client's pages goes through public.server with it, and the database
 // checks each row belongs to that email. No Supabase settings (a local or test run): nobody is signed in.
-const configured = () => Boolean(rt('NEXT_PUBLIC_SUPABASE_URL') && rt('NEXT_PUBLIC_SUPABASE_ANON_KEY'));
+export const configured = () => Boolean(rt('NEXT_PUBLIC_SUPABASE_URL') && rt('NEXT_PUBLIC_SUPABASE_ANON_KEY'));
 async function read(): Promise<{ id: string; email: string } | null> {
   if (!configured()) return null;
   const { data: { user } } = await (await createClient()).auth.getUser();

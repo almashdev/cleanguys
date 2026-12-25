@@ -17,7 +17,7 @@ export const INCLUDES_LEAD: readonly string[] = [
   'Most {service} jobs in {place} include some of the following:'
 ];
 export const PROPERTY: readonly string[] = [
-  'Every property is different, so the quote is based on yours. The size of the building, the number of storeys and how easy it is to reach the work area all shape the price. Photos help: reply to your confirmation email with a few and we attach them to your request.',
+  'Every property is different, so the quote is based on yours. The size of the building, the number of storeys and how easy it is to reach the work area all shape the price. Photos help: add a few in the form, or later on your request page.',
   'We quote for the property in front of us. A bungalow, a three-storey home and a plaza each need a different plan, and the quote says what that plan is. If access is tight or there is something unusual, mention it in the form so the crew arrives prepared.',
   'The form asks for the property type and the address so we can quote properly. Tell us about anything that affects the work, such as a steep driveway, a locked gate or a pet in the yard. Details in the request mean fewer questions later.',
   'Homes and commercial buildings are both welcome. For a business, tell us the hours that suit you and we plan the visit around them. For a home, tell us if someone needs to be there. Either way the quote spells out what will be done.',

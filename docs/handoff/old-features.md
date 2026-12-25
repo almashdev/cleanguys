@@ -36,9 +36,9 @@ Source: `docs/handoff/EXISTING.md`, the earlier build read file by file (snapsho
 |---|---|---|---|
 | `/fleet/login` | page | Kept | `src/app/fleet/login` |
 | `/fleet` today's jobs | page | Kept | `src/app/fleet/(portal)/page.tsx` |
-| `/fleet/jobs` and `/fleet/jobs/<id>` (status, photos, clock with GPS, messages) | page | Kept | `src/app/fleet/(portal)/jobs`, `src/app/api/fleet/jobs/[id]/route.ts` |
+| `/fleet/jobs` and `/fleet/jobs/<id>` (status, photos, clock with GPS, messages) | page | Kept | `src/app/fleet/(portal)/jobs`, `src/server/actions/crew.ts` |
 | `/fleet/earnings` | page | Kept | `src/app/fleet/(portal)/earnings` |
-| `/fleet/account` company profile with logo | page | Kept | `src/app/fleet/(portal)/account`, `src/app/api/fleet/account/route.ts` |
+| `/fleet/account` company profile with logo | page | Kept | `src/app/fleet/(portal)/account`, `src/server/actions/crew.ts` |
 | `/fleet/onboarding` link (the page never existed) | link | Dropped | Dead link in the old build; crews apply at `/become-a-subcontractor` |
 | Stripe Connect Express onboarding and destination charges | integration | Planned | R4, BUILD_PLAN.md row 22 Payouts ("Connect Express destination charges with the platform fee"); crew payouts run from Staff, Payouts today |
 | Crew company paid plan (subscription) | feature | Planned | R4, BUILD_PLAN.md "Existing site: rows not in the inventory", crew company plan |
@@ -61,12 +61,12 @@ Source: `docs/handoff/EXISTING.md`, the earlier build read file by file (snapsho
 
 | Old item | Kind | Status | Current path (Kept) or reason |
 |---|---|---|---|
-| `admin/{customers, financials, fleets, invoices, jobs, services}` | route | Kept | `src/app/api/admin/customers`, `src/app/api/admin/financials`, `src/app/api/admin/fleets`, `src/app/api/admin/invoices`, `src/app/api/admin/jobs`, `src/app/api/admin/services` |
+| `admin/{customers, financials, fleets, invoices, jobs, services}` | route | Kept | `src/features/admin/legacy.ts`, `src/server/actions/admin-desk.ts` (0121) |
 | `admin/{login, logout}`, `admin/quotes` route, `admin/jobs/message` | route | Dropped | Sign-in moved to hub SSO; quotes and messages go through the door from Staff (EXISTING.md "Keep or replace") |
 | `checkout/job` | route | Kept | `src/app/api/checkout/job` |
 | `cron/job-reminders` (Vercel cron) | route | Kept | `src/server/tick.ts`, `db/migrations/0029_job_notices.sql` |
-| `customer/{account, jobs, quotes}` | route | Kept | `src/app/api/customer/account`, `src/app/api/customer/jobs`, `src/app/api/customer/quotes` |
-| `fleet/{account, jobs/<id>, messages, photos}` | route | Kept | `src/app/api/fleet/account`, `src/app/api/fleet/jobs`, `src/app/api/fleet/messages`, `src/app/api/fleet/photos` |
+| `customer/{account, jobs, quotes}` | route | Kept | `src/server/actions/client.ts` |
+| `fleet/{account, jobs/<id>, messages, photos}` | route | Kept | `src/server/actions/crew.ts` (0121) |
 | `fleet/stripe/connect`, `fleet/stripe/callback`, `fleet/subscription` | route | Planned | R4 (see Stripe Connect and crew paid plan above) |
 | `quote` (older direct Resend route) | route | Dropped | Unescaped mail, no bot check; one quote path into leads (EXISTING.md "Keep or replace") |
 | `webhooks/stripe` | route | Kept | `src/app/api/webhooks/stripe/route.ts` |

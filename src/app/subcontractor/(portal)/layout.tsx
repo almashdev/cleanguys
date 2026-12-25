@@ -4,8 +4,8 @@ import { Live } from '@/features/staff/Live';
 import { SubShell } from '@/features/subs/Shell';
 import { Refusal } from '@/lib/db';
 import { subCall, subSession, type SubHome } from '@/server/sub';
-import { DataCheckPopup, type Issue } from '@/features/checks/DataCheckPopup';
-import Link from 'next/link';
+import type { Issue } from '@/features/checks/DataCheckPopup';
+import { RecordChecks } from '@/features/subs/RecordChecks';
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: 'Subcontractor portal | CleanGuys', robots: { index: false, follow: false } };
@@ -19,7 +19,7 @@ export default async function SubLayout({ children }: { children: React.ReactNod
   catch (e) { if (e instanceof Refusal) redirect('/subcontractor/sign-in?ended=1'); throw e; }
   return (
     <SubShell name={home.company.name} unread={home.unread}><Live topics={['sub']} />
-      <DataCheckPopup issues={checks.issues} who="your company record"><p className="text-sm"><Link className="font-semibold text-teal-800 underline" href="/subcontractor/onboarding">Open Account to fix these details</Link></p></DataCheckPopup>
+      <RecordChecks issues={checks.issues} />
       {children}
     </SubShell>);
 }

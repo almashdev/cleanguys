@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { expectAccessible, signInAs } from './helpers';
+import { expectAccessible, labelsInButtons, signInAs } from './helpers';
 
 const PUBLIC = ['/', '/services', '/services/gutter-cleaning', '/locations/toronto', '/services/gutter-cleaning/oakville', '/get/window-cleaning/in/canada-ontario-toronto', '/get/window-cleaning/condo/for/move-out', '/in/canada-ontario-toronto', '/versus/gutter-cleaning/window-cleaning', '/get/window-cleaning/in/canada-ontario-thunder-bay', '/commercial', '/about', '/quote', '/contact', '/faq', '/how-it-works', '/cancellation-policy', '/guide', '/blog', '/careers', '/privacy', '/terms', '/sign-in', '/become-a-subcontractor', '/subcontractor/sign-in'];
 
@@ -90,7 +90,7 @@ test('signed out: portals send you to sign-in, the old admin cookie opens nothin
   expect(new URL(page.url()).pathname).toBe('/sign-in');
   await page.goto('/staff/leads');
   expect(new URL(page.url()).pathname).toBe('/sign-in');
-  expect((await request.get('/api/admin/jobs', { headers: { cookie: 'admin_auth=1' } })).status()).toBe(401);
+  expect((await request.get('/api/admin/jobs', { headers: { cookie: 'admin_auth=1' } })).status()).toBe(404);
   expect((await request.get('/internal/v1/health')).status()).toBe(401);
   expect((await request.get('/internal/v1/health', { headers: { 'cf-ray': 'x' } })).status()).toBe(404);
   expect((await request.post('/api/jobs/tick')).status()).toBe(404);
@@ -99,6 +99,13 @@ test('signed out: portals send you to sign-in, the old admin cookie opens nothin
 test('sign out revokes the session', async ({ page }) => {
   await signInAs(page, 'sales');
   const cookies = await page.context().cookies();
+  // a phone has the whole menu, and the way out, behind Menu
+  if (page.viewportSize()!.width < 1024) {
+    await labelsInButtons(page);
+    await page.getByRole('button', { name: /^Menu/ }).click();
+    await expect(page.getByRole('dialog', { name: 'Menu' }).getByRole('link', { name: 'Quotes' })).toBeVisible();
+    await expectAccessible(page, 'the portal menu');
+  }
   await page.getByRole('button', { name: 'Sign out' }).click();
   await page.waitForURL('**/sign-in');
   // the old cookie, put back, is dead

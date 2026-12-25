@@ -1,5 +1,6 @@
 import { Linking, View } from 'react-native';
-import { Button, Card, Empty, P } from '@almash/kit/native-app/ui';
+import { Button, Card, P } from '@almash/kit/native-app/ui';
+import { Empty } from '../../ui/rows';
 import { space } from '@almash/kit/native-app/theme';
 import { dollars, longDay } from '../../api/staff';
 import type { ScreenProps } from '../../slice';

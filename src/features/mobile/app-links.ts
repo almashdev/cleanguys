@@ -8,22 +8,22 @@ export const APP_ID = 'ca.cleanguys.app';
 export const APP_PATHS: readonly string[] = [
   '/subcontractor/sign-in', '/subcontractor/sign-in/*',
   // client: the account, the quote form and every private link page from an email or a text
-  '/account', '/account/request', '/account/history', '/account/notifications', '/account/guide', '/account/settings', '/account/jobs/:id',
+  '/account', '/account/request', '/account/history', '/account/notifications', '/account/guide', '/account/settings', '/account/documents', '/account/jobs/:id', '/gift-cards', '/refer/:token',
   '/quote', '/my-request/:token', '/q/:token', '/sign/:token', '/pay/:token', '/invoice/:token', '/review/:token', '/tip/:token',
   // crew
   '/subcontractor', '/subcontractor/jobs', '/subcontractor/jobs/:id', '/subcontractor/earnings', '/subcontractor/calendar', '/subcontractor/onboarding',
   '/subcontractor/guide', '/subcontractor/site', '/subcontractor/site/leads/:id',
   // fleet and investor
-  '/fleet/jobs/:id', '/fleet/account', '/investor/documents', '/investor/updates',
+  '/fleet', '/fleet/jobs', '/fleet/jobs/:id', '/fleet/earnings', '/fleet/account', '/investor', '/investor/documents', '/investor/updates',
   // public pages
   '/services', '/services/:service', '/services/:service/:place', '/locations/:city', '/commercial', '/about', '/careers', '/contact', '/faq',
   '/how-it-works', '/guide', '/privacy', '/terms', '/cancellation-policy', '/blog', '/blog/:slug', '/notes', '/notes/:slug', '/in', '/in/:place',
-  '/get/*', '/versus/*', '/become-a-subcontractor', '/link-expired', '/unsubscribe', '/search',
+  '/get/*', '/versus/*', '/become-a-subcontractor', '/link-expired', '/unsubscribe', '/search', '/areas',
   '/wl/:host', '/wl/:host/quote', '/wl/:host/privacy', '/wl/:host/services/:slug', '/wl/:host/missing',
   // staff, staff pages and Admin
   '/staff-restore', '/staff', '/staff/jobs', '/staff/jobs/:id', '/staff/quotes', '/staff/quotes/:id', '/staff/leads', '/staff/leads/:id', '/staff/disputes',
   '/staff/disputes/:id', '/staff/subcontractors', '/staff/subcontractors/:id', '/staff/check-ins', '/staff/schedule', '/staff/payments', '/staff/payouts',
-  '/staff/accounting', '/staff/kpis', '/staff/tips', '/staff/reviews', '/staff/approvals', '/staff/promos', '/staff/listings', '/staff/social', '/staff/incidents',
+  '/staff/accounting', '/staff/kpis', '/staff/tips', '/staff/reviews', '/staff/approvals', '/staff/promos', '/staff/listings', '/staff/social', '/staff/incidents', '/staff/referrals', '/staff/gift-cards',
   '/staff/unanswered', '/staff/agents', '/staff/bug-reports', '/staff/no-access', '/staff/company-documents', '/staff/seo', '/staff/messages', '/staff/work-chats',
   '/staff/chat', '/staff/todos', '/staff/data-checks', '/staff/search', '/staff/games', '/staff/guide', '/staff/live', '/staff/alerts', '/staff/academy',
   '/staff/academy/:slug', '/staff/visitors',

@@ -49,7 +49,6 @@ export interface Seo {
 }
 export interface CompanyDoc { id: string; kind: string; title: string; notes: string | null; expires_on: string | null; archived: boolean; version: number; days_left: number | null;
   current: { id: string; size_bytes: number; created_at: string; note: string | null } | null; history: Array<{ id: string; version: number; created_at: string; note: string | null }> }
-export interface FileData { type: string; name: string; data: string }
 
 // chat (kit chat Inbox)
 export interface ChatRow { id: string; number: string; status: string; name: string | null; email: string | null; phone: string | null; page: string | null; reason: string | null; assigned_to: string | null; last_body: string | null; unread: number; needs_reply: boolean }

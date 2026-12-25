@@ -3,10 +3,12 @@ import { Text, View } from 'react-native';
 import { Button, Card, Field, H1, H2, P } from '@almash/kit/native-app/ui';
 import { Screen } from '../../guide-scroll';
 import { radius, space, type, useTheme } from '@almash/kit/native-app/theme';
-import { addressLine, dateTo, isDay, longDay, type QuoteView } from '../../api/client';
+import { addressLine, dateTo, isDay, longDay, toPay, type QuoteView } from '../../api/client';
 import { money } from '../../api';
 import { useGo } from '../../nav';
-import { Check, Facts, Loaded, Msg, Section, cl, useAct, useLoad, useReloadOnFocus } from './parts';
+import { DateField } from '../../ui/fields';
+import { GiftUse } from './GiftUse';
+import { Check, Facts, Loaded, Msg, Section, cl, useAct, useLoad } from './parts';
 
 function Pills({ names, step }: { names: string[]; step: number }) {
   const { c } = useTheme();
@@ -22,10 +24,10 @@ function Booking({ q, token, reload }: { q: QuoteView; token: string; reload: ()
     <Card>
       <H2>{`Book it in ${q.deposit_cents ? 'three' : 'two'} steps`}</H2>
       <Pills names={['Pick your date', 'Sign the agreement', ...(q.deposit_cents ? ['Pay the deposit'] : [])]} step={step} />
-      {q.signed_at ? <Text style={{ fontWeight: '600' }}>Thank you, the agreement is signed.</Text> : null}
+      {q.signed_at ? <Msg m={{ ok: true, text: 'Thank you, the agreement is signed.' }} /> : null}
       {!q.signed_at ? (
         <>
-          <Field label="The date you would like us to come (2026-12-04)" value={date} onChangeText={setDate} keyboardType="numbers-and-punctuation" />
+          <DateField label="The date you would like us to come" value={date} onChange={setDate} min={q.min_date} />
           <P quiet>We confirm the crew and the arrival window by email. Weather can move a date; we then offer the next free day at the same price.</P>
           <Check on={terms} onChange={setTerms}>{`I accept the service terms, including the cancellation terms: free up to ${q.cancel.free_hours} hours before, ${q.cancel.mid_pct}% of the total kept from the deposit between ${q.cancel.free_hours} and ${q.cancel.late_hours} hours, ${q.cancel.late_pct}% under ${q.cancel.late_hours} hours.`}</Check>
           <Msg m={act.msg} />
@@ -33,9 +35,9 @@ function Booking({ q, token, reload }: { q: QuoteView; token: string; reload: ()
         </>
       ) : q.needs_deposit ? (
         <>
-          <P>Last step: the {money(q.deposit_cents)} deposit. It counts toward your total; the balance is invoiced when the job is done.</P>
+          <P>{`Last step: the ${money(q.deposit_cents)} deposit${q.gift_cents ? `, with ${money(q.gift_cents)} already paid by gift card` : ''}. It counts toward your total; the balance is invoiced when the job is done.`}</P>
           <Msg m={act.msg} />
-          <Button title={`Pay the ${money(q.deposit_cents)} deposit`} busy={act.busy} onPress={() => act.run(() => cl.quoteDeposit(token), (d) => go('ClientPay', { token: d.pay_token }))} />
+          <Button title={q.gift_cents ? `Pay the other ${money(toPay(q.deposit_cents, q.gift_cents))}` : `Pay the ${money(q.deposit_cents)} deposit`} busy={act.busy} onPress={() => act.run(() => cl.quoteDeposit(token), (d) => go('ClientPay', { token: d.pay_token }))} />
         </>
       ) : null}
       {!q.signed_at && !q.override_cents ? <>
@@ -52,7 +54,7 @@ function Booking({ q, token, reload }: { q: QuoteView; token: string; reload: ()
 
 /** Your quote, by the private link in the quote email: the work and the price, then the steps to book. Works signed out. */
 export function ClientQuote({ token }: { token: string }) {
-  const go = useGo(); const s = useLoad(() => cl.quote(token), [token]); useReloadOnFocus(s.load); const { c } = useTheme();
+  const go = useGo(); const s = useLoad(() => cl.quote(token), [token]); const { c } = useTheme();
   return (
     <Loaded s={s}>{(q) => {
       const first = (q.name ?? '').split(' ')[0]; const addr = addressLine(q.address);
@@ -61,7 +63,7 @@ export function ClientQuote({ token }: { token: string }) {
         ...(q.rush_cents ? [[`Rush, ${q.rush_pct}%`, money(q.rush_cents)] as [string, string]] : []),
         ...(q.discount_cents ? [[q.discount_label ?? 'Discount', `minus ${money(q.discount_cents)}`] as [string, string]] : []),
         ...(q.override_cents ? [['Your price', money(q.override_cents)] as [string, string]] : []),
-        [`HST ${q.tax_rate_bp / 100}%`, money(q.tax_cents)], ['Total', money(q.total_cents)], ...(q.deposit_cents ? [['Deposit to book', money(q.deposit_cents)] as [string, string]] : [])
+        [`HST ${q.tax_rate_bp / 100}%`, money(q.tax_cents)], ['Total', money(q.total_cents)], ...(q.gift_cents ? [['Paid by gift card', money(q.gift_cents)] as [string, string]] : []), ...(q.deposit_cents ? [['Deposit to book', money(q.deposit_cents)] as [string, string]] : [])
       ];
       return (
         <Screen>
@@ -78,6 +80,7 @@ export function ClientQuote({ token }: { token: string }) {
             : q.status === 'declined' ? <Card><H2>This quote is closed</H2><P>You declined it. Changed your mind? Ask for a new quote any time.</P><Button kind="quiet" title="Ask for a new quote" onPress={() => go('ClientQuoteForm')} /></Card>
             : !q.open ? <Card><H2>This quote is not open</H2><P>{`It has ${q.status === 'expired' ? 'passed its date' : 'been withdrawn'}. Reply to the quote email, call us, or ask for a new quote, and we will send a fresh one.`}</P><Button kind="quiet" title="Ask for a new quote" onPress={() => go('ClientQuoteForm')} /></Card>
             : <Booking q={q} token={token} reload={s.load} />}
+          {q.gift_ok ? <GiftUse on="quote" token={token} reload={s.load} /> : null}
           {q.updates.length ? <Section title="Updates">{q.updates.map((u, i) => <Text key={i} style={{ fontSize: type.small, color: c.text }}><Text style={{ color: c.text2 }}>{dateTo(u.at)}</Text> {u.label}</Text>)}</Section> : null}
           <P>Questions about the price or the date? Reply to the quote email.</P>
         </Screen>

@@ -3,43 +3,19 @@ import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { completeSignature, createSignRequest, signPage } from '@almash/kit/esign';
-import { ensureCustomer, linkTokenHash, newLinkToken, payLinkFacts, settlePayLink, type FakePayments } from '@almash/kit/payments';
+import { payLinkFacts, settlePayLink, type FakePayments } from '@almash/kit/payments';
+import { planPaid } from '@almash/kit/plans/run';
 import { esignDb } from '@/integrations/esign';
 import { payDb, payments } from '@/integrations/payments';
-import { server, showable, Refusal } from '@/lib/db';
+import { server, showable } from '@/lib/db';
 import { clientIp, rateKey } from '@/server/request';
+import { busy, payLink, said, SLOW, TOKEN } from '@/server/pay-link';
 import { clientEmail } from '@/server/client';
 
 // What a client does by their private links (the quote, the agreement, the pay page, the invoice) and in their
 // account. The link or the signed-in email is the key; every rule is checked again in the database. The card goes to
 // the payment provider's own frame, never to this server.
 export interface ClientState { ok: boolean; message: string }
-const TOKEN = /^[0-9a-f-]{36}$/;
-const said = (e: unknown, fallback: string) => (e instanceof Refusal ? e.message : fallback);
-async function busy(scope: string, max = 30): Promise<boolean> {
-  const key = await rateKey();
-  if (!key) return false;
-  const r = await server<{ ok: boolean }>('rate_check', { key: `${scope}:${key}`, limit: max, window: '1 hour' }).catch(() => ({ ok: true }));
-  return !r.ok;
-}
-const SLOW = 'That is a lot of tries in a short time. Wait a little and try again, or call us.';
-
-interface Begin { payreq_id: string; reference: string; amount_cents: number; currency: string; description: string; party: { id: string; email: string; name: string }; customer_id: string | null }
-/** One pay link for a deposit or an invoice, with its intent at the provider, then the pay page. */
-async function payLink(name: 'deposit_begin' | 'invoice_pay_begin' | 'tip_begin', token: string, extra: Record<string, unknown> = {}): Promise<string> {
-  const { adapter, provider } = payments();
-  const link = newLinkToken();
-  const b = await server<Begin>(name, { ...extra, token, token_sha256: await linkTokenHash(link) });
-  // cards off: the link opens with the Interac e-Transfer steps instead of a card (no intent is made)
-  if (provider === 'off') return `/pay/${link}`;
-  const customerId = await ensureCustomer(adapter, payDb, b.party, b.customer_id);
-  // the money is taken only after the server reads the payment back from the provider (captureChecked, r44 port)
-  const intent = await adapter.createIntent({ amountCents: b.amount_cents, currency: b.currency, customerId, capture: 'manual', description: b.description,
-    metadata: { reference: b.reference, payment_request_id: b.payreq_id, purpose: 'link_charge' }, idempotencyKey: `payreq:${b.payreq_id}` });
-  await server('kit_payreq_attach', { p_id: b.payreq_id, p_intent: intent.id });
-  return `/pay/${link}`;
-}
-
 // ------------------------------------------------------------------ the quote
 export async function applyCode(_: ClientState, f: FormData): Promise<ClientState> {
   const token = String(f.get('token') ?? '');
@@ -137,6 +113,8 @@ export async function settlePayment(link: string): Promise<ClientState> {
     if (f.status === 'paid') return { ok: true, message: '' };
     if (f.status !== 'open') return { ok: false, message: 'This payment link has expired. Start again from your quote or invoice.' };
     const r = await settlePayLink(payments().adapter, payDb, f);
+    // a plan's month (0131): Pro turns on now; if this fails the tick does it, the money is recorded already
+    if (r.ok) await planPaid(payDb, f.reference).catch(() => false);
     return r.ok ? { ok: true, message: '' } : { ok: false, message: r.message };
   } catch (e) { return { ok: false, message: said(e, 'The payment could not be confirmed. Nothing was charged twice: try again.') }; }
 }
@@ -157,6 +135,21 @@ export async function payWithTestCard(_: ClientState, f: FormData): Promise<Clie
 
 // ------------------------------------------------------------------ the account
 async function mine(): Promise<string | null> { return clientEmail(); }
+/** The signed-in quote request: the same path as the website form (a lead, the request, a Sales To-do and the receipt
+ *  email), with the client's own details. */
+export async function askQuote(_: ClientState, f: FormData): Promise<ClientState> {
+  const email = await mine();
+  if (!email) return { ok: false, message: 'Sign in again to continue.' };
+  const v = (k: string, n: number) => String(f.get(k) ?? '').trim().slice(0, n);
+  if (!v('service', 60)) return { ok: false, message: 'Choose a service.' };
+  if (!v('address', 200)) return { ok: false, message: 'Write the address of the property.' };
+  try {
+    const me = await server<{ customer: { name: string | null; phone: string | null } | null }>('client_account', { email });
+    await server('submit_quote_request', { service: v('service', 60), email, name: me.customer?.name ?? '', phone: me.customer?.phone ?? '', address: v('address', 200), city: v('city', 80),
+      preferred_date: v('preferred_date', 10), message: v('notes', 2000), path: '/account/request', source: 'account', rate_key: (await rateKey()) ?? '' });
+  } catch (e) { return { ok: false, message: showable(e) }; }
+  redirect('/account?requested=true');
+}
 export async function askChange(_: ClientState, f: FormData): Promise<ClientState> {
   const email = await mine();
   if (!email) return { ok: false, message: 'Sign in again to continue.' };

@@ -1,96 +1,45 @@
-import Link from 'next/link'
-import { ADMIN_COPY, JOB_FILTERS } from '@/features/admin/copy'
-import { adminJobs } from '@/features/admin/legacy'
+import Link from 'next/link';
+import { ADMIN_COPY, JOB_FILTERS } from '@/features/admin/copy';
+import { DeskFilters, DeskSearch } from '@/features/admin/desk-ui';
+import { adminJobs } from '@/features/admin/legacy';
+import { plainWord } from '@/features/admin/words';
+import { Card, Empty, PageTitle, Pill } from '@/features/staff/ui';
+import { dollars, longDay } from '@/lib/money';
+import { requireAdmin } from '@/server/session';
 
-const C = ADMIN_COPY.jobs
+const C = ADMIN_COPY.jobs;
+const amount = (n: number | null) => (n ? dollars(Math.round(Number(n) * 100)) : null);
 
-const STATUS_COLORS: Record<string, string> = {
-  requested: 'bg-yellow-100 text-yellow-700',
-  quoted: 'bg-blue-100 text-blue-700',
-  quote_accepted: 'bg-indigo-100 text-indigo-700',
-  scheduled: 'bg-purple-100 text-purple-700',
-  assigned: 'bg-cyan-100 text-cyan-700',
-  en_route: 'bg-orange-100 text-orange-700',
-  in_progress: 'bg-green-100 text-green-700',
-  completed: 'bg-emerald-100 text-emerald-700',
-  invoiced: 'bg-slate-100 text-slate-700',
-  paid: 'bg-gray-100 text-gray-700',
-  cancelled: 'bg-red-100 text-red-700',
-}
-
-export default async function AdminJobsPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ status?: string; fleet?: string }>
-}) {
-  const params = await searchParams
-  const jobs = await adminJobs(params)
-
+export default async function AdminJobsPage({ searchParams }: { searchParams: Promise<{ status?: string; fleet?: string; q?: string }> }) {
+  const me = await requireAdmin('/admin/jobs');
+  const sp = await searchParams;
+  const status = (JOB_FILTERS as readonly string[]).includes(sp.status ?? '') ? sp.status ?? '' : '';
+  const q = (sp.q ?? '').trim().slice(0, 80);
+  const jobs = await adminJobs(me, { status, fleet: sp.fleet, q });
+  const search = q ? `&q=${encodeURIComponent(q)}` : '';
   return (
-    <div className="space-y-4">
-      <h1 className="text-xl font-semibold">{C.title}</h1>
-
-      <div className="flex gap-2 flex-wrap">
-        {JOB_FILTERS.map(s => (
-          <Link
-            key={s}
-            href={s ? `/admin/jobs?status=${s}` : '/admin/jobs'}
-            className={`px-3 py-1 rounded-full text-xs font-medium border ${
-              params.status === s || (!params.status && !s)
-                ? 'bg-blue-600 text-white border-blue-600'
-                : 'bg-white text-gray-600 border-gray-200 hover:border-gray-400'
-            }`}
-          >
-            {s || C.all}
-          </Link>
-        ))}
+    <>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <PageTitle title={C.title} sub={C.sub} />
+        <Link href="/admin/jobs/new" className="mb-4 inline-flex min-h-11 items-center rounded-md bg-primary px-4 text-sm font-semibold text-primary-foreground">{C.add}</Link>
       </div>
-
-      <div className="bg-white rounded-xl border overflow-hidden">
-        <table className="w-full text-sm">
-          <thead className="bg-gray-50 border-b">
-            <tr>
-              <th className="text-left px-4 py-3 text-xs font-medium text-gray-500">{C.cols.number}</th>
-              <th className="text-left px-4 py-3 text-xs font-medium text-gray-500">{C.cols.service}</th>
-              <th className="text-left px-4 py-3 text-xs font-medium text-gray-500">{C.cols.customer}</th>
-              <th className="text-left px-4 py-3 text-xs font-medium text-gray-500">{C.cols.fleet}</th>
-              <th className="text-left px-4 py-3 text-xs font-medium text-gray-500">{C.cols.date}</th>
-              <th className="text-left px-4 py-3 text-xs font-medium text-gray-500">{C.cols.status}</th>
-              <th className="text-left px-4 py-3 text-xs font-medium text-gray-500">{C.cols.amount}</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y">
-            {jobs.map((job) => (
-              <tr key={job.id} className="hover:bg-gray-50">
-                <td className="px-4 py-3">
-                  <Link href={`/admin/jobs/${job.id}`} className="text-blue-600 hover:underline font-medium">
-                    {job.job_number ?? job.id.slice(0, 8)}
-                  </Link>
-                </td>
-                <td className="px-4 py-3 capitalize">{job.service_type.replace('_', ' ')}</td>
-                <td className="px-4 py-3 text-gray-600">{job.customer_email}</td>
-                <td className="px-4 py-3 text-gray-600">{job.cleanguys_fleets?.name ?? C.notSet}</td>
-                <td className="px-4 py-3 text-gray-600">{job.scheduled_date ?? C.notSet}</td>
-                <td className="px-4 py-3">
-                  <span className={`px-2 py-0.5 rounded-full text-xs font-medium capitalize ${STATUS_COLORS[job.status] ?? ''}`}>
-                    {job.status.replace('_', ' ')}
-                  </span>
-                </td>
-                <td className="px-4 py-3 text-gray-600">
-                  {job.final_amount_cad
-                    ? `$${job.final_amount_cad}`
-                    : job.quoted_amount_cad
-                    ? `$${job.quoted_amount_cad}`
-                    : C.notSet}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        {!jobs.length && (
-          <div className="text-center py-12 text-gray-500 text-sm">{C.empty}</div>
-        )}
-      </div>
-    </div>
-  )
+      <DeskSearch action="/admin/jobs" label={C.find} hint={C.findHint} q={q} button={C.search} clear={C.clear} keep={{ status }} />
+      <DeskFilters label={C.cols.status} items={JOB_FILTERS.map((s) => ({ href: `/admin/jobs?status=${s}${search}`, text: s ? plainWord(s) : C.all, on: s === status }))} />
+      <Card title={`${jobs.length} ${jobs.length === 1 ? 'job' : 'jobs'}`}>
+        {jobs.length ? (
+          <ul className="divide-y divide-slate-100" data-testid="desk-jobs">{jobs.map((j) => (
+            <li key={j.id}>
+              <Link href={`/admin/jobs/${j.id}`} className="-mx-2 flex min-h-11 items-center justify-between gap-3 rounded-md px-2 py-3 hover:bg-slate-50">
+                <span className="min-w-0">
+                  <span className="block font-semibold text-teal-800 underline">{j.job_number ?? 'Job'}</span>
+                  <span className="block break-words text-sm text-slate-900">{plainWord(j.service_type)} · {j.customer_name ?? j.customer_email}</span>
+                  <span className="block text-sm text-slate-700">{[j.scheduled_date ? longDay(j.scheduled_date) : C.noDate, j.cleanguys_fleets?.name ?? C.noCrew, amount(j.final_amount_cad ?? j.quoted_amount_cad)].filter(Boolean).join(' · ')}</span>
+                </span>
+                <span className="shrink-0"><Pill value={j.status} /></span>
+              </Link>
+            </li>))}</ul>
+        ) : <Empty>{q ? C.emptyFor : C.empty}</Empty>}
+      </Card>
+    </>
+  );
 }

@@ -181,7 +181,7 @@ test('every new or changed screen fits 320, 375, 768, 1280 and 1440, with screen
             .slice(0, 4).map((e) => `${e.tagName.toLowerCase()}[${e.getAttribute('name') ?? ''}] to ${Math.round(e.getBoundingClientRect().right)} "${(e.textContent ?? '').trim().slice(0, 30)}"`); });
         expect(wide, `sideways scroll on ${path} at ${width}`).toEqual([]);
         // no button or pill whose words are cut off
-        const clipped = await p.evaluate(() => [...document.querySelectorAll('main button, main a, main h1, main h2, main [class*="rounded-full"]')].filter((e) => (e as HTMLElement).offsetParent && e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).overflow !== 'visible')
+        const clipped = await p.evaluate(() => [...document.querySelectorAll('main button, main a, main h1, main h2, main [class*="rounded-full"]')].filter((e) => (e as HTMLElement).offsetParent && !e.classList.contains('sr-only') && e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).overflow !== 'visible')
           .map((e) => (e.textContent ?? '').trim().slice(0, 40)).slice(0, 5));
         expect(clipped, `clipped text on ${path} at ${width}`).toEqual([]);
         await p.screenshot({ path: `test-results/r48-shots/${width}${path.replace(/[^a-z0-9]+/gi, '_').slice(0, 60) || '_home'}.png`, fullPage: true });

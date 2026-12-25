@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { signInAs, sql, unique } from './helpers';
+import { nextStep } from './quote-form';
 
 test('a quote request from a city page reaches staff within 2 seconds and queues the client email', async ({ page, browser }) => {
   const tag = unique('dana');
@@ -13,13 +14,15 @@ test('a quote request from a city page reaches staff within 2 seconds and queues
 
   await page.goto('/locations/oakville');
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Oakville');
+  await page.getByLabel('Gutter Cleaning', { exact: true }).check();
+  await nextStep(page, 'Property');
   await expect(page.locator('#city')).toHaveValue('Oakville');
+  await page.locator('#address').fill('12 Test Lane');
+  await page.locator('#postal').fill('L6H 1A1');
+  await nextStep(page, 'Contact');
   await page.locator('#name').fill(name);
   await page.locator('#email').fill(email);
   await page.locator('#phone').fill('(555) 010-0142');
-  await page.locator('#service').selectOption('gutter-cleaning');
-  await page.locator('#address').fill('12 Test Lane');
-  await page.locator('#postal').fill('L6H 1A1');
   await page.getByRole('button', { name: 'Send My Request' }).click();
   await expect(page.getByTestId('quote-result')).toContainText('We got your request');
   const sentAt = Date.now();
@@ -49,10 +52,12 @@ test('a quote request from a city page reaches staff within 2 seconds and queues
 test('an address outside the service area is told so in plain words and still saved as a lead', async ({ page }) => {
   const email = `${unique('far')}@example.test`;
   await page.goto('/quote');
+  await page.getByLabel('Snow Removal', { exact: true }).check();
+  await nextStep(page, 'Property');
+  await page.locator('#city').fill('Ottawa');
+  await nextStep(page, 'Contact');
   await page.locator('#name').fill('Far Away');
   await page.locator('#email').fill(email);
-  await page.locator('#service').selectOption('snow-removal');
-  await page.locator('#city').fill('Ottawa');
   await page.getByRole('button', { name: 'Send My Request' }).click();
   await expect(page.getByTestId('quote-result')).toContainText('outside the area our crews cover');
   expect(sql(`select in_service_area from app.lead where email = '${email}'`)).toBe('f');
@@ -60,11 +65,18 @@ test('an address outside the service area is told so in plain words and still sa
 
 test('a form that cannot send lists what is missing and keeps what was typed', async ({ page }) => {
   await page.goto('/quote');
-  await page.locator('#name').fill('Only Name');
+  await page.getByRole('button', { name: 'Next', exact: true }).click();
+  await expect(page.getByRole('alert').filter({ hasText: 'One thing to fix' })).toContainText('the service you need');
+  await page.getByLabel('Junk Removal', { exact: true }).check();
+  await nextStep(page, 'Property');
+  await nextStep(page, 'Contact');
   await page.getByRole('button', { name: 'Send My Request' }).click();
   const alert = page.getByRole('alert').filter({ hasText: 'missing' });
+  await expect(alert).toContainText('your name');
   await expect(alert).toContainText('a phone number or an email address');
-  await expect(alert).toContainText('the service you need');
+  await page.locator('#name').fill('Only Name');
+  await page.getByRole('button', { name: 'Send My Request' }).click();
+  await expect(page.getByRole('alert').filter({ hasText: 'One thing to fix' })).toContainText('a phone number or an email address');
   await expect(page.locator('#name')).toHaveValue('Only Name');
 });
 

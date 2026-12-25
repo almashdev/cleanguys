@@ -2,14 +2,14 @@ import { ActionForm } from '@/features/staff/ActionForm';
 import { Card, Empty, PageTitle, Pill, when } from '@/features/staff/ui';
 import { door, Refusal } from '@/lib/db';
 import { dollars } from '@/lib/money';
-import { saveFloor, saveSite } from '@/server/actions/subs-staff';
+import { saveFloor, saveSite, setSitePlan } from '@/server/actions/subs-staff';
 import { requireAdmin } from '@/server/session';
-import { ADMIN_COPY, sitesSub } from '@/features/admin/copy';
+import { ADMIN_COPY, sitePlanLine, sitesSub, type SitePlanRow } from '@/features/admin/copy';
 
 const C = ADMIN_COPY.sites;
 
 interface Data { fee_pct: number; root: string; domain_price_cents: number; grace_days: number; services: Array<{ slug: string; name: string; floor_cents: number | null }>;
-  rows: Array<{ fleet_id: string; company: string; brand_name: string; status: string; origin: string; domain: string | null; domain_status: string | null; domain_live: boolean; domain_grace_until: string | null; fee_bps: number; own_fee: boolean; paused_reason: string | null; live_at: string | null; leads: number; jobs: number; fees_cents: number }> }
+  rows: Array<SitePlanRow & { fleet_id: string; company: string; brand_name: string; status: string; origin: string; fee_bps: number; own_fee: boolean; paused_reason: string | null; live_at: string | null; leads: number; jobs: number; fees_cents: number }> }
 const input = 'mt-1 block min-h-11 rounded-md border border-slate-300 bg-white px-2';
 
 // Partner sites: the subcontractors' own branded sites. The minimum price per service, the platform fee (one for all,
@@ -37,11 +37,15 @@ export default async function Sites() {
               <li key={r.fleet_id} className="space-y-2 py-4">
                 <p className="text-sm"><span className="font-semibold">{r.brand_name}</span> ({r.company}) · <a className="underline" href={r.origin} target="_blank" rel="noopener">{r.origin}</a> · <Pill value={r.status} />{r.live_at ? ` · live since ${when(r.live_at)}` : ''}</p>
                 <p className="text-sm text-slate-700">{r.leads} requests · {r.jobs} jobs · fees kept {dollars(r.fees_cents)} · fee {(r.fee_bps / 100).toFixed(2)} percent{r.own_fee ? ' (its own)' : ''}{r.paused_reason ? ` · paused: ${r.paused_reason}` : ''}</p>
-                {r.domain ? <p className="text-sm text-slate-700" data-testid="site-domain">Own domain {r.domain}: {r.domain_status ? r.domain_status.replace('_', ' ') : 'not subscribed'}{r.domain_live ? ', serving' : ', not serving'}{r.domain_status === 'past_due' && r.domain_grace_until ? `, grace to ${when(r.domain_grace_until)}` : ''}</p> : null}
+                <p className="break-words text-sm text-slate-700" data-testid="site-plan">{sitePlanLine(r)}</p>
                 <div className="flex flex-wrap gap-4">
                   <ActionForm action={saveSite} label={C.saveFee} tone="quiet" hidden={{ fleet_id: r.fleet_id }}><label className="text-sm font-semibold">{C.ownFee}<input name="fee_pct" inputMode="decimal" defaultValue={r.own_fee ? (r.fee_bps / 100).toString() : ''} className={`${input} w-24`} /></label></ActionForm>
                   {r.status === 'paused' ? <ActionForm action={saveSite} label={C.unpause} tone="quiet" hidden={{ fleet_id: r.fleet_id, status: 'draft' }} />
                     : <ActionForm action={saveSite} label={C.pause} tone="quiet" hidden={{ fleet_id: r.fleet_id, status: 'paused' }}><label className="text-sm font-semibold">{C.reason}<input name="reason" maxLength={300} className={`${input} w-56 max-w-full`} /></label></ActionForm>}
+                  {r.plan?.source === 'granted' ? <ActionForm action={setSitePlan} label={C.proEnd} tone="quiet" hidden={{ fleet_id: r.fleet_id, do: 'end' }} />
+                    : r.plan ? null : <ActionForm action={setSitePlan} label={C.pro} tone="quiet" hidden={{ fleet_id: r.fleet_id, do: 'grant' }}>
+                      <label className="text-sm font-semibold">{C.proUntil}<input name="until" type="date" className={`${input} w-44`} /></label>
+                      <label className="text-sm font-semibold">{C.proNote}<input name="note" maxLength={300} className={`${input} w-56 max-w-full`} /></label></ActionForm>}
                 </div>
               </li>))}</ul>)}
         </Card>

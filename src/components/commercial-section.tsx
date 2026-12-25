@@ -2,10 +2,9 @@ import Link from "next/link"
 import Image from "next/image"
 import { Button } from "@/components/ui/button"
 import { COMMERCIAL } from "@/features/site-pages/copy"
+import { QUOTE_SERVICES } from "@/lib/quote-options"
 
 const commercialClients = COMMERCIAL.clients
-
-const commercialServices = COMMERCIAL.services
 
 interface CommercialSectionProps {
   expanded?: boolean
@@ -37,13 +36,14 @@ export function CommercialSection({ expanded = false }: CommercialSectionProps) 
                 {COMMERCIAL.servicesTitle}
               </Sub>
               <div className="flex flex-wrap gap-3">
-                {commercialServices.map((service) => (
-                  <span
-                    key={service}
-                    className="bg-secondary text-secondary-foreground px-4 py-2 rounded-full text-lg font-medium"
+                {QUOTE_SERVICES.map((s) => (
+                  <Link
+                    key={s.slug}
+                    href={`/services/${s.slug}`}
+                    className="bg-secondary text-secondary-foreground inline-flex min-h-11 items-center px-4 py-2 rounded-full text-lg font-medium hover:text-primary"
                   >
-                    {service}
-                  </span>
+                    {s.name}
+                  </Link>
                 ))}
               </div>
             </div>

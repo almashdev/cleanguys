@@ -52,11 +52,11 @@ export function Footer() {
                 <span>WhatsApp Us</span>
               </a>
               <a
-                href="mailto:book@cleanguys.ca"
+                href="mailto:hello@cleanguys.ca"
                 className="flex items-center gap-3 text-lg hover:text-primary transition-colors min-h-12"
               >
                 <Mail className="h-5 w-5 flex-shrink-0" />
-                <span>book@cleanguys.ca</span>
+                <span>hello@cleanguys.ca</span>
               </a>
             </div>
           </div>

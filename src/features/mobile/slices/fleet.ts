@@ -1,9 +1,10 @@
 import { Refusal, server } from '@/lib/db';
 import type { ServerName } from '@/lib/db/types';
 import { THEME } from '@/emails/theme';
+import { catalogue } from '@/server/facts';
 import { signedUrl, storePrivate, withSignedUrls } from '@/server/legacy-portal';
 import { rateKey, rateKeyOf, rateHit } from '@/server/request';
-import { dollarsToCents, earningRow, earningTotals, FLEET_COPY, FLEET_JOB_FILTERS, FLEET_STATUS_FLOW, FLEET_AREAS, FLEET_SERVICES, type EarningJob } from '@/features/site-pages/fleet';
+import { dollarsToCents, earningRow, earningTotals, FLEET_COPY, FLEET_JOB_FILTERS, FLEET_STATUS_FLOW, type EarningJob } from '@/features/site-pages/fleet';
 import { done, fail, type MobileCtx, type MobileModule } from '../respond';
 import { readPush, type MobileRoute } from '../contract';
 import { codeEmail, codeHash, newCode, newSessionToken, normCode, sessionToken, sha256Hex } from './partner-code';
@@ -65,7 +66,7 @@ const jobRow = (j: Record<string, unknown>) => ({
 async function handle(ctx: MobileCtx): Promise<Response> {
   const { req, route, params, body } = ctx;
   const key = `${route.method} ${route.path}`;
-  if (key === 'GET /fleet/copy') return done({ copy: FLEET_COPY, services: FLEET_SERVICES, areas: FLEET_AREAS, filters: FLEET_JOB_FILTERS, flow: FLEET_STATUS_FLOW });
+  if (key === 'GET /fleet/copy') { const c = await catalogue(); return done({ copy: FLEET_COPY, services: c.services.map((s) => s.slug), areas: c.areas.map((a) => a.slug), filters: FLEET_JOB_FILTERS, flow: FLEET_STATUS_FLOW }); }
   if (key === 'POST /fleet/auth/begin') {
     const email = readEmail(body); if (!email) return fail('Enter the email address of your company account.', 'bad_request', 400);
     const code = newCode();
@@ -108,7 +109,7 @@ async function handle(ctx: MobileCtx): Promise<Response> {
         const status = String(j.status); const next = FLEET_STATUS_FLOW[status] ?? null;
         const has = (k: string) => photos.some((p) => p.photo_type === k);
         const blocked = !next ? null : status === 'en_route' && !has('before') ? FLEET_COPY.beforeFirst : status === 'in_progress' && !has('after') ? FLEET_COPY.afterFirst : null;
-        return done({ ...jobRow(j), notes: j.notes ?? null, address: j.address, next, blocked,
+        return done({ ...jobRow(j), notes: j.notes ?? null, access_notes: j.access_notes ?? null, address: j.address, next, blocked,
           photos: photos.map((p) => ({ id: p.id, photo_type: p.photo_type, uploaded_at: p.uploaded_at, url: p.url })), messages: j.messages, time_entries: j.time_entries });
       }
       case 'POST /fleet/jobs/:id/status': {

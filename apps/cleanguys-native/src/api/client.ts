@@ -26,27 +26,45 @@ export interface JobView {
   messages: Array<{ id: string; from: string; body: string; at: string }>;
   changes: Array<{ kind: string; new_date: string | null; hours: number | null; status: string; answer: string | null; created_at: string }>;
   money: { total_cents: number; paid_cents: number; balance_cents: number; invoices: Array<{ number: string; amount_cents: number; status: string; token: string }>; charges: Array<{ label: string; amount_cents: number; tax_cents: number }> };
-  my_rating: { stars: number; note: string | null } | null; can_rate: boolean; review_url: string | null;
+  more?: JobMore | null; my_rating: { stars: number; note: string | null } | null; can_rate: boolean; review_url: string | null;
   cancel: { fee_cents: number; fee_pct: number; refund_cents: number; paid_cents: number; hours_left: number | null }; added_hour_cents: number; can_change: boolean; updates: Array<{ label: string; at: string }>; labels: Labels;
 }
+/** What a client can do once a job is done: book it again, report a problem, and what became of a report. */
+export interface JobMore { id: string; service: string; can_again: boolean; redo_of: string | null; report_until: string | null; photos_max: number;
+  problems: Array<{ id: string; kind: string; body: string; photos: number; status: 'open' | 'closed'; answer: string | null; created_at: string; visit: { id: string; date: string | null; start: string | null; end: string | null; status: string } | null }> }
+export interface Refer { on: boolean; url: string; percent: number; amount_cents: number; year_max: number; waiting: number; earned: number; codes: Array<{ code: string; label: string; ends_on: string }> }
+export interface Paper { kind: 'agreement' | 'quote' | 'invoice' | 'receipt'; id: string; title: string; number: string; amount_cents: number | null; status: string; at: string; link: string | null }
+export interface GiftShop { on: boolean; shown: boolean; min_cents: number; max_cents: number }
+export interface GiftOrder { amount: string; buyer_name: string; buyer_email: string; to_name: string; to_email: string; message: string; send_on: string }
+export interface PartnerView { first_name: string; code: string; link: string; active: boolean; rate_bp: number; min_cents: number; leads: number; jobs: number; earned_cents: number; sent_cents: number; preparing_cents: number; owed_cents: number;
+  lines: Array<{ on: string; service: string; cents: number }>; payouts: Array<{ cents: number; sent: boolean; on: string }> }
+export type AskKey = 'storeys' | 'property' | 'yard' | 'driveway' | 'load';
+export interface Ask { key: AskKey; label: string; options: Array<{ value: string; label: string }> }
+export type Details = Partial<Record<AskKey, string>>;
+export interface Estimate { lines: Array<{ service: string; low_cents: number; high_cents: number }>; low_cents: number; high_cents: number; needs: AskKey[]; later: string[] }
 export interface QuoteView {
+  gift_cents?: number; gift_ok?: boolean;
   number: string; status: string; name: string | null; service: string; address: { line1?: string; city?: string; postal?: string } | null; open: boolean; min_date: string; chosen_date: string | null; preferred_date: string | null;
   subtotal_cents: number; rush: boolean; rush_cents: number; rush_pct: number; discount_code: string | null; discount_cents: number; discount_label: string | null; override_cents: number | null; tax_cents: number; tax_rate_bp: number;
   total_cents: number; deposit_cents: number; needs_deposit: boolean; note: string | null; expires_at: string | null; signed_at: string | null; deposit_paid_at: string | null; job_number: string | null;
   decline_reason: string | null; lines: Array<{ label: string; quantity: number; unit_cents: number; total_cents: number; kind: string }>;
   cancel: { free_hours: number; late_hours: number; mid_pct: number; late_pct: number }; updates: Array<{ label: string; at: string }>;
 }
+/** What a card payment asks for: the part a gift card paid already is off it, as on the website. */
+export const toPay = (cents: number, gift?: number) => cents - (gift ?? 0);
 export interface InvoiceView {
+  gift_cents?: number; gift_ok?: boolean;
   number: string; status: string; kind: string; amount_cents: number; due_date: string | null; paid_at: string | null; job_number: string | null; service: string; date: string | null; first_name: string | null;
   lines: Array<{ label: string; quantity: number; total_cents: number }>; charges: Array<{ label: string; amount_cents: number; tax_cents: number }>; money: { total_cents: number; paid_cents: number; balance_cents: number };
   tip?: { on: boolean; max_cents: number; choices: Array<{ pct: number; cents: number }> };
 }
 export interface TipView { job_number: string; service: string; date: string | null; done: boolean; crew: string | null; first_name: string | null; tipped_cents: number; tip: { on: boolean; max_cents: number; net_cents: number; choices: Array<{ pct: number; cents: number }> } }
 export interface ReviewView { job_number: string; service: string; crew: string | null; stars: number | null; note: string | null; done: boolean; google_url: string | null }
-export interface RequestView { number: string; status: string; service: string; city: string | null; in_service_area: boolean | null; preferred_date: string | null; created_at: string; first_name: string }
+export interface RequestView { number: string; status: string; service: string; city: string | null; in_service_area: boolean | null; preferred_date: string | null; created_at: string; first_name: string;
+  services?: string[]; details?: Details; photos?: number; photos_max?: number; can_add_photos?: boolean; access_saved?: boolean; estimate?: Estimate | null }
 export type SignBlock = { t: 'h' | 'p' | 'li' | 'title'; text: string };
 export interface SignView { title: string; blocks: SignBlock[]; version: number; status: string; signer_name: string; subject: string; content_sha256: string; consent_text: string }
-export interface PayView { status: string; what: 'deposit' | 'invoice' | 'tip' | null; reason: string | null; reference: string; job_number: string | null; amount_cents: number; cards_off: boolean; etransfer: { email: string; message: string; amount: string; steps: string[] } | null; support_email: string }
+export interface PayView { status: string; what: 'deposit' | 'invoice' | 'tip' | 'gift' | null; reason: string | null; reference: string; job_number: string | null; amount_cents: number; cards_off: boolean; etransfer: { email: string; message: string; amount: string; steps: string[] } | null; support_email: string }
 export interface GuideView { guide: { title: string; blurb: string; site: string; sections: Array<{ slug: string; title: string; blurb: string; blocks: GuideBlock[] }> } | null }
 export type GuideBlock =
   | { t: 'h2' | 'h3' | 'p' | 'tip' | 'warn'; text: string; label?: string }
@@ -55,8 +73,10 @@ export type GuideBlock =
   | { t: 'flow'; items: Array<{ title: string; detail: string }> }
   | { t: 'table'; head: string[]; rows: string[][] }
   | { t: 'img'; src: string; alt: string; phone: boolean; caption: string };
-export interface QuoteOptions { services: Array<{ slug: string; name: string }>; copy: { title: string; intro: string; trust: string[]; callTitle: string; callBody: string; offers: string }; phone: string; phone_display: string }
-export interface QuoteForm { name: string; phone: string; email: string; service: string; property_type: string; address: string; city: string; postal: string; preferred_date: string; message: string; consent_marketing: boolean }
+export interface QuoteOptions { services: Array<{ slug: string; name: string; asks?: AskKey[] }>; asks?: Ask[]; photos_max?: number; copy: { title: string; intro: string; trust: string[]; callTitle: string; callBody: string; offers: string }; phone: string; phone_display: string }
+/** The work and the property: the part of a quote request a signed-in client fills in too. */
+export interface QuoteWork { services: string[]; details: Details; property_type: string; address: string; city: string; postal: string; preferred_date: string; access_notes: string }
+export interface QuoteForm extends QuoteWork { name: string; phone: string; email: string; message: string; ref: string; friend: string; consent_marketing: boolean }
 export interface Message { message: string }
 export interface Tokens { token: string; refresh_token: string; expires_in: number }
 
@@ -70,7 +90,15 @@ export function makeClientApi(call: Call) {
     emailLink: (email: string) => pub<Message>('POST', '/auth/email-link', { email }),
     quoteOptions: () => pub<QuoteOptions>('GET', '/client/quote-options'),
     quoteRequest: (f: QuoteForm) => pub<{ number: string; token: string; in_service_area: boolean | null; message: string }>('POST', '/client/quote-request', f),
+    estimate: (b: Pick<QuoteWork, 'services' | 'details' | 'property_type'>) => pub<{ estimate: Estimate | null }>('POST', '/client/estimate', b),
+    friend: (code: string) => pub<{ percent: number } | null>('GET', `/client/friend/${e(code)}`),
     request: (token: string) => pub<RequestView>('GET', `/client/request/${e(token)}`),
+    requestPhoto: (token: string, data: string) => pub<{ photos: number; message: string }>('POST', `/client/request/${e(token)}/photo`, { data }),
+    gifts: () => pub<GiftShop>('GET', '/client/gifts'),
+    giftBuy: (b: GiftOrder) => pub<{ pay_token: string }>('POST', '/client/gifts/buy', b),
+    giftBalance: (code: string) => pub<Message>('POST', '/client/gifts/balance', { code }),
+    giftUse: (on: 'quote' | 'invoice', token: string, code: string, amount: string) => pub<Message>('POST', `/client/${on}/${e(token)}/gift`, { code, amount }),
+    partner: (token: string) => pub<PartnerView>('GET', `/client/partner/${e(token)}`),
     quote: (token: string) => pub<QuoteView>('GET', `/client/quote/${e(token)}`),
     quoteCode: (token: string, code: string) => pub<Message>('POST', `/client/quote/${e(token)}/code`, { code }),
     quoteAccept: (token: string, date: string, terms: boolean) => pub<{ sign_token: string }>('POST', `/client/quote/${e(token)}/accept`, { date, terms }),
@@ -91,7 +119,12 @@ export function makeClientApi(call: Call) {
     jobCancel: (id: string, fee: number, reason: string) => me<Message>('POST', `/client/jobs/${e(id)}/cancel`, { fee, reason, confirm: true }),
     jobContact: (id: string, name: string, phone: string) => me<Message>('POST', `/client/jobs/${e(id)}/contact`, { name, phone }),
     jobRate: (id: string, stars: number, note: string) => me<Message>('POST', `/client/jobs/${e(id)}/rate`, { stars: String(stars), note }),
-    accountRequest: (b: { service: string; address: string; city: string; preferred_date: string; notes: string }) => me<Message>('POST', '/client/request', b),
+    jobAgain: (id: string) => me<Message>('POST', `/client/jobs/${e(id)}/again`, {}),
+    jobProblem: (id: string, b: { kind: string; body: string; photos: string[] }) => me<Message>('POST', `/client/jobs/${e(id)}/problem-photos`, b),
+    refer: () => me<Refer | null>('GET', '/client/refer'),
+    papers: () => me<{ papers: Paper[]; labels: Labels }>('GET', '/client/papers'),
+    paper: (kind: string, id: string) => me<{ filename: string; data: string }>('GET', `/client/papers/${e(kind)}/${e(id)}`),
+    accountRequest: (b: QuoteWork & { notes: string }) => me<Message & { number?: string; token?: string }>('POST', '/client/request', b),
     profile: (b: { name: string; phone: string; address: string; city: string; texts_on: boolean; birthday?: string }) => me<Message>('POST', '/client/profile', b),
     repeat: (id: string, status: 'active' | 'paused' | 'ended') => me<Message>('POST', '/client/repeat', { id, status }),
     deleteAccount: (confirm: string) => me<Message>('POST', '/client/delete', { confirm }),
@@ -102,8 +135,8 @@ export function makeClientApi(call: Call) {
 export type ClientApi = ReturnType<typeof makeClientApi>;
 
 // ---- pure helpers the screens share (tested in src/client-api.test.ts)
-/** "2026-11-20" as "Friday, November 20" (a calendar date, no zone shift). */
-export const longDay = (d: string | null | undefined): string => !d || !/^\d{4}-\d{2}-\d{2}/.test(d) ? '' : new Date(`${d.slice(0, 10)}T12:00:00Z`).toLocaleDateString('en-CA', { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC' });
+/** "2026-11-20" as "Friday, November 20"; a moment as its day in Toronto. */
+export const longDay = (d: string | null | undefined): string => !d || !/^\d{4}-\d{2}-\d{2}/.test(d) ? '' : new Date(`${d.length > 10 ? new Date(d).toLocaleDateString('en-CA', { timeZone: 'America/Toronto' }) : d}T12:00:00Z`).toLocaleDateString('en-CA', { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC' });
 /** "Nov 8, 2026" in Toronto time. */
 export const dateTo = (t: string): string => { const d = new Date(t); return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString('en-CA', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'America/Toronto' }).replace(/\./g, ''); };
 export const hhmm = (t: string | null): string => (t ? new Date(`2000-01-01T${t}`).toLocaleTimeString('en-CA', { hour: 'numeric', minute: '2-digit' }) : '');
@@ -118,6 +151,31 @@ export function jobStep(status: string, steps: readonly string[]): number { retu
 /** "10 Main St, Ajax" for the line a form saves. */
 export const addressLine = (a: { line1?: string; city?: string; postal?: string } | null): string => [a?.line1, a?.city, a?.postal].filter(Boolean).join(', ');
 /** What stops a quote request from the signed-out form, in the words the form shows. */
-export function quoteMissing(f: Pick<QuoteForm, 'name' | 'phone' | 'email' | 'service'>): string[] {
-  return [...(f.name.trim().length < 2 ? ['Add your name.'] : []), ...(!f.phone.trim() && !f.email.trim() ? ['Add a phone number or an email address.'] : []), ...(f.service ? [] : ['Add the service you need.'])];
+export function quoteMissing(f: Pick<QuoteForm, 'name' | 'phone' | 'email' | 'services'>): string[] {
+  return [...(f.services.length ? [] : ['Add the service you need.']), ...(f.name.trim().length < 2 ? ['Add your name.'] : []), ...(!f.phone.trim() && !f.email.trim() ? ['Add a phone number or an email address.'] : [])];
+}
+/** The questions the chosen services ask, in the order the site asks them. */
+export const asksFor = (o: Pick<QuoteOptions, 'services' | 'asks'>, chosen: readonly string[]): Ask[] => (o.asks ?? []).filter((q) => o.services.some((s) => chosen.includes(s.slug) && s.asks?.includes(q.key)));
+/** Only the answers the chosen services still ask for: one answered for a service that was taken off again is left out. */
+export const answersFor = (asks: readonly Ask[], d: Details): Details => Object.fromEntries(asks.flatMap((q) => (d[q.key] ? [[q.key, d[q.key]]] : [])));
+/** The answers of a request in words. */
+export const detailRows = (asks: readonly Ask[], d: Details | undefined): Array<[string, string]> => asks.flatMap((q) => { const o = q.options.find((x) => x.value === d?.[q.key]); return o ? [[q.label, o.label] as [string, string]] : []; });
+/** "$180 to $240" */
+export const rangeText = (low: number, high: number): string => { const d = (c: number) => `$${(c / 100).toLocaleString('en-CA', { minimumFractionDigits: c % 100 ? 2 : 0, maximumFractionDigits: 2 })}`; return `${d(low)} to ${d(high)}`; };
+/** "Answer the size of the yard to see a price range." */
+export const askWords = (asks: readonly Ask[], needs: readonly AskKey[]): string => { const l = asks.filter((q) => needs.includes(q.key)).map((q) => q.label.toLowerCase()); return l.length > 1 ? `${l.slice(0, -1).join(', ')} and ${l[l.length - 1]}` : l[0] ?? ''; };
+/** Who sent this client, from a link the app was opened with: a referral partner's code (?ref=) or a friend's (?friend=). */
+export function sentBy(url: string | null | undefined): { ref?: string; friend?: string } {
+  const get = (k: string, n: number) => new RegExp(`[?&]${k}=([A-Za-z0-9]{${n}})(?:&|#|$)`).exec(url ?? '')?.[1]?.toUpperCase();
+  const ref = get('ref', 6), friend = get('friend', 8);
+  return { ...(ref ? { ref } : {}), ...(friend ? { friend } : {}) };
+}
+export const PROBLEM_KINDS: Array<{ value: string; label: string }> = [{ value: 'missed', label: 'Something was missed' }, { value: 'quality', label: 'Not clean enough' }, { value: 'damage', label: 'Something is damaged' }, { value: 'other', label: 'Something else' }];
+/** The gift card amounts on offer, as whole dollars. */
+export const giftChoices = (s: GiftShop): number[] => [25, 50, 100, 200].filter((d) => d * 100 >= s.min_cents && d * 100 <= s.max_cents);
+
+/** The visit to show first: the one under way, else the soonest booked day from today. */
+export function nextVisit(a: Pick<Account, 'jobs'>, today: string): Account['jobs'][number] | null {
+  const now = a.jobs.find((j) => j.status === 'en_route' || j.status === 'in_progress'); if (now) return now;
+  return a.jobs.filter((j) => ['quote_accepted', 'scheduled', 'assigned'].includes(j.status) && j.date !== null && j.date >= today).sort((x, y) => x.date!.localeCompare(y.date!))[0] ?? null;
 }

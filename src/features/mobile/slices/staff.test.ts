@@ -195,6 +195,15 @@ describe('reads and actions', () => {
     expect([tap.status, tap.json.error]).toEqual([409, 'That was already sent. Pull down to see it.']);
     expect(db.door).toHaveBeenCalledTimes(1);
   });
+  it('gift cards and partner payouts confirm what the database holds, by the card that was pressed', async () => {
+    signedIn({ role: 'finance' }); const id = '0b9c1f7e-6f5f-4c52-8d2f-5d9f0b7a1c11';
+    db.door.mockResolvedValue({ rows: [{ id, number: 'GC-7', amount_cents: 10000, balance_cents: 4000 }], one: { name: 'Riley Realtor', owed_cents: 12345 } });
+    expect((await call('/staff/act', { name: 'voidGift', params: { id, number: 'GC-7', reason: 'x' } })).json.data!.confirm).toMatchObject({ amount: '40.00', message: 'Void gift card GC-7? $40.00 is left on it and the code stops working.' });
+    expect((await call('/staff/act', { name: 'giftPaidByHand', params: { id, number: 'GC-7', method: 'cash' } })).json.data!.confirm).toMatchObject({ amount: '100.00' });
+    expect((await call('/staff/act', { name: 'prepareReferralPayout', params: { id, cents: '12345' } })).json.data!.confirm).toMatchObject({ amount: '123.45', message: 'Prepare a payout of $123.45 to Riley Realtor?' });
+    expect((await call('/staff/act', { name: 'voidGift', params: { id: TOKEN, number: 'GC-7' } })).status).toBe(404);
+    expect(db.door).not.toHaveBeenCalledWith(expect.anything(), 'staff_do', expect.anything(), expect.anything());
+  });
   it('refuses a confirm without the amount it showed, and an amount that is not dollars', async () => {
     signedIn();
     const c = (await call('/staff/act', { name: 'recordPayment', params: { job_id: 'j', amount: '40' } })).json.data!.confirm as { confirm_id: string };

@@ -82,11 +82,18 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `client_lead_reply` | client | transactional | An answer to your message (the Sales agent answers a message or a quote request from the site, REQ-050) | yes |
 | `client_tip_thanks` | client | transactional | Thanks for your tip | yes |
 | `client_birthday_code` | client | marketing | On the client's birthday, their own one-use code (once a year, only with marketing consent; app.job_birthdays, daily at 09:00) | yes |
+| `client_gift_card` | client | transactional | A gift card, to the person it is for, on the day the buyer chose at 9 in the morning (app.gift_send) | yes |
+| `client_gift_card_bought` | client | transactional | The buyer's receipt for a gift card (app.gift_paid) | yes |
+| `client_referral_earned` | client | transactional | Thank you for sending a friend: a one-use code once the friend's first job is paid (app.referral_paid) | yes |
+| `client_season_reminder` | client | marketing | Time for a yearly service (once per service per year, only with marketing consent, off by default; app.job_season, daily at 10:00) | yes |
+| `client_problem_received` | client | transactional | We got your report on a finished job (app.client_problem_add) | yes |
+| `client_problem_answered` | client | transactional | Our answer to that report (app.job_issue_close) | yes |
 | `client_review_request` | client | transactional | How did we do? (once, 24 h after a job is done; app.job_reviews, hourly tick) | yes |
 | `subcontractor_tip` | subcontractor | transactional | A tip for your crew | yes |
 | `staff_calendar_conflict` | staff | staff | A calendar clash | yes |
 | `staff_recurring_changed` | staff | staff | A client changed repeat visits | yes |
 | `subcontractor_job_moved` | subcontractor | transactional | A job moved | yes |
+| `subcontractor_photos_missing` | subcontractor | transactional | Photos missing | yes |
 | `subcontractor_job_cancelled` | subcontractor | transactional | A job was cancelled | yes |
 | `client_recurring_set` | client | transactional | Your repeat visits are set | yes |
 | `subcontractor_site_paused` | subcontractor | transactional | Your partner site was paused | yes |
@@ -94,6 +101,11 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `subcontractor_domain_payment_failed` | subcontractor | transactional | Your own domain payment failed | yes |
 | `subcontractor_domain_ending` | subcontractor | transactional | Your own domain ends soon | yes |
 | `subcontractor_domain_ended` | subcontractor | transactional | Your site is back on its free address | yes |
+| `subcontractor_plan_on` | subcontractor | transactional | Pro is on for your site (the first month's receipt, or included by an Admin) | yes |
+| `subcontractor_plan_receipt` | subcontractor | transactional | Pro renewed: receipt | yes |
+| `subcontractor_plan_payment_failed` | subcontractor | transactional | Your Pro payment did not go through (again two days before the grace ends) | yes |
+| `subcontractor_plan_ending` | subcontractor | transactional | Pro ends soon | yes |
+| `subcontractor_plan_ended` | subcontractor | transactional | Your site is on the free plan | yes |
 | `subcontractor_new_lead` | subcontractor | transactional | New request from your site | yes |
 | `subcontractor_site_booking` | subcontractor | transactional | Booked from your site | yes |
 | `staff_subcontractor_application` | staff | staff | New subcontractor application | yes |
@@ -116,6 +128,8 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `staff_dispute_due` | staff | staff | A dispute answer is due | yes |
 | `staff_fee_evidence` | staff | staff | A fee waits for its evidence | yes |
 | `staff_damage_claim` | staff | staff | A damage claim to decide | yes |
+| `referral_partner_invite` | client | transactional | Your referral link (a referral partner is added, or gets a new private link) | yes |
+| `referral_partner_earned` | client | transactional | Referral commission earned (the client's job is done and paid; once a job) | yes |
 | `subcontractor_referral_invite` | subcontractor | transactional | Your CleanGuys subcontractor application, filled in | yes |
 | `subcontractor_damage_claim` | subcontractor | transactional | A damage claim on your CleanGuys job | yes |
 | `subcontractor_fix_details` | subcontractor | transactional | Details to fix on your CleanGuys company record | yes |

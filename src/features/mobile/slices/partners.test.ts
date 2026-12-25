@@ -97,6 +97,11 @@ describe('fleet: refusals', () => {
     expect(calls.filter((c) => c.name === 'fleet_app' && c.p.op !== 'job')).toHaveLength(0);
     expect(stored).toHaveLength(0);
   });
+  it('gives the crew the access notes of its job', async () => {
+    reply = () => ({ id: 'j', status: 'scheduled', photos: [], messages: [], time_entries: [], address: {}, access_notes: 'Side gate 12' });
+    const c = ctx(fleet, 'GET', '/fleet/jobs/:id', {}, `Bearer ${TOKEN}`); c.params.id = '11111111-1111-4111-8111-111111111111';
+    expect((await json(await fleet.handle(c))).data).toMatchObject({ access_notes: 'Side gate 12' });
+  });
   it('stores no photo for a job that is not this company\'s', async () => {
     reply = () => null;
     const res = await fleet.handle(ctx(fleet, 'POST', '/fleet/jobs/:id/photo', { kind: 'before', image_base64: 'A'.repeat(200) }, `Bearer ${TOKEN}`));

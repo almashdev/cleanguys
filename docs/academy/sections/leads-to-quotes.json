@@ -25,6 +25,9 @@
           "caption": "Choose the status under Move to and press Save status: new, contacted, quoted, won or lost."
         },
         {
+          "caption": "A request can hold several services, answers about the property, photos and a price range. The quote starts with a line for each service. Access notes are for the crew only."
+        },
+        {
           "caption": "Prize game claims are leads too. Open the lead to call them, and press Mark used when the code is used."
         }
       ]

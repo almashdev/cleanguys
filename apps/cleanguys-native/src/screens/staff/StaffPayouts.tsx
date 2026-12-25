@@ -1,5 +1,6 @@
 import { View } from 'react-native';
-import { Empty, Note, P } from '@almash/kit/native-app/ui';
+import { Note, P } from '@almash/kit/native-app/ui';
+import { Empty } from '../../ui/rows';
 import { space } from '@almash/kit/native-app/theme';
 import { dollars } from '../../api/staff';
 import { useGo } from '../../nav';

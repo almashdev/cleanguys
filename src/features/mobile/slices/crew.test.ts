@@ -1,10 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+const PLAN = { family: 'site', blurb: '', period: 'month', active: true };
+const SITE = vi.hoisted(() => ({ on: true, fee_pct: 10, domain_price_cents: 1500, service_limit: 5, before_plans: false, old_plan: false, services: [], leads: [], site: null, plan: { on: true, current: 'free', subscription: null, card: null, receipts: [], plans: [] as unknown[] } }));
+vi.mock('@/integrations/payments', () => ({ paymentsReady: () => true }));
 const calls: Array<[string, Record<string, unknown>]> = [];
-vi.mock('@/lib/db', () => ({ Refusal: class Refusal extends Error {}, server: vi.fn(async (name: string, p: Record<string, unknown>) => { calls.push([name, p]); return name === 'sub_file_ok' ? { ok: false } : name === 'sub_home' ? { company: { id: 'c1' } } : name === 'sub_earnings' ? { rows: [], tips: [], totals: { waiting: 0, sent: 0, tips: 0 } } : {}; }) }));
+vi.mock('@/lib/db', () => ({ Refusal: class Refusal extends Error {}, server: vi.fn(async (name: string, p: Record<string, unknown>) => { calls.push([name, p]); return name === 'sub_file_ok' ? { ok: false } : name === 'sub_home' ? { company: { id: 'c1' } } : name === 'wl_site_get' ? SITE : name === 'sub_earnings' ? { rows: [], tips: [], totals: { waiting: 0, sent: 0, tips: 0 } } : {}; }) }));
 vi.mock('@/integrations/esign', () => ({ documents: () => ({ get: async () => null }) }));
 vi.mock('@/features/learn/server', () => ({ learn: { publicGuide: async () => null } }));
-vi.mock('@/features/subs/glue', () => ({ bankParams: async () => ({ ok: true, p: {} }), cancelDomainWith: vi.fn(), checkDomainWith: vi.fn(), colourRefusal: (c: string) => (c === '#ffffff' ? 'too light' : /^#[0-9a-f]{6}$/.test(c) ? null : 'bad colour'), startAgreement: vi.fn(), subscribeDomainWith: vi.fn() }));
+vi.mock('@/features/subs/glue', () => ({ bankParams: async () => ({ ok: true, p: {} }), checkDomainWith: vi.fn(), colourRefusal: (c: string) => (c === '#ffffff' ? 'too light' : /^#[0-9a-f]{6}$/.test(c) ? null : 'bad colour'), startAgreement: vi.fn(), changePlanWith: vi.fn(), buyPlanWith: vi.fn(async () => ({ ok: true, message: '', url: 'https://x.test/pay/t' })) }));
 vi.mock('@/server/sub', () => ({ storeFile: vi.fn(async () => ({ ok: false, message: 'The file type is not allowed.' })) }));
 
 import { mobileModule as mod } from './crew';
@@ -37,6 +40,11 @@ describe('crew routes', () => {
     expect((await run(ctx('POST', '/crew/site/leads/:id/quote', { lines: [] }, { id: UUID }))).status).toBe(400);
     expect((await run(ctx('POST', '/crew/site/publish', { live: 'yes' }))).status).toBe(400);
     expect(calls).toHaveLength(0);
+  });
+  it('My site carries the plans, ready to draw', async () => {
+    SITE.plan.plans = [{ ...PLAN, key: 'free', name: 'Free', price_cents: 0, features: [], limits: { services: 5 } }, { ...PLAN, key: 'pro', name: 'Pro', price_cents: 1500, features: ['own_domain'], limits: { services: null } }];
+    const r = await run(ctx('GET', '/crew/site')); expect(r.status).toBe(200);
+    expect(JSON.stringify(r.json)).toContain('"label":"Upgrade to Pro"');
   });
   it('a site colour the rules refuse never reaches the database', async () => {
     const r = await run(ctx('POST', '/crew/site', { brand_name: 'A', slug: 'a', color: '#ffffff', email: 'a@example.test', prices: [] }));

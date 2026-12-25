@@ -38,18 +38,18 @@ export default async function Leads({ searchParams }: { searchParams: Promise<{ 
             <p className="flex flex-wrap items-center gap-1">{STATUS.map(([k, l]) => <Link key={k} href={link(who, k)} aria-current={status === k ? 'true' : undefined} className={`inline-flex min-h-9 items-center rounded-full px-3 ${status === k ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-800'}`}>{l}</Link>)}</p>
           </div>
           {leads.length === 0 ? <Empty>No leads match. When someone sends a form it shows here within seconds.</Empty> : (
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[640px] text-left text-sm" data-testid="leads-table">
+            <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Leads">
+              <table className="w-full min-w-[640px] rows-on-phone text-left text-sm" data-testid="leads-table">
                 <thead><tr className="border-b border-slate-200 text-slate-700"><th className="py-2 pr-3 font-semibold">Received</th><th className="py-2 pr-3 font-semibold">Who</th><th className="py-2 pr-3 font-semibold">Asked for</th><th className="py-2 pr-3 font-semibold">Where</th><th className="py-2 pr-3 font-semibold">Status</th><th className="py-2 font-semibold">Owner</th></tr></thead>
                 <tbody>
                   {leads.map((l) => (
                     <tr key={l.id} className="border-b border-slate-100 align-top">
                       <td className="py-3 pr-3 whitespace-nowrap">{when(l.created_at)}</td>
                       <td className="py-3 pr-3"><Link href={`/staff/leads/${l.id}`} className="font-semibold text-slate-900 underline">{l.name ?? 'No name given'}</Link>{l.request_number ? <span className="block text-xs text-slate-700">{l.request_number}</span> : null}</td>
-                      <td className="py-3 pr-3">{l.service ?? (l.form === 'quote' ? 'Quote' : 'Message')}</td>
-                      <td className="py-3 pr-3">{l.city ?? 'Not given'}{l.in_service_area === false ? <span className="block text-xs font-semibold text-red-800">Outside the service area</span> : null}</td>
+                      <td className="py-3 pr-3" data-th="Asked for">{l.service ?? (l.form === 'quote' ? 'Quote' : 'Message')}</td>
+                      <td className="py-3 pr-3" data-th="Where">{l.city ?? 'Not given'}{l.in_service_area === false ? <span className="block text-xs font-semibold text-red-800">Outside the service area</span> : null}</td>
                       <td className="py-3 pr-3"><Pill value={l.status} /></td>
-                      <td className="py-3">{l.owner_name ?? <ActionForm action={claimLead} label="Take it" hidden={{ id: l.id }} />}</td>
+                      <td className="min-w-24 py-3" data-th="Owner">{l.owner_name ?? <ActionForm action={claimLead} label="Take it" hidden={{ id: l.id }} />}</td>
                     </tr>
                   ))}
                 </tbody>

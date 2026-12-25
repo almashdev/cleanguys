@@ -9,11 +9,11 @@ sort: 12
 > blurb: Tell us about the property; we reply within one business day.
 
 1. Open Get a quote.
-2. Fill in your **Full name** and a **Phone number** or an **Email address** (or both).
-3. Choose the **Property type** and the **Service needed**.
-4. Write the **Street address**, the **City** and the **Postal code**, and a **Preferred date** if you have one.
-5. Tell us what you need under **Details**.
-6. Press **Send My Request**. You see your request number and a link to **See your request**.
+2. Under **Work**, tick every service you need and press **Next**.
+3. Under **Property**, choose the **Property type** and answer what you can. Write the **Street address**, the **City** and the **Postal code**, and a **Preferred date** if you have one. Add up to six photos.
+4. A gate code goes under **Getting in**. Only the crew that does your job sees it.
+5. Some services show a price range. It is an estimate: the written quote is the price.
+6. Under **Contact**, write your **Full name** and a **Phone number** or an **Email address** (or both). Press **Send My Request**. You see your request number and a link to **See your request**.
 
 > Tip: The seasonal reminders box is optional. Leaving it empty never stops us answering you.
 
@@ -22,7 +22,7 @@ sort: 12
 ## Follow your request {#my-request}
 > blurb: The private page in your confirmation email.
 
-The link in your confirmation email opens a page only you can see.
+The link in your confirmation email opens a page only you can see. It lists what you asked for, and you can add photos there until the quote is settled.
 
 | Status | What it means |
 | --- | --- |
@@ -57,6 +57,7 @@ Your quote comes by email with a button to see and book it. The page is private 
 1. Open the invoice email and press **Pay your invoice**. The page shows every line, what is paid and what is left.
 2. Press the pay button and pay by card. Your receipt comes by email.
 3. Prefer e-transfer or a cheque? Reply to the invoice email and we send the details.
+4. Got a gift card? Open **Have a gift card?** on the invoice, or on your quote once it is signed, type the code and press **Use my gift card**. Use all of it or a part; what is left stays on the card. The CleanGuys app has the same button, and **Gift cards** and **Documents** in its menu.
 
 ## Tip your crew {#tip}
 > blurb: Thank the crew after the job.
@@ -67,14 +68,23 @@ Your quote comes by email with a button to see and book it. The page is private 
 ## Your account {#account}
 > blurb: Sign in with a link by email; follow your quotes, jobs and invoices.
 
-1. Open My Account and type your **Email**.
-2. Press **Send Magic Link** and open the link in the email we send.
-3. Your account shows what is **To pay**, your open **Quotes**, **Your jobs**, your signed agreements and the latest updates we sent you.
-4. **Ask for a quote** asks for another service: choose the **Service Type**, write the **Service Address** and press **Submit Request**.
-5. Open a job to see its progress, its photos before and after and messages from us. From there you can **Move the date (same price)**, **Add hours to the job** or **Cancel the job**. Once the date is set, **Add the job to your calendar** downloads an invite. Someone else lets the crew in? Write their name and mobile under **Someone else lets the crew in** and press **Save the contact**.
+1. Open My Account and type your **Email address**.
+2. Press **Email me a sign-in link** and open the link in the email we send, on the same device. Or press **Continue with your Almash account** to use one login for every Almash business.
+3. Your account shows what is **To pay**, **Your next visit** with its date, crew and address, your open **Quotes**, your **Documents and invoices** and the **Latest updates** we sent you.
+4. **Ask for a quote** asks for another service: choose the **Service**, write the **Address** and press **Send my request**.
+5. Open a job to see its progress, its photos before and after and messages from us. From there you can **Move the date (same price)**, **Add hours to the job** or **Cancel the job**. Once the date is set, **Add the visit to your calendar** downloads an invite. Someone else lets the crew in? Write their name and mobile under **Someone else lets the crew in** and press **Save the contact**.
 6. **History** lists past jobs, invoices and quotes.
 7. **Settings** keeps your name, mobile phone and address; press **Save**. Untick **Text me when it is urgent** to get emails only. **Repeat visits** on your account shows the next visit: **Pause the visits**, **Start the visits again** or **Stop the visits** at any time. You can move a visit online up to two times and not in the last 24 hours; after that, call us. **Birthday** is a month and a day, and you can leave it out. **Delete my account** removes your details once nothing is booked or owed.
 8. **Rewards** shows your tier, what is left to the next one and any code of your own. Paid jobs of the last 12 months count. Your tier's discount is on every new quote by itself. Gave us your birthday? Your own code shows here that day, works once and ends on the date beside it. One discount per quote: the larger one applies.
+9. **Send a friend** has your own link. Your friend gets a percent off a first job, and you get a code by email once that job is paid.
+10. **All documents and receipts** lists your agreements, quotes, invoices and receipts, each with a **Download**.
+
+## After the job {#after}
+> blurb: Book it again, or tell us something is not right.
+
+1. Open the finished job in your account. **Book again** asks for a new quote for the same work at the same address in one tap.
+2. Something missed, not clean or damaged? Open **Report a problem**, say what and where, add photos and press **Send the report**. You have two weeks after the job. We answer by email.
+3. Your report and our answer show on the job. When we come back to make it right, the day shows there too and there is nothing to pay.
 
 ## Rate your job {#rate}
 > blurb: Tell us how the job went, in a few seconds.
@@ -90,7 +100,7 @@ Your quote comes by email with a button to see and book it. The page is private 
 | --- | --- |
 | The form says one thing to fix | Fix the field it names; what you typed is kept |
 | "Nothing was sent" | Check your connection and press **Send My Request** again, or call us |
-| No magic link in your inbox | Check spam, then press **Send Magic Link** again |
+| No sign-in link in your inbox | Check spam, then ask for the link again |
 | Your card did not go through | Nothing was charged; use the link in the email or text to try again |
 | The quote says it is not open | It passed its date; reply to the quote email and we send a fresh one |
 | You need to change a date | Reply to your quote email or call us |

@@ -1,4 +1,5 @@
-import { Empty, H1, Button } from '@almash/kit/native-app/ui';
+import { H1, Button } from '@almash/kit/native-app/ui';
+import { Empty } from '../../ui/rows';
 import { Screen } from '../../guide-scroll';
 import { useOpen } from '../staff/parts';
 

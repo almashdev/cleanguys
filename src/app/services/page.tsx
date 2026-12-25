@@ -11,7 +11,7 @@ export default function ServicesPage() {
   return (
     <div className="pt-24">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8"><Crumbs trail={[["Services"]]} path="/services" /></div>
-      <ServiceGrid showCTA={true} headingAs="h1" />
+      <ServiceGrid showCTA={true} headingAs="h1" quoteHref="/quote" />
     </div>
   )
 }

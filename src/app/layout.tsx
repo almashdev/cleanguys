@@ -14,6 +14,7 @@ import { MotionRuntime } from "@almash/kit/motion"
 import { RouteProgress } from "@/components/loader/RouteProgress"
 import { Navbar } from "@/components/navbar"
 import { Footer } from "@/components/footer"
+import { PublicOnly } from "@/features/portal/PublicOnly"
 import { JsonLd } from "@/components/json-ld"
 import { Beacon } from "@/features/track/Beacon"
 import { PublicChat } from "@/features/chat/PublicChat"
@@ -93,14 +94,12 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
         {/* release 48 port: the teal bar and the page's skeleton the moment a link is tapped */}
         <RouteProgress />
         <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-[100] focus:rounded focus:bg-background focus:px-3 focus:py-2">Skip to the content</a>
-        <Navbar />
+        <PublicOnly><Navbar /></PublicOnly>
         <main id="main">{children}</main>
-        <Footer />
-        {f.cookie_notice_on ? <CookieNotice /> : null}
+        <PublicOnly><Footer />{f.cookie_notice_on ? <CookieNotice /> : null}</PublicOnly>
         <Beacon />
         {f.cookie_notice_on ? <Lens /> : null}
-        <PublicChat />
-        <GameGate />
+        <PublicOnly><PublicChat /><GameGate /></PublicOnly>
         <MotionRuntime hooks={MOTION_HOOKS} /><ButtonMotion />
         <JsonLd nodes={[
           organization(SITE, { description: PAGES.home.description, email: f.support_email, phone: f.support_phone, foundingYear: f.founded_year, address: { city: "Toronto", region: "ON", country: "CA" } }),

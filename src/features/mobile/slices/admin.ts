@@ -1,14 +1,16 @@
 import { adminArchive, adminRead, adminSaveDocument, adminSaveInvestor, adminSendLink, adminVersionGet, longDate, shownKinds, versionLine, type AdminResult } from '@almash/kit/investor';
+import { inToronto } from './investor';
 import { learnError, parseAdminChange, scenesText, type DeckUpdate } from '@almash/kit/learn';
 import { crawlerVerdict, healSections, type HealStatus } from '@almash/kit/heal';
 import type { EmailRuleRow } from '@almash/kit/ui';
 import type { ReplyChannelRow } from '@almash/kit/reply-watch/model';
 import { door, server, type DoorCall } from '@/lib/db';
 import type { DoorNames } from '@/lib/db/types';
-import { ADMIN_COPY, ADMIN_NAV, JOB_FILTERS, JOB_STATUSES, SERVICE_UNITS, sitesSub, staffAccessSub } from '@/features/admin/copy';
+import { settingText } from '@/features/admin/setting-text';
+import { ADMIN_COPY, ADMIN_NAV, JOB_FILTERS, JOB_STATUSES, JOB_WORKING, sitePlanLine, sitesSub, staffAccessSub, type SitePlanRow } from '@/features/admin/copy';
 import { stuckPayout, type StuckPayout } from '@/features/admin/payouts';
 import { dollars } from '@/lib/money';
-import { adminCustomers, adminDashboard, adminFinancials, adminFleetPatch, adminFleets, adminInvoiceStatus, adminInvoices, adminJob, adminJobMessage, adminJobPatch, adminJobs, adminServiceCreate, adminServicePatch, adminServices } from '@/features/admin/legacy';
+import { adminCustomers, adminDashboard, adminFinancials, adminFleetFee, adminFleets, adminInvoiceStatus, adminInvoices, adminJob, adminJobMessage, adminJobSave, adminJobs, adminServiceSave, adminServices } from '@/features/admin/legacy';
 import { learn } from '@/features/learn/server';
 import { investorDeps } from '@/server/investor';
 import { deck } from '@/content/deck';
@@ -29,7 +31,6 @@ const obj = (b: unknown): P => (b && typeof b === 'object' && !Array.isArray(b) 
 const str = (p: P, k: string, n = 300) => (typeof p[k] === 'string' ? (p[k] as string).trim().slice(0, n) : typeof p[k] === 'number' || typeof p[k] === 'boolean' ? String(p[k]) : '');
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const id = (p: P, k = 'id') => { const v = str(p, k, 40); return UUID.test(v) ? v : ''; };
-const NOT_SAVED = 'That was not saved. Try again.';
 const GRACE = 'Admin changes and money actions wait until the sign-in service answers again.';
 /** A form for the kit's server functions, which read FormData as the website's forms send it. */
 const form = (o: Record<string, string | Blob | undefined>) => { const f = new FormData(); for (const [k, v] of Object.entries(o)) if (v !== undefined) f.set(k, v); return f; };
@@ -40,24 +41,24 @@ async function investors(me: AppStaff) {
   const d = await adminRead(investorDeps(), me.id);
   return {
     kinds: shownKinds(d.library, true).map((k) => ({ key: k.key, label: k.label, items: k.items.map((i) => ({ id: i.id, title: i.title, archived: Boolean(i.archived), version: i.version, line: versionLine(i),
-      history: (i.history ?? []).map((h) => ({ id: h.id, line: `Version ${h.version}, ${longDate(h.created_at)}${h.uploaded_by ? `, ${h.uploaded_by}` : ''}${h.note ? `: ${h.note}` : ''}` })) })) })),
-    investors: d.investors.map((v) => ({ id: v.id, name: v.name, email: v.email, status: v.status, seen: v.last_seen_at ? `last seen ${longDate(v.last_seen_at)}` : 'not signed in yet' }))
+      history: (i.history ?? []).map((h) => ({ id: h.id, line: `Version ${h.version}, ${longDate(inToronto(h.created_at))}${h.uploaded_by ? `, ${h.uploaded_by}` : ''}${h.note ? `: ${h.note}` : ''}` })) })) })),
+    investors: d.investors.map((v) => ({ id: v.id, name: v.name, email: v.email, status: v.status, seen: v.last_seen_at ? `last seen ${longDate(inToronto(v.last_seen_at))}` : 'not signed in yet' }))
   };
 }
 
 export const READS: Record<string, (me: AppStaff, p: P) => Promise<unknown>> = {
   nav: async () => ({ nav: ADMIN_NAV }),
-  dashboard: async () => ({ ...(await adminDashboard()), copy: ADMIN_COPY.dashboard }),
-  jobs: async (_me, p) => {
+  dashboard: async (me) => ({ ...(await adminDashboard(me)), copy: ADMIN_COPY.dashboard }),
+  jobs: async (me, p) => {
     const status = str(p, 'status', 20);
-    return { rows: await adminJobs({ status: (JOB_FILTERS as readonly string[]).includes(status) && status ? status : undefined, fleet: id(p, 'fleet') || undefined }), filters: JOB_FILTERS, copy: ADMIN_COPY.jobs };
+    return { rows: await adminJobs(me, { status: (JOB_FILTERS as readonly string[]).includes(status) && status ? status : undefined, fleet: id(p, 'fleet') || undefined }), filters: JOB_FILTERS, copy: ADMIN_COPY.jobs };
   },
-  job: async (_me, p) => { const j = id(p) ? await adminJob(id(p)) : null; return j ? { ...j, statuses: JOB_STATUSES, copy: ADMIN_COPY.job } : null; },
-  customers: async () => ({ rows: await adminCustomers(), copy: ADMIN_COPY.customers }),
-  financials: async () => ({ ...(await adminFinancials()), copy: ADMIN_COPY.financials }),
-  fleets: async () => ({ ...(await adminFleets()), copy: ADMIN_COPY.fleets }),
-  invoices: async () => ({ rows: await adminInvoices(), copy: ADMIN_COPY.invoices }),
-  services: async () => ({ rows: await adminServices(), units: SERVICE_UNITS, copy: ADMIN_COPY.services }),
+  job: async (me, p) => { const j = id(p) ? await adminJob(me, id(p)) : null; return j ? { ...j, statuses: JOB_WORKING.includes(j.job.status) ? JOB_WORKING : [j.job.status], copy: ADMIN_COPY.job } : null; },
+  customers: async (me) => ({ rows: await adminCustomers(me), copy: ADMIN_COPY.customers }),
+  financials: async (me) => ({ ...(await adminFinancials(me)), copy: ADMIN_COPY.financials }),
+  fleets: async (me) => ({ ...(await adminFleets(me)), copy: ADMIN_COPY.fleets }),
+  invoices: async (me) => ({ rows: await adminInvoices(me), copy: ADMIN_COPY.invoices }),
+  services: async (me) => ({ rows: await adminServices(me), copy: ADMIN_COPY.services, rates: await door(me, 'admin_read', 'quote_rates') }),
   audit: async (me, p) => {
     const [rows, people] = await Promise.all([door(me, 'admin_read', 'audit', { actor: id(p, 'actor') }), door(me, 'admin_read', 'staff')]);
     return { rows, people, copy: ADMIN_COPY.audit };
@@ -68,12 +69,13 @@ export const READS: Record<string, (me: AppStaff, p: P) => Promise<unknown>> = {
     return { ...d, failed: d.failed.map((f) => ({ ...f, ...stuckPayout(f) })), copy: ADMIN_COPY.payouts };
   },
   settings: async (me) => {
-    const [settings, legal, emailRules] = await Promise.all([door(me, 'admin_read', 'settings'), door(me, 'admin_read', 'legal'), server<EmailRuleRow[]>('kit_admin_email_rules_read', { p_by: me.id })]);
-    return { settings, legal, emailRules, copy: ADMIN_COPY.settings };
+    const [settings, legal, emailRules] = await Promise.all([door<Array<{ value: unknown }>>(me, 'admin_read', 'settings'), door(me, 'admin_read', 'legal'), server<EmailRuleRow[]>('kit_admin_email_rules_read', { p_by: me.id })]);
+    // a list or a table goes as the text its box shows, also for the apps installed before 0132
+    return { settings: settings.map((s) => (typeof s.value === 'object' && s.value !== null ? { ...s, value: settingText(s.value) } : s)), legal, emailRules, copy: ADMIN_COPY.settings };
   },
   sites: async (me) => {
-    const d = await door<{ fee_pct: number; root: string; domain_price_cents: number; grace_days: number }>(me, 'admin_read', 'wl_sites');
-    return { ...d, sub: sitesSub(d.fee_pct, d.root, dollars(d.domain_price_cents), d.grace_days), copy: ADMIN_COPY.sites };
+    const d = await door<{ fee_pct: number; root: string; domain_price_cents: number; grace_days: number; rows: SitePlanRow[] }>(me, 'admin_read', 'wl_sites');
+    return { ...d, rows: d.rows.map((x) => ({ ...x, plan_line: sitePlanLine(x) })), sub: sitesSub(d.fee_pct, d.root, dollars(d.domain_price_cents), d.grace_days), copy: ADMIN_COPY.sites };
   },
   staff_access: async (me) => { const d = await door<{ days: number }>(me, 'admin_read', 'staff_access'); return { ...d, sub: staffAccessSub(d.days), copy: ADMIN_COPY.staffAccess }; },
   replyChannels: async (me) => ({ rows: await door<ReplyChannelRow[]>(me, 'admin_read', 'reply_channels'), copy: ADMIN_COPY.replyChannels }),
@@ -94,7 +96,7 @@ export const READS: Record<string, (me: AppStaff, p: P) => Promise<unknown>> = {
 type Out = { message: string } | { refused: string };
 const said = (r: AdminResult): Out => (r.ok ? { message: r.message } : { refused: r.message });
 const doorAct = async <C extends DoorCall>(me: AppStaff, call: C, name: DoorNames[C], p: P, words: string): Promise<Out> => { await door(me, call, name, p); return { message: words }; };
-const legacy = (r: { error: string | null }, words: string): Out => (r.error ? { refused: NOT_SAVED } : { message: words });
+const legacy = (why: string | null, words: string): Out => (why ? { refused: why } : { message: words });
 /** The setting's value as the site's form sends it: true or false, a number, empty for nothing (when allowed), else text. */
 export function settingValue(raw: string, nullable: boolean): unknown {
   if (raw === 'true' || raw === 'false') return raw === 'true';
@@ -131,30 +133,34 @@ const MAX_PDF_B64 = 28_000_000;
 
 export const ACTS: Record<string, (me: AppStaff, p: P) => Promise<Out>> = {
   // /admin/jobs/[id]: the Admin controls, a message to the job, an invoice for a completed job
-  jobSave: async (_me, p) => {
+  jobSave: async (me, p) => {
     const jobId = id(p, 'job_id'); const status = str(p, 'status', 20); const fleet = str(p, 'fleet_id', 40);
     if (!jobId) return { refused: ADMIN_COPY.job.notFound };
     if (!(JOB_STATUSES as readonly string[]).includes(status)) return { refused: 'Choose a status.' };
-    if (fleet && !UUID.test(fleet)) return { refused: 'Choose a fleet.' };
-    return legacy(await adminJobPatch(jobId, { status, fleet_id: fleet || null, internal_notes: str(p, 'internal_notes', 4000) }), 'Saved.');
+    if (fleet && !UUID.test(fleet)) return { refused: 'Choose a crew.' };
+    return legacy(await adminJobSave(me, jobId, { status, fleet_id: fleet, internal_notes: str(p, 'internal_notes', 4000) }), 'Saved.');
   },
-  jobMessage: async (_me, p) => {
+  jobMessage: async (me, p) => {
     const jobId = id(p, 'job_id'); const message = str(p, 'message', 2000);
     if (!jobId) return { refused: ADMIN_COPY.job.notFound };
     if (!message) return { refused: 'Write the message first.' };
-    return legacy(await adminJobMessage(jobId, message), 'Sent.');
+    return legacy(await adminJobMessage(me, jobId, message), 'Sent.');
   },
   jobInvoice: (me, p) => doorAct(me, 'staff_do', 'invoice_make', { job_id: id(p, 'job_id') }, 'Invoice made and emailed to the client.'),
   // /admin/invoices
-  invoiceStatus: async (_me, p) => { const r = await adminInvoiceStatus(id(p), str(p, 'status', 10)); return r.error ? { refused: r.status === 400 ? r.error : NOT_SAVED } : { message: 'Saved.' }; },
-  // /admin/fleets: approve or suspend a crew, or change its fee
-  fleetSave: async (_me, p) => {
-    const fleetId = id(p); if (!fleetId) return { refused: 'That fleet was not found.' };
-    const body: P = {};
-    if (p.status !== undefined) { const st = str(p, 'status', 20); if (st !== 'active' && st !== 'suspended') return { refused: 'Choose approve or suspend.' }; body.status = st; }
-    if (p.platform_fee_pct !== undefined) { const n = parseInt(str(p, 'platform_fee_pct', 6), 10); if (!Number.isInteger(n) || n < 0 || n > 100) return { refused: 'Write the fee as a whole percent, 0 to 100.' }; body.platform_fee_pct = n; }
-    if (!Object.keys(body).length) return { refused: NOT_SAVED };
-    return legacy(await adminFleetPatch(fleetId, body), 'Saved.');
+  invoiceStatus: async (me, p) => (id(p) ? legacy(await adminInvoiceStatus(me, id(p), str(p, 'status', 10)), 'Saved.') : { refused: 'That invoice was not found.' }),
+  // /admin/fleets: a crew's fee, or turn a crew back on or suspend it (sub_status, the staff portal's rule: a suspension needs a reason)
+  fleetSave: async (me, p) => {
+    const fleetId = id(p); if (!fleetId) return { refused: 'That crew was not found.' };
+    if (p.status !== undefined) {
+      const status = str(p, 'status', 20); const reason = str(p, 'reason', 300);
+      if (status !== 'active' && status !== 'suspended') return { refused: 'Choose turn on or suspend.' };
+      if (status === 'suspended' && reason.length < 3) return { refused: 'Write the reason. It goes to the company.' };
+      return doorAct(me, 'staff_do', 'sub_status', { id: fleetId, status, reason }, 'Saved. The company is told.');
+    }
+    const fee = str(p, 'platform_fee_pct', 6);
+    if (!/^\d{1,3}$/.test(fee) || Number(fee) > 100) return { refused: 'Write the fee as a whole percent, 0 to 100.' };
+    return legacy(await adminFleetFee(me, fleetId, fee), 'Saved.');
   },
   // /admin/fleets: answer an application (server/actions/subs-staff.ts decideApplication, the same sub_decide rule as the staff portal)
   applicationDecide: async (me, p) => {
@@ -164,19 +170,12 @@ export const ACTS: Record<string, (me: AppStaff, p: P) => Promise<Out>> = {
     if (!approve && reason.length < 3) return { refused: 'Write the reason. It goes to the applicant.' };
     return doorAct(me, 'staff_do', 'sub_decide', { id: fleetId, approve, reason }, approve ? 'Approved. The company is emailed to set up its account.' : 'Declined. The company is emailed the reason.');
   },
-  // /admin/services: add a service or change one
-  serviceCreate: async (_me, p) => {
-    const unit = str(p, 'unit', 20); const name = str(p, 'name', 120);
-    if (!name) return { refused: 'Add the name.' };
-    if (!(SERVICE_UNITS as readonly string[]).includes(unit)) return { refused: 'Choose a unit.' };
-    return legacy(await adminServiceCreate({ name, description: str(p, 'description', 1000), base_price_cad: money(str(p, 'base_price_cad', 12)), unit, active: true }), 'Service added.');
-  },
-  serviceSave: async (_me, p) => {
-    const serviceId = id(p); const unit = str(p, 'unit', 20); const name = str(p, 'name', 120);
-    if (!serviceId) return { refused: 'That service was not found.' };
-    if (!name) return { refused: 'Add the name.' };
-    if (!(SERVICE_UNITS as readonly string[]).includes(unit)) return { refused: 'Choose a unit.' };
-    return legacy(await adminServicePatch(serviceId, { name, base_price_cad: money(str(p, 'base_price_cad', 12)), unit, active: p.active === true || p.active === 'true' }), 'Saved.');
+  // /admin/services: the price, its unit and whether the site offers a service
+  serviceSave: async (me, p) => {
+    const slug = str(p, 'id', 60); const price = str(p, 'base_price_cad', 12);
+    if (!/^[a-z][a-z0-9-]{1,59}$/.test(slug)) return { refused: 'That service was not found.' };
+    if (price && !money(price)) return { refused: 'Write the price in dollars, like 150.' };
+    return legacy(await adminServiceSave(me, slug, { price: money(price), unit: str(p, 'unit', 40), active: p.active === true || p.active === 'true' }), 'Saved.');
   },
   // /admin/settings (src/server/actions/staff.ts saveSetting, approveLegal; heal.ts emailRuleSet)
   saveSetting: (me, p) => doorAct(me, 'admin_do', 'setting_set', { key: str(p, 'key', 80), value: settingValue(str(p, 'value', 4000), str(p, 'nullable', 1) === '1') }, 'Setting saved.'),
@@ -196,6 +195,10 @@ export const ACTS: Record<string, (me: AppStaff, p: P) => Promise<Out>> = {
     if (p.fee_pct !== undefined) q.fee_pct = str(p, 'fee_pct', 6);
     if (str(p, 'status', 10)) { q.status = str(p, 'status', 10); q.reason = str(p, 'reason', 300); }
     return doorAct(me, 'admin_do', 'wl_site', q, 'Saved.');
+  },
+  sitePlan: (me, p) => {
+    const on = str(p, 'do', 5) === 'grant';
+    return doorAct(me, 'admin_do', 'wl_plan', { fleet_id: str(p, 'fleet_id', 40), do: on ? 'grant' : 'end', until: str(p, 'until', 10), note: str(p, 'note', 300) }, on ? ADMIN_COPY.sites.proOn : ADMIN_COPY.sites.proOff);
   },
   saveFloor: async (me, p) => {
     const raw = str(p, 'floor', 12).replace(/[$,\s]/g, '');

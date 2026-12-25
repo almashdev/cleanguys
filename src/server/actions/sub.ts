@@ -2,12 +2,12 @@
 import { pageField } from '@almash/kit/track';
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
-import { verifyTurnstile } from '@almash/kit/security';
+import { isHuman } from '@/server/human';
 import { env } from '@/lib/env';
 import { server, showable } from '@/lib/db';
-import { bankParams, cancelDomainWith, checkDomainWith, colourRefusal, startAgreement, subscribeDomainWith } from '@/features/subs/glue';
+import { bankParams, buyPlanWith, changePlanWith, checkDomainWith, colourRefusal, startAgreement } from '@/features/subs/glue';
 import { COPY } from '@/features/subs/copy';
-import { clientIp, rateKey } from '@/server/request';
+import { rateKey } from '@/server/request';
 import { headers } from 'next/headers';
 import { clearSubCookie, newToken, setSubCookie, storeFile, subCall, subSession, tokenHash } from '@/server/sub';
 
@@ -27,7 +27,7 @@ const isRedirect = (e: unknown) => typeof e === 'object' && e !== null && 'diges
 export async function applySub(_: SubState, f: FormData): Promise<SubState> {
   if (str(f, 'company_website')) return { ok: true, message: 'Thanks. We got your application.' };
   const h = await headers();
-  const human = await verifyTurnstile({ secret: env.turnstileSecret, token: str(f, 'turnstile', 2048), ip: clientIp(h), allowMissingSecret: !env.isProd || env.appEnv !== 'production' });
+  const human = await isHuman(str(f, 'turnstile', 2048), h);
   if (!human) return { ok: false, message: 'We could not confirm the security check. Reload the page and try again.' };
   try {
     await server('sub_apply', { company: str(f, 'company', 120), contact: str(f, 'contact', 120), email: str(f, 'email', 200), phone: str(f, 'phone', 40), services: all(f, 'services'),
@@ -170,7 +170,7 @@ export async function publishSite(_: SubState, f: FormData): Promise<SubState> {
   const live = str(f, 'live') === 'yes';
   return run('wl_site_publish', { live }, live ? COPY.site.publishedLive : COPY.site.publishedDraft, ['/subcontractor/site']);
 }
-// ------------------------------------------------------------------ the own domain (0040): written, proven by DNS, then paid monthly
+// ------------------------------------------------------------------ the own domain and Pro (0131): written, proven by a TXT record, served on Pro
 export async function setDomain(_: SubState, f: FormData): Promise<SubState> {
   return run('wl_domain_set', { domain: str(f, 'domain', 200) }, str(f, 'domain', 200) ? COPY.site.domainSaved : COPY.site.domainRemoved, ['/subcontractor/site']);
 }
@@ -180,20 +180,17 @@ export async function checkDomain(): Promise<SubState> {
   if (r.ok) revalidatePath('/subcontractor/site');
   return r;
 }
-export async function subscribeDomain(): Promise<SubState> {
+/** The one thing a company can do on a plan's card (PlanPicker): choose or pay go to the pay page, cancel and resume change the plan. */
+export async function planAction(_: SubState, f: FormData): Promise<SubState> {
+  const what = str(f, 'do', 10);
   let url: string;
   try {
-    const r = await subscribeDomainWith(subCall);
+    if (what === 'cancel' || what === 'resume') { const r = await changePlanWith(subCall, what); if (r.ok) revalidatePath('/subcontractor/site'); return r; }
+    const r = await buyPlanWith(subCall);
     if (!r.ok) return r;
     url = r.url;
   } catch (e) { if (isRedirect(e)) throw e; return { ok: false, message: showable(e) }; }
   redirect(url);
-}
-export async function cancelDomain(): Promise<SubState> {
-  let r: SubState;
-  try { r = await cancelDomainWith(subCall); } catch (e) { if (isRedirect(e)) throw e; return { ok: false, message: showable(e) }; }
-  if (r.ok) revalidatePath('/subcontractor/site');
-  return r;
 }
 export async function sendPartnerQuote(_: SubState, f: FormData): Promise<SubState> {
   const id = str(f, 'id', 40);

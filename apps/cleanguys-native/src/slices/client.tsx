@@ -1,5 +1,6 @@
 import { emptySlice, type Slice } from '../slice';
 import { AccountSettings } from '../screens/client/AccountSettings';
+import { ClientDocuments } from '../screens/client/ClientDocuments';
 import { ClientGuide } from '../screens/client/ClientGuide';
 import { ClientHistory } from '../screens/client/ClientHistory';
 import { ClientHome } from '../screens/client/ClientHome';
@@ -14,19 +15,20 @@ import { ClientSign } from '../screens/client/ClientSign';
 import { ClientTip } from '../screens/client/ClientTip';
 import { ClientUpdates } from '../screens/client/ClientUpdates';
 import { links } from './client-links';
+import { GiftCards } from '../screens/client/GiftCards';
+import { MyReferrals } from '../screens/client/MyReferrals';
 import { MyRequest } from '../screens/client/MyRequest';
 
-// The client portal: the website's account navigation as tabs (Settings is in the Account tab and the Home header), and every
+// The client portal: the website's account navigation as tabs (the guide and the details are in the All tab), and every
 // private link page as a screen that works signed out. `links` open the matching screen from emails and texts.
 const tok = (C: (p: { token: string; q?: string; from?: string }) => React.ReactElement | null) => ({ params }: { params: Record<string, string> }) => C({ token: params.token ?? '', q: params.q, from: params.from });
 export const slice: Slice = {
   ...emptySlice,
-  portals: [{ id: 'client', label: 'My CleanGuys', role: 'client', tabs: [
-    { id: 'home', label: 'Home', render: () => <ClientHome /> },
-    { id: 'request', label: 'Quote', render: () => <ClientRequest /> },
-    { id: 'history', label: 'History', render: () => <ClientHistory /> },
-    { id: 'updates', label: 'Updates', render: () => <ClientUpdates /> },
-    { id: 'guide', label: 'Guide', render: () => <ClientGuide /> }
+  portals: [{ id: 'client', tabs: [
+    { id: 'home', label: 'Home', icon: 'home', path: '/account', render: () => <ClientHome /> },
+    { id: 'history', label: 'History', icon: 'history', path: '/account/history', render: () => <ClientHistory /> },
+    { id: 'request', label: 'Quote', icon: 'quote', path: '/account/request', render: () => <ClientRequest /> },
+    { id: 'updates', label: 'Updates', icon: 'bell', path: '/account/notifications', render: () => <ClientUpdates /> }
   ] }],
   screens: {
     ClientHome: { title: 'Your account', Component: () => <ClientHome /> },
@@ -36,7 +38,10 @@ export const slice: Slice = {
     ClientGuide: { title: 'Guide', Component: () => <ClientGuide /> },
     AccountSettings: { title: 'Settings', Component: () => <AccountSettings /> },
     ClientJob: { title: 'Job', Component: ({ params }) => <ClientJob id={params.id ?? ''} /> },
-    ClientQuoteForm: { title: 'Get a quote', Component: () => <ClientQuoteForm /> },
+    ClientQuoteForm: { title: 'Get a quote', Component: ({ params }) => <ClientQuoteForm q={params} /> },
+    ClientDocuments: { title: 'Your documents', Component: () => <ClientDocuments /> },
+    GiftCards: { title: 'Gift cards', Component: () => <GiftCards /> },
+    MyReferrals: { title: 'Your referrals', Component: tok((p) => <MyReferrals token={p.token} />) },
     MyRequest: { title: 'Your request', Component: tok((p) => <MyRequest token={p.token} />) },
     ClientQuote: { title: 'Your quote', Component: tok((p) => <ClientQuote token={p.token} />) },
     ClientSign: { title: 'Sign your agreement', Component: tok((p) => <ClientSign token={p.token} q={p.q} />) },

@@ -33,8 +33,10 @@ export const env = {
   turnstileSecret: e.TURNSTILE_SECRET,
   /** The Google Cloud project number linked in Play Console (not a secret): the app's Play Integrity request names it. */
   playProjectNumber: /^\d{6,20}$/.test(e.GOOGLE_CLOUD_PROJECT_NUMBER ?? '') ? e.GOOGLE_CLOUD_PROJECT_NUMBER! : null,
-  emailProvider: e.EMAIL_PROVIDER ?? (e.NODE_ENV === 'production' ? 'live' : 'fake'),
-  /** The server's own model (Ollama) for live chat. Nothing else: no Workers AI, no Claude or Gemini API. */
-  allowHeadless: e.ALLOW_HEADLESS === '1',
-  secureCookies: e.INSECURE_COOKIES !== '1'
+  emailProvider: (e.APP_ENV === 'production' && e.EMAIL_PROVIDER === 'fake' ? undefined : e.EMAIL_PROVIDER) ?? (e.NODE_ENV === 'production' ? 'live' : 'fake'),
+  /** The forecast for outdoor jobs: Environment Canada, a fake in tests, or off (WEATHER_PROVIDER). */
+  weatherProvider: e.WEATHER_PROVIDER ?? (e.NODE_ENV === 'production' && (e.APP_ENV ?? '') !== 'test' ? 'live' : 'fake'),
+  /** Browsers driven by a test may load the site: never in production. */
+  allowHeadless: e.ALLOW_HEADLESS === '1' && e.APP_ENV !== 'production',
+  secureCookies: e.INSECURE_COOKIES !== '1' || e.APP_ENV === 'production'
 };

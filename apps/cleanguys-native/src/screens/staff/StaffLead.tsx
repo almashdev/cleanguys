@@ -1,11 +1,13 @@
 import { Linking, View } from 'react-native';
-import { Button, Card, Empty, Note, P } from '@almash/kit/native-app/ui';
+import { Button, Card, Note, P } from '@almash/kit/native-app/ui';
+import { Empty } from '../../ui/rows';
 import { space } from '@almash/kit/native-app/theme';
 import { dollars } from '../../api/staff';
 import { staffTierLine, type RewardStatus } from '../../api/rewards';
 import type { ScreenProps } from '../../slice';
 import { useGo } from '../../nav';
-import { ActForm, Facts, Go, Page, Pill, Section, staff, useRead, when } from './parts';
+import { RequestBits, type RequestInfo } from './RequestBits';
+import { ActForm, Facts, Go, Page, Pill, Section, staff, useMe, useRead, when } from './parts';
 import { useState } from 'react';
 
 // The site's /staff/leads/[id]: one lead. Take it, call it on the shared line, move its status, build the quote from
@@ -13,10 +15,10 @@ import { useState } from 'react';
 interface Detail {
   rewards: RewardStatus | null;
   id: string; created_at: string; status: string; form: string; name: string | null; email: string | null; phone: string | null; city: string | null; postal: string | null; service: string | null;
-  source_detail: string | null; search_terms: string | null; landing: string | null; campaign: string | null; merged_into: string | null;
+  source_detail: string | null; search_terms: string | null; landing: string | null; campaign: string | null; referred_by: string | null; merged_into: string | null;
   duplicate_of: { id: string; name: string | null; created_at: string; status: string } | null; repeats: Array<{ id: string; created_at: string; form: string }>;
   owner_id: string | null; owner_name: string | null; in_service_area: boolean | null; message: string | null; next_step: string | null;
-  requests: Array<{ id: string; number: string; status: string; service: string; property_type: string; address: string | null; city: string | null; postal: string | null; in_service_area: boolean | null; preferred_date: string | null; notes: string | null; created_at: string; quote: { id: string; status: string; total_cents: number } | null }>;
+  requests: Array<RequestInfo & { id: string; number: string; status: string; service: string; property_type: string; address: string | null; city: string | null; postal: string | null; in_service_area: boolean | null; preferred_date: string | null; notes: string | null; created_at: string; quote: { id: string; status: string; total_cents: number } | null }>;
   notes: Array<{ id: string; body: string; at: string; by: string | null }>;
   todos: Array<{ id: string; title: string; due_at: string | null; done_at: string | null }>;
   history: Array<{ from: string | null; to: string; at: string; by: string | null }>;
@@ -25,7 +27,7 @@ interface Detail {
 const NEXT: Record<string, string[]> = { new: ['contacted', 'qualified', 'quoted', 'lost', 'spam'], contacted: ['qualified', 'quoted', 'won', 'lost'], qualified: ['quoted', 'won', 'lost'], quoted: ['won', 'lost'], lost: ['contacted'], spam: ['new'], won: [] };
 
 export function StaffLead({ params }: ScreenProps) {
-  const go = useGo();
+  const go = useGo(); const me = useMe();
   const r = useRead<Detail | null>('lead', { id: params.id ?? '' }); const l = r.data;
   const [calling, setCalling] = useState(false); const [callErr, setCallErr] = useState<string | null>(null);
   if (!l) return <Page title="Lead" loading={r.loading} error={r.error ?? (r.loading ? null : 'That lead was not found.')} reload={r.reload} />;
@@ -62,7 +64,8 @@ export function StaffLead({ params }: ScreenProps) {
       </Section>
       {l.requests.map((q, i) => (
         <Section key={q.id} title={`Quote request ${q.number}`} right={<Pill value={q.status} />} i={i + 2}>
-          <Facts rows={[['Service', q.service], ['Property', q.property_type], ['Address', [q.address, q.city, q.postal].filter(Boolean).join(', ') || 'Not given'], ['Preferred date', q.preferred_date ?? 'Not given']]} />
+          <RequestBits r={q} />
+          <Facts rows={[['Property', q.property_type], ['Address', [q.address, q.city, q.postal].filter(Boolean).join(', ') || 'Not given'], ['Preferred date', q.preferred_date ?? 'Not given']]} />
           {q.notes ? <Card><P>{q.notes}</P></Card> : null}
           {q.quote ? <Go title={`Quote: ${q.quote.status === 'pending' ? 'draft' : q.quote.status}${q.quote.total_cents ? `, ${dollars(q.quote.total_cents)}` : ''}`} onPress={() => go('StaffQuote', { id: q.quote!.id })} />
             : <ActForm name="draftQuote" label="Build the quote" hidden={{ request_id: q.id }} onDone={(d) => { done(); if (d.id) go('StaffQuote', { id: d.id }); }} />}
@@ -72,7 +75,8 @@ export function StaffLead({ params }: ScreenProps) {
         {l.notes.map((x) => <View key={x.id} style={{ gap: space.xs }}><P>{x.body}</P><P quiet>{`${x.by ?? 'Staff'} · ${when(x.at)}`}</P></View>)}
       </Section>
       <Section title="Where this lead came from" i={9}>
-        <Facts rows={[['Source', l.source_detail ?? 'Not known'], ['Search words', l.search_terms ?? 'Not given by the search site'], ['Landing page', l.landing ?? 'Not known'], ...(l.campaign ? [['Listing or campaign', l.campaign] as [string, string]] : [])]} />
+        <Facts rows={[['Source', l.source_detail ?? 'Not known'], ['Search words', l.search_terms ?? 'Not given by the search site'], ['Landing page', l.landing ?? 'Not known'], ...(l.campaign ? [['Listing or campaign', l.campaign] as [string, string]] : []), ...(l.referred_by ? [['Referred by', l.referred_by] as [string, string]] : [])]} />
+        {!l.referred_by && !l.merged_into && (me?.role === 'sales' || me?.role === 'admin') ? <ActForm name="tagReferral" label="Add the referral" kind="quiet" hidden={{ id: l.id }} onDone={done} fields={[{ k: 'code', label: 'Referral code', max: 6, need: 'the code' }]} /> : null}
       </Section>
       {l.email && l.owner_id && ['new', 'contacted', 'qualified'].includes(l.status) ? (
         <Section title="A contractor, not a client?" i={10}>

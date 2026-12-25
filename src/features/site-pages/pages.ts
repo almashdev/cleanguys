@@ -4,14 +4,17 @@
 import { render } from '@almash/kit/guides';
 import type { Facts } from '@/server/facts';
 import { phoneDisplay } from '@/server/facts';
-import { HOME_FAQ, MORE_FAQ } from '@/lib/faq';
+import { CARE_FAQ, HOME_FAQ, MORE_FAQ } from '@/lib/faq';
 import { locations, getLocationBySlug } from '@/lib/locations';
 import { PAGES } from '@/lib/pages';
+import { cityLocal } from '@/lib/seo/city';
 import { QUOTE_SERVICES } from '@/lib/quote-options';
 import { getOtherServices, getServiceBySlug, services } from '@/lib/services';
-import { ABOUT, AREAS, FOOTER_LINKS, BLOG_PAGE, CAREERS, COMMERCIAL, CONTACT, FAQ_PAGE, HERO, HOW, LINK_EXPIRED, QUOTE, REVIEWS, SERVICES_HEAD, SUB, TRUST, UNSUBSCRIBE, VALUES, WHY } from './copy';
+import { ABOUT, AREAS, CITY, FOOTER_LINKS, BLOG_PAGE, EMPTY_BLOG, CAREERS, COMMERCIAL, CONTACT, FAQ_PAGE, HERO, HOW, LINK_EXPIRED, QUOTE, REVIEWS, SERVICES_HEAD, SUB, TRUST, UNSUBSCRIBE, VALUES, WHY } from './copy';
 import { h2, h3, img, para, plain, run, shell, tel, trailOf, wa, type Action, type Blk, type Card, type PageDoc, type Run } from './doc';
 import { htmlToBlocks } from './html';
+import { FOR_WHO, seasonCalendar, serviceSections } from './service-sections';
+import { vizToBlocks } from './viz-blocks';
 import { CANCEL, cancelItems, type Policy } from './policy';
 
 export interface Ctx { origin: string; phone: string; phoneDisplay: string; email: string; hours: string; googleUrl: string; homestarsUrl: string }
@@ -39,7 +42,7 @@ const aboutSection = (c: Ctx, expanded: boolean): Blk[] => [
 const commercialSection = (c: Ctx, expanded: boolean): Blk[] => [
   h2(COMMERCIAL.title, { id: 'commercial' }), para(COMMERCIAL.lead, 'lead'),
   ...(expanded ? [para(COMMERCIAL.more)] : []),
-  h3(COMMERCIAL.servicesTitle), { type: 'chips', items: COMMERCIAL.services.map((label) => ({ label })) },
+  h3(COMMERCIAL.servicesTitle), { type: 'chips', items: QUOTE_SERVICES.map((s) => ({ label: s.name, href: `/services/${s.slug}` })) },
   { type: 'cta', title: COMMERCIAL.cta, actions: [{ label: COMMERCIAL.cta, href: expanded ? '/quote?type=commercial' : '#quote', kind: 'primary' }] },
   { type: 'image', src: img(c.origin, COMMERCIAL.image), alt: COMMERCIAL.imageAlt, ratio: 4 / 3 },
   { type: 'divider' }, h3(COMMERCIAL.clientsTitle), { type: 'chips', items: COMMERCIAL.clients.map((label) => ({ label })) }
@@ -85,7 +88,7 @@ export function howItWorksDoc(): PageDoc {
 }
 export function faqDoc(): PageDoc {
   return page('/faq', 'FAQ', [['FAQ']], [
-    shell(FAQ_PAGE.title, FAQ_PAGE.intro), { type: 'faq', items: [...HOME_FAQ, ...MORE_FAQ].map((q) => ({ question: q.question, answer: q.answer })) },
+    shell(FAQ_PAGE.title, FAQ_PAGE.intro), { type: 'faq', items: [...HOME_FAQ, ...CARE_FAQ, ...MORE_FAQ].map((q) => ({ question: q.question, answer: q.answer })) },
     { type: 'text', runs: [run('Still have a question? '), run('Contact CleanGuys', { href: '/contact' }), run(' or '), run('ask for a free estimate', { href: '/quote' }), run('.')] }
   ], PAGES.faq.description);
 }
@@ -135,25 +138,31 @@ export function subcontractorDoc(svc: Array<{ slug: string; name: string }>, are
 }
 
 // ---- service and location pages ---------------------------------------------------------------------------------------
-export function serviceDoc(c: Ctx, slug: string): PageDoc | null {
+export function serviceDoc(c: Ctx, slug: string, fromCents: number | null = null): PageDoc | null {
   const s = getServiceBySlug(slug); if (!s) return null;
   return page(`/services/${s.slug}`, s.name, [['Services', '/services'], [s.name]], [
     { type: 'hero', title: `${s.name} in Toronto and the GTA`, lead: s.description, image: img(c.origin, s.heroImage), imageAlt: s.name, tone: 'dark', actions: [estimate()] },
     ...s.fullDescription.map((t) => para(t)),
     h2("What's Included"), { type: 'list', items: s.includes.map(plain) },
-    h2("Who It's For"), { type: 'chips', items: [{ label: s.forWho }] },
+    h2("Who It's For"), { type: 'chips', items: [{ label: FOR_WHO[s.forWho] }] }, ...vizToBlocks(serviceSections(s, fromCents)),
     { type: 'cta', title: 'Get a Free Estimate', body: `Ready to get started? Request your free estimate for ${s.name.toLowerCase()} today.`, actions: [estimate(), { label: `Or call us directly: ${c.phoneDisplay}`, href: tel(c.phone), kind: 'quiet' }] },
     h2('Other Services', { center: true }), { type: 'cards', layout: 'compact', items: getOtherServices(s.slug).map((o) => serviceCard(c, o, true)) },
     ...reviewsSection(c), ...quoteSection(c, { service: s.slug })
   ], s.metaDescription);
 }
 export function locationDoc(c: Ctx, slug: string): PageDoc | null {
-  const l = getLocationBySlug(slug); if (!l) return null;
+  const l = getLocationBySlug(slug); const d = cityLocal(slug); if (!l || !d) return null;
   return page(`/locations/${l.slug}`, l.city, [['Services', '/services'], [l.city]], [
-    { type: 'hero', title: `Exterior Property Services in ${l.city}`, lead: l.intro, actions: [{ label: `Get a Free Estimate in ${l.city}`, href: '#quote', kind: 'primary' }] },
-    para(`Proudly serving ${l.city} and surrounding neighbourhoods since 2018`, 'lead'),
-    h2(`Our Services in ${l.city}`, { center: true }), { type: 'cards', layout: 'compact', items: services.map((s) => serviceCard(c, s, true)) },
-    h2('Other Areas We Serve', { center: true }), { type: 'chips', items: locations.filter((x) => x.slug !== l.slug).map((x) => ({ label: `Exterior services in ${x.city}`, href: `/locations/${x.slug}` })) },
+    { type: 'hero', title: `Exterior Property Services in ${l.city}`, lead: d.lead, actions: [{ label: `Get a Free Estimate in ${l.city}`, href: '#quote', kind: 'primary' }] },
+    { type: 'stats', items: d.stats.map((x) => ({ ...x })) },
+    h2(CITY.homes(l.city)), para(d.homes.text), { type: 'table', head: [d.homes.caption, ''], rows: d.homes.bars.map((b) => [b.label, b.text]) },
+    h2(CITY.services(l.city)), { type: 'cards', items: d.services.map((s) => ({ title: s.name, body: s.note, href: s.href })) }, { type: 'chips', items: d.others.map((s) => ({ label: s.name, href: s.href })) },
+    h2(CITY.season(l.city)), para(d.season.text), { type: 'table', head: ['Service', 'Good months'], rows: d.season.rows.map((r) => [r.names.join(', '), r.span]) },
+    h2(CITY.rules(l.city)), ...d.rules.flatMap((r): Blk[] => [h3(r.title), { type: 'text', runs: [run(`${r.text} `), run(r.source, { href: r.url }), run('.')] }]),
+    ...(d.bylaws ? [{ type: 'links', items: [{ label: d.bylaws.label, href: d.bylaws.url }] } as Blk] : []),
+    h2(CITY.hoods(l.city)), para(d.hoodsText), { type: 'chips', items: d.hoods.map((h) => ({ label: h.people ? `${h.name}: ${h.people}` : h.name, href: h.href })) },
+    h2(CITY.nearby), { type: 'chips', items: d.nearby.map((n) => ({ label: `${n.city}, ${n.km} km`, href: `/locations/${n.slug}` })) },
+    para(`Sources: ${d.sources.map((x) => x.name).join('; ')}.`, 'small'),
     ...quoteSection(c, { city: l.city })
   ], l.metaDescription);
 }
@@ -161,9 +170,15 @@ export function locationDoc(c: Ctx, slug: string): PageDoc | null {
 // ---- blog, notes, guide, legal ----------------------------------------------------------------------------------------
 export interface PostCardIn { slug: string; title: string; excerpt: string; cover_url: string | null; author: string; published_at: string }
 const day = (d: string) => new Date(d).toLocaleDateString('en-CA', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'America/Toronto' });
+/** What the blog and notes pages show before the first post: when to book each service, and where to read more. */
+const emptyBlog = (): Blk[] => {
+  const cal = seasonCalendar(QUOTE_SERVICES);
+  return [para(EMPTY_BLOG.lead), ...(cal ? [h2(EMPTY_BLOG.calendar), { type: 'table', head: ['Service', 'Good months'], rows: cal.rows.map((r) => [r.name, r.span]) } as Blk, para(`Source: ${cal.source}.`, 'small')] : []),
+    h2(EMPTY_BLOG.services), { type: 'links', items: services.map((s) => ({ label: s.name, href: `/services/${s.slug}` })) }, { type: 'text', runs: [run('Read the questions and answers', { href: '/faq' }), run(' or '), run('get a free estimate', { href: '/quote' }), run('.')] }];
+};
 export function blogDoc(list: PostCardIn[]): PageDoc {
   const blocks: Blk[] = [shell(BLOG_PAGE.title, BLOG_PAGE.intro)];
-  if (!list.length) blocks.push({ type: 'text', runs: [run('New guides are on the way. In the meantime, see '), run('our exterior property services', { href: '/services' }), run(' or '), run('read the questions and answers', { href: '/faq' }), run('.')] });
+  if (!list.length) blocks.push(...emptyBlog());
   else blocks.push({ type: 'cards', items: list.map((p) => ({ title: p.title, body: p.excerpt, badge: day(p.published_at), href: `/blog/${p.slug}`, image: p.cover_url ?? undefined, cta: 'Read the guide' })) });
   return page('/blog', 'Blog', [['Blog']], blocks, PAGES.blog.description);
 }
@@ -176,7 +191,7 @@ export function blogPostDoc(c: Ctx, p: PostCardIn & { body_html: string }): Page
 export interface NoteIn { slug: string; title: string; description: string; bodyMd: string; publishedAt: string | null; byline: string }
 export function notesDoc(brand: string, list: NoteIn[]): PageDoc {
   return page('/notes', 'Notes', [['Notes']], [
-    shell(`Notes from ${brand}`), { type: 'cards', items: list.map((p) => ({ title: p.title, body: p.description, badge: [p.byline, p.publishedAt ? day(p.publishedAt) : ''].filter(Boolean).join(' · '), href: `/notes/${p.slug}`, cta: 'Read the note' })) }
+    shell(`Notes from ${brand}`), ...(list.length ? [] : emptyBlog()), { type: 'cards', items: list.map((p) => ({ title: p.title, body: p.description, badge: [p.byline, p.publishedAt ? day(p.publishedAt) : ''].filter(Boolean).join(' · '), href: `/notes/${p.slug}`, cta: 'Read the note' })) }
   ]);
 }
 export function notePostDoc(c: Ctx, p: NoteIn): PageDoc {

@@ -6,6 +6,7 @@ import { door, server, type DoorCall } from '@/lib/db';
 import type { DoorNames } from '@/lib/db/types';
 import { hubAsk, hubData, ROLE_MAP, ROLES, type Role } from '@/server/session';
 import { newToken, storeFile, tokenHash } from '@/server/sub';
+import { giveBackGiftCard } from '@/server/gift-refund';
 import { payments } from '@/integrations/payments';
 import { documents } from '@/integrations/esign';
 import { ledgerCsv, ledgerTables, VIEWS } from '@/features/staff/ledger';
@@ -187,7 +188,8 @@ export const READS: Record<string, { call: 'staff_read' | 'admin_read'; name: st
   accounting: { call: 'staff_read', name: 'accounting', keys: { view: new RegExp(`^(${Object.keys(VIEWS).join('|')})$`), from: DAY, to: DAY, account: /^\d{4}$/ } },
   kpis: { call: 'staff_read', name: 'kpis', keys: { days: /^(7|30|90)$/ } }, tips: { call: 'staff_read', name: 'tips' }, reviews: { call: 'staff_read', name: 'reviews', keys: { max_stars: 'int' } },
   approvals: { call: 'staff_read', name: 'approvals' }, listings: { call: 'staff_read', name: 'listings' }, social: { call: 'staff_read', name: 'social', keys: { month: DAY } }, incidents: { call: 'staff_read', name: 'incidents' },
-  promos: { call: 'admin_read', name: 'promos' }
+  promos: { call: 'admin_read', name: 'promos' },
+  crews: { call: 'staff_read', name: 'crews' }, referrals: { call: 'staff_read', name: 'referrals', keys: { id: UUID } }, gift_cards: { call: 'staff_read', name: 'gift_cards', keys: { q: /^[^\u0000-\u001f]{0,80}$/ } }
 };
 /** The parameters a read may carry: only its listed keys, each matching its rule; anything else is dropped. */
 export function readParams(name: string, raw: unknown): Record<string, unknown> | null {
@@ -207,7 +209,7 @@ type P = Record<string, unknown>;
 const str = (p: P, k: string, n = 4000) => (typeof p[k] === 'string' ? (p[k] as string).slice(0, n) : typeof p[k] === 'number' ? String(p[k]) : '');
 const v = (p: P, k: string, n = 300) => str(p, k, n).trim();
 const on = (p: P, k: string) => p[k] === true || p[k] === 'on' || p[k] === 'true';
-interface Act { call: DoorCall; name: string; params: (p: P) => P; done: string | ((p: P) => string); money?: 'grace' | 'refund'; returns?: 'id' }
+interface Act { call: DoorCall; name: string; params: (p: P) => P; done: string | ((p: P) => string); money?: 'grace' | 'refund' | 'gift'; returns?: 'id' }
 const a = (call: DoorCall, name: string, params: (p: P) => P, done: Act['done'], more: Partial<Act> = {}): Act => ({ call, name, params, done, ...more });
 const linesOf = (p: P) => (Array.isArray(p.lines) ? (p.lines as unknown[]) : []).slice(0, 30).map(obj)
   .map((l) => ({ label: v(l, 'label', 120), kind: v(l, 'kind', 20) || 'service', quantity: v(l, 'quantity', 20) || '1', unit: v(l, 'unit', 20), service_slug: v(l, 'service_slug', 60) }))
@@ -277,6 +279,17 @@ export const ACTS: Record<string, Act> = {
   flagSub: a('staff_do', 'sub_flag', (p) => ({ fleet_id: v(p, 'fleet_id', 40) || null, job_id: v(p, 'job_id', 40) || null, kind: v(p, 'kind', 20), severity: v(p, 'severity', 10), note: v(p, 'note', 1000) }), 'Flag recorded. The company is told.'),
   closeFlag: a('staff_do', 'sub_flag_close', (p) => ({ id: v(p, 'id', 40), answer: v(p, 'answer', 1000) }), 'Flag closed.'),
   answerIssue: a('staff_do', 'job_issue_close', (p) => ({ id: v(p, 'id', 40), answer: v(p, 'answer', 1000) }), 'Answer sent.'),
+  // referral partners, gift cards and the problems clients report (referrals.ts and client-desk.ts)
+  addReferralPartner: a('staff_do', 'referral_add', (p) => ({ name: v(p, 'name', 120), email: v(p, 'email', 200), phone: v(p, 'phone', 40), kind: v(p, 'kind', 20) }), 'Added. The link and the code are on the way by email.'),
+  changeReferralPartner: a('staff_do', 'referral_change', (p) => ({ id: v(p, 'id', 40), do: v(p, 'do', 10) }), (p) => (v(p, 'do', 10) === 'new_link' ? 'Sent. The old private link no longer works.' : v(p, 'do', 10) === 'pause' ? 'Paused. The code brings no new leads.' : 'The code works again.')),
+  prepareReferralPayout: a('staff_do', 'referral_payout', (p) => ({ id: v(p, 'id', 40), cents: Number(v(p, 'cents', 12)) }), 'Prepared. It is sent after the hold days.', { money: 'grace' }),
+  tagReferral: a('staff_do', 'referral_lead', (p) => ({ id: v(p, 'id', 40), code: v(p, 'code', 12) }), 'Saved.'),
+  giveGift: a('staff_do', 'gift_free', (p) => ({ amount: v(p, 'amount', 12), to_name: v(p, 'to_name', 120), to_email: v(p, 'to_email', 200), message: v(p, 'message', 400), send_on: v(p, 'send_on', 10), reason: v(p, 'reason') }), 'Done. The gift card goes out by email.', { money: 'grace' }),
+  giftPaidByHand: a('staff_do', 'gift_mark_paid', (p) => ({ id: v(p, 'id', 40), method: v(p, 'method', 20), note: v(p, 'note') }), 'Recorded. The gift card goes out by email.', { money: 'grace' }),
+  sendGiftAgain: a('staff_do', 'gift_resend', (p) => ({ id: v(p, 'id', 40), to_email: v(p, 'to_email', 200) }), 'Sent again.'),
+  voidGift: a('staff_do', 'gift_void', (p) => ({ id: v(p, 'id', 40), reason: v(p, 'reason') }), 'Voided. The code does not work any more.', { money: 'grace' }),
+  giveBackGift: a('staff_do', 'gift_give_back', (p) => ({ id: v(p, 'id', 40) }), 'Recorded as given back.', { money: 'gift' }),
+  bookVisit: a('staff_do', 'problem_visit', (p) => ({ id: v(p, 'id', 40), date: v(p, 'date', 10), start: v(p, 'start', 5), end: v(p, 'end', 5), fleet_id: v(p, 'fleet_id', 40), force: on(p, 'force') }), 'Booked. The client and the crew have the date by email. Nothing is charged.'),
   decidePayout: a('staff_do', 'sub_payout_decide', (p) => ({ id: v(p, 'id', 40), decision: v(p, 'decision', 10), note: v(p, 'note', 300) }), (p) => (v(p, 'decision', 10) === 'approve' ? 'Approved. It is sent after the hold days.' : 'Saved.'))
 };
 
@@ -289,6 +302,12 @@ const typed = (p: P, words: (d: string) => string): Ask => {
   const c = typedCents(p.amount);
   return c === null ? fail('Write the amount in dollars, like 25.00.', 'bad_request', 400) : { value: echo(c), words: words(dollars(c)) };
 };
+/** A gift card as the desk shows it now, by the number on the row that was pressed. */
+const giftNow = async (me: AppStaff, p: P, words: (g: { amount: string; left: string; number: string }) => string, cents: 'amount_cents' | 'balance_cents'): Promise<Ask> => {
+  const d = await door<{ rows: Array<{ id: string; number: string; amount_cents: number; balance_cents: number }> }>(me, 'staff_read', 'gift_cards', { q: v(p, 'number', 80) });
+  const g = d.rows.find((x) => x.id === v(p, 'id', 40));
+  return g ? { value: echo(g[cents]), words: words({ amount: dollars(g.amount_cents), left: dollars(g.balance_cents), number: g.number }) } : fail('That gift card was not found.', 'not_found', 404);
+};
 export const CONFIRMS: Record<string, (me: AppStaff, p: P) => Promise<Ask>> = {
   askRefund: async (_me, p) => typed(p, (d) => `Ask for a refund of ${d} to the client?`),
   recordPayment: async (_me, p) => typed(p, (d) => `Record a payment of ${d}? The client gets a receipt by email.`),
@@ -299,6 +318,15 @@ export const CONFIRMS: Record<string, (me: AppStaff, p: P) => Promise<Ask>> = {
     const d = dollars(a.amount_cents);
     return { value: echo(a.amount_cents), words: str(p, 'answer') === 'approve' ? `Approve and send the refund of ${d}?` : `Decline the refund of ${d}?` };
   },
+  prepareReferralPayout: async (me, p) => {
+    const d = UUID.test(v(p, 'id')) ? await door<{ one: { name: string; owed_cents: number } | null }>(me, 'staff_read', 'referrals', { id: v(p, 'id') }) : null;
+    if (!d?.one) return fail('That partner was not found.', 'not_found', 404);
+    return { value: echo(d.one.owed_cents), words: `Prepare a payout of ${dollars(d.one.owed_cents)} to ${d.one.name}?` };
+  },
+  giveGift: async (_me, p) => typed(p, (d) => `Give a free gift card of ${d}? It goes out by email.`),
+  giftPaidByHand: (me, p) => giftNow(me, p, (g) => `Record ${g.amount} as paid for gift card ${g.number}? The card goes out by email.`, 'amount_cents'),
+  voidGift: (me, p) => giftNow(me, p, (g) => `Void gift card ${g.number}? ${g.left} is left on it and the code stops working.`, 'balance_cents'),
+  giveBackGift: (me, p) => giftNow(me, p, (g) => `Give ${g.left} back to the buyer of gift card ${g.number}?`, 'balance_cents'),
   bookQuoteNow: async (me, p) => {
     const q = UUID.test(v(p, 'id')) ? await door<{ total_cents?: number } | null>(me, 'staff_read', 'quote', { id: v(p, 'id') }) : null;
     if (!q) return fail('That quote was not found.', 'not_found', 404);
@@ -346,6 +374,7 @@ async function act(me: AppStaff, name: string, raw: unknown): Promise<Response> 
   const ask = Object.hasOwn(CONFIRMS, name) ? await CONFIRMS[name]!(me, p) : null;
   if (ask instanceof Response) return ask;
   if (ask) { const stop = await confirmStep({ action: name, staff: me.id, params: p, value: ask.value, words: ask.words }); if (stop) return stop; }
+  if (spec.money === 'gift') { const out = await giveBackGiftCard(me, v(p, 'id', 40)); return out.ok ? done({ message: out.message }) : fail(out.message, 'refused', 502); }
   const r = await door<Record<string, unknown> | null>(me, spec.call, spec.name as DoorNames[typeof spec.call], spec.params(p));
   const words = typeof spec.done === 'function' ? spec.done(p) : spec.done;
   if (spec.money === 'refund') {
@@ -382,7 +411,7 @@ async function callLead(me: AppStaff, raw: unknown): Promise<Response> {
 }
 
 /** A private staff file (photos, evidence, company documents), the same keys the site's /staff/files serves. */
-const FILE = /^(sub-docs|job-photos|site-logos|evidence)\/[a-z0-9/-]+\.(jpg|png|pdf)$/;
+const FILE = /^(sub-docs|job-photos|quote-photos|site-logos|evidence)\/[a-z0-9/-]+\.(jpg|png|pdf)$/;
 async function file(raw: unknown): Promise<Response> {
   const key = v(obj(raw), 'key', 200);
   if (!FILE.test(key)) return fail('That file was not found.', 'not_found', 404);

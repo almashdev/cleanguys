@@ -1,13 +1,12 @@
 import { paymentEventCalls, readWebhook, settlePayLink } from '@almash/kit/payments';
+import { planPaid } from '@almash/kit/plans/run';
 import type { ServerName } from '@/lib/db/types';
 import { payDb, payments } from '@/integrations/payments';
-import { domainEventCall } from '@/integrations/subscriptions/core';
 import { server } from '@/lib/db';
-import { createServiceClient } from '@/lib/supabase/server';
 
 // The payment provider's webhook. The signature is checked on the raw body and anything else is refused (fails
 // closed); an event is applied once, and one that fails part way is answered 500 so the provider retries it. A paid
-// link settles here too, so a client who closed the tab is still booked and their invoice still paid. Crew company plan changes (the existing crew subscription) are kept as they were.
+// link settles here too, so a client who closed the tab is still booked and their invoice still paid.
 export const dynamic = 'force-dynamic';
 export async function POST(req: Request) {
   let setup;
@@ -39,14 +38,6 @@ async function applyEvent(setup: ReturnType<typeof payments>, e: { id: string; t
   const link = o.object === 'payment_intent' ? o.metadata?.payment_request_id : undefined;
   if (link && /^[0-9a-f-]{36}$/.test(link) && typeof o.id === 'string' && ['payment_intent.amount_capturable_updated', 'payment_intent.succeeded'].includes(e.type)) {
     await settlePayLink(setup.adapter, payDb, { id: link, kind: 'charge', intent_id: o.id });   // a failure releases the event, so it is sent again
-  }
-  // a partner site's own-domain subscription (0040): the database moves the add-on's state and tells the company
-  const domain = domainEventCall(e as never);
-  if (domain) { await server('wl_domain_event', domain); return; }
-  // crew company plan (kept from the existing site until crews move in R4)
-  if ((e.type === 'customer.subscription.updated' || e.type === 'customer.subscription.deleted') && typeof o.customer === 'string' && process.env.SUPABASE_SERVICE_ROLE_KEY) {
-    const plan = e.type === 'customer.subscription.updated' && o.status === 'active' ? 'paid' : 'free';
-    const { error } = await createServiceClient().from('cleanguys_fleets').update({ plan }).eq('stripe_customer_id', o.customer);
-    if (error) throw new Error('crew plan not saved');
+    await planPaid(payDb, o.metadata?.reference ?? '');   // a plan's month (0131)
   }
 }

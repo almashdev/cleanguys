@@ -32,7 +32,7 @@ check('the tick refuses a call with no secret', (await get('/api/jobs/tick', { m
 check('a cross-site form post is refused', (await get('/api/contact', { method: 'POST', headers: { origin: 'https://evil.example.test', 'content-type': 'application/json' }, body: '{}' })).status === 403);
 {
   // the public host differs from the server's listen address in production: the guard must go by the Host header
-  const same = await get('/api/contact', { method: 'POST', headers: { 'x-forwarded-host': 'cleanguys.example.test', origin: 'https://cleanguys.example.test', 'content-type': 'application/json' }, body: JSON.stringify({ email: 'smoke@example.test', message: 'Smoke check message' }) });
+  const same = await get('/api/contact', { method: 'POST', headers: { 'x-forwarded-host': 'cleanguys.example.test', origin: 'https://cleanguys.example.test', 'user-agent': 'Mozilla/5.0 (X11; Linux x86_64) Chrome/140.0.0.0 Safari/537.36', 'accept-language': 'en-CA', 'content-type': 'application/json' }, body: JSON.stringify({ email: 'smoke@example.test', message: 'Smoke check message' }) });
   check('a same-site form post is accepted under the public host name', same.status === 200, String(same.status));
   const www = await get('/api/contact', { method: 'POST', headers: { 'x-forwarded-host': 'cleanguys.example.test', origin: 'https://other.example.test', 'content-type': 'application/json' }, body: '{}' });
   check('another site posting under the public host name is refused', www.status === 403, String(www.status));

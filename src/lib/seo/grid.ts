@@ -116,7 +116,8 @@ export const km = (la1: number, ln1: number, la2: number, ln2: number): number =
   return 12742 * Math.asin(Math.sqrt(a));
 };
 let served: { key: string; map: Map<string, Area> } | null = null;
-/** For every Ontario city and neighbourhood of the service area, the area (municipality) it belongs to. A city belongs
+/** For every Ontario city and neighbourhood of the service area, the area (municipality) it belongs to, with or without a
+ *  published population (only the indexed core asks for one). A city belongs
  *  to the area of its own name or one of the area's other names; a neighbourhood to the area of its nearest city. */
 export function servedMap(areas: readonly Area[], idx: PlaceIndex = placeIndex(), cache = idx === undefined): Map<string, Area> {
   const key = areas.map((a) => a.slug).join(',');
@@ -124,12 +125,12 @@ export function servedMap(areas: readonly Area[], idx: PlaceIndex = placeIndex()
   const byName = new Map<string, Area>();
   for (const a of areas) { byName.set(norm(a.name), a); for (const k of (a as Area & { also_known?: string[] }).also_known ?? []) byName.set(norm(k), a); }
   const map = new Map<string, Area>();
-  for (const p of idx.all) if (p.cc === ON && p.kind === 'city' && p.facts) { const a = byName.get(norm(p.name)); if (a && p.region === 'Ontario') map.set(p.slug, a); }
-  for (const p of idx.all) if (p.cc === ON && p.kind === 'neighbourhood' && p.facts && p.region === 'Ontario') { const c = idx.nearestCity(p); const a = c ? map.get(c.slug) : undefined; if (a) map.set(p.slug, a); }
+  for (const p of idx.all) if (p.cc === ON && p.kind === 'city' && p.lat !== null) { const a = byName.get(norm(p.name)); if (a && p.region === 'Ontario') map.set(p.slug, a); }
+  for (const p of idx.all) if (p.cc === ON && p.kind === 'neighbourhood' && p.lat !== null && p.region === 'Ontario') { const c = idx.nearestCity(p); const a = c ? map.get(c.slug) : undefined; if (a) map.set(p.slug, a); }
   // Beyond the listed areas: every Ontario city and neighbourhood within RADIUS_KM of downtown Toronto is served from the nearest listed area.
   const anchors = idx.all.filter((p) => map.has(p.slug) && p.kind === 'city' && p.lat !== null && p.lng !== null);
   if (anchors.length) for (const p of idx.all) {
-    if (map.has(p.slug) || p.cc !== ON || p.region !== 'Ontario' || !p.facts || (p.kind !== 'city' && p.kind !== 'neighbourhood') || km(p.lat!, p.lng!, DOWNTOWN[0], DOWNTOWN[1]) > RADIUS_KM) continue;
+    if (map.has(p.slug) || p.cc !== ON || p.region !== 'Ontario' || p.lat === null || (p.kind !== 'city' && p.kind !== 'neighbourhood') || km(p.lat!, p.lng!, DOWNTOWN[0], DOWNTOWN[1]) > RADIUS_KM) continue;
     let best: Place | null = null; let bd = Infinity;
     for (const q of anchors) { const d = km(p.lat!, p.lng!, q.lat!, q.lng!); if (d < bd) { bd = d; best = q; } }
     if (best) map.set(p.slug, map.get(best.slug)!);
@@ -144,7 +145,7 @@ export function corePlaces(areas: readonly Area[]): Place[] {
   const key = areas.map((a) => a.slug).join(',');
   if (coreCache?.key === key) return coreCache.list;
   const idx = placeIndex(); const m = servedMap(areas, idx);
-  const list = [idx.bySlug.get('canada'), idx.bySlug.get('canada-ontario'), ...idx.all.filter((p) => m.has(p.slug))].filter((p): p is Place => !!p).sort((x, y) => x.slug.localeCompare(y.slug));
+  const list = [idx.bySlug.get('canada'), idx.bySlug.get('canada-ontario'), ...idx.all.filter((p) => p.facts && m.has(p.slug))].filter((p): p is Place => !!p).sort((x, y) => x.slug.localeCompare(y.slug));
   coreCache = { key, list }; return list;
 }
 

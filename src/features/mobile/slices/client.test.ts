@@ -21,6 +21,29 @@ const call = (method: 'GET' | 'POST', path: string, body: unknown = {}, signedIn
 });
 beforeEach(() => { db.calls = []; db.answer = (n) => (n === 'rate_check' ? { ok: true } : n === 'wl_token_site' ? { site: null } : {}); });
 
+describe('the newer client routes', () => {
+  it('checks a finished job before any problem photo is stored', async () => {
+    db.answer = (n) => (n === 'rate_check' ? { ok: true } : n === 'client_job_more' ? null : {});
+    expect((await call('POST', `client/jobs/${TOKEN}/problem-photos`, { kind: 'missed', body: 'The back gutter was not cleaned.', photos: [] })).status).toBe(404);
+    db.answer = (n) => (n === 'rate_check' ? { ok: true } : n === 'client_job_more' ? { report_until: '2026-12-30', photos_max: 2 } : {});
+    expect((await call('POST', `client/jobs/${TOKEN}/problem-photos`, { kind: 'missed', body: 'The back gutter was not cleaned.', photos: ['a', 'b', 'c'] })).status).toBe(400);
+    expect(db.calls).not.toContain('client_problem_add');
+    expect((await call('POST', `client/jobs/${TOKEN}/problem-photos`, { kind: 'missed', body: 'The back gutter was not cleaned.' })).status).toBe(200);
+    expect(db.calls).toContain('client_problem_add');
+  });
+  it('stops guessing gift card codes, and a gift card on a link that is not one', async () => {
+    expect((await call('POST', 'client/invoice/nope/gift', { code: 'x', amount: '1' }, false)).status).toBe(404);
+    db.answer = (n) => (n === 'rate_check' ? { ok: false } : { site: null });
+    expect((await call('POST', 'client/gifts/balance', { code: 'ABCD' }, false)).status).toBe(429);
+    expect((await call('POST', `client/invoice/${TOKEN}/gift`, { code: 'ABCD', amount: '1' }, false)).status).toBe(429);
+    expect(db.calls).not.toContain('gift_use'); expect(db.calls).not.toContain('gift_balance');
+  });
+  it('passes only a code that looks like one, and shows papers to the signed-in client alone', async () => {
+    expect((await call('GET', 'client/friend/short', {}, false)).status).toBe(200); expect(db.calls).not.toContain('refer_offer');
+    for (const p of ['client/papers', 'client/refer', `client/papers/quote/${TOKEN}`]) expect((await call('GET', p, {}, false)).status).toBe(401);
+    expect((await call('GET', `client/papers/other/${TOKEN}`)).status).toBe(404);
+  });
+});
 describe('the client slice refuses what it must', () => {
   it('answers 404 for a token that is not a link, before any database read', async () => {
     const r = await call('GET', 'client/quote/not-a-token', {}, false);

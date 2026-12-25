@@ -1,13 +1,44 @@
-import AdminInvoicesList from '@/components/admin/invoices-list'
-import { ADMIN_COPY } from '@/features/admin/copy'
-import { adminInvoices } from '@/features/admin/legacy'
+import Link from 'next/link';
+import { ADMIN_COPY } from '@/features/admin/copy';
+import { DeskFilters } from '@/features/admin/desk-ui';
+import { adminInvoices } from '@/features/admin/legacy';
+import { plainWord } from '@/features/admin/words';
+import { ActionForm } from '@/features/staff/ActionForm';
+import { Card, Empty, PageTitle, Pill } from '@/features/staff/ui';
+import { dateTo } from '@/lib/clock';
+import { dollars, longDay } from '@/lib/money';
+import { cancelDeskInvoice } from '@/server/actions/admin-desk';
+import { requireAdmin } from '@/server/session';
 
-export default async function AdminInvoicesPage() {
-  const invoices = await adminInvoices()
+const C = ADMIN_COPY.invoices;
+const FILTERS = [['', C.all], ['sent', 'Sent'], ['paid', 'Paid'], ['void', 'Cancelled']] as const;
+
+export default async function AdminInvoicesPage({ searchParams }: { searchParams: Promise<{ status?: string }> }) {
+  const me = await requireAdmin('/admin/invoices');
+  const asked = (await searchParams).status ?? '';
+  const status = FILTERS.some(([k]) => k === asked) ? asked : '';
+  const rows = await adminInvoices(me, { status });
   return (
-    <div className="space-y-4">
-      <h1 className="text-xl font-semibold">{ADMIN_COPY.invoices.title}</h1>
-      <AdminInvoicesList invoices={invoices} />
-    </div>
-  )
+    <>
+      <PageTitle title={C.title} sub={C.sub} />
+      <DeskFilters label={C.cols.status} items={FILTERS.map(([k, text]) => ({ href: k ? `/admin/invoices?status=${k}` : '/admin/invoices', text, on: k === status }))} />
+      <Card title={`${rows.length} ${rows.length === 1 ? 'invoice' : 'invoices'}`}>
+        {rows.length ? (
+          <ul className="divide-y divide-slate-100" data-testid="desk-invoices">{rows.map((i) => (
+            <li key={i.id} className="space-y-2 py-4 text-sm">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="font-semibold text-slate-900">{i.number ?? 'Invoice'} · {dollars(Math.round(Number(i.amount_cad) * 100))}</p>
+                <Pill value={i.status === 'void' ? 'cancelled' : i.past_due ? C.late : i.status} />
+              </div>
+              <p className="break-words text-slate-700">{[i.customer_email, i.cleanguys_jobs ? `${i.cleanguys_jobs.job_number}, ${plainWord(i.cleanguys_jobs.service_type)}` : null, i.paid_at ? `paid ${dateTo(i.paid_at)}` : i.due_date ? `due ${longDay(i.due_date)}` : null].filter(Boolean).join(' · ')}</p>
+              <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+                <Link href={`/invoice/${i.view_token}`} className="inline-flex min-h-11 items-center text-teal-800 underline" aria-label={`${C.view} ${i.number ?? ''}`}>{C.view}</Link>
+                {i.job_id && !['paid', 'void'].includes(i.status) ? <Link href={`/staff/jobs/${i.job_id}`} className="inline-flex min-h-11 items-center text-teal-800 underline" aria-label={`${C.takePayment} for ${i.number ?? 'this invoice'}`}>{C.takePayment}</Link> : null}
+                {!['paid', 'void'].includes(i.status) ? <ActionForm action={cancelDeskInvoice} label={C.cancel} tone="quiet" hidden={{ id: i.id }} /> : null}
+              </div>
+            </li>))}</ul>
+        ) : <Empty>{C.empty}</Empty>}
+      </Card>
+    </>
+  );
 }

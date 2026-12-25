@@ -4,6 +4,7 @@ import { space, type, useTheme } from '@almash/kit/native-app/theme';
 import { telUrl, type Thread } from '../../api/staff-ops';
 import type { ScreenProps } from '../../slice';
 import { useGo } from '../../nav';
+import { beside } from '../../ui/split';
 import { ListPage, Page, Section, when } from '../staff/parts';
 import { useOps } from './parts';
 
@@ -18,7 +19,7 @@ function Bubble({ m }: { m: { direction: 'in' | 'out'; body: string; at: string 
     </View>
   );
 }
-export function StaffMessages({ params }: ScreenProps) {
+function List({ params }: ScreenProps) {
   const go = useGo(); const id = params.id ?? '';
   const r = useOps<Thread[]>('messages', id ? { id } : {}, id ? 6 : 15);
   const threads = r.data ?? []; const open = threads.find((t) => t.id === id) ?? null;
@@ -35,8 +36,9 @@ export function StaffMessages({ params }: ScreenProps) {
     );
   }
   return (
-    <ListPage<Thread> title={r.copy.title ?? 'Messages'} sub={r.copy.sub} read={r} rows={threads} keyOf={(t) => t.id} empty={r.copy.empty ?? ''}
+    <ListPage<Thread> bare title={r.copy.title ?? 'Messages'} sub={r.copy.sub} read={r} rows={threads} keyOf={(t) => t.id} empty={r.copy.empty ?? ''}
       top={<P quiet>{`${threads.length} conversations`}</P>}
       render={(t) => <Card><Row title={`${t.name ?? t.phone}${t.unread > 0 ? ` (${t.unread} new)` : ''}`} detail={t.last ? `${t.last.direction === 'out' ? 'You: ' : ''}${t.last.body}` : ''} trailing={when(t.last_at)} onPress={() => go('StaffMessages', { id: t.id })} /></Card>} />
   );
 }
+export const StaffMessages = beside({ opens: ['StaffMessages'], title: 'Messages', icon: 'chat', empty: 'Choose a conversation to see it here.' }, List);

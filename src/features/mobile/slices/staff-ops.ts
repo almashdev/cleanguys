@@ -45,6 +45,7 @@ export const READS: Record<string, Read> = {
   agents: { call: 'staff_read', name: 'agents', copy: 'agents' },
   notice_prefs: { call: 'staff_read', name: 'notice_prefs', copy: 'alerts' },
   visitors: { call: 'staff_read', name: 'visitors', copy: 'visitors', keys: { view: /^(live|history)$/ }, defaults: { view: 'live' } },
+  live_map: { call: 'staff_read', name: 'live_map', copy: 'visitors' },
   seo: { call: 'staff_read', name: 'seo', copy: 'seo' },
   company_documents: { call: 'admin_read', name: 'company_documents', copy: 'companyDocuments' }
 };
@@ -186,7 +187,7 @@ async function docs(me: AppStaff, raw: unknown): Promise<Response> {
 // ------------------------------------------------------------------ routes
 const r = (path: string, perMinute: number, what: string): MobileRoute => ({ method: 'POST', path, auth: 'module', perMinute, what });
 const R = {
-  read: r('/staff/ops/read', 120, 'Staff pages: one of the unanswered, messages, To do, alerts, live, visitors, search, data checks, games, SEO and documents reads'),
+  read: r('/staff/ops/read', 120, 'Staff pages: one of the unanswered, messages, To do, alerts, live, visitors, live map, search, data checks, games, SEO and documents reads'),
   act: r('/staff/ops/act', 60, 'Staff pages: one of their actions (close a To-do, mark alerts read, answer a data check, and the rest)'),
   chat: r('/staff/ops/chat', 240, 'Staff: the live chat inbox (list, thread, reply, take, hand back, note, close)'),
   academy: r('/staff/ops/academy', 60, 'Staff: the guide and the academy (read, quiz, mark a lesson read)'),

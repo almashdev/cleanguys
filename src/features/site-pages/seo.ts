@@ -2,14 +2,20 @@
 // sections of the kit's board, the questions and the links. The website pages draw them with the kit's board; the native
 // app draws the same data as blocks (vizToBlocks). Moved out of the pages so both read one source. Pure code.
 import type { VizLink, VizSection, VizStat } from '@almash/kit/seo-viz';
+import { locations } from '@/lib/locations';
 import type { KitText } from '@/features/kit/engine';
+import { QUOTE_SERVICES } from '@/lib/quote-options';
 import { DOWNTOWN, km, MAX_MODS, MOD_DIMS, modBySlug, pathOf, ptBySlug, PROPERTY_TYPES, ucBySlug, USE_CASES, type Addr, type Area } from '@/lib/seo/grid';
-import { localBoard } from '@/lib/seo/local';
-import { placeIndex, placeLabel, type Place, type PlaceIndex } from '@/lib/seo/world';
+import { cityLocal } from '@/lib/seo/city';
+import { localBoard, placeLocal } from '@/lib/seo/local';
+import { placeBySlug, placeIndex, placeLabel, type Place, type PlaceIndex } from '@/lib/seo/world';
+import { costSection, goodMonths, seasonSection, visitSections } from './service-sections';
 import type { SeoFact, SeoPage } from '@/server/seo-page';
 import { factSentence } from '@/server/seo-page';
 
 export const linkSection = (id: string, heading: string, links: VizLink[]): VizSection => ({ id, heading, icon: 'route', paras: [], links });
+/** Every service we offer except the ones the page is about: the same list on every page family. */
+const everyService = (href: (slug: string) => string, ...not: string[]): VizLink[] => QUOTE_SERVICES.filter((s) => !not.includes(s.slug)).map((s) => ({ href: href(s.slug), label: s.name }));
 export const shortDate = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString('en-CA', { month: 'short', day: 'numeric', timeZone: 'UTC' });
 export const dollars = (cents: number) => `$${(cents / 100).toLocaleString('en-CA', { maximumFractionDigits: 0 })}`;
 export interface Qa { question: string; answer: string }
@@ -18,12 +24,16 @@ const cut = (s: string, n: number) => (s.length <= n ? s : `${s.slice(0, n - 3).
 const DATA_KEYS = ['median_quote_cents', 'next_crew_date', 'distance_km'];
 
 // ---- /services/<service>/<place> -------------------------------------------------------------------------------------
-export interface PlaceContent { qa: Qa[]; dataAnswers: number; sections: VizSection[]; qaTitle: string; more: VizLink[]; title: string; where: string }
+export interface PlaceContent { qa: Qa[]; dataAnswers: number; sections: VizSection[]; sources: string[]; qaTitle: string; more: VizLink[]; title: string; where: string }
 export function placeContent(pg: SeoPage, text: KitText): PlaceContent {
+  const season = seasonSection(pg.service, { slug: pg.place.slug, name: pg.place.name, parent: pg.place.parent ? { slug: pg.place.parent, name: pg.place.parent_name ?? '' } : null }, { chart: true });
+  const local = placeLocal(pg.place);
+  const ownData = pg.facts.filter((x) => DATA_KEYS.includes(x.key));
   const qa: Qa[] = [
     { question: `Does CleanGuys offer ${pg.service.name.toLowerCase()} in ${pg.place.name}?`, answer: `Yes. ${pg.place.name} is inside the CleanGuys service area. Send the quote request with your address and the form confirms coverage right away.` },
     { question: `How do I get a price for ${pg.service.name.toLowerCase()} in ${pg.place.name}?`, answer: 'Fill in the quote request on this page. You get a request number by email and a written quote within one business day.' },
-    ...pg.facts.filter((x) => x.key === 'next_crew_date' || x.key === 'median_quote_cents' || x.key === 'distance_km').map((x) => ({
+    ...(season ? [{ question: `When is the best time for ${pg.service.name.toLowerCase()} in ${pg.place.name}?`, answer: season.answer }] : []),
+    ...ownData.map((x) => ({
       question: x.key === 'next_crew_date' ? `When is the next crew in ${pg.place.name}?` : x.key === 'median_quote_cents' ? `What does ${pg.service.name.toLowerCase()} cost in ${pg.place.name}?` : `How far is ${pg.place.name} from the CleanGuys crew base?`,
       answer: factSentence(x, pg.place.name)
     }))
@@ -31,8 +41,12 @@ export function placeContent(pg: SeoPage, text: KitText): PlaceContent {
   const sections: VizSection[] = [
     { id: 'about', heading: `${pg.service.name} in ${pg.place.name}`, icon: 'sparkle', paras: text.paragraphs },
     { id: 'steps', heading: 'How it works', icon: 'route', paras: text.steps },
+    ...costSection(pg.service, pg.service.from_price_cents, ` in ${pg.place.name}`),
+    ...(season ? [season.section] : []),
+    ...visitSections(pg.service),
     ...(pg.facts.length ? [{ id: 'facts', heading: `${pg.service.name} in ${pg.place.name}: the local facts`, icon: 'pin', paras: pg.facts.map((x) => factSentence(x, pg.place.name)),
-      stats: pg.facts.filter((x) => x.key === 'median_quote_cents' || x.key === 'next_crew_date' || x.key === 'distance_km').map((x): VizStat => x.key === 'median_quote_cents' ? { value: dollars(Number(x.value)), label: `Median accepted quote in ${pg.place.name}`, key: true, icon: 'dollar' } : x.key === 'next_crew_date' ? { value: shortDate(String(x.value)), label: `Next crew in ${pg.place.name}`, key: true, icon: 'calendar' } : { value: String(x.value), unit: 'km', label: `${pg.place.name} from the crew base`, key: true, icon: 'route' }) }] : [])
+      stats: pg.facts.filter((x) => x.key === 'median_quote_cents' || x.key === 'next_crew_date' || x.key === 'distance_km').map((x): VizStat => x.key === 'median_quote_cents' ? { value: dollars(Number(x.value)), label: `Median accepted quote in ${pg.place.name}`, key: true, icon: 'dollar' } : x.key === 'next_crew_date' ? { value: shortDate(String(x.value)), label: `Next crew in ${pg.place.name}`, key: true, icon: 'calendar' } : { value: String(x.value), unit: 'km', label: `${pg.place.name} from the crew base`, key: true, icon: 'route' }) }] : []),
+    ...local.sections
   ];
   const more: VizLink[] = [
     ...(pg.service.has_page ? [{ href: `/services/${pg.service.slug}`, label: `${pg.service.name} across the GTA` }] : []),
@@ -40,7 +54,7 @@ export function placeContent(pg: SeoPage, text: KitText): PlaceContent {
     ...pg.nearby.map((n) => ({ href: `/services/${pg.service.slug}/${n.slug}`, label: `${pg.service.name} in ${n.name}` })),
     ...pg.related.map((r) => ({ href: `/services/${r.slug}`, label: r.name }))
   ];
-  return { qa, dataAnswers: qa.length - 2, sections, qaTitle: `Questions about ${pg.service.name.toLowerCase()} in ${pg.place.name}`, more, title: `${pg.service.name} in ${pg.place.name}`, where: pg.place.parent_name ? `${pg.place.name}, ${pg.place.parent_name}` : pg.place.name };
+  return { qa, dataAnswers: ownData.length, sections, sources: [...new Set([...(season ? [season.source] : []), ...local.sources])], qaTitle: `Questions about ${pg.service.name.toLowerCase()} in ${pg.place.name}`, more, title: `${pg.service.name} in ${pg.place.name}`, where: pg.place.parent_name ? `${pg.place.name}, ${pg.place.parent_name}` : pg.place.name };
 }
 
 // ---- /get/... ---------------------------------------------------------------------------------------------------------
@@ -65,9 +79,11 @@ export function gridContent(l: Loaded, pg: SeoPage | null, path: string, idx: Pl
   const hoods = place ? idx.nearby(place, 40).filter((n) => n.kind === 'neighbourhood').slice(0, 12) : [];
   const stem = path.replace(/\/in\/[^/]+$/, '');
   const where = place ? ` in ${place.name}` : '';
+  const season = place && ok && area ? seasonSection(svc, { slug: place.slug.replace('canada-ontario-', ''), name: place.name, parent: { slug: area.slug, name: area.name } }) : null;
   const dataFacts = pg ? pg.facts.filter((x) => DATA_KEYS.includes(x.key)) : [];
   const qa: Qa[] = [
     { question: `Does CleanGuys offer ${w.name.toLowerCase()}${where}?`, answer: place ? (ok ? `Yes. ${place.name} is inside the CleanGuys service area${area && area.name !== place.name ? `, in ${area.name}` : ''}. Send the quote request with your address and the form confirms it.` : `Not yet. ${place.name} is outside our service area, and service there is coming soon. Today we work in the Greater Toronto Area.`) : 'Yes, across the Greater Toronto Area. Send the quote request with your address.' },
+    ...(season ? [{ question: `When is the best time for ${svc.name.toLowerCase()}${where}?`, answer: season.answer }] : []),
     ...(w.use ? [{ question: `Is this a good fit for ${w.use.audience}?`, answer: w.use.plan }] : []),
     ...w.mods.map((m, i) => ({ question: `How does ${MOD_DIMS[modBySlug(a.mods[i]!)!.dim]!.label.toLowerCase()} affect ${w.name.toLowerCase()}?`, answer: m.note })),
     ...(w.pt ? [{ question: `What should the owner of ${withArticle(w.pt.name)} tell you?`, answer: w.pt.note }] : []),
@@ -78,15 +94,15 @@ export function gridContent(l: Loaded, pg: SeoPage | null, path: string, idx: Pl
   const placeStats: VizStat[] = [
     ...(place?.population && !local.own ? [{ value: pop(place.population), label: `People in ${place.name} (GeoNames)`, icon: 'users' }] : []),
     ...dataFacts.map((x): VizStat => x.key === 'median_quote_cents' ? { value: dollars(Number(x.value)), label: `Median accepted quote in ${area!.name}`, key: true, icon: 'dollar' } : x.key === 'next_crew_date' ? { value: shortDate(String(x.value)), label: `Next crew in ${area!.name}`, key: true, icon: 'calendar' } : { value: String(x.value), unit: 'km', label: `${area!.name} from the crew base`, key: true, icon: 'route' }),
-    ...(dist !== null ? [{ value: String(dist), unit: 'km', label: 'From downtown Toronto', icon: 'pin' }] : [])
+    ...(dist ? [{ value: String(dist), unit: 'km', label: 'From downtown Toronto', icon: 'pin' }] : [])
   ];
   const placeParas = place ? [
     ...(ok ? [] : ['This place is outside our service area. Service here is coming soon.']),
     `${place.name} is ${place.kind === 'country' ? 'a country' : place.kind === 'region' ? `in ${place.country}` : `in ${place.region || place.country}`}${place.population && !local.own ? `, with a population of about ${pop(place.population)} (GeoNames)` : ''}.`,
     ...(ok && area ? [area.name === place.name ? `${place.name} is one of our service areas.` : `${place.name} is served from our ${area.name} area.`] : []),
     ...dataFacts.map((x) => factSentence(x, area!.name)),
-    ...(dist !== null ? [`${place!.name} is about ${dist} km from downtown Toronto${ok ? ', so the crew plans the trip in with the rest of the day' : ''}.`] : []),
-    ...(parent ? [`${place.name} sits near ${parent.name}, and crews who work there know the local streets, parking and access rules.`] : [])
+    ...(dist ? [`${place!.name} is about ${dist} km from downtown Toronto${ok ? ', so the crew plans the trip in with the rest of the day' : ''}.`] : []),
+    ...(parent ? [`${place.name} sits near ${parent.name}. Tell us about parking and access when you ask.`] : [])
   ] : [];
   const more: VizLink[] = [
     { href: `/services/${svc.slug}`, label: `${svc.name} across the GTA` },
@@ -101,10 +117,28 @@ export function gridContent(l: Loaded, pg: SeoPage | null, path: string, idx: Pl
     ...(w.mods.length ? [{ id: 'mods', heading: `What to know: ${w.mods.map((m) => m.name.toLowerCase()).join(', ')}`, icon: 'wrench', paras: w.mods.map((m) => m.note) }] : []),
     ...(w.pt ? [{ id: 'property', heading: `For ${withArticle(w.pt.name)}`, icon: 'home', paras: [w.pt.note] }] : []),
     ...(place ? [{ id: 'place', heading: ok ? `${svc.name} in ${place.name}` : `About ${place.name}`, icon: 'pin', paras: placeParas, stats: placeStats, links: [...hoods.map((n) => ({ href: `${stem}/in/${n.slug}`, label: `${w.name} in ${n.name}` }))] }] : []),
-    ...local.sections
+    ...(season ? [season.section] : []),
+    ...(place && ok ? visitSections(svc) : []),
+    ...local.sections,
+    linkSection('all', 'All our services', everyService((s) => `/services/${s}`, svc.slug))
   ];
   const crumbs: Array<readonly [string, string?]> = [['Services', '/services'], [svc.name, `/services/${svc.slug}`], place ? [place.name] : [w.core]];
-  return { sources: local.sources, ok, where, heading: `${w.core}${where}`, lead: `${svc.summary}${w.use ? ` For ${w.use.audience}.` : ''}`, sections, qa, qaTitle: `Questions about ${w.name.toLowerCase()}${where}`, more, dataFacts, stem, cta: `Get a Free Estimate${where}`, crumbs };
+  return { sources: [...new Set([...(season ? [season.source] : []), ...local.sources])], ok, where, heading: `${w.core}${where}`, lead: `${svc.summary}${w.use ? ` For ${w.use.audience}.` : ''}`, sections, qa, qaTitle: `Questions about ${w.name.toLowerCase()}${where}`, more, dataFacts, stem, cta: `Get a Free Estimate${where}`, crumbs };
+}
+
+// ---- /in ---------------------------------------------------------------------------------------------------------------
+export interface PlacesContent { title: string; lead: string; cities: Array<{ name: string; note: string; href: string }>; moreTitle: string; more: VizLink[]; beyondTitle: string; beyond: string; beyondLinks: VizLink[] }
+/** Where we work: the city pages, then the other municipalities of the catalogue, then what lies outside the service area. */
+export function placesContent(areas: ReadonlyArray<{ slug: string; name: string; kind?: string }>): PlacesContent {
+  const own = new Set(locations.map((l) => l.slug));
+  return {
+    title: 'Where we work', lead: 'We work across the Greater Toronto Area. Pick your city to see its services, its seasons and the local rules that matter for outdoor work.',
+    cities: locations.map((l) => ({ name: l.city, note: (cityLocal(l.slug)?.hoods ?? []).slice(0, 4).map((h) => h.name).join(', '), href: `/locations/${l.slug}` })),
+    moreTitle: 'Also in our service area',
+    more: areas.filter((a) => a.kind === 'municipality' && !own.has(a.slug)).map((a) => ({ label: a.name, href: `/in/canada-ontario-${a.slug}` })).filter((a) => placeBySlug(a.href.slice(4))),
+    beyondTitle: 'Somewhere else', beyond: 'Service outside the Greater Toronto Area is coming soon. The quote form tells you right away if your address is covered.',
+    beyondLinks: [{ href: '/in/canada-ontario', label: 'Places in Ontario' }, { href: '/quote', label: 'Check your address' }]
+  };
 }
 
 // ---- /in/<place> ------------------------------------------------------------------------------------------------------
@@ -129,13 +163,16 @@ export interface VersusContent { title: string; lead: string; sections: VizSecti
 export function versusContent(a: VersusService, b: VersusService, place: Place | null, ok: boolean): VersusContent {
   const path = `/versus/${a.slug}/${b.slug}${place ? `/in/${place.slug}` : ''}`; const where = place ? ` in ${place.name}` : '';
   const price = (s: VersusService) => (s.from_price_cents ? `From $${(s.from_price_cents / 100).toLocaleString('en-CA', { maximumFractionDigits: 0 })}` : 'Written quote');
-  const rows: Array<[string, string, string]> = [['What it covers', a.summary, b.summary], ['Price', price(a), price(b)], ['Season', a.seasonal ? 'Seasonal' : 'Any time of year', b.seasonal ? 'Seasonal' : 'Any time of year']];
+  const months = (s: VersusService) => goodMonths(s.slug) ?? (s.seasonal ? 'Seasonal' : 'Any month');
+  const others = everyService((s) => `/services/${s}`, a.slug, b.slug);
+  const rows: Array<[string, string, string]> = [['What it covers', a.summary, b.summary], ['Price', price(a), price(b)], ['Good months', months(a), months(b)]];
   return {
     path, ok, where, title: `${a.name} or ${b.name}${where}`, lead: 'Two services side by side: what each covers and which one fits your property.',
     sections: [
       { id: 'compare', heading: `${a.name} compared with ${b.name}`, icon: 'chart', paras: [], stats: [a, b].filter((s) => s.from_price_cents).map((s) => ({ value: dollars(s.from_price_cents!), unit: 'from', label: s.name, key: true, icon: 'dollar' })), table: { head: ['Detail', a.name, b.name], rows } },
       { id: 'both', heading: 'Booking both', icon: 'calendar', paras: [ok ? 'Ask for both on one quote request. The written quote lists each service.' : `We do not serve ${place!.name} yet. Service there is coming soon.`] },
-      linkSection('links', 'Related pages', [{ href: `/services/${a.slug}`, label: a.name }, { href: `/services/${b.slug}`, label: b.name }, ...(place ? [{ href: `/in/${place.slug}`, label: `Exterior services in ${place.name}` }] : [])])
+      linkSection('links', 'Related pages', [{ href: `/services/${a.slug}`, label: a.name }, { href: `/services/${b.slug}`, label: b.name }, ...(place ? [{ href: `/in/${place.slug}`, label: `Exterior services in ${place.name}` }] : [])]),
+      linkSection('all', 'All our services', others)
     ]
   };
 }

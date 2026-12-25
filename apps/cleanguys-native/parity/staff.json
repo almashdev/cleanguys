@@ -24,5 +24,7 @@
   "/staff/schedule": "StaffSchedule",
   "/staff/subcontractors": "StaffSubs",
   "/staff/subcontractors/[id]": "StaffSub",
-  "/staff/tips": "StaffTips"
+  "/staff/tips": "StaffTips",
+  "/staff/referrals": "StaffReferrals",
+  "/staff/gift-cards": "StaffGiftCards"
 }

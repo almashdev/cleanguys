@@ -1,65 +1,30 @@
-'use client'
+import type { Metadata } from 'next';
+import { customerSignInNotice } from '@almash/kit/customer-login';
+import { AlmashSignInButton } from '@almash/kit/customer-login/button';
+import Link from 'next/link';
+import { redirect } from 'next/navigation';
+import { EmailLinkForm } from '@/features/client/EmailLinkForm';
+import { linkNotice, wantedPage } from '@/features/client/sign-in';
+import { pageMeta } from '@/lib/meta';
+import { SITE } from '@/lib/site';
+import { clientUser } from '@/server/client';
 
-import { useState } from 'react'
-import { createBrowserClient } from '@/lib/supabase/client'
+export const metadata: Metadata = pageMeta(SITE, { title: 'Sign in to your account', description: 'Sign in to your CleanGuys account to see your visits, quotes, invoices and documents. We email you a one-use link.', path: '/account/login', noindex: true });
 
-export default function AccountLoginPage() {
-  const [email, setEmail] = useState('')
-  const [sent, setSent] = useState(false)
-  const [error, setError] = useState('')
-  const [loading, setLoading] = useState(false)
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault()
-    setLoading(true)
-    setError('')
-    const supabase = createBrowserClient()
-    const { error } = await supabase.auth.signInWithOtp({
-      email,
-      options: { emailRedirectTo: `${window.location.origin}/auth/callback` },
-    })
-    if (error) {
-      setError(error.message)
-    } else {
-      setSent(true)
-    }
-    setLoading(false)
-  }
-
+export default async function AccountLoginPage({ searchParams }: { searchParams: Promise<{ link?: string; next?: string; almash?: string }> }) {
+  const q = await searchParams, next = wantedPage(q.next), almash = customerSignInNotice(q.almash);
+  if (await clientUser()) redirect(next ?? '/account');
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50">
-      <div className="bg-white p-8 rounded-xl shadow-sm border w-full max-w-sm">
-        <h1 className="text-xl font-semibold mb-2">My Account</h1>
-        <p className="text-sm text-gray-500 mb-6">Sign in to track your jobs and invoices</p>
-        {sent ? (
-          <div className="text-center space-y-2">
-            <p className="text-sm font-medium text-green-700">Check your email!</p>
-            <p className="text-sm text-gray-500">Magic link sent to <strong>{email}</strong></p>
-          </div>
-        ) : (
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Email</label>
-              <input
-                type="email"
-                value={email}
-                onChange={e => setEmail(e.target.value)}
-                required
-                className="w-full border rounded-lg px-3 py-2 text-sm"
-                placeholder="you@example.com"
-              />
-            </div>
-            {error && <p className="text-sm text-red-600">{error}</p>}
-            <button
-              type="submit"
-              disabled={loading} title={loading ? 'One moment: this is still working.' : undefined}
-              className="w-full bg-blue-600 text-white rounded-lg py-2 text-sm font-medium hover:bg-blue-700 disabled:opacity-50"
-            >
-              {loading ? 'Sending...' : 'Send Magic Link'}
-            </button>
-          </form>
-        )}
-      </div>
-    </div>
-  )
+    <section className="mx-auto max-w-md px-4 pb-16 pt-32">
+      <h1 className="font-heading text-3xl font-bold text-foreground">Sign in to your account</h1>
+      <p className="mb-6 mt-4 text-foreground">See your next visit, your quotes and your invoices. Use the email address you gave us. There is no password.</p>
+      {almash ? <p role="status" className="mb-4 rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900" data-testid="almash-notice">{almash}</p> : null}
+      <EmailLinkForm notice={linkNotice(q.link)} next={next} />
+      <div className="my-5 flex items-center gap-3 text-sm text-muted-foreground" aria-hidden="true"><span className="h-px flex-1 bg-border" />or<span className="h-px flex-1 bg-border" /></div>
+      <AlmashSignInButton next={next} className="inline-flex min-h-12 w-full items-center justify-center rounded-md border border-border px-6 text-center text-base font-semibold text-foreground hover:bg-secondary" />
+      <p className="mt-2 text-sm text-muted-foreground">One login for every Almash business. CleanGuys gets your email address only.</p>
+      <p className="mt-8 text-sm text-muted-foreground">New here? <Link href="/quote" className="text-teal-800 underline">Get a free quote</Link> and your account is ready with it.</p>
+      <p className="mt-2 text-sm text-muted-foreground">Do you work with us? <Link href="/subcontractor/sign-in" className="text-teal-800 underline">Crews sign in here</Link>.</p>
+    </section>
+  );
 }

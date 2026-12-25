@@ -26,6 +26,119 @@
         "NSFaceIDUsageDescription": "CleanGuys uses Face ID to unlock your account on this phone.",
         "NSLocationWhenInUseUsageDescription": "CleanGuys records where you clock in and out of a job, only at the moment you press the button."
       },
+      "privacyManifests": {
+        "NSPrivacyTracking": false,
+        "NSPrivacyTrackingDomains": [],
+        "NSPrivacyCollectedDataTypes": [
+          {
+            "NSPrivacyCollectedDataType": "NSPrivacyCollectedDataTypeEmailAddress",
+            "NSPrivacyCollectedDataTypeLinked": true,
+            "NSPrivacyCollectedDataTypeTracking": false,
+            "NSPrivacyCollectedDataTypePurposes": [
+              "NSPrivacyCollectedDataTypePurposeAppFunctionality"
+            ]
+          },
+          {
+            "NSPrivacyCollectedDataType": "NSPrivacyCollectedDataTypeName",
+            "NSPrivacyCollectedDataTypeLinked": true,
+            "NSPrivacyCollectedDataTypeTracking": false,
+            "NSPrivacyCollectedDataTypePurposes": [
+              "NSPrivacyCollectedDataTypePurposeAppFunctionality"
+            ]
+          },
+          {
+            "NSPrivacyCollectedDataType": "NSPrivacyCollectedDataTypePhoneNumber",
+            "NSPrivacyCollectedDataTypeLinked": true,
+            "NSPrivacyCollectedDataTypeTracking": false,
+            "NSPrivacyCollectedDataTypePurposes": [
+              "NSPrivacyCollectedDataTypePurposeAppFunctionality"
+            ]
+          },
+          {
+            "NSPrivacyCollectedDataType": "NSPrivacyCollectedDataTypePhysicalAddress",
+            "NSPrivacyCollectedDataTypeLinked": true,
+            "NSPrivacyCollectedDataTypeTracking": false,
+            "NSPrivacyCollectedDataTypePurposes": [
+              "NSPrivacyCollectedDataTypePurposeAppFunctionality"
+            ]
+          },
+          {
+            "NSPrivacyCollectedDataType": "NSPrivacyCollectedDataTypePreciseLocation",
+            "NSPrivacyCollectedDataTypeLinked": true,
+            "NSPrivacyCollectedDataTypeTracking": false,
+            "NSPrivacyCollectedDataTypePurposes": [
+              "NSPrivacyCollectedDataTypePurposeAppFunctionality"
+            ]
+          },
+          {
+            "NSPrivacyCollectedDataType": "NSPrivacyCollectedDataTypePhotosorVideos",
+            "NSPrivacyCollectedDataTypeLinked": true,
+            "NSPrivacyCollectedDataTypeTracking": false,
+            "NSPrivacyCollectedDataTypePurposes": [
+              "NSPrivacyCollectedDataTypePurposeAppFunctionality"
+            ]
+          },
+          {
+            "NSPrivacyCollectedDataType": "NSPrivacyCollectedDataTypeCustomerSupport",
+            "NSPrivacyCollectedDataTypeLinked": true,
+            "NSPrivacyCollectedDataTypeTracking": false,
+            "NSPrivacyCollectedDataTypePurposes": [
+              "NSPrivacyCollectedDataTypePurposeAppFunctionality"
+            ]
+          },
+          {
+            "NSPrivacyCollectedDataType": "NSPrivacyCollectedDataTypeOtherUserContent",
+            "NSPrivacyCollectedDataTypeLinked": true,
+            "NSPrivacyCollectedDataTypeTracking": false,
+            "NSPrivacyCollectedDataTypePurposes": [
+              "NSPrivacyCollectedDataTypePurposeAppFunctionality"
+            ]
+          },
+          {
+            "NSPrivacyCollectedDataType": "NSPrivacyCollectedDataTypeUserID",
+            "NSPrivacyCollectedDataTypeLinked": true,
+            "NSPrivacyCollectedDataTypeTracking": false,
+            "NSPrivacyCollectedDataTypePurposes": [
+              "NSPrivacyCollectedDataTypePurposeAppFunctionality"
+            ]
+          },
+          {
+            "NSPrivacyCollectedDataType": "NSPrivacyCollectedDataTypeDeviceID",
+            "NSPrivacyCollectedDataTypeLinked": true,
+            "NSPrivacyCollectedDataTypeTracking": false,
+            "NSPrivacyCollectedDataTypePurposes": [
+              "NSPrivacyCollectedDataTypePurposeAppFunctionality"
+            ]
+          }
+        ],
+        "NSPrivacyAccessedAPITypes": [
+          {
+            "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategoryUserDefaults",
+            "NSPrivacyAccessedAPITypeReasons": [
+              "CA92.1"
+            ]
+          },
+          {
+            "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategoryFileTimestamp",
+            "NSPrivacyAccessedAPITypeReasons": [
+              "C617.1",
+              "0A2A.1"
+            ]
+          },
+          {
+            "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategoryDiskSpace",
+            "NSPrivacyAccessedAPITypeReasons": [
+              "E174.1"
+            ]
+          },
+          {
+            "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategorySystemBootTime",
+            "NSPrivacyAccessedAPITypeReasons": [
+              "35F9.1"
+            ]
+          }
+        ]
+      },
       "googleServicesFile": "./GoogleService-Info.plist",
       "entitlements": {
         "com.apple.developer.devicecheck.appattest-environment": "production"
@@ -97,7 +210,22 @@
             {
               "scheme": "https",
               "host": "cleanguys.ca",
+              "path": "/account/documents"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
               "pathPattern": "/account/jobs/.*"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
+              "path": "/gift-cards"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
+              "pathPattern": "/refer/.*"
             },
             {
               "scheme": "https",
@@ -187,12 +315,32 @@
             {
               "scheme": "https",
               "host": "cleanguys.ca",
+              "path": "/fleet"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
+              "path": "/fleet/jobs"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
               "pathPattern": "/fleet/jobs/.*"
             },
             {
               "scheme": "https",
               "host": "cleanguys.ca",
+              "path": "/fleet/earnings"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
               "path": "/fleet/account"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
+              "path": "/investor"
             },
             {
               "scheme": "https",
@@ -333,6 +481,11 @@
               "scheme": "https",
               "host": "cleanguys.ca",
               "path": "/search"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
+              "path": "/areas"
             },
             {
               "scheme": "https",
@@ -483,6 +636,16 @@
               "scheme": "https",
               "host": "cleanguys.ca",
               "path": "/staff/incidents"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
+              "path": "/staff/referrals"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
+              "path": "/staff/gift-cards"
             },
             {
               "scheme": "https",
@@ -706,7 +869,7 @@
         {
           "ios": {
             "useFrameworks": "dynamic",
-          "deploymentTarget": "16.4"
+            "deploymentTarget": "16.4"
           }
         }
       ],
@@ -736,7 +899,8 @@
           "cameraPermission": "CleanGuys takes the before and after photos of a job."
         }
       ],
-      "expo-document-picker"
+      "expo-document-picker",
+      "@maplibre/maplibre-react-native"
     ],
     "extra": {
       "apiBase": "https://cleanguys.ca/api/m/v1",
