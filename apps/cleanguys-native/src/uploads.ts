@@ -66,6 +66,8 @@ export const uploads = createAppUploads({
 uploads.onSaved((g) => { if (g.startsWith('job:')) uploads.wake(); });
 // a sign-in ended: its photos go with it, and with the last one everything else on the phone
 onRoleGone(async (role) => {
+  // what waits on the phone is read first: a sign-in can end before any screen has opened the queue
+  await uploads.setUser(ME);
   if (!role || !(await getRoles()).length) { places.clear(); await uploads.signOut(); await uploads.setUser(ME); return; }
   for (const f of uploads.finishes.filter((x) => (x.args as Args).role === role)) uploads.discard(f.id);
   for (const j of uploads.jobs.filter((x) => x.args.role === role)) uploads.remove(j.id);

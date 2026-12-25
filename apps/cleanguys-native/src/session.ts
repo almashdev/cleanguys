@@ -22,8 +22,11 @@ const goneListeners = new Set<(role: Role | null) => unknown>();
 export const onRoleGone = (l: (role: Role | null) => unknown): void => { goneListeners.add(l); };
 const gone = async (role: Role | null): Promise<void> => { for (const l of goneListeners) await l(role); };
 /** Keep a role's token after a sign-in (the client's refresh token goes with it). */
-export async function saveToken(role: Role, token: string, refresh?: string): Promise<void> { await keepToken(role, token, refresh); await gone(role); }
-async function keepToken(role: Role, token: string, refresh?: string): Promise<void> {
+export async function saveToken(role: Role, token: string, refresh?: string): Promise<void> {
+  // the earlier person's photos are dropped before the new token is there, so none can go out with it
+  await keepToken(role, null, refresh); await gone(role); await keepToken(role, token, refresh);
+}
+async function keepToken(role: Role, token: string | null, refresh?: string): Promise<void> {
   await put(K.token(role), token); if (role === 'client') await put(K.refresh, refresh ?? null);
   await setRoles([...new Set([...(await getRoles()), role])]);
 }
