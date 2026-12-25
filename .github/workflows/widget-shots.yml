@@ -10,12 +10,12 @@ on:
 permissions: { contents: write }
 jobs:
   widgets:
-    uses: almashdev/almash/.github/workflows/native-shots.yml@claude/widget-sim-dec25
+    uses: almashdev/almash/.github/workflows/native-shots.yml@claude/project-thread-hsauzp
     with:
       app_dir: apps/cleanguys-native
       scheme: cleanguys
       runner: macos-26
       screens: '[]'
       site: apps/cleanguys-native/scripts/sim-site.mjs
-      kit_ref: claude/widget-sim-glance-dec25
-      tools_ref: claude/widget-sim-dec25
+      kit_ref: claude/project-thread-hsauzp
+      tools_ref: claude/project-thread-hsauzp
