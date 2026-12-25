@@ -33,14 +33,15 @@ create function app.refund_todo(a app.refund_ask, p_title text, p_detail text) r
 
 -- The processor's answer to a refund the server asked for. p: id, ok, error, open (no clear answer), refund (as app.refund_event).
 create or replace function app.refund_result(p jsonb) returns jsonb language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
-declare a app.refund_ask; v_ok boolean := coalesce((p ->> 'ok')::boolean, false); v_number text;
+declare a app.refund_ask; v_ok boolean := coalesce((p ->> 'ok')::boolean, false); v_number text; v_late boolean := false;
 begin
   select * into a from app.refund_ask where id = (p ->> 'id')::uuid for update;
   -- the processor's own message said it failed before this answer was written down: that is the newer word
   if v_ok and exists (select 1 from app.payment where refund_id = p #>> '{refund,refund_id}' and status in ('failed', 'canceled')) then
-    v_ok := false; p := (p - 'refund') || jsonb_build_object('error', 'The card company could not finish this refund.');
+    v_ok := false; v_late := true; p := (p - 'refund') || jsonb_build_object('error', 'The card company could not finish this refund.');
   end if;
-  if a.status = 'approved' then
+  -- a yes is a yes, also when a second press was refused while the first was on its way
+  if a.status = 'approved' or (a.status = 'failed' and v_ok) then
     select job_number into v_number from public.cleanguys_jobs where id = a.job_id;
     if coalesce((p ->> 'open')::boolean, false) then
       update app.refund_ask set error = left(p ->> 'error', 300) where id = a.id;
@@ -49,6 +50,8 @@ begin
     else
       update app.todo set done_at = now(), closed_by = 'rule' where source = 'refund:' || a.id and kind = 'refund_check' and done_at is null;
       update app.refund_ask set status = case when v_ok then 'done' else 'failed' end, error = nullif(left(p ->> 'error', 300), ''), refund_id = p #>> '{refund,refund_id}' where id = a.id;
+      if v_late then perform app.refund_todo(a, 'The refund of ' || app.money(a.amount_cents) || ' on ' || v_number || ' failed',
+        'The card company could not send the money back. Refund it again on the job, or send it by e-Transfer and record it.'); end if;
     end if;
   end if;
   if p ? 'refund' then perform app.refund_event(p -> 'refund'); end if;
@@ -81,6 +84,15 @@ begin
 end $$;
 create trigger payment_refund_failed after insert or update of status on app.payment for each row
   when (new.kind = 'refund' and new.status in ('failed', 'canceled')) execute function app.refund_fell_through();
+
+-- an old answer never brings a failed refund back, and a refund said to be done that fails after all is a To-do: the books
+-- have it as given back, so a person checks it with the card company first
+select pg_temp.patch_fn('app.refund_event(jsonb)'::regprocedure, $old$where id = v_id and status <> 'succeeded';$old$, $new$where id = v_id and status <> 'succeeded' and not (status in ('failed', 'canceled') and v_status = 'pending');
+    if v_status in ('failed', 'canceled') and exists (select 1 from app.payment where id = v_id and status = 'succeeded') and not exists (select 1 from app.todo where source = 'refund_late:' || v_id) then
+      insert into app.todo (title, detail, priority, source, kind, role, due_at, due, url)
+      values ('A refund of ' || app.money(v_amount) || ' on ' || v_parent.reference || ' failed after it was accepted', 'Check it with the card company. If the money did not arrive, send it by e-Transfer. The books already show it as given back.',
+        1, 'refund_late:' || v_id, 'refund_check', 'finance', now() + interval '1 day', (now() at time zone 'America/Toronto')::date, '/staff/payments');
+    end if;$new$);
 
 -- open ones first, and never cut off by the newest 100
 select pg_temp.patch_fn('app.approvals_list(jsonb)'::regprocedure, $old$order by (a.status = 'waiting') desc, a.created_at desc$old$, $new$order by (a.status = 'waiting') desc, (a.status = 'approved') desc, a.created_at desc$new$);

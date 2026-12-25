@@ -72,6 +72,15 @@ select pg_temp.sv('kit_refund_event', jsonb_build_object('p', jsonb_build_object
 select test.eq('it failed later: the ask says so, Finance are told and the money can be asked for again', (select status || ':' || error from app.refund_ask where id = (select id from ra)) || ':' || (app.refund_left((select id from pm)) = (select cents from lf) + (select amount_cents from app.refund_ask where id = (select id from ra)))
   || ':' || (select count(*) from app.todo where source = 'refund:' || (select id from ra) and title like '%failed' and done_at is null), 'failed:card closed:true:1');
 
+select pg_temp.sv('refund_result', jsonb_build_object('id', (select id from ra), 'ok', true, 'refund', jsonb_build_object('refund_id', 're_2', 'intent_id', (select intent_id from app.payment where id = (select id from pm)), 'amount', 1, 'status', 'pending')));
+select test.eq('an old answer never brings a failed refund back', (select status from app.refund_ask where id = (select id from ra)) || ':' || (select status from app.payment where refund_id = 're_2'), 'failed:failed');
+select pg_temp.sv('kit_refund_event', jsonb_build_object('p', jsonb_build_object('refund_id', 're_1', 'intent_id', (select intent_id from app.payment where id = (select id from pm)), 'amount', 1000, 'status', 'failed')));
+select test.eq('a refund that fails after it was accepted is a To-do', (select count(*) from app.todo where title like '%failed after it was accepted' and role = 'finance'), 1::bigint);
+create temp table rb as select (pg_temp.d('mf', 'staff_do', 'refund_ask', jsonb_build_object('job_id', (select id from jb), 'payment_id', (select id from pm), 'amount', '5', 'reason', 'Two presses')) ->> 'ask_id')::uuid as id;
+select pg_temp.sv('refund_result', jsonb_build_object('id', (select id from rb), 'ok', false, 'error', 'Refund amount is greater than the charge.'));
+select pg_temp.sv('refund_result', jsonb_build_object('id', (select id from rb), 'ok', true, 'refund', jsonb_build_object('refund_id', 're_3', 'intent_id', (select intent_id from app.payment where id = (select id from pm)), 'amount', 500, 'status', 'pending')));
+select test.eq('two presses: the yes wins over the no', (select status || ':' || refund_id from app.refund_ask where id = (select id from rb)), 'done:re_3');
+
 -- manual payments
 select test.throws('Dispatch cannot record payments', format($$select pg_temp.d('md', 'staff_do', 'payment_manual', '{"job_id":"%s","amount":"10","method":"cash"}')$$, (select id from jb)), 'role does not include');
 select test.throws('Finance is held to its limit', format($$select pg_temp.d('mf', 'staff_do', 'payment_manual', '{"job_id":"%s","amount":"6000","method":"cash"}')$$, (select id from jb)), 'up to $5000.00');
