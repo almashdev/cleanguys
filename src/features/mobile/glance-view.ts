@@ -57,7 +57,7 @@ function client(f: Extract<GlanceFacts, { kind: 'client' }>, now: number): { boa
 
 function crew(f: Extract<GlanceFacts, { kind: 'crew' }>, now: number): { board: Board | null; more?: BoardChoice[]; live: Live[] } {
   const at = (j: { id: string }) => `/subcontractor/jobs/${j.id}`;
-  const [first, ...rest] = f.jobs;
+  const [first] = f.jobs;
   const offers: BoardRow[] = f.offers.map((o) => ({ title: say.offer, note: serviceOf(o.service), time: when({ at: o.expires_at, timed: true } as GlanceJob, now), icon: 'alert', tone: 'warn', path: '/subcontractor' }));
   const live: Live[] = [
     ...f.jobs.filter((j) => j.status === 'in_progress' || j.clocked).map((j): Live => ({ kind: 'job', id: j.id, icon: 'job', title: t('job', { ref: j.number }), step: j.clocked ? say.clockedIn : say.notClockedIn, short: say.onSite, startsAt: j.since, endsAt: null, staleAt: null, path: at(j) })),
