@@ -277,6 +277,19 @@ button, a, input, select, textarea {
 input[type="radio"], input[type="checkbox"] {
   min-height: auto;
 }
+/* every photo and file field: the browser's plain button in the site's own style */
+input[type="file"]::file-selector-button {
+  min-height: 2.25rem;
+  margin: 0.25rem 0.75rem 0.25rem 0;
+  padding: 0 1rem;
+  border: 1px solid var(--primary);
+  border-radius: 0.5rem;
+  background: #fff;
+  color: var(--primary);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
 
 /* Phone net (ported from CarmaCars Release 46). At 375 and 320 px: every dialog, drawer, sheet, popover and panel (the
    prize game, the shadcn dialogs) stays inside the screen and its safe area, a long word or link wraps instead of running
