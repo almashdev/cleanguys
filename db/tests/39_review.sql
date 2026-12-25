@@ -48,6 +48,7 @@ select public.server('gift_buy_begin', jsonb_build_object('token_sha256', pg_tem
 select pg_temp.pay(:'gs');
 select public.server('gift_use', jsonb_build_object('on', 'quote', 'token', :'q2'::jsonb ->> 'token', 'code', (select code from app.gift_card where number = :'gs')));
 select test.eq('one $80 card, sold and used, is $80 of takings', (select sum(amount_cad) from app.desk_receipts()) - (select cad from took), 80::numeric);
+select test.eq('the Admin money page names what was paid and how', (select (r ->> 'how' is not null)::text || ' ' || (r ->> 'amount_cad')::numeric::integer from jsonb_array_elements(pg_temp.d('ja', 'admin_read', 'desk', '{"view":"financials"}') -> 'recent') r where r ->> 'reference' = :'gs'), 'true 80');
 select pg_temp.d('ja', 'admin_do', 'setting_set', '{"key":"gift_cards_on","value":false}');
 
 -- ------------------------------------------------------------------ several services on one job

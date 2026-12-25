@@ -3,12 +3,13 @@ import { Text, View } from 'react-native';
 import { Button, Card, Field, H1, H2, P } from '@almash/kit/native-app/ui';
 import { Screen } from '../../guide-scroll';
 import { radius, space, type, useTheme } from '@almash/kit/native-app/theme';
-import { addressLine, dateTo, isDay, longDay, toPay, type QuoteView } from '../../api/client';
+import { addressLine, dateTo, isDay, toPay, type QuoteView } from '../../api/client';
 import { money } from '../../api';
 import { useGo } from '../../nav';
 import { DateField } from '../../ui/fields';
 import { GiftUse } from './GiftUse';
 import { Check, Facts, Loaded, Msg, Section, cl, useAct, useLoad } from './parts';
+import { shortDay } from '../../ui/month';
 
 function Pills({ names, step }: { names: string[]; step: number }) {
   const { c } = useTheme();
@@ -76,7 +77,7 @@ export function ClientQuote({ token }: { token: string }) {
             {q.note ? <View style={{ padding: space.m, borderRadius: radius.inner, backgroundColor: c.surface }}><P>{q.note}</P></View> : null}
             {q.open && q.expires_at ? <P quiet>This quote is open until {dateTo(q.expires_at)}.</P> : null}
           </Card>
-          {q.status === 'accepted' ? <Card><H2>You are booked</H2><P>{`Job ${q.job_number} is booked${q.chosen_date ? ` for ${longDay(q.chosen_date)}` : ''}. We email you the crew and the arrival window before the day.`}</P><P>Follow it, ask for changes and pay the balance in your account.</P>{q.job_number ? <Button kind="quiet" title="Open your account" onPress={() => go('ClientHome')} /> : null}</Card>
+          {q.status === 'accepted' ? <Card><H2>You are booked</H2><P>{`Job ${q.job_number} is booked${q.chosen_date ? ` for ${shortDay(q.chosen_date)}` : ''}. We email you the crew and the arrival window before the day.`}</P><P>Follow it, ask for changes and pay the balance in your account.</P>{q.job_number ? <Button kind="quiet" title="Open your account" onPress={() => go('ClientHome')} /> : null}</Card>
             : q.status === 'declined' ? <Card><H2>This quote is closed</H2><P>You declined it. Changed your mind? Ask for a new quote any time.</P><Button kind="quiet" title="Ask for a new quote" onPress={() => go('ClientQuoteForm')} /></Card>
             : !q.open ? <Card><H2>This quote is not open</H2><P>{`It has ${q.status === 'expired' ? 'passed its date' : 'been withdrawn'}. Reply to the quote email, call us, or ask for a new quote, and we will send a fresh one.`}</P><Button kind="quiet" title="Ask for a new quote" onPress={() => go('ClientQuoteForm')} /></Card>
             : <Booking q={q} token={token} reload={s.load} />}

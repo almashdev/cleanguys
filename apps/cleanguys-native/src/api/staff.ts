@@ -86,7 +86,7 @@ const dayOf = (d: string): string => (d.length > 10 ? new Date(d).toLocaleDateSt
 /** "2026-11-20" as "Friday, November 20". */
 export const longDay = (d: string | null | undefined): string => {
   if (!d || !/^\d{4}-\d{2}-\d{2}/.test(d)) return '';
-  return new Date(`${dayOf(d)}T12:00:00Z`).toLocaleDateString('en-CA', { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC' });
+  return new Date(`${dayOf(d)}T12:00:00Z`).toLocaleDateString('en-CA', { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC' }).replace(/ (\d+)$/, '\u00a0$1');
 };
 /** "2026-11-20" moved by days. */
 export const shift = (d: string, days: number) => { const x = new Date(`${d}T12:00:00Z`); x.setUTCDate(x.getUTCDate() + days); return x.toISOString().slice(0, 10); };

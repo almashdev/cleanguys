@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { COPY } from '@/features/subs/copy';
 import { ActionForm } from '@/features/staff/ActionForm';
 import { Card, Empty, PageTitle } from '@/features/staff/ui';
+import { hhmm, slot } from '@/lib/clock';
 import { longDay } from '@/lib/money';
 import { addTimeOff, removeTimeOff, saveHours } from '@/server/actions/sub';
 import { subCall, type SubJobRow } from '@/server/sub';
@@ -27,8 +28,8 @@ export default async function SubCalendar() {
           <ul className="grid gap-3 sm:grid-cols-2" data-testid="sub-calendar">{c.days.map((d) => (
             <li key={d.day} className="rounded-lg border border-slate-200 p-3 text-sm">
               <p className="font-semibold">{longDay(d.day)}</p>
-              <p className="text-xs text-slate-700">{d.off ? 'Time off' : d.window ? `${d.window.starts} to ${d.window.ends}` : 'Day off'}</p>
-              {d.jobs.length ? <ul className="mt-1 space-y-1">{d.jobs.map((j) => <li key={j.id}><Link className="underline" href={`/subcontractor/jobs/${j.id}`}>{j.start ? j.start.slice(0, 5) : 'Any time'} · {j.job_number}</Link> · {j.service}{j.city ? `, ${j.city}` : ''}</li>)}</ul> : null}
+              <p className="text-xs text-slate-700">{d.off ? 'Time off' : d.window ? slot(d.window.starts, d.window.ends) : 'Day off'}</p>
+              {d.jobs.length ? <ul className="mt-1 space-y-1">{d.jobs.map((j) => <li key={j.id}><Link className="underline" href={`/subcontractor/jobs/${j.id}`}>{hhmm(j.start) || 'Any time'} · {j.job_number}</Link> · {j.service}{j.city ? `, ${j.city}` : ''}</li>)}</ul> : null}
             </li>))}</ul>
         </Card>
         <Card title={COPY.calendar.hoursTitle}>

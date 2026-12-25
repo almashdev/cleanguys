@@ -1,4 +1,3 @@
-import { Icon } from './ui/icons';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ScrollRef } from './rn-types';
 import { ActivityIndicator, Animated, AppState, Easing, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -9,14 +8,15 @@ import { CHAT, POLL_CLOSED_MS, POLL_OPEN_MS, askContact, chatTitle, contactBody,
 import { chatToken, keepChatToken, visitorId } from './local';
 import { api } from './session';
 import { SHEET } from './ui/shape';
+import { offerChat } from './guide-button';
 
-// Live chat, the visitor's side, as the website's chat bubble (kit ChatWidget): a button in the corner, a panel with the
+// Live chat, the visitor's side, as the website's chat bubble (kit ChatWidget): a button in the bar at the top (guide-button.tsx), a panel with the
 // conversation, "Talk to a person" and a way to leave a phone or email. The conversation's secret stays on this phone;
 // it reads new messages every 4 seconds while the panel is open and every 15 seconds while it is closed, and not at all
 // while the app is in the background. The same server (rules agent, the site's facts, a person for the rest) answers.
 const x = extrasApi(api.call);
 
-export function ChatLauncher({ page, bottom }: { page: string; bottom: number }) {
+export function ChatLauncher({ page }: { page: string }) {
   const { c, reduce } = useTheme();
   const insets = useSafeAreaInsets();
   const [open, setOpen] = useState(false);
@@ -35,6 +35,8 @@ export function ChatLauncher({ page, bottom }: { page: string; bottom: number })
   useEffect(() => { chatToken().then((t) => { if (validChatToken(t)) setS((cur) => ({ ...cur, token: t })); }); }, []);
   useEffect(() => { const sub = AppState.addEventListener('change', (a) => setActive(a === 'active')); return () => sub.remove(); }, []);
   useEffect(() => { if (open) setS((cur) => ({ ...cur, unread: 0 })); }, [open]);
+  useEffect(() => { offerChat(CHAT.launch, s.unread, () => setOpen(true)); }, [s.unread]);
+  useEffect(() => () => offerChat(null, 0, () => {}), []);
   useEffect(() => {
     if (!open) return;
     if (reduce) { pop.setValue(1); return; }
@@ -88,16 +90,6 @@ export function ChatLauncher({ page, bottom }: { page: string; bottom: number })
 
   return (
     <>
-      {open ? null : (
-        <View pointerEvents="box-none" style={{ position: 'absolute', right: insets.right + space.l, bottom }}>
-          <Pressy label={s.unread ? `${CHAT.launch}, ${s.unread} new` : CHAT.launch} onPress={() => setOpen(true)}>
-            <View style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: c.ink, alignItems: 'center', justifyContent: 'center', elevation: 4, shadowColor: '#000', shadowOpacity: 0.2, shadowRadius: 6, shadowOffset: { width: 0, height: 2 } }}>
-              <Icon name="chat" color={c.onInk} />
-              {s.unread > 0 ? <View style={{ position: 'absolute', top: -4, right: -4, minWidth: 22, height: 22, borderRadius: 11, borderWidth: 1, borderColor: c.ink, backgroundColor: c.card, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 5 }}><Text style={{ color: c.ink, fontSize: type.small, fontWeight: '700' }}>{s.unread}</Text></View> : null}
-            </View>
-          </Pressy>
-        </View>
-      )}
       <Modal visible={open} transparent animationType="none" onRequestClose={() => setOpen(false)}>
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, justifyContent: 'flex-end', paddingTop: insets.top, paddingLeft: insets.left, paddingRight: insets.right, backgroundColor: 'rgba(0,0,0,0.4)' }}>
           <Pressable accessibilityLabel={CHAT.close} style={StyleSheet.absoluteFill} onPress={() => setOpen(false)} />

@@ -2,6 +2,7 @@
 // built-in /crew/* routes. Pure TypeScript (no React Native import) so it runs under node --test. The words on every page
 // come from the server (src/features/subs/copy.ts), so the site and the app read the same sentences.
 import type { Answer } from '@almash/kit/native-app/api-core';
+import { meridiem } from '../ui/month.ts';
 
 export type Call = <T>(who: 'crew', method: 'GET' | 'POST', path: string, body?: unknown) => Promise<Answer<T>>;
 const seg = (s: string) => encodeURIComponent(s);
@@ -92,15 +93,14 @@ export type CrewApi = ReturnType<typeof createCrewApi>;
 /** "2026-11-20" as "Friday, November 20" (a calendar date, no time zone shift), like the site's longDay. */
 export function longDay(d: string | null | undefined): string {
   if (!d || !/^\d{4}-\d{2}-\d{2}/.test(d)) return '';
-  return new Date(`${d.slice(0, 10)}T12:00:00Z`).toLocaleDateString('en-CA', { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC' });
+  return new Date(`${d.slice(0, 10)}T12:00:00Z`).toLocaleDateString('en-CA', { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC' }).replace(/ (\d+)$/, '\u00a0$1');
 }
 /** A moment as Toronto day and clock, like the site's when(). */
 export function when(iso: string | null | undefined): string {
   if (!iso) return '';
   const t = new Date(iso); if (Number.isNaN(t.getTime())) return '';
-  return t.toLocaleString('en-CA', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'America/Toronto' });
+  return meridiem(t.toLocaleString('en-CA', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'America/Toronto' }));
 }
-export const slot = (j: { start: string | null; end: string | null }) => [j.start?.slice(0, 5), j.end?.slice(0, 5)].filter(Boolean).join(' to ');
 /** What stops a form from sending, in plain words (empty when it can send). */
 export function missing(fields: Array<[string, string | boolean | null | undefined]>): string[] { return fields.filter(([, v]) => !v || (typeof v === 'string' && !v.trim())).map(([n]) => n); }
 export const isDay = (v: string) => /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(new Date(`${v}T12:00:00Z`).getTime());

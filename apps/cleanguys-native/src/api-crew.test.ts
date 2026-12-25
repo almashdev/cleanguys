@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createCrewApi, isClock, isDay, longDay, missing, priceText, slot, directions, photosToAdd } from './api/crew.ts';
+import { createCrewApi, isClock, isDay, longDay, missing, priceText, directions, photosToAdd } from './api/crew.ts';
+import { slot } from './ui/month.ts';
 import { enqueue, flush, MAX_QUEUED, pending, type QueueStore } from './api/crew-queue.ts';
 import { guideBlocks } from './api/crew-guide.ts';
 
@@ -17,9 +18,9 @@ test('the crew wrappers call the crew routes with the crew role', async () => {
 });
 
 test('helpers: days, clocks, prices, missing fields', () => {
-  assert.equal(longDay('2026-11-20'), 'Friday, November 20');
+  assert.equal(longDay('2026-11-20'), 'Friday, November\u00a020');
   assert.equal(longDay(null), '');
-  assert.equal(slot({ start: '08:30:00', end: '10:00:00' }), '08:30 to 10:00');
+  assert.equal(slot('08:30:00', '10:00:00'), '8:30 a.m. to 10:00 a.m.'); assert.equal(slot(null, null), '');
   assert.ok(isDay('2026-12-24') && !isDay('2026-13-40') && !isDay('tomorrow'));
   assert.ok(isClock('08:00') && isClock('23:59') && !isClock('24:00') && !isClock('8:00'));
   assert.equal(priceText('120,5'), '120.5'); assert.equal(priceText('abc'), ''); assert.equal(priceText('1.234'), '');

@@ -3,11 +3,12 @@ import { Card, H1, H2, P, Button, Reveal } from '@almash/kit/native-app/ui';
 import { money } from '../../api';
 import { useGo } from '../../nav';
 import { LinkRow } from '../../ui/rows';
-import { directions, longDay, when, type Dashboard } from '../../api/crew';
+import { directions, when, type Dashboard } from '../../api/crew';
 import { JobCard } from './JobCard';
 import { useOpenPath } from './links';
 import { flushNow, useWaiting } from './offline';
 import { crewApi, PageList, Result, useAct, useLoad, useSearch, Waiting } from './parts';
+import { shortDay } from '../../ui/month';
 
 /** Home (/subcontractor): the next thing first. Setting up: the steps left. Active: open offers, today, coming up, notices. */
 export function CrewHome() {
@@ -29,7 +30,7 @@ export function CrewHome() {
     ...(st === 'applied' || st === 'pending' ? [<Card key="app"><H2>{c.applicationTitle ?? ''}</H2><P>{c.application ?? ''}</P></Card>] : []),
     ...(st === 'paused' ? [<Card key="paused"><H2>{c.pausedTitle ?? ''}</H2><P>{c.paused ?? ''}</P></Card>] : []),
     <H2 key="oh">{c.offersTitle ?? ''}</H2>,
-    ...(d.offers.length ? d.offers.map((o, i) => <Reveal key={o.offer_id} i={i}><Card><LinkRow title={`${o.service} on ${longDay(o.date)}`} detail={[o.area ?? o.city, `open until ${when(o.expires_at)}`].filter(Boolean).join(' · ')} trailing={money(o.offer_payout_cents)} status={o.mode === 'assigned' ? 'Offered to you' : 'First to accept'} tone="warn" onPress={() => open(o.id)} /></Card></Reveal>) : [<P key="oe" quiet>{c.offersEmpty}</P>]),
+    ...(d.offers.length ? d.offers.map((o, i) => <Reveal key={o.offer_id} i={i}><Card><LinkRow title={`${o.service} on ${shortDay(o.date)}`} detail={[o.area ?? o.city, `open until ${when(o.expires_at)}`].filter(Boolean).join(' · ')} trailing={money(o.offer_payout_cents)} status={o.mode === 'assigned' ? 'Offered to you' : 'First to accept'} tone="warn" onPress={() => open(o.id)} /></Card></Reveal>) : [<P key="oe" quiet>{c.offersEmpty}</P>]),
     <H2 key="th">{c.todayTitle ?? ''}</H2>,
     ...(route.length > 1 ? [<Button key="route" kind="quiet" title="Route for the day" onPress={() => Linking.openURL(directions(route))} />] : []),
     ...(today.length ? today.map((j, i) => <Reveal key={j.id} i={i}><JobCard j={j} open={open} /></Reveal>) : [<P key="te" quiet>{c.todayEmpty}</P>]),

@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { plainWord } from '@/features/admin/words';
+import { hhmm } from '@/lib/clock';
 import { dollars, longDay } from '@/lib/money';
 import { FLEET_STATUS_WORDS } from './fleet';
 
@@ -18,7 +19,7 @@ export function FleetJobRow({ job }: { job: CrewJobRow }) {
         <span className="min-w-0">
           <span className="block font-semibold text-teal-800 underline">{plainWord(job.service_type)}</span>
           <span className="block break-words text-sm text-slate-900">{[job.line1, job.city].filter(Boolean).join(', ') || 'Address to be confirmed'}</span>
-          <span className="block text-sm text-slate-700">{[job.scheduled_date ? longDay(job.scheduled_date) : 'No date yet', job.time_start?.slice(0, 5), job.job_number, payWords(job.fleet_payout_cad)].filter(Boolean).join(' · ')}</span>
+          <span className="block text-sm text-slate-700">{[job.scheduled_date ? longDay(job.scheduled_date) : 'No date yet', hhmm(job.time_start), job.job_number, payWords(job.fleet_payout_cad)].filter(Boolean).join(' · ')}</span>
         </span>
         <StatusPill status={job.status} />
       </Link>

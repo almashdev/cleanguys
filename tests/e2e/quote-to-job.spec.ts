@@ -106,5 +106,14 @@ test('a refund above the Finance limit waits for an Admin, never the one who ask
   await signInAs(admin, 'admin', '/staff/approvals');
   await expect(admin.getByRole('listitem').filter({ hasText: `on ${jobNumber}` }).getByRole('button', { name: 'Save' })).toBeVisible();
   await expectAccessible(admin, 'Approvals');
+  // approved, and the card company's answer was lost: the same refund is checked again from here (0137)
+  sql(`update app.refund_ask set status = 'approved', error = 'fetch failed' where job_id = '${jobId}'`);
+  await admin.reload();
+  const open = admin.getByRole('listitem').filter({ hasText: `on ${jobNumber}` });
+  await expect(open.getByText('No clear answer yet')).toBeVisible();
+  await expectAccessible(admin, 'Approvals with an open refund');
+  await open.getByRole('button', { name: 'Check again' }).click();
+  await expect(open.getByText('failed', { exact: true })).toBeVisible();   // the pretend processor does not know this payment: a clear no
+  expect(sql(`select status from app.refund_ask where job_id = '${jobId}'`)).toBe('failed');
   await adminCtx.close();
 });

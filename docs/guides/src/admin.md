@@ -68,7 +68,7 @@ An active subcontractor can turn on its own booking site, in its name, logo and 
 > blurb: The settings behind quotes, deposits, refunds and cancellations.
 
 1. **Settings** holds every money rule: the HST rate, how long a quote stays open and when its reminder goes, the rush surcharge, the total from which a deposit is asked and its percent, the Finance refund limit, the days to pay an invoice, the cancellation tiers and the price of an added hour.
-2. A refund above the Finance limit waits on **Approvals**. Approve it there; a refund you asked for yourself waits for another Admin.
+2. A refund above the Finance limit waits on **Approvals**. Approve it there; a refund you asked for yourself waits for another Admin. If the card company gave no clear answer, press **Check again** there: it is never sent twice.
 3. **Promo codes** makes seasonal codes: a percent or dollars off, between two dates, with a limit of uses. Press **Save the code**. A code counts as used when its quote is booked. Prize game codes work on quotes too. A holiday offer is a promo code with the two dates of the holiday. The same page lists the friends clients sent and who would get a seasonal reminder; turn reminders and gift cards on in **Settings**.
 4. **Rewards** in Settings holds the client tiers (paid jobs or money in 12 months, and the percent off) and the birthday code (percent and days). 0 turns one off. The larger of the tier and a code applies, never both.
 5. Every morning each staff member gets a digest with the counts for their role. The hour is a setting.

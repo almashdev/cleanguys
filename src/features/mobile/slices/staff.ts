@@ -7,7 +7,7 @@ import type { DoorNames } from '@/lib/db/types';
 import { hubAsk, hubData, ROLE_MAP, ROLES, type Role } from '@/server/session';
 import { newToken, storeFile, tokenHash } from '@/server/sub';
 import { giveBackGiftCard } from '@/server/gift-refund';
-import { payments } from '@/integrations/payments';
+import { sendRefund } from '@/server/refund';
 import { documents } from '@/integrations/esign';
 import { ledgerCsv, ledgerTables, VIEWS } from '@/features/staff/ledger';
 import { dollars } from '@/lib/money';
@@ -251,6 +251,7 @@ export const ACTS: Record<string, Act> = {
   cancelJobStaff: a('staff_do', 'job_cancel', (p) => ({ id: str(p, 'job_id'), reason: str(p, 'reason') }), 'Cancelled. The client was told and any refund is on Approvals.'),
   askRefund: a('staff_do', 'refund_ask', (p) => ({ job_id: str(p, 'job_id'), payment_id: str(p, 'payment_id'), amount: str(p, 'amount'), reason: str(p, 'reason') }), 'Refund asked. {waiting}', { money: 'refund' }),
   decideRefund: a('staff_do', 'refund_decide', (p) => ({ id: v(p, 'id'), approve: str(p, 'answer') === 'approve' }), 'Saved.', { money: 'refund' }),
+  retryRefund: a('staff_do', 'refund_retry', (p) => ({ id: v(p, 'id') }), 'Saved.', { money: 'refund' }),
   recordPayment: a('staff_do', 'payment_manual', (p) => ({ job_id: str(p, 'job_id'), amount: str(p, 'amount'), method: str(p, 'method'), note: str(p, 'note') }), 'Payment recorded and a receipt emailed.', { money: 'grace' }),
   savePromo: a('admin_do', 'promo_save', (p) => ({ code: str(p, 'code'), label: str(p, 'label'), percent: str(p, 'percent'), amount: str(p, 'amount'), starts_on: str(p, 'starts_on'), ends_on: str(p, 'ends_on'), max_uses: str(p, 'max_uses'), active: p.active !== 'off' }), 'Code saved.'),
   addFee: a('staff_do', 'job_fee_add', (p) => ({ job_id: str(p, 'job_id'), kind: str(p, 'kind'), amount: str(p, 'amount'), minutes: str(p, 'minutes'), note: str(p, 'note') }), 'Fee added. It is billed once its evidence is attached.'),
@@ -318,6 +319,12 @@ export const CONFIRMS: Record<string, (me: AppStaff, p: P) => Promise<Ask>> = {
     const d = dollars(a.amount_cents);
     return { value: echo(a.amount_cents), words: str(p, 'answer') === 'approve' ? `Approve and send the refund of ${d}?` : `Decline the refund of ${d}?` };
   },
+  retryRefund: async (me, p) => {
+    const rows = await door<Array<{ id: string; amount_cents: number; status: string }>>(me, 'staff_read', 'approvals', {});
+    const a = (Array.isArray(rows) ? rows : []).find((x) => x.id === v(p, 'id') && x.status === 'approved');
+    if (!a) return fail('That refund already has its answer.', 'not_found', 404);
+    return { value: echo(a.amount_cents), words: `Check the refund of ${dollars(a.amount_cents)} again? It is sent only if it was not sent before.` };
+  },
   prepareReferralPayout: async (me, p) => {
     const d = UUID.test(v(p, 'id')) ? await door<{ one: { name: string; owed_cents: number } | null }>(me, 'staff_read', 'referrals', { id: v(p, 'id') }) : null;
     if (!d?.one) return fail('That partner was not found.', 'not_found', 404);
@@ -333,22 +340,6 @@ export const CONFIRMS: Record<string, (me: AppStaff, p: P) => Promise<Ask>> = {
     return { value: echo(Number(q.total_cents) || 0), words: `Book this quote of ${dollars(Number(q.total_cents) || 0)} without the client's signature?` };
   }
 };
-/** A refund the door says is ready goes to the processor now (the same steps as the site's money action); the
- *  webhook records it in the ledger as well. */
-async function refundNow(r: Record<string, unknown>): Promise<{ ok: boolean; message: string }> {
-  let ok = false, error = '';
-  try {
-    const out = await payments().adapter.refund({ paymentIntentId: (r.intent_id as string) ?? null, chargeId: (r.charge_id as string) ?? null, amountCents: Number(r.amount_cents), idempotencyKey: String(r.key), metadata: { reference: String(r.reference ?? ''), refund_ask_id: String(r.ask_id) } });
-    ok = out.status === 'succeeded' || out.status === 'pending';
-    error = out.failureReason ?? '';
-    await server('refund_result', { id: r.ask_id, ok, error, ...(ok ? { refund: { refund_id: out.id, intent_id: r.intent_id, charge_id: r.charge_id, amount: out.amountCents, status: out.status } } : {}) });
-  } catch (e) {
-    error = e instanceof Error ? e.message.slice(0, 200) : 'the processor did not answer';
-    await server('refund_result', { id: r.ask_id, ok: false, error }).catch(() => undefined);
-  }
-  return ok ? { ok: true, message: 'Refund sent. The client gets an email.' } : { ok: false, message: `The refund did not go through: ${error || 'try again'}.` };
-}
-
 /** Photos sent by the app (base64 JPEG or PNG), each read from its bytes and stored under a key the server makes. */
 async function evidenceKeys(photos: unknown, jobId: string): Promise<{ ok: true; keys: string[] } | { ok: false; message: string }> {
   if (!UUID.test(jobId)) return { ok: false, message: 'That job was not found.' };
@@ -379,7 +370,7 @@ async function act(me: AppStaff, name: string, raw: unknown): Promise<Response> 
   const words = typeof spec.done === 'function' ? spec.done(p) : spec.done;
   if (spec.money === 'refund') {
     if (r?.ready !== true) return done({ message: r?.declined ? 'Declined.' : words.replace('{waiting}', 'It waits for an Admin who did not ask for it.') });
-    const out = await refundNow(r);
+    const out = await sendRefund(r);
     return out.ok ? done({ message: out.message }) : fail(out.message, 'refused', 502);
   }
   return done({ message: words, ...(spec.returns === 'id' && typeof r?.id === 'string' ? { id: r.id } : {}) });

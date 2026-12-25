@@ -32,7 +32,7 @@ test('the menu follows the site: roles see their pages, Admin every page', () =>
 
 test('money, days and missing fields read as on the site', () => {
   assert.equal(dollars(113000), '$1,130.00'); assert.equal(dollars(null), '$0.00');
-  assert.equal(longDay('2026-11-20'), 'Friday, November 20'); assert.equal(longDay('soon'), '');
+  assert.equal(longDay('2026-11-20'), 'Friday, November\u00a020'); assert.equal(longDay('soon'), '');
   assert.equal(shift('2026-12-30', 7), '2027-01-06');
   assert.deepEqual(missing([['amount', 'the amount'], ['reason', 'the reason']], { amount: '5', reason: ' ' }), ['the reason']);
 });

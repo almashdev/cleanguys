@@ -3,13 +3,13 @@ import { COPY } from '@/features/subs/copy';
 import { ActionForm } from '@/features/staff/ActionForm';
 import { Card, Empty, PageTitle, Pill, when } from '@/features/staff/ui';
 import { STEP_LABEL } from '@/features/subs/labels';
+import { slot } from '@/lib/clock';
 import { directions } from '@/lib/maps';
 import { dollars, longDay } from '@/lib/money';
 import { readNotices } from '@/server/actions/sub';
-import { subCall, type SubHome, type SubJobRow } from '@/server/sub';
+import { subCall, type SubHome } from '@/server/sub';
 
 const tap = 'inline-flex min-h-11 items-center rounded-md px-4 text-sm font-semibold';
-const slot = (j: SubJobRow) => [j.start?.slice(0, 5), j.end?.slice(0, 5)].filter(Boolean).join(' to ');
 
 // The portal's home: the next thing first. Setting up: the steps left. Active: open offers, today, coming up.
 export default async function SubHomePage() {
@@ -42,7 +42,7 @@ export default async function SubHomePage() {
             <ol className="divide-y divide-slate-100" data-testid="crew-day">{h.today.map((j) => (
               <li key={j.id} className="space-y-2 py-4 first:pt-0 last:pb-0">
                 <div className="flex items-start justify-between gap-3">
-                  <Link href={`/subcontractor/jobs/${j.id}`} className="min-w-0 font-semibold underline">{slot(j) || COPY.home.anyTime} · {j.service}</Link><span className="shrink-0"><Pill value={j.status} /></span>
+                  <Link href={`/subcontractor/jobs/${j.id}`} className="min-w-0 font-semibold underline">{slot(j.start, j.end) || COPY.home.anyTime} · {j.service}</Link><span className="shrink-0"><Pill value={j.status} /></span>
                 </div>
                 <p className="text-sm text-slate-700">{j.job_number} · {j.address || j.city}</p>
                 <div className="flex flex-wrap gap-2">
@@ -53,7 +53,7 @@ export default async function SubHomePage() {
               </li>))}</ol>)}
         </Card>
         <Card title={COPY.home.upcomingTitle}>
-          {h.upcoming.length === 0 ? <Empty>{COPY.home.upcomingEmpty}</Empty> : <ul className="space-y-2 text-sm">{h.upcoming.map((j) => <li key={j.id}><Link href={`/subcontractor/jobs/${j.id}`} className="underline">{j.job_number}</Link> · {j.service} · {longDay(j.date)}{slot(j) ? `, ${slot(j)}` : ''} · {j.city}</li>)}</ul>}
+          {h.upcoming.length === 0 ? <Empty>{COPY.home.upcomingEmpty}</Empty> : <ul className="space-y-2 text-sm">{h.upcoming.map((j) => <li key={j.id}><Link href={`/subcontractor/jobs/${j.id}`} className="underline">{j.job_number}</Link> · {j.service} · {longDay(j.date)}{slot(j.start, j.end) ? `, ${slot(j.start, j.end)}` : ''} · {j.city}</li>)}</ul>}
         </Card>
         <Card title={COPY.home.noticesTitle} action={h.unread ? <ActionForm action={readNotices} label={COPY.home.markRead} tone="quiet" /> : undefined}>
           {h.notices.length === 0 ? <Empty>{COPY.home.noticesEmpty}</Empty> : <ul className="space-y-2 text-sm" data-testid="sub-notices">{h.notices.map((n) => <li key={n.id} className={n.read ? 'text-slate-700' : 'font-semibold'}><Link href={n.url} className="underline">{n.title}</Link> · {when(n.at)}</li>)}</ul>}

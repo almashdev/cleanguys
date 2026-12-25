@@ -8,6 +8,7 @@ import type { ScreenProps } from '../../slice';
 import { useGo } from '../../nav';
 import { WeatherSource } from '../../ui/flag';
 import { ActForm, Go, Page, Pill, Section, useMe, useRead } from './parts';
+import { shortDay, slot } from '../../ui/month';
 
 // The site's /staff/schedule: the week board for Dispatch. Each company's days (hours, time off, jobs with any clash),
 // the jobs still to schedule, and the repeat visits. Sales and Finance read it.
@@ -35,17 +36,17 @@ export function StaffSchedule({ params }: Partial<ScreenProps>) {
           <Button kind="quiet" title="This week" onPress={() => setFrom('')} />
         </View>
         <Section title={`To schedule (${b.to_schedule.length})`} i={0}>
-          {b.to_schedule.length === 0 ? <Empty title="Every booked job has a company and a date." /> : b.to_schedule.map((j) => <Go key={j.id} title={j.job_number} detail={[j.service, j.city, j.preferred_date ? `asks for ${longDay(j.preferred_date)}` : null].filter(Boolean).join(' · ')} onPress={() => go('StaffJob', { id: j.id })} />)}
+          {b.to_schedule.length === 0 ? <Empty title="Every booked job has a company and a date." /> : b.to_schedule.map((j) => <Go key={j.id} title={j.job_number} detail={[j.service, j.city, j.preferred_date ? `asks for ${shortDay(j.preferred_date)}` : null].filter(Boolean).join(' · ')} onPress={() => go('StaffJob', { id: j.id })} />)}
         </Section>
         {b.crews.length === 0 ? <Empty title="No active company yet." /> : b.crews.map((c, i) => (
           <Section key={c.id} title={`${c.name}${c.teams > 1 ? ` (${c.teams} teams)` : ''}`} i={i + 1}>
             {c.days.map((d) => (
               <Card key={d.day}>
                 <P>{short(d.day)}</P>
-                <P quiet>{d.off_set ? `Time off${d.off ? `: ${d.off}` : ''}` : d.window ? `${d.window.starts} to ${d.window.ends}` : 'Day off'}</P>
+                <P quiet>{d.off_set ? `Time off${d.off ? `: ${d.off}` : ''}` : d.window ? slot(d.window.starts, d.window.ends) : 'Day off'}</P>
                 {d.jobs.map((j) => (
                   <View key={j.id}>
-                    <Go title={`${j.start ? `${j.start} to ${j.end}` : 'Any time'} · ${j.job_number}${j.series ? ' (repeat)' : ''}`} detail={`${j.service}${j.city ? `, ${j.city}` : ''}`} onPress={() => go('StaffJob', { id: j.id })} />
+                    <Go title={`${slot(j.start, j.end) || 'Any time'} · ${j.job_number}${j.series ? ' (repeat)' : ''}`} detail={`${j.service}${j.city ? `, ${j.city}` : ''}`} onPress={() => go('StaffJob', { id: j.id })} />
                     {j.clash ? <Note kind="bad">Clash: {j.clash}</Note> : null}
                     {j.weather ? <Note kind="warn">{`Weather: ${j.weather}`}</Note> : null}
                   </View>))}

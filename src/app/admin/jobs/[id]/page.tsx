@@ -7,6 +7,7 @@ import { adminJob } from '@/features/admin/legacy';
 import { plainWord } from '@/features/admin/words';
 import { ActionForm } from '@/features/staff/ActionForm';
 import { Card, Empty, PageTitle, Pill, when } from '@/features/staff/ui';
+import { slot } from '@/lib/clock';
 import { dollars, longDay } from '@/lib/money';
 import { saveDeskJob, sendDeskMessage } from '@/server/actions/admin-desk';
 import { makeInvoice } from '@/server/actions/staff';
@@ -35,7 +36,7 @@ export default async function AdminJobPage({ params }: { params: Promise<{ id: s
             <dl className="grid gap-4 sm:grid-cols-2">
               <Fact label={C.customer}>{job.customer_name ? <>{job.customer_name}<br /></> : null}<a href={`mailto:${job.customer_email}`} className="font-normal underline">{job.customer_email}</a></Fact>
               <Fact label={C.address}>{[a?.line1, a?.unit, a?.city, a?.postal ?? a?.postal_code].filter(Boolean).join(', ') || C.notSet}</Fact>
-              <Fact label={C.scheduled}>{job.scheduled_date ? `${longDay(job.scheduled_date)}${job.scheduled_time_start ? `, ${job.scheduled_time_start.slice(0, 5)}${job.scheduled_time_end ? ` to ${job.scheduled_time_end.slice(0, 5)}` : ''}` : ''}` : job.preferred_date ? `${C.notSet} (the client asks for ${longDay(job.preferred_date)})` : C.notSet}</Fact>
+              <Fact label={C.scheduled}>{job.scheduled_date ? `${longDay(job.scheduled_date)}${job.scheduled_time_start ? `, ${slot(job.scheduled_time_start, job.scheduled_time_end)}` : ''}` : job.preferred_date ? `${C.notSet} (the client asks for ${longDay(job.preferred_date)})` : C.notSet}</Fact>
               <Fact label={C.fleet}>{job.cleanguys_fleets?.name ?? C.unassigned}</Fact>
               <Fact label={C.quoted}>{cad(job.quoted_amount_cad)}</Fact>
               <Fact label={C.final}>{cad(job.final_amount_cad)}</Fact>

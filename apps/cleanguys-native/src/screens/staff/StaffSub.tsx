@@ -8,6 +8,7 @@ import { useGo } from '../../nav';
 import { ActForm, Facts, FilePhoto, Go, Page, Pill, Section, useMe, useRead, when } from './parts';
 import { DataChecks, type Issue } from './DataCheckPopup';
 import { FLAG_KINDS, SEVERITY, STATUS_WORDS, STEP_LABEL, docLabel } from './labels';
+import { shortDay } from '../../ui/month';
 
 // The site's /staff/subcontractors/[id]: one company. Answer the application, check its documents, its flags, jobs,
 // ratings and payouts, pause, resume or suspend it.
@@ -72,7 +73,7 @@ export function StaffSub({ params }: ScreenProps) {
         {dispatch ? <ActForm name="flagSub" label="Record a flag" kind="quiet" hidden={{ fleet_id: s.id }} onDone={done} fields={[
           { k: 'kind', label: 'About', type: 'select', options: FLAG_KINDS }, { k: 'severity', label: 'How serious', type: 'select', options: SEVERITY }, { k: 'note', label: 'What happened', max: 1000 }]} /> : null}
       </Section>
-      <Section title="Jobs" i={4}>{s.jobs.length === 0 ? <Empty title="No job yet." /> : s.jobs.map((j) => <Go key={j.id} title={j.job_number} detail={`${j.service} · ${j.date ? longDay(j.date) : 'no date'} · ${j.status.replace(/_/g, ' ')}`} onPress={() => go('StaffJob', { id: j.id })} />)}</Section>
+      <Section title="Jobs" i={4}>{s.jobs.length === 0 ? <Empty title="No job yet." /> : s.jobs.map((j) => <Go key={j.id} title={j.job_number} detail={`${j.service} · ${j.date ? shortDay(j.date) : 'no date'} · ${j.status.replace(/_/g, ' ')}`} onPress={() => go('StaffJob', { id: j.id })} />)}</Section>
       <Section title="Ratings" i={5}>{s.ratings.length === 0 ? <Empty title="No rating yet." /> : s.ratings.map((x, i) => <P key={i}>{`${x.stars} of 5 by ${x.by === 'staff' ? 'Dispatch' : 'the client'}${x.job_number ? ` on ${x.job_number}` : ''}${x.note ? `: ${x.note}` : ''}`}</P>)}</Section>
       <Section title="Company" i={6}>
         <Facts rows={[

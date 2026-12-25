@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { Button, P } from '@almash/kit/native-app/ui';
-import { dollars, longDay, n } from '../../api/staff';
+import { dollars, n } from '../../api/staff';
 import type { ScreenProps } from '../../slice';
 import { useGo } from '../../nav';
 import { beside } from '../../ui/split';
 import { Go, ListPage, useRead } from './parts';
 import { GuideTarget } from '../../guide-target';
+import { shortDay } from '../../ui/month';
 
 // The site's /staff/jobs: the Dispatch list. Booked jobs that still need a crew and a date first, then everything open.
 interface Row { id: string; job_number: string; status: string; service: string; client: string | null; city: string | null; date: string | null; preferred_date: string | null; crew: string | null; total_cents: number; waiting_changes: number }
@@ -23,7 +24,7 @@ function List({ params }: Partial<ScreenProps>) {
       top={<><P quiet>Pull down to find a job: job number, client, email, phone, street.</P><P>{`${n(rows.length, 'job')}${q ? ` matching "${q}"` : ''}`}</P>{q ? <Button kind="quiet" title="Clear" onPress={() => setQ('')} /> : null}</>}
       empty="No jobs here." keyOf={(j) => j.id}
       render={(j) => <GuideTarget name={j.id === rows[0]?.id ? 'job-open' : `job-open-${j.id}`} page="/staff/jobs"><Go title={`${j.job_number} · ${j.client ?? 'Client'}`} status={j.status} onPress={() => go('StaffJob', { id: j.id })}
-        detail={[j.service + (j.city ? ` · ${j.city}` : ''), j.date ? longDay(j.date) : j.preferred_date ? `asks for ${longDay(j.preferred_date)}` : 'no date yet', j.crew ?? 'no crew yet', dollars(j.total_cents), j.waiting_changes ? `${j.waiting_changes} change asked` : null].filter(Boolean).join(' · ')} /></GuideTarget>} />
+        detail={[j.service + (j.city ? ` · ${j.city}` : ''), j.date ? shortDay(j.date) : j.preferred_date ? `asks for ${shortDay(j.preferred_date)}` : 'no date yet', j.crew ?? 'no crew yet', dollars(j.total_cents), j.waiting_changes ? `${j.waiting_changes} change asked` : null].filter(Boolean).join(' · ')} /></GuideTarget>} />
   );
 }
 export const StaffJobs = beside({ opens: ['StaffJob'], title: 'Jobs', icon: 'jobs', empty: 'Choose a job to see it here.' }, List);

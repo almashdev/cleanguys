@@ -11,7 +11,7 @@ create function pg_temp.sched(p_job uuid, p_fleet uuid, p_day date, p_start text
 -- the calendar rules
 select test.eq('a company is free in its standard hours', app.crew_conflict((select c1 from k), (select wed from k), '09:00', '11:00'), null);
 select test.ok('Sunday is a day off by default', app.crew_conflict((select c1 from k), (select wed from k) + 4, '09:00', '11:00') like 'Does not work on Sundays');
-select test.ok('a window past the day is refused', app.crew_conflict((select c1 from k), (select wed from k), '17:00', '19:00') like 'Outside working hours (08:00 to 18:00)');
+select test.ok('a window past the day is refused', app.crew_conflict((select c1 from k), (select wed from k), '17:00', '19:00') like 'Outside working hours (8:00 a.m. to 6:00 p.m.)');
 select pg_temp.sched((select a from jj), (select c1 from k), (select wed from k), '09:00', '11:00');
 select test.eq('the job is scheduled with its company', (select fleet_id from public.cleanguys_jobs where id = (select a from jj)), (select c1 from k));
 select test.ok('the company is told the job is theirs', exists (select 1 from app.notification_outbox where template = 'subcontractor_job_confirmed' and to_address = 'sch1@example.test'));

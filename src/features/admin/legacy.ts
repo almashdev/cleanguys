@@ -31,7 +31,8 @@ export async function adminJob(me: DoorUser, id: string) {
 export interface CustomerRow { id: string; name: string | null; email: string; phone: string | null; city: string | null; is_commercial: boolean; company_name: string | null; created_at: string; jobs: number }
 export const adminCustomers = (me: DoorUser, o: { q?: string } = {}) => desk<CustomerRow[]>(me, 'customers', o);
 
-export interface Financials { totalRevenue: number; outstanding: number; platformFees: number; fleetPayouts: number; recent: Array<{ amount_cad: number; paid_at: string | null }> }
+export interface Receipt { amount_cad: number; paid_at: string | null; reference: string; how: string | null; client: string | null; job_id: string | null }
+export interface Financials { totalRevenue: number; outstanding: number; platformFees: number; fleetPayouts: number; recent: Receipt[] }
 export const adminFinancials = (me: DoorUser) => desk<Financials>(me, 'financials');
 
 export interface FleetRow { id: string; name: string; owner_email: string; phone: string | null; plan: string; status: string; platform_fee_pct: number; rating: number | null; review_count: number | null; stripe_account_id: string | null; services: string[] | null; service_areas: string[] | null; years_experience: number | null; paused_reason: string | null; created_at: string }
