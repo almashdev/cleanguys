@@ -201,7 +201,7 @@ export const CITY_COPY: Record<string, CityCopy> = {
       ['window-cleaning', 'A rebuilt house may have two-storey glass at the front and rear, while an older side-split is quicker. The year it was built is a useful clue.'],
       ['pressure-washing', 'Precast stone, stucco and interlock each need their own setting. Stucco gets a soft wash only, never a hard jet.'],
       ['gutter-cleaning', 'In Hogg\'s Hollow and on ravine streets, trees hang over the roofs. Two fall visits a few weeks apart keep downspouts open there.'],
-      ['snow-removal', 'If you manage a rental or a small plaza, put all the addresses on one request. Heated driveways still need the steps and sidewalk done.'],
+      ['snow-removal', 'If you look after a duplex or a small plaza, put all the addresses on one request. Heated driveways still need the steps and sidewalk done.'],
       ['spring-cleanup', 'Boulevard grass along busy roads takes the worst of the salt. We rake it, sweep the grit and leave the beds edged for planting.'],
       ['junk-removal', 'Renovations here leave a lot behind. Separate drywall, wood and metal if you can, and reserve the service elevator in a tower.']
     ],
