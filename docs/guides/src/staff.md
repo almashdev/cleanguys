@@ -84,15 +84,18 @@ Every form on the site lands in **Leads**, newest first.
 3. Tick **Rush** for a job inside the week (the surcharge is a setting). Add a **Promo or prize code** if the client has one, or set a **Hand-set price before tax** to replace the total of the lines.
 4. Press **Save the quote**. The totals, the HST and the deposit (on larger jobs) are worked out for you. A repeat client's rewards tier shows under **Contact** and comes off by itself. One discount per quote: the larger of the tier and the code. A hand-set price gets no tier discount.
 5. Press **Send to the client**. They get the quote by email with a private link to book it.
-6. The client picks a date, signs the service agreement online and pays any deposit. The job then appears in **Jobs** for Dispatch, and you get an alert.
+6. Need to change a quote that is out? Change it and press **Save and update the client's quote**. It goes out again at once with your note, the client signs the new price and an old pay link stops working. There is no need to withdraw it first. Untick **Tell the client by email** to save it quietly: the quote then says the change was not emailed, and **Email it now** sends it.
+7. The client picks a date, signs the service agreement online and pays any deposit. The job then appears in **Jobs** for Dispatch, and you get an alert.
 
 | Quote | What it means |
 | --- | --- |
-| draft | Not sent yet, or changed after it was sent: press **Send the changed quote** |
+| draft | Not sent yet: press **Send to the client** |
 | sent | With the client until its end date; one reminder goes three days before |
 | accepted | Signed (and the deposit paid): it is a job |
 | declined | The client said no; a To-do asks you to call |
 | expired | Ended unanswered; the lead is back with you with a To-do |
+
+A client can ask for a closed quote again with one tap. You get a To-do: reopen it, check the price and send it. A booked quote is not changed any more: change the price on its job.
 
 > Tip: The client said yes on the phone? Use **Book it now** with a short reason, such as agreed on the phone. Your name and the reason stay on the quote.
 
@@ -104,8 +107,9 @@ Every form on the site lands in **Leads**, newest first.
 1. Open **Jobs**. **To schedule** lists accepted quotes with no crew or date yet, each with a To-do. **Find a job** searches every job by number, client name, email, the last digits of a phone or the street.
 2. Open a job. Choose the **Crew**, the **Date** and the arrival window, then press **Schedule the job**. The client gets the crew and the window by email, a reminder the evening before, and the To-do closes itself.
 3. Under **Change requests**, answer a new date or added hours: choose Approve or Decline and press **Send the answer**. A decline needs a short note the client reads. An approved new date moves the job; approved hours are added to the bill at the hourly price.
-4. Extra work agreed on the day? Write it and its price under the money panel and press **Add the charge**. The client is emailed.
-5. When the job is done, press the invoice button: it bills what is left to pay, by email with a pay link.
+4. A price changed after booking? In the money panel choose **Add to the price** or **Take off the price**, write what for and the price before tax, and press **Change the price**. An open invoice follows it. On a paid job, more gets its own invoice and less becomes one refund that waits on **Approvals** and follows later changes. The client gets one email with the new total and what is left.
+   Untick **Tell the client by email** there, or when you schedule, to send nothing. The job then says so, and **Email it now** sends it.
+5. When the job is done, press the invoice button: it bills what is left to pay, by email with a pay link. A client can also pay from the account first, which makes the invoice. A job that is fully paid needs no invoice.
 6. A client reports a problem after the job? It is on **Problems on jobs** with their photos. Write the answer, or open **Come back and make it right**, choose the day and the crew and press **Book the free visit**. Nothing can be charged on that visit.
 7. Need to cancel? Write the reason the client reads and press **Cancel the job**. Everything they paid goes to Finance to refund.
 
@@ -180,8 +184,12 @@ CleanGuys does no work in house: every job is done by a subcontractor company. *
 2. A client paid by e-transfer, cash or cheque? Open the job, write the amount, choose how, and press **Record the payment**. The invoice closes when it is covered and the client gets a receipt. Your role has a limit per payment.
 3. To refund a card payment, open the job, choose the payment, write the amount and why, and press **Refund**. Up to the Finance limit it goes at once; above it, it waits on **Approvals** for an Admin.
 4. A refund of a gift card payment goes back on the gift card at once. **Payments**, **Gift cards** looks a card up, gives one free with a reason, records an e-transfer for one, sends it again or voids it. In the app both desks are in the menu, and a money action asks you to check the amount first.
-5. **Approvals** lists refunds that wait. You never approve one you asked for. Refunds owed after a cancellation wait here too: send them within your limit. **No clear answer yet** means the card company did not reply: press **Check again**. It is never sent twice.
+5. **Approvals** lists refunds that wait. You never approve one you asked for. Refunds owed after a cancellation wait here too: send them within your limit. A price that went down after it was paid waits here as a refund for the lower price. **No clear answer yet** means the card company did not reply: press **Check again**. It is never sent twice.
 6. Invoices past due are chased by themselves: an email the day after, an email and a text a week later, then a To-do for you to call.
+
+> Tip: The client says an e-Transfer was sent? You get a To-do. Check the bank, then **Record the payment** on the job; the To-do closes itself. A deposit on a quote: Sales book it first with **Book it now**.
+
+> Tip: A price went down and the client had paid by e-Transfer or cash? The job says how much to give back. Send it, then record it with the button in the yellow box on the job so the books and the client know.
 
 ## Accounting (Finance) {#accounting}
 > blurb: CleanGuys' own books: reports, the GST/HST return, expenses, entries, month close.

@@ -3,11 +3,11 @@ import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { completeSignature, createSignRequest, signPage } from '@almash/kit/esign';
-import { payLinkFacts, payLinkTrouble, settlePayLink, type FakePayments } from '@almash/kit/payments';
+import { isLinkToken, linkTokenHash, payLinkFacts, payLinkTrouble, settlePayLink, type FakePayments } from '@almash/kit/payments';
 import { planPaid } from '@almash/kit/plans/run';
 import { esignDb } from '@/integrations/esign';
 import { cardRefused, payDb, payments } from '@/integrations/payments';
-import { server, showable } from '@/lib/db';
+import { Refusal, server, showable } from '@/lib/db';
 import { clientIp, rateKey } from '@/server/request';
 import { busy, payLink, said, SLOW, TOKEN } from '@/server/pay-link';
 import { clientEmail } from '@/server/client';
@@ -58,8 +58,29 @@ export async function payDeposit(_: ClientState, f: FormData): Promise<ClientSta
   if (!TOKEN.test(token)) return { ok: false, message: 'That quote was not found.' };
   if (await busy('pay', 20)) return { ok: false, message: SLOW };
   let go: string;
-  try { go = await payLink('deposit_begin', token); } catch (e) { return { ok: false, message: said(e, 'Card payments are not available right now. Try again in a moment, or reply to your quote email.') }; }
+  try { go = await payLink('deposit_begin', token); } catch (e) {
+    // paid in another tab or by a colleague: the page that shows it, not an error
+    if (e instanceof Refusal && e.message.includes('already paid')) redirect(`/q/${token}`);
+    return { ok: false, message: said(e, 'Card payments are not available right now. Try again in a moment, or reply to your quote email.') }; }
   redirect(go);
+}
+/** A closed quote asked for again in one tap: Sales gets one To do, however often it is pressed. */
+export async function askQuoteAgain(_: ClientState, f: FormData): Promise<ClientState> {
+  const token = String(f.get('token') ?? '');
+  if (!TOKEN.test(token)) return { ok: false, message: 'That quote was not found.' };
+  if (await busy('quote-again', 10)) return { ok: false, message: SLOW };
+  try { await server('quote_again', { token }); } catch (e) { return { ok: false, message: said(e, 'That did not send. Try again.') }; }
+  revalidatePath(`/q/${token}`);
+  return { ok: true, message: 'Asked. We send a fresh quote by email within one business day.' };
+}
+/** A signed quote whose day has passed before the deposit was paid: a new day, the same price. */
+export async function pickNewDay(_: ClientState, f: FormData): Promise<ClientState> {
+  const token = String(f.get('token') ?? '');
+  if (!TOKEN.test(token)) return { ok: false, message: 'That quote was not found.' };
+  if (await busy('accept')) return { ok: false, message: SLOW };
+  try { await server('quote_day', { token, date: String(f.get('date') ?? '').slice(0, 10) }); } catch (e) { return { ok: false, message: said(e, 'That did not save. Try again.') }; }
+  revalidatePath(`/q/${token}`);
+  return { ok: true, message: 'Saved. Now pay the deposit to book it.' };
 }
 
 // ------------------------------------------------------------------ the agreement
@@ -100,8 +121,30 @@ export async function payInvoice(_: ClientState, f: FormData): Promise<ClientSta
   if (!TOKEN.test(token)) return { ok: false, message: 'That invoice was not found.' };
   if (await busy('pay', 20)) return { ok: false, message: SLOW };
   let go: string;
-  try { go = await payLink('invoice_pay_begin', token, tipOf(f)); } catch (e) { return { ok: false, message: said(e, 'Card payments are not available right now. Try again in a moment, or reply to the invoice email.') }; }
+  try { go = await payLink('invoice_pay_begin', token, tipOf(f)); } catch (e) {
+    if (e instanceof Refusal && /already paid|was cancelled/.test(e.message)) redirect(`/invoice/${token}`);
+    return { ok: false, message: said(e, 'Card payments are not available right now. Try again in a moment, or reply to the invoice email.') }; }
   redirect(go);
+}
+
+/** Pay on a finished job with no invoice yet: its invoice is made now, for what is owed now, and opens. */
+export async function payJob(_: ClientState, f: FormData): Promise<ClientState> {
+  const email = await mine();
+  if (!email) return { ok: false, message: 'Sign in again to continue.' };
+  const id = String(f.get('job_id') ?? '');
+  if (!TOKEN.test(id)) return { ok: false, message: 'That job was not found.' };
+  let go: string;
+  try { const x = await server<{ token: string | null }>('job_pay_open', { email, job_id: id }); go = x.token ? `/invoice/${x.token}` : `/account/jobs/${id}`; } catch (e) { return { ok: false, message: said(e, 'That did not open. Try again.') }; }
+  redirect(go);
+}
+/** The client says the e-Transfer is sent: Finance checks the bank, and the pages say it is on its way. */
+export async function sentETransfer(_: ClientState, f: FormData): Promise<ClientState> {
+  const link = String(f.get('link') ?? '');
+  if (!isLinkToken(link)) return { ok: false, message: 'That payment was not found.' };
+  if (await busy('pay', 20)) return { ok: false, message: SLOW };
+  try { await server('etransfer_sent', { token_sha256: await linkTokenHash(link) }); } catch (e) { return { ok: false, message: said(e, 'That did not save. Try again.') }; }
+  revalidatePath(`/pay/${link}`);
+  return { ok: true, message: 'Thank you. We check the bank and email you a receipt.' };
 }
 
 /** After the card was confirmed in the provider's frame (and on the pay page's return): read it back and settle. */

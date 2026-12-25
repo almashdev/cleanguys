@@ -9,7 +9,10 @@ type Call = Api['call'];
 const e = encodeURIComponent;
 
 export interface Labels { job: Record<string, string>; quote: Record<string, string>; invoice: Record<string, string>; steps: string[] }
+/** One open amount: the title, what it is, the amount and its due day. how says what to do instead of a Pay button (0159). */
+export interface Owed { key: string; kind: 'quote' | 'invoice' | 'job'; token: string | null; job_id: string | null; title: string; note?: string; cents: number; dueOn?: string | null; overdue?: boolean; href?: string | null; how?: string | null }
 export interface Account {
+  owed: Owed[];
   customer: { name: string | null; phone: string | null; address: string | null; city: string | null; texts_on?: boolean; birthday?: string | null } | null;
   rewards?: ClientRewards | null;
   quotes: Array<{ number: string; status: string; token: string; service: string; total_cents: number; expires_at: string | null; open: boolean; created_at: string }>;
@@ -22,6 +25,7 @@ export interface Account {
   labels: Labels;
 }
 export interface JobView {
+  owed: Owed[]; refunds: Array<{ cents: number; done: boolean; at: string }>;
   id: string; job_number: string; status: string; service: string; address: { line1?: string; city?: string; postal?: string } | null; date: string | null; start: string | null; end: string | null;
   preferred_date: string | null; crew: string | null; cancel_reason: string | null; alt_contact: { name: string | null; phone: string | null }; ics_url: string | null; tip_token: string | null; tipped_cents: number;
   lines: Array<{ label: string; quantity: number; total_cents: number }>; photos: Array<{ id: string; type: string; url: string }>;
@@ -45,18 +49,18 @@ export interface Ask { key: AskKey; label: string; options: Array<{ value: strin
 export type Details = Partial<Record<AskKey, string>>;
 export interface Estimate { lines: Array<{ service: string; low_cents: number; high_cents: number }>; low_cents: number; high_cents: number; needs: AskKey[]; later: string[] }
 export interface QuoteView {
-  gift_cents?: number; gift_ok?: boolean;
+  gift_cents?: number; gift_ok?: boolean; asked_again: boolean; day_passed: boolean; told: boolean;
   number: string; status: string; name: string | null; service: string; address: { line1?: string; city?: string; postal?: string } | null; open: boolean; min_date: string; chosen_date: string | null; preferred_date: string | null;
   subtotal_cents: number; rush: boolean; rush_cents: number; rush_pct: number; discount_code: string | null; discount_cents: number; discount_label: string | null; override_cents: number | null; tax_cents: number; tax_rate_bp: number;
   total_cents: number; deposit_cents: number; needs_deposit: boolean; note: string | null; expires_at: string | null; signed_at: string | null; deposit_paid_at: string | null; job_number: string | null;
   decline_reason: string | null; lines: Array<{ label: string; quantity: number; unit_cents: number; total_cents: number; kind: string }>;
   cancel: { free_hours: number; late_hours: number; mid_pct: number; late_pct: number }; updates: Array<{ label: string; at: string }>;
 }
-/** What a card payment asks for: the part a gift card paid already is off it, as on the website. */
+/** What a deposit still asks for: the part a gift card paid already is off it, as on the website. */
 export const toPay = (cents: number, gift?: number) => cents - (gift ?? 0);
 export interface InvoiceView {
   gift_cents?: number; gift_ok?: boolean;
-  number: string; status: string; kind: string; amount_cents: number; due_date: string | null; paid_at: string | null; job_number: string | null; service: string; date: string | null; first_name: string | null;
+  number: string; status: string; kind: string; amount_cents: number; left_cents: number; due_date: string | null; paid_at: string | null; job_number: string | null; service: string; date: string | null; first_name: string | null;
   lines: Array<{ label: string; quantity: number; total_cents: number }>; charges: Array<{ label: string; amount_cents: number; tax_cents: number }>; money: { total_cents: number; paid_cents: number; balance_cents: number };
   tip?: { on: boolean; max_cents: number; choices: Array<{ pct: number; cents: number }> };
 }
@@ -66,7 +70,7 @@ export interface RequestView { number: string; status: string; service: string; 
   services?: string[]; details?: Details; photos?: number; photos_max?: number; can_add_photos?: boolean; access_saved?: boolean; estimate?: Estimate | null }
 export type SignBlock = { t: 'h' | 'p' | 'li' | 'title'; text: string };
 export interface SignView { title: string; blocks: SignBlock[]; version: number; status: string; signer_name: string; subject: string; content_sha256: string; consent_text: string }
-export interface PayView { status: string; what: 'deposit' | 'invoice' | 'tip' | 'gift' | null; reason: string | null; reference: string; job_number: string | null; amount_cents: number; cards_off: boolean; etransfer: { email: string; message: string; amount: string; steps: string[] } | null; support_email: string }
+export interface PayView { status: string; what: 'deposit' | 'invoice' | 'tip' | 'gift' | null; reason: string | null; reference: string; job_number: string | null; amount_cents: number; told: boolean; cards_off: boolean; etransfer: { email: string; message: string; amount: string; steps: string[] } | null; support_email: string }
 export interface GuideView { guide: { title: string; blurb: string; site: string; sections: Array<{ slug: string; title: string; blurb: string; blocks: GuideBlock[] }> } | null }
 export type GuideBlock =
   | { t: 'h2' | 'h3' | 'p' | 'tip' | 'warn'; text: string; label?: string }
@@ -105,6 +109,9 @@ export function makeClientApi(call: Call) {
     quoteAccept: (token: string, date: string, terms: boolean) => pub<{ sign_token: string }>('POST', `/client/quote/${e(token)}/accept`, { date, terms }),
     quoteDecline: (token: string, reason: string) => pub<Message>('POST', `/client/quote/${e(token)}/decline`, { reason }),
     quoteDeposit: (token: string) => pub<{ pay_token: string }>('POST', `/client/quote/${e(token)}/deposit`, {}),
+    quoteAgain: (token: string) => pub<Message>('POST', `/client/quote/${e(token)}/again`, {}),
+    quoteDay: (token: string, date: string) => pub<Message>('POST', `/client/quote/${e(token)}/day`, { date }),
+    paySent: (token: string) => pub<Message>('POST', `/client/pay/${e(token)}/sent`, {}),
     sign: (token: string) => pub<SignView>('GET', `/client/sign/${e(token)}`),
     signNow: (token: string, b: { signed_name: string; consent: boolean; content: string; strokes?: Array<Array<[number, number]>> }) => pub<{ signed: boolean }>('POST', `/client/sign/${e(token)}`, b),
     pay: (token: string) => pub<PayView>('GET', `/client/pay/${e(token)}`),
@@ -117,6 +124,7 @@ export function makeClientApi(call: Call) {
     account: () => me<Account>('GET', '/client/account'),
     job: (id: string) => me<JobView>('GET', `/client/jobs/${e(id)}`),
     jobChange: (id: string, b: { kind: 'reschedule' | 'add_hours'; date?: string; hours?: string; note?: string }) => me<Message>('POST', `/client/jobs/${e(id)}/change`, b),
+    jobPay: (id: string) => me<{ token: string | null }>('POST', `/client/jobs/${e(id)}/pay`, {}),
     jobCancel: (id: string, fee: number, reason: string) => me<Message>('POST', `/client/jobs/${e(id)}/cancel`, { fee, reason, confirm: true }),
     jobContact: (id: string, name: string, phone: string) => me<Message>('POST', `/client/jobs/${e(id)}/contact`, { name, phone }),
     jobRate: (id: string, stars: number, note: string) => me<Message>('POST', `/client/jobs/${e(id)}/rate`, { stars: String(stars), note }),
@@ -144,8 +152,8 @@ export const hhmm = (t: string | null): string => (t ? clock(t) : '');
 export const isDay = (s: string): boolean => /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(new Date(`${s}T12:00:00Z`).getTime());
 export const DONE_JOB = new Set(['completed', 'invoiced', 'paid', 'cancelled']);
 /** The three parts of the account home: what to pay, open quotes, jobs not done. Same filters as the website's page. */
-export function homeParts(a: Pick<Account, 'quotes' | 'jobs' | 'invoices'>) {
-  return { toPay: a.invoices.filter((i) => i.status !== 'paid' && i.status !== 'void'), quotes: a.quotes.filter((q) => q.open), jobs: a.jobs.filter((j) => !DONE_JOB.has(j.status)) };
+export function homeParts(a: Pick<Account, 'quotes' | 'jobs' | 'owed'>) {
+  return { owed: a.owed, total: a.owed.reduce((n, r) => n + r.cents, 0), quotes: a.quotes.filter((q) => q.open), jobs: a.jobs.filter((j) => !DONE_JOB.has(j.status)) };
 }
 /** Step index of a job in the progress bar, or -1 (an assigned job counts as scheduled, an invoiced one as completed). */
 export function jobStep(status: string, steps: readonly string[]): number { return steps.indexOf(status === 'assigned' ? 'scheduled' : status === 'invoiced' ? 'completed' : status); }

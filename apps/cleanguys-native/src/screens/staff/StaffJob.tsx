@@ -27,10 +27,11 @@ interface Job {
   lines: Array<{ label: string; quantity: number; total_cents: number }>;
   changes: Array<{ id: string; kind: string; new_date: string | null; hours: number | null; note: string | null; status: string; answer: string | null; created_at: string }>;
   todos: Array<{ id: string; title: string; done_at: string | null }>;
-  money: { total_cents: number; paid_cents: number; balance_cents: number; payments: Pay[]; charges: Array<{ id: string; kind: string; label: string; amount_cents: number; tax_cents: number; invoiced: boolean; evidence_status: string; override_reason: string | null;
+  money: { total_cents: number; paid_cents: number; balance_cents: number; payments: Pay[]; charges: Array<{ id: string; kind: string; label: string; amount_cents: number; tax_cents: number; invoiced: boolean; emailed: boolean; evidence_status: string; override_reason: string | null;
       evidence: { photos: number; photos_needed: number; how: string; missing: string[]; items: Ev[] } | null }>;
     invoices: Array<{ id: string; number: string; amount_cents: number; status: string; due_date: string | null; token: string }>; refunds: Array<{ id: string; amount_cents: number; reason: string; status: string; asked_by: string; error: string | null }> };
   cancel: { fee_cents: number; refund_cents: number; paid_cents: number }; refund_limit_cents: number; manual_limit_cents: number | null;
+  to_invoice_cents: number; hand_back_cents: number; not_emailed: boolean; history: Array<{ summary: string; at: string }>;
   weather: { why: string; summary: string | null; next: string | null } | null;
   clash: string | null; free: Array<{ id: string; name: string; why: string | null; next: { date: string; start: string } | null }> | null;
   notes_crew: Array<{ body: string; at: string; by: string | null; crew: boolean }>; clock: Array<{ in: string; out: string | null; minutes: number | null; at_in: boolean; at_out: boolean }>;
@@ -109,7 +110,6 @@ export function StaffJob({ params }: ScreenProps) {
   if (!j) return <Page title="Job" loading={r.loading} error={r.error ?? (r.loading ? null : 'That job was not found.')} reload={r.reload} />;
   const role = me?.role ?? null;
   const ok = (...roles: Array<'sales' | 'dispatch' | 'finance'>) => can(role, ...roles);
-  const open = !['cancelled', 'paid'].includes(j.status);
   const cards = j.money.payments.filter((p) => p.kind === 'charge' && p.status === 'succeeded' && p.captured_cents > p.refunded_cents);
   const where = [j.address?.line1, j.address?.city, j.address?.postal].filter(Boolean).join(', ');
   const done = () => r.reload();
@@ -134,7 +134,7 @@ export function StaffJob({ params }: ScreenProps) {
           <ActForm key={day} name="scheduleJob" guide="job-schedule" label={j.date ? 'Save the new schedule' : 'Schedule the job'} hidden={{ job_id: j.id }} onDone={done} fields={[
             { k: 'fleet_id', label: 'Crew', type: 'select', init: j.fleet_id ?? '', options: [['', 'Choose a crew'], ...j.crews.map((c) => [c.id, c.name] as const)] },
             { k: 'date', label: 'Date', type: 'date', init: day || (j.date ?? j.preferred_date ?? '') }, { k: 'start', label: 'Arrives from', type: 'time', init: j.start?.slice(0, 5) ?? '' },
-            { k: 'end', label: 'Until', type: 'time', init: j.end?.slice(0, 5) ?? '' }, { k: 'force', label: 'Book anyway', type: 'switch' }]} />
+            { k: 'end', label: 'Until', type: 'time', init: j.end?.slice(0, 5) ?? '' }, { k: 'force', label: 'Book anyway', type: 'switch' }, { k: 'tell', label: 'Tell the client by email', type: 'switch', init: true }]} />
           <P quiet>The client is emailed the crew and the window, gets a reminder the evening before, and the To-do closes itself. A crew that is not free is refused unless you tick Book anyway; a clash alerts Dispatch.</P>
         </> : null}
         {j.clash ? <Note kind="bad">Calendar clash: {j.clash}</Note> : null}
@@ -156,17 +156,19 @@ export function StaffJob({ params }: ScreenProps) {
           </View>))}
       </Section>
       <Section title="Money" i={2}>
-        <Facts rows={[['Total with HST', dollars(j.money.total_cents)], ['Paid', dollars(j.money.paid_cents)], ['Left to pay', dollars(j.money.balance_cents)]]} />
+        <Facts rows={[['Total with HST', dollars(j.money.total_cents)], ['Paid', dollars(j.money.paid_cents)], ['Left to pay', j.money.balance_cents < 0 ? `Nothing: ${dollars(-j.money.balance_cents)} too much was paid` : dollars(j.money.balance_cents)]]} />
+        {j.not_emailed && j.status !== 'cancelled' && ok('dispatch', 'finance') ? <><P>A change of this job was not emailed to the client.</P><ActForm name="tellJob" label="Email it now" hidden={{ job_id: j.id }} onDone={done} /></> : null}
         <P>Payments</P>
         {j.money.payments.length ? j.money.payments.map((p) => <P key={p.id} quiet>{[when(p.created_at), dollars(p.amount_cents), p.kind === 'manual' ? p.method : p.card ?? 'card', p.status.replace(/_/g, ' '), p.refunded_cents ? `refunded ${dollars(p.refunded_cents)}` : null, p.error, p.reference].filter(Boolean).join(' · ')}</P>) : <Empty title="No payment yet." />}
         <P>Invoices</P>
         {j.money.invoices.length ? j.money.invoices.map((i) => <P key={i.id} quiet>{[i.number, dollars(i.amount_cents), i.status.replace(/_/g, ' '), i.due_date ? `due ${shortDay(i.due_date)}` : null].filter(Boolean).join(' · ')}</P>) : <Empty title="No invoice yet." />}
-        {j.money.charges.length ? <><P>Extra charges</P>{j.money.charges.map((c) => <P key={c.id} quiet>{`${c.label} · ${dollars(c.amount_cents)} plus ${dollars(c.tax_cents)} HST${c.invoiced ? ' · invoiced' : ''}${c.evidence_status === 'needs_evidence' ? ' · blocked: waiting for evidence' : c.evidence_status === 'overridden' ? ' · evidence overridden by an Admin' : ''}`}</P>)}</> : null}
+        {j.money.charges.length ? <><P>Price changes</P>{j.money.charges.map((c) => <P key={c.id} quiet>{`${c.label} · ${c.amount_cents < 0 ? `minus ${dollars(-c.amount_cents)} and ${dollars(-c.tax_cents)} HST` : `${dollars(c.amount_cents)} plus ${dollars(c.tax_cents)} HST`}${c.invoiced ? ' · invoiced' : ''}${c.emailed ? '' : ' · not emailed'}${c.evidence_status === 'needs_evidence' ? ' · blocked: waiting for evidence' : c.evidence_status === 'overridden' ? ' · evidence overridden by an Admin' : ''}`}</P>)}</> : null}
         {j.money.refunds.length ? <><P>Refunds</P>{j.money.refunds.map((x) => <P key={x.id} quiet>{[dollars(x.amount_cents), x.reason, x.asked_by, x.status.replace(/_/g, ' '), x.error].filter(Boolean).join(' · ')}</P>)}</> : null}
-        {open && ok('dispatch', 'finance') && j.money.balance_cents > 0 ? <ActForm name="makeInvoice" label={`Invoice the ${dollars(j.money.balance_cents)} left`} hidden={{ job_id: j.id }} onDone={done} /> : null}
-        {j.status !== 'cancelled' && ok('dispatch', 'finance') ? <ActForm name="addCharge" label="Add the charge" kind="quiet" hidden={{ job_id: j.id }} onDone={done} fields={[
-          { k: 'label', label: 'Extra work (agreed with the client)', max: 120, need: 'the extra work' }, { k: 'amount', label: 'Price before tax ($)', type: 'money', need: 'the price' }]} /> : null}
-        {open && ok('finance') && j.money.balance_cents > 0 ? <>
+        {j.hand_back_cents > 0 && ok('finance') ? <><P>{`The price went down and the client paid by hand. Send ${dollars(j.hand_back_cents)} back by e-Transfer or cash, then record it here.`}</P><ActForm name="gaveBack" label={`I gave back ${dollars(j.hand_back_cents)}`} hidden={{ job_id: j.id, amount: (j.hand_back_cents / 100).toFixed(2) }} onDone={done} /></> : null}
+        {j.status !== 'cancelled' && ok('dispatch', 'finance') && j.to_invoice_cents > 0 ? <ActForm name="makeInvoice" label={`Invoice the ${dollars(j.to_invoice_cents)} left`} hidden={{ job_id: j.id }} onDone={done} /> : null}
+        {j.status !== 'cancelled' && ok('dispatch', 'finance') ? <ActForm name="addCharge" label="Change the price" kind="quiet" hidden={{ job_id: j.id }} onDone={done} fields={[
+          { k: 'kind', label: 'Change', type: 'select', options: [['extra', 'Add to the price'], ['less', 'Take off the price']] }, { k: 'label', label: 'What for (the client reads it)', max: 120, need: 'what it is for' }, { k: 'amount', label: 'Price before tax ($)', type: 'money', need: 'the price' }, { k: 'tell', label: 'Tell the client by email', type: 'switch', init: true }]} /> : null}
+        {j.status !== 'cancelled' && ok('finance') && j.money.balance_cents > 0 ? <>
           <ActForm name="recordPayment" label="Record the payment" kind="quiet" hidden={{ job_id: j.id }} onDone={done} fields={[
             { k: 'amount', label: 'Received ($)', type: 'money', need: 'the amount' }, { k: 'method', label: 'How', type: 'select', options: METHODS }, { k: 'note', label: 'Note', max: 200 }]} />
           {j.manual_limit_cents ? <P quiet>Your role can record up to {dollars(j.manual_limit_cents)} at a time.</P> : null}
@@ -258,6 +260,7 @@ export function StaffJob({ params }: ScreenProps) {
           <P quiet>The client is emailed and texted, and everything paid ({dollars(j.cancel.paid_cents)}) goes to Finance to refund.</P>
           <ActForm name="cancelJobStaff" label="Cancel the job" kind="quiet" hidden={{ job_id: j.id }} onDone={done} fields={[{ k: 'reason', label: 'Reason the client reads', max: 300, need: 'the reason' }]} />
         </Section>) : null}
+      <Section title="History" i={12}>{j.history.length ? j.history.map((h, i) => <P key={i} quiet>{`${h.summary} · ${when(h.at)}`}</P>) : <Empty title="Nothing yet." />}</Section>
     </Page>
   );
 }

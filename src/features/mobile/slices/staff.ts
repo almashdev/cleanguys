@@ -214,6 +214,8 @@ const a = (call: DoorCall, name: string, params: (p: P) => P, done: Act['done'],
 const linesOf = (p: P) => (Array.isArray(p.lines) ? (p.lines as unknown[]) : []).slice(0, 30).map(obj)
   .map((l) => ({ label: v(l, 'label', 120), kind: v(l, 'kind', 20) || 'service', quantity: v(l, 'quantity', 20) || '1', unit: v(l, 'unit', 20), service_slug: v(l, 'service_slug', 60) }))
   .filter((l) => l.label || l.unit);
+/** Tell the client by email. An app from before this switch sends nothing, and tells as it always did. */
+const tells = (p: Record<string, unknown>) => p.tell === undefined || on(p, 'tell');
 /** Every action the app may run: the same door call, parameters and answer as the site's server action of that name
  *  (src/server/actions/staff.ts and subs-staff.ts). The database checks the role, the limits and the rule. */
 export const ACTS: Record<string, Act> = {
@@ -222,12 +224,12 @@ export const ACTS: Record<string, Act> = {
   addLeadNote: a('staff_do', 'lead_note', (p) => ({ id: v(p, 'id'), body: str(p, 'body') }), 'Note saved.'),
   closeTodo: a('staff_do', 'todo_close', (p) => ({ id: v(p, 'id') }), 'Done.'),
   draftQuote: a('staff_do', 'quote_draft', (p) => ({ request_id: v(p, 'request_id') }), 'Draft made.', { returns: 'id' }),
-  saveQuote: a('staff_do', 'quote_save', (p) => ({ id: v(p, 'id'), lines: linesOf(p), rush: on(p, 'rush'), code: str(p, 'code'), total: str(p, 'total'), note: str(p, 'note') }), 'Saved. The totals are worked out again.'),
+  saveQuote: a('staff_do', 'quote_save', (p) => ({ id: v(p, 'id'), lines: linesOf(p), rush: on(p, 'rush'), code: str(p, 'code'), total: str(p, 'total'), note: str(p, 'note'), tell: tells(p) }), 'Saved. The totals are worked out again, and a quote that was sent is updated for the client.'),
   sendQuote: a('staff_do', 'quote_send', (p) => ({ id: v(p, 'id') }), 'Sent. The client has the quote by email.'),
   withdrawQuote: a('staff_do', 'quote_withdraw', (p) => ({ id: v(p, 'id'), reason: str(p, 'reason') }), 'Withdrawn. The client was told.'),
   reopenQuote: a('staff_do', 'quote_reopen', (p) => ({ id: v(p, 'id') }), 'Reopened as a draft.'),
   bookQuoteNow: a('staff_do', 'quote_book_now', (p) => ({ id: v(p, 'id'), reason: str(p, 'reason'), date: str(p, 'date') }), 'Booked. The job is on the Dispatch list.'),
-  scheduleJob: a('staff_do', 'job_schedule', (p) => ({ id: str(p, 'job_id'), fleet_id: str(p, 'fleet_id'), date: str(p, 'date'), start: str(p, 'start'), end: str(p, 'end'), force: on(p, 'force') }), 'Scheduled. The client and the company have the date by email.'),
+  scheduleJob: a('staff_do', 'job_schedule', (p) => ({ id: str(p, 'job_id'), fleet_id: str(p, 'fleet_id'), date: str(p, 'date'), start: str(p, 'start'), end: str(p, 'end'), force: on(p, 'force'), tell: tells(p) }), (p) => (tells(p) ? 'Scheduled. The client and the company have the date by email.' : 'Scheduled. The company has the date by email; the client was not emailed.')),
   repeatJob: a('staff_do', 'series_make', (p) => ({ id: str(p, 'job_id'), every_weeks: str(p, 'every_weeks'), until: str(p, 'until') }), 'The job repeats. The client was emailed; each visit is made ahead of time.'),
   setSeries: a('staff_do', 'series_status', (p) => ({ id: v(p, 'id'), status: str(p, 'status'), reason: str(p, 'reason') }), 'Saved.'),
   recordTip: a('staff_do', 'tip_record', (p) => ({ job_id: str(p, 'job_id'), amount: str(p, 'amount'), method: str(p, 'method'), note: str(p, 'note') }), 'Tip recorded and split.'),
@@ -246,7 +248,9 @@ export const ACTS: Record<string, Act> = {
   closeMonth: a('staff_do', 'ledger_period', (p) => ({ month: str(p, 'month'), action: str(p, 'action') }), (p) => (str(p, 'action') === 'reopen' ? 'Reopened.' : 'Closed.')),
   addJobNote: a('staff_do', 'job_note', (p) => ({ id: str(p, 'job_id'), body: str(p, 'body') }), 'Note saved. The company sees it on the job.'),
   makeInvoice: a('staff_do', 'invoice_make', (p) => ({ job_id: str(p, 'job_id') }), 'Invoice made and emailed to the client.'),
-  addCharge: a('staff_do', 'job_charge_add', (p) => ({ job_id: str(p, 'job_id'), label: str(p, 'label'), amount: str(p, 'amount'), kind: 'extra' }), 'Charge added and the client told.'),
+  addCharge: a('staff_do', 'job_charge_add', (p) => ({ job_id: str(p, 'job_id'), label: str(p, 'label'), amount: str(p, 'amount'), kind: str(p, 'kind') === 'less' ? 'less' : 'extra', tell: tells(p) }), (p) => `Price changed. ${tells(p) ? 'The client was told in one email.' : 'The client was not emailed.'}`),
+  tellJob: a('staff_do', 'job_tell', (p) => ({ job_id: str(p, 'job_id') }), 'Emailed to the client.'),
+  gaveBack: a('staff_do', 'refund_hand_done', (p) => ({ job_id: str(p, 'job_id'), amount: str(p, 'amount') }), 'Recorded. The client has a receipt by email.', { money: 'grace' }),
   answerChange: a('staff_do', 'job_change_decide', (p) => ({ id: v(p, 'id'), approve: str(p, 'answer') === 'approve', answer: str(p, 'note') }), 'Answered. The client was emailed.'),
   cancelJobStaff: a('staff_do', 'job_cancel', (p) => ({ id: str(p, 'job_id'), reason: str(p, 'reason') }), 'Cancelled. The client was told and any refund is on Approvals.'),
   askRefund: a('staff_do', 'refund_ask', (p) => ({ job_id: str(p, 'job_id'), payment_id: str(p, 'payment_id'), amount: str(p, 'amount'), reason: str(p, 'reason') }), 'Refund asked. {waiting}', { money: 'refund' }),

@@ -2,6 +2,13 @@ import type { ReleaseNote } from '@almash/kit/whatsnew';
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the release name is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
+  { release: 'p2026-12-25j', date: '2026-12-25', summary: 'Change a quote or a price without withdrawing it first, with or without an email.',
+    items: [
+      'Sales: change a quote that is out and save it. The client gets the new version at once, with your note, and an old pay link stops working.',
+      'Dispatch and Finance: Change the price on a job adds to it or takes off it. The open invoice follows. After payment, less becomes one refund that waits on Approvals.',
+      'Everyone: untick Tell the client by email to save quietly. The quote or job says it was not emailed, and Email it now sends it.',
+      'Finance: a client can say an e-Transfer was sent. You get a To-do to check the bank, and recording the payment closes it.'
+    ] },
   { release: 'p2026-12-25i', date: '2026-12-25', summary: 'Pick many photos at once and carry on while they send.',
     items: [
       'Dispatch and Finance: on a job, pick all the photos of a fee or a damage claim together. You can open another page: the evidence saves by itself when they arrive.',

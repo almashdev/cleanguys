@@ -5,6 +5,7 @@ import { Card, Empty, PageTitle, Pill, when } from '@/features/staff/ui';
 import { door, Refusal } from '@/lib/db';
 import { dollars, longDay } from '@/lib/money';
 import { bookQuoteNow, reopenQuote, saveQuote, sendQuote, withdrawQuote } from '@/server/actions/staff';
+import { TellClient } from '@/features/staff/TellClient';
 import { requireStaff } from '@/server/session';
 import { RequestBits, type RequestInfo } from '@/features/quote/RequestBits';
 import { staffTierLine, type RewardStatus } from '@/features/client/rewards';
@@ -18,13 +19,14 @@ interface Quote {
   tax_cents: number; total_cents: number; deposit_cents: number; note: string | null; sent_at: string | null; expires_at: string | null; signed_at: string | null; deposit_paid_at: string | null;
   decline_reason: string | null; job_id: string | null; job_number: string | null; booked_by: string | null; book_reason: string | null; lead_id: string | null; sign_status: string | null;
   request: (RequestInfo & { property_type: string; notes: string | null }) | null;
+  emailed: boolean;
   lines: Line[]; services: Array<{ slug: string; name: string; from_cents: number | null }>; history: Array<{ summary: string; at: string }>;
 }
 const input = 'mt-1 block min-h-11 rounded-md border border-slate-300 bg-white px-2';
 const cents = (c: number) => (c / 100).toFixed(2);
 
 // The quote builder: lines (services and add-ons), rush, a code, a hand-set price and a note for the client. The
-// totals and the deposit are worked out by the database on every save; a sent quote that changes goes back to draft.
+// totals and the deposit are worked out by the database on every save; a sent quote that changes goes out again at once.
 export default async function QuotePage({ params }: { params: Promise<{ id: string }> }) {
   const me = await requireStaff('/staff/quotes');
   const { id } = await params;
@@ -42,7 +44,7 @@ export default async function QuotePage({ params }: { params: Promise<{ id: stri
         <div className="min-w-0 space-y-6 lg:col-span-2">
           <Card title="Lines" action={<Pill value={q.status === 'pending' ? 'draft' : q.status} />}>
             {editable ? (
-              <ActionForm action={saveQuote} guide="quote-save" label="Save the quote" hidden={{ id: q.id }}>
+              <ActionForm action={saveQuote} guide="quote-save" label={q.status === 'sent' ? 'Save and update the client\'s quote' : 'Save the quote'} hidden={{ id: q.id }}>
                 <div className="w-full min-w-0 max-w-full overflow-x-auto" tabIndex={0} role="region" aria-label="Lines of the quote">
                   <table className="w-full min-w-[560px] text-sm"><thead><tr className="text-left text-slate-700"><th className="py-1">Work</th><th>Type</th><th>Qty</th><th>Price each ($)</th></tr></thead>
                     <tbody>{rows.map((l, i) => (
@@ -58,6 +60,7 @@ export default async function QuotePage({ params }: { params: Promise<{ id: stri
                 <label className="text-sm font-semibold">Promo or prize code<input name="code" defaultValue={q.discount_code ?? ''} maxLength={20} className={`${input} w-40 uppercase`} /></label>
                 <label className="text-sm font-semibold">Hand-set price before tax ($, optional)<input name="total" defaultValue={q.override_cents ? cents(q.override_cents) : ''} inputMode="decimal" className={`${input} w-40`} /></label>
                 <label className="w-full text-sm font-semibold">Note for the client (optional)<textarea name="note" rows={2} maxLength={1000} defaultValue={q.note ?? ''} className="mt-1 block w-full rounded-md border border-slate-300 p-2" /></label>
+                {q.status === 'sent' ? <TellClient /> : null}
               </ActionForm>
             ) : (
               <ul className="space-y-1 text-sm">{q.lines.map((l, i) => <li key={i} className="flex justify-between"><span>{l.label}{Number(l.quantity) !== 1 ? ` x ${Number(l.quantity)}` : ''}</span><span>{dollars(l.total_cents)}</span></li>)}</ul>
@@ -81,7 +84,8 @@ export default async function QuotePage({ params }: { params: Promise<{ id: stri
             <div className="space-y-4">
               {q.status === 'pending' ? <ActionForm action={sendQuote} guide="quote-send" label={q.sent_at ? 'Send the changed quote' : 'Send to the client'} hidden={{ id: q.id }} /> : null}
               {q.status === 'sent' ? <p className="text-sm text-slate-700">Sent {when(q.sent_at)}, open until {when(q.expires_at)}. {q.signed_at ? `Signed ${when(q.signed_at)}${q.deposit_cents ? ', deposit not paid yet' : ''}.` : 'Not signed yet.'}</p> : null}
-              {q.status === 'accepted' ? <p className="text-sm">Booked as <Link href={`/staff/jobs/${q.job_id}`} className="font-semibold underline">job {q.job_number}</Link>{q.chosen_date ? ` for ${longDay(q.chosen_date)}` : ''}.{q.booked_by ? ` Booked by ${q.booked_by}: ${q.book_reason}.` : ''}</p> : null}
+              {q.status === 'sent' ? <div className="space-y-2">{q.emailed ? null : <p className="text-sm font-semibold text-amber-900" data-testid="not-emailed">The last change was not emailed. The client's page already shows it.</p>}<ActionForm action={sendQuote} label={q.emailed ? 'Email it again' : 'Email it now'} tone={q.emailed ? 'quiet' : 'primary'} hidden={{ id: q.id }} /></div> : null}
+              {q.status === 'accepted' ? <p className="text-sm">Booked as <Link href={`/staff/jobs/${q.job_id}`} className="font-semibold underline">job {q.job_number}</Link>{q.chosen_date ? ` for ${longDay(q.chosen_date)}` : ''}. Change its price on the job.{q.booked_by ? ` Booked by ${q.booked_by}: ${q.book_reason}.` : ''}</p> : null}
               {q.status === 'declined' ? <p className="text-sm">Declined{q.decline_reason ? `: ${q.decline_reason}` : ''}.</p> : null}
               {editable ? (
                 <ActionForm action={bookQuoteNow} label="Book it now" tone="quiet" hidden={{ id: q.id }}>
