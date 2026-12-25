@@ -4,7 +4,7 @@ import { DAY_NAMES, isClock, isDay, longDay, type Calendar } from '../../api/cre
 import { useGo } from '../../nav';
 import { DateField, ScrollSheet } from '../../ui/fields';
 import { space } from '@almash/kit/native-app/theme';
-import { torontoToday } from '../../ui/month';
+import { torontoToday, shortDay, slot } from '../../ui/month';
 import { JobCard } from './JobCard';
 import { Missing, PageList, Result, Tick, crewApi, useAct, useLoad, Waiting } from './parts';
 
@@ -27,7 +27,7 @@ export function CrewCalendar() {
     <H1 key="t">{c.copy.title}</H1>, <P key="s" quiet>{c.copy.sub}</P>,
     <H2 key="nh">{c.copy.nextTitle}</H2>,
     ...c.days.map((d, i) => (
-      <Reveal key={d.day} i={i}><Card><P>{longDay(d.day)}</P><P quiet>{d.off ? 'Time off' : d.window ? `${d.window.starts} to ${d.window.ends}` : 'Day off'}</P>
+      <Reveal key={d.day} i={i}><Card><P>{longDay(d.day)}</P><P quiet>{d.off ? 'Time off' : d.window ? slot(d.window.starts, d.window.ends) : 'Day off'}</P>
         {d.jobs.map((j) => <JobCard key={j.id} j={j} open={(id) => go('CrewJob', { id })} />)}</Card></Reveal>)),
     <Card key="hours"><H2>{c.copy.hoursTitle}</H2><P quiet>{c.copy.hours}</P>
       {DAY_NAMES.map((n, d) => (
@@ -39,7 +39,7 @@ export function CrewCalendar() {
         onPress={() => a.run('hours', () => crewApi.saveHours({ hours: Object.fromEntries(DAY_NAMES.map((_, d) => [String(d), h[String(d)]!.on ? [h[String(d)]!.start, h[String(d)]!.end] as [string, string] : null])), teams: t }), async () => { setHours(null); setTeams(null); await reload(); })} />
     </Card>,
     <Card key="off"><H2>{c.copy.offTitle}</H2>
-      {c.off.length ? c.off.map((o) => <Row key={o.id} title={`${longDay(o.from)}${o.to !== o.from ? ` to ${longDay(o.to)}` : ''}`} detail={o.reason ?? ''} trailing="Remove" onPress={() => a.run('rm', () => crewApi.removeTimeOff(o.id), reload)} />) : <P quiet>{c.copy.offEmpty}</P>}
+      {c.off.length ? c.off.map((o) => <Row key={o.id} title={`${shortDay(o.from)}${o.to !== o.from ? ` to ${shortDay(o.to)}` : ''}`} detail={o.reason ?? ''} trailing="Remove" onPress={() => a.run('rm', () => crewApi.removeTimeOff(o.id), reload)} />) : <P quiet>{c.copy.offEmpty}</P>}
       <Button kind="quiet" title="Add time off" onPress={() => setAdding(true)} />
       <P quiet>{c.copy.offNote}</P>
     </Card>,

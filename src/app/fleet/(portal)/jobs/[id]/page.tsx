@@ -8,6 +8,7 @@ import { payWords, StatusPill, type CrewJobRow } from '@/features/site-pages/Fle
 import { ActionForm } from '@/features/staff/ActionForm';
 import { Card, Empty, PageTitle, when } from '@/features/staff/ui';
 import { ClockForm } from '@/features/subs/ClockForm';
+import { hhmm } from '@/lib/clock';
 import { longDay } from '@/lib/money';
 import { crewMessage, crewPhoto, crewStep } from '@/server/actions/crew';
 import { crewCall, withSignedUrls } from '@/server/legacy-portal';
@@ -37,7 +38,7 @@ export default async function FleetJobPage({ params }: { params: Promise<{ id: s
       <div className="space-y-6">
         <Card title="The job" action={<StatusPill status={j.status} />}>
           <dl className="grid gap-4 sm:grid-cols-2">
-            <Fact label="Date">{j.scheduled_date ? `${longDay(j.scheduled_date)}${j.time_start ? `, from ${j.time_start.slice(0, 5)}` : ''}` : 'Not set yet'}</Fact>
+            <Fact label="Date">{j.scheduled_date ? `${longDay(j.scheduled_date)}${j.time_start ? `, from ${hhmm(j.time_start)}` : ''}` : 'Not set yet'}</Fact>
             <Fact label="Your payout">{payWords(j.fleet_payout_cad)}</Fact>
             <Fact label="Address">{where || 'To be confirmed'}{where ? <><br /><a href={`https://maps.google.com/?q=${encodeURIComponent([a.line1, a.city].filter(Boolean).join(', '))}`} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center font-normal text-teal-800 underline">Open the map</a></> : null}</Fact>
             {j.notes ? <Fact label="Notes"><span className="whitespace-pre-line font-normal">{j.notes}</span></Fact> : null}

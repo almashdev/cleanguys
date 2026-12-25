@@ -3,10 +3,10 @@ import { Card, H1, H2, Note, P } from '@almash/kit/native-app/ui';
 import { space, type, useTheme } from '@almash/kit/native-app/theme';
 import { Screen } from '../../guide-scroll';
 import { money } from '../../api';
-import { longDay } from '../../api/client';
 import { Empty, LinkRow, Lined } from '../../ui/rows';
 import { ShareLink } from '../../ui/share';
 import { Facts, Loaded, cl, useLoad } from './parts';
+import { shortDay } from '../../ui/month';
 
 const signed = (c: number) => (c < 0 ? `minus ${money(-c)}` : money(c));
 /** A referral partner's own page (/refer/[token]), by the private link in the email: numbers, never who the client is. */
@@ -24,8 +24,8 @@ export function MyReferrals({ token }: { token: string }) {
           <P quiet>{`${v.preparing_cents > 0 ? `${money(v.preparing_cents)} is on its way to you. ` : ''}${v.owed_cents > 0 ? `${money(v.owed_cents)} is waiting for the next payout. ` : ''}${v.owed_cents < 0 ? 'A client was refunded after we paid you. Your next commissions make it up. ' : ''}Payouts start at ${money(v.min_cents)}.`}</P>
         </Card>
         <View style={{ gap: space.s }}><H2>What you earned</H2>
-          {v.lines.length ? <Card><Lined>{v.lines.map((e, i) => <LinkRow key={i} title={e.service} detail={`${longDay(e.on)}${e.cents < 0 ? ', client refunded' : ''}`} trailing={signed(e.cents)} />)}</Lined></Card> : <Empty title="Nothing yet" body="The first job shows here when it is done and paid." />}</View>
-        {v.payouts.length ? <View style={{ gap: space.s }}><H2>Payouts</H2><Card><Lined>{v.payouts.map((y, i) => <LinkRow key={i} title={`${y.sent ? 'Sent' : 'Planned for'} ${longDay(y.on)}`} trailing={money(y.cents)} />)}</Lined></Card></View> : null}
+          {v.lines.length ? <Card><Lined>{v.lines.map((e, i) => <LinkRow key={i} title={e.service} detail={`${shortDay(e.on)}${e.cents < 0 ? ', client refunded' : ''}`} trailing={signed(e.cents)} />)}</Lined></Card> : <Empty title="Nothing yet" body="The first job shows here when it is done and paid." />}</View>
+        {v.payouts.length ? <View style={{ gap: space.s }}><H2>Payouts</H2><Card><Lined>{v.payouts.map((y, i) => <LinkRow key={i} title={`${y.sent ? 'Sent' : 'Planned for'} ${shortDay(y.on)}`} trailing={money(y.cents)} />)}</Lined></Card></View> : null}
       </Screen>
     )}</Loaded>
   );

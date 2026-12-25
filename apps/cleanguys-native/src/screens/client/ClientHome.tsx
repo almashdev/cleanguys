@@ -9,7 +9,7 @@ import { Empty, LinkRow } from '../../ui/rows';
 import { ShareLink } from '../../ui/share';
 import { ListScreen, Loaded, Msg, Steps, SummaryCard, cl, toneOf, useAct, useLoad, type ListItem } from './parts';
 import { GuideTarget } from '../../guide-target';
-import { torontoToday } from '../../ui/month';
+import { torontoToday, shortDay } from '../../ui/month';
 
 const GROUPS = [{ id: 'refer', label: 'Send a friend' }, { id: 'pay', label: 'To pay' }, { id: 'quotes', label: 'Quotes' }, { id: 'jobs', label: 'Your jobs' }, { id: 'rewards', label: 'Rewards' }, { id: 'repeat', label: 'Repeat visits' }, { id: 'docs', label: 'Documents' }, { id: 'updates', label: 'Updates' }];
 
@@ -24,19 +24,19 @@ export function ClientHome() {
       const head = (id: string, title: string): ListItem => ({ key: `h-${id}`, group: id, text: title, heading: true, node: <H2>{title}</H2> });
       const none = (id: string, node: React.ReactNode): ListItem => ({ key: `n-${id}`, group: id, text: '', heading: true, node });
       const items: ListItem[] = [];
-      if (toPay.length) items.push(head('pay', 'To pay'), ...toPay.map((i) => ({ key: `i-${i.number}`, group: 'pay', text: `invoice ${i.number} ${i.job_number ?? ''}`, node: <SummaryCard title={`Invoice ${i.number}`} detail={`${i.job_number ? `Job ${i.job_number}, ` : ''}${i.due_date ? `due ${longDay(i.due_date)}` : ''}`} right={money(i.amount_cents)} status={L.invoice[i.status] ?? i.status} tone={toneOf(i.status)} onPress={() => go('ClientInvoice', { token: i.token })} /> })));
+      if (toPay.length) items.push(head('pay', 'To pay'), ...toPay.map((i) => ({ key: `i-${i.number}`, group: 'pay', text: `invoice ${i.number} ${i.job_number ?? ''}`, node: <SummaryCard title={`Invoice ${i.number}`} detail={`${i.job_number ? `Job ${i.job_number}, ` : ''}${i.due_date ? `due ${shortDay(i.due_date)}` : ''}`} right={money(i.amount_cents)} status={L.invoice[i.status] ?? i.status} tone={toneOf(i.status)} onPress={() => go('ClientInvoice', { token: i.token })} /> })));
       items.push(head('quotes', 'Quotes'));
       quotes.forEach((q) => items.push({ key: `q-${q.number}`, group: 'quotes', text: `${q.service} quote ${q.number}`, node: <SummaryCard title={q.service} detail={`Quote ${q.number}${q.expires_at ? `, open until ${dateTo(q.expires_at)}` : ''}`} right={money(q.total_cents)} status={L.quote[q.status] ?? q.status} tone={toneOf(q.status)} onPress={() => go('ClientQuote', { token: q.token })} /> }));
       a.requests.forEach((r) => items.push({ key: `r-${r.number}`, group: 'quotes', text: `${r.service} request ${r.number}`, node: <SummaryCard title={r.service} detail={`Request ${r.number}, we are preparing your quote`} /> }));
       if (!quotes.length && !a.requests.length) items.push(none('quotes', <View style={{ gap: space.s }}><P>No open quote.</P><GuideTarget name="client-ask-quote" page="/account"><Button kind="quiet" title="Ask for a quote" onPress={() => go('ClientRequest')} /></GuideTarget></View>));
       items.push(head('jobs', 'Your jobs'));
-      jobs.forEach((j, n) => items.push({ key: `j-${j.id}`, group: 'jobs', text: `${j.service} job ${j.job_number}`, node: <GuideTarget name={n === 0 ? 'client-job-open' : `client-job-${n}`} page="/account"><SummaryCard title={j.service} detail={`Job ${j.job_number}, ${j.date ? longDay(j.date) : j.preferred_date ? `asked for ${longDay(j.preferred_date)}` : 'date to be confirmed'}`} status={L.job[j.status] ?? j.status} tone={toneOf(j.status)} onPress={() => go('ClientJob', { id: j.id })} /></GuideTarget> }));
+      jobs.forEach((j, n) => items.push({ key: `j-${j.id}`, group: 'jobs', text: `${j.service} job ${j.job_number}`, node: <GuideTarget name={n === 0 ? 'client-job-open' : `client-job-${n}`} page="/account"><SummaryCard title={j.service} detail={`Job ${j.job_number}, ${j.date ? shortDay(j.date) : j.preferred_date ? `asked for ${shortDay(j.preferred_date)}` : 'date to be confirmed'}`} status={L.job[j.status] ?? j.status} tone={toneOf(j.status)} onPress={() => go('ClientJob', { id: j.id })} /></GuideTarget> }));
       if (!jobs.length) items.push(none('jobs', <View style={{ gap: space.s }}><P>No job booked right now. Past jobs are in History.</P></View>));
       const r = a.rewards;
       if (r) items.push(head('rewards', 'Rewards'), { key: 'rewards', group: 'rewards', text: `rewards ${r.tier}`, node: (
         <View style={{ gap: space.s }}>
           <SummaryCard title={tierLine(r)} detail={nextLine(r) ?? ''} />
-          {r.codes.map((x) => <SummaryCard key={x.code} title={`${x.label}: ${x.code}`} detail={`One use, until ${longDay(x.ends_on)}`} />)}
+          {r.codes.map((x) => <SummaryCard key={x.code} title={`${x.label}: ${x.code}`} detail={`One use, until ${shortDay(x.ends_on)}`} />)}
           {r.birthday_percent && !a.customer?.birthday ? <Button kind="quiet" title={`Add your birthday for ${r.birthday_percent}% off`} onPress={() => go('AccountSettings')} /> : null}
         </View>
       ) });
@@ -44,7 +44,7 @@ export function ClientHome() {
         items.push(head('repeat', 'Repeat visits'));
         a.series.forEach((r) => items.push({ key: `s-${r.id}`, group: 'repeat', text: `${r.service} repeat`, node: (
           <View style={{ gap: space.s }}>
-            <SummaryCard title={r.service} detail={`Every ${r.every_weeks === 1 ? 'week' : `${r.every_weeks} weeks`}, ${money(r.total_cents)} a visit with HST. ${r.status === 'active' ? `Next visit ${longDay(r.next_on)}.` : 'Paused.'}${r.until_on ? ` Until ${longDay(r.until_on)}.` : ''}`} />
+            <SummaryCard title={r.service} detail={`Every ${r.every_weeks === 1 ? 'week' : `${r.every_weeks} weeks`}, ${money(r.total_cents)} a visit with HST. ${r.status === 'active' ? `Next visit ${shortDay(r.next_on)}.` : 'Paused.'}${r.until_on ? ` Until ${shortDay(r.until_on)}.` : ''}`} />
             <Button kind="quiet" busy={act.busy} title={r.status === 'active' ? 'Pause the visits' : 'Start the visits again'} onPress={() => act.run(() => cl.repeat(r.id, r.status === 'active' ? 'paused' : 'active'), s.load)} />
             <Button kind="quiet" busy={act.busy} title="Stop the visits" onPress={() => act.run(() => cl.repeat(r.id, 'ended'), s.load)} />
           </View>

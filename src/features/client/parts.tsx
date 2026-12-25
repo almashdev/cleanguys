@@ -13,7 +13,3 @@ export function LinkRow({ href, title, under, right, guide }: { href: string; ti
   );
 }
 export const rows = 'divide-y divide-slate-100';
-/** "13:30:00" as "1:30 p.m." */
-export const hhmm = (t: string | null) => (t ? new Date(`2000-01-01T${t}`).toLocaleTimeString('en-CA', { hour: 'numeric', minute: '2-digit' }) : '');
-/** The time the crew comes, in words; empty while no time is set. */
-export const slot = (start: string | null, end: string | null) => (start ? `${hhmm(start)}${end ? ` to ${hhmm(end)}` : ''}` : '');

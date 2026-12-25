@@ -9,8 +9,11 @@
 - The Airwallex webhook sent refund and chargeback events to the database in the wrong shape, so none could be recorded. Fixed.
 - The books called account 1000 by an old processor's name. It is Card processor balance now.
 - The To-do for a problem a client reports says it in words.
+- Emails, texts and refusals write a time as 1:30 p.m. (`app.clock_words`), like the website and the app. They said 13:30.
+- The Admin's latest payments name the job, the client and how it was paid, and open the job (website and app).
+- Trial balance shows 0.00 for an account with nothing on it. App rows use short days (Mon, Dec 21), and a crew company with no logo shows its initials.
 
-Test: db/tests/19_job_money.sql, db/tests/35_gift_cards.sql, src/server/refund.test.ts, src/app/api/webhooks/airwallex/route.test.ts, src/features/mobile/slices/staff.test.ts, tests/e2e/quote-to-job.spec.ts.
+Test: db/tests/24_scheduling.sql, db/tests/39_review.sql, db/tests/19_job_money.sql, db/tests/35_gift_cards.sql, src/server/refund.test.ts, src/app/api/webhooks/airwallex/route.test.ts, src/features/mobile/slices/staff.test.ts, tests/e2e/quote-to-job.spec.ts.
 
 Schema marker 0137.
 

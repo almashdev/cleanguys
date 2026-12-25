@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import { ActionForm } from '@/features/staff/ActionForm';
 import { Card, Empty, PageTitle, Pill, when } from '@/features/staff/ui';
 import { door, Refusal } from '@/lib/db';
+import { hhmm } from '@/lib/clock';
 import { dollars, longDay } from '@/lib/money';
 import { addFee, attachEvidence, decideClaim, openClaim, openDispute, overrideEvidence, removeFee, addCharge, addJobNote, recordTip, answerChange, askRefund, cancelJobStaff, makeInvoice, recordPayment, repeatJob, scheduleJob, setSeries } from '@/server/actions/staff';
 import { requireStaff } from '@/server/session';
@@ -80,7 +81,7 @@ export default async function JobPage({ params, searchParams }: { params: Promis
             {j.clash ? <p role="alert" className="mt-3 rounded-md bg-red-50 p-3 text-sm text-red-900">Calendar clash: {j.clash}</p> : null}
             {j.free?.length && can('dispatch', 'sales') ? (
               <details className="mt-4 text-sm"><summary className="cursor-pointer font-semibold">Who is free <span className="font-normal">({j.free.filter((c) => !c.why).length} of {j.free.length} free)</span></summary>
-                <ul className="mt-2 space-y-1" data-testid="who-is-free">{j.free.map((c) => <li key={c.id}><span className="font-semibold">{c.name}</span>: {c.why ? `${c.why}${c.next ? `; next free ${longDay(c.next.date)} at ${c.next.start}` : ''}` : 'free'}</li>)}</ul></details>
+                <ul className="mt-2 space-y-1" data-testid="who-is-free">{j.free.map((c) => <li key={c.id}><span className="font-semibold">{c.name}</span>: {c.why ? `${c.why}${c.next ? `; next free ${longDay(c.next.date)} at ${hhmm(c.next.start)}` : ''}` : 'free'}</li>)}</ul></details>
             ) : null}
             {j.cancel_reason ? <p className="mt-3 text-sm">Cancelled by {j.cancelled_by}: {j.cancel_reason}</p> : null}
             <ul className="mt-3 space-y-1 text-sm">{j.lines.map((l, i) => <li key={i} className="flex justify-between"><span>{l.label}</span><span>{dollars(l.total_cents)}</span></li>)}</ul>

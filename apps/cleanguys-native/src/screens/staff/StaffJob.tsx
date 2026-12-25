@@ -11,6 +11,7 @@ import { Flag, upper, WeatherSource } from '../../ui/flag';
 import { ActForm, Facts, FilePhoto, Go, Page, Pill, Section, useMe, useRead, when, type F } from './parts';
 import { FLAG_KINDS, SEVERITY } from './labels';
 import { DataChecks, type Issue } from './DataCheckPopup';
+import { shortDay, slot } from '../../ui/month';
 
 // The site's /staff/jobs/[id]: one job for Dispatch, Finance and Sales. Booking and schedule, the subcontractor side,
 // change requests, money (invoice, charges, payments by hand, refunds), repeat visits, tips, crew notes and hours,
@@ -125,7 +126,7 @@ export function StaffJob({ params }: ScreenProps) {
         {where ? <Button kind="quiet" title="Open in maps" onPress={() => Linking.openURL(`https://maps.google.com/?q=${encodeURIComponent(where)}`)} /> : null}
         {j.weather ? <Flag title="Weather on the day">
           <P>{`${upper(j.weather.why)}.${j.weather.summary ? ` ${j.weather.summary}` : ''}`}</P>
-          {ok('dispatch') ? j.weather.next ? day === j.weather.next ? <P>{`${longDay(day)} is in the form below. Save it to move the job.`}</P> : <Button kind="quiet" title={`Offer another day: ${longDay(j.weather.next)}`} onPress={() => setDay(j.weather!.next!)} /> : <P>No fine day with this crew free in the forecast yet.</P> : null}
+          {ok('dispatch') ? j.weather.next ? day === j.weather.next ? <P>{`${shortDay(day)} is in the form below. Save it to move the job.`}</P> : <Button kind="quiet" title={`Offer another day: ${shortDay(j.weather.next)}`} onPress={() => setDay(j.weather!.next!)} /> : <P>No fine day with this crew free in the forecast yet.</P> : null}
           <WeatherSource />
         </Flag> : null}
         {['requested', 'quote_accepted', 'scheduled', 'assigned'].includes(j.status) && ok('dispatch') ? <>
@@ -138,7 +139,7 @@ export function StaffJob({ params }: ScreenProps) {
         {j.clash ? <Note kind="bad">Calendar clash: {j.clash}</Note> : null}
         {j.free?.length && ok('dispatch', 'sales') ? <>
           <Button kind="quiet" title={`Who is free (${j.free.filter((c) => !c.why).length} of ${j.free.length} free)`} onPress={() => setShowFree(!showFree)} />
-          {showFree ? j.free.map((c) => <P key={c.id}>{`${c.name}: ${c.why ? `${c.why}${c.next ? `; next free ${longDay(c.next.date)} at ${c.next.start}` : ''}` : 'free'}`}</P>) : null}
+          {showFree ? j.free.map((c) => <P key={c.id}>{`${c.name}: ${c.why ? `${c.why}${c.next ? `; next free ${longDay(c.next.date)} at ${slot(c.next.start)}` : ''}` : 'free'}`}</P>) : null}
         </> : null}
         {j.cancel_reason ? <P>Cancelled by {j.cancelled_by}: {j.cancel_reason}</P> : null}
         {j.lines.map((l, i) => <P key={i}>{`${l.label} · ${dollars(l.total_cents)}`}</P>)}
@@ -158,7 +159,7 @@ export function StaffJob({ params }: ScreenProps) {
         <P>Payments</P>
         {j.money.payments.length ? j.money.payments.map((p) => <P key={p.id} quiet>{[when(p.created_at), dollars(p.amount_cents), p.kind === 'manual' ? p.method : p.card ?? 'card', p.status.replace(/_/g, ' '), p.refunded_cents ? `refunded ${dollars(p.refunded_cents)}` : null, p.error, p.reference].filter(Boolean).join(' · ')}</P>) : <Empty title="No payment yet." />}
         <P>Invoices</P>
-        {j.money.invoices.length ? j.money.invoices.map((i) => <P key={i.id} quiet>{[i.number, dollars(i.amount_cents), i.status.replace(/_/g, ' '), i.due_date ? `due ${longDay(i.due_date)}` : null].filter(Boolean).join(' · ')}</P>) : <Empty title="No invoice yet." />}
+        {j.money.invoices.length ? j.money.invoices.map((i) => <P key={i.id} quiet>{[i.number, dollars(i.amount_cents), i.status.replace(/_/g, ' '), i.due_date ? `due ${shortDay(i.due_date)}` : null].filter(Boolean).join(' · ')}</P>) : <Empty title="No invoice yet." />}
         {j.money.charges.length ? <><P>Extra charges</P>{j.money.charges.map((c) => <P key={c.id} quiet>{`${c.label} · ${dollars(c.amount_cents)} plus ${dollars(c.tax_cents)} HST${c.invoiced ? ' · invoiced' : ''}${c.evidence_status === 'needs_evidence' ? ' · blocked: waiting for evidence' : c.evidence_status === 'overridden' ? ' · evidence overridden by an Admin' : ''}`}</P>)}</> : null}
         {j.money.refunds.length ? <><P>Refunds</P>{j.money.refunds.map((x) => <P key={x.id} quiet>{[dollars(x.amount_cents), x.reason, x.asked_by, x.status.replace(/_/g, ' '), x.error].filter(Boolean).join(' · ')}</P>)}</> : null}
         {open && ok('dispatch', 'finance') && j.money.balance_cents > 0 ? <ActForm name="makeInvoice" label={`Invoice the ${dollars(j.money.balance_cents)} left`} hidden={{ job_id: j.id }} onDone={done} /> : null}

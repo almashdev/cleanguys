@@ -1,17 +1,18 @@
 import Link from 'next/link';
 import { Empty } from '@/features/staff/ui';
+import { slot } from '@/lib/clock';
 
 export interface BoardJob { id: string; job_number: string; status: string; start: string | null; end: string | null; city: string | null; service: string; series: boolean; clash: string | null; weather: string | null }
 export interface CrewDay { day: string; window: { starts: string; ends: string } | null; off: string | null; off_set: boolean; jobs: BoardJob[] }
 export interface Crew { id: string; name: string; teams: number; days: CrewDay[] }
 const parts = (d: string) => { const x = new Date(`${d}T12:00:00Z`); return [x.toLocaleDateString('en-CA', { weekday: 'short', timeZone: 'UTC' }), x.toLocaleDateString('en-CA', { month: 'short', day: 'numeric', timeZone: 'UTC' })] as const; };
-const hours = (d: CrewDay) => (d.off_set ? 'Time off' : d.window ? `${d.window.starts} to ${d.window.ends}` : 'Day off');
+const hours = (d: CrewDay) => (d.off_set ? 'Time off' : d.window ? slot(d.window.starts, d.window.ends) : 'Day off');
 
 function JobChip({ j, crew }: { j: BoardJob; crew?: string }) {
   const tone = j.clash ? 'border-red-300 bg-red-50 text-red-950' : j.weather ? 'border-amber-300 bg-amber-50 text-amber-950' : 'border-teal-200 bg-teal-50 text-slate-900';
   return (
     <Link href={`/staff/jobs/${j.id}`} className={`block min-h-11 break-words rounded-md border px-2.5 py-2 text-xs leading-snug hover:border-primary ${tone}`}>
-      <span className="block font-bold">{j.start ? `${j.start} to ${j.end}` : 'Any time'}</span>
+      <span className="block font-bold">{slot(j.start, j.end) || 'Any time'}</span>
       <span className="block">{j.service}{j.city ? `, ${j.city}` : ''}</span>
       <span className="block">{j.job_number}{j.series ? ' (repeat)' : ''}{crew ? ` · ${crew}` : ''}</span>
       {j.clash ? <span className="mt-1 block font-semibold">Clash: {j.clash}</span> : null}

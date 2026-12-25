@@ -5,6 +5,7 @@ import { ActionForm } from '@/features/staff/ActionForm';
 import { Card, Empty, PageTitle, Pill, when } from '@/features/staff/ui';
 import { WeatherSource } from '@/features/staff-ops/WeekGrid';
 import { ISSUE_KINDS, subFile } from '@/features/subs/labels';
+import { slot } from '@/lib/clock';
 import { directions } from '@/lib/maps';
 import { dollars, longDay } from '@/lib/money';
 import { addJobPhoto, addSubNote, answerOffer, clockJob, reportIssue, saveChecklist, setJobStatus } from '@/server/actions/sub';
@@ -54,7 +55,7 @@ export default async function SubJob({ params }: { params: Promise<{ id: string 
             <Card title="Where and when" action={<Pill value={j.status} />}>
               <dl className="grid gap-3 text-sm sm:grid-cols-2">
                 <div><dt className="text-slate-700">Address</dt><dd className="font-semibold">{j.address || j.city}{j.address ? <><br /><a className="inline-flex min-h-11 items-center underline" href={directions([j.address])} target="_blank" rel="noopener">Directions</a></> : null}</dd></div>
-                <div><dt className="text-slate-700">Arrive</dt><dd className="font-semibold">{longDay(j.date)}{j.start ? `, ${j.start.slice(0, 5)}${j.end ? ` to ${j.end.slice(0, 5)}` : ''}` : ''}</dd></div>
+                <div><dt className="text-slate-700">Arrive</dt><dd className="font-semibold">{longDay(j.date)}{j.start ? `, ${slot(j.start, j.end)}` : ''}</dd></div>
                 <div><dt className="text-slate-700">Client</dt><dd className="font-semibold">{j.client || 'The client'}{j.client_phone ? <> · <a className="underline" href={`tel:${j.client_phone}`}>Call</a></> : null}</dd></div>
                 {j.alt_contact ? <div><dt className="text-slate-700">Lets you in</dt><dd className="font-semibold">{j.alt_contact.name}{j.alt_contact.phone ? <> · <a className="underline" href={`tel:${j.alt_contact.phone}`}>Call</a></> : null}</dd></div> : null}
                 <div><dt className="text-slate-700">Your payout</dt><dd className="font-semibold">{j.payout_cents ? dollars(j.payout_cents) : j.site ? 'Price before tax less the platform fee' : 'As offered'}</dd></div>

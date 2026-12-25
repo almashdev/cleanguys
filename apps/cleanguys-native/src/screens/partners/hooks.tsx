@@ -3,6 +3,7 @@ import { Button, Note } from '@almash/kit/native-app/ui';
 import type { Answer } from '../../api';
 import { useReloadWhenShown } from '../../shown';
 import { useGo } from '../../nav';
+import { meridiem } from '../../ui/month';
 
 /** One read from the API with a reload: the data, the error words, the error kind, and whether it is loading. Keeps the last data on a failed reload. */
 export function useLoad<T>(fn: () => Promise<Answer<T>>, deps: unknown[] = []) {
@@ -31,4 +32,4 @@ export function Problem({ err, code, retry }: { err: string | null; code: string
 }
 
 /** "Dec 3, 2026, 9:05 a.m." in Toronto time, the way the site writes it. */
-export const when = (iso: string | null | undefined): string => (iso ? new Date(iso).toLocaleString('en-CA', { timeZone: 'America/Toronto', dateStyle: 'medium', timeStyle: 'short' }) : '');
+export const when = (iso: string | null | undefined): string => (iso ? meridiem(new Date(iso).toLocaleString('en-CA', { timeZone: 'America/Toronto', dateStyle: 'medium', timeStyle: 'short' })) : '');

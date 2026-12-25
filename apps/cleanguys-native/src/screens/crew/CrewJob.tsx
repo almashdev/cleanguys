@@ -10,6 +10,7 @@ import { writeOrKeep, useWaiting } from './offline';
 import { crewApi, Missing, PageList, Pick, Result, Tick, useAct, useLoad, Waiting } from './parts';
 import { Flag, upper, WeatherSource } from '../../ui/flag';
 import { useGo } from '../../nav';
+import { slot } from '../../ui/month';
 
 function PrivatePhoto({ k, alt }: { k: string; alt: string }) {
   const p = usePrivatePhoto(k);
@@ -63,7 +64,7 @@ export function CrewJob({ id }: { id: string }) {
   items.push(
     <Card key="where"><View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: space.s }}><H2>{c.whereTitle ?? ''}</H2><Badge>{words(j.status)}</Badge></View>
       <P>Address: {j.address || j.city}</P>
-      <P>Arrive: {longDay(j.date)}{j.start ? `, ${j.start.slice(0, 5)}${j.end ? ` to ${j.end.slice(0, 5)}` : ''}` : ''}</P>
+      <P>Arrive: {longDay(j.date)}{j.start ? `, ${slot(j.start, j.end)}` : ''}</P>
       {j.payout_cents ? <P>Payout: {money(j.payout_cents)}</P> : null}
       {j.client ? <P>Client: {j.client}</P> : null}
       {j.client_phone ? <Button kind="quiet" title={`Call ${j.client_phone}`} onPress={() => Linking.openURL(`tel:${j.client_phone}`)} /> : null}

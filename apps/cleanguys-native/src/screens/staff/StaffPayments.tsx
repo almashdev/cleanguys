@@ -1,8 +1,9 @@
 import { P } from '@almash/kit/native-app/ui';
 import { Empty } from '../../ui/rows';
-import { dollars, longDay } from '../../api/staff';
+import { dollars } from '../../api/staff';
 import { useGo } from '../../nav';
 import { Go, Page, Section, useRead, when } from './parts';
+import { shortDay } from '../../ui/month';
 
 // The site's /staff/payments: every deposit, invoice payment and payment by hand, newest first.
 interface Data {
@@ -18,7 +19,7 @@ export function StaffPayments() {
   return (
     <Page title="Payments" sub="Every deposit, invoice payment and payment by hand, newest first. Past-due invoices are chased by email, then text, then a To-do." {...r}>
       {d ? <>
-        <Section title="Invoices past due" i={0}>{d.overdue.length ? d.overdue.map((i) => <Go key={i.number} title={i.number} detail={`${dollars(i.amount_cents)} · due ${longDay(i.due_date)} · ${i.reminders} reminder${i.reminders === 1 ? '' : 's'}`} onPress={() => go('StaffJob', { id: i.job_id })} />) : <Empty title="No invoice is past due." />}</Section>
+        <Section title="Invoices past due" i={0}>{d.overdue.length ? d.overdue.map((i) => <Go key={i.number} title={i.number} detail={`${dollars(i.amount_cents)} · due ${shortDay(i.due_date)} · ${i.reminders} reminder${i.reminders === 1 ? '' : 's'}`} onPress={() => go('StaffJob', { id: i.job_id })} />) : <Empty title="No invoice is past due." />}</Section>
         <Section title="Payments" i={1}>{d.payments.length ? d.payments.map((p) => {
           const detail = [when(p.created_at), dollars(p.amount_cents), p.kind === 'manual' ? HAND[p.method] ?? p.method.replace(/_/g, ' ') : p.card ?? 'card', p.status === 'succeeded' ? 'paid' : p.status.replace(/_/g, ' '), p.refunded_cents ? `refunded ${dollars(p.refunded_cents)}` : null, p.error].filter(Boolean).join(' · ');
           return p.job_id ? <Go key={p.id} title={p.reference} detail={detail} onPress={() => go('StaffJob', { id: p.job_id! })} /> : <Go key={p.id} title={p.reference} detail={detail} onPress={r.reload} />;
