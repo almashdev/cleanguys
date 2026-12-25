@@ -6,6 +6,8 @@
 - The webhook reads refunds and disputes through the kit (`airwallexRecordCalls`). A refund or dispute that Airwallex cannot find yet answers 500, so Airwallex sends it again.
 - Kit 0.65.1: calm page recovery, older browsers, one date format in code (`isoDay`), room under the footer.
 
+The ledger's account 1000 is now called "Card processor balance" (it named one company).
+
 Test: db/tests/27_r48_port.sql, db/tests/19_job_money.sql, src/app/api/webhooks/airwallex/route.test.ts.
 
 Schema marker 0141.

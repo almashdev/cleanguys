@@ -11,4 +11,6 @@ end $$;
 select pg_temp.patch_fn('app.dispute_event(jsonb)'::regprocedure, $old$  insert into app.payment_dispute ($old$,
   $new$  if v_payment is null and not exists (select 1 from app.payment_dispute where dispute_id = p ->> 'dispute_id') then return; end if;
   insert into app.payment_dispute ($new$);
+-- the ledger's card account names no company
+update app.ledger_account set name = 'Card processor balance' where code = '1000' and name = 'Stripe balance';
 update app.schema_marker set version = 141, applied_at = now();
