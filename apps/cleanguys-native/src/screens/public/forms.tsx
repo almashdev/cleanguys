@@ -1,12 +1,14 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { Switch, Text, View } from 'react-native';
-import { Button, Card, Field, H2, Note, P, success } from '@almash/kit/native-app/ui';
+import { Button, Card, Field, H2, Note, P, Skeleton, success } from '@almash/kit/native-app/ui';
 import { space, useTheme } from '@almash/kit/native-app/theme';
 import type { Answer } from '../../api';
-import { publicApi, quoteProblems, type FormDone, type FormSpec, type Option } from '../../api/public';
+import { publicApi, type FormDone, type FormSpec, type Option } from '../../api/public';
 import { DateField, PickField } from '../../ui/fields';
 import { torontoToday } from '../../ui/month';
 import { api } from '../../session';
+import { cl, useLoad } from '../client/parts';
+import { QuoteSteps } from '../quote/QuoteSteps';
 import { extrasApi } from '../../api/extras';
 import { APPLE_RELAY_NOTE, isAppleRelay } from '@almash/kit/forms/apple-relay';
 
@@ -67,35 +69,11 @@ function Toggle({ label, on, onChange }: { label: string; on: boolean; onChange:
 const Stack = ({ children }: { children: ReactNode }) => <View style={{ gap: space.m }}>{children}</View>;
 
 // ---- quote ----------------------------------------------------------------------------------------------------------------
+/** The quote form inside a page: the same three steps as the Quote tab, started with the page's service and city. */
 function QuoteForm({ spec, open }: { spec: Extract<FormSpec, { kind: 'quote' }>; open: (href: string) => void }) {
-  const { v, set } = useForm({ name: '', phone: '', email: '', service: spec.service ?? '', address: '', city: spec.city ?? '', postal: '', date: '', message: '' });
-  const [commercial, setCommercial] = useState(spec.propertyType === 'commercial'); const [offers, setOffers] = useState(false);
-  const s = useSend();
-  if (s.done) return <Thanks done={s.done} title={s.done.in_service_area === false ? 'Request saved' : 'Thanks for your request'} open={open} />;
-  return (
-    <Stack>
-      <Field label="Full name" value={v.name} onChangeText={set('name')} autoComplete="name" textContentType="name" placeholder="Your full name" />
-      <Field label="Phone number" value={v.phone} onChangeText={set('phone')} keyboardType="phone-pad" autoComplete="tel" textContentType="telephoneNumber" placeholder="(416) 555-0123" />
-      <Field label="Email address" value={v.email} onChangeText={set('email')} keyboardType="email-address" autoCapitalize="none" autoComplete="email" textContentType="emailAddress" placeholder="you@example.com" />
-      <RelayNote email={v.email} />
-      <P quiet>Give us a phone number, an email address, or both.</P>
-      <View style={{ flexDirection: 'row', gap: space.s }}>
-        <View style={{ flex: 1 }}><Button kind={commercial ? 'quiet' : 'primary'} title="Residential" onPress={() => setCommercial(false)} /></View>
-        <View style={{ flex: 1 }}><Button kind={commercial ? 'primary' : 'quiet'} title="Commercial" onPress={() => setCommercial(true)} /></View>
-      </View>
-      <Pick label="Service needed" value={v.service} empty="Select a service" onPick={set('service')} options={spec.services.map((x) => ({ value: x.slug, label: x.name }))} />
-      <Field label="Street address" value={v.address} onChangeText={set('address')} autoComplete="street-address" textContentType="streetAddressLine1" placeholder="123 Main Street" />
-      <Field label="City" value={v.city} onChangeText={set('city')} autoComplete="postal-address-locality" textContentType="addressCity" placeholder="Toronto" />
-      <Field label="Postal code" value={v.postal} onChangeText={set('postal')} autoCapitalize="characters" autoComplete="postal-code" textContentType="postalCode" placeholder="M4C 1A1" />
-      <DatePick label="Preferred date" value={v.date} onPick={set('date')} />
-      <Field label="Details" value={v.message} onChangeText={set('message')} multiline maxLength={2000} placeholder="Tell us about the property and what you need." />
-      <Toggle label="Email me seasonal reminders and offers from CleanGuys. You can unsubscribe at any time." on={offers} onChange={setOffers} />
-      <Problems list={s.problems} />
-      <Button title="Send My Request" busy={s.busy} onPress={() => s.send(quoteProblems(v as { name: string; phone: string; email: string; service: string }), () => pub.quote({ name: v.name, phone: v.phone, email: v.email, service: v.service, property_type: commercial ? 'commercial' : 'house', address: v.address, city: v.city, postal: v.postal, preferred_date: v.date, message: v.message, consent_marketing: offers }))} />
-      <P quiet>We use your details to prepare your quote. See our privacy policy.</P>
-      <Button kind="quiet" title="Privacy policy" onPress={() => open('/privacy')} />
-    </Stack>
-  );
+  const o = useLoad(cl.quoteOptions);
+  if (o.data) return <QuoteSteps opt={o.data} service={spec.service} city={spec.city} property={spec.propertyType === 'commercial' ? 'commercial' : undefined} open={open} />;
+  return o.err ? <Stack><Note kind="bad">{o.err.error}</Note><Button kind="quiet" title="Try again" onPress={o.load} /></Stack> : <Skeleton rows={4} height={48} />;
 }
 
 // ---- contact --------------------------------------------------------------------------------------------------------------

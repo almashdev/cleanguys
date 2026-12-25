@@ -8,6 +8,7 @@ import { money } from '../../api';
 import { useGo } from '../../nav';
 import { DateField } from '../../ui/fields';
 import { torontoToday } from '../../ui/month';
+import { JobMore } from './JobMore';
 import { Check, Choice, Facts, Loaded, Msg, Section, Stars, Steps, toneOf, cl, useAct, useLoad } from './parts';
 
 function Rate({ j, reload }: { j: JobView; reload: () => Promise<void> }) {
@@ -87,6 +88,7 @@ export function ClientJob({ id }: { id: string }) {
             <Facts rows={[['Total with HST', money(j.money.total_cents)], ['Paid', money(j.money.paid_cents)], ['Left to pay', money(Math.max(j.money.balance_cents, 0))]]} />
             {j.money.invoices.length ? j.money.invoices.map((i) => <Button key={i.number} kind="quiet" title={`Invoice ${i.number}, ${money(i.amount_cents)}, ${L.invoice[i.status] ?? i.status}`} onPress={() => go('ClientInvoice', { token: i.token })} />) : <P quiet>Your invoice for the balance comes by email when the job is done.</P>}
           </Card>
+          {j.more ? <JobMore m={j.more} reload={s.load} /> : null}
           {j.can_rate ? <Rate j={j} reload={s.load} /> : null}
           {j.tip_token ? <Card><H2>Thank your crew</H2><P quiet>{j.tipped_cents > 0 ? `You tipped ${money(j.tipped_cents)}. Thank you.` : 'Happy with the work? A tip goes to the crew who did it and the person who booked it.'}</P><Button kind="quiet" title="Add a tip" onPress={() => go('ClientTip', { token: j.tip_token!, from: 'account' })} /></Card> : null}
           {j.photos.length ? <Section title="Before and after">{j.photos.map((p) => <Photo key={p.id} uri={p.url} alt={`${p.type === 'after' ? 'After' : 'Before'} the work`} />)}</Section> : null}

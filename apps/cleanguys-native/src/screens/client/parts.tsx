@@ -1,17 +1,16 @@
 import { useNavigation } from '@react-navigation/native';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Text, View } from 'react-native';
-import { Button, Card, Field, H2, Note, P, Pressy, Reveal, Sheet, Skeleton, success } from '@almash/kit/native-app/ui';
+import { Button, Card, Field, H2, Note, P, Pressy, Reveal, Skeleton, success } from '@almash/kit/native-app/ui';
 import { Refresh, Screen } from '../../guide-scroll';
 import { useReloadWhenShown } from '../../shown';
-import { PickField } from '../../ui/fields';
+import { PickField, ScrollSheet } from '../../ui/fields';
 import { Empty, LinkRow, type Tone } from '../../ui/rows';
-import { PullActionsList } from '@almash/kit/native-app/PullActions';
+import { PullList } from '../../ui/pull-list';
 import { HIT, radius, space, type, useTheme } from '@almash/kit/native-app/theme';
 import type { Answer } from '../../api';
 import { makeClientApi } from '../../api/client';
 import { api } from '../../session';
-import { guideScroll } from '../../guide-scroll';
 
 /** The client slice's API, on the app's one api client (tokens, refresh and the offline answer are its job). */
 export const cl = makeClientApi(api.call);
@@ -78,7 +77,7 @@ export function Stars({ value, onChange }: { value: number; onChange: (n: number
     <View accessibilityRole="radiogroup" accessibilityLabel="Your rating" style={{ flexDirection: 'row', justifyContent: 'space-between', maxWidth: 320 }}>
       {[1, 2, 3, 4, 5].map((n) => (
         <Pressy key={n} label={`${n} ${n === 1 ? 'star' : 'stars'}${n === value ? ', chosen' : ''}`} onPress={() => onChange(n)}>
-          <View style={{ width: 52, height: 52, alignItems: 'center', justifyContent: 'center' }}><Text style={{ fontSize: 38, lineHeight: 46, color: n <= value ? c.ink : c.text2 }}>{n <= value ? '\u2605' : '\u2606'}</Text></View>
+          <View style={{ width: 52, height: 52, alignItems: 'center', justifyContent: 'center' }}><Text style={{ fontSize: type.display, lineHeight: 42, color: n <= value ? c.ink : c.text2 }}>{n <= value ? '\u2605' : '\u2606'}</Text></View>
         </Pressy>
       ))}
     </View>
@@ -125,7 +124,7 @@ export function ListScreen({ items, groups, onNew, newLabel, onRefresh, header, 
   const { c } = useTheme();
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
-      <PullActionsList<ListItem> renderScrollComponent={guideScroll}
+      <PullList<ListItem>
         data={shown} keyExtractor={(i) => i.key} onRefresh={onRefresh} hasSearch onSearch={() => setShowSearch(true)}
         actions={[{ id: 'search', label: 'Search' }, ...(onNew ? [{ id: 'new', label: newLabel ?? 'New' }] : []), { id: 'filter', label: 'Filter' }]}
         onAction={(id) => { if (id === 'search') setShowSearch(true); else if (id === 'new') onNew?.(); else if (id === 'filter') setSheet(true); }}
@@ -134,9 +133,9 @@ export function ListScreen({ items, groups, onNew, newLabel, onRefresh, header, 
         renderItem={({ item, index }) => <Reveal i={index}>{item.node}</Reveal>}
         ListEmptyComponent={<View>{empty}</View>}
       />
-      <Sheet open={sheet} onClose={() => setSheet(false)} title="Show">
+      <ScrollSheet gap={space.m} open={sheet} onClose={() => setSheet(false)} title="Show">
         {[{ id: 'all', label: 'Everything' }, ...groups].map((g) => <Button key={g.id} kind={g.id === group ? 'primary' : 'quiet'} title={g.label} onPress={() => { setGroup(g.id); setSheet(false); }} />)}
-      </Sheet>
+      </ScrollSheet>
     </View>
   );
 }

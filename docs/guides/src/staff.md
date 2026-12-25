@@ -177,7 +177,7 @@ CleanGuys does no work in house: every job is done by a subcontractor company. *
 1. **Payments** lists every card payment and payment by hand, newest first, the invoices past due, and any payment at the processor that is not on a job. Match such a payment to its job there, or mark it given back once you have refunded it at the card processor. **Download CSV** saves every payment for the accountant.
 2. A client paid by e-transfer, cash or cheque? Open the job, write the amount, choose how, and press **Record the payment**. The invoice closes when it is covered and the client gets a receipt. Your role has a limit per payment.
 3. To refund a card payment, open the job, choose the payment, write the amount and why, and press **Refund**. Up to the Finance limit it goes at once; above it, it waits on **Approvals** for an Admin.
-4. A refund of a gift card payment goes back on the gift card at once. **Payments**, **Gift cards** looks a card up, gives one free with a reason, records an e-transfer for one, sends it again or voids it.
+4. A refund of a gift card payment goes back on the gift card at once. **Payments**, **Gift cards** looks a card up, gives one free with a reason, records an e-transfer for one, sends it again or voids it. In the app both desks are in the menu, and a money action asks you to check the amount first.
 5. **Approvals** lists refunds that wait. You never approve one you asked for. Refunds owed after a cancellation wait here too: send them within your limit.
 6. Invoices past due are chased by themselves: an email the day after, an email and a text a week later, then a To-do for you to call.
 

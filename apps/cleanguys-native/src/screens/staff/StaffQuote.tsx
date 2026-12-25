@@ -5,6 +5,7 @@ import { dollars, longDay } from '../../api/staff';
 import { staffTierLine, type RewardStatus } from '../../api/rewards';
 import type { ScreenProps } from '../../slice';
 import { useGo } from '../../nav';
+import { RequestBits, type RequestInfo } from './RequestBits';
 import { ActForm, Choice, Facts, Go, Page, Pill, Section, useRead, when } from './parts';
 
 // The site's /staff/quotes/[id]: the quote builder. Lines (services and add-ons), rush, a code, a hand-set price and a
@@ -17,6 +18,7 @@ interface Quote {
   preferred_date: string | null; chosen_date: string | null; subtotal_cents: number; rush: boolean; rush_cents: number; discount_code: string | null; discount_cents: number; discount_label: string | null; override_cents: number | null;
   tax_cents: number; total_cents: number; deposit_cents: number; note: string | null; sent_at: string | null; expires_at: string | null; signed_at: string | null; deposit_paid_at: string | null;
   decline_reason: string | null; job_id: string | null; job_number: string | null; booked_by: string | null; book_reason: string | null; lead_id: string | null; sign_status: string | null;
+  request: (RequestInfo & { notes: string | null }) | null;
   lines: Line[]; services: Array<{ slug: string; name: string; from_cents: number | null }>; history: Array<{ summary: string; at: string }>;
 }
 type Row = { label: string; kind: string; quantity: string; unit: string };
@@ -57,6 +59,7 @@ export function StaffQuote({ params }: ScreenProps) {
   return (
     <Page title={`Quote ${q.number}`} sub={`${q.name ?? 'No name'} · ${q.service} · ${[q.address?.line1, q.address?.city].filter(Boolean).join(', ') || 'No address'}`}>
       {q.lead_id ? <Go title="Lead" onPress={() => go('StaffLead', { id: q.lead_id! })} /> : null}
+      {q.request ? <Section title="What the client asked for"><RequestBits r={q.request} />{q.request.notes ? <Card><P>{q.request.notes}</P></Card> : null}</Section> : null}
       <Section title="Lines" right={<Pill value={q.status === 'pending' ? 'draft' : q.status} />} i={0}>
         {editable ? <LinesEditor q={q} done={done} /> : q.lines.map((l, i) => <P key={i}>{`${l.label}${Number(l.quantity) !== 1 ? ` x ${Number(l.quantity)}` : ''} · ${dollars(l.total_cents)}`}</P>)}
       </Section>

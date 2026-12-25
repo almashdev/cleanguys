@@ -1,12 +1,11 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AppState, KeyboardAvoidingView, Platform } from 'react-native';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { AppState, KeyboardAvoidingView, Platform, View } from 'react-native';
 import { NavigationContainer, DefaultTheme, DarkTheme, createNavigationContainerRef, type LinkingOptions } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
-import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaProvider, SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import * as Linking from 'expo-linking';
 import { ThemeProvider, useTheme } from '@almash/kit/native-app/theme';
-import { Frame } from '@almash/kit/native-app/Layout';
 import { Button, H1, Note, P, Screen, Skeleton } from '@almash/kit/native-app/ui';
 import { linkToken, type Meta } from './src/api';
 import { SessionCtx, type AppSession } from './src/app-session';
@@ -14,10 +13,13 @@ import { brand } from './src/brand';
 import { api, clearAll, clearRole, getFunctions, getRoles, saveCrew, saveFunctions, unlock, type Role } from './src/session';
 import { onAlertTap, refreshAlerts } from './src/push';
 import { matchLink } from './src/links';
+import { sentBy } from './src/api/client';
+import { keepSentBy } from './src/local';
 import { allLinks, allScreens } from './src/slices';
 import { signIns } from './src/screens/AccountTab';
 import { forgetMe } from './src/screens/staff/parts';
 import { Shell } from './src/shell';
+import { GuideButton } from './src/guide-button';
 import { Overlays } from './src/overlays';
 import { ScreenGuard } from '@almash/kit/native-app/problem';
 
@@ -37,6 +39,12 @@ const linking: LinkingOptions<Stack> = {
   }
 };
 
+/** A page keeps clear of what the phone keeps for itself at its sides; the bar above does so by itself. */
+function Sides({ children }: { children: ReactNode }) {
+  const { c } = useTheme(); const e = useSafeAreaInsets();
+  return <View style={{ flex: 1, backgroundColor: c.bg, paddingLeft: e.left, paddingRight: e.right }}>{children}</View>;
+}
+
 function Main({ roles, fns }: { roles: Role[]; fns: string[] }) {
   const { c, dark } = useTheme();
   const base = dark ? DarkTheme : DefaultTheme;
@@ -49,10 +57,10 @@ function Main({ roles, fns }: { roles: Role[]; fns: string[] }) {
       {/* iPhone moves a scrolled page for the keyboard itself (guide-scroll); Android draws under it, so the whole window gives way */}
       <KeyboardAvoidingView style={{ flex: 1 }} enabled={Platform.OS === 'android'} behavior="padding">
         <S.Navigator>
-          <S.Screen name="Home" options={{ headerShown: false }}>{() => <Frame><Shell roles={roles} fns={fns} /></Frame>}</S.Screen>
+          <S.Screen name="Home" options={{ headerShown: false }}>{() => <Shell roles={roles} fns={fns} />}</S.Screen>
           {/* every page opens with its own heading, so the bar holds only the way back; the title is what a screen reader and the back menu say */}
-          <S.Screen name="Page" options={({ route }) => ({ title: allScreens[route.params.screen]?.title ?? '', headerTitle: '', headerBackTitle: 'Back', headerShadowVisible: false })}>
-            {({ route }) => { const d = allScreens[route.params.screen]; return d ? <Frame><ScreenGuard><d.Component params={route.params.params} /></ScreenGuard></Frame> : null; }}
+          <S.Screen name="Page" options={({ route }) => ({ title: allScreens[route.params.screen]?.title ?? '', headerTitle: '', headerBackTitle: 'Back', headerShadowVisible: false, headerRight: () => <GuideButton words /> })}>
+            {({ route }) => { const d = allScreens[route.params.screen]; return d ? <Sides><ScreenGuard><d.Component params={route.params.params} /></ScreenGuard></Sides> : null; }}
           </S.Screen>
         </S.Navigator>
       </KeyboardAvoidingView>
@@ -87,6 +95,8 @@ function Root() {
   // the crew sign-in link from the email opens the app (universal link or app link): finish it with its one-use token
   useEffect(() => {
     const finish = async (url: string | null) => {
+      // a friend's or a referral partner's link: its code waits on this phone for the quote form, whatever page is opened first
+      const by = sentBy(url); if (by.ref || by.friend) await keepSentBy(by);
       const t = url ? linkToken(url) : null; if (!t) return;
       const r = await api.crewFinish(t);
       if (!r.ok) { setNote(r.error); return; }

@@ -30,7 +30,7 @@ function Actions({ actions, open }: { actions: Action[]; open: Open }) {
   return <View style={{ gap: space.s }}>{actions.map((a) => <Button key={a.label} title={a.label} kind={a.kind ?? 'primary'} onPress={() => open(a.href)} />)}</View>;
 }
 
-/** The floating bubbles behind the home hero (the site's fx-float): slow drift up and down, off with reduced motion. */
+/** The floating bubbles beside the mark of the home hero, clear of its words (the site's fx-float): slow drift up and down, off with reduced motion. */
 function Bubbles() {
   const { c, reduce } = useTheme();
   const v = useRef(new Animated.Value(0)).current;
@@ -44,7 +44,7 @@ function Bubbles() {
   const dot = (size: number, top: number, side: { left?: number; right?: number }, k: number) => (
     <Animated.View pointerEvents="none" key={k} style={{ position: 'absolute', top, ...side, width: size, height: size, borderRadius: size / 2, borderWidth: 1, borderColor: c.ink, backgroundColor: c.surface, opacity: 0.55, transform: [{ translateY: k % 2 ? dy : Animated.multiply(dy, -1) }] }} />
   );
-  return <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 0, height: 220 }}>{dot(56, 16, { right: 8 }, 0)}{dot(32, 120, { left: 4 }, 1)}{dot(44, 170, { right: 120 }, 2)}</View>;
+  return <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 0, height: 220 }}>{dot(56, 16, { right: 8 }, 0)}{dot(24, 74, { right: 76 }, 1)}{dot(36, 0, { right: 128 }, 2)}</View>;
 }
 
 function Hero({ b, open, i }: { b: Extract<Blk, { type: 'hero' }>; open: Open; i: number }) {
@@ -55,10 +55,10 @@ function Hero({ b, open, i }: { b: Extract<Blk, { type: 'hero' }>; open: Open; i
       {b.wash ? <Bubbles /> : null}
       {b.image ? <Reveal i={i}><Photo uri={b.image} alt={b.imageAlt ?? b.title} ratio={16 / 10} /></Reveal> : null}
       {b.mark ? <Reveal i={0}><HeroMark /></Reveal> : null}
-      {b.eyebrow ? <Reveal i={1}><View style={{ alignSelf: 'flex-start', backgroundColor: c.surface, borderRadius: 999, paddingHorizontal: space.m, paddingVertical: space.xs }}><Text style={{ color: c.ink, fontWeight: '600', fontSize: type.small }}>{b.eyebrow}</Text></View></Reveal> : null}
+      {b.eyebrow ? <Reveal i={1}><View style={{ alignSelf: 'flex-start', backgroundColor: c.surface, borderRadius: 999, paddingHorizontal: space.m, paddingVertical: space.xs }}><Text style={{ color: c.ink2, fontWeight: '600', fontSize: type.small }}>{b.eyebrow}</Text></View></Reveal> : null}
       <Reveal i={2}>
         {rich
-          ? <Text accessibilityRole="header" style={{ fontSize: type.display, lineHeight: 38, fontWeight: '800', color: c.text, textTransform: 'uppercase' }}>{b.title}{b.accent ? <Text style={{ color: c.ink }}> {b.accent}</Text> : null}</Text>
+          ? <Text accessibilityRole="header" style={{ fontSize: type.display, lineHeight: 38, fontWeight: '700', color: c.text, textTransform: 'uppercase' }}>{b.title}{b.accent ? <Text style={{ color: c.ink }}> {b.accent}</Text> : null}</Text>
           : <H1>{b.title}</H1>}
       </Reveal>
       {b.lead ? <Reveal i={3}><P quiet>{b.lead}</P></Reveal> : null}
@@ -137,7 +137,7 @@ export function BlockView({ b, open, i }: { b: Blk; open: Open; i: number }): Re
     case 'faq': return <Faq items={b.items} />;
     case 'image': return <Reveal i={i}><Photo uri={b.src} alt={b.alt} ratio={b.ratio} /></Reveal>;
     case 'cta': return <Reveal i={i}><View style={{ backgroundColor: c.surface, borderRadius: radius.outer, padding: space.l, gap: space.m }}><H2>{b.title}</H2>{b.body ? <P quiet>{b.body}</P> : null}<Actions actions={b.actions} open={open} /></View></Reveal>;
-    case 'stats': return <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: space.s }}>{b.items.map((s, n) => <Reveal key={s.label} i={n}><View style={{ alignItems: 'center', minWidth: 90, gap: space.xs }}><Text style={{ color: c.ink, fontWeight: '800', fontSize: type.h1 }}>{s.value}</Text><Text style={{ color: c.text2, fontSize: type.small, textAlign: 'center' }}>{s.label}</Text></View></Reveal>)}</View>;
+    case 'stats': return <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: space.s }}>{b.items.map((s, n) => <Reveal key={s.label} i={n}><View style={{ alignItems: 'center', minWidth: 90, gap: space.xs }}><Text style={{ color: c.ink, fontWeight: '700', fontSize: type.h1 }}>{s.value}</Text><Text style={{ color: c.text2, fontSize: type.small, textAlign: 'center' }}>{s.label}</Text></View></Reveal>)}</View>;
     case 'chips': return <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>{b.items.map((it) => <Chip key={it.label + (it.href ?? '')} label={it.label} onPress={it.href ? () => open(it.href!) : undefined} />)}</View>;
     case 'links': return <View>{b.title ? <H2>{b.title}</H2> : null}{b.items.map((l) => <LinkRow key={l.label + l.href} title={l.label} onPress={() => open(l.href)} />)}</View>;
     case 'table': return (

@@ -1,0 +1,8 @@
+{
+  "css": "src/app/globals.css",
+  "light": {
+    "ink": "--primary",
+    "bg": "--background",
+    "text": "--foreground"
+  }
+}

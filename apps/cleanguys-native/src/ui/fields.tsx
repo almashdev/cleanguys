@@ -1,29 +1,35 @@
 import { useState, type ReactNode } from 'react';
-import { Modal, Pressable, ScrollView, Text, TextInput, View, useWindowDimensions } from 'react-native';
+import { Modal, PanResponder, Pressable, ScrollView, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, H2, Pressy } from '@almash/kit/native-app/ui';
 import { HIT, radius, space, type, useTheme } from '@almash/kit/native-app/theme';
 import type { IconName } from '../menu';
 import { Icon } from './icons';
+import { SHEET } from './shape';
 import { WEEKDAYS, clock, dayTitle, monthTitle, monthWeeks, shiftMonth, times, torontoToday } from './month';
 
 // The app's pickers: a field that looks like the text fields beside it and opens a sheet from the bottom. A long list
 // scrolls and can be searched, a date is a calendar, a time is a list. Nobody types 2026-12-04.
 
 /** A bottom sheet whose content scrolls and stays above the phone's home bar. */
-export function ScrollSheet({ open, onClose, title, search, children }: { open: boolean; onClose: () => void; title: string; search?: { value: string; onChange: (q: string) => void }; children: ReactNode }) {
+export function ScrollSheet({ open, onClose, title, close = 'Close', search, gap, children }: { open: boolean; onClose: () => void; title: string; /** The words on its last button. */ close?: string; search?: { value: string; onChange: (q: string) => void }; /** The room between its parts. */ gap?: number; children: ReactNode }) {
   const { c, reduce } = useTheme(); const insets = useSafeAreaInsets(); const win = useWindowDimensions();
+  // a drag inside the sheet stays there: without this the list behind it would take it for a pull
+  const [hold] = useState(() => PanResponder.create({ onMoveShouldSetPanResponder: (_e, g) => g.dy > 8 }));
   return (
+    // style-allow: it only slides when Reduce Motion is off, as the test in the value says
     <Modal visible={open} transparent animationType={reduce ? 'none' : 'slide'} onRequestClose={onClose}>
-      <Pressable accessibilityLabel="Close" accessibilityRole="button" style={{ flex: 1, minHeight: HIT, backgroundColor: 'rgba(0,0,0,0.4)' }} onPress={onClose} />
-      <View accessibilityViewIsModal style={{ maxHeight: win.height * 0.82, backgroundColor: c.card, borderTopLeftRadius: radius.outer, borderTopRightRadius: radius.outer, paddingTop: space.l, paddingBottom: Math.max(insets.bottom, space.m) }}>
+      <View {...hold.panHandlers} style={{ flex: 1, justifyContent: 'flex-end', paddingTop: insets.top, paddingLeft: insets.left, paddingRight: insets.right, backgroundColor: 'rgba(0,0,0,0.4)' }}>
+      <Pressable accessibilityLabel="Close" accessibilityRole="button" style={{ flex: 1, minHeight: HIT }} onPress={onClose} />
+      <View accessibilityViewIsModal style={{ maxHeight: win.height * 0.85, width: '100%', maxWidth: SHEET, alignSelf: 'center', backgroundColor: c.card, borderTopLeftRadius: radius.outer, borderTopRightRadius: radius.outer, paddingTop: space.l, paddingBottom: Math.max(insets.bottom, space.m) }}>
         <View style={{ paddingHorizontal: space.l, gap: space.m, paddingBottom: space.s }}>
           <H2>{title}</H2>
           {search ? <TextInput value={search.value} onChangeText={search.onChange} placeholder="Search" placeholderTextColor={c.text2} accessibilityLabel={`Search ${title}`} autoCapitalize="none" autoCorrect={false} returnKeyType="search"
             style={{ minHeight: HIT, fontSize: type.input, paddingHorizontal: space.m, borderRadius: radius.inner, borderWidth: 1, borderColor: c.line, color: c.text }} /> : null}
         </View>
-        <ScrollView style={{ flexShrink: 1 }} contentContainerStyle={{ paddingHorizontal: space.l, paddingBottom: space.s }} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>{children}</ScrollView>
-        <View style={{ paddingHorizontal: space.l, paddingTop: space.s }}><Button title="Close" kind="quiet" onPress={onClose} /></View>
+        <ScrollView style={{ flexShrink: 1 }} contentContainerStyle={{ paddingHorizontal: space.l, paddingBottom: space.s, gap }} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>{children}</ScrollView>
+        <View style={{ paddingHorizontal: space.l, paddingTop: space.s }}><Button title={close} kind="quiet" onPress={onClose} /></View>
+      </View>
       </View>
     </Modal>
   );

@@ -20,7 +20,7 @@ export function createAdminApi(call: Call) {
 export type AdminApi = ReturnType<typeof createAdminApi>;
 
 /** Dollars as the older Admin pages write them: "$12.50". */
-export const cad = (n: number | null | undefined) => `$${(n ?? 0).toFixed(2)}`;
+export const cad = (n: number | null | undefined) => `$${(n ?? 0).toLocaleString('en-CA', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 /** "in_progress" as the pages' words: "in progress". */
 export const spaced = (s: string | null | undefined) => (s ?? '').replace(/_/g, ' ');
 /** The site's short job reference: the number, or the first 8 characters of the id. */

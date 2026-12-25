@@ -4,13 +4,12 @@ import * as Location from 'expo-location';
 import { Badge, Button, Card, Field, H1, H2, Note, P, Photo, Reveal } from '@almash/kit/native-app/ui';
 import { space } from '@almash/kit/native-app/theme';
 import { money, words } from '../../api';
-import { ISSUE_KINDS, longDay, NEXT_STATUS, OPEN_STATUSES, when, type JobDetail, type JobPage } from '../../api/crew';
+import { ISSUE_KINDS, longDay, NEXT_STATUS, OPEN_STATUSES, directions, photosToAdd, when, type JobPage } from '../../api/crew';
 import { takePhoto, usePrivatePhoto } from './files';
 import { writeOrKeep, useWaiting } from './offline';
 import { crewApi, Missing, PageList, Pick, Result, Tick, useAct, useLoad, Waiting } from './parts';
+import { Flag, upper, WeatherSource } from '../../ui/flag';
 import { useGo } from '../../nav';
-
-const mapsUrl = (j: JobDetail) => `https://maps.google.com/?q=${encodeURIComponent(j.address || j.city || '')}`;
 
 function PrivatePhoto({ k, alt }: { k: string; alt: string }) {
   const p = usePrivatePhoto(k);
@@ -41,7 +40,8 @@ export function CrewJob({ id }: { id: string }) {
     if (r.ok) { setKept(r.kept ? 'Saved on this phone. It is sent when the signal is back.' : action === 'in' ? 'Clocked in.' : 'Clocked out.'); if (!r.kept) await reload(); } else setKept(r.error);
   };
   const photo = async (k: 'before' | 'after') => {
-    const p = await takePhoto('camera'); if (!p) return;
+    // after the job the photo is already on the phone
+    const p = await takePhoto(open ? 'camera' : 'library'); if (!p) return;
     if ('error' in p) { a.run('photo', async () => ({ ok: false as const, code: 'refused' as const, error: p.error })); return; }
     await a.run(`photo-${k}`, () => crewApi.photo(id, k, p.data), reload);
   };
@@ -59,7 +59,7 @@ export function CrewJob({ id }: { id: string }) {
       </Card>);
     return <PageList items={items} onRefresh={reload} />;
   }
-  const next = NEXT_STATUS[j.status] ?? [];
+  const next = NEXT_STATUS[j.status] ?? []; const missing = photosToAdd(j);
   items.push(
     <Card key="where"><View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: space.s }}><H2>{c.whereTitle ?? ''}</H2><Badge>{words(j.status)}</Badge></View>
       <P>Address: {j.address || j.city}</P>
@@ -70,7 +70,9 @@ export function CrewJob({ id }: { id: string }) {
       {j.alt_contact ? <><P>Lets you in: {j.alt_contact.name}</P>{j.alt_contact.phone ? <Button kind="quiet" title={`Call ${j.alt_contact.phone}`} onPress={() => Linking.openURL(`tel:${j.alt_contact!.phone}`)} /> : null}</> : null}
       {(j.lines ?? []).map((l, i) => <P key={i} quiet>{l.label} x {l.quantity}</P>)}
       {j.notes ? <P quiet>{j.notes}</P> : null}
-      {j.address ? <Button kind="quiet" title="Open in maps" onPress={() => Linking.openURL(mapsUrl(j))} /> : null}
+      {j.access_notes ? <Flag title="Getting in"><P>{j.access_notes}</P><P quiet>For your crew only. It goes away when the job is done.</P></Flag> : null}
+      {j.weather ? <Flag title="Weather on the day"><P>{`${upper(j.weather.why)}. Dispatch see this too. Not safe to work? Tell them below.`}</P><WeatherSource /></Flag> : null}
+      {j.address ? <Button kind="quiet" title="Directions" onPress={() => Linking.openURL(directions([j.address]))} /> : null}
       {open ? next.map(([to, label], i) => <Button key={to} kind={i === 0 ? 'primary' : 'quiet'} title={label} onPress={() => status(to, label)} />) : null}
       {j.status === 'in_progress' ? <P quiet>{c.doneNeeds}</P> : null}
       {kept ? <Note kind="warn">{kept}</Note> : null}
@@ -92,7 +94,8 @@ export function CrewJob({ id }: { id: string }) {
     </Card>,
     <Card key="photos"><H2>{`Photos (${(j.photos ?? []).length})`}</H2>
       {(j.photos ?? []).length ? (j.photos ?? []).map((p, i) => <View key={p.id} style={{ gap: space.xs }}><PrivatePhoto k={p.key} alt={`${p.kind} photo ${i + 1}`} /><P quiet>{words(p.kind)}</P></View>) : <P quiet>{c.photosEmpty}</P>}
-      {open ? <><Button kind="quiet" title="Add a before photo" busy={a.busy === 'photo-before'} onPress={() => photo('before')} /><Button kind="quiet" title="Add an after photo" busy={a.busy === 'photo-after'} onPress={() => photo('after')} /></> : null}
+      {!open && missing.length ? <Note kind="warn">{`${missing.length > 1 ? 'The before and after photos are' : `The ${missing[0]} photo is`} missing. Add ${missing.length > 1 ? 'them' : 'it'} from your phone.`}</Note> : null}
+      {missing.map((k) => <Button key={k} kind="quiet" title={k === 'before' ? 'Add a before photo' : 'Add an after photo'} busy={a.busy === `photo-${k}`} onPress={() => photo(k)} />)}
     </Card>,
     <Card key="issue"><H2>{c.issueTitle ?? ''}</H2>
       {(j.issues ?? []).map((i) => <View key={i.id}><P>{words(i.kind)} · {when(i.created_at)} · {words(i.status)}</P><P quiet>{i.body}</P>{i.answer ? <P>Dispatch: {i.answer}</P> : null}</View>)}

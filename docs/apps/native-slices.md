@@ -24,7 +24,7 @@ route handler.
   for staff, the `fns` that see it. `src/shell.tsx` draws the bar per person and always adds the All tab, which lists every
   page that person may open (`src/menu.ts`); a new page appears there through its link. Detail pages are `screens` entries
   opened with `useGo()`. Screens scroll only through `src/guide-scroll.tsx` (pull to refresh, safe areas, keyboard).
-  Every list uses the kit `PullActionsList` (search, new, filter actions per `/mnt/project-files/pull-down-actions/spec.md`).
+  Every list uses `src/ui/pull-list.tsx`, the kit `PullActionsList` (search, new, filter actions per `/mnt/project-files/pull-down-actions/spec.md`).
   Use kit components only (`@almash/kit/native-app/ui`, `theme`, `PullActions`); brand tokens are in `src/brand.ts`.
 - API: add typed wrappers in `src/api/<slice>.ts` on top of `api.call(who, method, path, body)` from `src/api.ts`.
 - Server: add routes to `src/features/mobile/slices/<name>.ts` (`routes` plus `handle(ctx)`; helpers in
@@ -37,9 +37,15 @@ route handler.
   redirect only), then `npm run native:parity`. It merges the fragments into `parity.json` and runs the kit check.
 - Sign-in: staff, partner and investor sign-ins are `auth` entries (`AuthMethod`) of their slice; the token is saved with
   `saveToken(role, token)` in `src/session.ts`; staff also `saveFunctions([...])` (admin, sales, dispatch, finance).
+- Shapes: ask `useShape()` (`src/ui/layout.tsx`) at render, never `Dimensions.get` when a file loads and never "is it an iPad".
+  A list whose rows open a page is wrapped in `beside(...)` (`src/ui/split.tsx`): list and page side by side on an open iPhone
+  Duo or an iPad, one column elsewhere, and folding keeps the open page with what was typed. Keep all four insets free.
 - Walk: `node apps/cleanguys-native/scripts/walk.mjs` (after `npx next build`) opens every screen as every person at two
   phone sizes on the app's web build against a local site, takes a picture of each and fails on a script error, an empty
-  screen, a load failure, a target under 44 px or sideways scroll. A new route is added to its lists. `src/text.test.ts`
+  screen, a load failure, a target under 44 px or sideways scroll. A new route is added to its lists.
+  `--size all` adds the iPhone Duo in each shape and the iPad, `--dark` and `--text 1.3` the other looks; it also finds words on
+  top of each other, under an edge the phone keeps, cut, or hard to read. Look at the pictures too: looking is the test.
+  The real app on a Simulator, with a video per role: `.github/workflows/simulator-look.yml`, run by hand (its top says how). `src/text.test.ts`
   fails on words outside a `<Text>`.
 - Tests: API wrappers (pure, `node --test`), server handlers and contract (vitest), one render-free test per screen type
   where logic exists. Targeted tests only; the full suite runs once on the combined branch.

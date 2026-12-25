@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { Card, Field, H1, H2, P, Reveal, Row, Sheet, Button } from '@almash/kit/native-app/ui';
+import { Card, Field, H1, H2, P, Reveal, Row, Button } from '@almash/kit/native-app/ui';
 import { DAY_NAMES, isClock, isDay, longDay, type Calendar } from '../../api/crew';
 import { useGo } from '../../nav';
-import { DateField } from '../../ui/fields';
+import { DateField, ScrollSheet } from '../../ui/fields';
+import { space } from '@almash/kit/native-app/theme';
 import { torontoToday } from '../../ui/month';
 import { JobCard } from './JobCard';
 import { Missing, PageList, Result, Tick, crewApi, useAct, useLoad, Waiting } from './parts';
@@ -47,14 +48,14 @@ export function CrewCalendar() {
   return (
     <>
       <PageList items={items} onRefresh={reload} actions={[{ id: 'off', label: 'Add time off' }]} onAction={() => setAdding(true)} />
-      <Sheet open={adding} onClose={() => setAdding(false)} title="Add time off">
+      <ScrollSheet gap={space.m} open={adding} onClose={() => setAdding(false)} title="Add time off">
         <DateField label="First day" value={from} onChange={(v) => { setFrom(v); if (to && to < v) setTo(v); }} min={torontoToday()} />
         <DateField label="Last day" value={to} onChange={setTo} min={from || torontoToday()} optional empty="The same day" />
         <Field label="Why (optional)" value={why} onChangeText={setWhy} maxLength={200} />
         <Missing list={offMissing} />
         <Result ok={a.ok} bad={a.bad} />
         <Button title="Add time off" disabled={offMissing.length > 0} busy={a.busy === 'off'} onPress={async () => { if (await a.run('off', () => crewApi.addTimeOff(from, to || from, why), reload)) { setAdding(false); setFrom(''); setTo(''); setWhy(''); } }} />
-      </Sheet>
+      </ScrollSheet>
     </>
   );
 }

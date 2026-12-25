@@ -4,7 +4,11 @@
 // press or sideways scroll (words outside a <Text> are src/text.test.ts's job).
 // Then it does the main jobs of a client, a crew, sales and an Admin by hand and fails when one does not go through. It never talks to the live site.
 //
-//   scripts/walk.mjs [--out DIR] [--only client,crew] [--size 390x844,360x640] [--dark] [--skip-export] [--keep | --attach]
+//   scripts/walk.mjs [--out DIR] [--only client,crew] [--size iphone,duo-open] [--pages quote,jobs] [--dark] [--text 1.4] [--skip-export] [--keep | --attach]
+//
+// A size is a name of SIZES below (an iPhone, an iPad, an iPhone Duo in each shape, each with the edges the phone keeps for itself)
+// or WIDTHxHEIGHT. --size all walks every name. --text makes every word larger, as the phone's own setting does. --pages opens
+// only the pages whose path has one of the words. --only flows,client runs only the hand-made jobs of that person; --only none runs nothing.
 //
 // --keep leaves the site and the app running after the walk; --attach then walks again on them, without the long start (a
 // new export of the app is picked up).
@@ -28,15 +32,26 @@ const PORT = Number(process.env.PORT ?? 3103); const HUB = Number(process.env.FA
 const AUTH = PORT + 200; const STATIC = PORT + 300;
 const DBNAME = 'cleanguys_walk'; const DB = `postgresql://postgres@127.0.0.1:${DBPORT}/${DBNAME}`;
 const only = arg('only', '').split(',').filter(Boolean);
-const sizes = arg('size', '390x844,360x640').split(',').map((s) => s.split('x').map(Number));
+/** Width, height, then what the phone keeps for itself: top, right, bottom, left. In points. */
+const SIZES = {
+  iphone: [390, 844, 47, 0, 34, 0], small: [360, 640, 0, 0, 0, 0], 'iphone-side': [844, 390, 0, 47, 21, 47],
+  'duo-folded': [466, 678, 0, 84, 34, 0], 'duo-open': [951, 669, 0, 84, 34, 0], 'duo-tall': [669, 951, 82, 0, 34, 0], 'duo-beside': [469, 669, 0, 0, 34, 0],
+  ipad: [1024, 1366, 24, 0, 20, 0], 'ipad-side': [1366, 1024, 24, 0, 20, 0]
+};
+const sizeOf = (n) => { const v = SIZES[n] ?? (/^\d+x\d+$/.test(n) ? [...n.split('x').map(Number), 0, 0, 0, 0] : null); if (!v) { console.error(`no size ${n}: ${Object.keys(SIZES).join(', ')} or WIDTHxHEIGHT`); process.exit(2); } const [width, height, top, right, bottom, left] = v; return { name: n, width, height, insets: { top, right, bottom, left } }; };
+const picked = arg('size', 'iphone,small'); const sizes = (picked === 'all' ? Object.keys(SIZES) : picked.split(',')).map(sizeOf);
+const TEXT = Number(arg('text', 1)); const pages = arg('pages', '').split(',').filter(Boolean);
 const env = { ...process.env, CLEANGUYS_LOCAL_DB: DBNAME, FAKE_HUB_PORT: String(HUB), APP_URL: `http://localhost:${PORT}`, HUB_INTERNAL_URL: `http://127.0.0.1:${HUB}`, HUB_PUBLIC_URL: `http://127.0.0.1:${HUB}`, CAREERS_FEED_URL: `http://127.0.0.1:${HUB}`,
   NEXT_PUBLIC_SUPABASE_URL: `http://127.0.0.1:${AUTH}`, NEXT_PUBLIC_SUPABASE_ANON_KEY: 'walk-anon', SUPABASE_SERVICE_ROLE_KEY: 'walk-service' };
 const key = (r) => `walk-${r}`.padEnd(43, '0');
 
 // ---------------------------------------------------------------- the screens of each person
-const PUBLIC = ['', 'services', 'services/window-cleaning', 'services/window-cleaning/toronto', 'locations/toronto', 'areas', 'commercial', 'about', 'careers', 'contact', 'faq', 'how-it-works', 'guide', 'privacy', 'terms', 'cancellation-policy', 'blog', 'notes', 'in', 'in/canada-ontario-toronto', 'get/gutter-cleaning/in/canada-ontario-toronto', 'versus/gutter-cleaning/pressure-washing', 'become-a-subcontractor', 'link-expired', 'unsubscribe', 'search', 'quote'];
-const STAFF = ['', 'jobs', 'leads', 'quotes', 'todos', 'live', 'unanswered', 'messages', 'chat', 'search', 'listings', 'social', 'schedule', 'subcontractors', 'reviews', 'company-documents', 'check-ins', 'incidents', 'kpis', 'payments', 'tips', 'payouts', 'accounting', 'approvals', 'disputes', 'data-checks', 'visitors', 'seo', 'games', 'alerts', 'guide', 'academy', 'work-chats', 'bug-reports', 'promos', 'no-access'];
+const PUBLIC = ['', 'services', 'services/window-cleaning', 'services/window-cleaning/toronto', 'locations/toronto', 'areas', 'commercial', 'about', 'careers', 'contact', 'faq', 'how-it-works', 'guide', 'privacy', 'terms', 'cancellation-policy', 'blog', 'notes', 'in', 'in/canada-ontario-toronto', 'get/gutter-cleaning/in/canada-ontario-toronto', 'versus/gutter-cleaning/pressure-washing', 'become-a-subcontractor', 'link-expired', 'unsubscribe', 'search', 'quote', 'gift-cards'];
+const STAFF = ['', 'jobs', 'leads', 'quotes', 'todos', 'live', 'unanswered', 'messages', 'chat', 'search', 'listings', 'social', 'schedule', 'subcontractors', 'reviews', 'company-documents', 'check-ins', 'incidents', 'kpis', 'payments', 'tips', 'payouts', 'accounting', 'approvals', 'disputes', 'data-checks', 'visitors', 'seo', 'games', 'alerts', 'guide', 'academy', 'work-chats', 'bug-reports', 'promos', 'referrals', 'gift-cards', 'no-access'];
 const ADMIN = ['', 'jobs', 'customers', 'financials', 'fleets', 'invoices', 'services', 'audit', 'logs', 'payouts', 'settings', 'sites', 'staff-access', 'self-healing', 'reply-channels', 'lens', 'academy', 'deck', 'investors'];
+/** The main screens of each person in the look on a Simulator; the first six where nothing is said. */
+const SIM = { visitor: ['services', 'services/window-cleaning', 'how-it-works', 'faq', 'contact', 'quote', 'gift-cards'], client: ['account/request', 'account/history', 'account/documents', 'account/settings', 'account/jobs/*'], crew: ['subcontractor/jobs', 'subcontractor/jobs/*', 'subcontractor/earnings', 'subcontractor/calendar'],
+  admin: ['admin', 'admin/jobs', 'admin/customers', 'admin/financials', 'admin/settings', 'staff/schedule', 'staff/jobs/*', 'staff/live'], sales: ['staff/leads', 'staff/leads/*', 'staff/quotes/*', 'staff/referrals', 'staff/messages'], dispatch: ['staff/jobs', 'staff/jobs/*', 'staff/schedule', 'staff/incidents', 'staff/subcontractors'], finance: ['staff/payments', 'staff/payouts', 'staff/gift-cards', 'staff/disputes', 'staff/accounting'] };
 /** The staff menu's rule: which pages a role opens (src/api/staff.ts MENU, read here so the two cannot drift). */
 async function people(ids) {
   const { menuFor } = await import(path.join(APP, 'src/api/staff.ts'));
@@ -44,14 +59,14 @@ async function people(ids) {
     const may = new Set(menuFor(role).map((m) => m.href));
     const list = STAFF.map((p) => `staff${p ? `/${p}` : ''}`).filter((p) => role === 'admin' || may.has(`/${p}`));
     const jobs = [`staff/jobs/${ids.today}`, `staff/jobs/${ids.done}`]; const subs = [`staff/subcontractors/${ids.company}`];
-    return [...list, ...(may.has('/staff/jobs') ? jobs : []), ...(may.has('/staff/leads') ? [`staff/leads/${ids.lead}`, `staff/quotes/${ids.quote}`] : []), ...subs, ...(may.has('/staff/disputes') ? [`staff/disputes/${ids.dispute}`] : []),
+    return [...list, ...(may.has('/staff/jobs') ? jobs : []), ...(may.has('/staff/leads') ? [`staff/leads/${ids.lead}`, `staff/leads/${ids.lead_many}`, `staff/quotes/${ids.quote}`] : []), ...subs, ...(may.has('/staff/referrals') ? [`staff/referrals?id=${ids.partner}`] : []), ...(may.has('/staff/disputes') ? [`staff/disputes/${ids.dispute}`] : []),
       ...(role === 'admin' ? [...ADMIN.map((p) => `admin${p ? `/${p}` : ''}`), `admin/jobs/${ids.done}`] : [])];
   };
   const as = (roles, tokens, fns = '') => ({ 'cleanguys.cookies': 'essential', 'cleanguys.roles': roles, ...(fns ? { 'cleanguys.fns': fns } : {}), ...tokens });
   return {
     visitor: { store: { 'cleanguys.cookies': 'essential' }, home: true, paths: PUBLIC },
-    links: { store: { 'cleanguys.cookies': 'essential' }, paths: [`q/${ids.quote_token}`, `invoice/${ids.invoice_token}`, `invoice/${ids.paid_invoice_token}`, `tip/${ids.tip_token}`, `review/${ids.review_token}`, `my-request/${ids.request_token}`] },
-    client: { store: as('client', { 'cleanguys.token.client': accessToken('nia@example.test'), 'cleanguys.refresh': 'x' }), home: true, paths: ['account', 'account/request', 'account/history', 'account/notifications', 'account/guide', 'account/settings', `account/jobs/${ids.today}`, `account/jobs/${ids.soon}`, `account/jobs/${ids.done}`] },
+    links: { store: { 'cleanguys.cookies': 'essential' }, paths: [`q/${ids.quote_token}`, `invoice/${ids.invoice_token}`, `invoice/${ids.paid_invoice_token}`, `tip/${ids.tip_token}`, `review/${ids.review_token}`, `my-request/${ids.request_token}`, `my-request/${ids.request_many}`, `refer/${ids.partner_token}`] },
+    client: { store: as('client', { 'cleanguys.token.client': accessToken('nia@example.test'), 'cleanguys.refresh': 'x' }), home: true, paths: ['account', 'account/request', 'account/history', 'account/notifications', 'account/guide', 'account/settings', 'account/documents', `account/jobs/${ids.today}`, `account/jobs/${ids.soon}`, `account/jobs/${ids.done}`, `account/jobs/${ids.paid}`] },
     crew: { store: as('crew', { 'cleanguys.token.crew': key('crew') }), home: true, paths: ['subcontractor', 'subcontractor/jobs', `subcontractor/jobs/${ids.today}`, `subcontractor/jobs/${ids.offer}`, `subcontractor/jobs/${ids.done}`, 'subcontractor/earnings', 'subcontractor/calendar', 'subcontractor/onboarding', 'subcontractor/guide', 'subcontractor/site'] },
     fleet: { store: as('fleet', { 'cleanguys.token.fleet': key('fleet') }), home: true, paths: [`fleet/jobs/${ids.today}`, 'fleet/account'] },
     investor: { store: as('investor', { 'cleanguys.token.investor': key('investor') }), home: true, paths: ['investor/documents', 'investor/updates'] },
@@ -81,9 +96,19 @@ else {
   procs.push(spawn('bash', ['scripts/serve-local.sh', String(PORT)], { cwd: ROOT, env, stdio: 'ignore' }));
   await waitFor(`http://127.0.0.1:${PORT}/api/health`);
   const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.png': 'image/png', '.json': 'application/json', '.ico': 'image/x-icon' };
-  files = createServer((req, res) => { // the exported app; an unknown path is the app itself, as a phone opens a link
-    const p = path.join(WEB, decodeURIComponent(new URL(req.url, 'http://x').pathname)); const f = p.startsWith(WEB) && existsSync(p) && statSync(p).isFile() ? p : path.join(WEB, 'index.html');
-    res.writeHead(200, { 'content-type': TYPES[path.extname(f)] ?? 'application/octet-stream' }); res.end(readFileSync(f));
+  let person = 'visitor';
+  files = createServer(async (req, res) => { // the exported app; an unknown path is the app itself, as a phone opens a link
+    const u = new URL(req.url, 'http://x');
+    // the app on a Simulator asks who to sign in (scripts/sim): made-up people of this stack, on this machine only
+    if (u.pathname.startsWith('/__p')) {
+      const everyone = await people(ids); const who = u.searchParams.get('who'); if (who && everyone[who]) person = who;
+      const main = (w) => everyone[w].paths.filter(Boolean).filter((x, i) => SIM[w] ? SIM[w].some((m) => x === m || m.endsWith('*') && x.startsWith(m.slice(0, -1))) : i < 6);
+      const say = u.pathname === '/__people' ? Object.fromEntries(Object.keys(everyone).map((w) => [w, main(w)])) : { store: everyone[person].store };
+      res.writeHead(who && !everyone[who] ? 404 : 200, { 'content-type': 'application/json' }).end(JSON.stringify(say)); return;
+    }
+    const p = path.join(WEB, decodeURIComponent(u.pathname)); const f = p.startsWith(WEB) && existsSync(p) && statSync(p).isFile() ? p : path.join(WEB, 'index.html');
+    let body; try { body = readFileSync(f); } catch { res.writeHead(503).end(); return; } // the app is being exported again
+    res.writeHead(200, { 'content-type': TYPES[path.extname(f)] ?? 'application/octet-stream' }); res.end(body);
   }).listen(STATIC, '127.0.0.1');
 
   // two photos on the crew's finished work, sent the way the crew's phone sends them
@@ -104,8 +129,13 @@ const API = 'https://cleanguys.ca/api/m/v1';
 const all = await people(ids); const report = []; let seen = 0;
 const words = /did not load|Too many tries|You are offline|Something went wrong|This page did not open|This part could not be shown|Sign in again|sign-in ended|could not be shown|[Pp]age not found|That was not found|undefined|NaN|\[object/;
 const calm = () => sh('psql', ['-X', '-q', DB, '-c', 'delete from app.rate_limit_hits']); // no person opens sixty pages a minute
+/** The parts of the window the phone keeps for itself (the camera, the home bar, the free strip of an iPhone Duo). */
+async function edges(tab, { insets }) { const cdp = await tab.context().newCDPSession(tab); await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets }); }
+/** The window turned into another one while the app runs: a phone folded, opened or turned. */
+async function become(tab, size) { await tab.setViewportSize({ width: size.width, height: size.height }); await edges(tab, size); await tab.waitForTimeout(500); }
 /** A phone with this person's sign-ins kept on it; `net.off` takes its signal away. */
-async function phone(p, width, height) {
+async function phone(p, size) {
+  const { width, height } = size;
   const net = { off: false };
   const ctx = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 2, hasTouch: true, isMobile: true, colorScheme: flag('dark') ? 'dark' : 'light', reducedMotion: 'reduce', bypassCSP: true });
   await ctx.addInitScript((s) => { for (const [k, v] of Object.entries(s)) localStorage.setItem(k, v); }, p.store);
@@ -119,39 +149,60 @@ async function phone(p, width, height) {
     await route.fulfill({ status: r.status, headers: { 'content-type': r.headers.get('content-type') ?? 'application/json', 'access-control-allow-origin': '*' }, body: Buffer.from(await r.arrayBuffer()) }).catch(() => {});
   });
   const tab = await ctx.newPage(); const errs = [];
+  await edges(tab, size);
   tab.on('pageerror', (e) => errs.push(`script error: ${e.message.slice(0, 300)}`));
   tab.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|favicon/.test(m.text())) errs.push(`console: ${m.text().slice(0, 300)}`); });
   // a covered screen stays in the page behind the open one: only what is really on top counts
   await tab.addInitScript(() => { window.onTop = (e) => { const b = e.getBoundingClientRect(); if (!b.width || !b.height || b.bottom <= 0 || b.top >= innerHeight) return false; const at = document.elementFromPoint(Math.min(Math.max(b.left + b.width / 2, 1), innerWidth - 1), Math.min(Math.max(b.top + b.height / 2, 1), innerHeight - 1)); return Boolean(at && (e.contains(at) || at.contains(e))); }; });
   return { ctx, tab, errs, net };
 }
-async function walk(who, p, width, height) {
-  const { ctx, tab, errs } = await phone(p, width, height);
+/** What a person would see wrong on the screen that is up. Runs in the page. */
+function looks(insets) {
+  const on = window.onTop; const box = (e) => e.getBoundingClientRect(); const say = (e) => (e.getAttribute('aria-label') ?? e.innerText ?? '').replace(/\s+/g, ' ').slice(0, 40);
+  const leaves = [...document.querySelectorAll('#root *, [aria-modal] *')].filter((e) => [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()) && on(e));
+  const press = [...document.querySelectorAll('[role=button],[role=tab],[role=link],[role=switch],[role=checkbox],a,input,textarea')].filter(on);
+  const small = press.filter((e) => { const b = box(e); return (b.height < 43.5 || b.width < 43.5) && !(e.getAttribute('role') === 'link' && getComputedStyle(e).display === 'inline') && e.type !== 'checkbox' && !/, back$|^Go back$/.test(e.getAttribute('aria-label') ?? ''); }) // the web back arrow is not the phone's
+    .map((e) => `${say(e)} ${Math.round(box(e).width)}x${Math.round(box(e).height)}`);
+  const wide = [...document.querySelectorAll('#root *')].filter((e) => e.children.length === 0 && box(e).right > innerWidth + 1 && on(e)).map((e) => (e.textContent || e.tagName).slice(0, 40));
+  // the sides are always kept free; the bottom only by what stands still there, since a page scrolls under it
+  const under = [...leaves, ...press].filter((e) => { const b = box(e); return b.right > innerWidth - insets.right + 1 || b.left < insets.left - 1 || b.top < insets.top - 1 && b.bottom > 0 && !e.closest('[data-scroll]') && b.top >= 0 && !scrolls(e); }).map(say);
+  function scrolls(e) { for (let p = e.parentElement; p; p = p.parentElement) if (/auto|scroll/.test(getComputedStyle(p).overflowY)) return true; return false; }
+  const thin = leaves.filter((e) => { const c = getComputedStyle(e); const line = parseFloat(c.lineHeight) || parseFloat(c.fontSize) * 1.2; const t = e.innerText.trim(); return t.length > 6 && box(e).height > line * 2.5 && box(e).width < parseFloat(c.fontSize) * 3; }).map(say);
+  const cut = leaves.filter((e) => e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).textOverflow === 'ellipsis' || e.scrollHeight > e.clientHeight + 4 && getComputedStyle(e).webkitLineClamp !== 'none').map(say);
+  const still = leaves.filter((e) => !e.closest('[data-testid=overlays]')).map((e) => { const r = document.createRange(); r.selectNodeContents(e); return [e, [...r.getClientRects()]]; }); const over = [];
+  for (let i = 0; i < still.length; i++) for (let k = i + 1; k < still.length; k++) {
+    const [a, x] = still[i]; const [b, y] = still[k]; if (a.contains(b) || b.contains(a)) continue;
+    if (x.some((q) => y.some((z) => Math.min(q.right, z.right) - Math.max(q.left, z.left) > 4 && Math.min(q.bottom, z.bottom) - Math.max(q.top, z.top) > 5))) over.push(`${say(a)} / ${say(b)}`);
+  }
+  const rgb = (v) => { const m = /rgba?\(([^)]+)\)/.exec(v); if (!m) return null; const [r, g, b, a = 1] = m[1].split(/[ ,/]+/).map(Number); return [r, g, b, a]; };
+  const lum = ([r, g, b]) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
+  const pale = leaves.filter((e) => {
+    let back = null; let see = 1; for (let p = e; p; p = p.parentElement) { const c = getComputedStyle(p); if (c.backgroundImage !== 'none') return false; const v = rgb(c.backgroundColor); if (!back && v && v[3] > 0.95) back = v; see *= Number(c.opacity); }
+    const ink = rgb(getComputedStyle(e).color); if (!ink || see < 0.99) return false; back ??= [255, 255, 255, 1]; // a disabled button is pale on purpose
+    const [a, b] = [lum(ink), lum(back)].sort((x, y) => y - x); return (a + 0.05) / (b + 0.05) < 4.4;
+  }).map(say);
+  return { text: leaves.map((e) => e.innerText).join(' '), small, wide, under, thin, over, pale, cut };
+}
+async function walk(who, p, size) {
+  const { ctx, tab, errs } = await phone(p, size);
   const look = async (name) => {
     await tab.waitForFunction(() => ![...document.querySelectorAll('[aria-label="Loading"]')].some((e) => window.onTop(e)), null, { timeout: 15000 }).catch(() => errs.push('still loading after 15 s'));
     await tab.waitForTimeout(150);
-    const f = await tab.evaluate(() => {
-      const on = window.onTop;
-      const leaves = [...document.querySelectorAll('#root *')].filter((e) => [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()) && on(e));
-      const small = [...document.querySelectorAll('[role=button],[role=tab],[role=link],[role=switch],[role=checkbox],a,input,textarea')].filter(on)
-        .filter((e) => { const b = e.getBoundingClientRect(); return (b.height < 43.5 || b.width < 43.5) && !(e.getAttribute('role') === 'link' && getComputedStyle(e).display === 'inline') && e.type !== 'checkbox' && !/, back$|^Go back$/.test(e.getAttribute('aria-label') ?? ''); }) // the web back arrow is not the phone's
-        .map((e) => { const b = e.getBoundingClientRect(); return `${(e.getAttribute('aria-label') ?? e.innerText ?? '').slice(0, 30)} ${Math.round(b.width)}x${Math.round(b.height)}`; });
-      const wide = [...document.querySelectorAll('#root *')].filter((e) => e.children.length === 0 && e.getBoundingClientRect().right > innerWidth + 1 && on(e)).map((e) => (e.textContent || e.tagName).slice(0, 40));
-      return { text: leaves.map((e) => e.innerText).join(' '), small, wide };
-    });
+    if (TEXT !== 1) await tab.evaluate((k) => { for (const e of document.querySelectorAll('#root *')) { if (e.dataset.big || ![...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) continue; const c = getComputedStyle(e); e.dataset.big = '1'; e.style.fontSize = `${parseFloat(c.fontSize) * k}px`; if (c.lineHeight !== 'normal') e.style.lineHeight = `${parseFloat(c.lineHeight) * k}px`; } }, TEXT);
+    const f = await tab.evaluate(looks, size.insets);
     const found = errs.splice(0);
     const flat = f.text.replace(/\s+/g, ' ');
     if (flat.trim().length < 40) found.push(`empty screen: "${flat.trim()}"`);
     const w = words.exec(flat); if (w) found.push(`says "${flat.slice(Math.max(0, w.index - 40), w.index + 80)}"`);
     if (f.small.length) found.push(`under 44 px: ${[...new Set(f.small)].slice(0, 5).join(' | ')}`);
-    if (f.wide.length) found.push(`past the right edge: ${[...new Set(f.wide)].slice(0, 3).join(' | ')}`);
-    const file = `${who}-${width}-${name.replace(/([0-9a-f]{4})[0-9a-f]{4}-[0-9a-f-]{27}/g, '$1').replace(/[^a-z0-9]+/gi, '_') || 'home'}.jpg`;
+    for (const [words_, list] of [['past the right edge', f.wide], ['under an edge the phone keeps', f.under], ['one letter a line', f.thin], ['on top of each other', f.over], ['hard to read', f.pale]]) if (list.length) found.push(`${words_}: ${[...new Set(list)].slice(0, 4).join(' | ')}`);
+    const file = `${who}-${size.name}${flag('dark') ? '-dark' : ''}${TEXT !== 1 ? '-text' : ''}-${name.replace(/([0-9a-f]{4})[0-9a-f]{4}-[0-9a-f-]{27}/g, '$1').replace(/[^a-z0-9]+/gi, '_') || 'home'}.jpg`;
     await tab.screenshot({ path: path.join(OUT, file), type: 'jpeg', quality: 70 });
-    seen++; report.push({ who, width, name, file, found });
-    if (found.length) console.log(`PROBLEM ${who} ${width} ${name}\n   ${found.join('\n   ')}`);
+    seen++; report.push({ who, size: size.name, name, file, found, cut: f.cut });
+    if (found.length) console.log(`PROBLEM ${who} ${size.name} ${name}\n   ${found.join('\n   ')}`);
   };
   calm();
-  if (p.home) {
+  if (p.home && !pages.length) {
     const home = async () => { await tab.goto(`http://127.0.0.1:${STATIC}/`); await tab.waitForSelector('[role=tab]', { timeout: 20000 }).catch(() => {}); };
     await home();
     const tabs = await tab.locator('[role=tablist] [role=tab]').count();
@@ -159,10 +210,10 @@ async function walk(who, p, width, height) {
     for (let i = 0; i < tabs; i++) { const t = tab.locator('[role=tablist]').last().locator('[role=tab]').nth(i); const label = ((await t.getAttribute('aria-label', { timeout: 2000 }).catch(() => null)) ?? String(i)).replace(', open', ''); await t.click({ timeout: 5000 }).catch(() => errs.push(`the ${label} tab could not be pressed`)); await look(`tab ${i} ${label}`); }
     await tab.getByRole('button', { name: 'Settings', exact: true }).first().click(); await look('settings');
   }
-  for (const u of p.paths) { if (!u) continue; calm(); await tab.goto(`http://127.0.0.1:${STATIC}/${u}`); await tab.waitForFunction(() => [...document.querySelectorAll('[role=button],[role=heading],[role=link],[aria-label="Loading"]')].some((e) => window.onTop(e)), null, { timeout: 20000 }).catch(() => {}); await look(`page ${u}`); }
+  for (const u of p.paths) { if (!u || (pages.length && !pages.some((x) => u.includes(x)))) continue; calm(); await tab.goto(`http://127.0.0.1:${STATIC}/${u}`); await tab.waitForFunction(() => [...document.querySelectorAll('[role=button],[role=heading],[role=link],[aria-label="Loading"]')].some((e) => window.onTop(e)), null, { timeout: 20000 }).catch(() => {}); await look(`page ${u}`); }
   await ctx.close();
 }
-const jobs = Object.entries(all).filter(([who]) => !only.length || only.includes(who)).flatMap(([who, p]) => sizes.map(([w, h]) => [who, p, w, h]));
+const jobs = only.includes('flows') ? [] : Object.entries(all).filter(([who]) => !only.length || only.includes(who)).flatMap(([who, p]) => sizes.map((s) => [who, p, s]));
 await Promise.all([0, 1, 2].map(async () => { for (let j = jobs.shift(); j; j = jobs.shift()) await walk(...j); })); // three at a time
 
 // ---------------------------------------------------------------- the main jobs, done by hand on the same database
@@ -170,9 +221,40 @@ const press = (t, name) => t.getByRole('button', { name, exact: true }).locator(
 const says = (t, words) => t.getByText(words).locator('visible=true').first().waitFor({ timeout: 10000 });
 const FLOWS = {
   'a client asks for a quote once, and it shows on Home': ['client', async (t) => {
-    await t.getByRole('tab', { name: 'Quote' }).click(); await t.getByRole('button', { name: /^Service type/ }).click(); await press(t, 'Window Cleaning');
-    await press(t, 'Submit request'); await says(t, /We got your request/); await press(t, 'Submit request'); await says(t, /Please fill in service type/);
+    await t.getByRole('tab', { name: 'Quote' }).click(); await press(t, 'Window Cleaning'); await press(t, 'Gutter Cleaning');
+    await press(t, 'Send my request'); await says(t, /We got your request/); await press(t, 'Send my request'); await says(t, /Choose a service/);
     await t.getByRole('tab', { name: 'Home' }).click(); await says(t, /we are preparing your quote/);
+  }],
+  'a visitor from a partner link: three steps with a price range, and folding the phone keeps the words and the open sheet': ['visitor', async (t) => {
+    await t.goto(`http://127.0.0.1:${STATIC}/quote?ref=ab12cd`); await press(t, 'Window Cleaning'); await press(t, 'Next'); await says(t, /to see a price range/);
+    const street = t.getByLabel('Street address').locator('visible=true').first(); await street.fill('14 Test Lane');
+    await press(t, '2'); await t.getByRole('button', { name: /^Preferred date/ }).locator('visible=true').first().click(); const close = t.getByRole('button', { name: 'Close', exact: true }).locator('visible=true').first(); await close.waitFor({ timeout: 5000 });
+    await become(t, sizeOf('duo-folded')); if (!await close.isVisible()) throw new Error('folding closed the calendar'); await close.click();
+    if (await street.inputValue() !== '14 Test Lane') throw new Error('folding the phone lost the street');
+    await become(t, sizeOf('duo-tall')); await become(t, sizeOf('duo-open')); if (await street.inputValue() !== '14 Test Lane') throw new Error('opening the phone lost the street');
+    await press(t, 'Next'); if (await t.getByLabel(/^Referral code/).locator('visible=true').first().inputValue() !== 'AB12CD') throw new Error('the code of the link is not in the form');
+    await press(t, 'Send my request'); await says(t, 'Add your name.');
+  }, 'duo-open'],
+  'a list with its page beside it: folding keeps the open lead, its words and the way back': ['sales', async (t) => {
+    await t.getByRole('tab', { name: 'Leads' }).click(); const row = t.getByRole('button', { name: /Lee Lead/ }).or(t.getByRole('link', { name: /Lee Lead/ })).locator('visible=true').first(); await row.click();
+    const note = t.getByLabel('Add a note').locator('visible=true').first(); await note.fill('Call after five'); if (!await row.isVisible()) throw new Error('the list went away on the open phone');
+    await become(t, sizeOf('duo-folded')); if (await note.inputValue() !== 'Call after five') throw new Error('folding lost the note'); if (await row.isVisible()) throw new Error('the list and the page share a folded phone');
+    await press(t, 'Back to Leads'); await row.waitFor({ timeout: 5000 }); await become(t, sizeOf('duo-open')); await row.waitFor({ timeout: 5000 });
+  }, 'duo-open'],
+  'folding keeps the place in a long page': ['admin', async (t) => {
+    await t.goto(`http://127.0.0.1:${STATIC}/staff/jobs/${ids.today}`); await says(t, 'Weather on the day');
+    const at = () => t.evaluate(() => Math.max(...[...document.querySelectorAll('*')].filter((e) => window.onTop(e) && /auto|scroll/.test(getComputedStyle(e).overflowY)).map((e) => e.scrollTop)));
+    await t.evaluate(() => { const e = [...document.querySelectorAll('*')].filter((x) => window.onTop(x) && /auto|scroll/.test(getComputedStyle(x).overflowY)).sort((a, b) => b.scrollHeight - a.scrollHeight)[0]; e.scrollTop = 600; });
+    await become(t, sizeOf('duo-folded')); if (await at() < 300) throw new Error(`the page went to ${await at()} of 600`);
+  }, 'duo-open'],
+  'Finance look a gift card up, and void one only after a check': ['finance', async (t) => {
+    await t.goto(`http://127.0.0.1:${STATIC}/staff/gift-cards`); await says(t, /On sale on the website/); await t.getByLabel('Code, number, name or email').locator('visible=true').first().fill('nia@example.test'); await press(t, 'Look up'); await says(t, /Given free by/);
+    await press(t, 'Void the card'); await t.getByLabel('Why', { exact: true }).locator('visible=true').first().fill('Made twice'); await press(t, 'Void the card'); await says(t, /the code stops working/); await press(t, 'Confirm'); await says(t, /Voided: Made twice/);
+  }],
+  'a client reports a problem, books again and opens a receipt': ['client', async (t) => {
+    await t.goto(`http://127.0.0.1:${STATIC}/account/jobs/${ids.done}`); await press(t, 'Report a problem'); await press(t, 'Something was missed');
+    await t.getByLabel('What is wrong, and where?').locator('visible=true').first().fill('The gutter over the garage is still full.'); await press(t, 'Send the report'); await says(t, 'The gutter over the garage is still full.');
+    await press(t, 'Book again'); await says(t, /Your quote comes by email/); await t.goto(`http://127.0.0.1:${STATIC}/account/documents`); await says(t, /Quote/);
   }],
   'no signal: a page says so, and Try again brings it back': ['client', async (t, net) => {
     net.off = true; await t.getByRole('tab', { name: 'History' }).click(); await says(t, /offline|signal|connection/i); net.off = false; await press(t, 'Try again'); await says(t, 'Past jobs');
@@ -192,9 +274,9 @@ const FLOWS = {
   }]
 };
 let failed = 0;
-for (const [name, [who, run]] of Object.entries(FLOWS)) {
-  if (only.length && !only.includes(who)) continue;
-  calm(); const { ctx, tab, net, errs } = await phone(all[who], 390, 844);
+for (const [name, [who, run, on = 'iphone']] of Object.entries(FLOWS)) {
+  if (pages.length || only.includes('none') || (flag('attach') && !only.includes('flows')) || (only.filter((x) => x !== 'flows').length && !only.includes(who))) continue;
+  calm(); const { ctx, tab, net, errs } = await phone(all[who], sizeOf(on));
   try { await tab.goto(`http://127.0.0.1:${STATIC}/`); await tab.waitForSelector('[role=tab]'); await run(tab, net); if (errs.length) throw new Error(errs.join('; ')); console.log(`ok: ${name}`); }
   catch (e) { failed++; console.log(`FAILED ${name}\n   ${String(e.message).split('\n')[0]}`); await tab.screenshot({ path: path.join(OUT, `flow-${failed}.jpg`), type: 'jpeg', quality: 70 }); }
   await ctx.close();

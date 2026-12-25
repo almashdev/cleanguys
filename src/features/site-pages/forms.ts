@@ -15,7 +15,7 @@ const HOST = /^[a-z0-9.-]{3,253}$/;
 type Fail = { ok: false; message: string };
 export type PublicForm =
   | { kind: 'contact'; company_website: string; fields: { name: string; email: string; phone: string; message: string } }
-  | { kind: 'quote'; company_website: string; fields: { name: string; email: string; phone: string; message: string; service: string; services: string[]; details: unknown; access_notes: string; property_type: string; address: string; city: string; postal: string; preferred_date: string; consent_marketing: boolean } }
+  | { kind: 'quote'; company_website: string; fields: { name: string; email: string; phone: string; message: string; service: string; services: string[]; details: unknown; access_notes: string; property_type: string; address: string; city: string; postal: string; preferred_date: string; ref: string; friend: string; consent_marketing: boolean } }
   | { kind: 'apply'; company_website: string; fields: { company: string; contact: string; email: string; phone: string; services: string[]; areas: string[]; years: string; crew_size: string; about: string; from: string; referrer: string; utm: Record<string, string> } }
   | { kind: 'partner'; company_website: string; host: string; fields: { service: string; name: string; email: string; phone: string; address: string; city: string; postal: string; preferred_date: string; notes: string } };
 
@@ -38,7 +38,7 @@ export function readPublicForm(path: string, body: unknown): { ok: true; v: Publ
       if (!email && !phone) return { ok: false, message: 'Add a phone number or an email address.' };
       if (!services.every((x) => /^[a-z0-9-]{2,60}$/.test(x))) return { ok: false, message: 'Choose the service you need.' };
       if (date && !DAY.test(date)) return { ok: false, message: 'Choose a day.' };
-      return { ok: true, v: { kind: 'quote', company_website: hp, fields: { name, email, phone, message: s(o.message, 2000), service, services, details: (o.details ?? null) as unknown, access_notes: s(o.access_notes, 500), property_type: o.property_type === 'commercial' ? 'commercial' : 'house', address: s(o.address, 200), city: s(o.city, 80), postal: s(o.postal, 10), preferred_date: date, consent_marketing: o.consent_marketing === true } } };
+      return { ok: true, v: { kind: 'quote', company_website: hp, fields: { name, email, phone, message: s(o.message, 2000), service, services, details: (o.details ?? null) as unknown, access_notes: s(o.access_notes, 500), ref: s(o.ref, 12), friend: s(o.friend, 8), property_type: ['townhouse', 'condo', 'commercial'].includes(String(o.property_type)) ? String(o.property_type) : 'house', address: s(o.address, 200), city: s(o.city, 80), postal: s(o.postal, 10), preferred_date: date, consent_marketing: o.consent_marketing === true } } };
     }
     case '/public/apply': {
       const company = s(o.company, 120); const contact = s(o.contact, 120);

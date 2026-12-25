@@ -3,6 +3,7 @@ import { Button, P } from '@almash/kit/native-app/ui';
 import { dollars, longDay, n } from '../../api/staff';
 import type { ScreenProps } from '../../slice';
 import { useGo } from '../../nav';
+import { beside } from '../../ui/split';
 import { Go, ListPage, useRead } from './parts';
 import { GuideTarget } from '../../guide-target';
 
@@ -10,7 +11,7 @@ import { GuideTarget } from '../../guide-target';
 interface Row { id: string; job_number: string; status: string; service: string; client: string | null; city: string | null; date: string | null; preferred_date: string | null; crew: string | null; total_cents: number; waiting_changes: number }
 const FILTERS = [['unscheduled', 'To schedule'], ['open', 'Open'], ['done', 'Done'], ['cancelled', 'Cancelled'], ['all', 'All']] as const;
 
-export function StaffJobs({ params }: Partial<ScreenProps>) {
+function List({ params }: Partial<ScreenProps>) {
   const go = useGo();
   const [filter, setFilter] = useState(FILTERS.some(([k]) => k === params?.filter) ? params!.filter! : 'unscheduled');
   const [q, setQ] = useState((params?.q ?? '').slice(0, 80));
@@ -25,3 +26,4 @@ export function StaffJobs({ params }: Partial<ScreenProps>) {
         detail={[j.service + (j.city ? ` · ${j.city}` : ''), j.date ? longDay(j.date) : j.preferred_date ? `asks for ${longDay(j.preferred_date)}` : 'no date yet', j.crew ?? 'no crew yet', dollars(j.total_cents), j.waiting_changes ? `${j.waiting_changes} change asked` : null].filter(Boolean).join(' · ')} /></GuideTarget>} />
   );
 }
+export const StaffJobs = beside({ opens: ['StaffJob'], title: 'Jobs', icon: 'jobs', empty: 'Choose a job to see it here.' }, List);

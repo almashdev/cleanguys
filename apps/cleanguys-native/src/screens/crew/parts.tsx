@@ -2,13 +2,12 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Pressable, Text, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import type { Answer } from '@almash/kit/native-app/api-core';
-import { PullActionsList } from '@almash/kit/native-app/PullActions';
+import { PullList } from '../../ui/pull-list';
 import type { PullAction } from '@almash/kit/native-app/pull-actions';
 import { Button, Card, Field, H2, Note, P, Skeleton, success } from '@almash/kit/native-app/ui';
 import { space, type, useTheme } from '@almash/kit/native-app/theme';
 import { api } from '../../session';
 import { createCrewApi } from '../../api/crew';
-import { guideScroll } from '../../guide-scroll';
 import { useReloadWhenShown } from '../../shown';
 import { Icon } from '../../ui/icons';
 
@@ -50,12 +49,12 @@ export function Waiting({ err, offline, retry }: { err: string | null; offline: 
   return <Card><Note kind="bad">{err}</Note>{offline ? <P quiet>The page opens again once the signal is back.</P> : null}<Button kind="quiet" title="Try again" onPress={retry} /></Card>;
 }
 
-/** A page of cards that pulls down for refresh, search and its actions (kit PullActionsList). */
+/** A page of cards that pulls down for refresh, search and its actions (ui/pull-list). */
 export function PageList({ items, onRefresh, actions, onAction, onSearch, header }: { items: ReactNode[]; onRefresh: () => Promise<unknown> | void; actions?: PullAction[]; onAction?: (id: string) => void; onSearch?: () => void; header?: ReactNode }) {
   const { c } = useTheme();
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
-      <PullActionsList<ReactNode> renderScrollComponent={guideScroll} data={items} keyExtractor={(_, i) => String(i)} renderItem={({ item }) => <>{item}</>} onRefresh={onRefresh} actions={actions} onAction={onAction ?? (() => {})} hasSearch={!!onSearch} onSearch={onSearch}
+      <PullList<ReactNode> data={items} keyExtractor={(_, i) => String(i)} renderItem={({ item }) => <>{item}</>} onRefresh={onRefresh} actions={actions} onAction={onAction ?? (() => {})} hasSearch={!!onSearch} onSearch={onSearch}
         header={header} contentContainerStyle={{ padding: space.l, gap: space.m }} keyboardShouldPersistTaps="handled" />
     </View>
   );

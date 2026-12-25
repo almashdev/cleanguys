@@ -210,7 +210,22 @@
             {
               "scheme": "https",
               "host": "cleanguys.ca",
+              "path": "/account/documents"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
               "pathPattern": "/account/jobs/.*"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
+              "path": "/gift-cards"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
+              "pathPattern": "/refer/.*"
             },
             {
               "scheme": "https",
@@ -621,6 +636,16 @@
               "scheme": "https",
               "host": "cleanguys.ca",
               "path": "/staff/incidents"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
+              "path": "/staff/referrals"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
+              "path": "/staff/gift-cards"
             },
             {
               "scheme": "https",

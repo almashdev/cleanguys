@@ -13,10 +13,15 @@ import { createServiceClient } from '@/lib/supabase/server';
 import { INVOICE_STATUS, JOB_STATUS, JOB_STEPS, QUOTE_STATUS } from '@/features/client/labels';
 import { QUOTE_COPY } from '@/features/client/quote-copy';
 import { learn } from '@/features/learn/server';
+import { dollars } from '@/lib/money';
+import { paperPdf, type Paper } from '@/server/paper-pdf';
+import { addQuotePhoto } from '@/server/quote-photos';
+import { storeFile } from '@/server/sub';
 import { facts, phoneDisplay } from '@/server/facts';
 import { withSignedUrls, signedUrl } from '@/server/legacy-portal';
 import { clientIp, rateKey, rateKeyOf } from '@/server/request';
 import { bearerToken, type MobileRoute } from '../contract';
+import { readBytes } from './crew-read';
 import { fail, done, type MobileCtx, type MobileModule } from '../respond';
 import { guideBlocks } from '../guide-blocks';
 import { CHANGE_KINDS, UUID_TOKEN, hasInk, obj, readEmail, readSignUp, readStrokes, readTip, str } from '../client-read';
@@ -26,18 +31,29 @@ import { CHANGE_KINDS, UUID_TOKEN, hasInk, obj, readEmail, readSignUp, readStrok
 // database enforces every rule exactly as it does on the site; nothing here copies a query. A signed-in route reads the
 // verified email from ctx; a link route is open to anyone holding the private link token, as on the site.
 const r = (method: 'GET' | 'POST', path: string, auth: MobileRoute['auth'], perMinute: number, what: string, attest?: true): MobileRoute => ({ method, path, auth, perMinute, what, ...(attest ? { attest } : {}) });
+/** A signed-out form that only reads, and why it needs no phone check. */
+const look = (path: string, perMinute: number, what: string, noAttest: string): MobileRoute => ({ ...r('POST', path, 'public', perMinute, what), noAttest });
 export const routes: readonly MobileRoute[] = [
   r('POST', '/auth/sign-up', 'public', 5, 'Client: make an account with an email and a password', true),
   r('POST', '/auth/forgot', 'public', 5, 'Client: email a password reset link', true),
   r('POST', '/auth/email-link', 'public', 5, 'Client: email a sign-in link (the website sign-in)', true),
   r('GET', '/client/quote-options', 'public', 60, 'The quote form: services and the phone number'),
   r('POST', '/client/quote-request', 'public', 5, 'The quote request form (signed out)', true),
+  look('/client/estimate', 60, 'The price range for the services and answers in the quote form', 'Read-only: it answers a price range from the published rates and saves nothing'),
+  r('GET', '/client/friend/:code', 'public', 30, 'What a friend\'s link gives: the percent off a first job'),
   r('GET', '/client/request/:token', 'public', 60, 'A quote request by its private link'),
+  r('POST', '/client/request/:token/photo', 'public', 30, 'Add a photo to a quote request'),
+  r('GET', '/client/gifts', 'public', 60, 'Gift cards: on sale or not, and the amounts'),
+  r('POST', '/client/gifts/buy', 'public', 5, 'Buy a gift card: makes its pay link', true),
+  look('/client/gifts/balance', 10, 'What is left on a gift card', 'Read-only: the code is the key, and ten tries an hour stop guessing'),
+  r('GET', '/client/partner/:token', 'public', 60, 'A referral partner\'s own page by its private link'),
   r('GET', '/client/quote/:token', 'public', 60, 'A quote by its private link'),
   r('POST', '/client/quote/:token/code', 'public', 20, 'Apply a promo or prize code to a quote'),
   r('POST', '/client/quote/:token/accept', 'public', 20, 'Accept a quote: the date and the terms, then the agreement'),
   r('POST', '/client/quote/:token/decline', 'public', 20, 'Decline a quote'),
   r('POST', '/client/quote/:token/deposit', 'public', 20, 'Start the deposit payment of a quote'),
+  r('POST', '/client/quote/:token/gift', 'public', 10, 'Pay with a gift card on a signed quote'),
+  r('POST', '/client/invoice/:token/gift', 'public', 10, 'Pay with a gift card on an invoice'),
   r('GET', '/client/sign/:token', 'public', 60, 'An agreement to sign by its private link'),
   r('POST', '/client/sign/:token', 'public', 20, 'Sign an agreement (drawn or typed)'),
   r('GET', '/client/pay/:token', 'public', 60, 'A pay link: what is due and how to pay'),
@@ -53,6 +69,11 @@ export const routes: readonly MobileRoute[] = [
   r('POST', '/client/jobs/:id/cancel', 'client', 10, 'Cancel a job'),
   r('POST', '/client/jobs/:id/contact', 'client', 20, 'Someone else lets the crew in'),
   r('POST', '/client/jobs/:id/rate', 'client', 20, 'Rate a finished job'),
+  r('POST', '/client/jobs/:id/again', 'client', 10, 'Book a finished job again: a new quote request with the same work'),
+  r('POST', '/client/jobs/:id/problem-photos', 'client', 10, 'Report a problem with a finished job, with photos'),
+  r('GET', '/client/refer', 'client', 60, 'Send a friend: my link, what it gives and my codes'),
+  r('GET', '/client/papers', 'client', 60, 'Every agreement, quote, invoice and receipt'),
+  r('GET', '/client/papers/:kind/:id', 'client', 30, 'One quote, invoice or receipt as a PDF'),
   r('POST', '/client/request', 'client', 5, 'Ask for a quote from the account'),
   r('POST', '/client/profile', 'client', 20, 'Save my details'),
   r('POST', '/client/repeat', 'client', 20, 'Pause, start or stop repeat visits'),
@@ -91,7 +112,7 @@ const cardsOff = (): boolean => { try { return payments().provider === 'off'; } 
 
 /** One pay link for a deposit, an invoice or a tip: the database makes it and the app opens the pay screen. Cards are off on the
  *  site, so nothing is made at a card processor; with cards on, the card frame is the provider's own web page, which the app does not show. */
-async function payLink(name: 'deposit_begin' | 'invoice_pay_begin' | 'tip_begin', token: string, extra: Record<string, unknown> = {}): Promise<string> {
+async function payLink(name: 'deposit_begin' | 'invoice_pay_begin' | 'tip_begin' | 'gift_buy_begin', token: string, extra: Record<string, unknown> = {}): Promise<string> {
   if (!cardsOff()) throw new Refusal(NO_CARDS, 'cards');
   const link = newLinkToken();
   await server(name, { ...extra, token, token_sha256: await linkTokenHash(link) });
@@ -99,6 +120,36 @@ async function payLink(name: 'deposit_begin' | 'invoice_pay_begin' | 'tip_begin'
 }
 
 const SERVICE = /^[a-z0-9-]{2,60}$/;
+const HOMES = ['house', 'townhouse', 'condo', 'commercial'];
+const home = (v: unknown) => (HOMES.includes(str(v, 20)) ? str(v, 20) : 'house');
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
+/** Who sent this client: a referral partner's six characters or a friend's eight, or nothing. */
+const sentBy = (o: Record<string, unknown>) => { const ref = str(o.ref, 12), friend = str(o.friend, 12); return { ref: /^[A-Za-z0-9]{6}$/.test(ref) ? ref : '', friend: /^[A-Za-z0-9]{8}$/.test(friend) ? friend : '' }; };
+/** What was paid with a gift card, in the site's words. The code is never written to a log or an answer. */
+async function useGiftCard(req: Request, on: 'quote' | 'invoice', token: string, o: Record<string, unknown>): Promise<Response> {
+  if (!UUID_TOKEN.test(token) || !(await ours(on, token))) return notFound(on === 'quote' ? 'That quote' : 'That invoice');
+  if (await busy(req, 'gift-code', 10)) return slow();
+  const x = await server<{ used_cents: number; left_cents: number }>('gift_use', { on, token, code: str(o.code, 40), amount: str(o.amount, 12) });
+  return done({ message: `Paid ${dollars(x.used_cents)} with your gift card. ${x.left_cents ? `${dollars(x.left_cents)} is left on it.` : 'It is used up now.'}` });
+}
+/** A problem with a finished job. The job is asked before any photo is stored, as on the site. */
+async function problem(req: Request, email: string, id: string, o: Record<string, unknown>): Promise<Response> {
+  if (await busy(req, 'problem', 10, email)) return slow();
+  const job = await server<{ report_until: string | null; photos_max: number } | null>('client_job_more', { email, job_id: id });
+  if (!job) return notFound('That job');
+  const kind = str(o.kind, 20), body = str(o.body, 2000), photos = Array.isArray(o.photos) ? o.photos : [];
+  if (photos.length > job.photos_max) return bad(`Add up to ${job.photos_max} photos.`);
+  const keys: string[] = [];
+  if (job.report_until && kind && body.length >= 10) for (const x of photos) {
+    const bytes = readBytes(x);
+    if (!bytes) return bad('That photo could not be read. Take it again.');
+    const saved = await storeFile(new File([bytes as BlobPart], 'photo'), `evidence/${id}`, 'photo');
+    if (!saved.ok) return bad(saved.message);
+    keys.push(saved.key);
+  }
+  await server('client_problem_add', { email, job_id: id, kind, body, photo_keys: keys });
+  return done({ message: 'Thank you. Our dispatch team looks at it and answers by email within one business day.' });
+}
 /** The quote request, signed out: the same cleaning and the same database function as the site's form. The site's bot check is a
  *  web widget the app cannot show; this `attest` route passed the phone check instead, then the route's per-minute limit, an
  *  hourly limit and the database's own limit apply. */
@@ -109,12 +160,12 @@ async function publicQuote(req: Request, body: unknown): Promise<Response> {
   const l = cleaned.lead; const extras = quoteExtras(o); const service = extras.services[0] ?? '';
   if (!extras.services.length || !extras.services.every((s) => SERVICE.test(s))) return bad('Choose a service so we know what to quote.');
   const date = str(o.preferred_date, 10);
-  if (date && !/^\d{4}-\d{2}-\d{2}$/.test(date)) return bad('Choose a day.');
+  if (date && !DAY.test(date)) return bad('Choose a day.');
   if (await busy(req, 'app-quote', 10)) return slow();
   try {
     const x = await server<{ number: string; token: string; in_service_area: boolean | null }>('submit_quote_request', {
-      name: l.name, email: l.email, phone: l.phone, message: l.message, consent_marketing: l.consent_marketing, form: 'quote', service, ...extras,
-      property_type: str(o.property_type, 20), address: str(o.address, 200), city: str(o.city, 80), postal: str(o.postal, 10), preferred_date: date, path: '/app', visitor: null, rate_key: await rateKey(req.headers) });
+      name: l.name, email: l.email, phone: l.phone, message: l.message, consent_marketing: l.consent_marketing, form: 'quote', service, ...extras, ...sentBy(o),
+      property_type: home(o.property_type), address: str(o.address, 200), city: str(o.city, 80), postal: str(o.postal, 10), preferred_date: date, path: '/app', visitor: null, rate_key: await rateKey(req.headers) });
     return done({ number: x.number, token: x.token, in_service_area: x.in_service_area ?? null,
       message: x.in_service_area === false ? 'Thanks. That address is outside the area our crews cover today. We saved your request and will contact you if we can help.' : 'Thanks. We got your request and will send your quote within one business day.' });
   } catch (e) { return e instanceof Refusal ? fail(e.message, 'refused', 422) : fail('Something went wrong and nothing was saved. Check your connection and try again, or call us.', 'refused', 500); }
@@ -176,9 +227,39 @@ async function handle(ctx: MobileCtx): Promise<Response> {
     // ------------------------------------------------------------------ the quote form and the request's status
     case 'GET /client/quote-options': {
       const f = await facts();
-      return done({ services: QUOTE_SERVICES, asks: QUOTE_ASKS, copy: QUOTE_COPY, phone: f.support_phone, phone_display: phoneDisplay(f.support_phone) });
+      return done({ services: QUOTE_SERVICES, asks: QUOTE_ASKS, copy: QUOTE_COPY, photos_max: f.quote_photos_max, phone: f.support_phone, phone_display: phoneDisplay(f.support_phone) });
     }
     case 'POST /client/quote-request': return publicQuote(req, body);
+    case 'POST /client/estimate': {
+      const x = quoteExtras(o); const services = x.services.filter((s) => SERVICE.test(s));
+      return done({ estimate: services.length ? await server('quote_estimate', { services, details: x.details, property_type: home(o.property_type), rate_key: await rateKey(req.headers) }).catch(() => null) : null });
+    }
+    case 'GET /client/friend/:code': return done(/^[A-Za-z0-9]{8}$/.test(params.code ?? '') ? await server('refer_offer', { code: params.code }).catch(() => null) : null);
+    case 'POST /client/request/:token/photo': {
+      const bytes = readBytes(o.data);
+      if (!bytes) return bad('That photo could not be read. Take it again.');
+      const x = await addQuotePhoto(token, new File([bytes as BlobPart], 'photo'), req.headers);
+      return x.ok ? done({ photos: x.photos, message: 'Photo added.' }) : fail(x.message, 'refused', 422);
+    }
+
+    // ------------------------------------------------------------------ gift cards and referral partners
+    case 'GET /client/gifts': return done(await server('gift_shop'));
+    case 'POST /client/gifts/buy': {
+      if (await busy(req, 'gift-buy', 10)) return slow();
+      if (!cardsOff()) return fail('Card payments are not available right now. Try again in a moment.', 'refused', 422);
+      return done({ pay_token: await payLink('gift_buy_begin', '', { amount: str(o.amount, 12), buyer_name: str(o.buyer_name, 120), buyer_email: str(o.buyer_email, 200), to_name: str(o.to_name, 120), to_email: str(o.to_email, 200), message: str(o.message, 400), send_on: str(o.send_on, 10) }) });
+    }
+    case 'POST /client/gifts/balance': {
+      if (await busy(req, 'gift-code', 10)) return slow();
+      const x = await server<{ balance_cents: number }>('gift_balance', { code: str(o.code, 40) });
+      return done({ message: x.balance_cents ? `This gift card holds ${dollars(x.balance_cents)}. It never expires.` : 'This gift card is used up.' });
+    }
+    case 'POST /client/quote/:token/gift': return useGiftCard(req, 'quote', token, o);
+    case 'POST /client/invoice/:token/gift': return useGiftCard(req, 'invoice', token, o);
+    case 'GET /client/partner/:token': {
+      const v = UUID_TOKEN.test(token) ? await server('referral_view', { token }) : null;
+      return v ? done(v) : notFound('That page');
+    }
     case 'GET /client/request/:token': {
       if (!UUID_TOKEN.test(token)) return notFound('That request');
       const v = await server('my_request', { token });
@@ -234,7 +315,7 @@ async function handle(ctx: MobileCtx): Promise<Response> {
       if (!isLinkToken(token) || !(await ours('pay', token))) return notFound('That payment link');
       const f = await payLinkFacts(payDb, token);
       if (!f) return notFound('That payment link');
-      const v = await server<{ reference: string; reason: string | null; amount_cents: number; what: 'deposit' | 'invoice' | 'tip' | null; service: string; job_number: string | null } | null>('pay_view', { token_sha256: await linkTokenHash(token) });
+      const v = await server<{ reference: string; reason: string | null; amount_cents: number; what: 'deposit' | 'invoice' | 'tip' | 'gift' | null; service: string; job_number: string | null } | null>('pay_view', { token_sha256: await linkTokenHash(token) });
       if (!v) return notFound('That payment link');
       const fx = await facts();
       const steps = eTransferSteps({ email: fx.etransfer_email, reference: v.job_number ?? v.reference, amountCents: v.amount_cents });
@@ -281,10 +362,11 @@ async function handle(ctx: MobileCtx): Promise<Response> {
     case 'GET /client/account': return done({ ...(await server<Record<string, unknown>>('client_account', { email: mine })), labels });
     case 'GET /client/jobs/:id': {
       if (!UUID_TOKEN.test(id)) return notFound('That job');
-      const j = await server<{ photos: Array<{ id: string; type: string; url: string | null; storage_key: string | null }>; ics_token: string | null } | null>('client_job', { email: mine, id });
+      const [j, more] = await Promise.all([server<{ photos: Array<{ id: string; type: string; url: string | null; storage_key: string | null }>; ics_token: string | null } | null>('client_job', { email: mine, id }),
+        server('client_job_more', { email: mine, job_id: id }).catch(() => null)]);
       if (!j) return notFound('That job');
       const photos = await withSignedUrls(j.photos).catch(() => []);
-      return done({ ...j, photos: photos.map((p) => ({ id: p.id, type: p.type, url: p.url })), labels, ics_url: j.ics_token ? `${env.siteOrigin}/api/job-ics/${j.ics_token}` : null });
+      return done({ ...j, more, photos: photos.map((p) => ({ id: p.id, type: p.type, url: p.url })), labels, ics_url: j.ics_token ? `${env.siteOrigin}/api/job-ics/${j.ics_token}` : null });
     }
     case 'POST /client/jobs/:id/change': {
       if (!UUID_TOKEN.test(id)) return notFound('That job');
@@ -305,16 +387,30 @@ async function handle(ctx: MobileCtx): Promise<Response> {
       if (!UUID_TOKEN.test(id)) return notFound('That job');
       return jobAnswer(ctx, () => server('client_rate_job', { email: mine, job_id: id, stars: str(o.stars, 2), note: str(o.note, 1000) }), 'Thank you. Your rating is saved.');
     }
+    case 'POST /client/jobs/:id/again': {
+      if (!UUID_TOKEN.test(id)) return notFound('That job');
+      const x = await server<{ number: string; again?: boolean }>('client_book_again', { email: mine, job_id: id, rate_key: (await rateKey(req.headers)) ?? '' });
+      return done({ message: x.again ? `We already have your request ${x.number}. Your quote comes by email.` : `Request ${x.number} sent. Your quote comes by email within one business day.` });
+    }
+    case 'POST /client/jobs/:id/problem-photos': return UUID_TOKEN.test(id) ? problem(req, mine, id, o) : notFound('That job');
+    case 'GET /client/refer': return done(await server('client_refer', { email: mine }));
+    case 'GET /client/papers': return done({ papers: await server('client_papers', { email: mine }), labels });
+    case 'GET /client/papers/:kind/:id': {
+      const kind = params.kind ?? '';
+      const p = ['quote', 'invoice', 'receipt'].includes(kind) && UUID_TOKEN.test(id) ? await server<Paper | null>('client_paper', { email: mine, kind, id }) : null;
+      if (!p) return notFound('That document');
+      return done({ filename: `cleanguys-${p.kind}-${p.number.replace(/[^A-Za-z0-9-]/g, '')}.pdf`, data: Buffer.from(await paperPdf(p)).toString('base64') });
+    }
     case 'POST /client/request': {
-      const service = str(o.service, 60).replace(/_/g, '-');
-      if (!SERVICE.test(service)) return bad('Choose a service so we know what to quote.');
+      const extras = quoteExtras(o); const services = extras.services.map((s) => s.replace(/_/g, '-')); const service = services[0] ?? '';
+      if (!services.length || !services.every((s) => SERVICE.test(s))) return bad('Choose a service so we know what to quote.');
       if (str(o.address, 200).length < 5) return bad('Enter the street address of the property.');
       const date = str(o.preferred_date, 10);
-      if (date && !/^\d{4}-\d{2}-\d{2}$/.test(date)) return bad('Choose a day.');
+      if (date && !DAY.test(date)) return bad('Choose a day.');
       const me = await server<{ customer: { name: string | null; phone: string | null } | null }>('client_account', { email: mine });
-      await server('submit_quote_request', { service, email: mine, name: me.customer?.name ?? '', phone: me.customer?.phone ?? '', address: str(o.address, 200), city: str(o.city, 80), preferred_date: date,
+      const x = await server<{ number: string; token: string }>('submit_quote_request', { service, ...extras, services, property_type: home(o.property_type), postal: str(o.postal, 10), email: mine, name: me.customer?.name ?? '', phone: me.customer?.phone ?? '', address: str(o.address, 200), city: str(o.city, 80), preferred_date: date,
         message: str(o.notes, 2000), path: '/account/request', source: 'account', rate_key: (await rateKey(req.headers)) ?? '' });
-      return done({ message: 'Thanks. We got your request and will send your quote by email within one business day.' });
+      return done({ number: x.number, token: x.token, message: 'Thanks. We got your request and will send your quote by email within one business day.' });
     }
     case 'POST /client/profile': return jobAnswer(ctx, () => server('client_profile_save', { email: mine, name: str(o.name, 120), phone: str(o.phone, 30), address: str(o.address, 200), city: str(o.city, 80), texts_on: o.texts_on === true, ...(typeof o.birthday === 'string' ? { birthday: str(o.birthday, 10) } : {}) }), 'Saved.');
     case 'POST /client/repeat': return jobAnswer(ctx, () => server('client_series_set', { email: mine, id: str(o.id, 40), status: str(o.status, 12), reason: str(o.reason, 300) }), 'Saved. Our dispatch team was told.');

@@ -2,12 +2,12 @@
 // read, refreshed every 30 seconds so lists update live), one form per site action (the fields kept on a refusal and the
 // refusal shown in plain words beside the button), the status pills, tiles, filters and private photos.
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { AppState, Switch, Text, View } from 'react-native';
+import { AppState, Pressable, Switch, Text, View } from 'react-native';
 import { dayClockTo } from '@almash/kit/time';
-import { Badge, Button, Card, Field, H1, H2, Note, P, Photo, Pressy, Reveal, Sheet, Skeleton, success } from '@almash/kit/native-app/ui';
+import { Badge, Button, Card, Field, H1, H2, Note, P, Photo, Pressy, Reveal, Skeleton, success } from '@almash/kit/native-app/ui';
 import { Screen } from '../../guide-scroll';
-import { PullActionsList } from '@almash/kit/native-app/PullActions';
-import { space, type, useTheme } from '@almash/kit/native-app/theme';
+import { PullList } from '../../ui/pull-list';
+import { radius, space, type, useTheme } from '@almash/kit/native-app/theme';
 import { api } from '../../session';
 import { words } from '../../api';
 import { confirmed, createStaffApi, missing, pill, type Confirm, type Done, type Params, type StaffMe } from '../../api/staff';
@@ -15,9 +15,9 @@ import { matchLink } from '../../links';
 import { useGo } from '../../nav';
 import { allLinks, allScreens } from '../../slices';
 import { GuideTarget } from '../../guide-target';
-import { guideScroll } from '../../guide-scroll';
 import { useReloadWhenShown, useShown } from '../../shown';
-import { DateField, PickField, TimeField } from '../../ui/fields';
+import { DateField, PickField, ScrollSheet, TimeField } from '../../ui/fields';
+import { Picked } from '../../ui/pane';
 import { Empty, LinkRow, type Tone } from '../../ui/rows';
 
 export const staff = createStaffApi(api.call);
@@ -78,13 +78,16 @@ export const toneOf = (value: string): Tone => (GOOD.has(value) ? 'ok' : BAD.has
 
 /** The site's tiles: a number and its label; a tile with `go` opens its page. */
 export function Tiles({ items }: { items: Array<{ label: string; value: string | number; go?: () => void }> }) {
+  const { c } = useTheme();
   return (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
-      {items.map((t, i) => (
-        <View key={t.label} style={{ flexBasis: '47%', flexGrow: 1 }}>
-          <Reveal i={i}><Card onPress={t.go}>{String(t.value).length > 7 ? <H2>{String(t.value)}</H2> : <H1>{String(t.value)}</H1>}<P quiet>{t.label}</P></Card></Reveal>
-        </View>
-      ))}
+      {items.map((t) => {
+        const face = { flexGrow: 1, gap: space.xs, padding: space.l, borderRadius: radius.outer, borderWidth: 1, borderColor: c.line, backgroundColor: c.card };
+        const say = <>{String(t.value).length > 7 ? <H2>{String(t.value)}</H2> : <H1>{String(t.value)}</H1>}<P quiet>{t.label}</P></>;
+        // tiles of one row are as tall as the tallest of them
+        return t.go ? <Pressable key={t.label} accessibilityRole="button" accessibilityLabel={`${t.label}: ${t.value}`} onPress={t.go} style={({ pressed }) => ({ flexBasis: 150, flexGrow: 1, opacity: pressed ? 0.7 : 1 })}><View style={face}>{say}</View></Pressable>
+          : <View key={t.label} style={{ flexBasis: 150, ...face }}>{say}</View>;
+      })}
     </View>
   );
 }
@@ -122,9 +125,9 @@ export function List<T>({ rows, render, keyOf, header, empty, onRefresh, filters
     </View>
   );
   return (
-    <PullActionsList<T> renderScrollComponent={guideScroll}
+    <PullList<T>
       data={rows} keyExtractor={keyOf} header={head}
-      renderItem={({ item, index }) => <View style={{ paddingHorizontal: space.l }}><Reveal i={index}>{bare ? render(item, index) : <Card>{render(item, index)}</Card>}</Reveal></View>}
+      renderItem={({ item, index }) => <View style={{ paddingHorizontal: space.l }}><Reveal i={index}><Picked id={keyOf(item)}>{bare ? render(item, index) : <Card>{render(item, index)}</Card>}</Picked></Reveal></View>}
       contentContainerStyle={{ gap: space.m }} keyboardShouldPersistTaps="handled"
       ListEmptyComponent={empty ? <View style={{ paddingHorizontal: space.l }}><Empty title={empty} /></View> : undefined}
       onRefresh={onRefresh} hasSearch={Boolean(onSearch)} onSearch={() => setShow(true)}
@@ -136,7 +139,7 @@ export function List<T>({ rows, render, keyOf, header, empty, onRefresh, filters
 
 /** One field of an action form, as the site's form field: text, money, a whole number, a date, a time, several lines,
  *  a choice or a switch. `need` is the word listed beside the button while it is empty. */
-export type F = { k: string; label: string; type?: 'text' | 'money' | 'int' | 'date' | 'time' | 'area' | 'select' | 'switch' | 'url'; options?: ReadonlyArray<readonly [string, string]>; init?: string | boolean; need?: string; max?: number; placeholder?: string };
+export type F = { k: string; label: string; type?: 'text' | 'money' | 'int' | 'date' | 'time' | 'area' | 'select' | 'switch' | 'url' | 'email' | 'phone'; options?: ReadonlyArray<readonly [string, string]>; init?: string | boolean; need?: string; max?: number; placeholder?: string };
 
 /** The fields of a form, each as the control its type asks for: a list opens a sheet, a day a calendar, a time a list. */
 export function FormFields({ fields, values, set }: { fields: F[]; values: Record<string, string | boolean>; set: (k: string, v: string | boolean) => void }) {
@@ -148,7 +151,7 @@ export function FormFields({ fields, values, set }: { fields: F[]; values: Recor
       if (f.type === 'date') return <DateField key={f.k} label={f.label} value={text} onChange={(v) => set(f.k, v)} optional={!f.need} />;
       if (f.type === 'time') return <TimeField key={f.k} label={f.label} value={text} onChange={(v) => set(f.k, v)} />;
       return <Field key={f.k} label={f.label} value={text} onChangeText={(t) => set(f.k, t)} maxLength={f.max ?? (f.type === 'area' ? 4000 : 300)} multiline={f.type === 'area'} placeholder={f.placeholder}
-        keyboardType={f.type === 'money' ? 'decimal-pad' : f.type === 'int' ? 'number-pad' : f.type === 'url' ? 'url' : 'default'} autoCapitalize={f.type === 'url' ? 'none' : 'sentences'} />;
+        keyboardType={f.type === 'money' ? 'decimal-pad' : f.type === 'int' ? 'number-pad' : f.type === 'url' ? 'url' : f.type === 'email' ? 'email-address' : f.type === 'phone' ? 'phone-pad' : 'default'} autoCapitalize={f.type === 'url' || f.type === 'email' ? 'none' : 'sentences'} />;
     })}</>
   );
 }
@@ -175,13 +178,10 @@ const initOf = (fields: F[]) => Object.fromEntries(fields.map((f) => [f.k, f.ini
 /** The confirm step of a money action: the server's words and amount, Confirm or Cancel. Confirm sends once (busy). */
 export function ConfirmSheet({ ask, busy, onConfirm, onCancel }: { ask: Confirm | null; busy: boolean; onConfirm: () => void; onCancel: () => void }) {
   return (
-    <Sheet open={ask !== null} onClose={onCancel} title="Check and confirm">
-      <View style={{ gap: space.m }}>
-        <P>{ask?.message ?? ''}</P>
-        <Button title="Confirm" busy={busy} onPress={onConfirm} />
-        <Button title="Cancel" kind="quiet" onPress={onCancel} />
-      </View>
-    </Sheet>
+    <ScrollSheet open={ask !== null} onClose={onCancel} title="Check and confirm" close="Cancel" gap={space.m}>
+      <P>{ask?.message ?? ''}</P>
+      <Button title="Confirm" busy={busy} onPress={onConfirm} />
+    </ScrollSheet>
   );
 }
 

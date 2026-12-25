@@ -3,9 +3,10 @@ import { View } from 'react-native';
 import { Button, Card, Field, Note, P, Photo } from '@almash/kit/native-app/ui';
 import { Empty } from '../../ui/rows';
 import { space } from '@almash/kit/native-app/theme';
-import { daysWords, endingWords, type CompanyDoc, type FileData } from '../../api/staff-ops';
+import { daysWords, endingWords, type CompanyDoc } from '../../api/staff-ops';
+import { openFile, type FileData } from '../../open-file';
 import { Page, Section, Pill, useMe, when, type F } from '../staff/parts';
-import { chooseDoc, ops, OpsForm, openFile, useOps } from './parts';
+import { chooseDoc, ops, OpsForm, useOps } from './parts';
 
 // The site's /staff/company-documents (Admin only): the company's own papers, every version kept. A document with an end
 // date tells the Admins 30 days, 7 days and on the day before it ends.

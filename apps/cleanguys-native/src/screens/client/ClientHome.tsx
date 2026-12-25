@@ -6,15 +6,16 @@ import { money } from '../../api';
 import { nextLine, tierLine } from '../../api/rewards';
 import { useGo } from '../../nav';
 import { Empty, LinkRow } from '../../ui/rows';
+import { ShareLink } from '../../ui/share';
 import { ListScreen, Loaded, Msg, Steps, SummaryCard, cl, toneOf, useAct, useLoad, type ListItem } from './parts';
 import { GuideTarget } from '../../guide-target';
 import { torontoToday } from '../../ui/month';
 
-const GROUPS = [{ id: 'pay', label: 'To pay' }, { id: 'quotes', label: 'Quotes' }, { id: 'jobs', label: 'Your jobs' }, { id: 'rewards', label: 'Rewards' }, { id: 'repeat', label: 'Repeat visits' }, { id: 'docs', label: 'Documents' }, { id: 'updates', label: 'Updates' }];
+const GROUPS = [{ id: 'refer', label: 'Send a friend' }, { id: 'pay', label: 'To pay' }, { id: 'quotes', label: 'Quotes' }, { id: 'jobs', label: 'Your jobs' }, { id: 'rewards', label: 'Rewards' }, { id: 'repeat', label: 'Repeat visits' }, { id: 'docs', label: 'Documents' }, { id: 'updates', label: 'Updates' }];
 
 /** The account home, as the website's dashboard: what to pay, quotes, jobs, repeat visits, documents and updates. */
 export function ClientHome() {
-  const go = useGo(); const s = useLoad(cl.account); const act = useAct(); const { c } = useTheme();
+  const go = useGo(); const s = useLoad(cl.account); const friend = useLoad(cl.refer); const shop = useLoad(cl.gifts); const act = useAct(); const { c } = useTheme();
   return (
     <Loaded s={s}>{(a) => {
       const { toPay, quotes, jobs } = homeParts(a);
@@ -49,16 +50,26 @@ export function ClientHome() {
           </View>
         ) }));
       }
+      const f = friend.data;
+      if (f && (f.on || f.codes.length)) items.push(head('refer', 'Send a friend'), { key: 'refer', group: 'refer', text: 'send a friend referral link', node: (
+        <Card>
+          {f.on ? <><P>{`Your friend gets ${f.percent}% off their first job. You get ${money(f.amount_cents)} off your next one when that job is paid, up to ${f.year_max} friends a year.`}</P><ShareLink url={f.url} text={`Here is ${f.percent}% off your first job with CleanGuys.`} /></> : null}
+          {f.waiting || f.earned ? <P quiet>{`${f.waiting ? `${f.waiting} ${f.waiting === 1 ? 'friend has' : 'friends have'} asked for a quote. ` : ''}${f.earned ? `${f.earned} earned this year.` : ''}`.trim()}</P> : null}
+          {f.codes.map((x) => <P key={x.code}>{`${x.label}: ${x.code}, one use, until ${longDay(x.ends_on)}`}</P>)}
+        </Card>
+      ) });
+      if (shop.data?.shown) items.push({ key: 'gifts', group: 'refer', text: 'gift cards', node: <SummaryCard title="Gift cards" detail="Give one, or check what is left on yours" onPress={() => go('GiftCards')} /> });
       if (a.documents.length) {
         items.push(head('docs', 'Documents'));
         a.documents.forEach((d) => items.push({ key: `d-${d.id}`, group: 'docs', text: `agreement ${d.subject}`, node: <SummaryCard title={`Signed service agreement, ${d.subject.replace('quote:', 'quote ')}`} detail={dateTo(d.created_at)} onPress={() => act.run(() => cl.document(d.id), (x) => { Linking.openURL(x.url); }, () => '')} /> }));
       }
+      items.push({ key: 'all-docs', group: 'docs', text: 'all documents and receipts', node: <SummaryCard title="All documents and receipts" detail="Agreements, quotes, invoices and receipts, each as a PDF" onPress={() => go('ClientDocuments')} /> });
       if (a.updates.length) {
         items.push(head('updates', 'Updates'));
         a.updates.slice(0, 5).forEach((u, n) => items.push({ key: `u-${n}`, group: 'updates', text: u.label, node: <LinkRow icon="bell" title={u.label} detail={[dateTo(u.at), u.number].filter(Boolean).join(', ')} /> }));
       }
       return (
-        <ListScreen items={items} groups={GROUPS} onRefresh={s.load} onNew={() => go('ClientRequest')} newLabel="Quote"
+        <ListScreen items={items} groups={GROUPS} onRefresh={() => Promise.all([s.load(), friend.load(), shop.load()])} onNew={() => go('ClientRequest')} newLabel="Quote"
           header={<View style={{ gap: space.s }}><H1>{first ? `Hi ${first}` : 'Your account'}</H1><Msg m={act.msg} />
             {visit ? <Card onPress={() => go('ClientJob', { id: visit.id })}>
               <Text style={{ fontSize: type.small, fontWeight: '700', color: c.ink }}>{visit.status === 'en_route' ? 'Your crew is on the way' : visit.status === 'in_progress' ? 'Your crew is working now' : 'Your next visit'}</Text>

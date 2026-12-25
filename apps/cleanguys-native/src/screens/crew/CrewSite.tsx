@@ -31,7 +31,7 @@ function Domain({ d, done }: { d: SitePage; done: () => void }) {
 
 function Brand({ d, done }: { d: SitePage; done: () => void }) {
   const s = d.site; const a = useAct(); const c = d.copy;
-  const [f, setF] = useState({ brand_name: s?.brand_name ?? '', slug: s?.slug ?? '', color: s?.color ?? '#1e40af', phone: s?.phone ?? '', email: s?.email ?? '', tagline: s?.tagline ?? '', about: s?.about ?? '' });
+  const [f, setF] = useState({ brand_name: s?.brand_name ?? '', slug: s?.slug ?? '', color: s?.color ?? COLOURS[0]![1], phone: s?.phone ?? '', email: s?.email ?? '', tagline: s?.tagline ?? '', about: s?.about ?? '' });
   const [prices, setPrices] = useState<Record<string, string>>(Object.fromEntries(d.services.map((v) => [v.slug, v.from_cents ? (v.from_cents / 100).toFixed(2) : ''])));
   const [logo, setLogo] = useState<string | null>(null); const [msg, setMsg] = useState<string | null>(null);
   const cur = usePrivatePhoto(s?.logo_key ?? null);
