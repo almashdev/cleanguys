@@ -1,4 +1,5 @@
 import { rt } from '@/lib/runtime-env';
+import { serverFetch } from '@/lib/supabase/auth-fetch';
 import { NextResponse, type NextRequest } from 'next/server';
 import { createServerClient } from '@supabase/ssr';
 import { createShield, crossSiteRefusal, crossSiteWriteRefused, cspHeader, DEFAULT_PORTAL_SEGMENTS, newNonce, securityHeaders, shieldResponse, unusedFrameworkPath } from '@almash/kit/security';
@@ -68,6 +69,7 @@ export async function proxy(req: NextRequest) {
   // The existing client and crew portals keep their Supabase session fresh here (they move to the door in R2 and R3).
   if (!partner && (path.startsWith('/account') || path.startsWith('/fleet')) && rt('NEXT_PUBLIC_SUPABASE_URL') && rt('NEXT_PUBLIC_SUPABASE_ANON_KEY')) {
     const supabase = createServerClient(rt('NEXT_PUBLIC_SUPABASE_URL')!, rt('NEXT_PUBLIC_SUPABASE_ANON_KEY')!, {
+      global: { fetch: serverFetch },
       cookies: {
         getAll: () => req.cookies.getAll(),
         setAll: (list) => {

@@ -6,6 +6,7 @@ import { staffSession } from '@/features/mobile/slices/staff';
 import { server } from '@/lib/db';
 import { FLOWS } from './flows';
 import { rt } from '@/lib/runtime-env';
+import { serverFetch } from '@/lib/supabase/auth-fetch';
 import { verifiedEmail } from '@/lib/identity';
 
 // Guide me for the phone app (REQ-094): the same two database functions as the website route src/app/api/guide-me/route.ts
@@ -16,7 +17,7 @@ async function who(req: Request): Promise<{ kind: 'client' | 'staff'; id: string
     const t = bearerToken(req.headers.get('authorization'), 'client');
     const url = rt('NEXT_PUBLIC_SUPABASE_URL'); const key = rt('NEXT_PUBLIC_SUPABASE_ANON_KEY');
     if (!t || !url || !key) return null;
-    const { data } = await createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } }).auth.getUser(t);
+    const { data } = await createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }, global: { fetch: serverFetch } }).auth.getUser(t);
     return data.user && verifiedEmail(data.user) ? { kind: 'client', id: data.user.id } : null;
   }
   const s = await staffSession(req);
