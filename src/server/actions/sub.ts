@@ -2,12 +2,12 @@
 import { pageField } from '@almash/kit/track';
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
-import { verifyTurnstile } from '@almash/kit/security';
+import { isHuman } from '@/server/human';
 import { env } from '@/lib/env';
 import { server, showable } from '@/lib/db';
 import { bankParams, buyPlanWith, changePlanWith, checkDomainWith, colourRefusal, startAgreement } from '@/features/subs/glue';
 import { COPY } from '@/features/subs/copy';
-import { clientIp, rateKey } from '@/server/request';
+import { rateKey } from '@/server/request';
 import { headers } from 'next/headers';
 import { clearSubCookie, newToken, setSubCookie, storeFile, subCall, subSession, tokenHash } from '@/server/sub';
 
@@ -27,7 +27,7 @@ const isRedirect = (e: unknown) => typeof e === 'object' && e !== null && 'diges
 export async function applySub(_: SubState, f: FormData): Promise<SubState> {
   if (str(f, 'company_website')) return { ok: true, message: 'Thanks. We got your application.' };
   const h = await headers();
-  const human = await verifyTurnstile({ secret: env.turnstileSecret, token: str(f, 'turnstile', 2048), ip: clientIp(h), allowMissingSecret: !env.isProd || env.appEnv !== 'production' });
+  const human = await isHuman(str(f, 'turnstile', 2048), h);
   if (!human) return { ok: false, message: 'We could not confirm the security check. Reload the page and try again.' };
   try {
     await server('sub_apply', { company: str(f, 'company', 120), contact: str(f, 'contact', 120), email: str(f, 'email', 200), phone: str(f, 'phone', 40), services: all(f, 'services'),

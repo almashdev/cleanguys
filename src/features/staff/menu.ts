@@ -60,7 +60,6 @@ export const STAFF_MENU: readonly MenuGroup[] = [
   { title: 'Admin', items: [
     { href: '/admin', label: 'Jobs and money', roles: A },
     { href: '/admin/jobs', label: 'Job records', roles: A },
-    { href: '/admin/quotes', label: 'Quote requests', roles: A },
     { href: '/admin/services', label: 'Services', roles: A },
     { href: '/admin/fleets', label: 'Old crew list', roles: A },
     { href: '/admin/settings', label: 'Settings', roles: A },

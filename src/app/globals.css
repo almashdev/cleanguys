@@ -293,7 +293,6 @@ dialog, [role="dialog"], [data-slot="dialog-content"], [data-slot="sheet-content
 .cg-mark__line { stroke-dasharray: 1; stroke-dashoffset: 0; }
 html[data-mo-draw="play"] .cg-mark__line { stroke-dashoffset: 1; animation: mo-draw var(--mo-draw-ms, 300ms) var(--mo-ease) forwards; }
 html[data-mo-draw="play"] .cg-mark__line--2 { animation-delay: 300ms; animation-duration: 300ms; }
-.mo-pause { min-height: 44px; text-decoration: underline; font-size: 0.875rem; }
 
 /* portals (release 4): nothing runs past a narrow screen. Fields and their labels never grow wider than their card
    (a select is as wide as its longest option otherwise), and a long name, address or link wraps instead of pushing out. */
@@ -303,10 +302,7 @@ html[data-mo-draw="play"] .cg-mark__line--2 { animation-delay: 300ms; animation-
 dialog.portal-menu { max-width: none; }
 .aksr-btn .aksr-btn__kbd { color: #475569; border-color: #94a3b8; }
 /* the help buttons of the frame: icon beside its words; on a phone the icon alone, its words kept for screen readers */
-.portal-tools button { display: inline-flex; align-items: center; justify-content: center; gap: .4rem; min-width: 44px; white-space: nowrap; }
-.portal-tools dialog button { min-width: 0; }
-.portal-tools button.mo-pause { display: none; }
-@media (min-width: 64rem) { .portal-tools button.mo-pause { display: inline-flex; } }
+.portal-tools button:not(:is(dialog, [role="dialog"]) button) { display: inline-flex; align-items: center; justify-content: center; gap: .4rem; min-width: 44px; white-space: nowrap; }
 @media (max-width: 47.99rem) { [data-testid="bug-report-open"] > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
 /* the email rules of the kit: the choice and its Save on one line */
 [data-guide="admin-email-rules"] .lr-form { display: flex; flex-wrap: wrap; align-items: end; gap: .5rem; }

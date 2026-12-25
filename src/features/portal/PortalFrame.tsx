@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Menu, X } from 'lucide-react';
+import { MotionPauseToggle } from '@almash/kit/motion';
 import { Logo } from '@/components/logo';
 import { activeHref } from './paths';
 
@@ -41,6 +42,14 @@ function Groups({ groups, active, onGo }: { groups: Props['groups']; active: str
     </div>));
 }
 
+// the site's footer is not on portal pages: its links a signed-in person still needs are under the menu
+const LINK = 'inline-flex min-h-11 items-center underline hover:text-teal-900 lg:min-h-9';
+const SmallLinks = () => (
+  <p className="flex flex-wrap gap-x-4 text-xs text-slate-700">
+    <Link href="/contact" className={LINK}>Contact us</Link><Link href="/privacy" className={LINK}>Privacy</Link><Link href="/terms" className={LINK}>Terms</Link>
+    <MotionPauseToggle className={LINK} />
+  </p>);
+
 export function PortalFrame({ portal, home, who, groups, tabs, tools, signOut, notice, width = 'wide', children }: Props) {
   const path = usePathname();
   const items = groups.flatMap((g) => g.items);
@@ -54,6 +63,11 @@ export function PortalFrame({ portal, home, who, groups, tabs, tools, signOut, n
     if (!d) return;
     if (open && !d.open) d.showModal();
     if (!open && d.open) d.close();
+    if (!open) return;
+    // turned or widened to where the menu is at the side: the hidden dialog must not keep the page still
+    const wide = matchMedia('(min-width: 64rem)'); const shut = () => { if (wide.matches) setOpenOn(null); };
+    wide.addEventListener('change', shut);
+    return () => wide.removeEventListener('change', shut);
   }, [open]);
   // the menu at the side is long: keep the page's own entry in sight
   useEffect(() => {
@@ -70,6 +84,7 @@ export function PortalFrame({ portal, home, who, groups, tabs, tools, signOut, n
         <Link href={home} className="block px-6 pt-5" aria-label={`CleanGuys ${portal}, home`}><Logo className="h-9 w-auto" /></Link>
         <p className="px-6 pb-3 pt-1 text-xs text-slate-600">{portal}</p>
         <nav ref={side} aria-label={portal} className="relative flex-1 overflow-y-auto overscroll-contain px-3 pb-6"><Groups groups={groups} active={active} /></nav>
+        <div className="border-t border-slate-200 px-6 py-2"><SmallLinks /></div>
       </div>
       <div className="min-w-0">
         <header className="sticky top-0 z-40 border-b border-slate-200 bg-white pt-[env(safe-area-inset-top,0px)]">
@@ -103,7 +118,7 @@ export function PortalFrame({ portal, home, who, groups, tabs, tools, signOut, n
           <button type="button" onClick={() => setOpenOn(null)} aria-label="Close the menu" className="-mr-2 flex h-11 w-11 shrink-0 items-center justify-center"><X className="h-6 w-6" aria-hidden="true" /></button>
         </div>
         <nav aria-label="All pages" className="portal-side py-4 sm:columns-2 [&>div]:break-inside-avoid"><Groups groups={groups} active={active} onGo={() => setOpenOn(null)} /></nav>
-        <div className="portal-side border-t border-slate-200 pb-[max(2rem,env(safe-area-inset-bottom,0px))] pt-4">{signOut}</div>
+        <div className="portal-side border-t border-slate-200 pb-[max(2rem,env(safe-area-inset-bottom,0px))] pt-4">{signOut}<div className="mt-3"><SmallLinks /></div></div>
       </dialog>
     </div>
   );

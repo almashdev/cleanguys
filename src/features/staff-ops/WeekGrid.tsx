@@ -26,10 +26,10 @@ export function WeekGrid({ days, crews, today }: { days: string[]; crews: Crew[]
   return (
     <div data-testid="crew-week">
       <div className="hidden overflow-x-auto rounded-xl border border-slate-200 bg-white lg:block" tabIndex={0} role="region" aria-label="The week by company">
-        <table className="w-full min-w-[52rem] table-fixed border-collapse text-sm">
+        <table className="w-full min-w-[56rem] table-fixed border-collapse text-sm">
           <caption className="sr-only">Jobs by company and day</caption>
           <thead><tr className="bg-slate-50 text-left">
-            <th scope="col" className="w-32 border-b border-slate-200 px-3 py-3 font-semibold text-slate-900">Company</th>
+            <th scope="col" className="w-40 border-b border-slate-200 px-3 py-3 font-semibold text-slate-900">Company</th>
             {days.map((d) => { const [w, m] = parts(d); return (
               <th key={d} scope="col" className={`border-b border-l border-slate-200 px-2 py-3 font-semibold ${d === today ? 'bg-teal-50 text-teal-900' : 'text-slate-900'}`}>{w}<span className="block text-xs font-normal">{m}{d === today ? ', today' : ''}</span></th>); })}
           </tr></thead>

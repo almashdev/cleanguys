@@ -1,9 +1,9 @@
 import 'server-only';
 import { cleanLead, pageField } from '@almash/kit/track';
-import { verifyTurnstile } from '@almash/kit/security';
+import { isHuman } from '@/server/human';
 import { env } from '@/lib/env';
 import { Refusal, server } from '@/lib/db';
-import { clientIp, rateKey } from './request';
+import { rateKey } from './request';
 
 // The one path every public form takes into leads. Input is cleaned here, then one database call does the rest
 // (the rules are checked again there). A refusal comes back in plain words with the field it is about.
@@ -27,7 +27,7 @@ export async function captureForm(kind: 'quote' | 'contact', body: Record<string
   if (str(body.company_website, 200)) return { ok: true, message: 'Thanks. We got your request.' };
   // Turnstile is skipped only on the server's word, never the form body's: `signedIn` when the app API checked a client's
   // sign-in (/bookings); `appForm` when the app API passed the phone check of an `attest` route (src/server/attest.ts)
-  const human = opts.signedIn === true || opts.appForm === true || await verifyTurnstile({ secret: env.turnstileSecret, token: str(body.turnstile, 2048), ip: clientIp(headers), allowMissingSecret: !env.isProd || env.appEnv !== 'production' });
+  const human = opts.signedIn === true || opts.appForm === true || await isHuman(str(body.turnstile, 2048), headers);
   if (!human) return { ok: false, field: 'check', message: 'We could not confirm the security check. Reload the page and try again.' };
   // from a seasonal reminder's link: no email or phone typed means the ones we have (they are never shown on the page)
   const again = str(body.again, 40);
