@@ -21,7 +21,8 @@
     "node_modules/@almash/kit/src/games",
     "node_modules/@almash/kit/src/motion",
     "node_modules/@almash/kit/src/loader",
-    "node_modules/@almash/kit/src/lens"
+    "node_modules/@almash/kit/src/lens",
+    "node_modules/@almash/kit/src/live-map"
   ],
   "ignoreLabels": [
     "Pay Now"

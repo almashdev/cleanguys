@@ -2,6 +2,7 @@ import { ApiFailure, APPROVAL_ACTIONS, bridgeFailure, createInternalHandler, par
 import { HubKeys } from '@almash/kit/sso';
 import { env } from '@/lib/env';
 import { Refusal, server } from '@/lib/db';
+import { liveMap } from '@/server/live-map';
 import type { ServerName } from '@/lib/db/types';
 import { SCHEMA_MARKER } from '@/lib/schema-marker';
 
@@ -62,6 +63,8 @@ const routes: Record<string, Route> = {
     if (!lead) throw new ApiFailure(404, 'not_found', 'That lead was not found.');
     return { data: lead };
   } },
+  // the Live map as the hub shows it: counts, towns and pages, no person's name
+  'GET /live-map': { actor: true, roles: ['admin'], handle: async () => ({ data: await liveMap.read(null) }) },
   'GET /orders': { handle: list('api_orders', byCreated('placed_at'), (c) => ({ status: q(c, 'status'), customer_id: q(c, 'customer_id') })) },
   'GET /staff': { handle: list('api_staff', (r) => [r.staff_id]) },
   'GET /money/summary': { actor: true, roles: MONEY_ROLES, handle: async (c) => ({ data: await server('api_money_summary', { from: q(c, 'from'), to: q(c, 'to') }) }) },

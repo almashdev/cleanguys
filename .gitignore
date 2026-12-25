@@ -9,3 +9,5 @@ test-results
 playwright-report
 .local-storage
 emails/out
+# the Live map's files, copied from the kit by npm run build
+/public/live-map/

@@ -39,7 +39,7 @@ export function Beacon() {
       else if (/(^|\/)quote(\b|$)|#quote/.test(href)) push({ k: 'cta_click', path: location.pathname });
     };
     document.addEventListener('click', onClick);
-    const beat = setInterval(() => { if (document.visibilityState === 'visible') void fetch('/api/t', { method: 'POST', body: JSON.stringify({ beat: 1, sid, vid, path: location.pathname }), headers: { 'content-type': 'application/json' }, keepalive: true }).catch(() => {}); }, 60_000);
+    const beat = setInterval(() => { if (document.visibilityState === 'visible') void fetch('/api/t', { method: 'POST', body: JSON.stringify({ beat: 1, sid, vid, path: location.pathname }), headers: { 'content-type': 'application/json' }, keepalive: true }).catch(() => {}); }, 45_000);
     const onHide = () => send(true);
     window.addEventListener('pagehide', onHide);
     return () => { window.removeEventListener('almash:track', onTrack); document.removeEventListener('click', onClick); window.removeEventListener('pagehide', onHide); clearInterval(beat); if (timer) { clearTimeout(timer); send(); } };

@@ -889,7 +889,8 @@
           "cameraPermission": "CleanGuys takes the before and after photos of a job."
         }
       ],
-      "expo-document-picker"
+      "expo-document-picker",
+      "@maplibre/maplibre-react-native"
     ],
     "extra": {
       "apiBase": "https://cleanguys.ca/api/m/v1",
