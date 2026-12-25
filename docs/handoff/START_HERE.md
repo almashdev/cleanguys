@@ -18,7 +18,7 @@ Owner rules (non-negotiable):
 - Never print or commit secrets; never ask the owner to paste secrets in chat.
 - The CarmaCars source to copy patterns from is github.com/carmacars/carmacars (read only; never put this business's data there).
 
-Live-site security: docs/security-hotfix/ holds patches for the CURRENT live site (0001 security, 0002 hosting move). First job: verify 0001 applies cleanly on main, run its checks, and push it to main so the live site is fixed now; list in your report the owner-only steps from that README. 0002 waits for the server.
+Live-site security: the patches for the site before this one are in git history (`git show 1a77d92:docs/security-hotfix/README.md`). The live site is this build.
 
 Server: the Almash OVH server is not bought yet (the owner said he'd buy it tonight). Prepare everything to deploy to it; don't block on it.
 
