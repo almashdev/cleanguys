@@ -48,7 +48,7 @@ export function guideBlocks(html: string): GuideBlock[] {
       out.push({ t: 'box', label: lbl ? dec(lbl[1]!) : null, warn: m[6] !== undefined, runs: runs(body) });
     } else if (m[8] !== undefined) {
       const head = all(m[8], /<th[^>]*>([\s\S]*?)<\/th>/g).map(runs);
-      const rows = all(m[8], /<tr>([\s\S]*?)<\/tr>/g).map((tr) => all(tr, /<td>([\s\S]*?)<\/td>/g).map(runs)).filter((r) => r.length);
+      const rows = all(m[8], /<tr>([\s\S]*?)<\/tr>/g).map((tr) => all(tr, /<td[^>]*>([\s\S]*?)<\/td>/g).map(runs)).filter((r) => r.length);
       out.push({ t: 'table', head, rows });
     }
   }

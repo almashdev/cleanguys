@@ -1,6 +1,8 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { GoodToGo } from '@almash/kit/ready';
+import type { ReadyLine } from '@almash/kit/ready/model';
 import { ActionForm } from '@/features/staff/ActionForm';
 import { Card, Empty, PageTitle, Pill, when } from '@/features/staff/ui';
 import { WeatherSource } from '@/features/staff-ops/WeekGrid';
@@ -19,6 +21,7 @@ interface Job {
   address?: string; client?: string | null; client_phone?: string | null; alt_contact?: { name: string; phone: string | null } | null; notes?: string | null; access_notes?: string | null; lines?: Array<{ label: string; quantity: number }>;
   checklist: string[]; ticked?: Record<string, boolean>; photos?: Array<{ id: string; kind: string; key: string }>;
   issues?: Array<{ id: string; kind: string; body: string; status: string; answer: string | null; created_at: string }>;
+  ready?: ReadyLine[] | null;
   weather?: { why: string; summary: string | null } | null;
   clocked_in?: string | null; minutes?: number; job_notes?: Array<{ body: string; at: string; from: 'you' | 'dispatch' }>;
 }
@@ -53,6 +56,7 @@ export default async function SubJob({ params }: { params: Promise<{ id: string 
           </Card>
         ) : (
           <>
+            {j.ready ? <GoodToGo lines={j.ready} what="this job" /> : null}
             <Card title="Where and when" action={<Pill value={j.status} />}>
               <dl className="grid gap-3 text-sm sm:grid-cols-2">
                 <div><dt className="text-slate-700">Address</dt><dd className="font-semibold">{j.address || j.city}{j.address ? <><br /><a className="inline-flex min-h-11 items-center underline" href={directions([j.address])} target="_blank" rel="noopener">Directions</a></> : null}</dd></div>
@@ -83,12 +87,12 @@ export default async function SubJob({ params }: { params: Promise<{ id: string 
                     <label key={i} className="flex min-h-12 items-center gap-3 text-sm"><input type="checkbox" name="ticked" value={String(i)} defaultChecked={!!j.ticked?.[String(i)]} className="h-6 w-6" />{c}</label>))}</fieldset>
                 </ActionForm>) : <ul className="space-y-1 text-sm">{j.checklist.map((c, i) => <li key={i}>{j.ticked?.[String(i)] ? 'Done: ' : 'Not ticked: '}{c}</li>)}</ul>}
             </Card>
-            <Card title={`Photos (${photos.length})`}>
+            <div id="photos" className="scroll-mt-24"><Card title={`Photos (${photos.length})`}>
               {photos.length ? <ul className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-4" data-testid="sub-photos">{photos.map((p, i) => (
                 <li key={p.id}><a href={subFile(p.key)} target="_blank" rel="noopener"><Image src={subFile(p.key)} alt={`${p.kind} photo ${i + 1}`} width={240} height={240} unoptimized className="aspect-square w-full rounded-md object-cover" /></a><span className="text-xs">{p.kind}</span></li>))}</ul> : <Empty>No photo yet. Take before photos when you arrive and after photos when you finish.</Empty>}
               {(['before', 'after'] as const).filter((k) => open || (['completed', 'invoiced', 'paid'].includes(j.status) && !photos.some((p) => p.kind === k))).map((k) => (
                 <div key={k} className="mt-4 text-sm"><JobPhotos side="crew" jobId={j.id} kind={k} already={photos.filter((p) => p.kind === k).length} /></div>))}
-            </Card>
+            </Card></div>
             <Card title="Tell Dispatch about a problem">
               {(j.issues ?? []).length ? <ul className="mb-4 space-y-2 text-sm">{j.issues!.map((i) => <li key={i.id}><span className="font-semibold">{i.kind.replace(/_/g, ' ')}</span> · {when(i.created_at)} · <Pill value={i.status} /><br />{i.body}{i.answer ? <><br />Dispatch: {i.answer}</> : null}</li>)}</ul> : null}
               <ActionForm action={reportIssue} label="Send to Dispatch" tone="quiet" hidden={{ id: j.id }}>
