@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { isLinkToken, linkTokenHash, payLinkFacts } from '@almash/kit/payments';
+import { isLinkToken, linkTokenHash, payLinkFacts, payLinkNow } from '@almash/kit/payments';
 import { PageShell } from '@/components/page-shell';
 import { AirwallexCard } from '@/features/pay/AirwallexCard';
 import { ETransferPay } from '@/features/pay/ETransferPay';
@@ -30,12 +30,15 @@ export default async function PayPage({ params, searchParams }: { params: Promis
   if (!f) notFound();
   // back from the bank's own check (3-D Secure): read the payment again
   if (sp.back && f.status === 'open') { await settlePayment(token); f = (await payLinkFacts(payDb, token)) ?? f; }
-  const v = await server<View | null>('pay_view', { token_sha256: await linkTokenHash(token) });
-  if (!v) notFound();
   let setup: ReturnType<typeof payments> | null = null;
   try { setup = payments(); } catch { setup = null; }
+  // the card form, opened again when it was over, so a page opened hours later still takes the payment; one that went
+  // through while nobody looked is booked here
+  const now = setup && setup.mode !== 'fake' ? await payLinkNow(setup.adapter, payDb, token, f, () => settlePayment(token)) : null;
+  f = now?.facts ?? f;
+  const v = await server<View | null>('pay_view', { token_sha256: await linkTokenHash(token) });
+  if (!v) notFound();
   const total = dollars(v.amount_cents);
-  const intent = setup && f.status === 'open' && f.intent_id && setup.mode !== 'fake' ? await setup.adapter.retrieveIntent(f.intent_id).catch(() => null) : null;
   const back = v.back ?? (b.partner ? '/' : '/account');
   return (
     <PageShell title={f.status === 'paid' ? 'Thank you, it is paid' : v.what === 'deposit' ? 'Pay your deposit' : v.what === 'tip' ? 'Pay your tip' : 'Pay your invoice'} intro={`${v.reason ?? v.reference}: ${total}`} trail={[['Payment']]} path="/pay" seo={b.seo}>
@@ -53,7 +56,8 @@ export default async function PayPage({ params, searchParams }: { params: Promis
           <h2 className="font-heading text-xl font-bold text-foreground">{!setup || setup.provider === 'off' ? 'Interac e-Transfer' : 'Card'}</h2>
           <div className="mt-4">
             {setup?.mode === 'fake' ? <TestCard link={token} total={total} />
-              : setup?.provider === 'airwallex' && intent?.clientSecret ? <AirwallexCard checkoutToken={intent.clientSecret} link={token} total={total} />
+              : now?.checking ? <p role="status" className="text-foreground">Your payment is being checked. Please do not pay again. We email you when it is done.</p>
+              : setup?.provider === 'airwallex' && now?.intent?.clientSecret ? <AirwallexCard checkoutToken={now.intent.clientSecret} link={token} total={total} />
               : !setup || setup.provider === 'off' ? <ETransferPay reference={v.job_number ?? v.reference} amountCents={v.amount_cents} what={v.what === 'deposit' ? 'your deposit' : v.what === 'tip' ? 'your tip' : 'your invoice'} />
               : <p role="alert" className="font-semibold text-red-800">The card form could not be shown. Reload the page in a moment.</p>}
           </div>

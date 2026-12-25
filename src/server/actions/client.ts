@@ -3,9 +3,9 @@ import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { completeSignature, createSignRequest, signPage } from '@almash/kit/esign';
-import { ensureCustomer, linkTokenHash, newLinkToken, payLinkFacts, settlePayLink, type FakePayments } from '@almash/kit/payments';
+import { ensureCustomer, linkTokenHash, newLinkToken, payLinkFacts, payLinkTrouble, settlePayLink, type FakePayments } from '@almash/kit/payments';
 import { esignDb } from '@/integrations/esign';
-import { payDb, payments } from '@/integrations/payments';
+import { cardRefused, payDb, payments } from '@/integrations/payments';
 import { server, showable, Refusal } from '@/lib/db';
 import { clientIp, rateKey } from '@/server/request';
 import { clientEmail } from '@/server/client';
@@ -139,6 +139,11 @@ export async function settlePayment(link: string): Promise<ClientState> {
     const r = await settlePayLink(payments().adapter, payDb, f);
     return r.ok ? { ok: true, message: '' } : { ok: false, message: r.message };
   } catch (e) { return { ok: false, message: said(e, 'The payment could not be confirmed. Nothing was charged twice: try again.') }; }
+}
+
+/** The card form did not open in the client's browser: staff hear of it once for each payment, while its link is open. */
+export async function cardFormTrouble(link: string, what: string): Promise<void> {
+  if (!(await busy('card-trouble', 10))) await payLinkTrouble(payDb, link, what, cardRefused);
 }
 
 /** Tests and local work only: the fake provider plays the card frame with the provider's test cards. */

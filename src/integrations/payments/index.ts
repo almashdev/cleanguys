@@ -1,5 +1,5 @@
 import 'server-only';
-import { airwallexAdapter, airwallexApi, airwallexPayoutsApi, cardSetupFromEnv, runAirwallexPayouts, type AirwallexAdapter, type AirwallexPayoutsApi, type CardSetup, type PaymentsDb } from '@almash/kit/payments';
+import { airwallexAdapter, airwallexApi, airwallexPayoutsApi, cardRefusedAlert, cardSetupFromEnv, runAirwallexPayouts, type AirwallexAdapter, type AirwallexPayoutsApi, type CardSetup, type PaymentsDb } from '@almash/kit/payments';
 import { decryptField, fieldKeysFromEnv } from '@almash/kit/security';
 import type { ServerName } from '@/lib/db/types';
 import { server } from '@/lib/db';
@@ -24,6 +24,8 @@ export const paymentsReady = (): boolean => { try { return payments().provider !
 export const airwallexOnly = (): AirwallexAdapter | null => { try { const p = payments(); return p.provider === 'airwallex' ? (p.adapter as AirwallexAdapter) : null; } catch { return null; } };
 /** The kit's flows reach the database through public.server only, by their kit_* names (migration 0034). */
 export const payDb: PaymentsDb = { rpc: <T>(fn: string, args?: Record<string, unknown>) => server(`kit_${fn}` as ServerName, args ?? {}) as Promise<T> };
+/** A card form that did not open for the client: one alert and one To do for each payment (kit sql/card-refused.sql.tmpl). */
+export const cardRefused = cardRefusedAlert(() => payDb, { url: () => '/staff/payments' });
 
 /** Subcontractor payouts through Airwallex (REQ-088, kit sql/airwallex-payout.sql.tmpl, migration 0074), only with the Airwallex
  *  keys. A payout goes only once Finance or an Admin approved it for the company's verified bank account; every other payout
