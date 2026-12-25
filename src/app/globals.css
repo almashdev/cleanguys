@@ -261,6 +261,8 @@ html {
 button, a, input, select, textarea {
   min-height: 48px;
 }
+/* a link that is a row or grid item takes that height as a block: its words stand in the middle of it, not at the top */
+.pmain .flex.items-center > a:not([class*="flex"]) { display: inline-flex; align-items: center; }
 
 input[type="radio"], input[type="checkbox"] {
   min-height: auto;
@@ -276,9 +278,15 @@ dialog, [role="dialog"], [data-slot="dialog-content"], [data-slot="sheet-content
   dialog, [role="dialog"], [data-slot="dialog-content"], [data-slot="sheet-content"], [data-slot="drawer-content"], [data-slot="popover-content"], .ccg { overflow-wrap: anywhere; }
   :is(dialog, [role="dialog"], .ccg) :is(h1, h2, h3, p, li, label, legend, dd, dt) { min-width: 0; }
   .ccg { left: max(8px, env(safe-area-inset-left, 0px)); right: max(8px, env(safe-area-inset-right, 0px)); bottom: max(8px, env(safe-area-inset-bottom, 0px)); width: auto; }
-  nav[aria-label="Staff"] a { flex: 1 0 auto; justify-content: center; text-align: center; white-space: normal; overflow-wrap: anywhere; }
-  .staff-frame { padding-left: max(1rem, env(safe-area-inset-left, 0px)); padding-right: max(1rem, env(safe-area-inset-right, 0px)); }
-  .staff-frame :is(td, th, dd, p, li) { overflow-wrap: anywhere; }
+  .staff-frame :is(dd, p, li) { overflow-wrap: anywhere; }
+  /* a table marked rows-on-phone reads as a list of cards instead of running past the side: each cell on its own line after
+     the name of its column (data-th) */
+  table.rows-on-phone { min-width: 0; }
+  table.rows-on-phone :is(tbody, tr, td) { display: block; }
+  table.rows-on-phone thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  table.rows-on-phone tr { padding-block: .75rem; }
+  table.rows-on-phone td { padding: .125rem 0; white-space: normal; }
+  table.rows-on-phone td[data-th]::before { content: attr(data-th) ": "; color: #475569; }
 }
 
 /* the home hero's mark drawn in (release 48 port): the lines trace themselves once a session (src/features/home/HeroMark.tsx) */
@@ -289,7 +297,25 @@ html[data-mo-draw="play"] .cg-mark__line--2 { animation-delay: 300ms; animation-
 
 /* portals (release 4): nothing runs past a narrow screen. Fields and their labels never grow wider than their card
    (a select is as wide as its longest option otherwise), and a long name, address or link wraps instead of pushing out. */
+.portal-side { padding-left: max(1rem, env(safe-area-inset-left, 0px)); padding-right: max(1rem, env(safe-area-inset-right, 0px)); }
+@media (min-width: 64rem) { .portal-side { padding-left: 2rem; padding-right: max(2rem, env(safe-area-inset-right, 0px)); } }
+.portal-foot { padding-bottom: env(safe-area-inset-bottom, 0px); padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-area-inset-right, 0px); }
+dialog.portal-menu { max-width: none; }
+.aksr-btn .aksr-btn__kbd { color: #475569; border-color: #94a3b8; }
+/* the help buttons of the frame: icon beside its words; on a phone the icon alone, its words kept for screen readers */
+.portal-tools button { display: inline-flex; align-items: center; justify-content: center; gap: .4rem; min-width: 44px; white-space: nowrap; }
+.portal-tools dialog button { min-width: 0; }
+.portal-tools button.mo-pause { display: none; }
+@media (min-width: 64rem) { .portal-tools button.mo-pause { display: inline-flex; } }
+@media (max-width: 47.99rem) { [data-testid="bug-report-open"] > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
+/* the email rules of the kit: the choice and its Save on one line */
+[data-guide="admin-email-rules"] .lr-form { display: flex; flex-wrap: wrap; align-items: end; gap: .5rem; }
+[data-guide="admin-email-rules"] select { display: block; min-height: 44px; border: 1px solid var(--border); border-radius: .375rem; padding: 0 .5rem; background: #fff; }
+@media (max-width: 47.99rem) { [data-guide="admin-email-rules"] .lr-row { display: block; } [data-guide="admin-email-rules"] .lr-form { margin-top: .5rem; } }
 .pmain { overflow-wrap: anywhere; }
+/* a word or an amount in a table keeps to one piece; a long address or link may still break */
+.pmain :is(th, td) { overflow-wrap: break-word; }
+@media (max-width: 22rem) { .vz .vz-stat__v b { font-size: 1.0625rem; } }
 .pmain label, .pmain form { max-width: 100%; min-width: 0; }
 .pmain select, .pmain input, .pmain textarea { max-width: 100%; }
 

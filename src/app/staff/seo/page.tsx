@@ -18,7 +18,7 @@ interface Seo { link: { status: string; account_email: string | null; property: 
   coverage: Record<string, number>; not_indexed: Array<{ path: string; state: string; inspected_at: string }>
   rewrite: Array<{ path: string; reason: string; impressions: number; position: number | null; queries: Array<{ query: string }> }> }
 const th = 'px-2 py-2 text-left text-xs font-semibold uppercase tracking-wide text-slate-700';
-const td = 'px-2 py-2 align-top text-sm';
+const td = 'px-2 py-2 align-top text-sm [overflow-wrap:anywhere]';
 
 // SEO for staff: Search Console figures (read once a day by the site itself), index coverage and the pages worth writing again.
 // Every role reads it; an Admin connects and disconnects Google.

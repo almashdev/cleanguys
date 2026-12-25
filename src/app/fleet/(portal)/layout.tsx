@@ -1,17 +1,17 @@
 import { redirect } from 'next/navigation'
-import FleetSidebar from '@/components/fleet/sidebar'
+import { PortalFrame } from '@/features/portal/PortalFrame'
+import { SignOutButton } from '@/features/portal/SignOutButton'
 import { crewOf } from '@/server/legacy-portal'
 
 export const dynamic = 'force-dynamic'
+const MENU = [['/fleet', 'Home'], ['/fleet/jobs', 'Jobs'], ['/fleet/earnings', 'Earnings'], ['/fleet/account', 'Account']] as const
 // The crew portal is for crew companies only. A signed-in client (or anyone with no crew record) is sent to the
 // client account; before, any signed-in account could open these pages.
 export default async function FleetLayout({ children }: { children: React.ReactNode }) {
   const crew = await crewOf()
   if (!crew) redirect('/account')
   return (
-    <div className="flex min-h-screen bg-gray-50 pt-20">
-      <FleetSidebar fleetName={crew.fleet.name} />
-      <main className="flex-1 p-6 overflow-auto">{children}</main>
-    </div>
+    <PortalFrame portal="Crew portal" home="/fleet" who={crew.fleet.name} tabs={MENU.map(([href]) => href)} groups={[{ title: 'Pages', items: MENU.map(([href, label]) => ({ href, label })) }]}
+      signOut={<SignOutButton to="/fleet/login" />}>{children}</PortalFrame>
   )
 }

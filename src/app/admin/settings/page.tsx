@@ -33,7 +33,7 @@ export default async function Settings() {
               {rows.map((s) => (
                 <li key={s.key} className="py-3">
                   <ActionForm action={saveSetting} label={C.save} tone="quiet" hidden={{ key: s.key, nullable: s.value === null ? '1' : '0' }}>
-                    <label className="w-full min-w-0 flex-1 text-sm font-semibold sm:w-auto sm:min-w-[16rem]" htmlFor={`s_${s.key}`}>{s.label}{s.hint ? <span className="block font-normal text-slate-700">{s.hint}</span> : null}</label>
+                    <label className="min-w-0 grow basis-full text-sm font-semibold sm:basis-64" htmlFor={`s_${s.key}`}>{s.label}{s.hint ? <span className="block font-normal text-slate-700">{s.hint}</span> : null}</label>
                     {typeof s.value === 'boolean'
                       ? <select id={`s_${s.key}`} name="value" defaultValue={String(s.value)} className="min-h-11 rounded-md border border-slate-300 bg-white px-2 text-sm"><option value="true">{C.on}</option><option value="false">{C.off}</option></select>
                       : isTable(s.value)

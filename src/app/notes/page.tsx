@@ -12,7 +12,7 @@ export default async function Notes() {
   const posts = await publishedNotes();
   return (
     <div className="pt-28">
-      <BlogIndex cfg={NOTES} posts={posts} seo={SITE} />
+      <div className="mx-auto max-w-4xl sm:px-2 lg:px-4"><BlogIndex cfg={NOTES} posts={posts} seo={SITE} /></div>
       {posts.length ? null : <div className="mx-auto max-w-4xl px-4 pb-16 sm:px-6 lg:px-8"><SeasonCalendar /></div>}
     </div>
   );

@@ -1,15 +1,17 @@
 import { redirect } from 'next/navigation';
-import CustomerNav from '@/components/customer/nav';
-import { clientUser } from '@/server/client';
 import { ClientGuide } from '@/features/guide-me/Help';
+import { PortalFrame } from '@/features/portal/PortalFrame';
+import { SignOutButton } from '@/features/portal/SignOutButton';
+import { server } from '@/lib/db';
+import { clientUser } from '@/server/client';
 
+const MENU = [['/account', 'Home'], ['/account/request', 'Get a quote'], ['/account/history', 'History'], ['/account/documents', 'Documents'], ['/account/notifications', 'Updates'], ['/account/guide', 'Guide'], ['/account/settings', 'Settings']] as const;
 export default async function AccountLayout({ children }: { children: React.ReactNode }) {
-  const u = await clientUser();
+  const [u, shop] = await Promise.all([clientUser(), server<{ shown: boolean }>('gift_shop').catch(() => null)]);
   if (!u) redirect('/account/login');
   return (
-    <div className="min-h-screen bg-gray-50">
-      <CustomerNav userEmail={u.email} />
-      <main className="mx-auto max-w-3xl px-4 py-6"><div className="mb-3 flex justify-end"><ClientGuide /></div>{children}</main>
-    </div>
+    <PortalFrame portal="Your account" home="/account" who={u.email} width="narrow" tabs={['/account', '/account/request', '/account/history', '/account/documents']}
+      groups={[{ title: 'Pages', items: [...MENU.map(([href, label]) => ({ href, label })), ...(shop?.shown ? [{ href: '/gift-cards', label: 'Gift cards' }] : [])] }]}
+      tools={<ClientGuide />} signOut={<SignOutButton to="/account/login" />}>{children}</PortalFrame>
   );
 }

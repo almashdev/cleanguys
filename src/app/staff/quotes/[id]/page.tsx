@@ -42,7 +42,7 @@ export default async function QuotePage({ params }: { params: Promise<{ id: stri
           <Card title="Lines" action={<Pill value={q.status === 'pending' ? 'draft' : q.status} />}>
             {editable ? (
               <ActionForm action={saveQuote} guide="quote-save" label="Save the quote" hidden={{ id: q.id }}>
-                <div className="w-full min-w-0 max-w-full overflow-x-auto">
+                <div className="w-full min-w-0 max-w-full overflow-x-auto" tabIndex={0} role="region" aria-label="Lines of the quote">
                   <table className="w-full min-w-[560px] text-sm"><thead><tr className="text-left text-slate-700"><th className="py-1">Work</th><th>Type</th><th>Qty</th><th>Price each ($)</th></tr></thead>
                     <tbody>{rows.map((l, i) => (
                       <tr key={i}>

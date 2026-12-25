@@ -3,6 +3,8 @@ import { signInAs, sql, unique } from './helpers';
 
 // REQ-120: what the phone app reads and sends for the newer website features, over the app's own API, seen again on the website:
 // a request for two services with a price range, a photo and a gate code; the lead as Sales see it; the links that stay private.
+// the rates of this file would show a price on the quote form of the next one
+test.afterAll(() => { sql('delete from app.quote_rate'); });
 const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
 const api = async <T>(r: APIRequestContext, method: 'GET' | 'POST', path: string, data?: unknown, want = 200): Promise<T> => {
   const x = await r.fetch(`/api/m/v1${path}`, { method, ...(data ? { data } : {}) });

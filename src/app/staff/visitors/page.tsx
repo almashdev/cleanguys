@@ -26,15 +26,15 @@ export default async function VisitorsPage({ searchParams }: { searchParams: Pro
           <Link href="/staff/visitors?view=history" className={`inline-flex min-h-9 items-center rounded-full px-3 ${view === 'history' ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-800'}`}>History</Link></p>}>
           {v.rows.length === 0 ? <Empty>{view === 'live' ? `Nobody has been on the site in the last ${v.live_minutes} minutes.` : 'No visits recorded yet.'}</Empty> : (
             <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Visitors">
-              <table className="w-full min-w-[640px] text-left text-sm">
+              <table className="w-full min-w-[640px] rows-on-phone text-left text-sm">
                 <thead><tr className="border-b border-slate-200 text-slate-700"><th className="py-2 pr-3 font-semibold">Last seen</th><th className="py-2 pr-3 font-semibold">Who</th><th className="py-2 pr-3 font-semibold">Page</th><th className="py-2 pr-3 font-semibold">Pages</th><th className="py-2 pr-3 font-semibold">Score</th><th className="py-2 font-semibold">Why</th></tr></thead>
                 <tbody>
                   {v.rows.map((r) => (
                     <tr key={r.sid} className="border-b border-slate-100 align-top">
                       <td className="py-3 pr-3 whitespace-nowrap">{when(r.last_at)}</td>
                       <td className="py-3 pr-3">{r.lead_id ? <Link href={`/staff/leads/${r.lead_id}`} className="font-semibold underline">{r.name ?? 'Lead'}</Link> : 'Visitor'}<span className="block text-xs text-slate-700">{[r.device, r.referrer, r.from_ad ? 'from an ad' : null].filter(Boolean).join(' · ')}</span></td>
-                      <td className="py-3 pr-3">{r.last_path ?? r.landing}</td>
-                      <td className="py-3 pr-3">{r.pages}</td>
+                      <td className="py-3 pr-3" data-th="Page">{r.last_path ?? r.landing}</td>
+                      <td className="py-3 pr-3" data-th="Pages">{r.pages}</td>
                       <td className="py-3 pr-3"><Pill value={r.level} /> {r.score}</td>
                       <td className="py-3">{r.reasons.join(', ')}</td>
                     </tr>

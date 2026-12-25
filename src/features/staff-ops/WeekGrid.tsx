@@ -25,7 +25,7 @@ export function WeekGrid({ days, crews, today }: { days: string[]; crews: Crew[]
   if (!crews.length) return <Empty>No active company yet.</Empty>;
   return (
     <div data-testid="crew-week">
-      <div className="hidden overflow-x-auto rounded-xl border border-slate-200 bg-white lg:block">
+      <div className="hidden overflow-x-auto rounded-xl border border-slate-200 bg-white lg:block" tabIndex={0} role="region" aria-label="The week by company">
         <table className="w-full min-w-[52rem] table-fixed border-collapse text-sm">
           <caption className="sr-only">Jobs by company and day</caption>
           <thead><tr className="bg-slate-50 text-left">
@@ -35,7 +35,7 @@ export function WeekGrid({ days, crews, today }: { days: string[]; crews: Crew[]
           </tr></thead>
           <tbody>{crews.map((c) => (
             <tr key={c.id} className="align-top">
-              <th scope="row" className="break-words border-b border-slate-200 px-3 py-3 text-left font-semibold text-slate-900"><Link href={`/staff/subcontractors/${c.id}`} className="inline-block min-h-11 hover:underline">{c.name}{c.teams > 1 ? <span className="block text-xs font-normal text-slate-700">{c.teams} teams</span> : null}</Link></th>
+              <th scope="row" className="break-words border-b border-slate-200 px-3 py-3 text-left font-semibold text-slate-900"><Link href={`/staff/subcontractors/${c.id}`} className="inline-block min-h-11 max-w-full [overflow-wrap:anywhere] hover:underline">{c.name}{c.teams > 1 ? <span className="block text-xs font-normal text-slate-700">{c.teams} teams</span> : null}</Link></th>
               {c.days.map((d) => (
                 <td key={d.day} className={`space-y-1.5 border-b border-l border-slate-200 p-1.5 ${d.off_set || !d.window ? 'bg-slate-100' : ''}`}>
                   {d.jobs.map((j) => <JobChip key={j.id} j={j} />)}

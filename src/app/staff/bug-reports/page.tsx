@@ -42,7 +42,7 @@ export default async function BugReports({ searchParams }: { searchParams: Promi
             <a key={n} href={`/api/bug-report?id=${b.id}&n=${n}`} target="_blank" rel="noreferrer"><img src={`/api/bug-report?id=${b.id}&n=${n}`} alt={`Picture ${n + 1} of ${b.number}`} loading="lazy" className="max-h-48 max-w-[16rem] rounded-md border border-slate-200 object-contain" /></a>))}</div> : null}
         </Card>
         <Card title="Last errors in the browser">
-          {b.client_logs?.length ? <div className="overflow-x-auto"><table className="text-sm"><tbody>{b.client_logs.map((l, i) => <tr key={i}><td className="whitespace-nowrap pr-3">{when(l.at)}</td><td className="pr-3">{l.kind}{l.status ? ` ${l.status}` : ''}</td><td className="break-words">{l.msg}</td></tr>)}</tbody></table></div> : <Empty>None were recorded.</Empty>}
+          {b.client_logs?.length ? <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="What the browser logged"><table className="text-sm"><tbody>{b.client_logs.map((l, i) => <tr key={i}><td className="whitespace-nowrap pr-3">{when(l.at)}</td><td className="pr-3">{l.kind}{l.status ? ` ${l.status}` : ''}</td><td className="break-words">{l.msg}</td></tr>)}</tbody></table></div> : <Empty>None were recorded.</Empty>}
         </Card>
         <Card title="Browser"><pre className="whitespace-pre-wrap break-words text-xs">{JSON.stringify(b.context ?? {}, null, 2)}</pre></Card>
         {admin ? <Card title="Triage">
@@ -62,8 +62,8 @@ export default async function BugReports({ searchParams }: { searchParams: Promi
     <>
       <PageTitle title={COPY.bugReports.title} sub={admin ? COPY.bugReports.subAdmin : COPY.bugReports.subStaff} />
       <Card title={`${r.reports.length} reports`}>
-        {r.reports.length ? <div className="overflow-x-auto"><table className="w-full text-sm"><thead><tr className="text-left"><th className="p-2">Report</th><th className="p-2">How bad</th><th className="p-2">What happened</th><th className="p-2">Status</th><th className="p-2">Sent</th></tr></thead><tbody>
-          {r.reports.map((b) => <tr key={b.id} className="border-t border-slate-100"><td className="p-2"><Link href={`/staff/bug-reports?id=${b.id}`} className="font-semibold underline" data-guide="bug-report-row">{b.number}</Link></td><td className="p-2">{BUG_SEVERITY_LABEL[b.severity]}</td><td className="break-words p-2">{b.happened}</td><td className="p-2"><Pill value={b.status} /></td><td className="whitespace-nowrap p-2">{when(b.created_at)}</td></tr>)}
+        {r.reports.length ? <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Bug reports"><table className="rows-on-phone w-full text-sm"><thead><tr className="text-left"><th className="p-2">Report</th><th className="p-2">How bad</th><th className="p-2">What happened</th><th className="p-2">Status</th><th className="p-2">Sent</th></tr></thead><tbody>
+          {r.reports.map((b) => <tr key={b.id} className="border-t border-slate-100"><td className="p-2"><Link href={`/staff/bug-reports?id=${b.id}`} className="font-semibold underline" data-guide="bug-report-row">{b.number}</Link></td><td className="p-2" data-th="How bad">{BUG_SEVERITY_LABEL[b.severity]}</td><td className="break-words p-2">{b.happened}</td><td className="p-2"><Pill value={b.status} /></td><td className="whitespace-nowrap p-2" data-th="Sent">{when(b.created_at)}</td></tr>)}
         </tbody></table></div> : <Empty>{COPY.bugReports.empty}</Empty>}
       </Card>
     </>
