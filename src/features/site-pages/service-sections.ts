@@ -1,6 +1,7 @@
 // The sections every service page shares, as data the website draws and the native app turns into blocks: when to book,
 // how often, how a visit goes, how to get ready. The good months come from the climate normals of the place itself.
 import type { VizSection } from '@almash/kit/seo-viz';
+import { CHOICES, COST } from '@/lib/seo/cost';
 import { climateOf, MONTHS, seasonOf, SEASON_SERVICES, VISIT, type Climate } from '@/lib/seo/season';
 
 export const FOR_WHO: Record<'Residential' | 'Commercial' | 'Both', string> = { Residential: 'Homes', Commercial: 'Businesses', Both: 'Homes and businesses' };
@@ -37,10 +38,26 @@ export function visitSections(service: { slug: string; name: string }): VizSecti
     ...(s ? [{ id: 'ready', heading: 'Before the crew comes', icon: 'home', paras: [], table: { head: ['Step', 'What helps'], rows: s.ready.map((r, i) => [String(i + 1), r]) } }] : [])
   ];
 }
-/** The season, the frequency, the visit and the preparation, for a service page without a place (Toronto's normals). */
-export const serviceSections = (service: { slug: string; name: string }): VizSection[] => {
+/** What a service costs: a starting price only when an Admin has set one and shows prices, and always what changes the price. */
+export function costSection(service: { slug: string; name: string }, fromCents: number | null = null, where = ''): VizSection[] {
+  const c = COST[service.slug]; if (!c) return [];
+  const from = fromCents ? `$${(fromCents / 100).toLocaleString('en-CA', { maximumFractionDigits: 0 })}` : null;
+  return [{
+    id: 'cost', heading: `What does ${service.name.toLowerCase()} cost${where}?`, icon: 'dollar',
+    paras: [from ? `Prices start from ${from} before HST. Your written quote gives the exact price for your property.` : 'We price each property in writing, free, within one business day. These are the things that move the price.', c.tip],
+    ...(from ? { stats: [{ value: from, unit: 'from', label: service.name, key: true, icon: 'dollar' }] } : {}),
+    table: { head: ['What we look at', 'Why it matters'], rows: c.factors.map(([a, b]) => [a, b]) }
+  }];
+}
+/** Two ways to do the job, where people compare them. */
+export function choiceSection(slug: string): VizSection[] {
+  const c = CHOICES[slug];
+  return c ? [{ id: 'choice', heading: c.heading, icon: 'chart', paras: [c.answer], table: { head: [...c.head], rows: c.rows.map((r) => [...r]) } }] : [];
+}
+/** The cost, the season, the frequency, the visit and the preparation, for a service page without a place (Toronto's normals). */
+export const serviceSections = (service: { slug: string; name: string }, fromCents: number | null = null): VizSection[] => {
   const season = seasonSection(service, { slug: 'toronto', name: 'Toronto' }, { chart: true });
-  return [...(season ? [season.section] : []), ...visitSections(service)];
+  return [...costSection(service, fromCents), ...choiceSection(service.slug), ...(season ? [season.section] : []), ...visitSections(service)];
 };
 /** The year at a glance for every service, from Toronto's normals: the blog and notes pages while they have no posts. */
 export function seasonCalendar(services: ReadonlyArray<{ slug: string; name: string }>): { rows: Array<{ slug: string; name: string; months: boolean[]; span: string }>; source: string } | null {

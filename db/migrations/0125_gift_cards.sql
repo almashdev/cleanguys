@@ -19,7 +19,8 @@ insert into app.settings (key, value, section, label, hint, is_public) values
   ('gift_cards_on', 'false', 'gift_cards', 'Sell gift cards', 'Turn this on once cards can be paid for online. Cards already sold keep working when it is off.', false),
   ('gift_min_cents', '2500', 'gift_cards', 'Smallest gift card (cents)', '2500 is $25.', false),
   ('gift_max_cents', '50000', 'gift_cards', 'Largest gift card (cents)', '50000 is $500.', false),
-  ('gift_free_max_cents', '10000', 'gift_cards', 'Largest free gift card Finance may give (cents)', '10000 is $100. An Admin may give one up to the largest gift card.', false)
+  ('gift_free_max_cents', '10000', 'gift_cards', 'Largest free gift card Finance may give (cents)', '10000 is $100. An Admin may give one up to the largest gift card.', false),
+  ('gift_free_month_cents', '50000', 'gift_cards', 'Free gift cards one Finance person may give in 30 days (cents)', '50000 is $500. An Admin has no limit.', false)
 on conflict (key) do nothing;
 
 insert into app.notification_catalogue (code, audience, category, label, trigger, urgent) values
@@ -394,6 +395,13 @@ begin
   if coalesce(v_cents, 0) <= 0 then raise exception 'Enter the amount in dollars, like 50.' using errcode = 'P0001'; end if;
   if v_cents > v_max then raise exception 'You can give a card of up to %.', app.money(v_max) using errcode = '42501'; end if;
   if length(btrim(coalesce(p ->> 'reason', ''))) < 3 then raise exception 'Write why this card is given.' using errcode = 'P0001'; end if;
+  if current_setting('app.staff_role', true) is distinct from 'admin' then
+    perform pg_advisory_xact_lock(hashtextextended('gift_free:' || app.actor()::text, 0));   -- two at once count each other
+    if v_cents + (select coalesce(sum(amount_cents), 0) from app.gift_card where source = 'free' and status <> 'void' and issued_by = app.actor() and created_at > now() - interval '30 days')
+       > app.setting_int('gift_free_month_cents', 50000) then
+      raise exception 'That is more than the % you may give in 30 days. Ask an Admin.', app.money(app.setting_int('gift_free_month_cents', 50000)) using errcode = '42501';
+    end if;
+  end if;
   perform app.gift_check(p);
   insert into app.gift_card (code, source, status, amount_cents, buyer_name, to_name, to_email, message, send_on, issued_by, reason)
   values (app.gift_new_code(), 'free', 'active', v_cents, 'CleanGuys', nullif(left(btrim(coalesce(p ->> 'to_name', '')), 120), ''), lower(btrim(p ->> 'to_email')), nullif(btrim(coalesce(p ->> 'message', '')), ''),

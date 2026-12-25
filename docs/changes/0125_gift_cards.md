@@ -6,7 +6,7 @@
 - A refund of a gift card payment goes back on the card. A quote that ends before it is booked gives the money back.
 - No end date: a gift card never expires in Ontario.
 - Books: a sale is owed on account 2300, with no revenue and no HST. Using it moves 2300 to revenue and HST. A free card is a 5220 cost.
-- Desk `/staff/gift-cards`: Sales look up; Finance and Admin give a free one (Finance to $100), record an e-transfer, send again, void, and give the money of a voided card back. Every step needs a reason or is in the audit log. Staff never see the whole code.
+- Desk `/staff/gift-cards`: Sales look up; Finance and Admin give a free one (Finance to $100 a card and $500 in 30 days each, both settings), record an e-transfer, send again, void, and give the money of a voided card back. Every step needs a reason or is in the audit log. Staff never see the whole code.
 - Also fixed: a refund left from the bank account in the books whatever the payment came in on (`app.ledger_refund`).
 
 Test: db/tests/35_gift_cards.sql (with two real sessions using one card at the same moment), tests/e2e/client-more.spec.ts.

@@ -4,15 +4,18 @@
 import type { VizLink, VizSection, VizStat } from '@almash/kit/seo-viz';
 import { locations } from '@/lib/locations';
 import type { KitText } from '@/features/kit/engine';
+import { QUOTE_SERVICES } from '@/lib/quote-options';
 import { DOWNTOWN, km, MAX_MODS, MOD_DIMS, modBySlug, pathOf, ptBySlug, PROPERTY_TYPES, ucBySlug, USE_CASES, type Addr, type Area } from '@/lib/seo/grid';
 import { cityLocal } from '@/lib/seo/city';
 import { localBoard, placeLocal } from '@/lib/seo/local';
 import { placeBySlug, placeIndex, placeLabel, type Place, type PlaceIndex } from '@/lib/seo/world';
-import { goodMonths, seasonSection, visitSections } from './service-sections';
+import { costSection, goodMonths, seasonSection, visitSections } from './service-sections';
 import type { SeoFact, SeoPage } from '@/server/seo-page';
 import { factSentence } from '@/server/seo-page';
 
 export const linkSection = (id: string, heading: string, links: VizLink[]): VizSection => ({ id, heading, icon: 'route', paras: [], links });
+/** Every service we offer except the ones the page is about: the same list on every page family. */
+const everyService = (href: (slug: string) => string, ...not: string[]): VizLink[] => QUOTE_SERVICES.filter((s) => !not.includes(s.slug)).map((s) => ({ href: href(s.slug), label: s.name }));
 export const shortDate = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString('en-CA', { month: 'short', day: 'numeric', timeZone: 'UTC' });
 export const dollars = (cents: number) => `$${(cents / 100).toLocaleString('en-CA', { maximumFractionDigits: 0 })}`;
 export interface Qa { question: string; answer: string }
@@ -38,6 +41,7 @@ export function placeContent(pg: SeoPage, text: KitText): PlaceContent {
   const sections: VizSection[] = [
     { id: 'about', heading: `${pg.service.name} in ${pg.place.name}`, icon: 'sparkle', paras: text.paragraphs },
     { id: 'steps', heading: 'How it works', icon: 'route', paras: text.steps },
+    ...costSection(pg.service, pg.service.from_price_cents, ` in ${pg.place.name}`),
     ...(season ? [season.section] : []),
     ...visitSections(pg.service),
     ...(pg.facts.length ? [{ id: 'facts', heading: `${pg.service.name} in ${pg.place.name}: the local facts`, icon: 'pin', paras: pg.facts.map((x) => factSentence(x, pg.place.name)),
@@ -115,7 +119,8 @@ export function gridContent(l: Loaded, pg: SeoPage | null, path: string, idx: Pl
     ...(place ? [{ id: 'place', heading: ok ? `${svc.name} in ${place.name}` : `About ${place.name}`, icon: 'pin', paras: placeParas, stats: placeStats, links: [...hoods.map((n) => ({ href: `${stem}/in/${n.slug}`, label: `${w.name} in ${n.name}` }))] }] : []),
     ...(season ? [season.section] : []),
     ...(place && ok ? visitSections(svc) : []),
-    ...local.sections
+    ...local.sections,
+    linkSection('all', 'All our services', everyService((s) => `/services/${s}`, svc.slug))
   ];
   const crumbs: Array<readonly [string, string?]> = [['Services', '/services'], [svc.name, `/services/${svc.slug}`], place ? [place.name] : [w.core]];
   return { sources: [...new Set([...(season ? [season.source] : []), ...local.sources])], ok, where, heading: `${w.core}${where}`, lead: `${svc.summary}${w.use ? ` For ${w.use.audience}.` : ''}`, sections, qa, qaTitle: `Questions about ${w.name.toLowerCase()}${where}`, more, dataFacts, stem, cta: `Get a Free Estimate${where}`, crumbs };
@@ -159,13 +164,15 @@ export function versusContent(a: VersusService, b: VersusService, place: Place |
   const path = `/versus/${a.slug}/${b.slug}${place ? `/in/${place.slug}` : ''}`; const where = place ? ` in ${place.name}` : '';
   const price = (s: VersusService) => (s.from_price_cents ? `From $${(s.from_price_cents / 100).toLocaleString('en-CA', { maximumFractionDigits: 0 })}` : 'Written quote');
   const months = (s: VersusService) => goodMonths(s.slug) ?? (s.seasonal ? 'Seasonal' : 'Any month');
+  const others = everyService((s) => `/services/${s}`, a.slug, b.slug);
   const rows: Array<[string, string, string]> = [['What it covers', a.summary, b.summary], ['Price', price(a), price(b)], ['Good months', months(a), months(b)]];
   return {
     path, ok, where, title: `${a.name} or ${b.name}${where}`, lead: 'Two services side by side: what each covers and which one fits your property.',
     sections: [
       { id: 'compare', heading: `${a.name} compared with ${b.name}`, icon: 'chart', paras: [], stats: [a, b].filter((s) => s.from_price_cents).map((s) => ({ value: dollars(s.from_price_cents!), unit: 'from', label: s.name, key: true, icon: 'dollar' })), table: { head: ['Detail', a.name, b.name], rows } },
       { id: 'both', heading: 'Booking both', icon: 'calendar', paras: [ok ? 'Ask for both on one quote request. The written quote lists each service.' : `We do not serve ${place!.name} yet. Service there is coming soon.`] },
-      linkSection('links', 'Related pages', [{ href: `/services/${a.slug}`, label: a.name }, { href: `/services/${b.slug}`, label: b.name }, ...(place ? [{ href: `/in/${place.slug}`, label: `Exterior services in ${place.name}` }] : [])])
+      linkSection('links', 'Related pages', [{ href: `/services/${a.slug}`, label: a.name }, { href: `/services/${b.slug}`, label: b.name }, ...(place ? [{ href: `/in/${place.slug}`, label: `Exterior services in ${place.name}` }] : [])]),
+      linkSection('all', 'All our services', others)
     ]
   };
 }

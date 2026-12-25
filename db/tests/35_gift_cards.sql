@@ -148,6 +148,13 @@ select test.throws('void needs a reason', format($$select pg_temp.d('jf', 'staff
 select pg_temp.d('jf', 'staff_do', 'gift_void', jsonb_build_object('id', :'gf'::jsonb ->> 'id', 'reason', 'Sent to the wrong person'));
 select test.eq('void: nothing left, and its email is stopped', (select g.status || ':' || g.balance_cents || ':' || o.status from app.gift_card g join app.notification_outbox o on o.dedupe_key = 'client_gift_card:' || g.id || ':first' where g.number = :'gf'::jsonb ->> 'number'), 'void:0:suppressed');
 select test.eq('both are in the audit log', (select count(*) from app.audit_log where subject = :'gf'::jsonb ->> 'id' and action in ('gift_card.free', 'gift_card.void')), 2::bigint);
+-- the 30 day limit of one Finance person: a card that was voided does not count, an Admin has none
+update app.settings set value = '15000' where key = 'gift_free_month_cents';
+select pg_temp.d('jf', 'staff_do', 'gift_free', '{"amount":"100","to_email":"m1@example.test","reason":"Late crew"}');
+select test.throws('Finance stop at their 30 day limit', $$select pg_temp.d('jf', 'staff_do', 'gift_free', '{"amount":"50.01","to_email":"m2@example.test","reason":"Late crew"}')$$, 'more than the $150.00');
+select pg_temp.d('jf', 'staff_do', 'gift_free', '{"amount":"50","to_email":"m3@example.test","reason":"Late crew"}');
+select test.ok('an Admin may give one more', pg_temp.d('ja', 'staff_do', 'gift_free', '{"amount":"100","to_email":"m4@example.test","reason":"Late crew"}') ->> 'number' is not null);
+update app.settings set value = '50000' where key = 'gift_free_month_cents';
 -- a sold one: the money is owed until it is given back
 select id as g1id from app.gift_card where number = :'g1' \gset
 select pg_temp.d('jf', 'staff_do', 'gift_void', jsonb_build_object('id', :'g1id', 'reason', 'The buyer asked for it'));

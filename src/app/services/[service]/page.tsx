@@ -161,7 +161,7 @@ export default async function ServicePage({ params }: PageProps) {
 
       {/* When to book, how often, how a visit goes, and the same service place by place */}
       <section className="bg-background pb-20 md:pb-28"><div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <VizBoard sections={[...serviceSections(service), linkSection("places", `${service.name} near you`, places)]} />
+        <VizBoard sections={[...serviceSections(service, cat?.services.find((s) => s.slug === service.slug)?.from_price_cents), linkSection("places", `${service.name} near you`, places)]} />
       </div></section>
 
       {/* Related Services */}

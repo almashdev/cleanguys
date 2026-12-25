@@ -4,7 +4,7 @@
 import { render } from '@almash/kit/guides';
 import type { Facts } from '@/server/facts';
 import { phoneDisplay } from '@/server/facts';
-import { HOME_FAQ, MORE_FAQ } from '@/lib/faq';
+import { CARE_FAQ, HOME_FAQ, MORE_FAQ } from '@/lib/faq';
 import { locations, getLocationBySlug } from '@/lib/locations';
 import { PAGES } from '@/lib/pages';
 import { cityLocal } from '@/lib/seo/city';
@@ -42,7 +42,7 @@ const aboutSection = (c: Ctx, expanded: boolean): Blk[] => [
 const commercialSection = (c: Ctx, expanded: boolean): Blk[] => [
   h2(COMMERCIAL.title, { id: 'commercial' }), para(COMMERCIAL.lead, 'lead'),
   ...(expanded ? [para(COMMERCIAL.more)] : []),
-  h3(COMMERCIAL.servicesTitle), { type: 'chips', items: COMMERCIAL.services.map((label) => ({ label })) },
+  h3(COMMERCIAL.servicesTitle), { type: 'chips', items: QUOTE_SERVICES.map((s) => ({ label: s.name, href: `/services/${s.slug}` })) },
   { type: 'cta', title: COMMERCIAL.cta, actions: [{ label: COMMERCIAL.cta, href: expanded ? '/quote?type=commercial' : '#quote', kind: 'primary' }] },
   { type: 'image', src: img(c.origin, COMMERCIAL.image), alt: COMMERCIAL.imageAlt, ratio: 4 / 3 },
   { type: 'divider' }, h3(COMMERCIAL.clientsTitle), { type: 'chips', items: COMMERCIAL.clients.map((label) => ({ label })) }
@@ -88,7 +88,7 @@ export function howItWorksDoc(): PageDoc {
 }
 export function faqDoc(): PageDoc {
   return page('/faq', 'FAQ', [['FAQ']], [
-    shell(FAQ_PAGE.title, FAQ_PAGE.intro), { type: 'faq', items: [...HOME_FAQ, ...MORE_FAQ].map((q) => ({ question: q.question, answer: q.answer })) },
+    shell(FAQ_PAGE.title, FAQ_PAGE.intro), { type: 'faq', items: [...HOME_FAQ, ...CARE_FAQ, ...MORE_FAQ].map((q) => ({ question: q.question, answer: q.answer })) },
     { type: 'text', runs: [run('Still have a question? '), run('Contact CleanGuys', { href: '/contact' }), run(' or '), run('ask for a free estimate', { href: '/quote' }), run('.')] }
   ], PAGES.faq.description);
 }
@@ -138,13 +138,13 @@ export function subcontractorDoc(svc: Array<{ slug: string; name: string }>, are
 }
 
 // ---- service and location pages ---------------------------------------------------------------------------------------
-export function serviceDoc(c: Ctx, slug: string): PageDoc | null {
+export function serviceDoc(c: Ctx, slug: string, fromCents: number | null = null): PageDoc | null {
   const s = getServiceBySlug(slug); if (!s) return null;
   return page(`/services/${s.slug}`, s.name, [['Services', '/services'], [s.name]], [
     { type: 'hero', title: `${s.name} in Toronto and the GTA`, lead: s.description, image: img(c.origin, s.heroImage), imageAlt: s.name, tone: 'dark', actions: [estimate()] },
     ...s.fullDescription.map((t) => para(t)),
     h2("What's Included"), { type: 'list', items: s.includes.map(plain) },
-    h2("Who It's For"), { type: 'chips', items: [{ label: FOR_WHO[s.forWho] }] }, ...vizToBlocks(serviceSections(s)),
+    h2("Who It's For"), { type: 'chips', items: [{ label: FOR_WHO[s.forWho] }] }, ...vizToBlocks(serviceSections(s, fromCents)),
     { type: 'cta', title: 'Get a Free Estimate', body: `Ready to get started? Request your free estimate for ${s.name.toLowerCase()} today.`, actions: [estimate(), { label: `Or call us directly: ${c.phoneDisplay}`, href: tel(c.phone), kind: 'quiet' }] },
     h2('Other Services', { center: true }), { type: 'cards', layout: 'compact', items: getOtherServices(s.slug).map((o) => serviceCard(c, o, true)) },
     ...reviewsSection(c), ...quoteSection(c, { service: s.slug })

@@ -114,7 +114,7 @@ async function handlePage(ctx: MobileCtx): Promise<Response> {
   const c = await site();
   switch (ctx.route.path) {
     case '/pages/:slug': return staticPage(p.slug!, ctx);
-    case '/pages/services/:service': { const d = serviceDoc(c, p.service!); return d ? done(d) : notFound(); }
+    case '/pages/services/:service': { const cat = await catalogue().catch(() => null); const d = serviceDoc(c, p.service!, cat?.services.find((s) => s.slug === p.service)?.from_price_cents); return d ? done(d) : notFound(); }
     case '/pages/services/:service/:place': {
       if (!SLUG.test(p.service!) || !SLUG.test(p.place!)) return notFound();
       const pg = await seoPage(p.service!, p.place!);
