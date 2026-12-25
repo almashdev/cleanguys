@@ -32,8 +32,8 @@ export async function signInClient(page: Page, email: string) {
   const base = test.info().project.use.baseURL ?? 'http://localhost:3103';
   await page.context().addCookies([{ ...cookie, url: base }]);
 }
-/** The last sign-in link the fake service "sent" to an address. */
-export const lastSignInLink = async (email: string): Promise<string | null> => ((await (await fetch(`${SIGN_IN}/__link?email=${encodeURIComponent(email)}`)).json()) as { link: string | null }).link;
+/** The page of the last sign-in link emailed to an address (from the outbox), as a path of this site. */
+export const lastSignInLink = (email: string): string => { const u = new URL(sql(`select vars ->> 'link' from app.notification_outbox where template = 'account_sign_in_link' and to_address = '${email}' order by created_at desc limit 1`)); return u.pathname + u.search; };
 
 /** No serious or critical accessibility problem, and no sideways scroll. */
 export async function expectAccessible(page: Page, where: string) {

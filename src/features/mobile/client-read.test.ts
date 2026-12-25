@@ -1,13 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { hasInk, readEmail, readSignUp, readStrokes, readTip } from './client-read';
+import { hasInk, readEmail, readStrokes, readTip } from './client-read';
 
 describe('what the client routes read', () => {
   it('cleans an email and a sign-up', () => {
     expect(readEmail({ email: ' A@B.CA ' })).toBe('a@b.ca');
     expect(readEmail({ email: 'no' })).toBeNull();
-    expect(readSignUp({ email: 'a@b.ca', password: '' })).toMatchObject({ ok: false });
-    expect(readSignUp({ email: 'a@b.ca', password: 'x'.repeat(80) })).toMatchObject({ ok: false });
-    expect(readSignUp({ email: 'a@b.ca', password: 'longenough1' })).toEqual({ ok: true, v: { email: 'a@b.ca', password: 'longenough1' } });
   });
   it('reads the tip the way the site does', () => {
     expect(readTip({ tip_choice: '15' })).toEqual({ tip_pct: '15' });

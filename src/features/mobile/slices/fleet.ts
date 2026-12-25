@@ -10,7 +10,7 @@ import { uploadKey } from '@almash/kit/uploads/server';
 import { once, ownerOf, receive, uploadCompany } from '@/server/uploads';
 import { done, fail, received, type MobileCtx, type MobileModule } from '../respond';
 import { readPush, type MobileRoute } from '../contract';
-import { codeEmail, codeHash, newCode, newSessionToken, normCode, sessionToken, sha256Hex } from './partner-code';
+import { LEGAL_LINE, codeEmail, codeHash, newCode, newSessionToken, normCode, sessionToken, sha256Hex } from './partner-code';
 
 // The fleet portal of the native app (site: /fleet/**). A company signs in with a code sent to its email and holds a
 // bearer token: the code and the token are stored as SHA-256 only (app.sub_login, app.sub_session), so suspending a company
@@ -74,7 +74,7 @@ async function handle(ctx: MobileCtx): Promise<Response> {
   if (key === 'POST /fleet/auth/begin') {
     const email = readEmail(body); if (!email) return fail('Enter the email address of your company account.', 'bad_request', 400);
     const code = newCode();
-    const m = codeEmail({ business: 'CleanGuys', portal: FLEET_COPY.portal, accent: THEME.teal, footer: 'CleanGuys, a brand of Almash Corp, Toronto, Ontario, Canada.', code, minutes: 15 });
+    const m = codeEmail({ business: 'CleanGuys', portal: FLEET_COPY.portal, accent: THEME.teal, footer: LEGAL_LINE, code, minutes: 15 });
     try { await server('fleet_app_begin' as ServerName, { email, token_sha256: codeHash(code), subject: m.subject, html: m.html, text: m.text, rate_key: await rateKey(req.headers) }); }
     catch (e) { if (e instanceof Refusal) return fail(e.message, 'refused', 422); throw e; }
     return done({ message: 'If that email belongs to a crew account, a sign-in code is on its way. It works once, for 15 minutes.' });

@@ -2,12 +2,11 @@
 // A stand-in for the client and crew sign-in service (GoTrue) and the private file storage, for local and CI runs only.
 // Data is in memory. Never used in production.
 //   POST /__user {email, unconfirmed?, password?, banned?}  makes the user and answers {cookie: {name, value}}: put it in the browser and it is signed in
-//   GET  /__link?email=                 the last sign-in link "sent" to an address
 //   GET  /__state                       how many users and files there are, for checks
-//   /auth/v1/*      otp, verify, token (pkce, password, refresh_token), signup, recover, resend, user, logout, admin user delete, admin generate_link
+//   /auth/v1/*      verify, token (password, refresh_token), user, logout, admin user delete, admin generate_link
 //   /storage/v1/*   upload, download, remove, signed links (one or many)
 import { createServer } from 'node:http';
-import { createHash, randomUUID } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
 
 const PORT = Number(process.env.FAKE_SUPABASE_PORT ?? 3194);
 const ORIGIN = `http://127.0.0.1:${PORT}`;
@@ -15,9 +14,7 @@ const users = new Map(); // email -> user
 const passwords = new Map();
 const access = new Map(); // access token -> user id
 const refresh = new Map(); // refresh token -> user id
-const links = new Map(); // email -> last link
-const waiting = new Map(); // link token -> {email, challenge}
-const codes = new Map(); // auth code -> {email, challenge}
+const waiting = new Map(); // link token -> {email, id}
 const files = new Map(); // bucket/key -> {body, type}
 const signed = new Map(); // token -> {path, until}
 
@@ -39,7 +36,7 @@ function session(u) {
 }
 const byId = (id) => [...users.values()].find((u) => u.id === id);
 const caller = (req) => byId(access.get(String(req.headers.authorization ?? '').replace(/^Bearer /i, '')));
-// the browser calls the sign-in service from the site's own address
+// a page shows files from here
 const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*, authorization, apikey, content-type, x-client-info, x-supabase-api-version', 'access-control-allow-methods': 'GET, POST, PUT, DELETE, OPTIONS' };
 
 createServer(async (req, res) => {
@@ -58,27 +55,11 @@ createServer(async (req, res) => {
     // the name and the coding @supabase/ssr reads: sb-<first part of the host>-auth-token
     return json(200, { user: s.user, access_token: s.access_token, cookie: { name: 'sb-127-auth-token', value: `base64-${b64(s)}` } });
   }
-  if (p === '/__link') return json(200, { link: links.get(norm(u.searchParams.get('email'))) ?? null });
   if (p === '/__state') return json(200, { users: users.size, files: files.size });
 
   if (p.startsWith('/auth/v1/')) {
     const at = p.slice('/auth/v1'.length);
     if (at === '/health') return json(200, { name: 'GoTrue', version: 'fake' });
-    if (['/otp', '/recover', '/resend', '/magiclink'].includes(at) && m === 'POST') {
-      const b = body(); const email = norm(b.email);
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return no(400, 'validation_failed', 'Unable to validate email address: invalid format');
-      if (email.startsWith('slow-down')) return no(429, 'over_email_send_rate_limit', 'For security purposes, you can only request this after 60 seconds.');
-      const token = randomUUID(); waiting.set(token, { email, challenge: b.code_challenge ?? null });
-      links.set(email, `${ORIGIN}/auth/v1/verify?token=${token}&type=magiclink&redirect_to=${encodeURIComponent(u.searchParams.get('redirect_to') ?? '')}`);
-      return json(200, {});
-    }
-    if (at === '/verify' && m === 'GET') {
-      const w = waiting.get(u.searchParams.get('token')); waiting.delete(u.searchParams.get('token'));
-      const to = new URL(u.searchParams.get('redirect_to') || 'http://localhost/');
-      if (w) { const code = randomUUID(); codes.set(code, w); userOf(w.email); to.searchParams.set('code', code); }
-      else { to.searchParams.set('error', 'access_denied'); to.searchParams.set('error_code', 'otp_expired'); to.searchParams.set('error_description', 'Email link is invalid or has expired'); }
-      res.writeHead(303, { location: to.toString() }); return res.end();
-    }
     if (at === '/admin/generate_link' && m === 'POST') {
       if (req.headers.apikey !== (process.env.SUPABASE_SERVICE_ROLE_KEY ?? 'local-service')) return no(403, 'not_admin', 'User not allowed');
       const b = body(), email = norm(b.email), type = users.has(email) ? 'magiclink' : 'signup', user = { ...userOf(email, false) }, token = randomUUID();
@@ -93,16 +74,10 @@ createServer(async (req, res) => {
     }
     if (at === '/token' && m === 'POST') {
       const b = body(); const kind = u.searchParams.get('grant_type');
-      if (kind === 'pkce') {
-        const c = codes.get(b.auth_code); codes.delete(b.auth_code);
-        if (!c || c.challenge !== createHash('sha256').update(String(b.code_verifier ?? '')).digest('base64url')) return no(400, 'bad_code_verifier', 'code challenge does not match previously saved code verifier');
-        return json(200, session(userOf(c.email)));
-      }
       if (kind === 'refresh_token') { const x = byId(refresh.get(b.refresh_token)); return x ? json(200, session(x)) : no(400, 'refresh_token_not_found', 'Invalid Refresh Token: Refresh Token Not Found'); }
       if (kind === 'password') { const e = norm(b.email); return passwords.has(e) && passwords.get(e) === b.password ? json(200, session(userOf(e))) : no(400, 'invalid_credentials', 'Invalid login credentials'); }
       return no(400, 'validation_failed', 'unsupported grant');
     }
-    if (at === '/signup' && m === 'POST') { const b = body(); passwords.set(norm(b.email), b.password); return json(200, userOf(b.email, false)); }
     if (at === '/user' && (m === 'GET' || m === 'PUT')) { const me = caller(req); return me ? json(200, me) : no(401, 'bad_jwt', 'invalid JWT'); }
     if (at === '/logout' && m === 'POST') { const me = caller(req); if (me) for (const t of [access, refresh]) for (const [k, id] of t) if (id === me.id) t.delete(k); res.writeHead(204, CORS); return res.end(); }
     if (at.startsWith('/admin/users/') && (m === 'DELETE' || m === 'GET')) {

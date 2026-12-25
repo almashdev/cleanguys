@@ -1,5 +1,6 @@
-import { rt } from '@/lib/runtime-env';
 import { serverFetch } from '@/lib/supabase/auth-fetch';
+import { SESSION_COOKIE } from '@/lib/supabase/cookie';
+import { signInService } from '@/lib/supabase/service';
 import { NextResponse, type NextRequest } from 'next/server';
 import { createServerClient } from '@supabase/ssr';
 import { createShield, crossSiteRefusal, crossSiteWriteRefused, cspHeader, DEFAULT_PORTAL_SEGMENTS, newNonce, safeNext, securityHeaders, shieldResponse, unusedFrameworkPath } from '@almash/kit/security';
@@ -53,9 +54,9 @@ export async function proxy(req: NextRequest) {
   if (s.kind !== 'pass') return shieldResponse(s, base);
 
   const nonce = newNonce();
-  const supabaseOrigin = rt('NEXT_PUBLIC_SUPABASE_URL') ? [new URL(rt('NEXT_PUBLIC_SUPABASE_URL')!).origin] : [];
+  const service = signInService();
   const pay = path.startsWith('/pay/');
-  const csp = withAirwallex(cspHeader(nonce, { turnstile: true, connectOrigins: supabaseOrigin, imgOrigins: supabaseOrigin, upgrade: https }), pay);
+  const csp = withAirwallex(cspHeader(nonce, { turnstile: true, imgOrigins: service ? [new URL(service.url).origin] : [], upgrade: https }), pay);
   const headers = new Headers(req.headers);
   headers.delete('x-wl-host');
   if (partner) headers.set('x-wl-host', hostOnly(host));
@@ -66,9 +67,10 @@ export async function proxy(req: NextRequest) {
   let res = to ? NextResponse.rewrite(new URL(to + req.nextUrl.search, req.url), { request: { headers } }) : NextResponse.next({ request: { headers } });
 
   // The client and older crew portals keep their sign-in session fresh here.
-  if (!partner && (path.startsWith('/account') || path.startsWith('/fleet')) && rt('NEXT_PUBLIC_SUPABASE_URL') && rt('NEXT_PUBLIC_SUPABASE_ANON_KEY')) {
-    const supabase = createServerClient(rt('NEXT_PUBLIC_SUPABASE_URL')!, rt('NEXT_PUBLIC_SUPABASE_ANON_KEY')!, {
+  if (!partner && (path.startsWith('/account') || path.startsWith('/fleet')) && service) {
+    const supabase = createServerClient(service.url, service.key, {
       global: { fetch: serverFetch },
+      cookieOptions: SESSION_COOKIE,
       cookies: {
         getAll: () => req.cookies.getAll(),
         setAll: (list) => {
@@ -82,8 +84,8 @@ export async function proxy(req: NextRequest) {
     });
     const { data: { user } } = await supabase.auth.getUser();
     const login = path.startsWith('/fleet') ? '/fleet/login' : '/account/login';
-    // the Almash login runs signed out: its two routes start and finish the sign-in themselves (REQ-114)
-    if (!user && path !== login && !path.startsWith('/account/almash/')) {
+    // these run signed out: the page of the emailed link, and the Almash login's two routes, which finish the sign-in themselves (REQ-114)
+    if (!user && path !== login && !path.startsWith('/account/login/') && !path.startsWith('/account/almash/')) {
       const to = new URL(login, req.url);
       // the page they wanted opens after the sign-in; a form or an app's fetch is not a page
       if (req.method === 'GET' && path !== login.replace('/login', '')) to.searchParams.set('next', safeNext(path + req.nextUrl.search, login.replace('/login', '')));

@@ -1,16 +1,18 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { Refusal } from '@/lib/db';
 
 // The client slice's refusal paths: a link that is not ours, a bad token, a limit, a bad signature, a delete without the word.
 const db = vi.hoisted(() => ({ calls: [] as string[], answer: (() => ({})) as (n: string, p: Record<string, unknown>) => unknown }));
+const made = vi.hoisted(() => ({ links: [] as string[], banned: undefined as string | undefined }));
 vi.mock('@/lib/db', async (orig) => ({ ...(await orig<object>()), server: vi.fn(async (name: string, p: Record<string, unknown> = {}) => { db.calls.push(name); return db.answer(name, p); }) }));
-vi.mock('@supabase/supabase-js', () => ({ createClient: () => ({ auth: { getUser: async () => ({ data: { user: { id: 'u1', email: 'dana@example.test', email_confirmed_at: '2026-11-01T00:00:00Z' } } }) } }) }));
+vi.mock('@supabase/supabase-js', () => ({ createClient: () => ({ auth: { verifyOtp: async () => ({ data: { session: { access_token: 'a.b.c', refresh_token: 'again', expires_in: 3600 } }, error: null }), getUser: async () => ({ data: { user: { id: 'u1', email: 'dana@example.test', email_confirmed_at: '2026-11-01T00:00:00Z' } } }) } }) }));
 vi.mock('@/lib/runtime-env', () => ({ rt: (n: string) => (n === 'NEXT_PUBLIC_SUPABASE_URL' ? 'https://auth.example.test' : 'anon-key') }));
 vi.mock('@/integrations/payments', () => ({ payments: () => ({ provider: 'off' }), payDb: { rpc: async () => ({}) } }));
 vi.mock('@/integrations/esign', () => ({ esignDb: { rpc: async () => ({}) }, documents: () => ({ put: async () => undefined }) }));
 vi.mock('@/server/facts', () => ({ facts: async () => ({ support_phone: '+15550100', support_email: 'help@example.test', etransfer_email: 'pay@example.test', reviews_google_url: '' }), phoneDisplay: (x: string) => x }));
 vi.mock('@/server/legacy-portal', () => ({ withSignedUrls: async (x: unknown[]) => x, signedUrl: async () => null }));
 vi.mock('@/features/learn/server', () => ({ learn: { publicGuide: async () => null } }));
-vi.mock('@/lib/supabase/server', () => ({ createServiceClient: () => ({ auth: { admin: { deleteUser: async () => ({}) } } }) }));
+vi.mock('@/lib/supabase/server', () => ({ createServiceClient: () => ({ auth: { admin: { deleteUser: async () => ({}), generateLink: async (o: { email: string }) => { made.links.push(o.email); return { data: { user: { id: 'u1', email_confirmed_at: '2026-11-01T00:00:00Z', banned_until: made.banned }, properties: { verification_type: 'magiclink', hashed_token: 'h' } }, error: null }; } } } }) }));
 
 const TOKEN = ['0b9c1f7e', '6f5f', '4c52', '8d2f', '5d9f0b7a1c11'].join('-');
 const JWT = 'aaaaaaaaaa.bbbbbbbbbb.cccccccccc';
@@ -19,8 +21,28 @@ const call = (method: 'GET' | 'POST', path: string, body: unknown = {}, signedIn
   const ctx = { params: Promise.resolve({ path: path.split('/') }) };
   return method === 'GET' ? m.GET(req, ctx) : m.POST(req, ctx);
 });
-beforeEach(() => { db.calls = []; db.answer = (n) => (n === 'rate_check' ? { ok: true } : n === 'wl_token_site' ? { site: null } : {}); });
+beforeEach(() => { vi.stubEnv('SUPABASE_SERVICE_ROLE_KEY', 'k'); db.calls = []; db.answer = (n) => (n === 'rate_check' ? { ok: true } : n === 'wl_token_site' ? { site: null } : {}); });
 
+describe('the sign-in code', () => {
+  const finish = (code: unknown) => call('POST', 'auth/email-code/finish', { code }, false);
+  it('opens the session of the address the code was sent to, and no other', async () => {
+    made.links = []; made.banned = undefined;
+    db.answer = (n) => (n === 'client_login_finish' ? { email: 'dana@example.test' } : { ok: true });
+    const r = await finish('abcd efgh jkmn pqrs');
+    expect(r.status).toBe(200);
+    expect(await r.json()).toMatchObject({ data: { token: 'a.b.c', refresh_token: 'again' } });
+    expect(made.links).toEqual(['dana@example.test']);
+  });
+  it('a wrong, used or old code opens nothing, nor does a closed account', async () => {
+    made.links = [];
+    expect((await finish('123')).status).toBe(400);
+    db.answer = (n) => { if (n === 'client_login_finish') throw new Refusal('used', 'P0001'); return { ok: true }; };
+    expect((await finish('ABCD-EFGH-JKMN-PQRS')).status).toBe(401);
+    expect(made.links).toEqual([]);
+    made.banned = '2099-01-01T00:00:00Z'; db.answer = (n) => (n === 'client_login_finish' ? { email: 'dana@example.test' } : { ok: true });
+    expect((await finish('ABCD-EFGH-JKMN-PQRS')).status).toBe(403);
+  });
+});
 describe('the newer client routes', () => {
   it('checks a finished job before any problem photo is stored', async () => {
     db.answer = (n) => (n === 'rate_check' ? { ok: true } : n === 'client_job_more' ? null : {});

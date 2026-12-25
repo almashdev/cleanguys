@@ -1,7 +1,5 @@
-import { createClient as createSupabase } from '@supabase/supabase-js';
 import { env } from '@/lib/env';
-import { rt } from '@/lib/runtime-env';
-import { serverFetch } from '@/lib/supabase/auth-fetch';
+import { appTokens, tokenClient } from '@/lib/supabase/token';
 import { Refusal, server } from '@/lib/db';
 import { captureForm } from '@/server/capture';
 import { rateHit, rateKey, rateKeyOf } from '@/server/request';
@@ -31,16 +29,11 @@ const limited = async (req: Request, r: MobileRoute, who: string | null): Promis
   return (await rateHit(`m:${r.method}${r.path}`, key, r.perMinute, '1 minute')) ? null : 60 - (Math.floor(Date.now() / 1000) % 60);
 };
 
-const supa = () => {
-  const url = rt('NEXT_PUBLIC_SUPABASE_URL'); const key = rt('NEXT_PUBLIC_SUPABASE_ANON_KEY');
-  return url && key ? createSupabase(url, key, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }, global: { fetch: serverFetch } }) : null;
-};
 async function clientOf(token: string): Promise<string | null> {
-  const s = supa(); if (!s) return null;
+  const s = tokenClient(); if (!s) return null;
   const { data } = await s.auth.getUser(token);
   return verifiedEmail(data.user);
 }
-const tokens = (s: { access_token: string; refresh_token: string; expires_in: number }) => ({ token: s.access_token, refresh_token: s.refresh_token, expires_in: s.expires_in });
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 async function handle(req: Request, path: string[]): Promise<Response> {
@@ -103,20 +96,20 @@ async function handle(req: Request, path: string[]): Promise<Response> {
       }
       case 'POST /auth/sign-in': {
         const b = readSignIn(body); if (!b.ok) return fail(b.message, 'bad_request', 400);
-        const s = supa(); if (!s) return fail('Sign-in is not available right now.', 'refused', 503);
+        const s = tokenClient(); if (!s) return fail('Sign-in is not available right now.', 'refused', 503);
         const { data, error } = await s.auth.signInWithPassword({ email: b.v.email, password: b.v.password });
-        if (error || !data.session) return fail('That email and password do not match. Try again or reset your password on the website.', 'auth', 401);
-        return done(tokens(data.session));
+        if (error || !data.session) return fail('That email and password do not match. Try again, or get a code by email.', 'auth', 401);
+        return done(appTokens(data.session));
       }
       case 'POST /auth/refresh': {
         const r = readRefresh(body); if (!r) return fail('Sign in again to continue.', 'auth', 401);
-        const s = supa(); const { data, error } = s ? await s.auth.refreshSession({ refresh_token: r }) : { data: null, error: new Error('off') };
+        const s = tokenClient(); const { data, error } = s ? await s.auth.refreshSession({ refresh_token: r }) : { data: null, error: new Error('off') };
         if (error || !data?.session) return fail('Sign in again to continue.', 'auth', 401);
-        return done(tokens(data.session));
+        return done(appTokens(data.session));
       }
       case 'POST /auth/sign-out': {
         // ends this phone's session at the sign-in service, so its refresh token stops working too (not only on the phone)
-        const t = bearerToken(auth, 'client'); const s = supa();
+        const t = bearerToken(auth, 'client'); const s = tokenClient();
         const { error } = t && s ? await s.auth.admin.signOut(t, 'local') : { error: new Error('off') };
         if (error) return fail('Sign-out did not finish. Try again.', 'refused', 502);
         return done({});

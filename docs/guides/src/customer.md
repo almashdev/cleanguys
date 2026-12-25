@@ -69,7 +69,7 @@ Your quote comes by email with a button to see and book it. The page is private 
 > blurb: Sign in with a link by email; follow your quotes, jobs and invoices.
 
 1. Open My Account and type your **Email address**.
-2. Press **Email me a sign-in link** and open the link in the email we send, on the same device. Or press **Continue with your Almash account** to use one login for every Almash business.
+2. Press **Email me a sign-in link**, open the link in the email we send and press **Sign in**. The link works once, for 15 minutes. In the CleanGuys app we email you a code instead: type it in the app. Or press **Continue with your Almash account** to use one login for every Almash business.
 3. Your account shows what is **To pay**, **Your next visit** with its date, crew and address, your open **Quotes**, your **Documents and invoices** and the **Latest updates** we sent you.
 4. **Ask for a quote** asks for another service: choose the **Service**, write the **Address** and press **Send my request**.
 5. Open a job to see its progress, its photos before and after and messages from us. From there you can **Move the date (same price)**, **Add hours to the job** or **Cancel the job**. If your crew is booked on the day you ask for, you see the nearest days they are free: tap one to ask for it, or ask for your day anyway. Once the date is set, **Add the visit to your calendar** downloads an invite. Someone else lets the crew in? Write their name and mobile under **Someone else lets the crew in** and press **Save the contact**.
@@ -109,7 +109,8 @@ Your quote comes by email with a button to see and book it. The page is private 
 | --- | --- |
 | The form says one thing to fix | Fix the field it names; what you typed is kept |
 | "Nothing was sent" | Check your connection and press **Send My Request** again, or call us |
-| No sign-in link in your inbox | Check spam, then ask for the link again |
+| No sign-in email in your inbox | Check spam, then ask again. You can ask five times an hour |
+| "This sign-in link has been used or has expired" | Press **Get a new sign-in link**. Each one works once, for 15 minutes |
 | Your card did not go through | Nothing was charged; use the link in the email or text to try again |
 | The quote says it is not open | It passed its date; reply to the quote email and we send a fresh one |
 | You need to change a date | Reply to your quote email or call us |
