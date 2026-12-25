@@ -10,6 +10,8 @@ import { pickImage } from '../partners/media';
 import { fleetAlertsOff, fleetAlertsOn } from './alerts';
 import { fleet, useFleetCopy } from './data';
 
+/** "north-york" as "North York", for a place. */
+const areaWord = (s: string) => s.split(/[_-]+/).map(words).join(' ');
 const initials = (n: string) => n.trim().split(/\s+/).slice(0, 2).map((w) => w.charAt(0).toUpperCase()).join('');
 const toggle = (list: string[], v: string) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
 /** /fleet/account: logo, business name, phone, services and areas, then payouts, phone alerts and sign out. */
@@ -57,7 +59,7 @@ export function FleetAccount() {
           </Card>
           <Card>
             <H2>Where you work</H2>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>{(copy?.areas ?? []).map((s) => <Button key={s} kind={areas.includes(s) ? 'primary' : 'quiet'} title={words(s)} onPress={() => setAreas(toggle(areas, s))} />)}</View>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>{(copy?.areas ?? []).map((s) => <Button key={s} kind={areas.includes(s) ? 'primary' : 'quiet'} title={areaWord(s)} onPress={() => setAreas(toggle(areas, s))} />)}</View>
           </Card>
           {msg ? <Note kind={msg.kind}>{msg.text}</Note> : null}
           <Button title={saved ? 'Saved!' : 'Save'} onPress={save} busy={saving} />
