@@ -83,7 +83,7 @@ An active subcontractor can turn on its own booking site, in its name, logo and 
 ## Settings, logs and audit {#settings}
 > blurb: Values without a deploy, and what the site did by itself.
 
-1. **Settings** groups every value an Admin may change: the business details, email, leads and follow-up, limits, visitors, services and prices, search pages, careers, privacy and reviews. Change a value and press **Save**. Changes apply at once and are recorded in the audit log.
+1. **Settings** groups every value an Admin may change: the business details, email, leads and follow-up, limits, visitors, services and prices, search pages, careers, privacy and reviews. Change a value and press **Save**. Changes apply at once and are recorded in the audit log. **Send offer emails** (email) is off: birthday codes, prize reminders and seasonal reminders go only to clients who agreed, and only after you switch it on.
 2. **Logs** shows what the site did by itself, newest first: **Emails**, **Scheduled tasks**, **Site checks**, **Page errors** and **Bug reports**.
 3. **Audit** shows who did what. Entries cannot be changed or removed.
 

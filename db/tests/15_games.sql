@@ -35,7 +35,7 @@ select test.eq('the claim is a lead from the game form', (select l.form from app
 select test.ok('Sales get a To-do to call the winner', exists (select 1 from app.todo t join app.game_claim c on c.lead_id = t.lead_id where c.code = (select j ->> 'code' from c1) and t.role = 'sales' and t.done_at is null));
 select test.eq('the code email is queued in the CleanGuys catalogue', (select vars ->> 'code' from app.notification_outbox where template = 'client_game_code' and to_address = 'win@example.test'), (select j ->> 'code' from c1));
 select test.ok('a reminder waits until three days before the code ends', (select send_after > now() + interval '20 days' from app.notification_outbox where template = 'client_game_code_reminder' and to_address = 'win@example.test')
-  or app.setting_text('mailing_address') = '');
+  or not app.setting_bool('marketing_on', false));
 select test.eq('the same play cannot be claimed twice', public.server('game_claim', jsonb_build_object('token', (select j ->> 'token' from p1), 'first_name', 'Wen', 'email', 'other@example.test')) ->> 'error', 'not_found');
 select test.eq('after a claim the browser gets no game until the wait ends', pg_temp.start('11111111-1111-4111-8111-111111111111') ->> 'reason', 'claimed');
 -- the same email from another browser

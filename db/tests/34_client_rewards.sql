@@ -88,6 +88,7 @@ insert into public.cleanguys_customers (email, name) values ('bea@example.test',
 insert into app.contact_consent (email, brand_id, channel, status, basis) values ('bea@example.test', 'cleanguys', 'email', 'granted', 'express');
 insert into app.contact_consent (email, brand_id, channel, status, basis, at) values ('ned@example.test', 'cleanguys', 'email', 'granted', 'implied', now() - interval '7 months');
 update app.settings set value = '"1 Test Street, Toronto"' where key = 'mailing_address';
+update app.settings set value = 'true' where key = 'marketing_on';
 select test.throws('a day that does not exist is refused', $$select public.server('client_profile_save', '{"email":"bea@example.test","name":"Bea","birthday":"02-30"}')$$, 'a month and a day');
 select test.throws('a year is refused', $$select public.server('client_profile_save', '{"email":"bea@example.test","name":"Bea","birthday":"1990-05-01"}')$$, 'a month and a day');
 select public.server('client_profile_save', jsonb_build_object('email', e, 'name', 'Test Client', 'birthday', to_char(pg_temp.today(), 'MM-DD'))) from unnest(array['bea@example.test', 'ned@example.test']) e;
@@ -154,3 +155,4 @@ select test.ok('Dispatch does not', pg_temp.d('rd', 'staff_read', 'job', jsonb_b
 select test.ok('no staff page carries the birthday', pg_temp.d('ra', 'staff_read', 'job', jsonb_build_object('id', (select id from rj)))::text not like '%birthday%');
 select test.throws('only an Admin sets the amounts', $$select pg_temp.d('rs', 'admin_do', 'setting_set', '{"key":"rewards_gold_pct","value":"50"}')$$, 'administrators');
 update app.settings set value = '""' where key = 'mailing_address';
+update app.settings set value = 'false' where key = 'marketing_on';

@@ -23,7 +23,7 @@ export function SeasonCard({ s }: { s: Season }) {
   return (
     <Card title="Seasonal reminders" action={settings}>
       <p className="text-sm">{s.on ? 'On: they go out by themselves at 10 in the morning.' : 'Off: nothing is sent. This is who would get one.'} {s.sent_year} sent this year.</p>
-      {!s.ready ? <p role="note" className="mt-2 rounded-md bg-amber-50 p-3 text-sm">Add the mailing address in Settings first. An offer email may not leave without it.</p> : null}
+      {!s.ready ? <p role="note" className="mt-2 rounded-md bg-amber-50 p-3 text-sm">In Settings, fill the mailing address and switch on <strong>Send offer emails</strong> first. No reminder leaves without both.</p> : null}
       <ul className="mt-3 divide-y divide-slate-100 text-sm" data-testid="season">{s.services.map((x) => <li key={x.slug} className="py-2">
         {x.count ? <details><summary className="min-h-11 cursor-pointer content-center"><span className="font-semibold">{x.name}</span> · {x.months.map((m) => MONTHS[m - 1]).join(' and ')} · {x.count} client{x.count === 1 ? '' : 's'} on {longDay(x.on_day!)}</summary>
           <ul className="space-y-1 pb-2 pl-4">{x.who.slice(0, 50).map((w) => <li key={w.email} className="break-words">{w.name || 'No name'}, {w.email}, last job {longDay(w.last_on)}</li>)}{x.count > 50 ? <li>and {x.count - 50} more</li> : null}</ul></details>

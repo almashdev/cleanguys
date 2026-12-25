@@ -6,7 +6,9 @@ Admin has everything in the staff portal guide, plus:
 
 **Settings** lists every value you can change: business facts, email sender and daily caps, lead timing, limits, visitor scoring, prices switch, search pages, privacy, review links. Change a value, press **Save**. It applies at once and the audit log records the old and the new value.
 
-Fill these before launch: Legal name, Mailing address (marketing email waits for it), Crew base latitude and longitude.
+Fill these before launch: Legal name, Mailing address (shown in email footers and on receipts), Crew base latitude and longitude.
+
+**Send offer emails** is off. Switch it on when birthday codes, prize reminders and seasonal reminders may go to clients who agreed to offers.
 
 **Terms and privacy** shows each legal text and its version. A draft shows "waiting for approval". Press **Approve** after legal review.
 
