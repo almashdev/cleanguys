@@ -1,5 +1,4 @@
-// Photos of a quote request in the browser: made smaller first (which also drops the location a phone writes into them),
-// then sent one by one with the request's private token.
+// Photos of a quote request in the browser: made smaller first (which also drops the location a phone writes into them).
 const MAX_SIDE = 2000;
 export const UNREADABLE = 'could not be read here. Choose a JPG or PNG, or send it by email.';
 
@@ -22,14 +21,4 @@ export async function shrinkPhoto(file: File): Promise<File | null> {
       return blob ? new File([blob], 'photo.jpg', { type: 'image/jpeg' }) : null;
     } finally { URL.revokeObjectURL(url); }
   } catch { return null; }
-}
-
-export async function sendPhoto(token: string, file: File): Promise<{ ok: true; photos: number } | { ok: false; message: string }> {
-  const f = new FormData();
-  f.append('token', token); f.append('file', file);
-  try {
-    const r = await fetch('/api/quote-request/photos', { method: 'POST', body: f });
-    const j = (await r.json()) as { ok: boolean; photos?: number; message?: string };
-    return j.ok ? { ok: true, photos: j.photos ?? 0 } : { ok: false, message: j.message ?? 'The photo could not be saved. Try again.' };
-  } catch { return { ok: false, message: 'The photo was not sent. Check your connection and try again.' }; }
 }

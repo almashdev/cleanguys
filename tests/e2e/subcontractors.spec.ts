@@ -69,7 +69,7 @@ test('a company applies, is approved, signs in, takes an offer, finishes the job
   await page.getByLabel('City').fill('Oakville');
   await page.getByRole('button', { name: 'Save the details' }).click();
   await expect(page.getByText('Saved.')).toBeVisible();
-  await page.getByLabel('Insurance proof file').setInputFiles({ name: 'insurance.png', mimeType: 'image/png', buffer: PNG });
+  await page.getByTestId('insurance-file-input').setInputFiles({ name: 'insurance.png', mimeType: 'image/png', buffer: PNG });
   await page.getByLabel('Expires on').first().fill(sql(`select to_char(current_date + 200, 'YYYY-MM-DD')`));
   await page.getByRole('button', { name: 'Upload the insurance proof' }).click();
   await expect(page.getByText('Uploaded. Dispatch checks it within one business day.')).toBeVisible();
@@ -109,11 +109,9 @@ test('a company applies, is approved, signs in, takes an offer, finishes the job
   await expect(page.getByText('Clocked out.')).toBeVisible();
   await page.getByRole('button', { name: 'Job done' }).click();
   await expect(page.getByText('Add at least one before photo first.')).toBeVisible();
-  await page.locator('form', { has: page.getByRole('button', { name: 'Add a before photo' }) }).locator('input[type=file]').setInputFiles({ name: 'before.png', mimeType: 'image/png', buffer: PNG });
-  await page.getByRole('button', { name: 'Add a before photo' }).click();
+  await page.getByTestId('before-photos-input').setInputFiles({ name: 'before.png', mimeType: 'image/png', buffer: PNG });
   await expect(page.getByAltText('before photo 1')).toBeVisible();
-  await page.locator('form', { has: page.getByRole('button', { name: 'Add an after photo' }) }).locator('input[type=file]').setInputFiles({ name: 'after.png', mimeType: 'image/png', buffer: PNG });
-  await page.getByRole('button', { name: 'Add an after photo' }).click();
+  await page.getByTestId('after-photos-input').setInputFiles({ name: 'after.png', mimeType: 'image/png', buffer: PNG });
   await expect(page.getByAltText('after photo 2')).toBeVisible();
   for (const box of await page.locator('input[name="ticked"]').all()) await box.check();
   await page.getByRole('button', { name: 'Save the checklist' }).click();

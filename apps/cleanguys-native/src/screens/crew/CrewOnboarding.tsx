@@ -4,7 +4,8 @@ import { Badge, Button, Card, Field, H1, H2, P, Photo } from '@almash/kit/native
 import { Lined, LinkRow } from '../../ui/rows';
 import { isDay, longDay, missing, type Account } from '../../api/crew';
 import { words } from '../../api';
-import { chooseFile, takePhoto, usePrivatePhoto } from './files';
+import { uploads, useArrived } from '../../uploads';
+import { chooseFile, usePrivatePhoto } from './files';
 import { useOpenPath } from './links';
 import { Missing, PageList, Result, Tick, crewApi, useAct, useLoad, Waiting } from './parts';
 
@@ -39,17 +40,27 @@ export function Details({ d, done }: { d: Account; done: () => void }) {
   );
 }
 
-function Proof({ kind, done }: { kind: 'insurance' | 'wsib'; done: () => void }) {
-  const a = useAct(); const [exp, setExp] = useState(''); const [file, setFile] = useState<string | null>(null); const [msg, setMsg] = useState<string | null>(null);
-  const pick = async (from: 'photo' | 'file') => { const r = from === 'photo' ? await takePhoto('camera') : await chooseFile(); if (!r) return; if ('error' in r) { setMsg(r.error); setFile(null); } else { setMsg(null); setFile(r.data); } };
+function Proof({ kind, company, done }: { kind: 'insurance' | 'wsib'; company: string; done: () => void }) {
+  const a = useAct(); const [exp, setExp] = useState(''); const [msg, setMsg] = useState<string | null>(null);
+  const group = `document:${company}:${kind}`; useArrived(group, done);
+  const file = uploads.group(group)[0];
+  // a paper about the person: one file, never kept on the phone after it is sent
+  const o = { group, sender: 'crewFile', args: { role: 'crew', kind }, keep: false, max: 1, maxMb: 15 };
+  const pick = async (from: 'photo' | 'file') => setMsg(from === 'photo' ? await uploads.pick('camera', o) : await chooseFile(o));
   const miss = [...(isDay(exp) ? [] : ['the day it expires (2027-03-31)']), ...(file ? [] : ['the file'])];
+  const send = () => {
+    if (uploads.unsent(group)) { setMsg(uploads.finishWhenSent({ group, kind: 'document', args: { role: 'crew', kind, expires_on: exp }, label: docLabel(kind), href: '/subcontractor/onboarding', keep: false }) ? 'Saves by itself when the file arrives. You can carry on.' : uploads.words.signIn); return; }
+    a.run('up', () => crewApi.sentDocument(kind, exp, String(uploads.results(group)[0]?.upload ?? '')), () => { uploads.clear(group); setExp(''); setMsg(null); done(); });
+  };
   return (
     <Card><H2>{kind === 'wsib' ? 'Upload the WSIB proof' : 'Upload the insurance proof'}</H2>
-      <Button kind="quiet" title="Take a photo" onPress={() => pick('photo')} /><Button kind="quiet" title="Choose a PDF or photo" onPress={() => pick('file')} />
-      {file ? <P quiet>A file is ready to send.</P> : null}{msg ? <P>{msg}</P> : null}
+      {file ? <><P quiet>{file.state === 'refused' ? file.error ?? '' : file.state === 'done' ? 'The file is sent. Press Upload to save it.' : 'Your file is on its way.'}</P>
+        {file.state === 'refused' ? <Button kind="quiet" title="Retry" onPress={() => uploads.retry(file.id)} /> : null}<Button kind="quiet" title="Take it off" onPress={() => uploads.remove(file.id)} /></>
+        : <><Button kind="quiet" title="Take a photo" onPress={() => pick('photo')} /><Button kind="quiet" title="Choose a PDF or photo" onPress={() => pick('file')} /></>}
+      {msg ? <P>{msg}</P> : null}
       <Field label="Expires on" value={exp} onChangeText={setExp} placeholder="2027-03-31" inputMode="numeric" maxLength={10} />
       <Missing list={miss} />
-      <Button title={kind === 'wsib' ? 'Upload the WSIB proof' : 'Upload the insurance proof'} disabled={miss.length > 0} busy={a.busy === 'up'} onPress={() => a.run('up', () => crewApi.uploadDocument(kind, exp, file!), async () => { setFile(null); setExp(''); done(); })} />
+      <Button title={kind === 'wsib' ? 'Upload the WSIB proof' : 'Upload the insurance proof'} disabled={miss.length > 0 || file?.state === 'refused'} busy={a.busy === 'up'} onPress={send} />
       <Result ok={a.ok} bad={a.bad} />
     </Card>
   );
@@ -88,7 +99,7 @@ export function CrewOnboarding() {
     <Card key="docs"><H2>{c.docsTitle ?? ''}</H2><P quiet>{c.docsText}</P>
       {d.documents.length ? d.documents.map((x) => <Card key={x.id}><P>{docLabel(x.kind)} · expires {longDay(x.expires_on)} · {words(x.status)}{x.note ? ` · ${x.note}` : ''}</P>{x.key ? <DocShot k={x.key} alt={docLabel(x.kind)} /> : null}</Card>) : <P quiet>{c.docsEmpty}</P>}
     </Card>,
-    ...(d.approved ? [<Proof key="ins" kind="insurance" done={reload} />, <Proof key="wsib" kind="wsib" done={reload} />] : [<P key="dc">{c.docsClosed}</P>]),
+    ...(d.approved ? [<Proof key="ins" kind="insurance" company={d.company.id} done={reload} />, <Proof key="wsib" kind="wsib" company={d.company.id} done={reload} />] : [<P key="dc">{c.docsClosed}</P>]),
     <Bank key="bank" d={d} done={reload} />,
     <Card key="agr"><H2>{c.agreementTitle ?? ''}</H2>
       {d.company.agreement_signed_at ? <P>{c.agreementSigned}</P> : d.approved ? <><P quiet>{c.agreementText}</P>

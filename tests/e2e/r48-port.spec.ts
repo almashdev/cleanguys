@@ -42,7 +42,7 @@ test('a fee waits for its evidence, a claim is decided, and the dispute pack is 
   await expectAccessible(page, 'the job with a blocked fee');
 
   // the photo releases it and the client is told
-  await page.getByTestId('fees').locator('input[type=file]').setInputFiles({ name: 'door.png', mimeType: 'image/png', buffer: PNG });
+  await page.getByTestId('fee-photos-input').setInputFiles({ name: 'door.png', mimeType: 'image/png', buffer: PNG });
   await page.getByTestId('fees').getByRole('button', { name: 'Attach the evidence' }).click();
   await expect.poll(() => sql(`select evidence_status from app.job_charge where job_id = '${job}'`)).toBe('ok');
   expect(sql(`select count(*) from app.notification_outbox where template = 'client_extra_charge' and to_address = '${tag}-c@example.test'`)).toBe('1');
@@ -52,8 +52,8 @@ test('a fee waits for its evidence, a claim is decided, and the dispute pack is 
   await claims.getByLabel(/What was damaged/).fill('A window screen was torn on the east side');
   await claims.getByRole('button', { name: 'Open a claim' }).click();
   await expect(page.getByTestId('claims')).toContainText('0 of 2 photos');
-  await page.getByTestId('claims').locator('input[type=file]').setInputFiles([{ name: 'a.png', mimeType: 'image/png', buffer: PNG }, { name: 'b.png', mimeType: 'image/png', buffer: PNG }]);
-  await page.getByTestId('claims').getByRole('button', { name: 'Add photos' }).click();
+  await page.getByTestId('claim-photos-input').setInputFiles([{ name: 'a.png', mimeType: 'image/png', buffer: PNG }, { name: 'b.png', mimeType: 'image/png', buffer: PNG }]);
+  await page.getByTestId('claims').getByRole('button', { name: 'Save the photos' }).click();
   await expect(page.getByTestId('claims')).toContainText('2 of 2 photos');
   await page.getByTestId('claims').getByLabel('Who is liable').selectOption('crew');
   await page.getByTestId('claims').getByLabel('Cost ($)').fill('60');

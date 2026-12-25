@@ -17,7 +17,7 @@ sort: 13
 | --- | --- |
 | Business details | Your legal business name, contact person, phone and business address. Press **Save the details**. |
 | Services and areas | Tick what you do and the cities you work in, on the same form. Offers match these. |
-| Insurance proof | A photo or PDF of your liability insurance certificate and the date it expires. Press **Upload the insurance proof**. |
+| Insurance proof | A photo or PDF of your liability insurance certificate and the date it expires. Choose the file, then press **Upload the insurance proof**. The file is never kept on your phone. |
 | WSIB proof | Your WSIB clearance certificate and the date it expires. Press **Upload the WSIB proof**. |
 | Bank account for payouts | Type the name on the account, the institution, transit and account numbers, then press **Save the bank account**. We keep the number encrypted and check it with you before payouts use it; until then payouts come by Interac e-Transfer. |
 | Subcontractor agreement | Press **Read and sign the agreement**, read it, type your name and sign. |
@@ -39,9 +39,11 @@ sort: 13
 
 1. **Today** on **Home** lists today's jobs by time, each with **Directions** and a call button; **Route for the day** opens every stop in one map. **Jobs** shows your whole schedule. Open the job for the address, the client's first name, a **Call** link and the notes. A gate code or other access notes show under **Getting in** until the job is done. When someone else lets you in, their name and a **Call** link show under **Lets you in**.
 2. Press **On my way** when you leave. The client is told by email and text.
-3. Take before photos of every work area: **Add a before photo**. Then press **Start the job**.
+3. Take before photos of every work area, then press **Add before photos** and pick them all at once. Press **Start the job**.
 4. Tick each line of the checklist as you go and press **Save the checklist**.
-5. Take after photos: **Add an after photo**. Then press **Job done**. The client is told, and your payout goes to Finance.
+5. Take after photos, press **Add after photos** and pick them all at once. Then press **Job done**. The client is told, and your payout goes to Finance.
+
+> Tip: Photos send while you work. You can open another page or press **Job done** straight away: a line at the foot of the screen says what is still on its way, and the job is done when the photos have arrived.
 
 > Watch out: **Job done** needs at least one before photo, one after photo and every checklist line ticked. Forgot one? A done job still takes the photo it lacks, and you get one reminder.
 

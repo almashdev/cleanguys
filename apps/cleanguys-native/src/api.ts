@@ -37,6 +37,11 @@ export type Attest = (body: string, ask: AttestAsk) => Promise<Proof | null>;
 /** Where the tokens live. `refresh` gets a new client token after an expired one, or null when the person must sign in again. */
 export interface TokenStore { get(who: Role): Promise<string | null>; refresh(): Promise<string | null> }
 
+/** Does this sign-in token end within a minute? One that cannot be read counts as good: the server decides. */
+export function runsOut(token: string, now = Date.now()): boolean {
+  try { const { exp } = JSON.parse(atob(token.split('.')[1]!.replace(/-/g, '+').replace(/_/g, '/'))) as { exp?: number }; return typeof exp === 'number' && exp * 1000 < now + 60_000; } catch { return false; }
+}
+
 export function createApi(base: string, build: number, store: TokenStore, f: Fetch = fetch as unknown as Fetch, attest?: Attest) {
   const once = <T>(token: string | null, method: 'GET' | 'POST', path: string, body?: unknown, header?: Record<string, string>): Promise<Answer<T>> => {
     const send: Fetch = header ? (url, init) => f(url, { ...init, headers: { ...init.headers, ...header } }) : f;
@@ -53,21 +58,27 @@ export function createApi(base: string, build: number, store: TokenStore, f: Fet
     const proof = attest ? await attest(JSON.stringify(body ?? {}), ask).catch(() => null) : null;
     return proof ? { 'x-attest': JSON.stringify(proof) } : undefined;
   }
-  async function call<T>(who: Who, method: 'GET' | 'POST', path: string, body?: unknown): Promise<Answer<T>> {
-    const header = who === 'public' && method === 'POST' && ATTEST_PATHS.includes(path) ? await proofHeader(body) : undefined;
+  async function call<T>(who: Who, method: 'GET' | 'POST', path: string, body?: unknown, /** a save that may be sent twice: the same key is the same save */ key?: string): Promise<Answer<T>> {
+    const header = who === 'public' && method === 'POST' && ATTEST_PATHS.includes(path) ? await proofHeader(body) : key ? { 'idempotency-key': key } : undefined;
     const token = who === 'public' ? null : await store.get(who);
     const r = await once<T>(token, method, path, body, header);
     // a client token that ran out is renewed once, then the call is tried again
     if (!r.ok && r.code === 'auth' && who === 'client' && token) {
       const next = await store.refresh();
-      if (next) return once<T>(next, method, path, body);
+      if (next) return once<T>(next, method, path, body, header);
     }
     return r;
+  }
+  /** A token for a file that is sent outside `call`: the client's is renewed a minute before it runs out. */
+  async function token(who: Role): Promise<string | null> {
+    const t = await store.get(who);
+    if (!t || who !== 'client' || !runsOut(t)) return t;
+    return (await store.refresh()) ?? t;
   }
   const seg = (s: string) => encodeURIComponent(s);
   return {
     /** The typed call every portal slice builds on: src/api/<slice>.ts wraps it with its own routes. */
-    call,
+    call, token,
     meta: () => call<Meta>('public', 'GET', '/meta'),
     signIn: (email: string, password: string) => call<Tokens>('public', 'POST', '/auth/sign-in', { email, password }),
     refresh: (refresh_token: string) => call<Tokens>('public', 'POST', '/auth/refresh', { refresh_token }),

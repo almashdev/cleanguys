@@ -6,7 +6,9 @@ import { catalogue } from '@/server/facts';
 import { signedUrl, storePrivate, withSignedUrls } from '@/server/legacy-portal';
 import { rateKey, rateKeyOf, rateHit } from '@/server/request';
 import { dollarsToCents, earningRow, earningTotals, FLEET_COPY, FLEET_JOB_FILTERS, FLEET_STATUS_FLOW, type EarningJob } from '@/features/site-pages/fleet';
-import { done, fail, type MobileCtx, type MobileModule } from '../respond';
+import { uploadKey } from '@almash/kit/uploads/server';
+import { once, ownerOf, receive, uploadCompany } from '@/server/uploads';
+import { done, fail, received, type MobileCtx, type MobileModule } from '../respond';
 import { readPush, type MobileRoute } from '../contract';
 import { codeEmail, codeHash, newCode, newSessionToken, normCode, sessionToken, sha256Hex } from './partner-code';
 
@@ -25,6 +27,7 @@ export const routes: readonly MobileRoute[] = [
   R('GET', '/fleet/jobs/:id', 'module', 120, 'One job: details, photos, time, messages'),
   R('POST', '/fleet/jobs/:id/status', 'module', 30, 'Move a job to its next step'),
   R('POST', '/fleet/jobs/:id/photo', 'module', 20, 'Add a before or after photo'),
+  { ...R('POST', '/fleet/jobs/:id/photos', 'module', 120, 'One of several before or after photos, sent in the background'), form: true },
   R('POST', '/fleet/jobs/:id/message', 'module', 30, 'Message the admin about a job'),
   R('GET', '/fleet/earnings', 'module', 120, 'Finished jobs with gross, fee and net'),
   R('GET', '/fleet/account', 'module', 120, 'The company profile'),
@@ -117,7 +120,11 @@ async function handle(ctx: MobileCtx): Promise<Response> {
         const id = params.id ?? ''; const st = readStatus(body);
         if (!ID.test(id) || !st) return fail('Choose a status.', 'bad_request', 400);
         const g = readGps(body);
-        return done(await db('status', session, { id, status: st, lat: g.lat, lng: g.lng }));
+        const save = async () => ({ ok: true, ...(await db('status', session, { id, status: st, lat: g.lat, lng: g.lng })) });
+        // a step that waited for its photos has a key: sent twice it is one step
+        const once1 = uploadKey(req.headers);
+        const { ok: _ok, ...r } = once1 ? await once(once1, ownerOf.crew(await uploadCompany({ session })), 'fleet-step', save) : await save(); void _ok;
+        return done(r);
       }
       case 'POST /fleet/jobs/:id/message': {
         const id = params.id ?? ''; const message = readMessage(body);
@@ -133,6 +140,13 @@ async function handle(ctx: MobileCtx): Promise<Response> {
         const p = await db<{ id: string; photo_type: string; uploaded_at: string; key: string }>('photo', session, { id, kind, key: saved.key });
         const [signed] = await withSignedUrls([{ ...p, storage_key: p.key }]);
         return done({ id: p.id, photo_type: p.photo_type, uploaded_at: p.uploaded_at, url: signed?.url ?? '' });
+      }
+      case 'POST /fleet/jobs/:id/photos': {
+        const id = params.id ?? ''; const kind = readPhotoKind(body);
+        if (!kind) return fail('Add a photo and say if it is before or after.', 'bad_request', 400);
+        const company = await uploadCompany({ session }, id);
+        return received(await receive({ headers: req.headers, owner: ownerOf.crew(company), place: 'fleet-photo', file: obj(body).file, rule: 'photo', prefix: `job-photos/${kind}`, about: id, perHour: 200,
+          record: (k) => db('photo', session, { id, kind, key: k }) }));
       }
       case 'GET /fleet/earnings': {
         const r = await db<{ jobs: Array<EarningJob & { job_number: string | null; service_type: string }> }>('earnings', session);

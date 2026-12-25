@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import { ActionForm } from '@/features/staff/ActionForm';
+import { SignOutForm } from '@/features/uploads/Tray';
 import { server } from '@/lib/db';
 import { askRestore } from '@/server/actions/staff';
 import { staff } from '@/server/session';
@@ -20,7 +21,7 @@ export default async function StaffRestore() {
       <p className="mt-4 text-lg text-muted-foreground">{st.reason ?? 'Your access to the staff portal is suspended'}. Nothing of your work is lost.</p>
       <p className="mt-2 text-lg text-muted-foreground">{st.requested_at ? 'You asked for your access back. An Admin was told and restores it.' : 'Ask for it back and an Admin restores it.'}</p>
       <div className="mt-6" data-testid="restore"><ActionForm action={askRestore} label={st.requested_at ? 'Ask again' : 'Ask for my access back'} /></div>
-      <form action="/sso/logout" method="post" className="mt-6"><button type="submit" className="min-h-11 rounded-md border border-border bg-background px-4 text-sm font-semibold text-foreground">Sign out</button></form>
+      <SignOutForm side="staff" action="/sso/logout" className="mt-6"><button type="submit" className="min-h-11 rounded-md border border-border bg-background px-4 text-sm font-semibold text-foreground">Sign out</button></SignOutForm>
     </div>
   );
 }

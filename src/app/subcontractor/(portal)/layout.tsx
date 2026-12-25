@@ -18,7 +18,7 @@ export default async function SubLayout({ children }: { children: React.ReactNod
   try { [home, checks] = await Promise.all([subCall<SubHome>('sub_home'), subCall<{ issues: Issue[] }>('sub_data_checks').catch((e) => { if (e instanceof Refusal) return { issues: [] }; throw e; })]); }
   catch (e) { if (e instanceof Refusal) redirect('/subcontractor/sign-in?ended=1'); throw e; }
   return (
-    <SubShell name={home.company.name} unread={home.unread}><Live topics={['sub']} />
+    <SubShell id={home.company.id} name={home.company.name} unread={home.unread}><Live topics={['sub']} />
       <RecordChecks issues={checks.issues} />
       {children}
     </SubShell>);

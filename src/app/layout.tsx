@@ -17,6 +17,7 @@ import { Footer } from "@/components/footer"
 import { PublicOnly } from "@/features/portal/PublicOnly"
 import { JsonLd } from "@/components/json-ld"
 import { Beacon } from "@/features/track/Beacon"
+import { RequestTray } from "@/features/uploads/RequestTray"
 import { PublicChat } from "@/features/chat/PublicChat"
 import { CookieNotice } from "@/features/track/CookieNotice"
 import { Lens } from "@/features/track/Lens"
@@ -81,7 +82,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
     return (
       <html lang="en-CA" className={`${dmSans.variable} ${barlowCondensed.variable}`}>
         <head><DomGuard /></head>
-        <body className="font-sans antialiased"><StaleGuard /><RouteProgress /><PartnerChrome site={p}>{children}</PartnerChrome><MotionRuntime hooks={MOTION_HOOKS} /><ButtonMotion /></body>
+        <body className="font-sans antialiased"><StaleGuard /><RouteProgress /><PartnerChrome site={p}>{children}</PartnerChrome><RequestTray /><MotionRuntime hooks={MOTION_HOOKS} /><ButtonMotion /></body>
       </html>
     )
   }
@@ -97,6 +98,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
         <PublicOnly><Navbar /></PublicOnly>
         <main id="main">{children}</main>
         <PublicOnly><Footer />{f.cookie_notice_on ? <CookieNotice /> : null}</PublicOnly>
+        <RequestTray />
         <Beacon />
         {f.cookie_notice_on ? <Lens /> : null}
         <PublicOnly><PublicChat /><GameGate /></PublicOnly>

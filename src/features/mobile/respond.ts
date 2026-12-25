@@ -1,3 +1,4 @@
+import type { Received } from '@/server/uploads';
 import type { MobileAnswer, MobileRoute } from './contract';
 
 // One answer shape for every mobile route: { ok: true, data } or { ok: false, error, code }.
@@ -6,10 +7,22 @@ export const done = <T,>(data: T, status = 200) => Response.json({ ok: true, dat
 export const fail = (error: string, code: Extract<MobileAnswer<never>, { ok: false }>['code'], status: number, extra: Record<string, string> = {}) =>
   Response.json({ ok: false, error, code } satisfies MobileAnswer<never>, { status, headers: { ...headers, ...extra } });
 
+/** What came of one photo or file: its upload id, or words. 429 and 503 are sent again by the app's queue. */
+export const received = (r: Received) => (r.ok ? done({ upload: r.upload }) : fail(r.message, r.status === 429 ? 'rate' : 'refused', r.status));
+
 /** The body of a POST as text, read only up to `cap` bytes whatever the content-length says; null when it is larger. */
 export async function readBody(req: Request, cap: number): Promise<string | null> {
+  return (await readBytes(req, cap))?.toString('utf8') ?? null;
+}
+/** The same for a form with a file: its fields by name, {} when it is not a form, null when it is larger than `cap`. */
+export async function readForm(req: Request, cap: number): Promise<Record<string, unknown> | null> {
+  const bytes = await readBytes(req, cap);
+  if (!bytes) return null;
+  try { return Object.fromEntries((await new Response(new Uint8Array(bytes), { headers: { 'content-type': req.headers.get('content-type') ?? '' } }).formData()).entries()); } catch { return {}; }
+}
+async function readBytes(req: Request, cap: number): Promise<Buffer | null> {
   if (Number(req.headers.get('content-length') ?? '0') > cap) return null;
-  if (!req.body) return '';
+  if (!req.body) return Buffer.alloc(0);
   const reader = req.body.getReader(); const parts: Uint8Array[] = []; let n = 0;
   for (;;) {
     const { done: end, value } = await reader.read();
@@ -18,7 +31,7 @@ export async function readBody(req: Request, cap: number): Promise<string | null
     if (n > cap) { await reader.cancel().catch(() => undefined); return null; }
     parts.push(value);
   }
-  return Buffer.concat(parts).toString('utf8');
+  return Buffer.concat(parts);
 }
 
 /** What a slice module gets for one request. `email` is the verified client email and `session` the crew session hash

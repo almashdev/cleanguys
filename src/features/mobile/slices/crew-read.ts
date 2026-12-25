@@ -26,6 +26,11 @@ export const readDocument = (b: unknown): { kind: 'insurance' | 'wsib'; expires_
   const bytes = readBytes(o.data);
   return bytes ? { kind, expires_on, bytes } : { error: 'Choose a smaller file. Over 3 MB: take a photo of the page instead.' };
 };
+/** The same proof when its file went ahead by itself: named by its upload id. Null for an app that sends the file along. */
+export const readSentDocument = (b: unknown): { kind: 'insurance' | 'wsib'; expires_on: string; upload: string } | null => {
+  const o = obj(b); const expires_on = s(o.expires_on, 10);
+  return (o.kind === 'insurance' || o.kind === 'wsib') && typeof o.upload === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(expires_on) ? { kind: o.kind, expires_on, upload: o.upload } : null;
+};
 export const readBank = (b: unknown) => { const o = obj(b); return { holder: s(o.holder, 120), institution_no: s(o.institution_no, 3), transit_no: s(o.transit_no, 5), account_no: s(o.account_no, 30) }; };
 export const readTicked = (b: unknown): string[] => (Array.isArray(obj(b).ticked) ? (obj(b).ticked as unknown[]).map(String).filter((x) => /^\d{1,3}$/.test(x)).slice(0, 200) : []);
 export const readNote = (b: unknown) => s(obj(b).body, 2000);

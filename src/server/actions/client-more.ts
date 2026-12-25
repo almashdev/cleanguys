@@ -1,12 +1,12 @@
 'use server';
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
-import { server, showable } from '@/lib/db';
+import { Refusal, server, showable } from '@/lib/db';
 import { dollars } from '@/lib/money';
 import { busy, payLink, said, SLOW, TOKEN } from '@/server/pay-link';
 import { clientEmail } from '@/server/client';
 import { rateKey } from '@/server/request';
-import { storeFile } from '@/server/sub';
+import { once, ownerOf, sentIds, uploadedKeys } from '@/server/uploads';
 import type { ClientState } from '@/server/actions/client';
 
 // Gift cards, book again and problem reports (0125 to 0127). The database holds every rule and is asked each time.
@@ -56,19 +56,15 @@ export async function reportProblem(_: ClientState, f: FormData): Promise<Client
   if (!email) return { ok: false, message: 'Sign in again to continue.' };
   const id = v(f, 'job_id', 40);
   if (await busy('problem', 10)) return { ok: false, message: SLOW };
-  // asked before any photo is stored: a file is kept only for a job of this client that can still be reported
-  const job = await server<{ report_until: string | null; photos_max: number } | null>('client_job_more', { email, job_id: id }).catch(() => null);
-  if (!job) return { ok: false, message: 'That job was not found.' };
-  const body = v(f, 'body', 2000), kind = v(f, 'kind', 20);
-  const files = f.getAll('photos').filter((x): x is File => typeof x === 'object' && x.size > 0);
-  if (files.length > job.photos_max) return { ok: false, message: `Add up to ${job.photos_max} photos.` };
-  const keys: string[] = [];
-  if (job.report_until && kind && body.length >= 10) for (const file of files) {
-    const s = await storeFile(file, `evidence/${id}`, 'photo');
-    if (!s.ok) return s;
-    keys.push(s.key);
-  }
-  try { await server('client_problem_add', { email, job_id: id, kind, body, photo_keys: keys }); } catch (e) { return { ok: false, message: showable(e) }; }
-  revalidatePath(`/account/jobs/${id}`);
-  return { ok: true, message: 'Thank you. Our dispatch team looks at it and answers by email within one business day.' };
+  // the photos went ahead by themselves (/api/uploads/problem-photo, which asks whose job it is first); this names them
+  return once(f.get('key'), ownerOf.client(email), 'problem-save', async () => {
+    try {
+      const job = await server<{ photos_max: number } | null>('client_job_more', { email, job_id: id });
+      if (!job) return { ok: false, message: 'That job was not found.' };
+      const photo_keys = await uploadedKeys(ownerOf.client(email), 'problem-photo', id, sentIds(f), job.photos_max);
+      await server('client_problem_add', { email, job_id: id, kind: v(f, 'kind', 20), body: v(f, 'body', 2000), photo_keys });
+    } catch (e) { if (e instanceof Refusal) return { ok: false, message: e.message }; throw e; }
+    revalidatePath(`/account/jobs/${id}`);
+    return { ok: true, message: 'Thank you. Our dispatch team looks at it and answers by email within one business day.' };
+  });
 }

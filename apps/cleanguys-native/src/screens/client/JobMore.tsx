@@ -1,13 +1,24 @@
 import { useState } from 'react';
 import { Button, Card, Field, H2, Note, P } from '@almash/kit/native-app/ui';
 import { PROBLEM_KINDS, dateTo, longDay, type JobMore as More } from '../../api/client';
-import { PhotoPicker } from '../quote/work';
+import { MultiPhoto } from '@almash/kit/native-app/upload-parts';
+import { uploads, useArrived } from '../../uploads';
 import { Choice, Msg, cl, useAct } from './parts';
 import { slot } from '../../ui/month';
 
 function Problem({ m, reload }: { m: More; reload: () => Promise<void> }) {
-  const act = useAct(); const [open, setOpen] = useState(false); const [kind, setKind] = useState(''); const [body, setBody] = useState(''); const [photos, setPhotos] = useState<string[]>([]);
-  const send = () => !kind ? act.say('Choose what it is about.') : body.trim().length < 10 ? act.say('Tell us what is wrong, and where.') : act.run(() => cl.jobProblem(m.id, { kind, body: body.trim(), photos }), reload);
+  const act = useAct(); const [open, setOpen] = useState(false); const [kind, setKind] = useState(''); const [body, setBody] = useState('');
+  const group = `problem:${m.id}`; useArrived(group, reload);
+  const send = () => {
+    if (!kind) return act.say('Choose what it is about.');
+    if (body.trim().length < 10) return act.say('Tell us what is wrong, and where.');
+    if (uploads.group(group).some((j) => j.state === 'refused')) return act.say('One photo was not sent. Press Retry or Remove on it first.');
+    const what = { kind, body: body.trim() };
+    // photos still on their way: the report goes by itself after them, and the client goes on
+    if (uploads.unsent(group)) return act.run(async () => (uploads.finishWhenSent({ group, kind: 'problem', args: { role: 'client', id: m.id, ...what }, label: 'Your report', href: `/account/jobs/${m.id}` })
+      ? { ok: true as const, data: { message: 'Sends by itself when your photos arrive. You can carry on.' } } : { ok: false as const, code: 'auth' as const, error: uploads.words.signIn }));
+    return act.run(() => cl.jobProblem(m.id, { ...what, uploads: uploads.results(group).map((r) => String(r.upload)) }), () => { uploads.clear(group); return reload(); });
+  };
   return (
     <Card>
       <Button kind="quiet" title="Report a problem" onPress={() => setOpen(!open)} />
@@ -15,7 +26,7 @@ function Problem({ m, reload }: { m: More; reload: () => Promise<void> }) {
         <P>{`Tell us by ${longDay(m.report_until)} and we make it right.`}</P>
         <Choice label="What is it about?" value={kind} options={PROBLEM_KINDS} onChange={setKind} />
         <Field label="What is wrong, and where?" value={body} onChangeText={setBody} multiline maxLength={2000} />
-        <PhotoPicker label="Photos" max={m.photos_max} photos={photos} onChange={setPhotos} />
+        <MultiPhoto box={uploads} group={group} sender="problem" args={{ role: 'client', id: m.id }} max={m.photos_max} label={`Photos (optional, up to ${m.photos_max})`} />
         <Msg m={act.msg} />
         <Button title="Send the report" busy={act.busy} onPress={send} />
       </> : null}

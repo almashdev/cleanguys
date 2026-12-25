@@ -192,8 +192,7 @@ test('a crew signs in, does today\'s job with photos and hours, writes to the of
   await step.getByRole('button', { name: 'I am on my way' }).click();
   await expect(step).toContainText('Add a before photo');
   const photo = async (kind: 'before' | 'after') => {
-    await page.getByLabel(`Photo ${kind} the work`).setInputFiles({ name: 'p.png', mimeType: 'image/png', buffer: PNG });
-    await page.getByRole('button', { name: `Add the ${kind} photo` }).click();
+    await page.getByTestId(`${kind}-photos-input`).setInputFiles({ name: 'p.png', mimeType: 'image/png', buffer: PNG });
     await expect(page.getByRole('img', { name: new RegExp(`^${kind} the work`, 'i') })).toBeVisible();
   };
   await photo('before');

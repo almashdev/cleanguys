@@ -9,9 +9,11 @@ import { env } from '@/lib/env';
 import { dollars } from '@/lib/money';
 import { learn } from '@/features/learn/server';
 import { storeFile, type SubHome } from '@/server/sub';
-import { done, fail, type MobileCtx, type MobileModule } from '../respond';
+import { uploadKey } from '@almash/kit/uploads/server';
+import { once, ownerOf, receive, uploadCompany, uploadedKeys } from '@/server/uploads';
+import { done, fail, received, type MobileCtx, type MobileModule } from '../respond';
 import type { MobileRoute } from '../contract';
-import { readBank, readDocument, readDomain, readFileKey, readHours, readIssue, readLive, readNote, readPhoto, readProfile, readQuote, readReply, readSite, readTicked, readTimeOff } from './crew-read';
+import { readBank, readDocument, readDomain, readFileKey, readHours, readIssue, readLive, readNote, readPhoto, readProfile, readQuote, readReply, readSentDocument, readSite, readTicked, readTimeOff } from './crew-read';
 
 // The crew slice of the native app API: every /subcontractor page and action the website has, answered for a signed-in
 // company by its bearer session. Each route runs the same public.server function the site's page or action runs (names in
@@ -23,6 +25,7 @@ export const routes: readonly MobileRoute[] = [
   r('GET', '/crew/account', 120, 'Account: details, steps, documents, payout bank and the words'),
   r('POST', '/crew/profile', 30, 'Save the business details, services and areas'),
   r('POST', '/crew/documents', 20, 'Upload an insurance or WSIB proof'),
+  { ...r('POST', '/crew/documents/file', 30, 'The file of an insurance or WSIB proof, before its Save'), form: true },
   r('POST', '/crew/bank', 20, 'Save the payout bank account'),
   r('POST', '/crew/agreement', 20, 'Start the subcontractor agreement; answers the signing token'),
   r('POST', '/crew/notices/read', 30, 'Mark all notices read'),
@@ -31,6 +34,7 @@ export const routes: readonly MobileRoute[] = [
   r('POST', '/crew/jobs/:id/checklist', 60, 'Save the ticked checklist lines'),
   r('POST', '/crew/jobs/:id/note', 30, 'Send a note to Dispatch'),
   r('POST', '/crew/jobs/:id/photo', 30, 'Add a before or after photo'),
+  { ...r('POST', '/crew/jobs/:id/photos', 120, 'One of several before or after photos, sent in the background'), form: true },
   r('POST', '/crew/jobs/:id/issue', 30, 'Tell Dispatch about a problem'),
   r('POST', '/crew/offers/:id/reply', 30, 'Accept an offer, or decline it with a reason'),
   r('GET', '/crew/earnings', 120, 'Earnings with the words'),
@@ -54,6 +58,7 @@ export const routes: readonly MobileRoute[] = [
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const MAX_FILE = 3_200_000;
+const field = (b: unknown, k: string): unknown => (b as Record<string, unknown> | null)?.[k];
 
 /** Start Pro, or pay an overdue month: the pay page, opened in the phone's browser (its link is the key, no sign-in). */
 async function planPage(call: SubCall): Promise<Response> {
@@ -89,7 +94,20 @@ async function handle(ctx: MobileCtx): Promise<Response> {
           bankClosed: c.bankClosed, bankNote: c.bankNote, agreementTitle: c.agreementTitle, agreementSigned: c.agreementSigned, agreementText: c.agreementText, agreementButton: c.agreementButton } });
     }
     case 'POST /crew/profile': { await call('sub_profile_save', readProfile(ctx.body)); return ok(COPY.account.saved); }
+    case 'POST /crew/documents/file': {
+      const company = await uploadCompany({ session });
+      return received(await receive({ headers: ctx.req.headers, owner: ownerOf.crew(company), place: 'crew-document', file: field(ctx.body, 'file'), rule: 'document', prefix: `sub-docs/${company}`, about: company, perHour: 30 }));
+    }
     case 'POST /crew/documents': {
+      const sent = readSentDocument(ctx.body);
+      if (sent) {
+        const company = await uploadCompany({ session }); const owner = ownerOf.crew(company);
+        await once(uploadKey(ctx.req.headers), owner, 'crew-document-save', async () => {
+          const [file_key] = await uploadedKeys(owner, 'crew-document', company, [sent.upload], 1);
+          await call('sub_document_add', { kind: sent.kind, expires_on: sent.expires_on, file_key }); return { ok: true };
+        });
+        return ok(COPY.account.docsDone);
+      }
       const d = readDocument(ctx.body); if ('error' in d) return bad(d.error);
       const home = await call<{ company: { id: string } }>('sub_home');
       const saved = await storeFile(new File([d.bytes as BlobPart], 'proof'), `sub-docs/${home.company.id}`, 'document');
@@ -128,10 +146,18 @@ async function handle(ctx: MobileCtx): Promise<Response> {
     case 'POST /crew/jobs/:id/photo': {
       if (!id || !UUID.test(id)) return notFound();
       const p = readPhoto(ctx.body); if ('error' in p) return bad(p.error);
+      // the job is asked before the file is stored, so nobody fills the storage with files of somebody else's job
+      await uploadCompany({ session }, id);
       const saved = await storeFile(new File([p.bytes as BlobPart], 'photo'), `job-photos/${id}`, 'photo');
       if (!saved.ok) return fail(saved.message, 'refused', 422);
       await call('sub_photo_add', { id, kind: p.kind, key: saved.key });
       return ok(COPY.job.photoDone);
+    }
+    case 'POST /crew/jobs/:id/photos': {
+      if (!id || !UUID.test(id)) return notFound();
+      const company = await uploadCompany({ session }, id);
+      return received(await receive({ headers: ctx.req.headers, owner: ownerOf.crew(company), place: 'crew-photo', file: field(ctx.body, 'file'), rule: 'photo', prefix: `job-photos/${id}`, about: id, perHour: 200,
+        record: (key) => call('sub_photo_add', { id, kind: field(ctx.body, 'kind'), key }) }));
     }
     case 'POST /crew/jobs/:id/issue': {
       if (!id || !UUID.test(id)) return notFound();

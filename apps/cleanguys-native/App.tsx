@@ -72,7 +72,7 @@ function Main({ roles, fns }: { roles: Role[]; fns: string[] }) {
           </S.Screen>
         </S.Navigator>
       </KeyboardAvoidingView>
-      <Overlays roles={roles} fns={fns} />
+      <Overlays roles={roles} fns={fns} open={openPath} />
     </NavigationContainer>
   );
 }

@@ -2,6 +2,12 @@ import type { ReleaseNote } from '@almash/kit/whatsnew';
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the release name is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
+  { release: 'p2026-12-25i', date: '2026-12-25', summary: 'Pick many photos at once and carry on while they send.',
+    items: [
+      'Dispatch and Finance: on a job, pick all the photos of a fee or a damage claim together. You can open another page: the evidence saves by itself when they arrive.',
+      'Dispatch: a crew that presses Job done with photos still sending is done when the last one is in, so a job is never done without its photos.',
+      'Everyone: a line at the foot of the screen says what is still on its way. Signing out takes waiting photos off the device.'
+    ] },
   { release: 'p2026-12-25h', date: '2026-12-25', summary: 'A number goes away once somebody opened the thing, and a pay link opened again still takes the payment.',
     items: [
       'Everyone: open an alert, or the page it is about, and it is read on all your devices.',

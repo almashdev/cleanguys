@@ -22,6 +22,17 @@ test('fleet jobs filter by status, and ids are encoded', async () => {
   assert.ok(seen[2]!.url.endsWith('/fleet/jobs/..%2Fx')); assert.ok(seen[3]!.url.endsWith('/fleet/jobs/a%20b/status'));
   assert.deepEqual(JSON.parse(seen[3]!.body!), { status: 'en_route', gps: { lat: 1, lng: 2 } });
 });
+test('a save that may be sent twice carries its key, and only then', async () => {
+  const seen: Seen[] = []; const f = fleetApi(make(seen).call);
+  await f.advance('a', 'completed', null, 'k-1'); await f.advance('a', 'completed', null);
+  assert.equal(seen[0]!.headers['idempotency-key'], 'k-1'); assert.equal(seen[1]!.headers['idempotency-key'], undefined);
+});
+test('a file goes with a client token that still lasts a minute, renewed when it does not', async () => {
+  const jwt = (exp: number) => `h.${Buffer.from(JSON.stringify({ exp })).toString('base64url')}.s`;
+  const at = Math.floor(Date.now() / 1000); let held = jwt(at + 3600);
+  const api = createApi('https://x.test', 2, { get: async (w) => (w === 'client' ? held : null), refresh: async () => 'fresh' }, async () => ({ status: 200, json: async () => ({}) }));
+  assert.equal(await api.token('client'), held); held = jwt(at + 20); assert.equal(await api.token('client'), 'fresh'); assert.equal(await api.token('crew'), null);
+});
 test('investor calls carry the investor token', async () => {
   const seen: Seen[] = []; const i = investorApi(make(seen).call);
   await i.home(); await i.open('abc'); await i.finish('ABCD');
