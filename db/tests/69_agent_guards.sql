@@ -1,4 +1,4 @@
--- 0138 stricter rules for the role agents (REQ-050): each rule holds in the database, and each tool still works when it is used well.
+-- 0139 stricter rules for the role agents (REQ-050): each rule holds in the database, and each tool still works when it is used well.
 \ir _jobs.psql
 \ir _agents.psql
 select test.suite('69 agent guards');

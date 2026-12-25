@@ -25,9 +25,7 @@
     "node_modules/@almash/kit/src/live-map",
     "node_modules/@almash/kit/src/agents"
   ],
-  "ignoreLabels": [
-    "Pay Now"
-  ],
+  "ignoreLabels": [],
   "sql": {
     "staffTable": "app.staff",
     "staffActive": "s.active",
