@@ -89,6 +89,9 @@ export const CATALOGUE = defineTemplates({
   client_problem_answered: { category: 'transactional', subject: 'Our answer to your report' },
   subcontractor_tip: { category: 'transactional', subject: 'A tip for your crew' },
   staff_calendar_conflict: { category: 'staff', subject: 'A calendar clash' },
+  staff_job_not_ready: { category: 'staff', subject: 'A job is near its start and not ready' },
+  staff_job_late: { category: 'staff', subject: 'A crew has not started' },
+  staff_job_here: { category: 'staff', subject: 'Somebody is at the door' },
   staff_recurring_changed: { category: 'staff', subject: 'A client changed repeat visits' },
   subcontractor_job_moved: { category: 'transactional', subject: 'A job moved' },
   subcontractor_photos_missing: { category: 'transactional', subject: 'Photos missing on a job' },
@@ -449,6 +452,12 @@ Object.assign(TEMPLATES, {
 } satisfies Record<string, Template>);
 
 Object.assign(TEMPLATES, {
+  staff_job_not_ready: (v, b) => simple({ kind: 'staff', v, b, greet: false, subject: s(v.title, 'A job is near its start and not ready'), preheader: s(v.detail), heading: 'A job is near its start and not ready',
+    lines: [s(v.detail), 'The To do closes by itself when the job is ready. Close it yourself when somebody has it in hand, and the alerts stop.'], cta: ['Open the job', v.url ?? '/staff/jobs'] }),
+  staff_job_late: (v, b) => simple({ kind: 'staff', v, b, greet: false, subject: s(v.title, 'A crew has not started'), preheader: s(v.detail), heading: 'A crew has not started',
+    lines: [s(v.detail), 'Call the crew, then tell the client when they arrive.'], cta: ['Open the job', v.url ?? '/staff/jobs'] }),
+  staff_job_here: (v, b) => simple({ kind: 'staff', v, b, greet: false, subject: s(v.title, 'Somebody is at the door'), preheader: s(v.detail), heading: 'Somebody is at the door',
+    lines: [s(v.detail), 'Answer them now. Close the To do when somebody has it in hand, and the alerts stop.'], cta: ['Open the job', v.url ?? '/staff/jobs'] }),
   staff_calendar_conflict: (v, b) => simple({ kind: 'staff', v, b, greet: false, subject: s(v.title, 'A calendar clash'), preheader: s(v.reason), heading: 'A calendar clash',
     lines: ['A company is booked at a time it is not free. Move the job, choose another company, or check with them.'], rows: rowsOf([['Job', v.job_number], ['Company', v.company], ['Date', v.date], ['Why', v.reason]]), cta: ['Open the job', v.url ?? '/staff/schedule'] }),
   staff_recurring_changed: (v, b) => simple({ kind: 'staff', v, b, greet: false, subject: s(v.title, 'A client changed repeat visits'), preheader: s(v.number), heading: 'Repeat visits changed',

@@ -14,6 +14,7 @@ import { Flag, upper, WeatherSource } from '../../ui/flag';
 import { phoneText } from '../../ui/phone';
 import { useGo } from '../../nav';
 import { slot } from '../../ui/month';
+import { Ready } from '../../ui/ready';
 
 function PrivatePhoto({ k, alt }: { k: string; alt: string }) {
   const p = usePrivatePhoto(k);
@@ -61,6 +62,7 @@ export function CrewJob({ id }: { id: string }) {
     return <PageList items={items} onRefresh={reload} />;
   }
   const next = NEXT_STATUS[j.status] ?? []; const missing = photosToAdd(j);
+  if (j.ready) items.push(<Ready key="ready" lines={j.ready} what="this job" open={(href) => (href === '/subcontractor/onboarding' ? () => go('CrewOnboarding') : null)} />);
   items.push(
     <Card key="where"><View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: space.s }}><H2>{c.whereTitle ?? ''}</H2><Badge>{words(j.status)}</Badge></View>
       <P>Address: {j.address || j.city}</P>

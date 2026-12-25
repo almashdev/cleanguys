@@ -94,7 +94,7 @@ update public.cleanguys_jobs set status = 'completed' where id = (select id from
 select pg_temp.d('md', 'staff_do', 'job_charge_add', jsonb_build_object('job_id', (select id from jb), 'label', 'Moss removal on the north roof edge', 'amount', '100'));
 select test.ok('the client hears about the added charge', exists (select 1 from app.notification_outbox where template = 'client_extra_charge' and to_address = 'nia@example.test'));
 create temp table inv as select pg_temp.d('mf', 'staff_do', 'invoice_make', jsonb_build_object('job_id', (select id from jb))) as i;
--- the $10 given back above for goodwill is not billed again (0162)
+-- the $10 given back above for goodwill is not billed again (0164)
 select test.eq('the invoice is the balance with the charge and its tax', (select i ->> 'amount_cents' from inv), (113000 + 11300 - 28250)::text);
 select test.ok('the invoice email has its own pay link', (select vars ->> 'pay_url' like '%/invoice/%' from app.notification_outbox where template = 'client_invoice_ready' and to_address = 'nia@example.test'));
 select test.throws('one waiting invoice per job', format($$select pg_temp.d('mf', 'staff_do', 'invoice_make', '{"job_id":"%s"}')$$, (select id from jb)), 'already has an invoice');

@@ -9,10 +9,12 @@ import { staffTierLine, type RewardStatus } from '../../api/rewards';
 import type { ScreenProps } from '../../slice';
 import { useGo } from '../../nav';
 import { Flag, upper, WeatherSource } from '../../ui/flag';
-import { ActForm, Facts, FilePhoto, Go, Page, Pill, Section, useMe, useRead, when, type F } from './parts';
+import { ActForm, Facts, FilePhoto, Go, Page, Pill, Section, useMe, useOpen, useRead, when, type F } from './parts';
 import { FLAG_KINDS, SEVERITY } from './labels';
 import { DataChecks, type Issue } from './DataCheckPopup';
 import { shortDay, slot } from '../../ui/month';
+import { Ready } from '../../ui/ready';
+import type { ReadyLine } from '@almash/kit/ready/model';
 
 // The site's /staff/jobs/[id]: one job for Dispatch, Finance and Sales. Booking and schedule, the subcontractor side,
 // change requests, money (invoice, charges, payments by hand, refunds), repeat visits, tips, crew notes and hours,
@@ -33,7 +35,7 @@ interface Job {
   cancel: { fee_cents: number; refund_cents: number; paid_cents: number }; refund_limit_cents: number; manual_limit_cents: number | null;
   to_invoice_cents: number; hand_back_cents: number; not_emailed: boolean; history: Array<{ summary: string; at: string }>;
   weather: { why: string; summary: string | null; next: string | null } | null;
-  clash: string | null; free: Array<{ id: string; name: string; why: string | null; next: { date: string; start: string } | null }> | null;
+  ready: ReadyLine[] | null; clash: string | null; free: Array<{ id: string; name: string; why: string | null; next: { date: string; start: string } | null }> | null;
   notes_crew: Array<{ body: string; at: string; by: string | null; crew: boolean }>; clock: Array<{ in: string; out: string | null; minutes: number | null; at_in: boolean; at_out: boolean }>;
   series: { id: string; number: string; every_weeks: number; next_on: string; until_on: string | null; status: string } | null;
   tips: Array<{ id: string; number: string; amount_cents: number; source: string; paid_at: string; shares: Array<{ kind: string; who: string; cents: number }> }>;
@@ -104,7 +106,7 @@ function Evidence({ items, label }: { items: Ev[]; label: string }) {
 
 export function StaffJob({ params }: ScreenProps) {
   const id = params.id ?? '';
-  const me = useMe(); const go = useGo();
+  const me = useMe(); const go = useGo(); const openPath = useOpen();
   const r = useRead<Job | null>('job', { id }); const j = r.data;
   const [showFree, setShowFree] = useState(false); const [day, setDay] = useState('');
   if (!j) return <Page title="Job" loading={r.loading} error={r.error ?? (r.loading ? null : 'That job was not found.')} reload={r.reload} />;
@@ -118,6 +120,7 @@ export function StaffJob({ params }: ScreenProps) {
   return (
     <Page title={`Job ${j.job_number}`} sub={`${j.client?.name ?? 'Client'} · ${j.service} · ${where || 'No address'}`}>
       <DataChecks issues={j.data_checks ?? []} who={j.client?.name ?? 'this client'} />
+      {j.ready && !j.site ? <Ready lines={j.ready} what="this job" open={(href) => (href.startsWith(`/staff/jobs/${id}`) || (href.startsWith('/staff/quotes/') && !ok('sales')) ? null : openPath(href))} /> : null}
       <Section title="Booking" right={<Pill value={j.status} />} i={0}>
         <Facts rows={[
           ['Date', j.date ? longDay(j.date) : j.preferred_date ? `Not set (client asks for ${longDay(j.preferred_date)})` : 'Not set'],
@@ -131,7 +134,7 @@ export function StaffJob({ params }: ScreenProps) {
           <WeatherSource />
         </Flag> : null}
         {['requested', 'quote_accepted', 'scheduled', 'assigned'].includes(j.status) && ok('dispatch') ? <>
-          <ActForm key={day} name="scheduleJob" guide="job-schedule" label={j.date ? 'Save the new schedule' : 'Schedule the job'} hidden={{ job_id: j.id }} onDone={done} fields={[
+          <ActForm key={day} name="scheduleJob" guide="job-schedule" label={j.date ? 'Save the new schedule' : 'Schedule the job'} hidden={{ job_id: j.id }} freeTimes={{ id: j.id }} onDone={done} fields={[
             { k: 'fleet_id', label: 'Crew', type: 'select', init: j.fleet_id ?? '', options: [['', 'Choose a crew'], ...j.crews.map((c) => [c.id, c.name] as const)] },
             { k: 'date', label: 'Date', type: 'date', init: day || (j.date ?? j.preferred_date ?? '') }, { k: 'start', label: 'Arrives from', type: 'time', init: j.start?.slice(0, 5) ?? '' },
             { k: 'end', label: 'Until', type: 'time', init: j.end?.slice(0, 5) ?? '' }, { k: 'force', label: 'Book anyway', type: 'switch' }, { k: 'tell', label: 'Tell the client by email', type: 'switch', init: true }]} />

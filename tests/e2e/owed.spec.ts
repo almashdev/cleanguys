@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { expectAccessible, signInAs, signInClient, sql, unique } from './helpers';
 
-// What a client owes (0162) at 375 and 1440 with axe: every open amount with its own Pay button, a price that changes after
+// What a client owes (0164) at 375 and 1440 with axe: every open amount with its own Pay button, a price that changes after
 // the job, a change saved without an email, and a quote that is changed, closed and asked for again.
 test('a client sees each open amount, pays one, and a price change follows them', async ({ page, browser }) => {
   test.setTimeout(150_000);
@@ -80,6 +80,14 @@ test('a client sees each open amount, pays one, and a price change follows them'
   await row.getByRole('button', { name: 'Save' }).click();
   await expect(row.getByText('The amount is now $33.90. Check it again.')).toBeVisible();
   await expectAccessible(desk, 'the approvals page with a changed amount');
+
+  // the card cannot take the money back: Finance sends an e-Transfer and records it on the refund that failed
+  sql(`update app.refund_ask set status = 'failed', error = 'The card is closed' where job_id = '${job}' and status = 'waiting'`);
+  await desk.reload();
+  await expect(desk.getByRole('listitem').filter({ hasText: `${t}-B` })).toHaveCount(2);
+  await expectAccessible(desk, 'the approvals page with a refund that failed');
+  await desk.getByRole('listitem').filter({ hasText: `${t}-B` }).getByRole('button', { name: 'I sent $33.90 by e-Transfer' }).click();
+  await expect.poll(() => sql(`select string_agg(status || ':' || amount_cents, ',' order by status) from app.refund_ask where job_id = '${job}'`)).toBe('done:3390,withdrawn:3390');
   await ctx.close();
 });
 

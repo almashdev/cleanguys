@@ -4,7 +4,7 @@ import { expectAccessible, lastSignInLink, signInAs, signInClient, sql, unique }
 // The older portals (0121) used as people use them, at 375 and 1440 with axe: the client account, the older crew portal
 // and the Admin pages. Sign-in and files come from tests/tools/fake-supabase.mjs.
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
-const day = (plus: number) => sql(`select to_char((now() at time zone 'America/Toronto')::date + ${plus}, 'YYYY-MM-DD')`);
+const day = (plus: number | string) => sql(`select to_char((now() at time zone 'America/Toronto')::date + ${plus}, 'YYYY-MM-DD')`);
 /** Opens a page: it answers 200, has one main heading, no serious accessibility fault and no sideways scroll. */
 async function opens(page: Page, path: string, heading: string | RegExp) {
   const r = await page.goto(path);
@@ -82,7 +82,8 @@ test('the client account: every page, the next visit, a change, a rating, a paym
   await expect(page.locator('h1')).toHaveCount(1);
   await expectAccessible(page, 'a visit');
   await page.getByText('Move the date (same price)').click();
-  await page.getByLabel('New date').fill(day(9));
+  // a Wednesday: a day off for the crew would offer its nearest free days instead (0162)
+  await page.getByLabel('New date').fill(day(sql(`select 7 + (3 - extract(dow from (now() at time zone 'America/Toronto')::date + 7)::integer + 7) % 7`)));
   await page.getByRole('button', { name: 'Ask for this date' }).click();
   await expect(page.getByText('Request sent. Our dispatch team answers')).toBeVisible();
   await expect(page.getByText(/^New date .* waiting for our answer/)).toBeVisible();

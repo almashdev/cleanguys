@@ -12,10 +12,13 @@ import { sendRefund } from '@/server/refund';
 import { once, ownerOf, sentIds, uploadedKeys } from '@/server/uploads';
 import { sendLeadEmail, type LeadEmailResult } from '@almash/kit/email';
 import { investorDeps } from '@/server/investor';
+import { freeTimes } from '@/server/free-times';
 
 // Every staff action goes through the door: the database checks the person, the second factor and the role, writes
 // the audit log and applies the rule. This file only passes the form along and shows the answer in plain words.
-export interface ActionState { ok: boolean; message: string }
+/** Offered after a refusal: a button that fills these fields of the form (features/staff/ActionForm). */
+export interface FormChoice { label: string; set: Record<string, string> }
+export interface ActionState { ok: boolean; message: string; choices?: FormChoice[] }
 async function act<C extends DoorCall>(call: C, name: DoorNames[C], p: Record<string, unknown>, done: string, paths: string[]): Promise<ActionState> {
   const s = await staff();
   if (!s) return { ok: false, message: 'Your session has ended. Sign in again.' };
@@ -95,7 +98,12 @@ export async function reopenQuote(_: ActionState, f: FormData) { return act('sta
 export async function bookQuoteNow(_: ActionState, f: FormData) { return act('staff_do', 'quote_book_now', { id: id(f), reason: str(f, 'reason'), date: str(f, 'date') }, 'Booked. The job is on the Dispatch list.', [...quotePaths(f), '/staff/jobs']); }
 
 const jobPaths = (f: FormData) => ['/staff/jobs', `/staff/jobs/${str(f, 'job_id') || id(f)}`, '/staff/approvals', '/staff/payments'];
-export async function scheduleJob(_: ActionState, f: FormData) { return act('staff_do', 'job_schedule', { id: str(f, 'job_id'), fleet_id: str(f, 'fleet_id'), date: str(f, 'date'), start: str(f, 'start'), end: str(f, 'end'), force: f.get('force') === 'on', tell: tell(f) }, tell(f) ? 'Scheduled. The client and the company have the date by email.' : 'Scheduled. The company has the date by email; the client was not emailed.', [...jobPaths(f), '/staff/schedule']); }
+/** A crew that is not free: the nearest free times and the other crews free then, to choose from. */
+export async function scheduleJob(_: ActionState, f: FormData): Promise<ActionState> {
+  const p = { id: str(f, 'job_id'), fleet_id: str(f, 'fleet_id'), date: str(f, 'date'), start: str(f, 'start'), end: str(f, 'end') };
+  const said = await act('staff_do', 'job_schedule', { ...p, force: f.get('force') === 'on', tell: tell(f) }, tell(f) ? 'Scheduled. The client and the company have the date by email.' : 'Scheduled. The company has the date by email; the client was not emailed.', [...jobPaths(f), '/staff/schedule']);
+  return said.ok ? said : { ...said, choices: await freeTimes(p) };
+}
 export async function repeatJob(_: ActionState, f: FormData) { return act('staff_do', 'series_make', { id: str(f, 'job_id'), every_weeks: str(f, 'every_weeks'), until: str(f, 'until') }, 'The job repeats. The client was emailed; each visit is made ahead of time.', [...jobPaths(f), '/staff/schedule']); }
 export async function setSeries(_: ActionState, f: FormData) { return act('staff_do', 'series_status', { id: id(f), status: str(f, 'status'), reason: str(f, 'reason') }, 'Saved.', ['/staff/schedule', ...jobPaths(f)]); }
 export async function recordTip(_: ActionState, f: FormData) { return act('staff_do', 'tip_record', { job_id: str(f, 'job_id'), amount: str(f, 'amount'), method: str(f, 'method'), note: str(f, 'note') }, 'Tip recorded and split.', [...jobPaths(f), '/staff/tips']); }
@@ -146,6 +154,8 @@ export async function decideRefund(_: ActionState, f: FormData) {
 }
 /** An approved refund whose answer was lost: asked for again with the same key, so it is never sent twice. */
 export async function retryRefund(_: ActionState, f: FormData) { return money('staff_do', 'refund_retry', { id: id(f) }, 'Saved.', ['/staff/approvals', '/staff/jobs', '/staff/todos']); }
+/** The card could not take the money back and Finance sent it by e-Transfer: written down here, never sent from here. */
+export async function sentByEtransfer(_: ActionState, f: FormData) { return money('staff_do', 'refund_etransfer', { id: id(f) }, 'Recorded. The client has a receipt by email.', ['/staff/approvals', '/staff/jobs', '/staff/todos']); }
 /** Money the processor holds that no job knows: put on a job, or marked as given back after the refund at the processor. */
 export async function matchPayment(_: ActionState, f: FormData) {
   const s = await staff();

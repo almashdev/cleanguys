@@ -1,5 +1,7 @@
 import Link from 'next/link';
 import { Card, Empty, PageTitle, Pill } from '@/features/staff/ui';
+import { slot } from '@/lib/clock';
+import { readyState, type ReadyLine } from '@almash/kit/ready/model';
 import { door, showable } from '@/lib/db';
 import { longDay } from '@/lib/money';
 import { requireStaff } from '@/server/session';
@@ -7,16 +9,26 @@ import { requireStaff } from '@/server/session';
 // From CarmaCars /admin/check-ins: the handover photos of every recent job. Here the handover is the crew's before and after
 // photos; a job that started with no before photo, or finished with no after photo, comes first.
 interface Row { job_id: string; job_number: string; status: string; date: string | null; crew: string | null; client: string | null; city: string | null; before: number; progress: number; after: number; missing: string[] }
+interface Start { job_id: string; job_number: string; status: string; date: string | null; start: string | null; end: string | null; crew: string | null; client: string | null; city: string | null; lines: ReadyLine[] }
 export default async function CheckIns() {
   const me = await requireStaff('/staff/check-ins');
-  let rows: Row[] = [], refused = '';
-  try { rows = await door<Row[]>(me, 'staff_read', 'photo_checks', { days: 14 }); } catch (e) { refused = showable(e); }
+  let rows: Row[] = [], starts: Start[] = [], refused = '';
+  try { [rows, starts] = await Promise.all([door<Row[]>(me, 'staff_read', 'photo_checks', { days: 14 }), door<Start[]>(me, 'staff_read', 'start_checks')]); } catch (e) { refused = showable(e); }
   if (refused) return <><PageTitle title="Check-ins" /><Empty>{refused}</Empty></>;
   const gaps = rows.filter((r) => r.missing.length > 0).length;
   return (
     <>
-      <PageTitle title="Check-ins" sub="The crew's before and after photos on each job of the last two weeks. Jobs missing a photo come first." />
-      <Card title={`${rows.length} jobs${gaps ? `, ${gaps} missing photos` : ''}`}>
+      <PageTitle title="Check-ins" sub="Which jobs are ready to start, then the crew's before and after photos on each job of the last two weeks." />
+      <div className="mb-6"><Card title="Starting today and in the next two days">
+        {starts.length === 0 ? <Empty>No job starts in the next two days.</Empty> : (
+          <ul className="divide-y divide-slate-100" data-testid="starts">{starts.map((j) => { const s = readyState(j.lines, 'this job'); return (
+            <li key={j.job_id} className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1 py-3 text-sm">
+              <div className="min-w-0"><Link href={`/staff/jobs/${j.job_id}`} className="font-semibold underline">{j.job_number}</Link> <Pill value={j.status} />
+                <span className="block text-slate-700">{[longDay(j.date), j.start ? slot(j.start, j.end) : 'no time yet', j.client, j.city, j.crew ?? 'no crew yet'].filter(Boolean).join(' · ')}</span></div>
+              <p className={`font-semibold ${s.good ? 'text-emerald-800' : 'text-amber-900'}`}>{s.title}{s.good ? '' : `: ${s.missing.map((l) => l.label).join(', ')}`}</p>
+            </li>); })}</ul>)}
+      </Card></div>
+      <Card title={`Photos: ${rows.length} jobs${gaps ? `, ${gaps} missing photos` : ''}`}>
         {rows.length === 0 ? <Empty>No jobs in the last two weeks.</Empty> : (
           <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Jobs and their photos">
             <table className="w-full min-w-[620px] rows-on-phone text-left text-sm" data-testid="check-ins">

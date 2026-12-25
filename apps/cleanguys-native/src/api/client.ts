@@ -9,7 +9,7 @@ type Call = Api['call'];
 const e = encodeURIComponent;
 
 export interface Labels { job: Record<string, string>; quote: Record<string, string>; invoice: Record<string, string>; steps: string[] }
-/** One open amount: the title, what it is, the amount and its due day. how says what to do instead of a Pay button (0162). */
+/** One open amount: the title, what it is, the amount and its due day. how says what to do instead of a Pay button (0164). */
 export interface Owed { key: string; kind: 'quote' | 'invoice'; token: string; job_id: string | null; title: string; note?: string; cents: number; dueOn?: string | null; overdue?: boolean; href?: string | null; how?: string | null }
 export interface Account {
   owed: Owed[];
@@ -123,7 +123,8 @@ export function makeClientApi(call: Call) {
     reviewSave: (token: string, stars: number, note: string) => pub<Message>('POST', `/client/review/${e(token)}`, { stars: String(stars), note }),
     account: () => me<Account>('GET', '/client/account'),
     job: (id: string) => me<JobView>('GET', `/client/jobs/${e(id)}`),
-    jobChange: (id: string, b: { kind: 'reschedule' | 'add_hours'; date?: string; hours?: string; note?: string }) => me<Message>('POST', `/client/jobs/${e(id)}/change`, b),
+    jobChange: (id: string, b: { kind: 'reschedule' | 'add_hours'; date?: string; hours?: string; note?: string; anyway?: boolean }) => me<Message>('POST', `/client/jobs/${e(id)}/change`, b),
+    freeDays: (id: string, date: string) => me<Array<{ label: string; set: { date: string; anyway?: '1' } }>>('POST', `/client/jobs/${e(id)}/free-days`, { date }),
     jobCancel: (id: string, fee: number, reason: string) => me<Message>('POST', `/client/jobs/${e(id)}/cancel`, { fee, reason, confirm: true }),
     jobContact: (id: string, name: string, phone: string) => me<Message>('POST', `/client/jobs/${e(id)}/contact`, { name, phone }),
     jobRate: (id: string, stars: number, note: string) => me<Message>('POST', `/client/jobs/${e(id)}/rate`, { stars: String(stars), note }),

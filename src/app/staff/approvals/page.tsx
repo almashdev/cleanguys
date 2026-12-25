@@ -3,10 +3,10 @@ import { ActionForm } from '@/features/staff/ActionForm';
 import { Card, Empty, PageTitle, Pill, when } from '@/features/staff/ui';
 import { door, Refusal } from '@/lib/db';
 import { dollars } from '@/lib/money';
-import { decideRefund, retryRefund } from '@/server/actions/staff';
+import { decideRefund, retryRefund, sentByEtransfer } from '@/server/actions/staff';
 import { requireStaff } from '@/server/session';
 
-interface Ask { id: string; job_id: string; job_number: string; amount_cents: number; reason: string; status: string; asked_by: string; mine: boolean; decided_by: string | null; created_at: string; error: string | null }
+interface Ask { id: string; job_id: string; job_number: string; amount_cents: number; reason: string; status: string; asked_by: string; mine: boolean; decided_by: string | null; created_at: string; error: string | null; by_hand: boolean }
 
 // Refunds that wait: above the Finance limit (an Admin approves, never the one who asked) and refunds owed after a
 // cancellation (Finance sends them within the limit). An approved refund still listed as open had no clear answer from the
@@ -30,6 +30,8 @@ export default async function Approvals() {
                 <ActionForm action={decideRefund} label="Save" hidden={{ id: a.id, amount: (a.amount_cents / 100).toFixed(2) }}><label className="text-sm font-semibold">Decision<select name="answer" className="mt-1 block min-h-11 rounded-md border border-slate-300 bg-white px-2"><option value="approve">Approve and send</option><option value="decline">Decline</option></select></label></ActionForm>
               ) : a.status === 'approved' ? (
                 <ActionForm action={retryRefund} label="Check again" hidden={{ id: a.id }}><p className="text-sm text-amber-900">No clear answer yet</p></ActionForm>
+              ) : a.by_hand ? (
+                <ActionForm action={sentByEtransfer} label={`I sent ${dollars(a.amount_cents)} by e-Transfer`} tone="quiet" hidden={{ id: a.id }}><Pill value={a.status} /><p className="text-sm text-amber-900">The card could not take it back. Send it by e-Transfer, then record it here.</p></ActionForm>
               ) : <Pill value={a.mine && a.status === 'waiting' ? 'waits for another person' : a.status} />}
             </li>))}</ul>
         )}

@@ -1,5 +1,5 @@
 select test.suite('99 what a client owes');
--- 0162: every open amount in one list, a changed price that the offer and the invoice follow, quiet changes, no dead ends
+-- 0164: every open amount in one list, a changed price that the offer and the invoice follow, quiet changes, no dead ends
 \ir _jobs.psql
 create function pg_temp.mails(p_to text, p_code text) returns bigint language sql as $$ select count(*) from app.notification_outbox where to_address = p_to and template = p_code $$;
 create function pg_temp.last(p_to text, p_code text) returns jsonb language sql as $$ select vars from app.notification_outbox where to_address = p_to and template = p_code order by ctid desc limit 1 $$;
@@ -200,7 +200,7 @@ create function pg_temp.invoiced(p_job uuid, p_paid boolean) returns uuid langua
   if p_paid then perform pg_temp.carded(p_job); end if; return p_job; end $$;
 create function pg_temp.carded(p_job uuid) returns void language plpgsql as $$ declare i public.cleanguys_invoices; begin
   select * into i from public.cleanguys_invoices where job_id = p_job and status not in ('paid', 'void');
-  insert into app.payment (reference, kind, method, status, amount_cents, captured_cents, currency) select i.number, 'charge', 'card', 'succeeded', x, x, 'cad' from (select app.invoice_left(i) x) y;
+  insert into app.payment (reference, kind, method, status, amount_cents, captured_cents, currency, intent_id, charge_id) select i.number, 'charge', 'card', 'succeeded', x, x, 'cad', 'pi_' || i.number, 'ch_' || i.number from (select app.invoice_left(i) x) y;
   perform app.invoice_settle(i.number); end $$;
 create function pg_temp.asks(p_job uuid) returns text language sql as $$ select coalesce(string_agg(kind || ':' || status || ':' || amount_cents, ',' order by created_at, amount_cents), 'none') from app.refund_ask where job_id = p_job $$;
 create temp table v as select 'gone' k, pg_temp.invoiced(pg_temp.visit('gone', 113), false) id;
@@ -299,3 +299,52 @@ select test.eq('a deposit link takes nothing once the job is paid', app.payreq_d
 select pg_temp.price((select id from v where k = 'dep'), 'less', '100');
 select pg_temp.d('jf', 'staff_do', 'refund_hand_done', jsonb_build_object('job_id', (select id from v where k = 'dep'), 'amount', '113'));
 update public.cleanguys_jobs set status = 'completed' where id = (select id from v where k = 'byhand');
+
+-- what the card company answers, and when. ans: the answer to one refund; went: what is on the list
+create function pg_temp.ans(p_id uuid, p_ok boolean, p_refund text default null, p_status text default 'succeeded') returns void language sql as $$
+  select public.server('refund_result', jsonb_build_object('id', a.id, 'ok', p_ok, 'error', case when p_ok then '' else 'no' end) || case when p_refund is null then '{}' else jsonb_build_object('refund', jsonb_build_object('refund_id', p_refund, 'intent_id', y.intent_id, 'charge_id', y.charge_id, 'status', p_status, 'amount', a.amount_cents)) end)
+    from app.refund_ask a join app.payment y on y.id = a.payment_id where a.id = p_id $$;
+create function pg_temp.fails(p_id uuid) returns void language sql as $$
+  select public.server('kit_refund_event', jsonb_build_object('p', jsonb_build_object('refund_id', a.refund_id, 'intent_id', y.intent_id, 'charge_id', y.charge_id, 'status', 'failed', 'amount', a.amount_cents))) from app.refund_ask a join app.payment y on y.id = a.payment_id where a.id = p_id $$;
+create function pg_temp.went(p_k text) returns text language sql as $$ select coalesce(string_agg(a.kind || ' ' || a.status || ' ' || a.amount_cents, ', ' order by a.created_at, a.status), 'none') from app.refund_ask a join v on v.id = a.job_id where v.k = p_k $$;
+create function pg_temp.lowered(p_k text) returns uuid language plpgsql as $$ declare v_job uuid := pg_temp.booked(p_k || '.owed@example.test', 5); begin
+  if p_k <> 'lost' then perform pg_temp.invoiced(v_job, true); end if;
+  insert into v values (p_k, v_job); perform pg_temp.price(v_job, 'less', case when p_k = 'lost' then '900' else '100' end); execute pg_temp.approve('jf', v_job, case when p_k = 'lost' then '169.50' else '113' end);
+  return (select id from app.refund_ask where job_id = v_job and status = 'approved'); end $$;
+create temp table n as select k, pg_temp.lowered(k) a from unnest(array['twice', 'lost', 'nocard', 'big']) k;
+-- two presses: the second is refused, then the yes of the first is written down
+select pg_temp.ans(a, false) from n where k = 'twice';
+select test.eq('a refused refund of a lower price waits again', pg_temp.went('twice'), 'price failed 11300, price waiting 11300');
+select pg_temp.ans(a, true, 're_owed_twice') from n where k = 'twice';
+select test.eq('it went through after all: the second one is taken away', pg_temp.went('twice') || ':' || app.job_credit((select id from v where k = 'twice')), 'price done 11300, price withdrawn 11300:0');
+select test.ok('and so is its To do', not exists (select 1 from app.todo where source = 'price:' || (select id from v where k = 'twice') and done_at is null));
+-- it fails after its job was cancelled (a deposit of $282.50, the price down to $113.00)
+select pg_temp.ans(a, true, 're_owed_lost', 'pending') from n where k = 'lost';
+select pg_temp.d('jd', 'staff_do', 'job_cancel', jsonb_build_object('id', id, 'reason', 'Rain all week')) from v where k = 'lost';
+select pg_temp.fails(a) from n where k = 'lost';
+select test.ok('no To do says it waits on Approvals when it does not', (select detail like '%send it by e-Transfer and record it.' from app.todo where source = 'refund:' || (select a from n where k = 'lost') and done_at is null));
+select test.lives('it is sent by e-Transfer and written down', format($$select pg_temp.d('jf', 'staff_do', 'refund_etransfer', '{"id":"%s"}')$$, (select a from n where k = 'lost')));
+-- a card that cannot take money back
+select pg_temp.ans(a, true, 're_owed_nocard', 'pending') from n where k = 'nocard';
+select pg_temp.fails(a) from n where k = 'nocard';
+select test.ok('the To do says it waits again', (select detail like '%waits on Approvals again.' from app.todo where source = 'refund:' || (select a from n where k = 'nocard') and done_at is null));
+select test.ok('Approvals offers to record an e-Transfer on the failed one only', (select bool_and((x ->> 'by_hand')::boolean = (x ->> 'id' = (select a::text from n where k = 'nocard'))) from jsonb_array_elements(pg_temp.d('jf', 'staff_read', 'approvals')) x where x ->> 'job_id' = (select id::text from v where k = 'nocard')));
+select test.throws('Dispatch cannot record it', format($$select pg_temp.d('jd', 'staff_do', 'refund_etransfer', '{"id":"%s"}')$$, (select a from n where k = 'nocard')), 'role');
+select pg_temp.d('jf', 'staff_do', 'refund_etransfer', jsonb_build_object('id', a)) from n where k = 'nocard';
+select test.eq('recorded once: nothing waits and nothing is owed either way', pg_temp.went('nocard') || ':' || app.job_credit((select id from v where k = 'nocard')) || ':' || pg_temp.owed('nocard.owed@example.test'), 'price done 11300, price withdrawn 11300:0:none');
+select test.eq('the client reads how it came back', pg_temp.last('nocard.owed@example.test', 'client_refund_issued') ->> 'method' || ':' || (pg_temp.last('nocard.owed@example.test', 'client_refund_issued') ->> 'amount'), 'etransfer:$113.00');
+select test.throws('not a second time', format($$select pg_temp.d('jf', 'staff_do', 'refund_etransfer', '{"id":"%s"}')$$, (select a from n where k = 'nocard')), 'cannot be recorded');
+select public.server('job_ledger');
+select test.eq('the books take it from the bank', (select max(l.account_code) from app.journal g join app.journal_line l on l.journal_id = g.id join app.payment y on g.source_key = 'refund:' || y.id where y.refund_id = 'etransfer:' || (select a from n where k = 'nocard') and l.credit_cents > 0 and l.account_code < '1100'), '1010');
+-- the price went up again in the meantime: what failed is not owed any more
+select pg_temp.ans(a, false) from n where k = 'big';
+select pg_temp.price((select id from v where k = 'big'), 'extra', '100');
+select test.throws('a refund that is not owed any more is not recorded', format($$select pg_temp.d('jf', 'staff_do', 'refund_etransfer', '{"id":"%s"}')$$, (select a from n where k = 'big')), 'cannot be recorded');
+-- the answers take the job before the refund and the payment (two sessions: the script in the review)
+select test.ok('an answer of the card company takes the job first', (select bool_and(position('from public.cleanguys_jobs' in prosrc) between 1 and position('into ' || case proname when 'refund_event' then 'v_parent' else 'a' end || ' from' in prosrc)) from pg_proc where oid in ('app.refund_event(jsonb)'::regprocedure, 'app.refund_result(jsonb)'::regprocedure, 'app.refund_etransfer(jsonb)'::regprocedure)));
+-- an open invoice that a refund from before left with nothing to pay
+insert into v select 'zero', pg_temp.invoiced(pg_temp.booked('zero.owed@example.test', 5), false);
+insert into app.payment (reference, kind, method, status, amount_cents, captured_cents, refunded_cents, currency) select number, 'charge', 'card', 'succeeded', 84750, 84750, 84750, 'cad' from public.cleanguys_invoices where job_id = (select id from v where k = 'zero');
+update public.cleanguys_invoices set due_date = pg_temp.today() - 3 where job_id = (select id from v where k = 'zero');
+select public.server('job_balance_chase');
+select test.eq('nobody is reminded of $0.00', pg_temp.mails('zero.owed@example.test', 'client_balance_overdue'), 0::bigint);

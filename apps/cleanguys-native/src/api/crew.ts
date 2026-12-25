@@ -1,6 +1,7 @@
 // The crew (subcontractor) API: typed wrappers on api.call for the routes in src/features/mobile/slices/crew.ts and the
 // built-in /crew/* routes. Pure TypeScript (no React Native import) so it runs under node --test. The words on every page
 // come from the server (src/features/subs/copy.ts), so the site and the app read the same sentences.
+import type { ReadyLine } from '@almash/kit/ready/model';
 import type { Answer } from '@almash/kit/native-app/api-core';
 import { meridiem } from '../ui/month.ts';
 
@@ -24,7 +25,7 @@ export interface JobsPage { open: JobRow[]; done: JobRow[]; copy: Record<string,
 export interface JobDetail {
   id: string; job_number: string; status: string; service: string; city: string | null; area?: string | null; date: string | null; start: string | null; end: string | null; payout_cents: number | null; site: boolean; mine: boolean;
   offer_id?: string; mode?: string; offer_payout_cents?: number; expires_at?: string;
-  address?: string; client?: string | null; client_phone?: string | null; alt_contact?: { name: string; phone: string | null } | null; notes?: string | null; access_notes?: string | null; weather?: { why: string; summary: string | null } | null; lines?: Array<{ label: string; quantity: number }>;
+  address?: string; client?: string | null; client_phone?: string | null; alt_contact?: { name: string; phone: string | null } | null; notes?: string | null; access_notes?: string | null; ready?: ReadyLine[] | null; weather?: { why: string; summary: string | null } | null; lines?: Array<{ label: string; quantity: number }>;
   checklist: string[]; ticked?: Record<string, boolean>; photos?: Array<{ id: string; kind: string; key: string }>;
   issues?: Array<{ id: string; kind: string; body: string; status: string; answer: string | null; created_at: string }>;
   clocked_in?: string | null; minutes?: number; job_notes?: Array<{ body: string; at: string; from: 'you' | 'dispatch' }>;

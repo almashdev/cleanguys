@@ -2,7 +2,7 @@ import type { OwedRow } from '@almash/kit/payments/owed';
 import { mainButton } from '@/features/client/parts';
 
 // What a client still has to pay: the database's rows with this business's words. The list itself is @almash/kit/payments/OwedList.
-/** One row of app.client_owed (0162). */
+/** One row of app.client_owed (0164). */
 export interface OwedData { key: string; kind: 'quote' | 'invoice'; title: string; note: string; cents: number; due_on: string | null; overdue: boolean; token: string; job_id: string | null; say: string; origin: string | null; told: boolean; checking: boolean }
 export type OwedItem = OwedRow & Pick<OwedData, 'kind' | 'token' | 'job_id'>;
 /** The database's rows as the list shows them. With cards off (cardsOff) a row says how to pay by e-Transfer instead of a button; money that

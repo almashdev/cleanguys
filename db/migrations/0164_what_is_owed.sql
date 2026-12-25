@@ -1,4 +1,4 @@
--- 0162 (almash REQ-112): what a client owes, in one list, and a changed price that the offer, the pay link and the invoice follow.
+-- 0164 (almash REQ-112): what a client owes, in one list, and a changed price that the offer, the pay link and the invoice follow.
 -- A: client_owed is every open amount of a client or of one job; a pay link never takes more than is still due.
 -- B: a sent quote that is changed goes out again at once. After booking a price can go up or down: dearer is added to the open
 --    invoice or gets its own, cheaper waits as one refund to approve that follows later changes. One email says it all.
@@ -255,11 +255,50 @@ $new$);
 select pg_temp.patch_fn('app.refund_decide(jsonb)'::regprocedure, $old$  if a.asked_by = app.actor() then raise$old$, $new$  if v_approve and a.kind = 'price' and nullif(p ->> 'amount', '') is null then raise exception 'Load the page again: an approval names the amount it is for.' using errcode = 'P0001'; end if;
   if v_approve and nullif(p ->> 'amount', '') is not null and app.cents(p ->> 'amount') is distinct from a.amount_cents then raise exception 'The amount is now %. Check it again.', app.money(a.amount_cents) using errcode = 'P0001'; end if;
   if (case when a.kind = 'price' then app.price_refund_own(a.job_id) else a.asked_by = app.actor() end) then raise$new$);
--- a refund for a lower price that the card company could not send is asked for again by the same rule
+-- A refund for a lower price that the card company could not send is asked for again by the same rule. One that went through after all (the
+-- yes of a first press, written down after a second press was refused) takes that second one away.
 create function app.price_refund_failed() returns trigger language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
 begin perform app.job_credit_sync(new.job_id); return null; end $$;
-create trigger price_refund_failed after update of status on app.refund_ask for each row when (new.kind = 'price' and new.status = 'failed' and old.status is distinct from 'failed') execute function app.price_refund_failed();
-select pg_temp.patch_fn('app.refund_todo(app.refund_ask, text, text)'::regprocedure, $old$select p_title, p_detail,$old$, $new$select p_title, case when a.kind = 'price' and p_title like '% failed' then 'The card company could not send the money back. The refund waits on Approvals again.' else p_detail end,$new$);
+create trigger price_refund_failed after update of status on app.refund_ask for each row when (new.kind = 'price' and new.status in ('failed', 'done') and old.status is distinct from new.status) execute function app.price_refund_failed();
+select pg_temp.patch_fn('app.refund_todo(app.refund_ask, text, text)'::regprocedure, $old$select p_title, p_detail,$old$, $new$select p_title, case when a.kind = 'price' and p_title like '% failed' and exists (select 1 from app.refund_ask x where x.payment_id = a.payment_id and x.kind = 'price' and x.status = 'waiting') then 'The card company could not send the money back. The refund waits on Approvals again.' else p_detail end,$new$);
+-- The answer of the card company takes its locks in the order of an approval and a price change: the job, then the refund and the payment.
+create function app.job_of_ref(p_reference text) returns uuid language sql stable security definer set search_path = pg_catalog, pg_temp as $$
+  select coalesce((select job_id from public.cleanguys_invoices where number = p_reference), (select job_id from public.cleanguys_quotes where number = p_reference), (select id from public.cleanguys_jobs where job_number = p_reference)) $$;
+select pg_temp.patch_fn('app.refund_event(jsonb)'::regprocedure, $old$  select * into v_parent from app.payment$old$, $new$  perform 1 from public.cleanguys_jobs where id = (select app.job_of_ref(y.reference) from app.payment y
+   where y.kind in ('charge', 'hold') and ((p ->> 'intent_id' is not null and y.intent_id = p ->> 'intent_id') or (p ->> 'charge_id' is not null and y.charge_id = p ->> 'charge_id')) order by y.created_at limit 1) for update;
+  select * into v_parent from app.payment$new$);
+select pg_temp.patch_fn('app.refund_result(jsonb)'::regprocedure, $old$  select * into a from app.refund_ask where id$old$, $new$  perform 1 from public.cleanguys_jobs where id = (select job_id from app.refund_ask where id = (p ->> 'id')::uuid) for update;
+  select * into a from app.refund_ask where id$new$);
+-- A card that cannot take money back: Finance sends it by e-Transfer and writes it down on the refund that failed. That refund was approved
+-- for this amount before. Only the newest one of its kind on the payment counts, never money that another refund
+-- holds, and for a lower price only while that much is still owed back.
+create function app.refund_by_hand_ok(a app.refund_ask) returns boolean language sql stable security definer set search_path = pg_catalog, pg_temp as $$
+  select a.status = 'failed' and not exists (select 1 from app.refund_ask x where x.payment_id = a.payment_id and x.kind = a.kind and x.created_at > a.created_at and (x.status in ('approved', 'done', 'failed') or x.status = 'waiting' and x.kind <> 'price'))
+    and exists (select 1 from app.payment y where y.id = a.payment_id and y.kind = 'charge' and y.status = 'succeeded'
+      and a.amount_cents <= app.refund_left(y.id) - app.payment_tip_cents(y.id) + coalesce((select sum(x.amount_cents) from app.refund_ask x where x.payment_id = y.id and x.kind = 'price' and a.kind = 'price' and x.status = 'waiting'), 0))
+    and (a.kind <> 'price' or a.amount_cents <= app.job_credit(a.job_id) or exists (select 1 from public.cleanguys_jobs where id = a.job_id and status = 'cancelled')) $$;
+create function app.refund_etransfer(p jsonb) returns jsonb language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
+declare a app.refund_ask; y app.payment;
+begin
+  perform 1 from public.cleanguys_jobs where id = (select job_id from app.refund_ask where id = (p ->> 'id')::uuid) for update;
+  select * into a from app.refund_ask where id = (p ->> 'id')::uuid for update;
+  select * into y from app.payment where id = a.payment_id for update;
+  if a.id is null or not app.refund_by_hand_ok(a) then raise exception 'This refund cannot be recorded by hand now. Load the page again and look at the newest one.' using errcode = 'P0001'; end if;
+  if current_setting('app.staff_role', true) <> 'admin' and a.amount_cents > app.setting_int('refund_finance_limit_cents', 25000) then raise exception 'A refund this size needs an Admin.' using errcode = '42501'; end if;
+  insert into app.payment (reference, party_id, kind, method, status, amount_cents, currency, refund_id, parent_id, note, recorded_by) values (y.reference, y.party_id, 'refund', 'etransfer', 'succeeded', a.amount_cents, y.currency, 'etransfer:' || a.id, y.id, 'Sent by e-Transfer: the card could not take it back', app.actor());
+  perform set_config('app.refund_how', 'etransfer', true);
+  update app.payment set refunded_cents = refunded_cents + a.amount_cents, updated_at = now() where id = y.id;
+  perform set_config('app.refund_how', '', true);
+  update app.todo set done_at = now(), closed_by = 'rule' where source = 'refund:' || a.id and kind = 'refund_check' and done_at is null;
+  update app.refund_ask set status = 'done', refund_id = 'etransfer:' || a.id, error = 'Sent by e-Transfer' where id = a.id;
+  insert into app.audit_log (actor, action, subject, detail) values (app.actor()::text, 'refund.etransfer', a.id::text, jsonb_build_object('amount_cents', a.amount_cents));
+  insert into app.activity (kind, summary, url) select 'payment', app.money(a.amount_cents) || ' sent back by e-Transfer on ' || job_number, '/staff/jobs/' || id from public.cleanguys_jobs where id = a.job_id;
+  perform app.live_bump(array['jobs', 'approvals', 'todos']);
+  return jsonb_build_object('ok', true);
+end $$;
+select pg_temp.patch_fn('app.approvals_list(jsonb)'::regprocedure, $old$'error', a.error)$old$, $new$'error', a.error, 'by_hand', app.refund_by_hand_ok(a))$new$);
+-- the money left the bank, not the card processor
+select pg_temp.patch_fn('app.ledger_refund(app.payment)'::regprocedure, $old$'a', coalesce((select max(l.account_code)$old$, $new$'a', coalesce(case when x.refund_id like 'etransfer:%' then '1010' end, (select max(l.account_code)$new$);
 -- approving the refund of a lower price closes only its own To do, never another one of the job
 select pg_temp.patch_fn('app.refund_decide(jsonb)'::regprocedure, $old$where job_id = a.job_id and kind = 'refund_send' and done_at is null;$old$, $new$where job_id = a.job_id and kind = 'refund_send' and done_at is null
     and (source = 'price:' || a.job_id) = (a.kind = 'price') and not exists (select 1 from app.refund_ask x where x.job_id = a.job_id and x.kind = a.kind and x.status = 'waiting');$new$);
@@ -279,6 +318,8 @@ select pg_temp.patch_fn('app.invoice_view(jsonb)'::regprocedure, $old$'due_date'
     'job_number'$new$);
 select pg_temp.patch_fn('app.job_balance_chase()'::regprocedure, $old$          'amount', app.money(round(i.amount_cad * 100)::bigint)$old$, $new$          'amount', app.money(app.payreq_due(i.number))$new$);
 select pg_temp.patch_fn('app.job_balance_chase()'::regprocedure, $old$app.money(round(i.amount_cad * 100)::bigint) || ', '$old$, $new$app.money(app.payreq_due(i.number)) || ', '$new$);
+-- nobody is reminded of $0.00
+select pg_temp.patch_fn('app.job_balance_chase()'::regprocedure, $old$    continue when v_late < v_days[i.reminder_count + 1];$old$, $new$    continue when v_late < v_days[i.reminder_count + 1] or app.payreq_due(i.number) = 0;$new$);
 
 -- 7. "I sent the e-Transfer": Finance checks the bank, and until then the client reads that it is on its way.
 create function app.etransfer_told(p_refs text[]) returns boolean language sql stable security definer set search_path = pg_catalog, pg_temp as $$
@@ -345,7 +386,7 @@ select pg_temp.patch_fn('app.job_get(jsonb)'::regprocedure, $old$    'money', ap
 -- a partner earns on the price that was asked in the end, never on more than the quote
 select pg_temp.patch_fn('app.referral_sync(uuid)'::regprocedure, $old$e.base_cents := app.job_net_cents(j);$old$, $new$e.base_cents := app.job_net_cents(j) + case when j.quote_id is null then 0 else least((select coalesce(sum(amount_cents), 0) from app.job_charge where job_id = j.id and evidence_status <> 'needs_evidence'), 0) end;$new$);
 -- the email about money that went back says how it went
-select pg_temp.patch_fn('app.payment_notice()'::regprocedure, $old$'gift', new.method = 'gift_card')$old$, $new$'gift', new.method = 'gift_card', 'method', new.method)$new$);
+select pg_temp.patch_fn('app.payment_notice()'::regprocedure, $old$'gift', new.method = 'gift_card')$old$, $new$'gift', new.method = 'gift_card', 'method', coalesce(nullif(current_setting('app.refund_how', true), ''), new.method))$new$);
 
 -- 9. A quote that is out: a saved change is its next version and goes out at once. What was agreed on other lines, the rewards
 -- discount and a code that has since ended stay as they were.
@@ -481,10 +522,11 @@ select pg_temp.patch_fn('public.server(text, jsonb)'::regprocedure, $old$    whe
     when 'etransfer_sent' then return app.etransfer_sent(p);$new$);
 select pg_temp.patch_fn('app.door(uuid, text, text, text, jsonb)'::regprocedure, $old$    when 'staff_do:job_charge_add' then$old$, $new$    when 'staff_do:job_tell' then perform app.require_role('dispatch', 'finance'); return app.job_tell(p);
     when 'staff_do:refund_hand_done' then perform app.require_role('finance'); return app.refund_hand_done(p);
+    when 'staff_do:refund_etransfer' then perform app.require_role('finance'); return app.refund_etransfer(p);
     when 'staff_do:job_charge_add' then$new$);
 do $$ declare f regprocedure; begin
   for f in select p.oid::regprocedure from pg_proc p where p.pronamespace = 'app'::regnamespace and p.proname in ('quiet', 'tell_of', 'invoice_left', 'payreq_due', 'job_price_sent', 'price_refund_own', 'price_refund_failed', 'being_paid', 'job_to_invoice', 'job_credit', 'job_credit_sync', 'job_hand_back',
-    'refund_hand_done', 'job_price_follow', 'job_price_vars', 'job_price_tell', 'etransfer_told', 'etransfer_arrived', 'etransfer_sent', 'client_owed', 'job_refunds_client', 'quote_again', 'quote_day', 'job_tell') loop
+    'job_of_ref', 'refund_by_hand_ok', 'refund_etransfer', 'refund_hand_done', 'job_price_follow', 'job_price_vars', 'job_price_tell', 'etransfer_told', 'etransfer_arrived', 'etransfer_sent', 'client_owed', 'job_refunds_client', 'quote_again', 'quote_day', 'job_tell') loop
     execute format('revoke all on function %s from public, anon, authenticated, service_role', f);
   end loop;
 end $$;
@@ -530,4 +572,4 @@ select 'Check the price of ' || max(c) || case when max(c) = 1 then ' older job'
 
 update app.notification_catalogue set label = 'The price of your job changed', trigger = 'Staff add a charge or added hours, or take something off the price.' where code = 'client_extra_charge';
 
-update app.schema_marker set version = 162, applied_at = now();
+update app.schema_marker set version = 164, applied_at = now();

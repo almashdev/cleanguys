@@ -118,13 +118,26 @@ A client can ask for a closed quote again with one tap. You get a To-do: reopen 
 
 1. Open **Schedule**. The week shows days across and companies down, with hours, time off and jobs; on a phone it lists each day. **Week before** and **Week after** move the board. **To schedule** lists the booked jobs with no company or date.
 2. On a job, **Who is free** lists the companies that do the service in the area: free, or why not (time off, outside hours, a full day, busy with another job plus travel time) with the next free slot.
-3. **Schedule the job** refuses a company that is not free. Tick **Book anyway** only when the company agreed; the clash shows in red on the job and the board, and Dispatch get an urgent alert. A company's own time off on a booked day alerts you the same way.
+3. **Schedule the job** refuses a company that is not free and offers the nearest free times and other free companies under **Free instead**. A tap fills the form; press the button to save it. Tick **Book anyway** only when the company agreed; the clash shows in red on the job and the board, and Dispatch get an urgent alert. A company's own time off on a booked day alerts you the same way.
 4. First-come offers go only to companies free that day, and a company cannot accept a job its calendar has no room for.
 5. **Repeat this job** every few weeks, with a last date if there is one. Each visit is made two weeks ahead with the same company when it is free, else a To-do for you. **Pause**, **Resume** or **End the repeat** on the job or the board.
 6. **Crew notes and hours** on a job shows the company's clock in and out and its notes; **Add the note** sends one to the company.
 7. A client moves a job online up to two times and not in the last 24 hours; after that they call. A moved or cancelled job tells its company at once.
 8. A job in amber has weather it cannot take. Dispatch get a To-do the day before. On the job, **Offer another day** fills in the next fine day: agree it with the client, then press **Save the new schedule**. Nothing moves by itself.
 9. A done job with no before or after photo makes a To-do and one reminder to the company. It closes itself when the photo arrives.
+
+## Before a job starts (Dispatch) {#job-start}
+> blurb: Good to go or Not yet, and what alerts you near the start.
+
+1. Open **Check-ins**. **Starting today and in the next two days** lists each job with **Good to go**, or **Not yet** and what is missing. Open the job for the same list with a button for each thing.
+2. A job is good to go when the agreement is signed, or the office booked it with a reason, the deposit is paid, a crew and a day are set, and the company's insurance and WSIB are valid. The arrival time, the address, a clash and the weather are shown and do not hold it.
+3. The crew sees the same list without anything about money. It cannot press **Start the job** while the client has not confirmed the booking.
+4. A job that is not ready one day before its start makes a To-do. In the last two hours the alert comes back every ten minutes until the job is ready.
+5. A crew that is not on the way 20 minutes after the arrival window ends makes a To-do: call the crew, then the client.
+6. Somebody writes "I'm outside" in the website chat with a client's email or phone, or a crew writes that nobody is there? That makes a To-do with their words. The chat does not prove who writes, so call the client. It comes back every ten minutes too.
+7. Close the To-do when somebody has it in hand: the alerts stop. A To-do closes itself when the job is ready, starts, moves or is cancelled. An Admin changes the hours and minutes in **Settings**, under scheduling.
+
+> Watch out: calls and texts on the shared phone line are not read for these To-dos, only the website chat and what the crew writes on the job.
 
 ## Subcontractor companies (Dispatch) {#subcontractors}
 > blurb: Applications, onboarding, documents, pausing a company.
@@ -184,7 +197,7 @@ CleanGuys does no work in house: every job is done by a subcontractor company. *
 2. A client paid by e-transfer, cash or cheque? Open the job, write the amount, choose how, and press **Record the payment**. The invoice closes when it is covered and the client gets a receipt. Your role has a limit per payment.
 3. To refund a card payment, open the job, choose the payment, write the amount and why, and press **Refund**. Up to the Finance limit it goes at once; above it, it waits on **Approvals** for an Admin.
 4. A refund of a gift card payment goes back on the gift card at once. **Payments**, **Gift cards** looks a card up, gives one free with a reason, records an e-transfer for one, sends it again or voids it. In the app both desks are in the menu, and a money action asks you to check the amount first.
-5. **Approvals** lists refunds that wait. You never approve one you asked for. Refunds owed after a cancellation wait here too: send them within your limit. A price that went down after it was paid waits here as a refund for the lower price. You may approve it for a price you lowered yourself up to the Finance limit; above it another person does. If its amount changed since you opened the page, check it again. **No clear answer yet** means the card company did not reply: press **Check again**. It is never sent twice.
+5. **Approvals** lists refunds that wait. You never approve one you asked for. Refunds owed after a cancellation wait here too: send them within your limit. A price that went down after it was paid waits here as a refund for the lower price. You may approve it for a price you lowered yourself up to the Finance limit; above it another person does. If its amount changed since you opened the page, check it again. **No clear answer yet** means the card company did not reply: press **Check again**. It is never sent twice. A card that cannot take the money back shows **I sent ... by e-Transfer** on the refund that failed: send the money, then press it. The client gets a receipt.
 6. Invoices past due are chased by themselves: an email the day after, an email and a text a week later, then a To-do for you to call.
 
 > Tip: The client says an e-Transfer was sent? You get a To-do. Check the bank, then **Record the payment** on the job; the To-do closes itself. A deposit on a quote: Sales book it first with **Book it now**.
@@ -331,7 +344,7 @@ Each staff role has one agent. It answers people who wait too long, prepares wor
 | A page shows an error after an update | It loads the new version once by itself; if the error stays, reload the page |
 | A quote will not send | It needs a price: save at least one line with a price first |
 | The client cannot pick a date | The earliest date is a setting (two days ahead); book sooner with **Book it now** |
-| A refund shows failed | Read the reason on the job; the card may be closed. Give it back by e-transfer and record it |
+| A refund shows failed | Read the reason on the job; the card may be closed. Send it by e-Transfer, then record it on **Approvals** beside the refund that failed |
 | A To-do says a refund failed after it was accepted | The bank returned it. Check it with the card company, then send the money by e-transfer. The books already show it as given back |
 | A refund has no clear answer yet | Press **Check again** on **Approvals**. Do not ask for a second refund |
 | A job is not on **To schedule** | It has a crew and a date already: look under **Open** |

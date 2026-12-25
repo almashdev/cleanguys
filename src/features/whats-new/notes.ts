@@ -2,13 +2,20 @@ import type { ReleaseNote } from '@almash/kit/whatsnew';
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the release name is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
-  { release: 'p2026-12-25k', date: '2026-12-25', summary: 'Change a quote or a price without withdrawing it first, with or without an email.',
+  { release: 'p2026-12-25l', date: '2026-12-25', summary: 'Change a quote or a price without withdrawing it first, with or without an email.',
     items: [
       'Sales: change a quote that is out and save it. The client gets the new version at once, with your note, and an old pay link stops working.',
       'Dispatch and Finance: Change the price on a job adds to it or takes off it. The open invoice follows. After payment, less becomes one refund that waits on Approvals.',
       'Everyone: untick Tell the client by email to save quietly. The quote or job says it was not emailed, and Email it now sends it.',
       'Approvals: who lowers a price asks for its refund, so a large one waits for another person. If the amount changed since you opened the page, you check it again.',
-      'Finance: a client can say an e-Transfer was sent. You get a To-do to check the bank, and recording the payment closes it.'
+      'Finance: a client can say an e-Transfer was sent. You get a To-do to check the bank, and recording the payment closes it.',
+      'Finance: a card could not take a refund? Send it by e-Transfer and record it on Approvals, beside the refund that failed.'
+    ] },
+  { release: 'p2026-12-25k', date: '2026-12-25', summary: 'See which jobs are Good to go, and hear about a job that is not ready before it starts.',
+    items: [
+      'Dispatch: Check-ins and each job say Good to go or Not yet, with what is missing. A crew cannot start a job the client has not confirmed.',
+      'Dispatch: a job near its start that is not ready, a crew that has not started, or somebody who writes that nobody is here opens a To-do. The alert comes back until somebody closes it.',
+      'Dispatch and Admin: when a crew is taken on a day, the schedule form shows the nearest free days and times. Press one to pick it.'
     ] },
   { release: 'p2026-12-25j', date: '2026-12-25', summary: 'One To do for each person, and To dos that close by themselves.',
     items: [
