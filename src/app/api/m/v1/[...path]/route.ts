@@ -10,6 +10,7 @@ import { newToken, tokenHash } from '@/server/sub';
 import { uploadKey } from '@almash/kit/uploads/server';
 import { once, ownerOf, uploadCompany } from '@/server/uploads';
 import { services } from '@/lib/services';
+import { facts } from '@/server/facts';
 import {
   MOBILE_API_VERSION, MOBILE_MIN_BUILD, bearerToken, matchRoute, readBooking, readClock, readCrewEmail, readCrewStatus, readLinkToken, readOfferAnswer, readPush, readRefresh, readSignIn,
   type MobileRoute
@@ -92,7 +93,7 @@ async function handle(req: Request, path: string[]): Promise<Response> {
     switch (`${route.method} ${route.path}`) {
       case 'GET /meta':
         return done({ version: MOBILE_API_VERSION, min_build: MOBILE_MIN_BUILD, site: env.siteOrigin, help: `${env.siteOrigin}/contact`, privacy: `${env.siteOrigin}/privacy`, terms: `${env.siteOrigin}/terms`,
-          create_account: `${env.siteOrigin}/account/login`, services: services.map((x) => ({ slug: x.slug, name: x.name, blurb: x.shortName })) });
+          create_account: `${env.siteOrigin}/account/login`, phone: (await facts()).support_phone, services: services.map((x) => ({ slug: x.slug, name: x.name, blurb: x.shortName })) });
       case 'GET /attest/challenge': return done(newChallenge(new URL(req.url).searchParams.get('purpose')));
       case 'POST /attest/register': {
         // an iPhone's App Attest key, once per install; the kit checks Apple's chain before the key is kept

@@ -1,16 +1,17 @@
 import { View } from 'react-native';
-import { Badge, Card, H1, H2, P, Skeleton } from '@almash/kit/native-app/ui';
+import { Badge, Card, H2, P, Skeleton } from '@almash/kit/native-app/ui';
 import { Screen } from '../../guide-scroll';
 import { Problem, useLoad } from '../partners/hooks';
 import { investor } from './data';
 import { WhatsNew } from './Parts';
+import { Title } from '../../ui/title';
 
 /** /investor/updates: document notices (new ones marked) and what is new. Opening it marks the notices read, as on the site. */
 export function InvestorUpdates() {
   const { data: u, err, code, loading, reload } = useLoad(() => investor.updates());
   return (
     <Screen onRefresh={reload}>
-      <H1>Updates</H1>
+      <Title>Updates</Title>
       <Problem err={err} code={code} retry={reload} />
       {u === null && loading ? <Skeleton lines={4} /> : null}
       {u ? (

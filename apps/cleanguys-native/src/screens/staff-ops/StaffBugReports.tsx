@@ -1,18 +1,23 @@
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
+import { randomUUID } from 'expo-crypto';
 import { Button, Card, Field, Note, P, Photo, Row } from '@almash/kit/native-app/ui';
 import { Empty } from '../../ui/rows';
 import { space } from '@almash/kit/native-app/theme';
+import { MultiPhoto } from '@almash/kit/native-app/upload-parts';
+import { MAX_SHOTS, MIN_HAPPENED } from '@almash/kit/src/bug-report/logs.ts';
+import { BUG_REPORT, BUG_SHOT, bugBody, bugGroup, bugSend } from '@almash/kit/src/bug-report/queue.ts';
 import { BUG_SEVERITY, BUG_STATUS, label, type BugRow, type Copy } from '../../api/staff-ops';
 import type { ScreenProps } from '../../slice';
 import { useGo } from '../../nav';
-import { takePhotos } from '../crew/files';
+import { sendBug, uploads } from '../../uploads';
 import { Choice, ListPage, Page, Pill, Section, useMe, when } from '../staff/parts';
 import { ops } from './parts';
 import { GuideTarget } from '../../guide-target';
 
 // The site's /staff/bug-reports: an Admin sees every report and sets its status; staff see their own. The report form
-// is the site's Report a bug, with up to three pictures from the phone's photos.
+// is the site's Report a bug, with up to six pictures from the phone's photos: each
+// goes out as it is picked, and the report follows them by itself (kit bug-report/queue, REQ-112).
 type List = { reports: BugRow[]; copy: Copy };
 
 /** A picture of a report, read through the staff API (never a site link). */
@@ -22,22 +27,30 @@ function Shot({ id, n, alt }: { id: string; n: number; alt: string }) {
   return bad ? <P quiet>{bad}</P> : <Photo uri={uri} alt={alt} />;
 }
 
+const EMPTY = { happened: '', expected: '', steps: '', severity: 'annoying' };
 function Report({ done }: { done: () => void }) {
-  const [shots, setShots] = useState<string[]>([]); const [bad, setBad] = useState<string | null>(null);
-  const [vals, setVals] = useState({ happened: '', expected: '', steps: '', severity: 'annoying' }); const [busy, setBusy] = useState(false); const [ok, setOk] = useState<string | null>(null);
-  const [open, setOpen] = useState(false);
-  async function add() { const p = await takePhotos(3 - shots.length); if (!p) return; setBad(p.error ?? null); setShots((s) => [...s, ...p.data].slice(0, 3)); }
+  const [bad, setBad] = useState<string | null>(null);
+  const [vals, setVals] = useState(EMPTY); const [busy, setBusy] = useState(false); const [ok, setOk] = useState<string | null>(null);
+  const [open, setOpen] = useState(false); const [key, setKey] = useState(() => randomUUID()); const group = bugGroup(key);
+  const sent = (words: string) => { setOk(words); setVals(EMPTY); setKey(randomUUID()); done(); };
   async function send() {
-    setBusy(true); setOk(null); setBad(null);
-    const r = await ops.bugs<{ message: string }>({ op: 'new', ...vals, photos: shots, page: '/staff/bug-reports' }); setBusy(false);
-    if (!r.ok) { setBad(r.error); return; }
-    setOk(r.data.message); setShots([]); setVals({ happened: '', expected: '', steps: '', severity: 'annoying' }); done();
+    setOk(null); setBad(null);
+    if (vals.happened.trim().length < MIN_HAPPENED) { setBad(`Describe what happened in at least ${MIN_HAPPENED} characters.`); return; }
+    const how = bugSend(uploads, group);
+    if (how === 'stuck') { setBad('A picture was not sent. Retry it or remove it, then send the report.'); return; }
+    // `role`: the picture and the report go with this sign-in, and are dropped when it ends (src/uploads.ts)
+    const args = { ...vals, group: key, role: 'staff', portal: 'staff', page: '/staff/bug-reports', logs: [], context: { source: 'app' } };
+    const later = (say: string) => { if (uploads.finishWhenSent({ group, kind: BUG_REPORT, args, label: 'Your bug report', href: '/staff/bug-reports' })) sent('Your report goes by itself when its pictures and a connection are there. You can carry on.'); else setBad(say); };
+    if (how === 'later') { later(uploads.words.signIn); return; }
+    setBusy(true);
+    const r = await sendBug(bugBody(args, uploads.results(group))); setBusy(false);
+    if (r.ok) { uploads.clear(group); sent('Thanks. The report is with the team.'); } else if (r.again) later(r.message); else setBad(r.message);
   }
   if (!open) return <GuideTarget name="bug-report-open" page="/staff/bug-reports"><Button kind="quiet" title="Report a bug" onPress={() => setOpen(true)} /></GuideTarget>;
   return (
     <Card>
       <ReportFields vals={vals} set={setVals} />
-      <Button kind="quiet" title={`Add pictures (${shots.length} of 3)`} onPress={add} disabled={shots.length >= 3} />
+      <MultiPhoto box={uploads} group={group} sender={BUG_SHOT} args={{ role: 'staff', group: key, kind: 'upload' }} label={`Pictures (${MAX_SHOTS} at most)`} hint="Choose them all at once. They send while you write." max={MAX_SHOTS} maxMb={5} camera={false} chooseLabel="Add pictures" />
       <GuideTarget name="bug-report-send"><Button title="Send the report" busy={busy} onPress={send} /></GuideTarget>
       {bad ? <Note kind="bad">{bad}</Note> : null}{ok ? <GuideTarget name="bug-report-sent"><Note kind="ok">{ok}</Note></GuideTarget> : null}
     </Card>
@@ -47,7 +60,7 @@ function ReportFields({ vals, set }: { vals: { happened: string; expected: strin
   const on = (k: keyof typeof vals) => (t: string) => set({ ...vals, [k]: t });
   return (
     <View style={{ gap: space.m }}>
-      <GuideTarget name="bug-report-happened" value={vals.happened}><Field label="What happened (at least 10 characters)" value={vals.happened} onChangeText={on('happened')} multiline maxLength={4000} /></GuideTarget>
+      <GuideTarget name="bug-report-happened" value={vals.happened}><Field label={`What happened (at least ${MIN_HAPPENED} characters)`} value={vals.happened} onChangeText={on('happened')} multiline maxLength={4000} /></GuideTarget>
       <Field label="What did you expect (optional)" value={vals.expected} onChangeText={on('expected')} multiline maxLength={2000} />
       <Field label="Steps to repeat it (optional)" value={vals.steps} onChangeText={on('steps')} multiline maxLength={4000} />
       <GuideTarget name="bug-report-severity" checked={!!vals.severity}><Choice f={{ k: 'severity', label: 'How bad is it', type: 'select', options: BUG_SEVERITY }} value={vals.severity} onChange={on('severity')} /></GuideTarget>

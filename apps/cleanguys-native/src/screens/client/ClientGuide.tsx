@@ -1,10 +1,11 @@
 import { Text, View } from 'react-native';
-import { Card, H1, H2, P, Photo, Badge } from '@almash/kit/native-app/ui';
+import { Card, H2, P, Photo, Badge } from '@almash/kit/native-app/ui';
 import { Empty } from '../../ui/rows';
 import { Screen } from '../../guide-scroll';
 import { radius, space, type, useTheme } from '@almash/kit/native-app/theme';
 import type { GuideBlock } from '../../api/client';
 import { Loaded, cl, useLoad } from './parts';
+import { Title } from '../../ui/title';
 
 function Block({ b, site }: { b: GuideBlock; site: string }) {
   const { c } = useTheme();
@@ -26,7 +27,7 @@ export function ClientGuide() {
   return (
     <Loaded s={s}>{(d) => d.guide ? (
       <Screen>
-        <H1>{d.guide.title}</H1>
+        <Title>{d.guide.title}</Title>
         {d.guide.blurb ? <P quiet>{d.guide.blurb}</P> : null}
         {d.guide.sections.map((sec) => <Card key={sec.slug}><H2>{sec.title}</H2>{sec.blurb ? <P quiet>{sec.blurb}</P> : null}{sec.blocks.map((b, i) => <Block key={i} b={b} site={d.guide!.site} />)}</Card>)}
       </Screen>

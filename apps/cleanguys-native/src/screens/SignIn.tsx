@@ -1,11 +1,12 @@
 import { useState } from 'react';
-import { Button, Field, H1, Note, P, success } from '@almash/kit/native-app/ui';
+import { Button, Field, Note, P, success } from '@almash/kit/native-app/ui';
 import { Screen } from '../guide-scroll';
 import { api, saveClient } from '../session';
 import { stillIn, type AuthMethod } from '../slice';
 import { cl } from './client/parts';
 import type { Tokens } from '../api';
 import { CrewSignIn } from './crew/CrewSignIn';
+import { Title } from '../ui/title';
 
 /** Client sign-in: email and password, or an emailed sign-in link (the website's sign-in), create an account, forgot password. */
 type Mode = 'in' | 'link' | 'up' | 'forgot';
@@ -35,7 +36,7 @@ function ClientSignIn({ onDone }: { onDone: () => void }) {
   const label = { in: 'Sign in', link: 'Email me the link', up: 'Create account', forgot: 'Email me the reset link' }[mode];
   return (
     <Screen>
-      <H1>{title}</H1>
+      <Title>{title}</Title>
       <P quiet>{blurb}</P>
       <Field label="Email" value={email} onChangeText={setEmail} keyboardType="email-address" autoComplete="email" textContentType="emailAddress" autoCapitalize="none" inputMode="email" enterKeyHint={mode === 'in' || mode === 'up' ? 'next' : 'go'} onSubmitEditing={mode === 'in' || mode === 'up' ? undefined : go} />
       {mode === 'in' || mode === 'up' ? <Field label="Password" value={password} onChangeText={setPassword} secureTextEntry autoComplete={mode === 'up' ? 'new-password' : 'current-password'} textContentType={mode === 'up' ? 'newPassword' : 'password'} enterKeyHint="go" onSubmitEditing={go} /> : null}

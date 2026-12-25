@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Linking, Text, View } from 'react-native';
-import { Badge, Button, Card, Field, H1, H2, P, Photo } from '@almash/kit/native-app/ui';
+import { Badge, Button, Card, Field, H2, P, Photo } from '@almash/kit/native-app/ui';
 import { Screen } from '../../guide-scroll';
 import { space, type, useTheme } from '@almash/kit/native-app/theme';
 import { addressLine, dateTo, hhmm, isDay, jobStep, longDay, type JobView } from '../../api/client';
@@ -11,6 +11,7 @@ import { torontoToday, shortDay } from '../../ui/month';
 import { JobMore } from './JobMore';
 import { Check, Choice, Facts, Loaded, Msg, Section, Stars, Steps, toneOf, cl, useAct, useLoad } from './parts';
 import { phoneText } from '../../ui/phone';
+import { Title } from '../../ui/title';
 
 function Rate({ j, reload }: { j: JobView; reload: () => Promise<void> }) {
   const act = useAct(); const [stars, setStars] = useState(j.my_rating?.stars ?? 5); const [note, setNote] = useState(j.my_rating?.note ?? '');
@@ -74,7 +75,7 @@ export function ClientJob({ id }: { id: string }) {
       const L = j.labels; const step = jobStep(j.status, L.steps); const addr = addressLine(j.address);
       return (
         <Screen>
-          <View style={{ gap: space.s }}><H1>{j.service}</H1><Badge kind={toneOf(j.status)}>{L.job[j.status] ?? j.status}</Badge></View>
+          <View style={{ gap: space.s }}><Title>{j.service}</Title><Badge kind={toneOf(j.status)}>{L.job[j.status] ?? j.status}</Badge></View>
           {j.status !== 'cancelled' && step >= 0 ? <Steps steps={L.steps} at={step} names={L.job} /> : null}
           <Card>
             <Facts rows={[['Date', j.date ? `${longDay(j.date)}${j.start ? `, ${hhmm(j.start)}${j.end ? ` to ${hhmm(j.end)}` : ''}` : ''}` : j.preferred_date ? `You asked for ${longDay(j.preferred_date)}; we confirm by email` : 'Date to be confirmed'], ['Crew', j.crew ?? 'Being assigned'], ['Address', addr || 'On file'], ['Job number', j.job_number]]} />

@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
-import { Button, Card, Field, H1, H2, P } from '@almash/kit/native-app/ui';
+import { Button, Card, Field, H2, P } from '@almash/kit/native-app/ui';
 import { clearRole } from '../../session';
 import { Check, Form, Loaded, Msg, cl, useAct, useLoad } from './parts';
 import { phoneText } from '../../ui/phone';
+import { Title } from '../../ui/title';
 
 /** Settings: your details and text choice, and delete my account (the website's /account/settings). */
 export function AccountSettings() {
@@ -13,7 +14,7 @@ export function AccountSettings() {
   return (
     <Loaded s={s}>{(a) => (
       <Form>
-        <H1>Settings</H1>
+        <Title>Settings</Title>
         <Card>
           <H2>Your details</H2>
           <Field label="Name" value={f.name} onChangeText={set('name')} maxLength={120} autoComplete="name" textContentType="name" />

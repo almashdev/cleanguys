@@ -1,19 +1,22 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 // Staff pages in the app: the allow-lists, the refusal paths and the shapes the site's pages rely on.
-const m = vi.hoisted(() => ({ door: vi.fn(), server: vi.fn(), chat: vi.fn(), learn: { guides: vi.fn(), home: vi.fn(), section: vi.fn(), attempt: vi.fn(), seen: vi.fn() }, docAdd: vi.fn(), store: vi.fn(), shot: vi.fn(), me: { id: '0b9c1f7e-6f5f-4c52-8d2f-5d9f0b7a1c11', aal: 'aal2', role: 'sales' as string, suspended: false, grace: false } }));
+const m = vi.hoisted(() => ({ door: vi.fn(), server: vi.fn(), chat: vi.fn(), learn: { guides: vi.fn(), home: vi.fn(), section: vi.fn(), attempt: vi.fn(), seen: vi.fn() }, docAdd: vi.fn(), store: vi.fn(), shot: vi.fn(), bug: vi.fn(), map: vi.fn(), me: { id: '0b9c1f7e-6f5f-4c52-8d2f-5d9f0b7a1c11', aal: 'aal2', role: 'sales' as string, suspended: false, grace: false } }));
 vi.mock('@/lib/db', () => ({ door: m.door, server: m.server }));
 vi.mock('@/lib/env', () => ({ env: { siteOrigin: 'https://cleanguys.test' } }));
 vi.mock('@/lib/schema-marker', () => ({ SCHEMA_MARKER: '0079' }));
 vi.mock('@/integrations/search', () => ({ gscConfig: () => ({ keys: null }) }));
 vi.mock('@/integrations/esign', () => ({ documents: () => ({ get: async () => ({ body: new Uint8Array([1, 2, 3]) }) }) }));
 vi.mock('@/server/chat', () => ({ chatStaff: m.chat }));
-vi.mock('@/server/bug-report', () => ({ storeBugReport: m.store, bugShot: m.shot }));
+vi.mock('@/server/bug-report', () => ({ storeBugReport: m.store, bugShot: m.shot, bugReportRoute: (who: (r: Request) => Promise<unknown>) => async (r: Request) => m.bug(await who(r), r) }));
+vi.mock('@/server/live-map', () => ({ liveMapFor: m.map }));
 vi.mock('@/server/company-document-file', () => ({ addCompanyDocumentVersion: m.docAdd }));
 vi.mock('@/server/grid', () => ({ gridCounts: async () => ({ indexed: 5 }) }));
 vi.mock('@/features/learn/server', () => ({ learn: m.learn }));
 vi.mock('./staff', () => ({
-  staffDoor: async (_c: unknown, run: (me: unknown) => Promise<Response>, o: { admin?: boolean } = {}) => {
+  SUSPENDED: 'Your access is suspended.',
+  staffDoor: async (_c: unknown, run: (me: unknown) => Promise<Response>, o: { admin?: boolean; suspended?: boolean } = {}) => {
+    if (m.me.suspended && !o.suspended) return Response.json({ ok: false, code: 'refused' }, { status: 403 });
     if (o.admin && m.me.role !== 'admin') return Response.json({ ok: false, error: 'This needs an Admin.' }, { status: 403 });
     return run(m.me);
   }
@@ -27,7 +30,7 @@ const call = async (path: string, body: unknown) => {
   const res = await mod.handle({ req: new Request(`https://cleanguys.test/api/m/v1${path}`, { method: 'POST' }), route: x.route, params: x.params, body, email: null, session: null });
   return { status: res.status, json: (await res.json()) as { ok: boolean; data?: any; error?: string } };
 };
-beforeEach(() => { Object.values(m.learn).forEach((f) => f.mockReset()); m.door.mockReset(); m.server.mockReset(); m.chat.mockReset(); m.docAdd.mockReset(); m.store.mockReset(); m.shot.mockReset(); m.me.role = 'sales'; m.me.grace = false; });
+beforeEach(() => { Object.values(m.learn).forEach((f) => f.mockReset()); m.door.mockReset(); m.server.mockReset(); m.chat.mockReset(); m.docAdd.mockReset(); m.store.mockReset(); m.shot.mockReset(); m.me.role = 'sales'; m.me.grace = false; m.me.suspended = false; m.bug.mockReset(); m.map.mockReset(); });
 
 describe('routes', () => {
   it('are unique, limited and owned by the module that checks the caller', () => {
@@ -198,6 +201,41 @@ describe('bug reports', () => {
     expect((await call('/staff/ops/bugs', { op: 'shot', id: m.me.id, n: 9 })).status).toBe(404);
     m.shot.mockResolvedValueOnce({ mime: 'image/png', body: new Uint8Array([1]) });
     expect((await call('/staff/ops/bugs', { op: 'shot', id: m.me.id, n: 1 })).json.data).toEqual({ type: 'image/png', data: 'AQ==' });
+  });
+});
+
+describe('a bug report whose pictures went ahead', () => {
+  it('goes to the website\'s own route as this person, with the picture, its key and every field', async () => {
+    m.bug.mockImplementation(async (_who: unknown, r: Request) => { const f = await r.formData(); return Response.json({ ok: true, data: { key: r.headers.get('idempotency-key'), group: f.get('group'), size: (f.get('shot') as File).size, auth: r.headers.get('authorization') } }); });
+    const x = matchRoute('POST', '/staff/ops/bug-report', mod.routes)!;
+    expect(x.route.form).toBe(true);
+    const req = new Request('https://cleanguys.test/api/m/v1/staff/ops/bug-report', { method: 'POST', headers: { 'idempotency-key': 'k1', authorization: 'Bearer x' } });
+    const r = await mod.handle({ req, route: x.route, params: {}, body: { group: 'g', shot: new File([new Uint8Array(3)], 'a.jpg') }, email: null, session: null });
+    expect(await r.json()).toEqual({ ok: true, data: { key: 'k1', group: 'g', size: 3, auth: null } });
+    expect(m.bug.mock.calls[0]![0]).toBe(m.me);
+  });
+});
+
+describe('the Live map asks for itself', () => {
+  const ask = async (q = '') => {
+    const x = matchRoute('GET', '/staff/ops/live-map', mod.routes)!;
+    const r = await mod.handle({ req: new Request(`https://cleanguys.test/api/m/v1/staff/ops/live-map${q}`), route: x.route, params: {}, body: {}, email: null, session: null });
+    return { status: r.status, json: (await r.json()) as { ok: boolean; code?: string; data?: unknown } };
+  };
+  it('as the signed-in person, with the question handed on', async () => {
+    m.map.mockResolvedValue(Response.json({ live_now: 2 }));
+    expect(await ask('?now=1')).toEqual({ status: 200, json: { ok: true, data: { live_now: 2 } } });
+    expect((m.map.mock.calls[0]![0] as Request).url).toContain('?now=1');
+    expect(m.map.mock.calls[0]![1]).toEqual({ id: m.me.id, aal: 'aal2', role: 'sales' });
+  });
+  it('says not found when it is refused, so the pins go; a busy server is not a refusal', async () => {
+    m.map.mockResolvedValueOnce(Response.json({ error: 'You do not have access.' }, { status: 403 }));
+    expect(await ask()).toMatchObject({ status: 404, json: { code: 'not_found' } });
+    m.map.mockResolvedValueOnce(Response.json({ error: 'The map could not be read.' }, { status: 503 }));
+    expect(await ask()).toMatchObject({ status: 503, json: { code: 'refused' } });
+    m.me.suspended = true; m.map.mockClear();
+    expect(await ask()).toMatchObject({ status: 404, json: { code: 'not_found' } });
+    expect(m.map).not.toHaveBeenCalled();
   });
 });
 

@@ -21,14 +21,14 @@ export async function takePhoto(from: 'camera' | 'library'): Promise<{ data: str
 }
 
 /** The same from the library, up to `max` at once: what could be read, and words when one could not. */
-export async function takePhotos(max: number): Promise<{ data: string[]; uris: string[]; error?: string } | null> {
+export async function takePhotos(max: number): Promise<{ uris: string[]; error?: string } | null> {
   const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
-  if (!perm.granted) return { data: [], uris: [], error: 'Photos are off for CleanGuys in your phone settings. Turn them on there, then try again.' };
+  if (!perm.granted) return { uris: [], error: 'Photos are off for CleanGuys in your phone settings. Turn them on there, then try again.' };
   const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.8, allowsMultipleSelection: max > 1, selectionLimit: max });
   if (r.canceled || !r.assets.length) return null;
-  const data: string[] = [], uris: string[] = []; let failed = 0;
-  for (const a of r.assets.slice(0, max)) { const m = await shrink(a).catch(() => null); if (m) { data.push(m.data); uris.push(m.uri); } else failed++; }
-  return { data, uris, ...(failed ? { error: failed === 1 ? 'One photo could not be read.' : `${failed} photos could not be read.` } : {}) };
+  const uris: string[] = []; let failed = 0;
+  for (const a of r.assets.slice(0, max)) { const m = await shrink(a).catch(() => null); if (m) uris.push(m.uri); else failed++; }
+  return { uris, ...(failed ? { error: failed === 1 ? 'One photo could not be read.' : `${failed} photos could not be read.` } : {}) };
 }
 
 /** Puts a PDF or photo file chosen from the phone in the queue. Answers words when it cannot, or null. */

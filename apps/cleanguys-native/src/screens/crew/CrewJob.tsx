@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Linking, View } from 'react-native';
 import * as Location from 'expo-location';
-import { Badge, Button, Card, Field, H1, H2, Note, P, Photo, Reveal } from '@almash/kit/native-app/ui';
+import { Badge, Button, Card, Field, H2, Note, P, Photo, Reveal } from '@almash/kit/native-app/ui';
 import { space } from '@almash/kit/native-app/theme';
 import { money, words } from '../../api';
 import { ISSUE_KINDS, longDay, NEXT_STATUS, OPEN_STATUSES, directions, photosToAdd, when, type JobPage } from '../../api/crew';
@@ -14,6 +14,7 @@ import { Flag, upper, WeatherSource } from '../../ui/flag';
 import { phoneText } from '../../ui/phone';
 import { useGo } from '../../nav';
 import { slot } from '../../ui/month';
+import { Title } from '../../ui/title';
 
 function PrivatePhoto({ k, alt }: { k: string; alt: string }) {
   const p = usePrivatePhoto(k);
@@ -47,7 +48,7 @@ export function CrewJob({ id }: { id: string }) {
     if (r.ok) { setKept(r.kept ? 'Saved on this phone. It is sent when the signal is back.' : action === 'in' ? 'Clocked in.' : 'Clocked out.'); if (!r.kept) await reload(); } else setKept(r.error);
   };
 
-  const items: React.ReactNode[] = [<H1 key="t">{`${j.service} on ${longDay(j.date)}`}</H1>, <P key="s" quiet>{c.sub}</P>];
+  const items: React.ReactNode[] = [<Title key="t">{`${j.service} on ${longDay(j.date)}`}</Title>, <P key="s" quiet>{c.sub}</P>];
   if (!j.mine) {
     items.push(
       <Card key="offer"><H2>{c.offerTitle ?? ''}</H2>

@@ -405,9 +405,8 @@ html:root { --bm-ledge: oklch(0.36 0.09 193 / 0.85); --bm-glow: rgb(255 255 255 
   --akld-ink: #0f172a; --akld-line: #e2e8f0; --akld-muted: #475569; --akld-surface: #ffffff; --akld-accent: #0f766e; --akld-second: #b45309; --akld-third: #4338ca; --akld-radius: 12px;
 }
 
-/* Guides: a step's number stands beside its text, and a table keeps its words whole and scrolls inside its own frame on a phone. */
+/* Guides: a step's number stands beside its text. */
 .lr .gd .gd-ol { margin-left: 0; }
 .gd .gd-ol > li { display: flex; align-items: flex-start; gap: 0.6rem; margin-bottom: 0.6rem; }
 .gd .gd-ol > li > .gd-n { flex: none; margin: 0.05rem 0 0; background: var(--primary); color: var(--primary-foreground); }
 .gd .gd-ol > li > .gd-t { flex: 1; min-width: 0; }
-.gd .gd-table th, .gd .gd-table td { overflow-wrap: normal; word-break: normal; min-width: 6.5rem; }

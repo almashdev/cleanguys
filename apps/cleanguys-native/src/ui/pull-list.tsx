@@ -1,27 +1,37 @@
-import { useMemo, useRef } from 'react';
-import type { FlatList, NativeScrollEvent, NativeSyntheticEvent, ScrollViewProps } from 'react-native';
+import { useContext, useEffect, useRef, useState, type ReactElement, type Ref } from 'react';
+import { StyleSheet, View, type FlatList, type ScrollViewProps } from 'react-native';
 import { PullActionsList } from '@almash/kit/native-app/PullActions';
-import { GuideScroll } from '../guide-scroll';
+import { BarTop, useBarScroll } from '@almash/kit/src/native-app/rn/bar-head.ts';
+import { CLEAR, GuideScroll, READING } from '../guide-scroll';
+import { registry, ScrollCtx } from '../guide-target';
 
-type Scrolled = NativeSyntheticEvent<NativeScrollEvent>;
-type Props<T> = Parameters<typeof PullActionsList<T>>[0] & { ref?: React.Ref<FlatList<T>> };
-/** Every pull-down list of the app: the kit's list on the app's own scroller. A pull counts only when the finger came down
- *  with the list at its top, never at the end of scrolling back up, and it runs what the page would do now, not what it
- *  would have done when it opened. (Kit 0.52.1 does both itself; this file goes when the app takes it.) */
-export function PullList<T>(props: Props<T>) {
-  const now = useRef(props); now.current = props;
-  const at = useRef(0); const fromTop = useRef(true); const last = useRef<Scrolled | null>(null);
-  const steady = useMemo(() => ({
-    onRefresh: () => now.current.onRefresh(),
-    onAction: (id: string) => now.current.onAction(id),
-    onSearch: () => now.current.onSearch?.(),
-    renderScrollComponent: (p: ScrollViewProps) => <GuideScroll {...p}
-      onTouchStart={(e) => { fromTop.current = at.current <= 0; if (fromTop.current && last.current) p.onScroll?.(last.current); p.onTouchStart?.(e); }}
-      onScroll={(e: Scrolled) => {
-        const y = e.nativeEvent.contentOffset.y; at.current = y; last.current = e;
-        // a scroll that began lower down never reads as "at the top", so it cannot turn into a pull
-        p.onScroll?.(y <= 0 && !fromTop.current ? ({ nativeEvent: { ...e.nativeEvent, contentOffset: { ...e.nativeEvent.contentOffset, y: 1 } }, timeStamp: e.timeStamp } as Scrolled) : e);
-      }} />
-  }), []);
-  return <PullActionsList<T> {...props} {...steady} />;
+type Kit<T> = Parameters<typeof PullActionsList<T>>[0];
+type Props<T> = Omit<Kit<T>, 'listRef' | 'ListHeaderComponent' | 'ListEmptyComponent'> & { listRef?: { current: FlatList<T> | null }; ListEmptyComponent?: ReactElement };
+const scroller = (p: ScrollViewProps) => <GuideScroll {...p} />;
+/** Every pull-down list of the app: the kit's list on the app's own scroller. `padding` and `gap` of the container go to the
+ *  header and the rows, as the bar's large title above them brings its own edges. */
+export function PullList<T>({ contentContainerStyle, header, renderItem, ListEmptyComponent, listRef, ...props }: Props<T>) {
+  const flat = StyleSheet.flatten(contentContainerStyle) ?? {}; const pad = Number(flat.padding ?? 0); const gap = Number(flat.gap ?? 0);
+  const { head, under } = useBarScroll();
+  const own = useRef<FlatList<T> | null>(null); const list = listRef ?? own;
+  const id = useUnder(under, list as { current: FlatList<unknown> | null }, head);
+  const all: Kit<T> = {
+    ...props, listRef: list as Ref<FlatList<T>>, contentContainerStyle: under ? [READING, { paddingBottom: CLEAR }] : undefined,
+    header: header || pad ? <View style={{ paddingHorizontal: pad, paddingTop: pad, paddingBottom: header ? gap : 0 }}>{header}</View> : undefined,
+    renderItem: renderItem ? (i) => <View style={{ paddingHorizontal: pad, paddingBottom: gap }}>{renderItem(i)}</View> : renderItem,
+    ListEmptyComponent: ListEmptyComponent ? <View style={{ paddingHorizontal: pad }}>{ListEmptyComponent}</View> : undefined,
+    ...(under ? { automaticallyAdjustKeyboardInsets: true, keyboardDismissMode: 'interactive', onContentSizeChange: id.size } : { renderScrollComponent: scroller })
+  };
+  return under ? <ScrollCtx.Provider value={id.at}><PullActionsList<T> {...all} /></ScrollCtx.Provider> : <PullActionsList<T> {...all} />;
+}
+
+/** Under the iPhone's bar the kit makes the scroll view itself, so the list tells Guide me where it is scrolled. */
+function useUnder(on: boolean, list: { current: FlatList<unknown> | null }, head: { at: number } | null) {
+  const [at] = useState(() => registry.newScrollId()); const top = useContext(BarTop); const h = useRef<ReturnType<typeof registry.addScroll> | null>(null);
+  useEffect(() => {
+    if (!on || !head) return;
+    h.current = registry.addScroll(at, { get current() { return list.current?.getNativeScrollRef() ?? null; } }, () => head.at - top); h.current.set({ top });
+    return () => { h.current?.remove(); h.current = null; };
+  }, [on, at, head, top, list]);
+  return { at, size: (_w: number, content: number) => h.current?.set({ content }) };
 }

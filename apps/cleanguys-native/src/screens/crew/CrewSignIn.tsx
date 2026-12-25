@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { Button, Field, H1, Note, P } from '@almash/kit/native-app/ui';
+import { Button, Field, Note, P } from '@almash/kit/native-app/ui';
 import { Screen } from '../../guide-scroll';
 import { api } from '../../session';
+import { Title } from '../../ui/title';
 
 /** Crew sign-in (/subcontractor/sign-in and /subcontractor/sign-in/[token]): we email a one-use link that opens this app; App.tsx finishes it with its token. */
 export function CrewSignIn({ onDone: _ }: { onDone: () => void }) {
@@ -17,7 +18,7 @@ export function CrewSignIn({ onDone: _ }: { onDone: () => void }) {
   }
   return (
     <Screen>
-      <H1>Subcontractor sign-in</H1>
+      <Title>Subcontractor sign-in</Title>
       <P quiet>Enter the email address on your company account. We send you a link that signs you in.</P>
       <Field label="Email address" value={email} onChangeText={setEmail} keyboardType="email-address" autoComplete="email" textContentType="emailAddress" autoCapitalize="none" inputMode="email" enterKeyHint="go" onSubmitEditing={go} />
       {err ? <Note kind="bad">{err}</Note> : null}

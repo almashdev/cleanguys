@@ -1,8 +1,9 @@
 import { Linking } from 'react-native';
-import { Button, Card, H1, H2, P } from '@almash/kit/native-app/ui';
+import { Button, Card, H2, P } from '@almash/kit/native-app/ui';
 import { Screen } from '../../guide-scroll';
 import { money } from '../../api';
 import { Facts, Loaded, cl, useBack, useLoad } from './parts';
+import { Title } from '../../ui/title';
 
 /** The pay page. Cards are off on the site, so this shows the Interac e-Transfer steps, exactly as the website's pay page does. */
 export function ClientPay({ token }: { token: string }) {
@@ -12,7 +13,7 @@ export function ClientPay({ token }: { token: string }) {
       const total = money(v.amount_cents); const gift = v.what === 'gift'; const what = v.what === 'deposit' ? 'your deposit' : v.what === 'tip' ? 'your tip' : gift ? 'for your gift card' : 'your invoice';
       return (
         <Screen>
-          <H1>{v.status === 'paid' ? 'Thank you, it is paid' : v.what === 'deposit' ? 'Pay your deposit' : v.what === 'tip' ? 'Pay your tip' : gift ? 'Pay for your gift card' : 'Pay your invoice'}</H1>
+          <Title>{v.status === 'paid' ? 'Thank you, it is paid' : v.what === 'deposit' ? 'Pay your deposit' : v.what === 'tip' ? 'Pay your tip' : gift ? 'Pay for your gift card' : 'Pay your invoice'}</Title>
           <P quiet>{`${v.reason ?? v.reference}: ${total}`}</P>
           {v.status === 'paid' ? (
             <Card>

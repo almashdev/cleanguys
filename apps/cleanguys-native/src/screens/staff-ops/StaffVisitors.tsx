@@ -6,21 +6,22 @@ import { LiveMap } from '@almash/kit/native-app/LiveMap';
 import type { Visitors } from '../../api/staff-ops';
 import type { ScreenProps } from '../../slice';
 import { Go, ListPage, Pill, useOpen, when } from '../staff/parts';
-import { SITE, useOps } from './parts';
+import { useShown } from '../../shown';
+import { SITE, askMap, useOps } from './parts';
 
 // The site's /staff/visitors: the Live map (street map where this build has MapLibre, else the list alone), then who is on the
-// site and how ready they look. Live now reads again every 10 seconds, the map every 30.
+// site and how ready they look. Live now reads again every 10 seconds, the map asks for itself every few seconds while it is on screen.
 type Row = Visitors['rows'][number];
 export function StaffVisitors({ params }: ScreenProps) {
   const [view, setView] = useState(params.view === 'history' ? 'history' : 'live'); const open = useOpen();
   const r = useOps<Visitors>('visitors', { view }, view === 'live' ? 10 : 0); const v = r.data;
-  const map = useOps<unknown>('live_map', {}, 30);
+  const map = useOps<unknown>('live_map', {}, 0); const shown = useShown();
   return (
     <ListPage<Row> bare title={r.copy.title ?? 'Visitors'} sub={r.copy.sub} read={r} rows={v?.rows ?? []} keyOf={(x) => x.sid}
       empty={view === 'live' ? `Nobody has been on the site in the last ${v?.live_minutes ?? 0} minutes.` : 'No visits recorded yet.'}
       filters={{ options: [['live', 'Live now'], ['history', 'History']], value: view, onChange: setView }}
       top={<View style={{ gap: space.m }}>
-        {map.data ? <LiveMap site={SITE} data={map.data} area="Ontario" words={{ lead: 'Lead', order: 'Job' }} onOpen={(href) => open(href)?.()} /> : null}
+        {map.data ? <LiveMap site={SITE} data={map.data} ask={shown ? askMap : undefined} area="Ontario" words={{ lead: 'Lead', order: 'Job' }} onOpen={(href) => open(href)?.()} /> : null}
         <P quiet>{view === 'live' ? `Visits in the last ${v?.live_minutes ?? 0} minutes` : 'Last 30 days'}</P>
       </View>}
       render={(x) => {

@@ -8,9 +8,9 @@ import { CHAT, POLL_CLOSED_MS, POLL_OPEN_MS, askContact, chatTitle, contactBody,
 import { chatToken, keepChatToken, visitorId } from './local';
 import { api } from './session';
 import { SHEET } from './ui/shape';
-import { offerChat } from './guide-button';
+import { offerChat } from './top-bar';
 
-// Live chat, the visitor's side, as the website's chat bubble (kit ChatWidget): a button in the bar at the top (guide-button.tsx), a panel with the
+// Live chat, the visitor's side, as the website's chat bubble (kit ChatWidget): a button in the bar at the top (top-bar.ts), a panel with the
 // conversation, "Talk to a person" and a way to leave a phone or email. The conversation's secret stays on this phone;
 // it reads new messages every 4 seconds while the panel is open and every 15 seconds while it is closed, and not at all
 // while the app is in the background. The same server (rules agent, the site's facts, a person for the rest) answers.

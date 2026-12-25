@@ -1,11 +1,12 @@
 import { useRef } from 'react';
 import { View } from 'react-native';
 import type { ScrollRef } from '../../rn-types';
-import { Card, H1, H2, P, Reveal } from '@almash/kit/native-app/ui';
+import { Card, H2, P, Reveal } from '@almash/kit/native-app/ui';
 import { GuideScroll, Screen } from '../../guide-scroll';
 import { space } from '@almash/kit/native-app/theme';
 import { Chips, Page } from '../staff/parts';
 import { useAdminRead } from './parts';
+import { Title } from '../../ui/title';
 
 // The site's /admin/deck (kit learn DeckView): the investor deck's slides, then the investor updates written from the
 // release notes. The slide tabs jump to their slide, as the site's anchor links do.
@@ -31,7 +32,7 @@ export function AdminDeck() {
   return (
     <Screen scroll={false} pad={false}>
       <GuideScroll ref={scroll} contentContainerStyle={{ padding: space.l, gap: space.m }}>
-        <H1>{d.deck.title}</H1>
+        <Title>{d.deck.title}</Title>
         {d.deck.asOf ? <P quiet>{`As of ${d.deck.asOf}`}</P> : null}
         <Chips label="Slides" value="" onChange={(k) => scroll.current?.scrollTo({ y: at.current[k] ?? 0, animated: true })}
           options={[...d.deck.slides.map((_, i) => [String(i + 1), String(i + 1)] as const), ['updates', 'Updates'] as const]} />

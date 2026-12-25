@@ -3,6 +3,7 @@ import { Card, H1, H2, P, Reveal, Row } from '@almash/kit/native-app/ui';
 import { money, words } from '../../api';
 import { when } from '../../api/crew';
 import { PageList, crewApi, useLoad, useSearch, Waiting } from './parts';
+import { Title } from '../../ui/title';
 
 /** Earnings (/subcontractor/earnings): what is on its way, what was sent, tips, and each finished job's payout. */
 export function CrewEarnings() {
@@ -13,7 +14,7 @@ export function CrewEarnings() {
   const c = d.copy;
   const rows = s.shown.filter((r) => only === 'all' || (only === 'sent' ? r.status === 'sent' : r.status !== 'sent'));
   const items = [
-    <H1 key="t">{c.title}</H1>, <P key="s" quiet>{c.sub}</P>,
+    <Title key="t">{c.title}</Title>, <P key="s" quiet>{c.sub}</P>,
     <Card key="w"><H1>{money(d.totals.waiting)}</H1><P quiet>{c.waiting}</P></Card>,
     <Card key="n"><H1>{money(d.totals.sent)}</H1><P quiet>{c.sent}</P></Card>,
     <H2 key="th">{c.tipsTitle}</H2>,

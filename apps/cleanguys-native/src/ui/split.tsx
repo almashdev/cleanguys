@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState, type ComponentType, type ReactNode } from 'react';
 import { BackHandler, Text, View } from 'react-native';
 import { ScreenGuard } from '@almash/kit/native-app/problem';
+import { HeadCtx } from '@almash/kit/src/native-app/rn/bar-head.ts';
 import { Pressy } from '@almash/kit/native-app/ui';
 import { HIT, space, type, useTheme } from '@almash/kit/native-app/theme';
 import type { IconName } from '../menu';
@@ -38,7 +39,8 @@ function Split({ opens, title, icon, empty, children }: { /** The screens a row 
           {alone ? <Pressy label={`Back to ${title}`} onPress={() => setOpen(null)}>
             <View style={{ minHeight: HIT, flexDirection: 'row', alignItems: 'center', gap: space.xs, paddingHorizontal: space.m }}><Icon name="back" size={20} /><Text style={{ fontSize: type.body, fontWeight: '600', color: c.ink }}>{title}</Text></View>
           </Pressy> : null}
-          <Pane.Provider value={null}><ScreenGuard key={JSON.stringify(open)}><page.Component params={open.params} /></ScreenGuard></Pane.Provider>
+          {/* the bar over both is the list's: the page beside it keeps its own heading and search */}
+          <HeadCtx.Provider value={null}><Pane.Provider value={null}><ScreenGuard key={JSON.stringify(open)}><page.Component params={open.params} /></ScreenGuard></Pane.Provider></HeadCtx.Provider>
         </View>
       ) : split ? (
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: space.m, padding: space.xl }}>

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
-import { Button, Card, H1, H2, P } from '@almash/kit/native-app/ui';
+import { Button, Card, H2, P } from '@almash/kit/native-app/ui';
 import { space } from '@almash/kit/native-app/theme';
 import { useSession } from '../app-session';
 import { Screen } from '../guide-scroll';
@@ -11,6 +11,7 @@ import type { AuthMethod } from '../slice';
 import { allAuth } from '../slices';
 import { LinkRow, Lined } from '../ui/rows';
 import { clientAuth, crewAuth } from './SignIn';
+import { Title } from '../ui/title';
 
 /** Every way to sign in (a function: the slices load this file while they build their list). */
 export const signIns = (): AuthMethod[] => [clientAuth, crewAuth, ...allAuth];
@@ -27,7 +28,7 @@ export function AccountTab() {
   const left = signIns().filter((m) => !roles.includes(m.role)); const client = left.find((m) => m.role === 'client'); const work = left.filter((m) => m.role !== 'client');
   return (
     <Screen>
-      <H1>{roles.length ? 'Sign in to another portal' : 'Sign in'}</H1>
+      <Title>{roles.length ? 'Sign in to another portal' : 'Sign in'}</Title>
       {client ? <Card><H2>Clients</H2><P>Follow your jobs, sign, pay and book again.</P><Button title="Sign in or create an account" onPress={() => setPick(client)} /><P quiet>No account yet? You can ask for a quote without one.</P><Button kind="quiet" title="Get a quote" onPress={() => go('ClientQuoteForm')} /></Card> : null}
       {work.length ? <View style={{ gap: space.s }}><H2>Work with CleanGuys</H2><Card><Lined>{work.map((m) => <LinkRow key={m.role} title={m.label} detail={m.blurb} icon={ICON[m.role]} onPress={() => setPick(m)} />)}</Lined></Card></View> : null}
       {left.length ? null : <P>You are signed in everywhere on this phone. Settings has the way to sign out.</P>}

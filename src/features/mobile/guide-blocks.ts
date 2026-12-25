@@ -24,6 +24,10 @@ function figures(h: string): GuideBlock[] {
   }).filter((b): b is GuideBlock => b !== null);
 }
 
+/** A guide as installed apps read it: they know a table cell only without its attributes (the column's name the website shows on a
+ *  phone), and would leave every row out. */
+export const forApps = <T extends { sections: Array<{ html: string }> }>(g: T): T => ({ ...g, sections: g.sections.map((s) => ({ ...s, html: s.html.replace(/<td [^>]*>/g, '<td>') })) });
+
 /** One published section's HTML as blocks, in reading order. Unknown markup is skipped, never shown as code. */
 export function guideBlocks(html: string): GuideBlock[] {
   const out: GuideBlock[] = [];
@@ -43,7 +47,7 @@ export function guideBlocks(html: string): GuideBlock[] {
       const label = /<span class="gd-lbl">([\s\S]*?)<\/span>/.exec(body)?.[1];
       out.push({ t: attrs.includes('gd-box--warn') ? 'warn' : 'tip', text: text(body.replace(/<span class="gd-lbl">[\s\S]*?<\/span>/, '')), ...(label ? { label: text(label) } : {}) });
     } else if (tag === 'table') {
-      out.push({ t: 'table', head: all(body, /<th[^>]*>([\s\S]*?)<\/th>/g).map(text), rows: all(body, /<tr>([\s\S]*?)<\/tr>/g).map((r) => all(r, /<td>([\s\S]*?)<\/td>/g).map(text)).filter((r) => r.length) });
+      out.push({ t: 'table', head: all(body, /<th[^>]*>([\s\S]*?)<\/th>/g).map(text), rows: all(body, /<tr>([\s\S]*?)<\/tr>/g).map((r) => all(r, /<td[^>]*>([\s\S]*?)<\/td>/g).map(text)).filter((r) => r.length) });
     } else if (tag === 'figure') out.push(...figures(m[0]));
   }
   return out;
