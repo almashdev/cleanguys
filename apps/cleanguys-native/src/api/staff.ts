@@ -68,6 +68,7 @@ export const MENU: Array<{ href: string; label: string; roles?: StaffRole[] }> =
   { href: '/staff/guide', label: 'Guide' },
   { href: '/staff/academy', label: 'Academy' },
   { href: '/staff/work-chats', label: 'Work chats' },
+  { href: '/staff/agents', label: 'Agents' },
   { href: '/staff/bug-reports', label: 'Bug reports' },
   { href: '/admin', label: 'Jobs and money', roles: ['admin'] },
   { href: '/staff/promos', label: 'Promo codes', roles: ['admin'] }

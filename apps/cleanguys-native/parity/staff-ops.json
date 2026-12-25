@@ -1,6 +1,7 @@
 {
   "/staff/academy": "StaffAcademy",
   "/staff/academy/[slug]": "StaffAcademySection",
+  "/staff/agents": "StaffAgents",
   "/staff/alerts": "StaffAlerts",
   "/staff/bug-reports": "StaffBugReports",
   "/staff/chat": "StaffChat",

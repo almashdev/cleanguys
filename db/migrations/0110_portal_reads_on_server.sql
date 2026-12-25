@@ -1,4 +1,4 @@
--- 0099 The client and crew pages read through the server only. The server checks the signed-in email and picks the
+-- 0110 The client and crew pages read through the server only. The server checks the signed-in email and picks the
 -- columns, so the browser roles need no grant on the portal tables: only the public service list stays readable.
 do $$ declare r record; begin
   for r in select tablename, policyname from pg_policies where schemaname = 'public' and roles && '{anon,authenticated}'::name[] and tablename <> 'cleanguys_services' loop
@@ -8,4 +8,4 @@ do $$ declare r record; begin
     execute format('revoke all on public.%I from anon, authenticated', r.table_name);
   end loop;
 end $$;
-update app.schema_marker set version = 99, applied_at = now();
+update app.schema_marker set version = 110, applied_at = now();

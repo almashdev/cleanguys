@@ -19,8 +19,9 @@ const lastBody = (marker) => {
 const server = lastBody('create function public.server(');
 const door = lastBody('create function app.door(');
 // later migrations add names with pg_temp.patch_fn: the new text of each patch of the function counts too
+// (one patch never reads into the next: a patch written with other quotes is skipped, not merged with its neighbour)
 const patched = (sig, after) => files.filter((f) => f > after).map((f) => readFileSync(join(dir, f), 'utf8'))
-  .flatMap((sql) => [...sql.matchAll(/patch_fn\('([^']+)'::regprocedure,[\s\S]*?\$new\$([\s\S]*?)\$new\$\)/g)].filter((m) => m[1] === sig).map((m) => m[2])).join('\n');
+  .flatMap((sql) => [...sql.matchAll(/patch_fn\('([^']+)'::regprocedure,(?:(?!patch_fn\()[\s\S])*?\$new\$([\s\S]*?)\$new\$\)/g)].filter((m) => m[1] === sig).map((m) => m[2])).join('\n');
 const serverBody = server.body + '\n' + patched('public.server(text, jsonb)', server.file);
 const doorBody = door.body + '\n' + patched('app.door(uuid, text, text, text, jsonb)', door.file);
 const serverNames = [...new Set([...serverBody.matchAll(/^\s+when '([a-z_]+)' then/gm)].map((m) => m[1]))];

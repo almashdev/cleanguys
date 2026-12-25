@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import {
+  Bot,
   LayoutDashboard,
   Briefcase,
   Users,
@@ -33,6 +34,7 @@ const navItems = [
   { href: '/admin/self-healing', label: 'Self-healing', icon: HeartPulse },
   { href: '/admin/reply-channels', label: 'Reply channels', icon: MessageSquareWarning },
   { href: '/admin/lens', label: 'Lens', icon: ScanEye },
+  { href: '/admin/agents', label: 'Agents', icon: Bot },
 ]
 
 export default function AdminSidebar() {

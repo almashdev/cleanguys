@@ -240,6 +240,24 @@ CleanGuys does no work in house: every job is done by a subcontractor company. *
 3. A check marked as must fix cannot be put off. For the others, press **Remind me later** to close it for a day, or write why and press **It is correct**. That answer holds until the value changes.
 4. Press **Email the company what to fix** to send the company the list. It sees the same pop-up in its own portal.
 
+## Ask an agent {#agents}
+> blurb: What the agent of your role does, and how to ask it for something.
+
+Each staff role has one agent. It answers people who wait too long, prepares work, and gives a person everything about money, access or an upset client. An Admin switches each agent on.
+
+1. Open **Agents**. You see the agent of your role and whether it is on.
+2. Write what it should do under **What should it do**, add **Details** if they help, and press **Ask**.
+3. Read the answer under **Your requests, and what your agent gave to a person** a few minutes later. Work your agent could not finish is listed there too.
+4. When it cannot finish, it opens a To do that starts with its number (AG- and digits) and says what is left. Do that step, then press **Done**.
+
+| Agent | What it does by itself | What stays with you |
+| --- | --- | --- |
+| Sales | Answers late chats, messages and quote requests, opens draft quotes, follows up quiet leads | Every price, sending a quote, calls |
+| Dispatch | Answers a new date a client asks for, answers a crew's question, offers jobs to free companies | Damage, safety, added hours, companies and their documents |
+| Finance | Writes the notes for a dispute, makes the invoice of a finished job | Every payment, refund, payout and approval |
+
+> Note: A lead you took is yours. The Sales agent does not see it. An agent's answer in a chat shows as CleanGuys, and you can answer in the same chat at any time.
+
 ## Work chats {#work-chats}
 > blurb: Join the WhatsApp groups and set your member tag.
 

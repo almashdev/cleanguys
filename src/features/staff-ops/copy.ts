@@ -22,6 +22,8 @@ export const COPY = {
     needsAdmin: 'An Admin connects Google.', needsKeys: 'Owner step: add the Google client id and secret to the server. The Connect button appears here after that.', needsVault: 'The database vault is not available here, so the token cannot be stored. It is available on the Almash server.',
     coverageEmpty: 'No page inspected yet. A few pages are inspected each day once Google is connected.', noFigures: 'No figures yet.', rewriteEmpty: 'None right now. A page lands here when it ranks at position 8 to 20, or is shown often and rarely clicked.' },
   companyDocuments: { title: 'Company documents', sub: 'Articles, insurance, WSIB, licences, the lease and agreements. Add a new version instead of replacing a file: the old ones stay in the history.', empty: 'No company documents yet.' },
+  agents: { title: 'Agents', sub: 'One agent for each staff role. It answers people who wait, prepares work and hands the rest to a person. It never moves money.',
+    off: 'No agent is switched on.', ask: 'Ask an agent', asked: 'What was asked and done', empty: 'Nothing yet.' },
   bugReports: { title: 'Bug reports', subAdmin: 'Everything staff sent with Report a bug, newest first. New ones are in the Almash hub inbox too.', subStaff: 'The bugs you reported, newest first, and where each one stands.', empty: 'No bug reports yet.' },
   noAccess: { title: 'This page is for Admins' }
 } as const;
