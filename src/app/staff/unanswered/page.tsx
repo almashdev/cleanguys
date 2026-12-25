@@ -3,6 +3,7 @@ import { COPY, sla, wait } from '@/features/staff-ops/copy';
 import { Card, Empty, PageTitle, when } from '@/features/staff/ui';
 import { door, showable } from '@/lib/db';
 import { requireStaff } from '@/server/session';
+import { phoneDisplay } from '@/server/facts';
 
 // From CarmaCars Unanswered (1061): every new lead and every text with no reply, oldest first, late ones marked.
 interface Row { kind: 'lead' | 'text'; ref: string; who: string; since: string; preview: string; url: string; minutes: number; late: boolean; phone: string | null }
@@ -21,7 +22,7 @@ export default async function Unanswered() {
             {v.rows.map((r) => (
               <li key={`${r.kind}-${r.ref}`} className="flex flex-wrap items-center justify-between gap-3 py-3">
                 <div className="min-w-0">
-                  <p className="font-semibold text-slate-900">{r.who} <span className="text-sm font-normal text-slate-700">· {r.kind === 'lead' ? 'New lead' : 'Text'} · since {when(r.since)}</span></p>
+                  <p className="font-semibold text-slate-900">{r.who === r.phone ? phoneDisplay(r.who) : r.who} <span className="text-sm font-normal text-slate-700">· {r.kind === 'lead' ? 'New lead' : 'Text'} · since {when(r.since)}</span></p>
                   <p className="break-words text-sm text-slate-700">{r.preview}</p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">

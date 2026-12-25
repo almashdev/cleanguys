@@ -2,12 +2,13 @@ import { useEffect, useState } from 'react';
 import { Button, Card, Field, H1, H2, P } from '@almash/kit/native-app/ui';
 import { clearRole } from '../../session';
 import { Check, Form, Loaded, Msg, cl, useAct, useLoad } from './parts';
+import { phoneText } from '../../ui/phone';
 
 /** Settings: your details and text choice, and delete my account (the website's /account/settings). */
 export function AccountSettings() {
   const s = useLoad(cl.account); const save = useAct(); const del = useAct();
   const [f, setF] = useState({ name: '', phone: '', address: '', city: '', texts_on: true, birthday: '' }); const [confirm, setConfirm] = useState('');
-  useEffect(() => { const c = s.data?.customer; if (c) setF({ name: c.name ?? '', phone: c.phone ?? '', address: c.address ?? '', city: c.city ?? '', texts_on: c.texts_on ?? true, birthday: c.birthday ?? '' }); }, [s.data]);
+  useEffect(() => { const c = s.data?.customer; if (c) setF({ name: c.name ?? '', phone: phoneText(c.phone ?? ''), address: c.address ?? '', city: c.city ?? '', texts_on: c.texts_on ?? true, birthday: c.birthday ?? '' }); }, [s.data]);
   const set = (k: 'name' | 'phone' | 'address' | 'city' | 'birthday') => (v: string) => setF((x) => ({ ...x, [k]: v }));
   return (
     <Loaded s={s}>{(a) => (

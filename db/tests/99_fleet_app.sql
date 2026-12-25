@@ -60,6 +60,9 @@ select test.throws('an empty message is refused', $$select public.server('fleet_
 select test.throws('an unknown op is refused', $$select public.server('fleet_app', jsonb_build_object('op', 'drop', 'session', pg_temp.sha('s-a')))$$, 'not assigned');
 select public.server('fleet_app', jsonb_build_object('op', 'account_save', 'name', 'Fleet A2', 'phone', '416', 'services', '["window_cleaning"]'::jsonb, 'service_areas', '["Ajax"]'::jsonb, 'session', pg_temp.sha('s-a')));
 select test.eq('the account saves', public.server('fleet_app', jsonb_build_object('op', 'account', 'session', pg_temp.sha('s-a'))) ->> 'name', 'Fleet A2');
+select test.eq('a number the rule does not know stays as typed', (select phone from public.cleanguys_fleets where id = test.id('fleet:fa')), '416');
+select public.server('fleet_app', jsonb_build_object('op', 'account_save', 'name', 'Fleet A2', 'phone', U&'(416)\00A0555\20110144', 'services', '["window_cleaning"]'::jsonb, 'service_areas', '["Ajax"]'::jsonb, 'session', pg_temp.sha('s-a')));
+select test.eq('a phone number is stored in one shape', (select phone from public.cleanguys_fleets where id = test.id('fleet:fa')), '+14165550144');
 select test.eq('and does not touch another company', (select name from public.cleanguys_fleets where id = test.id('fleet:fb')), 'Fleet B');
 select test.throws('an empty name is refused', $$select public.server('fleet_app', jsonb_build_object('op', 'account_save', 'name', ' ', 'session', pg_temp.sha('s-a')))$$, 'business name');
 select test.throws('a logo key must be the server''s own', $$select public.server('fleet_app', jsonb_build_object('op', 'account_save', 'name', 'X', 'logo_key', 'other/x.jpg', 'session', pg_temp.sha('s-a')))$$, 'logo did not save');

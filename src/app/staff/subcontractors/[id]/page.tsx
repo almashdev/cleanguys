@@ -9,6 +9,7 @@ import { closeFlag, decideSub, flagSub, reviewDocument, setSubStatus } from '@/s
 import { requireStaff } from '@/server/session';
 import { DataCheckPopup, type Issue } from '@/features/checks/DataCheckPopup';
 import { answerDataCheck, remindDataCheck } from '@/server/actions/staff';
+import { phoneDisplay } from '@/server/facts';
 
 interface Sub {
   id: string; name: string; status: string; paused_reason: string | null; decline_reason: string | null; contact_name: string | null; legal_name: string | null; business_number: string | null; email: string; phone: string | null;
@@ -101,7 +102,7 @@ export default async function SubPage({ params }: { params: Promise<{ id: string
             <dl className="space-y-1 text-sm">
               <div><dt className="inline text-slate-700">Legal name: </dt><dd className="inline">{s.legal_name ?? 'not given'}</dd></div>
               <div><dt className="inline text-slate-700">Business number: </dt><dd className="inline">{s.business_number ?? 'not given'}</dd></div>
-              <div><dt className="inline text-slate-700">Contact: </dt><dd className="inline">{s.contact_name ?? ''} · {s.email} · {s.phone ?? ''}</dd></div>
+              <div><dt className="inline text-slate-700">Contact: </dt><dd className="inline">{s.contact_name ?? ''} · {s.email} · {phoneDisplay(s.phone ?? '')}</dd></div>
               <div><dt className="inline text-slate-700">Address: </dt><dd className="inline">{[s.address, s.city, s.postal].filter(Boolean).join(', ') || 'not given'}</dd></div>
               <div><dt className="inline text-slate-700">Services: </dt><dd className="inline">{s.services.join(', ')}</dd></div>
               <div><dt className="inline text-slate-700">Areas: </dt><dd className="inline">{s.areas.join(', ')}</dd></div>

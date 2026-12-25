@@ -8,6 +8,7 @@ import { planNote, planShown, type SitePlan } from '@/features/subs/plan';
 import { paymentsReady } from '@/integrations/payments';
 import { checkDomain, publishSite, saveSite, setDomain } from '@/server/actions/sub';
 import { subCall } from '@/server/sub';
+import { phoneDisplay } from '@/server/facts';
 
 interface Site extends SitePlan {
   on: boolean; company_status: string; root: string | null; fee_pct: number; service_limit: number | null;
@@ -81,7 +82,7 @@ export default async function MySite() {
               <label className="text-sm font-semibold">Name clients know you by<input name="brand_name" required maxLength={60} defaultValue={s?.brand_name ?? ''} className={input} /></label>
               <label className="text-sm font-semibold">Site name (small letters and dashes){d.root ? <span className="font-normal"> for name.{d.root}</span> : null}<input name="slug" required maxLength={40} pattern="[a-z0-9-]+" defaultValue={s?.slug ?? ''} className={input} /></label>
               <label className="text-sm font-semibold">Main colour<input name="color" type="color" defaultValue={s?.color ?? '#1e40af'} className={`${input} h-11 w-24`} /></label>
-              <label className="text-sm font-semibold">Phone on the site<input name="phone" type="tel" defaultValue={s?.phone ?? ''} className={input} /></label>
+              <label className="text-sm font-semibold">Phone on the site<input name="phone" type="tel" defaultValue={phoneDisplay(s?.phone ?? '')} className={input} /></label>
               <label className="text-sm font-semibold">Email clients write to<input name="email" type="email" required defaultValue={s?.email ?? ''} className={input} /></label>
               <label className="text-sm font-semibold sm:col-span-2">One line about you<input name="tagline" maxLength={120} defaultValue={s?.tagline ?? ''} className={input} /></label>
               <label className="text-sm font-semibold sm:col-span-2">About your company<textarea name="about" maxLength={1500} rows={4} defaultValue={s?.about ?? ''} className={`${input} py-2`} /></label>

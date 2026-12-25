@@ -8,6 +8,7 @@ import { Card, Empty, PageTitle, Pill } from '@/features/staff/ui';
 import { saveDeskFee } from '@/server/actions/admin-desk';
 import { decideApplication, setSubStatus } from '@/server/actions/subs-staff';
 import { requireAdmin } from '@/server/session';
+import { phoneDisplay } from '@/server/facts';
 
 const C = ADMIN_COPY.fleets;
 
@@ -41,7 +42,7 @@ export default async function AdminFleetsPage() {
             <ul className="divide-y divide-slate-200" data-testid="desk-crews">{crews.map((f) => (
               <li key={f.id} className="space-y-3 py-4 first:pt-0 last:pb-0">
                 <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="text-base font-bold text-slate-900">{f.name}</h3><Pill value={f.status} /></div>
-                <p className="break-words text-sm text-slate-700">{f.owner_email}{f.phone ? ` · ${f.phone}` : ''}</p>
+                <p className="break-words text-sm text-slate-700">{f.owner_email}{f.phone ? ` · ${phoneDisplay(f.phone)}` : ''}</p>
                 <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                   <Fact label={C.cols.fee}>{f.platform_fee_pct}</Fact>
                   <Fact label={C.cols.rating}>{f.rating ? `${f.rating} (${f.review_count ?? 0})` : C.notSet}</Fact>

@@ -30,6 +30,6 @@ export interface Catalogue { services: CatalogueService[]; areas: CatalogueArea[
 export const catalogue = cache(async (): Promise<Catalogue> => sharedRead('catalogue', () => server<Catalogue>('catalogue')));
 
 export const phoneDisplay = (e164: string): string => {
-  const d = e164.replace(/\D/g, '').slice(-10);
+  const d = e164.replace(/\D/g, '').replace(/^1(?=\d{10}$)/, '');
   return d.length === 10 ? `(${d.slice(0, 3)}) ${d.slice(3, 6)}-${d.slice(6)}` : e164;
 };

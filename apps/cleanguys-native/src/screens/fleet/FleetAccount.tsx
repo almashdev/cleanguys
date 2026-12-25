@@ -9,6 +9,7 @@ import { Problem, useLoad } from '../partners/hooks';
 import { pickImage } from '../partners/media';
 import { fleetAlertsOff, fleetAlertsOn } from './alerts';
 import { fleet, useFleetCopy } from './data';
+import { phoneText } from '../../ui/phone';
 
 /** "north-york" as "North York", for a place. */
 const areaWord = (s: string) => s.split(/[_-]+/).map(words).join(' ');
@@ -21,7 +22,7 @@ export function FleetAccount() {
   const [name, setName] = useState(''); const [phone, setPhone] = useState(''); const [services, setServices] = useState<string[]>([]); const [areas, setAreas] = useState<string[]>([]);
   const [logo, setLogo] = useState<string | null>(null); const [logoB64, setLogoB64] = useState<string | undefined>();
   const [saving, setSaving] = useState(false); const [saved, setSaved] = useState(false); const [msg, setMsg] = useState<{ kind: 'ok' | 'bad' | 'warn'; text: string } | null>(null); const [out, setOut] = useState(false);
-  useEffect(() => { if (a) { setName(a.name); setPhone(a.phone); setServices(a.services); setAreas(a.service_areas); setLogo(a.logo_url); } }, [a]);
+  useEffect(() => { if (a) { setName(a.name); setPhone(phoneText(a.phone ?? '')); setServices(a.services); setAreas(a.service_areas); setLogo(a.logo_url); } }, [a]);
 
   async function pickLogo() {
     const p = await pickImage('library'); if (!p.ok) { if (p.message) setMsg({ kind: 'bad', text: p.message }); return; }

@@ -4,6 +4,7 @@ import { space } from '@almash/kit/native-app/theme';
 import { telUrl, type Unanswered } from '../../api/staff-ops';
 import { Pill, ListPage, useOpen, when } from '../staff/parts';
 import { useOps } from './parts';
+import { phoneText } from '../../ui/phone';
 
 // The site's /staff/unanswered: every new lead and every text with no reply, oldest first, late ones marked.
 type Row = Unanswered['rows'][number] & { wait: string };
@@ -17,7 +18,7 @@ export function StaffUnanswered() {
         const go = open(x.url);
         return (
           <Card>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: space.s }}><P>{x.who}</P><Pill value={x.late ? 'hot' : 'waiting'} /></View>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: space.s }}><P>{x.who === x.phone ? phoneText(x.who) : x.who}</P><Pill value={x.late ? 'hot' : 'waiting'} /></View>
             <P quiet>{`${x.kind === 'lead' ? 'New lead' : 'Text'} · since ${when(x.since)} · ${x.wait}`}</P>
             <P>{x.preview}</P>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>

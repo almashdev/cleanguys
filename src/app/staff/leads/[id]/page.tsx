@@ -11,6 +11,7 @@ import { dollars } from '@/lib/money';
 import { requireStaff } from '@/server/session';
 import { RequestBits, type RequestInfo } from '@/features/quote/RequestBits';
 import { staffTierLine, type RewardStatus } from '@/features/client/rewards';
+import { phoneDisplay } from '@/server/facts';
 
 interface Detail {
   rewards: RewardStatus | null;
@@ -58,7 +59,7 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
           </Card>
           <Card title="Contact">
             <dl className="grid gap-3 text-sm sm:grid-cols-2">
-              <div><dt className="text-slate-700">Phone</dt><dd className="font-semibold">{l.phone ?? 'Not given'}</dd></div>
+              <div><dt className="text-slate-700">Phone</dt><dd className="font-semibold">{l.phone ? phoneDisplay(l.phone) : 'Not given'}</dd></div>
               <div><dt className="text-slate-700">Email</dt><dd className="font-semibold">{l.email ? <LeadEmailBox to={l.email} send={emailLead.bind(null, l.id)} /> : 'Not given'}</dd></div>
               <div><dt className="text-slate-700">City</dt><dd className="font-semibold">{[l.city, l.postal].filter(Boolean).join(', ') || 'Not given'}</dd></div>
               <div><dt className="text-slate-700">Service area</dt><dd className="font-semibold">{l.in_service_area === true ? 'Inside' : l.in_service_area === false ? 'Outside the service area' : 'Not known yet'}</dd></div>
