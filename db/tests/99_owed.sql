@@ -226,6 +226,8 @@ select test.eq('and paying what it asks closes it', (select status from public.c
 
 -- who approves the refund of a lower price, and what they approve
 insert into v select 'own', pg_temp.invoiced(pg_temp.booked('own.owed@example.test', 5), true);
+-- one transaction gives both payments the same time: this order splits the refund over the two of them
+update app.payment set created_at = created_at + interval '1 day' where reference = any (app.job_refs((select id from v where k = 'own'))) and amount_cents = 28250;
 select pg_temp.d('ja', 'staff_do', 'job_charge_add', jsonb_build_object('job_id', (select id from v where k = 'own'), 'kind', 'less', 'label', 'Half was done', 'amount', '700'));
 select test.eq('who took the price down is who asked', (select s.name from app.refund_ask a join app.staff s on s.id = a.asked_by where a.job_id = (select id from v where k = 'own') and a.status = 'waiting' limit 1), 'Jo Admin');
 create function pg_temp.approve(p_who text, p_job uuid, p_amount text) returns text language sql as $$ select format('select pg_temp.d(%L, ''staff_do'', ''refund_decide'', %L)', p_who, jsonb_strip_nulls(jsonb_build_object('id', (select id from app.refund_ask where job_id = p_job and status = 'waiting' order by amount_cents desc limit 1), 'approve', true, 'amount', p_amount))) $$;
