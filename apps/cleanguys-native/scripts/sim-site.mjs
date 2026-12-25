@@ -4,6 +4,7 @@
 // the widget and the card draw what the site answers, whoever's day it is.
 import { createServer } from 'node:http';
 import { glanceView } from '../../../src/features/mobile/glance-view.ts';
+import { HERO, TRUST } from '../../../src/features/site-pages/copy.ts';
 
 const MIN = 60_000;
 const at = (m) => new Date(Date.now() + m * MIN).toISOString();
@@ -28,11 +29,17 @@ export const people = [
   { who: 'nothing', home: 'All clear', live: null }
 ];
 
+// the first tab of the app is the site's home page: a short one, in the shape of src/features/site-pages/doc.ts
+const HOME = { path: '/', title: 'CleanGuys', trail: [], blocks: [
+  { type: 'hero', eyebrow: HERO.chip, title: HERO.titleLead, accent: HERO.titleAccent, lead: HERO.lead, points: [...HERO.points], actions: [{ label: HERO.estimate, href: '/quote', kind: 'primary' }] },
+  { type: 'chips', items: TRUST.map((label) => ({ label })) }
+] };
 const crewRow = (j) => ({ id: j.id, job_number: j.number, status: j.status, service: j.service, city: 'Toronto', date: j.at.slice(0, 10), start: '09:00', end: '11:00', payout_cents: 18000 });
 export async function serve(port) {
   let who = people[0].who;
   const answers = {
     '/meta': () => ({ version: 1, min_build: 1, site: 'https://cleanguys.ca', help: '', privacy: '', terms: '', create_account: '', services: [] }),
+    '/pages/home': () => HOME,
     '/auth/crew/finish': () => ({ token: 'saved-crew-token', expires_in_days: 30 }),
     '/crew/home': () => { const f = DAYS[who](); const jobs = f.kind === 'crew' ? f.jobs.map(crewRow) : []; return { company: { name: 'Example Crew', status: 'active' }, offers: [], today: jobs.slice(0, 1), upcoming: jobs.slice(1) }; },
     '/crew/glance': () => { const v = glanceView(DAYS[who]()); if (v.refused.length) console.log(`::error::${who}: ${v.refused.join('; ')}`); return { view: v.view, showing: null, seen: [] }; }
@@ -40,9 +47,13 @@ export async function serve(port) {
   const server = createServer((req, res) => {
     const path = new URL(req.url, 'http://x').pathname.replace('/api/m/v1', '');
     console.log(`${req.method} ${path}${answers[path] ? '' : ' (no saved answer)'}`);
+    // an error the app reports is a line of the run's log
+    if (path === '/api/client-error') { let b = ''; req.on('data', (d) => { b += d; }).on('end', () => { console.log(`::error::the app reported ${b.slice(0, 1500)}`); res.end('{}'); }); return; }
     req.resume(); res.setHeader('content-type', 'application/json');
-    res.end(JSON.stringify({ ok: true, data: answers[path]?.() ?? {} }));
+    // as the real site: a path without an answer is a refusal, never an empty page that the app cannot draw
+    if (!answers[path]) { res.statusCode = 404; res.end(JSON.stringify({ ok: false, code: 'not_found', error: 'That was not found.' })); return; }
+    res.end(JSON.stringify({ ok: true, data: answers[path]() }));
   });
   await new Promise((r) => { server.listen(port, r); });
-  return { show: (w) => { who = w; }, close: () => new Promise((r) => { server.closeAllConnections(); server.close(r); }) };
+  return { port: server.address().port, show: (w) => { who = w; }, close: () => new Promise((r) => { server.closeAllConnections(); server.close(r); }) };
 }
