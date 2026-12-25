@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createServiceClient } from '@/lib/supabase/server'
-import { crewOf, storePrivate } from '@/server/legacy-portal'
+import { crewOf, storePrivate, withSignedUrls } from '@/server/legacy-portal'
 
 // A crew adds a before or after photo to one of ITS jobs. The file type is read from the bytes, the key is made by
 // the server, and the file is private: pages show it through a short-lived signed link.
@@ -17,7 +17,9 @@ export async function POST(request: NextRequest) {
   if (!job) return NextResponse.json({ error: 'That job is not assigned to your crew.' }, { status: 404 })
   const saved = await storePrivate(file, `job-photos/${photoType}`)
   if (!saved.ok) return NextResponse.json({ error: saved.message }, { status: 422 })
-  const { data: photo, error } = await db.from('cleanguys_job_photos').insert({ job_id: jobId, fleet_id: crew.fleet.id, photo_type: photoType, storage_key: saved.key }).select().single()
+  const { data: photo, error } = await db.from('cleanguys_job_photos').insert({ job_id: jobId, fleet_id: crew.fleet.id, photo_type: photoType, storage_key: saved.key }).select('id, photo_type, uploaded_at, storage_key, url').single()
   if (error) return NextResponse.json({ error: 'The photo could not be saved. Try again.' }, { status: 500 })
-  return NextResponse.json({ photo })
+  const [shown] = await withSignedUrls([photo])
+  if (!shown) return NextResponse.json({ error: 'The photo is saved. Open the job again to see it.' }, { status: 503 })
+  return NextResponse.json({ photo: shown })
 }

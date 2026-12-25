@@ -1,4 +1,6 @@
-import { createClient } from '@/lib/supabase/server'
+import { redirect } from 'next/navigation'
+import { createServiceClient } from '@/lib/supabase/server'
+import { CREW_JOB_COLUMNS, crewOf } from '@/server/legacy-portal'
 import { FLEET_COPY, FLEET_JOB_FILTERS } from '@/features/site-pages/fleet'
 
 const STATUS_COLORS: Record<string, string> = {
@@ -17,19 +19,14 @@ export default async function FleetJobsPage({
   searchParams: Promise<{ status?: string }>
 }) {
   const params = await searchParams
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-
-  const { data: fleet } = await supabase
-    .from('cleanguys_fleets')
-    .select('id')
-    .eq('owner_email', user!.email!)
-    .single()
+  const crew = await crewOf()
+  if (!crew) redirect('/account')
+  const supabase = createServiceClient()
 
   let query = supabase
     .from('cleanguys_jobs')
-    .select('*')
-    .eq('fleet_id', fleet!.id)
+    .select(CREW_JOB_COLUMNS)
+    .eq('fleet_id', crew.fleet.id)
     .order('scheduled_date', { ascending: false })
 
   if (params.status) query = query.eq('status', params.status)

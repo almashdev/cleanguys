@@ -1,25 +1,13 @@
-import { createClient } from '@/lib/supabase/server'
+import { redirect } from 'next/navigation'
+import { createServiceClient } from '@/lib/supabase/server'
+import { CREW_JOB_COLUMNS, crewOf } from '@/server/legacy-portal'
 import { FLEET_COPY } from '@/features/site-pages/fleet'
 
 export default async function FleetDashboard() {
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-
-  const { data: fleet } = await supabase
-    .from('cleanguys_fleets')
-    .select('id, name, plan')
-    .eq('owner_email', user!.email!)
-    .single()
-
-  if (!fleet) {
-    return (
-      <div className="text-center py-20">
-        <p className="text-gray-500 mb-4">Your fleet account is being set up.</p>
-        <a href="/fleet/account" className="text-blue-600 hover:underline text-sm">Finish your crew account setup</a>
-      </div>
-    )
-  }
-
+  const crew = await crewOf()
+  if (!crew) redirect('/account')
+  const supabase = createServiceClient()
+  const fleet = crew.fleet
   const today = new Date().toISOString().split('T')[0]
   const firstOfMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString()
   const lastMonth = new Date(new Date().getFullYear(), new Date().getMonth() - 1, 1).toISOString()
@@ -30,19 +18,14 @@ export default async function FleetDashboard() {
     { data: upcomingJobs },
     { data: thisMonthJobs },
     { data: lastMonthJobs },
-    { data: pendingMessages },
   ] = await Promise.all([
-    supabase.from('cleanguys_jobs').select('*').eq('fleet_id', fleet.id).eq('scheduled_date', today),
-    supabase.from('cleanguys_jobs').select('*').eq('fleet_id', fleet.id)
+    supabase.from('cleanguys_jobs').select(CREW_JOB_COLUMNS).eq('fleet_id', fleet.id).eq('scheduled_date', today),
+    supabase.from('cleanguys_jobs').select(CREW_JOB_COLUMNS).eq('fleet_id', fleet.id)
       .gt('scheduled_date', today).in('status', ['scheduled', 'assigned']).order('scheduled_date').limit(5),
     supabase.from('cleanguys_jobs').select('fleet_payout_cad').eq('fleet_id', fleet.id)
       .eq('status', 'paid').gte('updated_at', firstOfMonth),
     supabase.from('cleanguys_jobs').select('fleet_payout_cad').eq('fleet_id', fleet.id)
       .eq('status', 'paid').gte('updated_at', lastMonth).lt('updated_at', firstOfThisMonth),
-    supabase.from('cleanguys_messages').select('id', { count: 'exact', head: true })
-      .in('job_id',
-        (await supabase.from('cleanguys_jobs').select('id').eq('fleet_id', fleet.id)).data?.map((j: { id: string }) => j.id) ?? []
-      ),
   ])
 
   const thisMonthEarnings = (thisMonthJobs ?? []).reduce((s: number, j: { fleet_payout_cad: number }) => s + (j.fleet_payout_cad ?? 0), 0)
