@@ -11,7 +11,7 @@
     "test": "node --test --experimental-strip-types --no-warnings src/*.test.ts src/api/*.test.ts src/ui/*.test.ts"
   },
   "dependencies": {
-    "@almash/kit": "github:almashdev/almash#kit-v0.60.1",
+    "@almash/kit": "github:almashdev/almash#kit-v0.60.3",
     "@expo/app-integrity": "~58.0.2",
     "@maplibre/maplibre-react-native": "^11.5.2",
     "@react-native-firebase/app": "^27.1.1",
