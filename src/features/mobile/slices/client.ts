@@ -6,6 +6,7 @@ import { documents, esignDb } from '@/integrations/esign';
 import { payDb, payments } from '@/integrations/payments';
 import { env } from '@/lib/env';
 import { rt } from '@/lib/runtime-env';
+import { serverFetch } from '@/lib/supabase/auth-fetch';
 import { QUOTE_ASKS, QUOTE_SERVICES } from '@/lib/quote-options';
 import { quoteExtras } from '@/server/capture';
 import { Refusal, server } from '@/lib/db';
@@ -88,7 +89,7 @@ const SLOW = 'That is a lot of tries in a short time. Wait a little and try agai
 const NO_CARDS = 'Card payments are not available right now. Pay by Interac e-Transfer: reply to your email and we will send the details.';
 const supa = () => {
   const url = rt('NEXT_PUBLIC_SUPABASE_URL'); const key = rt('NEXT_PUBLIC_SUPABASE_ANON_KEY');
-  return url && key ? createSupabase(url, key, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } }) : null;
+  return url && key ? createSupabase(url, key, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }, global: { fetch: serverFetch } }) : null;
 };
 const tokens = (s: { access_token: string; refresh_token: string; expires_in: number }) => ({ token: s.access_token, refresh_token: s.refresh_token, expires_in: s.expires_in });
 const notFound = (what: string) => fail(`${what} was not found.`, 'not_found', 404);
