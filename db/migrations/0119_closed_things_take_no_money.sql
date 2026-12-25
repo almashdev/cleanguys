@@ -1,4 +1,4 @@
--- 0099 A thing that is closed takes no money. 0098 lets go of a card on a closed link; here the links themselves close with
+-- 0119 A thing that is closed takes no money. 0098 lets go of a card on a closed link; here the links themselves close with
 -- what they were for: a void or paid invoice, a quote that was declined, expired, withdrawn or priced again, a cancelled job
 -- and a tip that was replaced. The settle and book functions refuse the same states as a second guard, and money that
 -- arrives all the same is never booked on old facts: Finance gets one to-do and a way to match it or mark it given back.
@@ -192,4 +192,4 @@ end $$;
 
 -- links open right now for something already closed
 update app.payment_request set status = 'canceled' where status = 'open' and kind = 'charge' and not app.payreq_payable(reference);
-update app.schema_marker set version = 99, applied_at = now();
+update app.schema_marker set version = 119, applied_at = now();

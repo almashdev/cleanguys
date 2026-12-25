@@ -113,7 +113,7 @@ async function indexNow(): Promise<void> {
   await server('indexnow_result', { ok, retry_after: retry && /^\d+$/.test(retry) ? retry : '', urls: q.urls });
 }
 
-/** Pro on partner sites (0111): renewals from the card on file, plans that end, answers that were lost. Nothing is charged while cards are off. */
+/** Pro on partner sites (0131): renewals from the card on file, plans that end, answers that were lost. Nothing is charged while cards are off. */
 export const plansDue = () => renewDue(payDb, { charge: paymentsReady() ? planCharge(payments().adapter, payDb) : null });
 
 /** The forecast around the jobs of the next days. A service that does not answer changes nothing: the last forecast
@@ -179,7 +179,7 @@ export const JOBS: readonly Job[] = [
   // subcontractors (0037): offers that ran out, documents near or past expiry; approved payouts after their hold
   { name: 'sub_watch', every: 5, run: () => server('job_sub_watch') },
   { name: 'photo_watch', every: 60, run: () => server('job_photo_watch') },
-  // the forecast for outdoor jobs (0108), before the day starts and in the afternoon before the next one
+  // the forecast for outdoor jobs (0128), before the day starts and in the afternoon before the next one
   { name: 'weather_morning', dailyAt: '06:10', run: () => readWeather() },
   { name: 'weather_afternoon', dailyAt: '15:10', run: () => readWeather() },
   { name: 'recurring', every: 60, run: () => server('job_recurring') },

@@ -14,7 +14,7 @@ interface View { first_name: string; code: string; link: string; active: boolean
   lines: Array<{ on: string; service: string; cents: number }>; payouts: Array<{ cents: number; sent: boolean; on: string }> }
 const signed = (c: number) => (c < 0 ? `-${dollars(-c)}` : dollars(c));
 
-// A referral partner's own page (0109), opened by the private link in the email: numbers, never who the client is.
+// A referral partner's own page (0129), opened by the private link in the email: numbers, never who the client is.
 export default async function MyReferrals({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
   if (!/^[0-9a-f-]{36}$/.test(token)) notFound();

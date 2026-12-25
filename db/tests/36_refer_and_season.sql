@@ -1,5 +1,5 @@
 select test.suite('36 refer a friend and seasonal reminders');
--- 0106: the friend's percent on the first quote, the client's code when that job is paid, no self-referral, one a friend,
+-- 0126: the friend's percent on the first quote, the client's code when that job is paid, no self-referral, one a friend,
 -- a yearly limit; reminders only with consent, once a service a year, off by default
 \ir _jobs.psql
 create function pg_temp.code_of(p_email text) returns text language sql as $$ select split_part(app.client_refer(p_email) ->> 'url', 'friend=', 2) $$;

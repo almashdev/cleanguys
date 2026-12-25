@@ -1,4 +1,4 @@
--- 0103 A quote request can hold several services, a few answers about the property, up to six photos and access notes (REQ-068).
+-- 0123 A quote request can hold several services, a few answers about the property, up to six photos and access notes (REQ-068).
 -- service_slug stays the first service ticked, so every older caller keeps working. Access notes (a gate code) are for the crew that has
 -- the job: they are never in an email, a text, an alert, a To-do or a staff list, and staff only see that there are some.
 create function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) returns void language plpgsql as $$
@@ -195,4 +195,4 @@ select pg_temp.patch_fn('app.client_delete(jsonb)'::regprocedure, $o$  update ap
   insert into app.quote_upload (key, request_id, created_at) select k, r.id, '-infinity'::timestamptz from app.quote_request r, unnest(r.photo_keys) k where r.email = v_email on conflict do nothing;
   update app.quote_request set photo_keys = '{}', access_notes = null, updated_at = now() where email = v_email;$new$);
 
-update app.schema_marker set version = 103, applied_at = now();
+update app.schema_marker set version = 123, applied_at = now();

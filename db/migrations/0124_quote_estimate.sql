@@ -1,4 +1,4 @@
--- 0104 An instant price range before a request is sent (REQ-068). Only for services whose rates an Admin has filled in: with no base
+-- 0124 An instant price range before a request is sent (REQ-068). Only for services whose rates an Admin has filled in: with no base
 -- price or no spread nothing is worked out and nothing is shown. The written quote stays the price.
 create function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) returns void language plpgsql as $$
 declare d text := pg_get_functiondef(p_sig);
@@ -120,4 +120,4 @@ select pg_temp.patch_fn('app.my_request(jsonb)'::regprocedure, $o$'details', q.d
 select pg_temp.patch_fn('app.lead_get(jsonb)'::regprocedure, $o$'details', q.details,$o$, $new$'details', q.details, 'estimate', q.estimate,$new$);
 select pg_temp.patch_fn('app.quote_get(jsonb)'::regprocedure, $o$'details', r.details,$o$, $new$'details', r.details, 'estimate', r.estimate,$new$);
 
-update app.schema_marker set version = 104, applied_at = now();
+update app.schema_marker set version = 124, applied_at = now();

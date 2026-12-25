@@ -1,4 +1,4 @@
--- 0113 REQ-112: the Live map. Staff who work leads (Admin and Sales) see the visitors on the site now, today and in the last 7 days on
+-- 0133 REQ-112: the Live map. Staff who work leads (Admin and Sales) see the visitors on the site now, today and in the last 7 days on
 -- a street map, with leads and jobs. Kit 0.54.0 sql/live-map.sql.tmpl filled for CleanGuys, plus app.live_map_pins from its own leads
 -- and jobs. A place is rounded to about 1 km; no name, email, phone, network address or amount is on the map; visits go after 8 days.
 -- The site reaches it only through public.server (visit_seen, live_map_data) and public.door (staff_read:live_map): no grant to
@@ -177,4 +177,4 @@ select slug, version + 1, title, replace(body_md, $o$
 do $$ begin
   if (select body_md from app.legal_text where slug = 'privacy' order by version desc limit 1) not like '%The area a visit comes from%' then raise exception 'the privacy text has no line on the area of a visit'; end if;
 end $$;
-update app.schema_marker set version = 113, applied_at = now();
+update app.schema_marker set version = 133, applied_at = now();

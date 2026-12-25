@@ -1,4 +1,4 @@
--- 0107 REQ-068: after the job. Book again, report a problem, and the documents list.
+-- 0127 REQ-068: after the job. Book again, report a problem, and the documents list.
 --   1. Book again: one tap on a finished job sends a new quote request with the same service, address and work. A second tap
 --      within a day gives the same request back.
 --   2. Report a problem: within a set number of days after the job, with photos. It is a job_issue like the ones crews
@@ -272,4 +272,4 @@ begin
     execute format('revoke all on function %s from public, anon, authenticated', f);
   end loop;
 end $$;
-update app.schema_marker set version = 107, applied_at = now();
+update app.schema_marker set version = 127, applied_at = now();

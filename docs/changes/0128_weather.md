@@ -1,4 +1,4 @@
-# 0108: Weather for outdoor jobs (REQ-068)
+# 0128: Weather for outdoor jobs (REQ-068)
 
 - Twice a day (06:10 and 15:10) the minute tick reads the forecast around the jobs of the next seven days in one request and keeps it by city (`app.weather_day`). No answer means no flags; nothing else depends on it.
 - Limits are settings per service: rain chance for driveway sealing and pressure washing, coldest night for sealing, wind for windows and gutters. An empty value is no limit.

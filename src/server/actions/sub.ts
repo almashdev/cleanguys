@@ -170,7 +170,7 @@ export async function publishSite(_: SubState, f: FormData): Promise<SubState> {
   const live = str(f, 'live') === 'yes';
   return run('wl_site_publish', { live }, live ? COPY.site.publishedLive : COPY.site.publishedDraft, ['/subcontractor/site']);
 }
-// ------------------------------------------------------------------ the own domain and Pro (0111): written, proven by a TXT record, served on Pro
+// ------------------------------------------------------------------ the own domain and Pro (0131): written, proven by a TXT record, served on Pro
 export async function setDomain(_: SubState, f: FormData): Promise<SubState> {
   return run('wl_domain_set', { domain: str(f, 'domain', 200) }, str(f, 'domain', 200) ? COPY.site.domainSaved : COPY.site.domainRemoved, ['/subcontractor/site']);
 }

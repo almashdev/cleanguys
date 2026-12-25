@@ -1,4 +1,4 @@
-# 0099: A thing that is closed takes no money (REQ-068)
+# 0119: A thing that is closed takes no money (REQ-068)
 
 An invoice cancelled while its card form was open turned paid when the card went through, and a declined, expired or withdrawn quote could still be booked by its open deposit link.
 

@@ -38,6 +38,6 @@ async function applyEvent(setup: ReturnType<typeof payments>, e: { id: string; t
   const link = o.object === 'payment_intent' ? o.metadata?.payment_request_id : undefined;
   if (link && /^[0-9a-f-]{36}$/.test(link) && typeof o.id === 'string' && ['payment_intent.amount_capturable_updated', 'payment_intent.succeeded'].includes(e.type)) {
     await settlePayLink(setup.adapter, payDb, { id: link, kind: 'charge', intent_id: o.id });   // a failure releases the event, so it is sent again
-    await planPaid(payDb, o.metadata?.reference ?? '');   // a plan's month (0111)
+    await planPaid(payDb, o.metadata?.reference ?? '');   // a plan's month (0131)
   }
 }

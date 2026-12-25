@@ -1,5 +1,5 @@
 select test.suite('35 gift cards');
--- 0105: off by default; bought through the pay link; the balance never below zero, also with two uses at once; used on a
+-- 0125: off by default; bought through the pay link; the balance never below zero, also with two uses at once; used on a
 -- quote and an invoice; refunds go back on the card; free, void and give back; the books balance and 2300 is what is owed
 \ir _jobs.psql
 create function pg_temp.bal(p_number text) returns integer language sql as $$ select balance_cents from app.gift_card where number = p_number $$;

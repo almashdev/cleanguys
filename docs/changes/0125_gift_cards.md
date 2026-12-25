@@ -1,4 +1,4 @@
-# 0105 Gift cards (REQ-068, P4)
+# 0125 Gift cards (REQ-068, P4)
 
 - Off by default (`gift_cards_on`). `/gift-cards` sells one through the pay page; it is emailed on the day chosen at 9 in the morning, Toronto time. Amounts are settings ($25 to $500).
 - The balance is integer cents on `app.gift_card`, moved only by `app.gift_move_add` under a row lock, with a check that it is never below zero. Every move is in `app.gift_move`.
@@ -11,7 +11,7 @@
 
 Test: db/tests/35_gift_cards.sql (with two real sessions using one card at the same moment), tests/e2e/client-more.spec.ts.
 
-Schema marker 0105.
+Schema marker 0125.
 
 ## For clients
 - Use a gift card on your quote or invoice, all at once or a part at a time.

@@ -1,4 +1,4 @@
--- 0112 A setting keeps its type (almash REQ-068). The Settings page sends one text box, so a list saved there (tip choices,
+-- 0132 A setting keeps its type (almash REQ-068). The Settings page sends one text box, so a list saved there (tip choices,
 -- balance reminders, academy reminders, dispute alerts, games) was stored as a text and the pages that read a list stopped working.
 -- The database now reads what was typed into the type the setting has, or says in plain words what it needs.
 create function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) returns void language plpgsql as $$
@@ -64,8 +64,8 @@ begin
     where jsonb_typeof(s.value) <> 'array' loop
     begin v := app.setting_fit(r.key, r.std, r.value); exception when raise_exception then v := r.std; end;
     update app.settings set value = v, updated_at = now() where key = r.key;
-    insert into app.audit_log (actor, action, subject, detail) values ('migration 0112', 'setting_set', r.key, jsonb_build_object('old', r.value, 'new', v));
+    insert into app.audit_log (actor, action, subject, detail) values ('migration 0132', 'setting_set', r.key, jsonb_build_object('old', r.value, 'new', v));
   end loop;
 end $$;
 
-update app.schema_marker set version = 112, applied_at = now();
+update app.schema_marker set version = 132, applied_at = now();

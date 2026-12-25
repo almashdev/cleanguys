@@ -8,7 +8,7 @@ export interface Facts {
   mailing_address: string; hours_line: string; price_from_show: boolean; cookie_notice_on: boolean; reviews_google_url: string; reviews_homestars_url: string;
   /** The Interac e-Transfer email the pay page shows while card payments are off (0057). */
   etransfer_email: string;
-  /** How many photos a client can add to a quote request (0103). */
+  /** How many photos a client can add to a quote request (0123). */
   quote_photos_max: number;
 }
 // What the pages show when the database cannot be read at build time or during an outage: the same public values the

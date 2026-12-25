@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { expectAccessible, signInAs, signInClient, sql, unique } from './helpers';
 import { nextStep } from './quote-form';
 
-// 0105 to 0107 (REQ-068) at 375 and 1440 with axe: a gift card bought, used and voided; a friend's link; the client's
+// 0125 to 0127 (REQ-068) at 375 and 1440 with axe: a gift card bought, used and voided; a friend's link; the client's
 // account after a job (book again, a problem with a photo, our answer and free visit, the documents) and the desks.
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
 const setting = (key: string, value: string) => sql(`update app.settings set value = '${value}' where key = '${key}'`);

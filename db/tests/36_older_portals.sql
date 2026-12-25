@@ -1,5 +1,5 @@
 select test.suite('36 older portals');
--- 0101: /admin and /fleet through the door. Who may call, one page's data each, the rules of every write, the payout of a finished job.
+-- 0121: /admin and /fleet through the door. Who may call, one page's data each, the rules of every write, the payout of a finished job.
 create function pg_temp.d(p_who text, p_call text, p_name text, p jsonb default '{}') returns jsonb language sql as $$ select public.door(test.id('staff:' || p_who), 'aal2', p_call, p_name, p) $$;
 create function pg_temp.f(p_email text, p_op text, p jsonb default '{}') returns jsonb language sql as $$ select public.server('fleet_web', p || jsonb_build_object('op', p_op, 'crew_email', p_email)) $$;
 insert into app.staff (id, email, name, role) values (test.id('staff:opa'), 'opa@example.test', 'Op Admin', 'admin'), (test.id('staff:opd'), 'opd@example.test', 'Op Dispatch', 'dispatch');

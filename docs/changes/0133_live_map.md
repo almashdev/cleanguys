@@ -1,4 +1,4 @@
-# 0113: the Live map (REQ-112, REQ-001)
+# 0133: the Live map (REQ-112, REQ-001)
 
 Visitors opens with a live street map for Admin and Sales: who is on the site now, today and in the last 7 days, with the leads and jobs of those days. It updates by itself, frames Ontario first, and a list beside it says the same in words. The phone app shows the same map where the build has MapLibre, else the list.
 
@@ -12,7 +12,7 @@ Visitors opens with a live street map for Admin and Sales: who is on the site no
 
 The places need Cloudflare's free managed transform "Add visitor location headers". The phone app needs a new store build for the street map.
 
-Migration: db/migrations/0113_live_map.sql
+Migration: db/migrations/0133_live_map.sql
 Test: `db/tests/99_live_map.sql`, `src/server/live-map.test.ts`, `src/features/mobile/slices/staff-ops.test.ts`. Rollback: none needed, the older site keeps working on this schema.
 
 ## For staff

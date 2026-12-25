@@ -1,4 +1,4 @@
--- 0111 Free and Pro for partner sites, and a partner's own domain proven by its own TXT record (almash REQ-115, REQ-041).
+-- 0131 Free and Pro for partner sites, and a partner's own domain proven by its own TXT record (almash REQ-115, REQ-041).
 --   1 the kit's plans.sql.tmpl (0.52.0), filled for CleanGuys: the subject is the fleet id of app.sub_site, the family is site
 --   2 what a plan opens on a partner site: the own domain, no "Powered by" line, every service, the logo in its emails
 --   3 the own domain: a TXT record with the company's own token; one company never takes or blocks another's domain
@@ -541,7 +541,7 @@ end $$;
 -- ================================================================ 2 what a plan opens on a partner site
 alter table app.sub_site add column before_plans boolean not null default false,
   add column domain_token text not null default 'cleanguys-site-' || replace(gen_random_uuid()::text, '-', '');
-comment on column app.sub_site.before_plans is 'The site keeps every service and no Powered by line on the free plan: it was made before 0111, or its company signed an agreement that promised them.';
+comment on column app.sub_site.before_plans is 'The site keeps every service and no Powered by line on the free plan: it was made before 0131, or its company signed an agreement that promised them.';
 update app.sub_site set before_plans = true where true;
 
 -- the monthly own domain of 0040: a site that still has one keeps it until it ends
@@ -720,4 +720,4 @@ begin
   end loop;
 end $$;
 
-update app.schema_marker set version = 111, applied_at = now();
+update app.schema_marker set version = 131, applied_at = now();

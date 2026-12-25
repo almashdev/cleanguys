@@ -1,4 +1,4 @@
--- 0101 The older portals on the door. /admin (dashboard, jobs, customers, invoices, money, crews) and /fleet read and wrote the
+-- 0121 The older portals on the door. /admin (dashboard, jobs, customers, invoices, money, crews) and /fleet read and wrote the
 -- cleanguys_* tables through the REST service, which no local or CI run has, so no test ever opened them. They now use the two
 -- entries of every newer page: public.door for an Admin, public.server for the signed-in crew company.
 --   desk_read         one page's data for an Admin, in the shape the site and the native app already show
@@ -268,4 +268,4 @@ select pg_temp.patch_fn('public.server(text, jsonb)'::regprocedure, $old$    whe
   $new$    when 'fleet_app' then return app.fleet_app(p - 'crew_email');
     when 'fleet_web' then return app.fleet_web(p);$new$);
 
-update app.schema_marker set version = 101, applied_at = now();
+update app.schema_marker set version = 121, applied_at = now();

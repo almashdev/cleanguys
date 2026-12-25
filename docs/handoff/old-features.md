@@ -61,12 +61,12 @@ Source: `docs/handoff/EXISTING.md`, the earlier build read file by file (snapsho
 
 | Old item | Kind | Status | Current path (Kept) or reason |
 |---|---|---|---|
-| `admin/{customers, financials, fleets, invoices, jobs, services}` | route | Kept | `src/features/admin/legacy.ts`, `src/server/actions/admin-desk.ts` (0101) |
+| `admin/{customers, financials, fleets, invoices, jobs, services}` | route | Kept | `src/features/admin/legacy.ts`, `src/server/actions/admin-desk.ts` (0121) |
 | `admin/{login, logout}`, `admin/quotes` route, `admin/jobs/message` | route | Dropped | Sign-in moved to hub SSO; quotes and messages go through the door from Staff (EXISTING.md "Keep or replace") |
 | `checkout/job` | route | Kept | `src/app/api/checkout/job` |
 | `cron/job-reminders` (Vercel cron) | route | Kept | `src/server/tick.ts`, `db/migrations/0029_job_notices.sql` |
 | `customer/{account, jobs, quotes}` | route | Kept | `src/server/actions/client.ts` |
-| `fleet/{account, jobs/<id>, messages, photos}` | route | Kept | `src/server/actions/crew.ts` (0101) |
+| `fleet/{account, jobs/<id>, messages, photos}` | route | Kept | `src/server/actions/crew.ts` (0121) |
 | `fleet/stripe/connect`, `fleet/stripe/callback`, `fleet/subscription` | route | Planned | R4 (see Stripe Connect and crew paid plan above) |
 | `quote` (older direct Resend route) | route | Dropped | Unescaped mail, no bot check; one quote path into leads (EXISTING.md "Keep or replace") |
 | `webhooks/stripe` | route | Kept | `src/app/api/webhooks/stripe/route.ts` |

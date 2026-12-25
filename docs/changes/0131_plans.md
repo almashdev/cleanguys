@@ -1,4 +1,4 @@
-# 0111: Free and Pro for partner sites (REQ-115)
+# 0131: Free and Pro for partner sites (REQ-115)
 
 - **Two plans.** Free: the site at name.cleanguys.ca, a small "Powered by CleanGuys" line and 5 services. Pro, CA$15 a month: the company's own domain, no such line, every service, and its logo in the emails its clients get. The price, the number of free services, the days of grace and whether Pro is on sale are settings (`wl_domain_price_cents`, `wl_free_services`, `wl_domain_grace_days`, `wl_pro_on`). A price change never moves an open plan.
 - **Buying.** My site has a Plan card. Upgrade opens our own pay page. The first payment starts Pro and saves the card for the monthly payment only. While card payments are off the card says so and no payment can start.
@@ -11,7 +11,7 @@
 
 `/internal/tls-allowed` answers 503 when the database does not answer, never 404. The old monthly subscription adapter (`src/integrations/subscriptions`) is removed.
 
-Migration: db/migrations/0111_plans.sql
+Migration: db/migrations/0131_plans.sql
 Test: db/tests/99_plans.sql, db/tests/22_partner_domains.sql, src/server/domain-dns.test.ts, src/features/subs/plan.test.ts, tests/e2e/subcontractors.spec.ts. Rollback: none needed, the older site keeps working on this schema.
 
 ## For staff

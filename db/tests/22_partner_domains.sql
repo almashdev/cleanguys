@@ -1,5 +1,5 @@
 select test.suite('22 partner domains');
--- 0040, 0111: every partner site is free at <name>.<root>; an own domain is proven by the company's own TXT record and served
+-- 0040, 0131: every partner site is free at <name>.<root>; an own domain is proven by the company's own TXT record and served
 -- while it is paid. The monthly own domain of 0040 (its subscription columns) keeps working beside Pro (db/tests/99_plans.sql).
 create function pg_temp.sha(p text) returns text language sql as $$ select encode(sha256(convert_to(p, 'UTF8')), 'hex') $$;
 create function pg_temp.sv(p_name text, p jsonb default '{}') returns jsonb language sql as $$ select public.server(p_name, p || jsonb_build_object('session', pg_temp.sha('wd-bee'))) $$;
@@ -86,7 +86,7 @@ select test.eq('a changed domain is not proven', (select domain_verified_at is n
 select pg_temp.sv('wl_domain_set', '{"domain":""}');
 select test.eq('clearing the domain', (select custom_domain is null from app.sub_site where fleet_id = test.id('fleet:bee')), true);
 
--- one company can never take another's domain, and never block it by writing it down (0111)
+-- one company can never take another's domain, and never block it by writing it down (0131)
 insert into public.cleanguys_fleets (id, slug, name, owner_email, phone, contact_name, legal_name, services, service_areas, status, platform_fee_pct)
 values (test.id('fleet:wasp'), 'wasp-test', 'Wasp Exterior', 'wasp@example.test', '+14165550181', 'Wo Wasp', 'Wasp Exterior Inc.', '{gutter-cleaning}', '{oakville}', 'active', 0);
 insert into app.sub_session (token_sha256, fleet_id, expires_at) values (pg_temp.sha('wd-wasp'), test.id('fleet:wasp'), now() + interval '1 day');

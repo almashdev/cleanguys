@@ -1,4 +1,4 @@
-// Proof that a company controls its own domain (0111): a TXT record at _cleanguys.<domain> holds the company's own token. Where the
+// Proof that a company controls its own domain (0131): a TXT record at _cleanguys.<domain> holds the company's own token. Where the
 // name points proves nothing (every company's domain points at the same server), but it must point there to work: a CNAME to
 // sites.<root>, or for a bare domain (no CNAME allowed at the apex) the same server addresses. Lookups are passed in so a test
 // never touches the network.

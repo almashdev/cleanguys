@@ -1,7 +1,7 @@
 import { planAction, planDay, planLines, planMoney, planNotice, type PlanData, type PlanDo, type PlanWords } from '@almash/kit/plans/model';
 import { COPY } from './copy';
 
-// Free and Pro for a partner site (0111), in CleanGuys' words. The site's page and the phone app read the same.
+// Free and Pro for a partner site (0131), in CleanGuys' words. The site's page and the phone app read the same.
 export const PLAN_WORDS: PlanWords = {
   features: { own_domain: 'Your own web address, like yourcompany.ca, with its certificate', no_badge: 'No "Powered by CleanGuys" line on your site', own_email_logo: 'Your logo in the emails your clients get' },
   limits: { services: (n) => (n === null ? 'Every service you offer' : `Up to ${n} services on your site`) },

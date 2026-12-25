@@ -45,7 +45,7 @@ export interface SubHome {
   notices: Array<{ id: number; title: string; url: string; at: string; read: boolean }>; unread: number;
   options: { services: Array<{ slug: string; name: string }>; areas: Array<{ slug: string; name: string }> };
 }
-/** Today's job: where it is and, while the job is open and theirs, who to call (0100). */
+/** Today's job: where it is and, while the job is open and theirs, who to call (0120). */
 export interface SubDayJob extends SubJobRow { address: string; client: string | null; client_phone: string | null; alt_contact: { name: string; phone: string | null } | null }
 export interface SubJobRow { id: string; job_number: string; status: string; service: string; city: string | null; date: string | null; start: string | null; end: string | null; payout_cents: number | null; site: boolean; area?: string | null }
 

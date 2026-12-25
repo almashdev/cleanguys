@@ -113,7 +113,7 @@ export async function settlePayment(link: string): Promise<ClientState> {
     if (f.status === 'paid') return { ok: true, message: '' };
     if (f.status !== 'open') return { ok: false, message: 'This payment link has expired. Start again from your quote or invoice.' };
     const r = await settlePayLink(payments().adapter, payDb, f);
-    // a plan's month (0111): Pro turns on now; if this fails the tick does it, the money is recorded already
+    // a plan's month (0131): Pro turns on now; if this fails the tick does it, the money is recorded already
     if (r.ok) await planPaid(payDb, f.reference).catch(() => false);
     return r.ok ? { ok: true, message: '' } : { ok: false, message: r.message };
   } catch (e) { return { ok: false, message: said(e, 'The payment could not be confirmed. Nothing was charged twice: try again.') }; }

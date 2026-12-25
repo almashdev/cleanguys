@@ -1,4 +1,4 @@
--- 0108 Weather for outdoor jobs: twice a day the forecast for the next days is kept per forecast city, and a scheduled job
+-- 0128 Weather for outdoor jobs: twice a day the forecast for the next days is kept per forecast city, and a scheduled job
 -- whose service has a limit (rain, wind, cold) shows a flag on the schedule, on the job and to the crew. The day before,
 -- Dispatch gets a To-do with the next day the crew is free and the weather is fine. Nothing is moved or sent by itself:
 -- Dispatch save the new day on the job, as for any other change. No forecast, no flags: nothing else depends on it.
@@ -30,7 +30,7 @@ create table app.weather_day (
   seen_at  timestamptz not null default now(),
   primary key (station, day)
 );
-comment on table app.weather_day is 'Forecast by city and day (Environment and Climate Change Canada). Read again twice a day; old days are deleted (0108).';
+comment on table app.weather_day is 'Forecast by city and day (Environment and Climate Change Canada). Read again twice a day; old days are deleted (0128).';
 alter table app.weather_day enable row level security;
 revoke all on app.weather_day from public, anon, authenticated;
 
@@ -129,4 +129,4 @@ begin
     execute 'revoke all on function app.' || f || ' from public, anon, authenticated';
   end loop;
 end $$;
-update app.schema_marker set version = 108, applied_at = now();
+update app.schema_marker set version = 128, applied_at = now();

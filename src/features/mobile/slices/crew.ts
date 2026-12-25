@@ -45,7 +45,7 @@ export const routes: readonly MobileRoute[] = [
   r('POST', '/crew/site/domain', 30, 'Write the own domain'),
   r('POST', '/crew/site/domain/check', 20, 'Check the domain record'),
   r('POST', '/crew/site/plan', 10, 'Free and Pro: choose or pay answers the payment page, cancel and resume change the plan'),
-  // the apps installed before Pro (0111) call these two
+  // the apps installed before Pro (0131) call these two
   r('POST', '/crew/site/domain/subscribe', 10, 'Start Pro; answers the payment page'),
   r('POST', '/crew/site/domain/cancel', 10, 'Stop Pro at the end of the paid month'),
   r('GET', '/crew/site/leads/:id', 120, 'One request from the company\'s site, with the words'),

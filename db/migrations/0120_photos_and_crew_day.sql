@@ -1,4 +1,4 @@
--- 0100 Missing photos (D10): a finished job without a before and an after photo opens one To-do for Dispatch and reminds
+-- 0120 Missing photos (D10): a finished job without a before and an after photo opens one To-do for Dispatch and reminds
 -- the crew once; the crew can still add the missing photo, and the To-do closes itself when both are there. The crew's
 -- day: today's jobs carry the address and, by the same rule as the job page, who to call.
 create function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) returns void language plpgsql as $$
@@ -67,4 +67,4 @@ begin
     execute 'revoke all on function app.' || f || ' from public, anon, authenticated';
   end loop;
 end $$;
-update app.schema_marker set version = 100, applied_at = now();
+update app.schema_marker set version = 120, applied_at = now();

@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 import { expectAccessible, signInAs, signInClient, sql, unique } from './helpers';
 import { nextStep } from './quote-form';
 
-// 0100, 0108 and 0109 end to end at 375 and 1440 with axe: the weather flag and "Offer another day", the crew's day,
+// 0120, 0128 and 0129 end to end at 375 and 1440 with axe: the weather flag and "Offer another day", the crew's day,
 // and a referral partner from the invite to the payout Finance prepare.
 const sha = (s: string) => createHash('sha256').update(s).digest('hex');
 const TODAY = `(now() at time zone 'America/Toronto')::date`;

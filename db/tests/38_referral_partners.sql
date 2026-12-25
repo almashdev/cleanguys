@@ -1,4 +1,4 @@
--- 0109: referral partners: a tagged lead, a commission when the job is done and paid, taken back on a refund, paid out only by Finance.
+-- 0129: referral partners: a tagged lead, a commission when the job is done and paid, taken back on a refund, paid out only by Finance.
 select test.suite('38 referral partners');
 \ir _jobs.psql
 create function pg_temp.no(p_sql text) returns text language plpgsql as $$ begin execute p_sql; return 'allowed'; exception when others then return sqlerrm; end $$;

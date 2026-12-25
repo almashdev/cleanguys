@@ -7,7 +7,7 @@ import { server } from '@/lib/db';
 import { verifiedEmail } from '@/lib/identity';
 import { configured } from '@/server/client';
 
-// Guards and private files for the existing client and crew portals (their data goes through public.server since 0101).
+// Guards and private files for the existing client and crew portals (their data goes through public.server since 0121).
 export const PRIVATE_BUCKET = 'cleanguys-private';
 const SIGNED_SECONDS = 600;
 

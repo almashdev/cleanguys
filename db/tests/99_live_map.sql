@@ -1,4 +1,4 @@
--- REQ-112 the Live map (0113): visits come in through public.server, Admin and Sales read the map through the door, the hub through
+-- REQ-112 the Live map (0133): visits come in through public.server, Admin and Sales read the map through the door, the hub through
 -- live_map_data; leads and jobs stand at their town; nothing personal is in the answer; old visits go with the daily purge.
 select test.suite('live map');
 insert into app.staff (id, email, name, role, active) values

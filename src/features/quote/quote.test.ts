@@ -4,8 +4,8 @@ import { asksFor, detailLines, QUOTE_ASKS, QUOTE_SERVICES, rangeText } from '@/l
 import { readDraft } from './draft';
 
 describe('quote questions', () => {
-  it('are the ones the database keeps for each service (migration 0103)', () => {
-    const sql = readFileSync(new URL('../../../db/migrations/0103_quote_request_details.sql', import.meta.url), 'utf8');
+  it('are the ones the database keeps for each service (migration 0123)', () => {
+    const sql = readFileSync(new URL('../../../db/migrations/0123_quote_request_details.sql', import.meta.url), 'utf8');
     const kept = Object.fromEntries([...sql.matchAll(/\('([a-z-]+)', array\[([^\]]+)\]\)/g)].map((m) => [m[1], m[2]!.split(',').map((x) => x.trim().replace(/'/g, ''))]));
     expect(Object.fromEntries(QUOTE_SERVICES.map((s) => [s.slug, [...s.asks]]))).toEqual(kept);
   });

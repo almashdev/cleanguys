@@ -1,4 +1,4 @@
--- 0106 REQ-068: refer a friend, and seasonal reminders.
+-- 0126 REQ-068: refer a friend, and seasonal reminders.
 -- Refer a friend
 --   1. Every client has a link (/quote?friend=CODE). A quote request that came by it is a referral (app.referral). The
 --      friend's quote opens with a one-use code of their own (percent off, first job only); the reward code of the client
@@ -325,4 +325,4 @@ begin
     execute format('revoke all on function %s from public, anon, authenticated', f);
   end loop;
 end $$;
-update app.schema_marker set version = 106, applied_at = now();
+update app.schema_marker set version = 126, applied_at = now();

@@ -70,7 +70,7 @@ export async function saveSite(_: State, f: FormData) {
   if (v(f, 'status', 10)) { p.status = v(f, 'status', 10); p.reason = v(f, 'reason', 300); }
   return act('admin_do', 'wl_site', p, 'Saved.', ['/admin/sites']);
 }
-/** Pro at no charge for a partner site, or taken back (0111). */
+/** Pro at no charge for a partner site, or taken back (0131). */
 export async function setSitePlan(_: State, f: FormData) {
   const on = v(f, 'do', 5) === 'grant';
   return act('admin_do', 'wl_plan', { fleet_id: v(f, 'fleet_id', 40), do: on ? 'grant' : 'end', until: v(f, 'until', 10), note: v(f, 'note', 300) }, on ? ADMIN_COPY.sites.proOn : ADMIN_COPY.sites.proOff, ['/admin/sites']);

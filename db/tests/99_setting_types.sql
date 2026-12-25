@@ -1,5 +1,5 @@
 select test.suite('99 a setting keeps its type');
--- 0112: the Settings page sends text; a list stays a list, a table stays a table, or the save is refused in plain words
+-- 0132: the Settings page sends text; a list stays a list, a table stays a table, or the save is refused in plain words
 create function pg_temp.put(p_key text, p_value jsonb) returns text language sql as $$ select app.setting_set(jsonb_build_object('key', p_key, 'value', p_value)) ->> 'value' $$;
 create temp table was as select key, value from app.settings;
 update app.settings set value = '["wheel"]' where key = 'game_kinds';   -- 15_games leaves it as the one line the old page stored

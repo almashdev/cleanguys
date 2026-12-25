@@ -1,4 +1,4 @@
--- 0109 Referral partners (D9): realtors, property managers and cleaners who send clients. Each has a link and a code; the
+-- 0129 Referral partners (D9): realtors, property managers and cleaners who send clients. Each has a link and a code; the
 -- lead it brings is tagged, a commission is earned when that job is done and paid, and taken back when money goes back.
 -- Finance prepare the payout; it then follows the same path as every other payout. Nothing is paid by itself.
 -- (A "partner" elsewhere in this database is a subcontractor's own site: this is something else.)
@@ -289,4 +289,4 @@ begin
     execute 'revoke all on function ' || f || ' from public, anon, authenticated';
   end loop;
 end $$;
-update app.schema_marker set version = 109, applied_at = now();
+update app.schema_marker set version = 129, applied_at = now();

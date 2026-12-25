@@ -1,4 +1,4 @@
-# 0104: Instant price range on the quote form
+# 0124: Instant price range on the quote form
 
 The form shows a price range before it is sent, only for services whose rates an Admin has filled in on Admin, Services (REQ-068). No rates are seeded, so nothing is shown until then.
 

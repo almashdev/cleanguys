@@ -1,4 +1,4 @@
--- 0105 REQ-068 (parity P4): gift cards.
+-- 0125 REQ-068 (parity P4): gift cards.
 --   1. Bought on /gift-cards with the payment request and pay page every other payment uses, or issued free by Finance with
 --      a reason. Off until an Admin turns gift_cards_on on. A card that was sold keeps working when the switch goes off.
 --   2. The balance is integer cents on the card, moved only by app.gift_move_add: the card row is locked by the update, a
@@ -500,4 +500,4 @@ begin
   end loop;
 end $$;
 
-update app.schema_marker set version = 105, applied_at = now();
+update app.schema_marker set version = 125, applied_at = now();

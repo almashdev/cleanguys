@@ -126,7 +126,7 @@ select public.server('job_birthdays');
 create function pg_temp.bcode(p_email text) returns text language sql as $$ select p.code from app.promo_code p join public.cleanguys_customers k on k.id = p.customer_id where k.email = p_email $$;
 create temp table i0 as select pg_temp.quote('ivy@example.test', '500', pg_temp.bcode('ivy@example.test'), false, '{"total":"450"}') as q;
 select test.eq('a set price takes no code off and leaves the birthday code free', (select discount_cents || ':' || coalesce(discount_kind, 'none') from public.cleanguys_quotes where id = (select (q ->> 'id')::uuid from i0)), '0:none');
--- signed, expired, and the code went to another quote: a deposit that lands after that books nothing (0099); one that was
+-- signed, expired, and the code went to another quote: a deposit that lands after that books nothing (0119); one that was
 -- started in time keeps its signed price
 create temp table i1 as select pg_temp.quote('ivy@example.test', '600', pg_temp.bcode('ivy@example.test'), true) as q;
 update public.cleanguys_quotes set status = 'expired' where id = (select (q ->> 'id')::uuid from i1);

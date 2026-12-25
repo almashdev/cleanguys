@@ -1,5 +1,5 @@
 select test.suite('99 plans: Free and Pro for partner sites');
--- 0111 (REQ-115): what each plan shows, one month charged once, an old site keeps what it had, the money is income in the books
+-- 0131 (REQ-115): what each plan shows, one month charged once, an old site keeps what it had, the money is income in the books
 create function pg_temp.sha(p text) returns text language sql as $$ select encode(sha256(convert_to(p, 'UTF8')), 'hex') $$;
 create function pg_temp.sv(p_name text, p jsonb default '{}') returns jsonb language sql as $$ select public.server(p_name, p || jsonb_build_object('session', pg_temp.sha('pl-ant'))) $$;
 create function pg_temp.pub(p_host text default 'ant.partners.test') returns jsonb language sql as $$ select public.server('wl_site_public', jsonb_build_object('host', p_host)) $$;

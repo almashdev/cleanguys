@@ -1,4 +1,4 @@
--- 0110: the kit 0.50.0 parts as wired here (REQ-112, REQ-103): the site reaches each through public.server, and nothing else.
+-- 0130: the kit 0.50.0 parts as wired here (REQ-112, REQ-103): the site reaches each through public.server, and nothing else.
 select test.suite('kit 0.50.0');
 insert into app.staff (id, email, name, role, active) values
   ('00000000-0000-4000-8000-000000500001', 'k50-adm@example.test', 'Kay Admin', 'admin', true), ('00000000-0000-4000-8000-000000500002', 'k50-fin@example.test', 'Kit Finance', 'finance', true),

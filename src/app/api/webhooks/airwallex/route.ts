@@ -28,7 +28,7 @@ export async function POST(req: Request): Promise<Response> {
       const link = o.metadata?.payment_request_id;
       if (link && /^[0-9a-f-]{36}$/.test(link) && ['payment_intent.amount_capturable_updated', 'payment_intent.succeeded'].includes(w.event.type)) {
         await settlePayLink(a, payDb, { id: link, kind: 'charge', intent_id: o.id });   // a failure releases the event, so it is sent again
-        await planPaid(payDb, o.metadata?.reference ?? '');   // a plan's month (0111)
+        await planPaid(payDb, o.metadata?.reference ?? '');   // a plan's month (0131)
       }
     } else if (w.other) {
       const obj = w.other.object, objId = typeof obj.id === 'string' ? obj.id : '', intent = typeof obj.payment_intent_id === 'string' ? obj.payment_intent_id : '';

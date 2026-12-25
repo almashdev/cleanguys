@@ -1,4 +1,4 @@
--- 0099: a void invoice, a closed quote, a cancelled job and a replaced tip take no money; what arrives all the same is Finance's to match.
+-- 0119: a void invoice, a closed quote, a cancelled job and a replaced tip take no money; what arrives all the same is Finance's to match.
 select test.suite('35 closed things take no money');
 \ir _jobs.psql
 create function pg_temp.link(p_reference text) returns app.payment_request language sql as $$ select * from app.payment_request where reference = p_reference order by created_at desc, id limit 1 $$;

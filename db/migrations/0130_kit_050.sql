@@ -1,4 +1,4 @@
--- 0110 Kit 0.50.0 for CleanGuys (almash REQ-112, REQ-103, REQ-001). The kit's templates, in this order; each part says what it does:
+-- 0130 Kit 0.50.0 for CleanGuys (almash REQ-112, REQ-103, REQ-001). The kit's templates, in this order; each part says what it does:
 --   1 lead-email      staff email a lead from the site       2 alert-who     one person's alerts are one card
 --   3 company         the caller's company for the hub       4 payouts       airwallex-payout-proven, whole
 --   5 card-refused    a payment that cannot open is told      6 unlinked      payments-webhook-guards part 2 (part 1 is 0054)
@@ -497,4 +497,4 @@ select pg_temp.patch_fn('app.learn_seed(jsonb)'::regprocedure,
   on conflict do nothing;
   return jsonb_build_object('guides', (select count(*) from app.guide), 'sections',$new$);
 
-update app.schema_marker set version = 110, applied_at = now();
+update app.schema_marker set version = 130, applied_at = now();

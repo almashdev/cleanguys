@@ -9,7 +9,7 @@ import { rateKey } from '@/server/request';
 import { storeFile } from '@/server/sub';
 import type { ClientState } from '@/server/actions/client';
 
-// Gift cards, book again and problem reports (0105 to 0107). The database holds every rule and is asked each time.
+// Gift cards, book again and problem reports (0125 to 0127). The database holds every rule and is asked each time.
 const v = (f: FormData, k: string, n: number) => String(f.get(k) ?? '').trim().slice(0, n);
 
 export async function buyGift(_: ClientState, f: FormData): Promise<ClientState> {

@@ -1,4 +1,4 @@
--- 0100: a done job without its photos asks once and closes itself; today's jobs carry the address and the contact.
+-- 0120: a done job without its photos asks once and closes itself; today's jobs carry the address and the contact.
 select test.suite('36 missing photos and the crew day');
 \ir _jobs.psql
 create temp table c as select pg_temp.company('photo') as id;

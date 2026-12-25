@@ -1,4 +1,4 @@
--- 0108: a job whose service minds the weather is flagged from the forecast, Dispatch hear the day before, and nothing moves by itself.
+-- 0128: a job whose service minds the weather is flagged from the forecast, Dispatch hear the day before, and nothing moves by itself.
 select test.suite('37 weather for outdoor jobs');
 \ir _jobs.psql
 create function pg_temp.today() returns date language sql as $$ select (now() at time zone 'America/Toronto')::date $$;

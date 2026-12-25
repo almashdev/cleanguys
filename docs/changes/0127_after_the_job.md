@@ -1,4 +1,4 @@
-# 0107 After the job (REQ-068, A5)
+# 0127 After the job (REQ-068, A5)
 
 - Book again: one tap on a finished job sends a request with the same service, address and work. A second tap within a day gives the same request.
 - Report a problem: within 14 days (a setting), with photos. It is an `app.job_issue` from the client, answered on Problems on jobs. An open one holds the crew's payout, as before. Damage opens a damage claim reported by the client.
@@ -7,7 +7,7 @@
 
 Test: db/tests/37_after_the_job.sql, tests/e2e/client-more.spec.ts.
 
-Schema marker 0107.
+Schema marker 0127.
 
 ## For clients
 - Book a finished job again in one tap.

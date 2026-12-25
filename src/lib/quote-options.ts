@@ -1,5 +1,5 @@
 // The services offered in the quote form, by the slug the database knows (app.service), with the questions each one asks
-// (app.service.asks, migration 0103). A unit test holds both equal to the migrations, so the form never offers a
+// (app.service.asks, migration 0123). A unit test holds both equal to the migrations, so the form never offers a
 // service the database refuses or asks a question it would drop.
 export type Ask = 'storeys' | 'property' | 'yard' | 'driveway' | 'load';
 export const QUOTE_SERVICES: ReadonlyArray<{ slug: string; name: string; asks: readonly Ask[] }> = [

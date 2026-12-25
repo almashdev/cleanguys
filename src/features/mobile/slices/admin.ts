@@ -70,7 +70,7 @@ export const READS: Record<string, (me: AppStaff, p: P) => Promise<unknown>> = {
   },
   settings: async (me) => {
     const [settings, legal, emailRules] = await Promise.all([door<Array<{ value: unknown }>>(me, 'admin_read', 'settings'), door(me, 'admin_read', 'legal'), server<EmailRuleRow[]>('kit_admin_email_rules_read', { p_by: me.id })]);
-    // a list or a table goes as the text its box shows, also for the apps installed before 0112
+    // a list or a table goes as the text its box shows, also for the apps installed before 0132
     return { settings: settings.map((s) => (typeof s.value === 'object' && s.value !== null ? { ...s, value: settingText(s.value) } : s)), legal, emailRules, copy: ADMIN_COPY.settings };
   },
   sites: async (me) => {

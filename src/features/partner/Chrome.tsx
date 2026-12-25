@@ -6,7 +6,7 @@ import { env } from '@/lib/env';
 import { phoneDisplay } from '@/server/facts';
 import type { PartnerSite } from '@/server/partner';
 
-// The frame of a partner site: the company's name and logo, its colour, its phone and email. A free site has one line more, at its foot (0111).
+// The frame of a partner site: the company's name and logo, its colour, its phone and email. A free site has one line more, at its foot (0131).
 export function PartnerChrome({ site, children }: { site: PartnerSite | null; children: React.ReactNode }) {
   const style = site ? ({ '--primary': site.color, '--primary-foreground': '#ffffff', '--ring': site.color } as React.CSSProperties) : undefined;
   return (
