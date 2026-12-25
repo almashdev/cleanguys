@@ -177,7 +177,7 @@ async function handle(ctx: MobileCtx): Promise<Response> {
     case 'GET /crew/site': {
       const d = await call<SitePlan & { on: boolean; fee_pct: number; domain_price_cents: number; service_limit: number | null; services: unknown[]; leads: unknown[]; site: { domain: { name: string | null; live: boolean; txt_name: string; token: string } } | null }>('wl_site_get'); const c = COPY.site, dm = d.site?.domain;
       const price = `${dollars(d.domain_price_cents)} a month`;
-      return done({ ...d, copy: { title: c.title, off: c.off, notReady: c.notReady, sub: c.sub(d.fee_pct), statusTitle: c.statusTitle, live: c.live, offline: c.offline, draft: c.draft, brandTitle: c.brandTitle, setupTitle: c.setupTitle,
+      return done({ ...d, plan_card: planForApp(d, paymentsReady()), copy: { title: c.title, off: c.off, notReady: c.notReady, sub: c.sub(d.fee_pct), statusTitle: c.statusTitle, live: c.live, offline: c.offline, draft: c.draft, brandTitle: c.brandTitle, setupTitle: c.setupTitle,
         pricesLegend: c.pricesLegend, noFloor: c.noFloor, leadsTitle: c.leadsTitle(d.leads.length), leadsEmpty: c.leadsEmpty, domainTitle: c.domainTitle, domainFree: c.domainFree, price, limit: d.service_limit !== null && d.services.length > d.service_limit ? c.limit(d.service_limit) : '',
         domainRecords: c.domainRecords, domainRecord: dm?.name ? c.domainRecord(dm.txt_name, dm.token) : '', domainAlias: c.domainAlias, domainState: dm?.name ? (dm.live ? c.domainServes(dm.name) : c.domainWaits(dm.name)) : '',
         // read by the apps installed before Pro

@@ -70,7 +70,7 @@ export default async function MySite() {
       <div className="space-y-6">
         {s ? (
           <Card title="Status" action={<Pill value={s.status} />}>
-            {s.status === 'live' ? <p className="text-sm">Live at <a className="font-semibold underline" href={s.origin} target="_blank" rel="noopener">{s.origin}</a>{s.live_at ? ` since ${when(s.live_at)}` : ''}.</p> : s.status === 'paused' ? <p className="text-sm">Paused: {s.paused_reason}</p> : <p className="text-sm">{COPY.site.draft}</p>}
+            {s.status === 'live' ? <p className="text-sm">Live at <a className="font-semibold underline" href={s.origin} target="_blank" rel="noopener">{s.origin}</a>{s.live_at ? ` since ${when(s.live_at)}` : '.'}</p> : s.status === 'paused' ? <p className="text-sm">Paused: {s.paused_reason}</p> : <p className="text-sm">{COPY.site.draft}</p>}
             <div className="mt-4">{s.status === 'live' ? <ActionForm action={publishSite} label="Take the site offline" tone="quiet" hidden={{ live: 'no' }} /> : s.status === 'draft' ? <ActionForm action={publishSite} label="Put the site live" hidden={{ live: 'yes' }} /> : null}</div>
           </Card>) : null}
         {s ? <Plan d={d} /> : null}
