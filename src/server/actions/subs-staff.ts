@@ -60,6 +60,8 @@ export async function decidePayout(_: State, f: FormData) {
 }
 export async function verifyPayoutBank(_: State, f: FormData) { return act('admin_do', 'payout_bank_verify', { id: v(f, 'id', 40) }, 'Verified.', ['/admin/payouts']); }
 export async function approvePayout(_: State, f: FormData) { return act('admin_do', 'payout_approve', { id: v(f, 'id', 40) }, 'Approved. It is sent through Airwallex after the hold.', ['/admin/payouts']); }
+export async function releasePayout(_: State, f: FormData) { return act('admin_do', 'payout_release', { id: v(f, 'id', 40), checked: f.has('checked') }, 'Released. Approve it to send it again.', ['/admin/payouts']); }
+export async function cancelPayout(_: State, f: FormData) { return act('admin_do', 'payout_cancel', { id: v(f, 'id', 40), reason: v(f, 'reason', 300), checked: f.has('checked') }, 'Cancelled.', ['/admin/payouts']); }
 export async function switchPayouts(_: State, f: FormData) { return act('admin_do', 'payout_switch', { on: v(f, 'on', 5) === 'true' }, 'Saved.', ['/admin/payouts']); }
 export async function saveSite(_: State, f: FormData) {
   const p: Record<string, unknown> = { fleet_id: v(f, 'fleet_id', 40) };

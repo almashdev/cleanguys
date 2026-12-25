@@ -1,6 +1,7 @@
 'use client';
 import { useState } from 'react';
 import { AppleRelayNote } from '@almash/kit/forms/relay-note';
+import { KeepForm, forgetKept } from '@almash/kit/forms/keep';
 import { visitorIds } from '@/features/track/ids';
 import { Turnstile } from './Turnstile';
 
@@ -23,7 +24,7 @@ export function ContactForm() {
       const res = await fetch('/api/contact', { method: 'POST', headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ name: v('name'), email: v('email'), phone: v('phone'), message: v('message'), company_website: v('company_website'), turnstile: v('turnstile'), path: location.pathname, visitor: visitorIds().vid }) });
       const r = (await res.json()) as { ok: boolean; message: string };
-      if (r.ok) setDone(r.message); else setProblems([r.message]);
+      if (r.ok) { forgetKept('contact'); setDone(r.message); } else setProblems([r.message]);
     } catch { setProblems(['Nothing was sent. Check your connection and try again, or call us.']); }
     finally { setSending(false); }
   }
@@ -31,6 +32,7 @@ export function ContactForm() {
   const field = 'mt-2 w-full rounded-md border border-input bg-background px-3 py-3 text-lg';
   return (
     <form onSubmit={send} noValidate className="space-y-5">
+      <KeepForm name="contact" />
       <div className="hidden" aria-hidden="true"><label htmlFor="c_company_website">Company website</label><input id="c_company_website" name="company_website" tabIndex={-1} autoComplete="off" /></div>
       <div><label htmlFor="c_name" className="text-lg font-medium">Name</label><input id="c_name" name="name" autoComplete="name" className={field} /></div>
       <div className="grid gap-5 sm:grid-cols-2">

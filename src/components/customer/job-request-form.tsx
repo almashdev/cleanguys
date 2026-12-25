@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { KeepForm, forgetKept } from '@almash/kit/forms/keep'
 
 const SERVICE_TYPES = [
   { value: 'window-cleaning', label: 'Window Cleaning' },
@@ -58,6 +59,7 @@ export default function JobRequestForm({
     })
 
     if (res.ok) {
+      forgetKept('job-request')
       router.push('/account?requested=true')
     } else {
       const data = await res.json()
@@ -68,9 +70,11 @@ export default function JobRequestForm({
 
   return (
     <form onSubmit={handleSubmit} className="bg-white rounded-xl border p-6 space-y-5">
+      <KeepForm name="job-request" />
       <div>
         <label className="block text-sm font-medium text-gray-700 mb-1">Service Type</label>
         <select
+          name="service_type"
           value={serviceType}
           onChange={e => setServiceType(e.target.value)}
           required
@@ -86,6 +90,7 @@ export default function JobRequestForm({
       <div>
         <label className="block text-sm font-medium text-gray-700 mb-1">Service Address</label>
         <input
+          name="address"
           value={address}
           onChange={e => setAddress(e.target.value)}
           required
@@ -97,6 +102,7 @@ export default function JobRequestForm({
       <div>
         <label className="block text-sm font-medium text-gray-700 mb-1">City</label>
         <input
+          name="city"
           value={city}
           onChange={e => setCity(e.target.value)}
           placeholder="Toronto"
@@ -108,6 +114,7 @@ export default function JobRequestForm({
         <label className="block text-sm font-medium text-gray-700 mb-1">Preferred Date (optional)</label>
         <input
           type="date"
+          name="preferred_date"
           value={preferredDate}
           onChange={e => setPreferredDate(e.target.value)}
           min={new Date().toISOString().split('T')[0]}
@@ -118,6 +125,7 @@ export default function JobRequestForm({
       <div>
         <label className="block text-sm font-medium text-gray-700 mb-1">Notes (optional)</label>
         <textarea
+          name="notes"
           value={notes}
           onChange={e => setNotes(e.target.value)}
           rows={3}

@@ -48,6 +48,8 @@ jobs:
       - name: Native app types and API client tests
         working-directory: apps/cleanguys-native
         run: npm ci --ignore-scripts --no-audit --no-fund && npx tsc --noEmit && npm test
+      - name: Words outside a Text close the app on a phone (almash REQ-112)
+        run: npx almash-native-words cleanguys
       - name: Phone app contract (docs/apps/native-publish.md)
         run: node node_modules/@almash/kit/bin/native-app-check.mjs
       - uses: actions/upload-artifact@v4
