@@ -1,5 +1,5 @@
 // The part of the look that needs a finger (REQ-120), called by look.mjs with --hands: one real job photo sent through the crew's
-// own form, typing in the lowest field of a long form and in the chat, opened pages with a list, and pages opened again with no
+// own form, typing in the lowest field of a long form and in the chat, a signature with strokes up and sideways, opened pages with a list, and pages opened again with no
 // signal. Light and dark. AXe reads where things stand and touches an iPhone; duoctl touches the open iPhone Duo.
 import { execFileSync, spawnSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
@@ -71,6 +71,19 @@ export async function hands({ kind, id, demo, out, people, photo, sim, duo, open
     if (now !== before + 1) return fault(`the site holds ${now} photos of the job, before it was ${before}: the photo was not stored`);
     console.log(`photo: stored, the job has ${now} photos (it had ${before})`);
     await open(crewJob); await find(`Photos (${now})`); await look('photo-4-stored-light'); await dress('dark'); await look('photo-4-stored-dark'); await dress('light');
+  });
+  // strokes that once moved the page or went back a page (almash REQ-135): the box must stand where it stood, and hold all three
+  await step('signature', async () => {
+    const quote = people.links.find((p) => p.startsWith('q/')).slice(2); const day = new Date(Date.now() + 10 * 864e5).toISOString().slice(0, 10);
+    const r = await (await fetch(`http://127.0.0.1:3103/api/m/v1/client/quote/${quote}/accept`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ date: day, terms: true }) })).json();
+    if (!r.sign_token) throw new Error(`no agreement to sign: ${JSON.stringify(r).slice(0, 200)}`);
+    await become('client'); await open(`sign/${r.sign_token}`); // the box has no name of its own for AXe: it is the 160 points over its Clear button
+    const under = /^Clear the signature/; const { hit } = await find(under); const { x, width: w } = hit.f; const h = 160; const y = hit.f.y - 8 - h;
+    for (const [n, a, b, c, d] of [['up', 0.2, 0.9, 0.2, 0.1], ['down', 0.4, 0.1, 0.4, 0.9], ['sideways', 0.15, 0.5, 0.9, 0.5]]) {
+      touch.swipe(x + w * a, y + h * b, x + w * c, y + h * d); await sleep(1500); await look(`sign-${n}`);
+      const now = named(see(), under)[0]; if (!now) throw new Error(`the page went away under the stroke ${n}`);
+      if (Math.abs(now.f.y - hit.f.y) > 3) fault(`the page moved ${Math.round(now.f.y - hit.f.y)} points under the stroke ${n}`);
+    }
   });
   for (const tone of ['light', 'dark']) {
     await dress(tone);
