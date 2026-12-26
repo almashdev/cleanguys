@@ -9,13 +9,26 @@ import { HOLD } from './topics';
 export interface ChatFacts { phone: string; email: string; hours: string }
 export interface ChatDeps { facts: ChatFacts; lead(p: { name: string; email: string; phone: string; message: string; service: string }): Promise<{ ok: boolean; reference?: string; message?: string }> }
 
-const words = (s: string) => s.toLowerCase().replace(/[^a-z0-9 ]/g, ' ').split(/\s+/).filter((w) => w.length > 3);
-export function faqsFrom(rows: ReadonlyArray<{ question: string; answer: string }>): Faq[] {
-  return rows.map((r) => {
-    const w = words(r.question).filter((x) => !['does', 'what', 'cleanguys', 'work', 'have'].includes(x));
-    return { topic: r.question, test: new RegExp(w.length ? `\\b(${w.slice(0, 4).join('|')})` : '^$', 'i'), reply: () => r.answer };
-  });
-}
+// The visitor's words for the entries of the site's FAQ (src/lib/faq.ts), by the question they answer. One shared word ("your") once
+// answered a question about being home with the area we cover, so an entry names its own words; the website's AI and the agents take the rest.
+const ASKED: Array<[question: string, test: RegExp]> = [
+  ['What areas does CleanGuys serve?', /\b(what|which) (areas?|cit(y|ies)|neighbou?rhoods?|towns?)\b|\bwhere do you (work|go|serve|operate)\b|\bservice area\b|\bdo you (serve|cover|come to|work in)\b/],
+  ['What exterior property services does CleanGuys offer?', /\b(what|which) (?:\w+ )?(?:\w+ )?(?:\w+ )?services\b|\bwhat (do|can) you (do|offer|clean)\b/],
+  ['Is CleanGuys insured?', /\b(insured|insurance|wsib)\b/],
+  ['How do I get a free estimate from CleanGuys?', /\bhow (do|can|would) i (get|ask for|request) (an?|my|the) (free )?(quote|estimate)\b/],
+  ['Does CleanGuys serve commercial properties?', /\b(commercial|offices?|restaurants?|retail|plaza|warehouses?)\b/],
+  ['How does a quote request work?', /\bhow (does|do) (a |the |your )?(quotes?|estimates?)( requests?)? work\b/],
+  ['Can I ask for several services at once?', /\b(several|multiple|more than one|two|three|many) services\b/],
+  ['Can I send photos?', /\b(send|add|attach|upload|share) (you )?(some |a |my )?(photos?|pictures?)\b/],
+  ['Is a quote request a booking?', /\b(quote|estimate|request) a booking\b|\bno obligation\b|\bobligat\w+\b/],
+  ['What if my address is outside your area?', /\b(outside|out of|not in) (of )?(your|the) (service )?area\b/],
+  ['Can I check on my request?', /\b(check|track|follow|see)\b.{0,20}\brequest\b/],
+  ['How do I book my quote?', /\bhow (do|can) i (book|accept|confirm) (my|a|the) (quote|estimate|job)\b/],
+  ['Do I pay a deposit?', /\b(do i|do you|is there|need|require|want|how (big|much))\b.*\bdeposits?\b|\bhow do deposits? work\b/],
+  ['Can I change the date or cancel?', /\b(can|could|how do|may) i (cancel|reschedule|change the date|move the date)\b|\bcancellation\b/],
+  ['Is paying online safe?', /\b(pay|paying|payments?|card)\b.{0,30}\b(safe|secure)\b|\b(safe|secure) to pay\b/]
+];
+export const chatFaqs = (): Faq[] => [...HOME_FAQ, ...MORE_FAQ].flatMap((q) => ASKED.filter(([question]) => question === q.question).map(([topic, test]) => ({ topic, test, reply: () => q.answer })));
 
 // Everyday words for a service, beside its own name.
 const ALSO: Record<string, string> = {
@@ -38,7 +51,7 @@ export function cleanguysChat(d: ChatDeps): BrandChat {
     neverSay: ['a price', 'a discount', 'a booked date'],
     // Instant reply (REQ-103): a damage or payment question reads a fixed answer at once, then a person replies.
     hold: HOLD,
-    faqs: faqsFrom([...HOME_FAQ, ...MORE_FAQ]),
+    faqs: chatFaqs(),
     // the services as cards (REQ-136). No price: a quote is written by staff.
     async items({ text, passed }) {
       const words = browseWords(text);
