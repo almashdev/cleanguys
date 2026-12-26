@@ -8,6 +8,7 @@ import updates from '@/content/deck-updates.json';
 import { investorEntry } from '@/lib/db';
 import { env } from '@/lib/env';
 import { THEME } from '@/emails/theme';
+import { LEGAL_LINE } from '@/features/mobile/slices/partner-code';
 import { requireAdmin } from '@/server/session';
 
 // The investor portal (kit investor; reference platform release 50, 4300 and 4301): CleanGuys's own documents and
@@ -19,7 +20,7 @@ export function investorDeps(): InvestorDeps {
   deps ??= {
     slug: env.slug, base: '/investor', secure: env.siteOrigin.startsWith('https://'),
     fileSecret: (process.env.FILE_LINK_SECRET ?? '').trim() || env.sessionSecret(),
-    brand: { name: BUSINESS, origin: env.siteOrigin, accent: THEME.teal, accentText: '#ffffff', footer: 'CleanGuys, a brand of Almash Corp, Toronto, Ontario, Canada.', contactEmail: 'investors@cleanguys.ca' },
+    brand: { name: BUSINESS, origin: env.siteOrigin, accent: THEME.teal, accentText: '#ffffff', footer: LEGAL_LINE, contactEmail: 'investors@cleanguys.ca' },
     call: <T,>(name: string, p: Record<string, unknown>) => investorEntry<T>(name, p)
   };
   return deps;

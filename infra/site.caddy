@@ -39,20 +39,10 @@ api.cleanguys.ca {
 	request_body {
 		max_size 60MB
 	}
-	# REQ-112: the sign-in service answers the public only on the routes named here; every other one is the 404 below, so nobody
-	# signs up or tries passwords past the site's own forms and limits. The app's own server asks it on the private network
-	# (src/lib/supabase/auth-fetch.ts). Test: src/lib/auth-routes.test.ts.
-	#   GET health              the DNS switch's check
-	#   GET verify              the link in a sign-in, confirm or reset email
-	#   POST otp                "email me a link" on /account/login and /fleet/login
-	#   POST logout             the Sign out buttons of the two portals
-	#   POST token              a browser session renewed, or an email link finished (pkce). Never a password. JSON only: the
-	#                           service reads grant_type from a form body before the address, so a form could ask for another one
-	#   GET user                a signed-in person's own record: an older release's server asks by this name after a rollback
-	@auth_open expression `method('GET') && path('/auth/v1/health', '/auth/v1/verify', '/auth/v1/user')
-		|| method('POST', 'OPTIONS') && path('/auth/v1/otp', '/auth/v1/logout')
-		|| method('OPTIONS') && path('/auth/v1/token')
-		|| method('POST') && path('/auth/v1/token') && {query.grant_type} in ['refresh_token', 'pkce'] && {header.Content-Type}.matches('^application/json(; ?charset=[A-Za-z0-9-]+)?$')`
+	# REQ-112: the public reaches the health check of the sign-in service (the DNS switch asks it) and nothing else; every other
+	# route is the 404 below. People sign in through the site's own forms, links and limits, and this app's server asks the
+	# service on the private network (src/lib/supabase/auth-fetch.ts). Test: src/lib/auth-routes.test.ts.
+	@auth_open expression `method('GET') && path('/auth/v1/health')`
 	handle @auth_open {
 		uri strip_prefix /auth/v1
 		reverse_proxy cleanguys-auth:9999

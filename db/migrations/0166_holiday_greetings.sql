@@ -1,4 +1,4 @@
--- 0164 A greeting on every holiday, with a small code (almash REQ-132, kit 0.83.0). The kit's text stands below, copied as it is.
+-- 0166 A greeting on every holiday, with a small code (almash REQ-132, kit 0.85.0). The kit's text stands below, copied as it is.
 --   * The code is an ordinary promo code with two new limits: the most it takes off, and once a client. app.quote_recalc still
 --     takes one discount per quote, the larger of the code and the tier, so it is never added to another.
 --   * No points: the client rewards are a tier read from paid jobs (0096), with no points on file. Nothing is added to a profile.
@@ -21,9 +21,11 @@ alter table app.promo_code
 create index cleanguys_quotes_discount_code on public.cleanguys_quotes (discount_code) where discount_code is not null;
 
 select pg_temp.patch_fn('app.code_discount(text, integer, uuid)'::regprocedure, $old$    return jsonb_build_object('code', c, 'label', pr.label, 'source', case when pr.customer_id is null$old$,
-  $new$    -- once a client: the same person (dots and +tags of an address do not count) has it on no other quote that is open or accepted
+  $new$    -- once a client: the same person (dots and +tags of an address do not count) has it on no other quote that is open or accepted.
+    -- A cancelled job leaves its quote accepted (0033): that quote does not count, so the client keeps the code
     if pr.once_per_client and not exists (select 1 from public.cleanguys_quotes q where q.id = p_quote and q.site_id is null and app.email_key(q.customer_email) is not null
-        and not exists (select 1 from public.cleanguys_quotes o where o.discount_code = c and o.discount_kind = 'code' and o.status in ('pending', 'sent', 'accepted') and o.id <> q.id and app.email_key(o.customer_email) = app.email_key(q.customer_email))) then return null; end if;
+        and not exists (select 1 from public.cleanguys_quotes o where o.discount_code = c and o.discount_kind = 'code' and o.status in ('pending', 'sent', 'accepted') and o.id <> q.id and app.email_key(o.customer_email) = app.email_key(q.customer_email)
+          and not exists (select 1 from public.cleanguys_jobs j where j.id = o.job_id and j.status = 'cancelled'))) then return null; end if;
     return jsonb_build_object('code', c, 'label', pr.label, 'source', case when pr.customer_id is null$new$);
 select pg_temp.patch_fn('app.code_discount(text, integer, uuid)'::regprocedure, $old$'cents', least(p_subtotal, coalesce(pr.amount_cents,$old$, $new$'cents', least(p_subtotal, pr.max_cents, coalesce(pr.amount_cents,$new$);
 -- two quotes of one client saved at the same moment: the second waits here, then finds the code taken
@@ -64,7 +66,7 @@ language sql stable security definer set search_path = pg_catalog, pg_temp as $$
 $$;
 
 -- ------------------------------------------------------------------ the kit, sql/holiday-greetings.sql.tmpl
--- A greeting on every holiday, with a small code and points (kit 0.83.0, REQ-132). After platform.sql.tmpl and
+-- A greeting on every holiday, with a small code and points (kit 0.85.0, REQ-132). After platform.sql.tmpl and
 -- telephony.sql.tmpl (app.notification_outbox, app.contact_consent, app.email_suppression). No placeholders. Nothing is sent until the business turns
 -- it on (app.greeting_settings.enabled) and its minute tick calls runGreetings (@almash/kit/greetings).
 --   * 25 holidays with their words, their days to the end of 2036. Ramadan and Eid follow the calculated calendar; an Admin can
@@ -221,6 +223,9 @@ begin
   update app.greeting_send w set status = 'skipped', at = p_now, reason = case when r.on_date < v_day or v_hour >= s.until_hour then 'the holiday was over' else 'switched off' end
     from app.greeting_run r join app.greeting_holiday x on x.code = r.code
    where r.id = w.run_id and w.status = 'waiting' and (r.on_date < v_day or v_hour >= s.until_hour or not s.enabled or not x.enabled);
+  -- an email held back (the day's sending limit, a switch) never leaves after its day
+  update app.notification_outbox o set status = 'suppressed', last_error = 'the holiday was over'
+   where o.template = 'holiday_greeting' and o.status = 'queued' and (o.created_at at time zone 'America/Toronto')::date < v_day;
   if not s.enabled then return 'off'; end if;
   if v_hour < s.from_hour or v_hour >= s.until_hour then return 'outside the hours'; end if;
   select x.* into h from app.greeting_date d join app.greeting_holiday x on x.code = d.code
@@ -290,8 +295,8 @@ language plpgsql security definer set search_path = app, pg_temp as $$
 begin
   update app.greeting_send set status = 'queued', at = p_now where run_id = p_run and email = p_email and status = 'waiting';
   if not found then return false; end if;
-  insert into app.notification_outbox (to_address, subject, html, body_text, category, template, unsubscribe_url)
-  values (p_email, p_subject, p_html, p_text, 'marketing', 'holiday_greeting', p_unsubscribe);
+  insert into app.notification_outbox (to_address, subject, html, body_text, category, template, unsubscribe_url, created_at)
+  values (p_email, p_subject, p_html, p_text, 'marketing', 'holiday_greeting', p_unsubscribe, p_now);
   return true;
 end $$;
 
@@ -353,14 +358,20 @@ update app.settings set hint = 'Holiday greetings, birthday codes, prize reminde
 create function app.greeting_ready() returns boolean language sql stable security definer set search_path = pg_catalog, pg_temp as $$
   select app.setting_text('mailing_address') <> '' and app.setting_bool('marketing_on', false)
      and exists (select 1 from app.notification_catalogue where code = 'holiday_greeting' and enabled) $$;
-create function app.greeting_tick_open(p_now timestamptz default now()) returns text language sql security definer set search_path = pg_catalog, pg_temp as $$
-  select case when app.greeting_ready() then app.greeting_open(p_now) else 'held' end $$;
--- each person with the one-click unsubscribe link of their address, as app.notify makes it, and the mailing address as it is now
+-- not ready: no run opens, but what waits past its day is still dropped
+select pg_temp.patch_fn('app.greeting_open(timestamptz)'::regprocedure, $old$  if not s.enabled then return 'off'; end if;$old$, $new$  if not s.enabled then return 'off'; end if;
+  if not app.greeting_ready() then return 'held'; end if;$new$);
+-- The other half of the day's sending limit is always kept for sign-in links, invoices and job notices: nobody is taken once the
+-- mail of the day, sent and waiting, is at half of ses_daily_cap (the day is the one app.outbox_claim counts).
+-- Each person comes with the one-click unsubscribe link of their address, as app.notify makes it, and the mailing address as it is now
 create function app.greeting_tick_next(p_limit integer, p_now timestamptz default now()) returns jsonb language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
-declare r jsonb; v_token uuid; v_out jsonb := '[]';
+declare r jsonb; v_token uuid; v_out jsonb := '[]'; v_room bigint;
 begin
   if not app.greeting_ready() then return v_out; end if;
-  for r in select * from jsonb_array_elements(app.greeting_next(p_limit, p_now)) loop
+  select app.setting_int('ses_daily_cap', 200) / 2 - count(*) into v_room from app.notification_outbox
+   where status = 'queued' and send_after < date_trunc('day', now()) + interval '1 day' or status = 'sent' and provider = 'ses' and sent_at >= date_trunc('day', now());
+  if v_room <= 0 then return v_out; end if;
+  for r in select * from jsonb_array_elements(app.greeting_next(least(p_limit, v_room)::integer, p_now)) loop
     insert into app.unsubscribe_token (address) values (r ->> 'email') on conflict (address) do update set address = excluded.address returning token into v_token;
     v_out := v_out || (r || jsonb_build_object('unsubscribe', app.setting_text('site_origin') || '/api/unsubscribe?t=' || v_token, 'mailing_address', app.setting_text('mailing_address')));
   end loop;
@@ -384,21 +395,18 @@ begin
   values (coalesce(nullif(current_setting('app.staff_id', true), ''), 'system'), 'greeting_save', coalesce(v_code, 'gift'), jsonb_build_object('old', v_old - 'last', 'new', v_new - 'last'));
   return jsonb_build_object('ok', true);
 end $$;
-revoke all on function app.greeting_ready(), app.greeting_tick_open(timestamptz), app.greeting_tick_next(integer, timestamptz), app.greeting_admin_save(jsonb) from public, anon, authenticated;
+revoke all on function app.greeting_ready(), app.greeting_tick_next(integer, timestamptz), app.greeting_admin_save(jsonb) from public, anon, authenticated;
 
 select pg_temp.patch_fn('public.server(text, jsonb)'::regprocedure, $old$    when 'job_season' then return app.job_season();$old$, $new$    when 'job_season' then return app.job_season();
-    when 'greeting_open' then return to_jsonb(app.greeting_tick_open());
+    when 'greeting_open' then return to_jsonb(app.greeting_open());
     when 'greeting_next' then return app.greeting_tick_next((p ->> 'limit')::integer);
     when 'greeting_queue' then return to_jsonb(app.greeting_queue((p ->> 'run')::uuid, p ->> 'email', p ->> 'subject', p ->> 'html', p ->> 'text', p ->> 'unsubscribe'));$new$);
 select pg_temp.patch_fn('app.door(uuid, text, text, text, jsonb)'::regprocedure, $old$    when 'admin_read:promos' then return app.promo_list(p);$old$, $new$    when 'admin_read:promos' then return app.promo_list(p);
     when 'admin_read:greetings' then return app.greeting_list() || jsonb_build_object('ready', app.greeting_ready());
     when 'admin_do:greeting_save' then return app.greeting_admin_save(p);$new$);
 
--- a greeting that was held (the day's sending limit, the switch) is never sent after its day; and answers to it reach the team
-select pg_temp.patch_fn('app.outbox_claim(integer)'::regprocedure, $old$  with due as ($old$, $new$  update app.notification_outbox set status = 'suppressed', last_error = 'the holiday was over'
-   where template = 'holiday_greeting' and status = 'queued' and (created_at at time zone 'America/Toronto')::date < (now() at time zone 'America/Toronto')::date;
-  with due as ($new$);
+-- answers to a greeting reach the team
 select pg_temp.patch_fn('app.outbox_claim(integer)'::regprocedure, $old$o.vars, o.reply_to, o.site_id$old$,
   $new$o.vars, case when o.template = 'holiday_greeting' then nullif(app.setting_text('email_reply_to'), '') else o.reply_to end as reply_to, o.site_id$new$);
 
-update app.schema_marker set version = 164, applied_at = now();
+update app.schema_marker set version = 166, applied_at = now();

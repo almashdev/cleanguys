@@ -4,6 +4,7 @@
   "/account/history": "ClientHistory",
   "/account/jobs/[id]": "ClientJob",
   "/account/login": "SignIn",
+  "/account/login/link": "SignIn",
   "/account/notifications": "ClientUpdates",
   "/account/request": "ClientRequest",
   "/account/settings": "AccountSettings",

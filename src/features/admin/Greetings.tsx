@@ -6,7 +6,7 @@ import { Said } from '@almash/kit/ui/said';
 import { saveGreeting } from '@/server/actions/staff';
 
 const shown = async () => {};
-/** The kit's list of holidays (0164). Sent by hand, as ActionForm does, so a refusal says why and what was typed stays. */
+/** The kit's list of holidays (0166). Sent by hand, as ActionForm does, so a refusal says why and what was typed stays. */
 export function Greetings({ data }: { data: GreetingList & { ready: boolean } }) {
   const [state, run] = useActionState(saveGreeting, { ok: true, message: '' });
   return (

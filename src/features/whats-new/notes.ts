@@ -2,10 +2,15 @@ import type { ReleaseNote } from '@almash/kit/whatsnew';
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the release name is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
-  { release: 'p2026-12-25l', date: '2026-12-25', summary: 'A greeting for clients on every holiday, ready to switch on.',
+  { release: 'p2026-12-25m', date: '2026-12-25', summary: 'A greeting for clients on every holiday, ready to switch on.',
     items: [
       'Admin: Promo codes has Holiday greetings. It is off. When you switch it on, each client who agreed to offers gets one email on the day, with a small code.',
       'Sales: a greeting code works once for each client, up to a set amount, and is never added to another discount.'
+    ] },
+  { release: 'p2026-12-25l', date: '2026-12-25', summary: 'Clients can sign in to their account.',
+    items: [
+      'Sales and Dispatch: a client opens My Account, types the email address we have for them and gets a one-use link. It works for 15 minutes, on any device. There is no password.',
+      'No email? Ask them to check spam and that they typed the address on their quote. They can ask five times an hour.'
     ] },
   { release: 'p2026-12-25k', date: '2026-12-25', summary: 'See which jobs are Good to go, and hear about a job that is not ready before it starts.',
     items: [

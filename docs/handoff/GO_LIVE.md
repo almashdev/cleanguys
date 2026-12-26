@@ -44,7 +44,7 @@ Server env file `/opt/almash/env/cleanguys.env` (names in `.env.example`). Statu
 | `TURNSTILE_SECRET`, `TURNSTILE_SITE_KEY` | Bot check on the public forms. In production a form is refused without them. The site key is public and read at run time | Step 1 |
 | `EMAIL_PROVIDER` (`live`), `AWS_SES_ACCESS_KEY_ID`, `AWS_SES_SECRET_ACCESS_KEY`, `AWS_SES_REGION` (`ca-central-1`), `AWS_SES_CONFIGURATION_SET` | Client, account and staff email | Step 4 |
 | `PAYMENTS_PROVIDER` (`stripe`), `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PUBLISHABLE_KEY` | Card payments, refunds, payouts. The publishable key is public and read at run time | Step 3 |
-| `NEXT_PUBLIC_SUPABASE_URL` (`https://api.cleanguys.ca`), `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` | Sign-in for clients and for the older crew portal, and the private file store. The address and the anon key are public and read at run time | Claude: the slim Auth, REST and Storage set started on the server |
+| `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` | Sign-in for clients and for the older crew portal, and the private file store. The address is `https://api.` and this site's domain; `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` are for a service somewhere else (local runs) | Nothing: `almash db create` writes both keys |
 
 ### Optional (each feature runs on its fake, or hides its button, until set)
 
@@ -69,7 +69,7 @@ The check, run on this build: `next build` with marker values set for every publ
 What was wrong before this release and is fixed:
 
 - The bot check had no widget on any form, so with `APP_ENV=production` every quote request, contact message and subcontractor application would have been refused. The widget is on every public form now and its site key is read from the page at run time.
-- The client and crew sign-in pages read the sign-in service's address and public key from the build (`NEXT_PUBLIC_SUPABASE_*` in browser code). An image built in CI without them could not sign anyone in. They are read at run time now (`src/lib/public-env.ts`, `src/lib/public-client.ts`).
+- The client and crew sign-in pages read the sign-in service's address and public key from the build (`NEXT_PUBLIC_SUPABASE_*` in browser code). An image built in CI without them could not sign anyone in. Only the server uses the service now (`src/lib/supabase/service.ts`); no browser code does.
 - The pay page read the processor's publishable key through a build-time name. It is read at run time now.
 
 ## The books (ledger package) and schema 0052

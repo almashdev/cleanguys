@@ -136,8 +136,8 @@ export async function readWeather(): Promise<{ stations: number; unread?: string
   return { stations: stations.length };
 }
 
-/** A greeting on every holiday (0164). The database holds every gate: with offer emails off or no mailing address no run
- *  opens and nobody comes back. The address comes with each row, never from the cached facts. */
+/** A greeting on every holiday (0166). The database holds every gate: with offer emails off or no mailing address no run
+ *  opens and nobody comes back, and greetings stop at half of the day's sending limit. The address comes with each row, never from the cached facts. */
 export async function sendGreetings(): Promise<{ queued: number; failed: number }> {
   const brand = await ownBrand();
   return runGreetings({ open: () => server('greeting_open'), next: (limit) => server<GreetingRow[]>('greeting_next', { limit }), queue: async (row, w) => {
@@ -185,6 +185,8 @@ export const JOBS: readonly Job[] = [
   { name: 'quote_followups', every: 60, run: () => server('job_quote_followups') },
   { name: 'staff_digest', every: 30, run: () => server('job_staff_digest') },
   { name: 'balance_chase', dailyAt: '10:05', run: () => server('job_balance_chase') },
+  // before the outbox: a greeting held past its day is dropped before anything is sent
+  { name: 'greetings', every: 1, run: () => sendGreetings() },
   { name: 'outbox', every: 1, run: () => sendOutbox() },
   { name: 'push', every: 1, run: () => runPush() },
   { name: 'glance', every: 1, run: () => runGlance() },
@@ -208,7 +210,6 @@ export const JOBS: readonly Job[] = [
   { name: 'recurring', every: 60, run: () => server('job_recurring') },
   { name: 'birthdays', dailyAt: '09:00', run: () => server('job_birthdays') },
   { name: 'season', dailyAt: '10:00', run: () => server('job_season') },
-  { name: 'greetings', every: 1, run: () => sendGreetings() },
   { name: 'reviews', every: 60, run: () => server('job_reviews') },
   { name: 'company_documents', every: 720, run: () => server('job_company_documents') },
   { name: 'ledger', every: 5, run: () => server('job_ledger') },
