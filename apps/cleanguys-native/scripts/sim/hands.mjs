@@ -24,7 +24,8 @@ export async function hands({ kind, id, demo, out, people, photo, sim, duo, open
   };
   const mid = (e) => [e.f.x + e.f.width / 2, e.f.y + e.f.height / 2];
   const FIELD = /^Text(Field|Area|View)$/; // a field and the words over it have the same name: the field is pressed
-  const named = (s, name) => s.all.filter((e) => (name instanceof RegExp ? name.test(e.label) : e.label === name) && e.f.width > 0).sort((a, b) => FIELD.test(b.type) - FIELD.test(a.type) || a.f.width * a.f.height - b.f.width * b.f.height);
+  // an empty long box is named by its label and its hint together
+  const named = (s, name) => s.all.filter((e) => (name instanceof RegExp ? name.test(e.label) : e.label === name || (FIELD.test(e.type) && e.label.startsWith(`${name} `))) && e.f.width > 0).sort((a, b) => FIELD.test(b.type) - FIELD.test(a.type) || a.f.width * a.f.height - b.f.width * b.f.height);
   /** Finds it, pulling the page up until it stands on the screen: as low as it comes, where a keyboard would cover it. */
   async function find(name, turns = 25) {
     for (let i = 0; ; i++) {
@@ -40,15 +41,20 @@ export async function hands({ kind, id, demo, out, people, photo, sim, duo, open
     await picture(name);
     const said = see().all.map((e) => `${e.label} ${e.value}`).find((t) => WRONG.test(t)); if (said) fault(`${name} says "${said.trim().slice(0, 160)}"`);
   }
+  /** Words through the phone's own keys on the open Duo: AXe's typing takes its touch screen away. The places are those of the wide keyboard. */
+  async function keys(words) {
+    const row = [['qwertyuiop', 0.123, 0.702], ['asdfghjkl', 0.165, 0.78], ['zxcvbnm', 0.248, 0.858]]; const { w, h } = see();
+    for (const c of words.toLowerCase()) { const [l, x, y] = row.find(([k]) => k.includes(c)) ?? [' ', 0.498, 0.935]; await steady(() => touch.tap(w * (x + 0.0835 * l.indexOf(c)), h * y)); await sleep(150); }
+  }
   /** Types in a field and says where it stands: its lower edge must be above the keyboard. */
-  async function type(name, words, shot) {
+  async function type(name, words, shot, folded = false) {
     await press(name); await sleep(1500); await look(`${shot}-keyboard`);
-    axe('type', words); await sleep(1200); await look(`${shot}-typed`);
-    const s = see(); const field = named(s, name)[0]; const keys = s.all.filter((e) => /keyboard/i.test(e.type ?? '') || /^(space|return|Next keyboard|shift)$/i.test(e.label));
-    const top = keys.length ? Math.min(...keys.map((k) => k.f.y)) : null;
+    if (kind === 'duo' && !folded) await keys(words); else axe('type', words); await sleep(1200); await look(`${shot}-typed`);
+    const s = see(); const field = named(s, name)[0]; const board = s.all.filter((e) => /keyboard/i.test(e.type ?? '') || /^(space|return|Next keyboard|shift)$/i.test(e.label));
+    const top = board.length ? Math.min(...board.map((k) => k.f.y)) : null;
     console.log(`${shot}: field ${field ? `${Math.round(field.f.y)} to ${Math.round(field.f.y + field.f.height)}` : 'not seen'}, keys from ${top === null ? 'not seen' : Math.round(top)}, screen ${Math.round(s.h)}, value ${field?.value ? 'kept' : 'empty'}`);
     if (field && top !== null && field.f.y + field.f.height > top) fault(`${shot}: the keyboard covers the field`);
-    if (field && !String(field.value).includes(words)) fault(`${shot}: the words are not in the field`);
+    if (field && !String(field.value).toLowerCase().includes(words.toLowerCase())) fault(`${shot}: the words are not in the field`);
   }
   const step = async (name, run) => { try { await run(); } catch (e) { fault(`${name}: ${String(e.stderr || e.message).trim().slice(0, 1200)}`); await picture(`${name.replace(/\W+/g, '-')}-stopped`); } };
   const dress = async (look) => { sim('ui', id, 'appearance', look); await sleep(1500); };
@@ -61,7 +67,7 @@ export async function hands({ kind, id, demo, out, people, photo, sim, duo, open
       const r = await fetch(`http://127.0.0.1:3103/api/m/v1/crew/job-page/${crewJob.split('/').pop()}`, { headers: { authorization: `Bearer ${store['cleanguys.token.crew']}` } });
       const { job } = await r.json(); return job.photos.length;
     };
-    await steady(() => sim('addmedia', id, photo)); spawnSync('xcrun', ['simctl', 'privacy', id, 'grant', 'photos', 'ca.cleanguys.app']);
+    try { sim('addmedia', id, photo); } catch { console.log('photo: simctl could not add ours, one of the phone\'s own sample photos is sent'); } spawnSync('xcrun', ['simctl', 'privacy', id, 'grant', 'photos', 'ca.cleanguys.app']);
     const before = await stored(); await become('crew'); await open(crewJob);
     await press('Add before photos'); await sleep(5000); await picture('photo-1-picker');
     // the phone's own photo picker is another program: when its photos are not in the list of names, its first square is pressed
@@ -99,7 +105,7 @@ export async function hands({ kind, id, demo, out, people, photo, sim, duo, open
   }
   if (kind === 'duo') {
     await dress('light');
-    await step('form folded', async () => { duo('close'); await sleep(2500); await become('client'); await open('account/request'); await type('Notes (optional)', 'The gate is on the left side', 'form-folded'); });
+    await step('form folded', async () => { duo('close'); await sleep(2500); await become('client'); await open('account/request'); await type('Notes (optional)', 'The gate is on the left side', 'form-folded', true); });
     await step('a list with a page beside it, unfolded', async () => { await become('sales'); await open(people.sales.find((p) => /^staff\/leads\/./.test(p)) ?? 'staff/leads'); await look('fold-1-folded'); duo('open', '--duration', 1); await sleep(2500); await look('fold-2-opened'); duo('rotate', 'portrait'); await sleep(2000); await look('fold-3-turned'); });
     duo('open', '--duration', 1); await sleep(1500); duo('rotate', 'landscape'); await sleep(1500);
   }
