@@ -2,6 +2,11 @@ import type { ReleaseNote } from '@almash/kit/whatsnew';
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the release name is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
+  { release: 'p2026-12-25l', date: '2026-12-25', summary: 'Clients can sign in to their account.',
+    items: [
+      'Sales and Dispatch: a client opens My Account, types the email address we have for them and gets a one-use link. It works for 15 minutes, on any device. There is no password.',
+      'No email? Ask them to check spam and that they typed the address on their quote. They can ask five times an hour.'
+    ] },
   { release: 'p2026-12-25k', date: '2026-12-25', summary: 'See which jobs are Good to go, and hear about a job that is not ready before it starts.',
     items: [
       'Dispatch: Check-ins and each job say Good to go or Not yet, with what is missing. A crew cannot start a job the client has not confirmed.',

@@ -92,7 +92,7 @@ export function readSignIn(b: unknown): { ok: true; v: { email: string; password
   const email = normEmail(s(o.email, 254));
   const password = typeof o.password === 'string' ? o.password : '';
   if (!email || !password) return { ok: false, message: 'Enter your email address and password.' };
-  if (passwordTooLong(password)) return { ok: false, message: 'That email and password do not match. Try again or reset your password.' };
+  if (passwordTooLong(password)) return { ok: false, message: 'That email and password do not match. Try again, or get a code by email.' };
   return { ok: true, v: { email, password } };
 }
 export const readRefresh = (b: unknown): string | null => { const t = s(obj(b).refresh_token, 400); return /^[A-Za-z0-9_-]{8,400}$/.test(t) ? t : null; };

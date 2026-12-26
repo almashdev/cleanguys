@@ -67,7 +67,8 @@ test('an email link keeps the page the client wanted, and never leaves the site'
   await page.getByLabel('Email address').fill(email);
   await page.getByRole('button', { name: 'Email me a sign-in link' }).click();
   await expect(page.getByText('Check your email')).toBeVisible();
-  await page.goto((await lastSignInLink(email))!);
+  await page.goto(lastSignInLink(email));
+  await page.locator('#main').getByRole('button', { name: 'Sign in' }).click();
   await page.waitForURL((u) => u.pathname === '/account/invoices');
   await signInClient(page, email);
   await page.goto('/account/login?next=https://evil.example.test/');

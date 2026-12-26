@@ -1,4 +1,4 @@
-import { normEmail, passwordTooLong } from '../../lib/identity';
+import { normEmail } from '../../lib/identity';
 
 // What the client slice's routes read from the app, checked and capped (pure, tested in client-read.test.ts).
 export const obj = (b: unknown): Record<string, unknown> => (b && typeof b === 'object' ? (b as Record<string, unknown>) : {});
@@ -7,13 +7,6 @@ export const str = (v: unknown, n: number): string => (typeof v === 'string' ? v
 export const UUID_TOKEN = /^[0-9a-f-]{36}$/;
 
 export function readEmail(b: unknown): string | null { const e = normEmail(str(obj(b).email, 254)); return /^[^\s@]{1,100}@[^\s@]{1,100}$/.test(e) ? e : null; }
-export function readSignUp(b: unknown): { ok: true; v: { email: string; password: string } } | { ok: false; message: string } {
-  const email = readEmail(b); const password = typeof obj(b).password === 'string' ? (obj(b).password as string) : '';
-  if (!email) return { ok: false, message: 'Enter your email address.' };
-  if (!password) return { ok: false, message: 'Choose a password.' };
-  if (passwordTooLong(password)) return { ok: false, message: 'That password is too long. Use fewer than 72 characters.' };
-  return { ok: true, v: { email, password } };
-}
 
 /** The tip a form asked for: one of the percent choices or an amount of the client's own (none: no tip). Same as the site's tipOf. */
 export function readTip(b: unknown): Record<string, string> {

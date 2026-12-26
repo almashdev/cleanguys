@@ -1,17 +1,19 @@
 import 'server-only';
+import type { Session, SupabaseClient } from '@supabase/supabase-js';
 import { customerLoginRoutes, type OpenCustomerSession } from '@almash/kit/customer-login';
 import { env } from '@/lib/env';
 import { server } from '@/lib/db';
 import { createClient, createServiceClient } from '@/lib/supabase/server';
 import { configured } from '@/server/client';
 
-// "Continue with your Almash account" for clients (REQ-114). The hub proves the email address; this file opens CleanGuys' own
-// session for it with a one-time link that is made and used here and never sent. A client's data is found by that address, so an
+// The client's own session, once the email address is proven: by the hub ("Continue with your Almash account", REQ-114) or by our
+// own one-use link or code (app.client_login). It opens with a one-time link that is made and used here and never sent. A client's data is found by that address, so an
 // address with no sign-in yet gets one, as with the email link.
 
-/** Opens the session of a proven address. `closed` when the sign-in is blocked, `switched_off` when sign-in does not answer. */
-export const openClientSession: OpenCustomerSession = async ({ email }) => {
-  if (!configured() || !process.env.SUPABASE_SERVICE_ROLE_KEY) return { ok: false, reason: 'switched_off' };
+type Opened = { ok: true; session: Session | null } | { ok: false; reason: 'closed' | 'switched_off' };
+/** Opens the session of a proven address with `client`, which keeps it (cookies) or hands it back (the phone app). `closed` when
+ *  the sign-in is blocked, `switched_off` when the sign-in service does not answer. Only for an address proven a moment ago. */
+export async function provenSession(email: string, client: Pick<SupabaseClient, 'auth'>): Promise<Opened> {
   try {
     const admin = createServiceClient().auth.admin;
     for (let tries = 0; tries < 3; tries++) {
@@ -26,13 +28,18 @@ export const openClientSession: OpenCustomerSession = async ({ email }) => {
         if (gone.error) return { ok: false, reason: 'switched_off' };
         continue;
       }
-      const v = await (await createClient()).auth.verifyOtp({ type: type === 'signup' ? 'signup' : 'magiclink', token_hash: hashed_token });
+      const v = await client.auth.verifyOtp({ type: type === 'signup' ? 'signup' : 'magiclink', token_hash: hashed_token });
       if (v.error) return { ok: false, reason: v.error.code === 'user_banned' ? 'closed' : 'switched_off' };
-      return { ok: true, setCookies: [] };   // the sign-in client sets its cookies through next/headers
+      return { ok: true, session: v.data.session };
     }
   } catch { /* the sign-in service is away: nobody is signed in */ }
   return { ok: false, reason: 'switched_off' };
-};
+}
+/** The same for this browser: the session goes into its cookies. */
+export async function openClient(email: string): Promise<Opened> {
+  return configured() && process.env.SUPABASE_SERVICE_ROLE_KEY ? provenSession(email, await createClient()) : { ok: false, reason: 'switched_off' };
+}
+const openCustomerSession: OpenCustomerSession = async ({ email }) => { const r = await openClient(email); return r.ok ? { ok: true, setCookies: [] } : r; };
 
 let routes: ReturnType<typeof customerLoginRoutes> | null = null;
 export const almashLogin = () => (routes ??= customerLoginRoutes({
@@ -41,5 +48,5 @@ export const almashLogin = () => (routes ??= customerLoginRoutes({
   jti: { remember: async (jti, expires) => (await server<{ fresh: boolean }>('sso_jti_remember', { jti, expires: expires.toISOString() })).fresh },
   hosts: [new URL(env.siteOrigin).host],   // never a partner site
   signInPath: '/account/login',
-  openCustomerSession: openClientSession
+  openCustomerSession
 }));

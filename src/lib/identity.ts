@@ -37,8 +37,15 @@ export function clientIpFrom(get: (name: string) => string | null | undefined): 
   return null;
 }
 
+/** The first half of an IPv6 address: one home or phone has the whole second half to itself, so it is one caller. */
+function network64(ip: string): string {
+  const [head = '', tail] = ip.toLowerCase().split('::');
+  const a = head.split(':').filter(Boolean), b = tail === undefined ? [] : tail.split(':').filter(Boolean);
+  const all = tail === undefined ? a : [...a, ...Array<string>(Math.max(0, 8 - a.length - b.length)).fill('0'), ...b];
+  return `${all.slice(0, 4).map((x) => x.replace(/^0+(?=.)/, '')).join(':')}::/64`;
+}
 /** The address a rate limit counts: on the live site a request without one shares a single bucket, so limits never fail open. */
-export const rateAddress = (ip: string | null, live: boolean): string | null => ip ?? (live ? '0.0.0.0' : null);
+export const rateAddress = (ip: string | null, live: boolean): string | null => (ip ? (ip.includes(':') ? network64(ip) : ip) : live ? '0.0.0.0' : null);
 
 /** Passwords: the sign-in service hashes with bcrypt, which reads only the first 72 bytes (checklist 2). */
 export const MAX_PASSWORD_BYTES = 72;

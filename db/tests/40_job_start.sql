@@ -53,7 +53,7 @@ select pg_temp.go('en_route');
 select test.throws('the crew cannot start it', $$select pg_temp.go('in_progress')$$, 'not confirmed this booking');
 update public.cleanguys_quotes set booked_by = test.id('staff:js'), book_reason = 'Agreed on the phone' where id = (select id from q);
 select test.eq('booked by staff: the deposit no longer holds it', pg_temp.missing((select a from j)), null::text);
-update app.sub_document set expires_on = current_date - 1 where fleet_id = (select id from c) and kind = 'wsib';
+update app.sub_document set expires_on = (now() at time zone 'America/Toronto')::date - 1 where fleet_id = (select id from c) and kind = 'wsib';
 select test.eq('WSIB that has ended is on both lists', pg_temp.missing((select a from j)) || ' / ' || pg_temp.missing((select a from j), true), 'Insurance and WSIB valid / Insurance and WSIB valid');
 select test.eq('Check-ins shows it to Dispatch', (select l ->> 'done' from jsonb_array_elements(pg_temp.d('jd', 'staff_read', 'start_checks')) x, jsonb_array_elements(x -> 'lines') l where x ->> 'job_id' = (select a::text from j) and l ->> 'key' = 'cover'), 'false');
 select test.throws('Sales cannot read the start list', $$select pg_temp.d('js', 'staff_read', 'start_checks')$$, 'role');
