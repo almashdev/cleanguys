@@ -45,7 +45,7 @@ select pg_temp.tick(:'c', 5) is not null;
 select test.eq('no To-do yet', pg_temp.todos(:'c'), null);
 select pg_temp.tick(:'c', 10) is not null; select pg_temp.tick(:'c', 20) is not null;
 select test.eq('three emails in all', pg_temp.mails(:'c'), 3::bigint);
-select test.eq('after the last one Dispatch call', pg_temp.todos(:'c'), 'dispatch: Call Joins Nine: business details, services and areas');
+select test.eq('after the last one Dispatch call', pg_temp.todos(:'c'), 'dispatch: Call Joins Nine, still open: business details, services and areas');
 update public.cleanguys_fleets set legal_name = 'Joins Nine Inc.', phone = '+14165550150', address = '1 Test Road', city = 'Oakville', services = '{gutter-cleaning}', service_areas = '{oakville}' where id = :'c';
 select app.crew_steps_tick() is not null;
 select test.eq('the details are in: the papers are next, and the call is off the list', concat_ws('|', pg_temp.at(:'c'), pg_temp.todos(:'c')), 'documents owner 2');
