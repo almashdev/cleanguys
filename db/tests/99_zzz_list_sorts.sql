@@ -1,4 +1,4 @@
--- 0172 (REQ-112): each person's sort of each staff list, reached only through public.server.
+-- 0173 (REQ-112): each person's sort of each staff list, reached only through public.server.
 select test.suite('list sorts');
 select test.mk_staff('ls_' || r, r) from unnest(array['admin', 'sales', 'dispatch', 'finance']) r;
 create function pg_temp.sorts(p_role text) returns jsonb language sql as $$ select public.server('list_sorts', jsonb_build_object('staff', test.id('staff:ls_' || p_role))) $$;

@@ -8,6 +8,12 @@ export const STAFF_NOTES: ReleaseNote[] = [
       'Your sort stays yours, on every device. Your filters stay on this device until you press Show all.',
       'A long list opens with 50 rows. Press the line at its foot to see the rest.'
     ] },
+  { release: 'p2026-12-26d', date: '2026-12-26', summary: 'Say it instead of typing it, in the phone app.',
+    items: [
+      'Everyone: under each long box in the app, press Speak instead of typing and read the words before you save. This needs the next version from the store.',
+      'Dispatch: a crew with no signal still opens the jobs it opened before, with the address and the checklist. How to get in is not kept on the phone, so they read it before they leave.',
+      'Clients see their jobs with no signal too, with the time they were loaded. Paying waits for a signal.'
+    ] },
   { release: 'p2026-12-26c', date: '2026-12-26', summary: 'A greeting for clients on every holiday, ready to switch on.',
     items: [
       'Admin: Promo codes has Holiday greetings. It is off. When you switch it on, each client who agreed to offers gets one email on the day, with a small code.',

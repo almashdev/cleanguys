@@ -1,4 +1,4 @@
--- 0172 REQ-112: each person's sort of each staff list. The first part is @almash/kit sql/list-sorts.sql.tmpl as it is; the site reaches
+-- 0173 REQ-112: each person's sort of each staff list. The first part is @almash/kit sql/list-sorts.sql.tmpl as it is; the site reaches
 -- both functions through public.server (list_sorts, list_sort_save) with the id of the signed-in person. Test: db/tests/99_zzz_list_sorts.sql.
 -- The sort each person chose for each list (kit list, REQ-112; reference platform REQ-1336). Apply after platform.sql.tmpl.
 -- No placeholders. p_person is the id of the signed-in person, which the server reads from the session, never from the browser.
@@ -44,4 +44,4 @@ select pg_temp.patch_fn('public.server(text, jsonb)'::regprocedure, $old$    whe
     when 'list_sorts' then return app.list_sorts(p ->> 'staff');
     when 'list_sort_save' then perform app.list_sort_save(p ->> 'staff', p ->> 'list', p ->> 'sort'); return jsonb_build_object('ok', true);$new$);
 
-update app.schema_marker set version = 172, applied_at = now();
+update app.schema_marker set version = 173, applied_at = now();

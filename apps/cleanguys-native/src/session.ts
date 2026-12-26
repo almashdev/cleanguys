@@ -3,7 +3,9 @@ import * as LocalAuthentication from 'expo-local-authentication';
 import Constants from 'expo-constants';
 import { Platform } from 'react-native';
 import { createApi, type Role, type Tokens, type TokenStore } from './api';
+import { startSaved } from '@almash/kit/native-app/saved-files';
 import { attest } from './attest';
+import { KEEP, STRIP } from './kept';
 
 // Tokens live in the Keychain or Keystore only (never AsyncStorage), readable only while the phone is unlocked, on this
 // phone only. A person is a client or a crew member, never both on one phone: `role` says which.
@@ -23,6 +25,7 @@ export const onRoleGone = (l: (role: Role | null) => unknown): void => { goneLis
 const gone = async (role: Role | null): Promise<void> => { for (const l of goneListeners) await l(role); };
 /** Keep a role's token after a sign-in (the client's refresh token goes with it). */
 export async function saveToken(role: Role, token: string, refresh?: string): Promise<void> {
+  const was = await get(K.token(role)); if (was && was !== token) await saved.forget(was);
   // the earlier person's photos are dropped before the new token is there, so none can go out with it
   await keepToken(role, null, refresh); await gone(role); await keepToken(role, token, refresh);
 }
@@ -33,15 +36,18 @@ async function keepToken(role: Role, token: string | null, refresh?: string): Pr
 export const saveClient = (t: Tokens) => saveToken('client', t.token, t.refresh_token);
 export const saveCrew = (token: string) => saveToken('crew', token);
 export async function clearRole(role: Role): Promise<void> {
+  const was = await get(K.token(role)); if (was) await saved.forget(was);
   await put(K.token(role), null); if (role === 'client') await put(K.refresh, null);
   await setRoles((await getRoles()).filter((x) => x !== role));
   await gone(role);
 }
-export async function clearAll(): Promise<void> { await Promise.all([...ROLES.map((r) => put(K.token(r), null)), put(K.refresh, null), put(K.roles, null), put(K.fns, null)]); await gone(null); }
+export async function clearAll(): Promise<void> { await saved.forget(); await Promise.all([...ROLES.map((r) => put(K.token(r), null)), put(K.refresh, null), put(K.roles, null), put(K.fns, null)]); await gone(null); }
 
 const extra = (Constants.expoConfig?.extra ?? {}) as { apiBase?: string; build?: number };
 export const apiBase = extra.apiBase ?? 'https://cleanguys.ca/api/m/v1';
 export const apiBuild = extra.build ?? 1;
+/** What was opened before opens with no signal, for the person who opened it (src/kept.ts). */
+const saved = startSaved({ base: apiBase, keep: KEEP, strip: STRIP, version: Constants.expoConfig?.version ?? '0' });
 const store: TokenStore = {
   get: (who) => get(K.token(who)),
   async refresh() {
@@ -52,9 +58,15 @@ const store: TokenStore = {
     await keepToken('client', a.data.token, a.data.refresh_token); return a.data.token;
   }
 };
-const raw = createApi(apiBase, apiBuild, store, undefined, attest);
+const raw = createApi(apiBase, apiBuild, store, saved.wrap(fetch) as never, attest);
 /** The token a file is sent with (src/uploads.ts). */
 export const tokenFor = raw.token;
+/** The sign-in a voice clip goes with: any of this phone's that may speak. */
+export async function voiceToken(): Promise<string | null> {
+  const roles = await getRoles();
+  for (const r of ['staff', 'crew', 'fleet', 'client'] as const) if (roles.includes(r)) { const t = await tokenFor(r); if (t) return t; }
+  return null;
+}
 const pushRole = async (): Promise<'client' | 'crew'> => ((await getRoles()).includes('crew') ? 'crew' : 'client');
 const listeners = new Set<(method: string, path: string) => void>();
 /** Told after a call that reached the site and was accepted (the widget and card follow a crew's job this way, src/glance.ts). */
