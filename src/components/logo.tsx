@@ -8,8 +8,8 @@ interface LogoProps {
 export function Logo({ variant = "light", className }: LogoProps) {
   const src =
     variant === "dark"
-      ? "/logo-on-dark.png"
-      : "/logo-on-light.png"
+      ? "/logo-on-dark.webp"
+      : "/logo-on-light.webp"
 
   return (
     <Image
@@ -33,8 +33,8 @@ export function HouseIcon({
 }) {
   const src =
     variant === "dark"
-      ? "/logo-on-dark.png"
-      : "/logo-on-light.png"
+      ? "/logo-on-dark.webp"
+      : "/logo-on-light.webp"
 
   return (
     <Image

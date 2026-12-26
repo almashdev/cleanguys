@@ -8,6 +8,8 @@ export type PlaceKind = WorldPlace['feature'];
 export interface Place {
   slug: string; name: string; kind: PlaceKind; cc: string; country: string; admin1: string; region: string;
   lat: number | null; lng: number | null; population: number | null; facts: boolean;
+  /** The name that tells it from another place of the same name: "Richmond near Ottawa", "Georgia, United States". */
+  full: string;
 }
 
 export const DIR = path.join(process.cwd(), 'node_modules', '@almash', 'kit', 'data', 'world-places');
@@ -16,6 +18,9 @@ export interface PlaceIndex {
   nearby(p: Place, n?: number): Place[]; nearestCity(p: Place): Place | null; children(p: Place, n?: number): Place[];
 }
 let cache: PlaceIndex | null = null;
+let twins = new Map<string, string>();
+/** The place a second entry of the same town moves to, or null. */
+export const sameTown = (slug: string): string | null => { placeIndex(); return twins.get(slug) ?? null; };
 
 /** The index. `rows` is for tests; the site reads the committed files. */
 export function placeIndex(rows?: WorldPlace[]): PlaceIndex {
@@ -25,13 +30,22 @@ export function placeIndex(rows?: WorldPlace[]): PlaceIndex {
   // REQ-084 (owner Dec 6 08:14: "I think 1 billion pages is too little. Let's keep it at 5 billion pages"): the places that matter to a cleaner in
   // Ontario: every country and every state or province (coming soon outside Canada, as before), every Ontario city and every Ontario neighbourhood. Elsewhere in Canada is not served and has no page.
   // (Tests pass their own rows and keep every Canadian place.)
-  const src = rows ? every : every.filter((r) => r.feature === 'country' || r.feature === 'region' ? true : r.country === 'CA' && r.admin1 === '08' && (r.feature === 'city' || r.feature === 'neighbourhood'));
+  const kept = rows ? every : every.filter((r) => r.feature === 'country' || r.feature === 'region' ? true : r.country === 'CA' && r.admin1 === '08' && (r.feature === 'city' || r.feature === 'neighbourhood'));
+  // The source lists some places twice, a few km apart: only the larger entry is a place, and the address of the other one moves to it (retired.ts).
+  const big = kept.filter((r) => r.feature === 'city' || r.feature === 'neighbourhood').sort((a, b) => (a.feature === b.feature ? 0 : a.feature === 'city' ? -1 : 1) || (b.population ?? 0) - (a.population ?? 0) || a.slug.localeCompare(b.slug));
+  const twin = new Map<string, string>(); const seen = new Map<string, WorldPlace[]>();
+  for (const r of big) {
+    if (r.lat === null || r.lng === null) continue; const k = `${r.country}:${r.admin1}:${r.name}`, same = seen.get(k) ?? seen.set(k, []).get(k)!;
+    const one = same.find((q) => Math.hypot(q.lat! - r.lat!, (q.lng! - r.lng!) * Math.cos(r.lat! * Math.PI / 180)) * 111 < 10); if (one) twin.set(r.slug, one.slug); else same.push(r);
+  }
+  if (!rows) twins = twin;
+  const src = twin.size ? kept.filter((r) => !twin.has(r.slug)) : kept;
   const countryName = new Map<string, string>(); const regionName = new Map<string, string>();
   for (const r of src) { if (r.feature === 'country') countryName.set(r.country, r.name); else if (r.feature === 'region') regionName.set(`${r.country}:${r.admin1}`, r.name); }
   const all: Place[] = src.map((r) => ({
     slug: r.slug, name: r.name, kind: r.feature, cc: r.country, country: countryName.get(r.country) ?? r.country, admin1: r.admin1,
     region: r.feature === 'country' ? '' : regionName.get(`${r.country}:${r.admin1}`) ?? '', lat: r.lat, lng: r.lng, population: r.population,
-    facts: r.lat !== null && r.lng !== null && r.population !== null
+    facts: r.lat !== null && r.lng !== null && r.population !== null, full: r.name
   }));
   const bySlug = new Map(all.map((p) => [p.slug, p]));
   // half-degree cells find the nearest places without scanning every row
@@ -62,6 +76,11 @@ export function placeIndex(rows?: WorldPlace[]): PlaceIndex {
     },
     children(p, n = 12) { return p.kind === 'country' ? (byCountry.get(p.cc) ?? []).slice(0, n) : p.kind === 'region' ? (byRegion.get(`${p.cc}:${p.admin1}`) ?? []).slice(0, n) : []; }
   };
+  const same = new Map<string, Place[]>(); for (const p of all) (same.get(p.name) ?? same.set(p.name, []).get(p.name)!).push(p);
+  for (const l of same.values()) if (l.length > 1) for (const p of l) {
+    const c = p.kind === 'neighbourhood' ? idx.nearestCity(p) : null;
+    p.full = p.kind === 'country' || p.kind === 'city' ? p.name : p.kind === 'region' ? `${p.name}, ${p.country}` : c && c.name !== p.name ? `${p.name} near ${c.name}` : `${p.name}, a neighbourhood`;
+  }
   if (!rows) cache = idx;
   return idx;
 }
