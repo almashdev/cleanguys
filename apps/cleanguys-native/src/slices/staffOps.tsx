@@ -6,6 +6,8 @@ import { StaffUnanswered } from '../screens/staff-ops/StaffUnanswered';
 import { StaffAgents } from '../screens/staff-ops/StaffAgents';
 import { StaffBugReports } from '../screens/staff-ops/StaffBugReports';
 import { StaffNoAccess } from '../screens/staff-ops/StaffNoAccess';
+import { StaffDocument } from '../screens/staff-ops/StaffDocument';
+import { StaffDocuments } from '../screens/staff-ops/StaffDocuments';
 import { StaffCompanyDocuments } from '../screens/staff-ops/StaffCompanyDocuments';
 import { StaffSeo } from '../screens/staff-ops/StaffSeo';
 import { StaffMessages } from '../screens/staff-ops/StaffMessages';
@@ -36,6 +38,8 @@ export const slice: Slice = {
     StaffAgents: { title: 'Agents', Component: g(() => <StaffAgents />) },
     StaffBugReports: { title: 'Bug reports', Component: g((p) => <StaffBugReports {...p} />) },
     StaffNoAccess: { title: 'No access', Component: g(() => <StaffNoAccess />) },
+    StaffDocuments: { title: 'Documents to sign', Component: g(() => <StaffDocuments />) },
+    StaffDocument: { title: 'Document to sign', Component: g((p) => <StaffDocument {...p} />) },
     StaffCompanyDocuments: { title: 'Company documents', Component: g(() => <StaffCompanyDocuments />) },
     StaffSeo: { title: 'SEO', Component: g(() => <StaffSeo />) },
     StaffMessages: { title: 'Messages', Component: g((p) => <StaffMessages {...p} />) },
@@ -53,7 +57,7 @@ export const slice: Slice = {
     StaffVisitors: { title: 'Visitors', Component: g((p) => <StaffVisitors {...p} />) }
   },
   links: {
-    '/staff/unanswered': 'StaffUnanswered', '/staff/agents': 'StaffAgents', '/staff/bug-reports': 'StaffBugReports', '/staff/no-access': 'StaffNoAccess', '/staff/company-documents': 'StaffCompanyDocuments', '/staff/seo': 'StaffSeo',
+    '/staff/unanswered': 'StaffUnanswered', '/staff/agents': 'StaffAgents', '/staff/bug-reports': 'StaffBugReports', '/staff/no-access': 'StaffNoAccess', '/staff/company-documents': 'StaffCompanyDocuments', '/staff/documents': 'StaffDocuments', '/staff/documents/:id': 'StaffDocument', '/staff/seo': 'StaffSeo',
     '/staff/messages': 'StaffMessages', '/staff/work-chats': 'StaffWorkChats', '/staff/chat': 'StaffChat', '/staff/todos': 'StaffTodos', '/staff/data-checks': 'StaffDataChecks', '/staff/search': 'StaffSearch',
     '/staff/games': 'StaffGames', '/staff/guide': 'StaffGuide', '/staff/live': 'StaffLive', '/staff/alerts': 'StaffAlerts', '/staff/academy': 'StaffAcademy', '/staff/academy/:slug': 'StaffAcademySection', '/staff/visitors': 'StaffVisitors'
   }

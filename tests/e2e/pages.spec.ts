@@ -3,7 +3,7 @@ import { promisify } from 'node:util';
 import { expect, test } from '@playwright/test';
 import { expectAccessible, labelsInButtons, signInAs } from './helpers';
 
-const PUBLIC = ['/', '/services', '/services/gutter-cleaning', '/locations/toronto', '/services/gutter-cleaning/oakville', '/get/window-cleaning/in/canada-ontario-toronto', '/get/window-cleaning/condo/for/move-out', '/in/canada-ontario-toronto', '/versus/gutter-cleaning/window-cleaning', '/get/window-cleaning/in/canada-ontario-thunder-bay', '/commercial', '/about', '/quote', '/contact', '/faq', '/how-it-works', '/cancellation-policy', '/guide', '/blog', '/careers', '/privacy', '/terms', '/sign-in', '/become-a-subcontractor', '/subcontractor/sign-in'];
+const PUBLIC = ['/', '/services', '/services/gutter-cleaning', '/locations/toronto', '/services/gutter-cleaning/oakville', '/get/window-cleaning/in/canada-ontario-the-annex', '/get/window-cleaning/condo/for/move-out', '/in/canada-ontario-toronto', '/versus/gutter-cleaning/window-cleaning', '/get/window-cleaning/in/canada-ontario-thunder-bay', '/commercial', '/about', '/quote', '/contact', '/faq', '/how-it-works', '/cancellation-policy', '/guide', '/blog', '/careers', '/privacy', '/terms', '/sign-in', '/become-a-subcontractor', '/subcontractor/sign-in'];
 
 test('every public page: one h1, readable at this width, no accessibility problem, security headers', async ({ page }) => {
   test.setTimeout(180_000);
@@ -118,8 +118,10 @@ test('sign out revokes the session', async ({ page }) => {
 
 test('grid pages: served place has a quote form, a place outside the area says coming soon, a bad address is 404, sitemaps are an index of files', async ({ page, request }) => {
   test.setTimeout(150_000);
-  await page.goto('/get/window-cleaning/in/canada-ontario-toronto');
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Window Cleaning in Toronto');
+  const twin = await request.get('/get/window-washing/in/canada-ontario-toronto', { maxRedirects: 0 });
+  expect(twin.status()).toBe(308); expect(twin.headers().location).toMatch(/\/services\/window-cleaning\/toronto$/);
+  await page.goto('/get/window-cleaning/in/canada-ontario-port-credit');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Window Cleaning in Port Credit');
   await expect(page.locator('#quote')).toBeVisible();
   await expect(page.locator('link[rel="canonical"]')).toHaveCount(1);
   await expect(page.getByText('Statistics Canada').first()).toBeVisible();

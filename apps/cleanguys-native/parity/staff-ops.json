@@ -7,6 +7,8 @@
   "/staff/chat": "StaffChat",
   "/staff/company-documents": "StaffCompanyDocuments",
   "/staff/data-checks": "StaffDataChecks",
+  "/staff/documents": "StaffDocuments",
+  "/staff/documents/[id]": "StaffDocument",
   "/staff/games": "StaffGames",
   "/staff/guide": "StaffGuide",
   "/staff/live": "StaffLive",

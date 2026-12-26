@@ -1,6 +1,7 @@
 import { agentState, changeRows, SOURCE_WORDS, STATUS_WORDS, type AgentOverview } from '@almash/kit/agents';
 import { readBugReport, BUG_STATUSES } from '@almash/kit/bug-report';
 import { learnError } from '@almash/kit/learn';
+import { STATE_WORD, stateLine, type DocRow, type DocView } from '@almash/kit/sign-docs';
 import { gscConfig } from '@/integrations/search';
 import { documents } from '@/integrations/esign';
 import { door, server } from '@/lib/db';
@@ -12,6 +13,7 @@ import { bugReportRoute, bugShot, storeBugReport } from '@/server/bug-report';
 import { addCompanyDocumentVersion } from '@/server/company-document-file';
 import { liveMapFor } from '@/server/live-map';
 import { gridCounts } from '@/server/grid';
+import { signDocs } from '@/server/sign-docs';
 import { learn } from '@/features/learn/server';
 import { BUCKET, COPY, KINDS, sla, wait } from '@/features/staff-ops/copy';
 import type { MobileRoute } from '../contract';
@@ -49,6 +51,8 @@ export const READS: Record<string, Read> = {
   visitors: { call: 'staff_read', name: 'visitors', copy: 'visitors', keys: { view: /^(live|history)$/ }, defaults: { view: 'live' } },
   live_map: { call: 'staff_read', name: 'live_map', copy: 'visitors' },
   seo: { call: 'staff_read', name: 'seo', copy: 'seo' },
+  sign_docs: { call: 'staff_read', name: 'sign_docs', copy: 'documents', keys: { q: /^[^\u0000-\u001f]{0,60}$/ }, defaults: { q: '' } },
+  sign_doc: { call: 'staff_read', name: 'sign_doc', copy: 'documents', keys: { id: UUID }, defaults: { id: '' } },
   company_documents: { call: 'admin_read', name: 'company_documents', copy: 'companyDocuments' }
 };
 /** The Agents page in words, so the app shows what the site shows (kit agents). */
@@ -60,6 +64,9 @@ export function copyFor(name: string, d: unknown): Record<string, unknown> {
   if (name === 'unanswered') c.sub = sla(Number((d as { sla_minutes?: number })?.sla_minutes) || 0);
   if (name === 'seo') c.buckets = BUCKET;
   if (name === 'company_documents') c.kinds = KINDS;
+  // where each document stands, in the site's words (kit sign-docs)
+  if (name === 'sign_docs') c.lines = Object.fromEntries((d as DocRow[]).map((x) => [x.id, { state: STATE_WORD[x.state], line: stateLine(x, 'America/Toronto') }]));
+  if (name === 'sign_doc') { const x = d as DocView; c.lines = { [x.id]: { state: STATE_WORD[x.state], line: stateLine(x, 'America/Toronto') } }; }
   return c;
 }
 /** The parameters a read may carry: only its listed keys, each matching its rule, over the page's defaults. */
@@ -90,8 +97,20 @@ export const ACTS: Record<string, Act> = {
   disconnectGsc: a('admin_do', 'gsc_disconnect', () => ({}), 'Google is disconnected.'),
   saveCompanyDocument: a('admin_do', 'company_document_save', (p) => ({ id: str(p, 'id'), title: str(p, 'title'), kind: str(p, 'kind') || 'other', notes: str(p, 'notes'), expires_on: str(p, 'expires_on'), archived: str(p, 'archived') }), 'Saved.')
 };
+/** A document to sign (0180): the email goes out with the change, and staff read at once when it cannot. A PDF is prepared and
+ *  downloaded on the website; the app follows it, reminds and withdraws. */
+const SIGN: Record<string, { p: (p: P) => P; done: string }> = {
+  remindSigner: { p: (p) => ({ what: 'remind', signer: trim(p, 'signer', 40) }), done: 'Reminder sent.' },
+  withdrawDocument: { p: (p) => ({ what: 'withdraw', note: trim(p, 'note', 300) }), done: 'Withdrawn. Its links do not work any more.' }
+};
+async function signAct(me: AppStaff, spec: (typeof SIGN)[string], p: P): Promise<Response> {
+  const d = await signDocs.act(me, trim(p, 'id', 40), spec.p(p));
+  if (!d.ok) return fail(d.message, 'refused', d.status);
+  return d.lost?.length ? fail(`Saved, but the email to ${d.lost.join(' and ')} did not go out. Check the address.`, 'refused', 422) : done({ message: spec.done });
+}
 const GRACE_ADMIN = 'Admin changes wait until the sign-in service answers again.';
 async function act(me: AppStaff, name: string, raw: unknown): Promise<Response> {
+  if (Object.hasOwn(SIGN, name)) return signAct(me, SIGN[name]!, obj(raw));
   const spec = Object.hasOwn(ACTS, name) ? ACTS[name] : undefined;
   if (!spec) return fail('Not found.', 'not_found', 404);
   const p = obj(raw);

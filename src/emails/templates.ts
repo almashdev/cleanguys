@@ -2,6 +2,7 @@
 // them out. Variables come from the database row; anything a person typed is escaped.
 // from CarmaCars emails/src/emails: renter_* became client_*, booking request became quote request.
 import { defineTemplates } from '@almash/kit/email';
+import { signMailWords, type SignMailCode } from '@almash/kit/sign-docs';
 import { button, esc, facts, layout, p, safeUrl, THEME, type Brand, type Part } from './theme';
 
 // Every template declares its category: the category decides consent, caps and quiet hours (every email leaves
@@ -75,6 +76,11 @@ export const CATALOGUE = defineTemplates({
   subcontractor_payout_sent: { category: 'transactional', subject: 'Payout sent' },
   subcontractor_site_live: { category: 'transactional', subject: 'Your partner site is live' },
   staff_ledger_statement: { category: 'staff', subject: 'The month in the books' },
+  document_to_sign: { category: 'transactional', subject: 'Please sign a document' },
+  document_reminder: { category: 'transactional', subject: 'Reminder: please sign a document' },
+  document_signed: { category: 'transactional', subject: 'Your signed document' },
+  document_withdrawn: { category: 'transactional', subject: 'A document was withdrawn' },
+  staff_document_signed: { category: 'staff', subject: 'A document is signed' },
   staff_company_document_due: { category: 'staff', subject: 'A company document is due' },
   client_tip_thanks: { category: 'transactional', subject: 'Thanks for your tip' },
   client_chat_reply: { category: 'transactional', subject: 'A reply to your chat with CleanGuys' },
@@ -276,6 +282,11 @@ function simple(o: { kind: Part['kind']; subject: string; preheader: string; hea
     bodyHtml: [...greet, ...o.lines.map(esc)].map(p).join('') + (o.rows?.length ? facts(o.rows) : '') + (o.cta ? button(o.cta[0], url) : '') + (o.after ?? []).map((x) => p(esc(x))).join(''),
     bodyText: [...greetText, ...o.lines, ...(o.rows?.length ? [o.rows.map(([k, x]) => `${k}: ${x}`).join('\n')] : []), ...(o.cta ? [`${o.cta[0]}: ${url}`] : []), ...(o.after ?? [])].join('\n\n') };
 }
+/** A document to sign (0180): the words come from the kit; url is the whole address, made by the server. */
+const signMail = (code: SignMailCode): Template => (v, b) => {
+  const m = signMailWords(code, Object.fromEntries(['name', 'number', 'title', 'due_on', 'note', 'url'].map((k) => [k, s(v[k])])));
+  return simple({ kind: code === 'staff_document_signed' ? 'staff' : 'client', v, b, greet: false, subject: m.subject, preheader: m.preheader, heading: m.heading, lines: m.paragraphs, rows: m.rows, cta: m.button ? [m.button.label, m.button.url] : undefined, after: m.note ? [m.note] : [] });
+};
 const gift = (v: Vars) => v.gift === true || v.gift === 'true';
 /** How money went back that no card company sent; empty for a card or a gift card. */
 const backByHand = (v: Vars): string => ({ cash: 'in cash', etransfer: 'by e-Transfer', cheque: 'by cheque', bank: 'by bank transfer', other: 'by hand' } as Record<string, string>)[s(v.method)] ?? '';
@@ -475,6 +486,11 @@ Object.assign(TEMPLATES, {
 } satisfies Record<string, Template>);
 
 Object.assign(TEMPLATES, {
+  document_to_sign: signMail('document_to_sign'),
+  document_reminder: signMail('document_reminder'),
+  document_signed: signMail('document_signed'),
+  document_withdrawn: signMail('document_withdrawn'),
+  staff_document_signed: signMail('staff_document_signed'),
   staff_company_document_due: (v, b) => simple({ kind: 'staff', v, b, subject: `Company document due: ${s(v.title)}`, preheader: `${s(v.title)} is due ${s(v.on)}.`, heading: 'A company document is due',
     lines: [`${s(v.title)} is due on ${s(v.on)} (${s(v.days)} days away). Upload the new version in Company documents.`], cta: ['Open Company documents', '/staff/company-documents'] }),
   client_review_request: (v, b) => simple({ kind: 'client', v, b, subject: `How did we do on job ${s(v.job_number)}?`, preheader: 'Two clicks tell us and the crew how it went.', heading: 'How did we do?',

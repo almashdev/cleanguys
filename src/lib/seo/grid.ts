@@ -116,6 +116,11 @@ export const km = (la1: number, ln1: number, la2: number, ln2: number): number =
   const r = Math.PI / 180; const a = Math.sin(((la2 - la1) * r) / 2) ** 2 + Math.cos(la1 * r) * Math.cos(la2 * r) * Math.sin(((ln2 - ln1) * r) / 2) ** 2;
   return 12742 * Math.asin(Math.sqrt(a));
 };
+/** The place an area is. A service there has one page, /services/<service>/<area>: /get/<service>/in/<place> moves to it and is in no sitemap file. */
+export const homeSlug = (a: Pick<Area, 'slug'>): string => `canada-ontario-${a.slug}`;
+export const homesOf = (areas: ReadonlyArray<Pick<Area, 'slug'>>): ReadonlySet<string> => new Set(areas.map(homeSlug));
+/** The one address of a page: the service page of the area where that is the same page. */
+export const oneAddress = (a: Addr, homes: ReadonlySet<string>): string => (a.place && homes.has(a.place) && !a.property && !a.use && !a.mods.length ? `/services/${a.term}/${a.place.slice('canada-ontario-'.length)}` : pathOf(a));
 let served: { key: string; map: Map<string, Area> } | null = null;
 /** For every Ontario city and neighbourhood of the service area, the area (municipality) it belongs to, with or without a
  *  published population. A city belongs
@@ -127,7 +132,8 @@ export function servedMap(areas: readonly Area[], idx: PlaceIndex = placeIndex()
   for (const a of areas) { byName.set(norm(a.name), a); for (const k of (a as Area & { also_known?: string[] }).also_known ?? []) byName.set(norm(k), a); }
   const map = new Map<string, Area>();
   for (const p of idx.all) if (p.cc === ON && p.kind === 'city' && p.lat !== null) { const a = byName.get(norm(p.name)); if (a && p.region === 'Ontario') map.set(p.slug, a); }
-  for (const p of idx.all) if (p.cc === ON && p.kind === 'neighbourhood' && p.lat !== null && p.region === 'Ontario') { const c = idx.nearestCity(p); const a = c ? map.get(c.slug) : undefined; if (a) map.set(p.slug, a); }
+  for (const a of areas) { const p = idx.bySlug.get(homeSlug(a)); if (p) map.set(p.slug, a); } // Scarborough is an area of its own, not a part of its nearest city
+  for (const p of idx.all) if (!map.has(p.slug) && p.cc === ON && p.kind === 'neighbourhood' && p.lat !== null && p.region === 'Ontario') { const c = idx.nearestCity(p); const a = c ? map.get(c.slug) : undefined; if (a) map.set(p.slug, a); }
   // Beyond the listed areas: every Ontario city and neighbourhood within RADIUS_KM of downtown Toronto is served from the nearest listed area.
   const anchors = idx.all.filter((p) => map.has(p.slug) && p.kind === 'city' && p.lat !== null && p.lng !== null);
   if (anchors.length) for (const p of idx.all) {
@@ -171,11 +177,12 @@ export function gridParts(services: readonly string[], areas: readonly Area[]): 
   if (partCache?.key === key) return partCache.parts;
   const places = rankedPlaces(areas), h = heads(services), pairs = versusPairs(services).map(([a, b]) => `/versus/${a}/${b}`);
   const alone = [...h.core.slice(services.length), ...h.uses, ...pairs, ...h.choices, ...h.deep];
-  const at = (name: string, cols: string[]): PagePart => crossed(name, { count: places.length }, { count: cols.length }, (r, c) => `${cols[c]!}/in/${places[r]!.slug}`, LASTMOD);
+  const homes = homesOf(areas), away = places.filter((p) => !homes.has(p.slug)), bare = h.core.slice(0, services.length), typed = h.core.slice(services.length);
+  const at = (name: string, cols: string[], rows = places): PagePart => crossed(name, { count: rows.length }, { count: cols.length }, (r, c) => `${cols[c]!}/in/${rows[r]!.slug}`, LASTMOD);
   const parts: PagePart[] = [
     { name: 'places', count: places.length, url: (i) => `/in/${places[i]!.slug}`, lastmod: LASTMOD },
     { name: 'base', count: alone.length, url: (i) => alone[i]!, lastmod: LASTMOD },
-    at('core', h.core), at('versus', pairs), at('uses', h.uses), at('choices', h.choices), at('deep', h.deep)
+    at('service', bare, away), at('core', typed), at('versus', pairs), at('uses', h.uses), at('choices', h.choices), at('deep', h.deep)
   ];
   partCache = { key, parts }; return parts;
 }

@@ -21,6 +21,8 @@ export const COPY = {
     notConnected: 'Not connected. Once connected, the site reads clicks, searches and index coverage once a day and sends the sitemap.', errorHelp: 'Google no longer accepts the connection. Connect again.',
     needsAdmin: 'An Admin connects Google.', needsKeys: 'Owner step: add the Google client id and secret to the server. The Connect button appears here after that.', needsVault: 'The database vault is not available here, so the token cannot be stored. It is available on the Almash server.',
     coverageEmpty: 'No page inspected yet. A few pages are inspected each day once Google is connected.', noFigures: 'No figures yet.', rewriteEmpty: 'None right now. A page lands here when it ranks at position 8 to 20, or is shown often and rarely clicked.' },
+  documents: { title: 'Documents to sign', sub: 'Send any PDF to be signed: a site waiver, a form, a contract with a building. A quote is signed on its own page, and a subcontractor agreement in the crew portal, not here.', empty: 'No documents yet.',
+    app: 'Upload a PDF and mark its places on the website. Here you follow it until everyone has signed.' },
   companyDocuments: { title: 'Company documents', sub: 'Articles, insurance, WSIB, licences, the lease and agreements. Add a new version instead of replacing a file: the old ones stay in the history.', empty: 'No company documents yet.' },
   agents: { title: 'Agents', sub: 'One agent for each staff role. It answers people who wait, prepares work and hands the rest to a person. It never moves money.',
     off: 'No agent is switched on.', ask: 'Ask an agent', asked: 'What was asked and done', empty: 'Nothing yet.' },
