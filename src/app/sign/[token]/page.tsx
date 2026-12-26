@@ -3,20 +3,16 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { CONSENT_TEXT, signPage } from '@almash/kit/esign';
 import { PageShell } from '@/components/page-shell';
-import { SignDocumentPage } from '@/features/documents-to-sign/SignDocumentPage';
 import { ClientForm } from '@/features/client/ClientForm';
 import { field, labelCls } from '@/features/client/fields';
 import { esignDb } from '@/integrations/esign';
 import { pageMeta } from '@/lib/meta';
 import { signAgreement } from '@/server/actions/client';
-import { brandName, pageBrand, partnerHost, privateSeo } from '@/server/partner';
+import { brandName, pageBrand, privateSeo } from '@/server/partner';
 
 export const dynamic = 'force-dynamic';
-// the link of a document staff sent to be signed (0172) is 64 hex characters; the link of an agreement never is
-const DOCUMENT = /^[0-9a-f]{64}$/;
-export async function generateMetadata({ params }: { params: Promise<{ token: string }> }): Promise<Metadata> {
+export async function generateMetadata(): Promise<Metadata> {
   const name = await brandName();
-  if (DOCUMENT.test((await params).token)) return { ...pageMeta(await privateSeo(), { title: `Sign a document for ${name}`, description: `Read, fill in and sign a document ${name} sent you. This page is private to the link you were given.`, path: '/sign', noindex: true }), referrer: 'no-referrer' };
   return pageMeta(await privateSeo(), { title: `Sign your ${name} agreement`, description: `Read and sign your ${name} agreement online. This page is private to the link you were given.`, path: '/sign', noindex: true });
 }
 
@@ -24,7 +20,6 @@ export async function generateMetadata({ params }: { params: Promise<{ token: st
 // carries (kit esign), so nobody signs anything other than what is on this screen.
 export default async function SignPage({ params, searchParams }: { params: Promise<{ token: string }>; searchParams: Promise<{ q?: string; back?: string }> }) {
   const [{ token }, sp] = await Promise.all([params, searchParams]);
-  if (DOCUMENT.test(token)) { if (await partnerHost()) notFound(); return <SignDocumentPage token={token} />; }
   const b = await pageBrand('sign', token);
   const f = await signPage(esignDb, token).catch(() => null);
   if (!f) notFound();

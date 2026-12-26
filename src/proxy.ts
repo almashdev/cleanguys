@@ -57,7 +57,7 @@ export async function proxy(req: NextRequest) {
   const service = signInService();
   const pay = path.startsWith('/pay/');
   // the PDF pages: pdf.js reads some scanned pictures (JPEG 2000) with WebAssembly. Without it such a page shows blank.
-  const wasm = /^\/(sign|staff\/documents|vendor\/pdfjs)\//.test(path);
+  const wasm = /^\/(document|staff\/documents|vendor\/pdfjs)\//.test(path);
   const csp = withAirwallex(cspHeader(nonce, { turnstile: true, wasm, imgOrigins: service ? [new URL(service.url).origin] : [], upgrade: https }), pay);
   const headers = new Headers(req.headers);
   headers.delete('x-wl-host');

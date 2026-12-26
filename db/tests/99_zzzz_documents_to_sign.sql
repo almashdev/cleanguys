@@ -30,7 +30,7 @@ select test.throws('another desk cannot open it by its address', format('select 
 select test.throws('nor without the second step', format('select public.door(%L, ''aal1'', ''staff_read'', ''sign_docs'', ''{}'')', :'dis'));
 
 select pg_temp.send(:'dis', :'d1') as sent \gset
-select substr(:'sent'::jsonb -> 'mail' -> 0 -> 'vars' ->> 'path', 7) as token \gset
+select substr(:'sent'::jsonb -> 'mail' -> 0 -> 'vars' ->> 'path', 11) as token \gset
 select test.eq('the email goes to the signer, with a link', (:'sent'::jsonb -> 'mail' -> 0 ->> 'to') || ' ' || length(:'token'), 'guest99@example.test 64');
 select test.eq('the activity list has it, with who did it', (select count(*) from app.activity where url = '/staff/documents/' || :'d1' and summary like '%sent to be signed' and actor = :'dis'), 1::bigint);
 select test.eq('the site opens the page by the link', pg_temp.page(:'token') ->> 'status', 'open');
@@ -44,7 +44,7 @@ select test.throws('the site itself goes through its own entry only', format('se
 reset role;
 
 -- signed, with what we asked for afterwards as a To do of the desk
-select substr(pg_temp.send(:'sal', :'d3') -> 'mail' -> 0 -> 'vars' ->> 'path', 7) as t3 \gset
+select substr(pg_temp.send(:'sal', :'d3') -> 'mail' -> 0 -> 'vars' ->> 'path', 11) as t3 \gset
 select public.server('sign_sign', jsonb_build_object('p_token', :'t3', 'p', jsonb_build_object('method', 'typed', 'signed_name', 'Sid Signer', 'consent', true, 'consent_text', 'I agree to sign electronically.', 'file_sha256', repeat('b', 64), 'values', '{}'::jsonb))) is not null;
 select test.eq('it is signed, at the time of the database', (select status || ' ' || (signed_at > now() - interval '1 minute') from app.sign_doc where id = :'d3'), 'signed true');
 select test.eq('the desk has its To do', (select role || '|' || url from app.todo where kind = 'sign_doc' and title like '%Open the calendar' and done_at is null), 'sales|/staff/documents/' || :'d3');
@@ -55,11 +55,11 @@ select app.sign_doc_todo(:'d4', 'An Admin document', 'admin');
 select test.eq('the To do of an Admin''s own document stays with the Admin', (select role from app.todo where title = 'An Admin document'), 'admin');
 
 -- the emails: a bounced address is told to staff, no phone alert carries the link, and the outbox forgets it once it is sent
-select test.eq('an email to sign is queued', public.server('sign_tell', jsonb_build_object('code', 'document_to_sign', 'to', 'guest99@example.test', 'vars', jsonb_build_object('name', 'Gina', 'number', 'DOC-1', 'url', 'https://x.example.test/sign/secret', 'path', '/sign/secret'))), 'true'::jsonb);
+select test.eq('an email to sign is queued', public.server('sign_tell', jsonb_build_object('code', 'document_to_sign', 'to', 'guest99@example.test', 'vars', jsonb_build_object('name', 'Gina', 'number', 'DOC-1', 'url', 'https://x.example.test/document/secret', 'path', '/document/secret'))), 'true'::jsonb);
 select id as mail from app.notification_outbox where to_address = 'guest99@example.test' and template = 'document_to_sign' \gset
 select test.eq('it makes no phone alert', (select count(*) from app.push_outbox where email_id = :'mail'), 0::bigint);
 select public.server('outbox_result', jsonb_build_object('outcomes', jsonb_build_array(jsonb_build_object('id', :'mail', 'status', 'retry', 'retry_at', 0))));
-select test.eq('a try that failed keeps the link', (select vars ->> 'path' from app.notification_outbox where id = :'mail'), '/sign/secret');
+select test.eq('a try that failed keeps the link', (select vars ->> 'path' from app.notification_outbox where id = :'mail'), '/document/secret');
 select public.server('outbox_result', jsonb_build_object('outcomes', jsonb_build_array(jsonb_build_object('id', :'mail', 'status', 'sent'))));
 select test.eq('a sent one keeps no link', (select status || (vars::text like '%secret%') from app.notification_outbox where id = :'mail'), 'sentfalse');
 insert into app.email_suppression (address, reason) values ('bounce99@example.test', 'bounce');
@@ -75,3 +75,4 @@ select public.server('client_delete', '{"email": "guest99@example.test"}'); sele
 select test.eq('a deleted client: the unsigned one is withdrawn, the signed one stays', (select string_agg(status, ',' order by status) from app.sign_doc where id in (:'d1', :'d3')), 'signed,withdrawn');
 select test.eq('and its link opens nothing', pg_temp.page(:'token'), null::jsonb);
 select test.eq('the chain of signatures is whole', app.sign_docs_chain_check(), null::bigint);
+select test.eq('the activity list of every desk does not say who signed', (select count(*) filter (where summary ~ '^DOC-[0-9]+: signed$') > 0 and count(*) filter (where summary ~ 'DOC-[0-9]+: (signed|opened) by') = 0 from app.activity), true);

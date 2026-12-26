@@ -38,8 +38,9 @@ create function app.sign_people(p_role text) returns table (kind text, id uuid, 
   select 'partner', r.id, r.name, r.email, r.phone, null, case when p_role = 'admin' then 'sales' else p_role end, r.created_at
     from app.referral_partner r where p_role in ('admin', 'sales', 'finance') and r.active $$;
 create function app.sign_doc_setting(p_key text) returns integer language sql stable security definer set search_path = app, pg_temp as $$ select app.setting_int('sign_' || p_key, null) $$;
+-- every desk reads the activity list, so it says what happened and not who signed
 create function app.sign_doc_said(p_id uuid, p_number text, p_what text, p_staff uuid) returns void language sql security definer set search_path = app, pg_temp as $$
-  insert into app.activity (kind, summary, url, actor) values ('document', left(p_number || ': ' || p_what, 300), '/staff/documents/' || p_id, p_staff::text) $$;
+  insert into app.activity (kind, summary, url, actor) values ('document', left(p_number || ': ' || regexp_replace(p_what, '^(signed|opened) by .*$', '\1'), 300), '/staff/documents/' || p_id, p_staff::text) $$;
 create function app.sign_doc_todo(p_id uuid, p_title text, p_desk text) returns void language plpgsql security definer set search_path = app, pg_temp as $$
 begin
   if exists (select 1 from app.todo where kind = 'sign_doc' and url = '/staff/documents/' || p_id and title = p_title and done_at is null) then return; end if;
@@ -388,7 +389,7 @@ declare s app.sign_doc_signer; d app.sign_doc; v text := app.sign_signer_link(p_
 begin
   select * into s from app.sign_doc_signer where id = p_signer; select * into d from app.sign_doc where id = s.doc_id;
   return jsonb_build_object('code', p_code, 'to', s.email, 'dedupe', p_code || ':' || s.id || ':' || left(app.sign_sha(v), 12), 'signer', s.id,
-    'vars', jsonb_build_object('name', s.name, 'number', d.number, 'title', d.title, 'path', '/sign/' || v, 'due_on', to_char(s.link_until at time zone 'America/Toronto', 'YYYY-MM-DD')));
+    'vars', jsonb_build_object('name', s.name, 'number', d.number, 'title', d.title, 'path', '/document/' || v, 'due_on', to_char(s.link_until at time zone 'America/Toronto', 'YYYY-MM-DD')));
 end $$;
 /* emails these signers their link; a link that ended starts again. The daily limit holds for everyone but an Admin. */
 create function app.sign_doc_tell(d app.sign_doc, p_signers uuid[], p_code text, p_staff uuid, p_role text) returns jsonb language plpgsql security definer set search_path = app, pg_temp as $$
@@ -444,7 +445,7 @@ begin
     select * into s from app.sign_doc_signer where doc_id = d.id and id::text = p ->> 'signer';
     if s.id is null or d.status <> 'sent' or s.signed_at is not null or s.link_until <= now() then raise exception 'This person has no link that works. Send them a reminder first.' using errcode = 'P0001'; end if;
     perform app.sign_doc_said(d.id, d.number, 'a link was copied', p_staff);
-    return jsonb_build_object('ok', true, 'path', '/sign/' || app.sign_signer_link(s.id));
+    return jsonb_build_object('ok', true, 'path', '/document/' || app.sign_signer_link(s.id));
   elsif v_what = 'withdraw' then
     if d.status = 'signed' then raise exception 'Everyone has signed it, so it stays. For a change, make a new one from it.' using errcode = 'P0001'; end if;
     if d.status = 'withdrawn' then raise exception 'It is withdrawn already.' using errcode = 'P0001'; end if;

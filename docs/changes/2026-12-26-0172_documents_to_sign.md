@@ -5,7 +5,7 @@ From the reference platform (REQ-1339) through kit 0.89.0 (`sign-docs`). The ser
 - **Staff, Documents to sign** (Clients in the menu): upload a PDF, check the places to fill in, name 1 to 10 people, send. Each person gets a private link by email, reads, fills in and signs, typed or drawn, on a phone or a computer. When everyone has signed, each person and the sender get the PDF with its certificate.
 - Who sees what: Sales, Dispatch and Finance have their own desk, an Admin sees all. Clients and subcontractors are offered to every desk; referral partners to Sales, Finance and Admin.
 - What was sent never changes. A signature is append only, with the time of the database. A signed document is never withdrawn or replaced: a new one for a longer period stands beside it. A withdrawal after one signature needs a reason, and those who signed are told.
-- One address for both: `/sign/<link>`. A document has a link of 64 hex characters, an agreement never has, so the page knows which one it is. A partner site shows agreements only.
+- Its own address, `/document/<link>`: `/sign/<link>` is the address of agreements, and the phone app opens that one itself. A partner site does not show it.
 - The link is only in the email, with no alert on a phone, and the outbox forgets it once the email is on its way (`app.outbox_result`). An address that bounced gets nothing, and staff see it at once.
 - A deleted client (`app.client_delete`): what nobody signed is withdrawn and its PDF goes; what somebody else signed waits for the desk with a To-do; what is signed stays.
 - Settings, section documents: `sign_link_days` 14, `sign_daily_emails` 60 for each staff member; an Admin has no limit.
