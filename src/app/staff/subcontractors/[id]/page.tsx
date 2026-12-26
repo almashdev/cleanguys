@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ActionForm } from '@/features/staff/ActionForm';
 import { Card, Empty, PageTitle, Pill, when } from '@/features/staff/ui';
-import { Listed } from '@/features/staff/Listed';
+import { Listed } from '@almash/kit/list/listed';
 import { docLabel, FLAG_KINDS, staffFile, STATUS_WORDS, STEP_LABEL } from '@/features/subs/labels';
 import { door, Refusal } from '@/lib/db';
 import { dollars, longDay } from '@/lib/money';

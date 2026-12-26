@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { ActionForm } from '@/features/staff/ActionForm';
 import { FileForm } from '@/features/staff/FileForm';
 import { Card, Empty, PageTitle, Pill, when } from '@/features/staff/ui';
-import { Listed } from '@/features/staff/Listed';
+import { Listed } from '@almash/kit/list/listed';
 import { door, showable } from '@/lib/db';
 import { addCompanyDocumentFile, saveCompanyDocument } from '@/server/actions/company-documents';
 import { requireStaff } from '@/server/session';

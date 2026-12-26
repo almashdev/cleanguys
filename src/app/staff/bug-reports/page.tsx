@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { BUG_SEVERITY_LABEL, BUG_STATUS_LABEL } from '@almash/kit/bug-report';
 import { Card, Empty, PageTitle, Pill, when } from '@/features/staff/ui';
-import { Listed } from '@/features/staff/Listed';
+import { Listed } from '@almash/kit/list/listed';
 import { server } from '@/lib/db';
 import { requireStaff } from '@/server/session';
 import { COPY } from '@/features/staff-ops/copy';

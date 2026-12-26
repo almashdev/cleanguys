@@ -14,9 +14,9 @@ test('link routes go out public, account routes as the client, tokens are encode
   assert.deepEqual(calls[3]![3], { fee: 500, reason: 'r', confirm: true });
 });
 test('the home parts are the website filters', () => {
-  const a = { quotes: [{ open: true }, { open: false }], jobs: [{ status: 'scheduled' }, { status: 'paid' }], invoices: [{ status: 'sent' }, { status: 'paid' }, { status: 'void' }] } as never;
+  const a = { quotes: [{ open: true }, { open: false }], jobs: [{ status: 'scheduled' }, { status: 'paid' }], owed: [{ cents: 5000 }, { cents: 250 }] } as never;
   const h = homeParts(a);
-  assert.equal(h.quotes.length, 1); assert.equal(h.jobs.length, 1); assert.equal(h.toPay.length, 1);
+  assert.equal(h.quotes.length, 1); assert.equal(h.jobs.length, 1); assert.equal(h.owed.length, 2); assert.equal(h.total, 5250);
   assert.ok(DONE_JOB.has('cancelled'));
 });
 test('dates, steps and addresses read as the site writes them', () => {

@@ -4,7 +4,7 @@ import { adminServices } from '@/features/admin/legacy';
 import { QuoteRates, type QuoteRate } from '@/features/admin/QuoteRates';
 import { ActionForm } from '@/features/staff/ActionForm';
 import { Empty, PageTitle, Pill } from '@/features/staff/ui';
-import { Listed } from '@/features/staff/Listed';
+import { Listed } from '@almash/kit/list/listed';
 import { door } from '@/lib/db';
 import { dollars } from '@/lib/money';
 import { saveDeskService } from '@/server/actions/admin-desk';

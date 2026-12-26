@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { ActionForm } from '@/features/staff/ActionForm';
 import { Card, Empty, PageTitle, when } from '@/features/staff/ui';
-import { Listed } from '@/features/staff/Listed';
+import { Listed } from '@almash/kit/list/listed';
 import { rewriteReasonText } from '@almash/kit/seo';
 import { gscConfig } from '@/integrations/search';
 import { door } from '@/lib/db';

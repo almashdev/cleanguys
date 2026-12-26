@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { Card, Empty, Pill } from '@/features/staff/ui';
-import { Listed } from '@/features/staff/Listed';
+import { Listed } from '@almash/kit/list/listed';
 import { longDay } from '@/lib/money';
 import { dateTo } from '@/lib/clock';
 

@@ -5,7 +5,7 @@ import { adminFleets } from '@/features/admin/legacy';
 import { areaWord, plainWord } from '@/features/admin/words';
 import { ActionForm } from '@/features/staff/ActionForm';
 import { Card, Empty, PageTitle, Pill } from '@/features/staff/ui';
-import { Listed } from '@/features/staff/Listed';
+import { Listed } from '@almash/kit/list/listed';
 import { saveDeskFee } from '@/server/actions/admin-desk';
 import { decideApplication, setSubStatus } from '@/server/actions/subs-staff';
 import { requireAdmin } from '@/server/session';

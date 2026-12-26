@@ -27,7 +27,9 @@
     "node_modules/@almash/kit/src/client-error",
     "node_modules/@almash/kit/src/ready",
     "node_modules/@almash/kit/src/list",
-    "node_modules/@almash/kit/src/sort"
+    "node_modules/@almash/kit/src/sort",
+    "node_modules/@almash/kit/src/payments",
+    "node_modules/@almash/kit/src/greetings"
   ],
   "ignoreLabels": [],
   "sql": {

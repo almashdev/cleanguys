@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { Card, Empty, PageTitle, Tile, TILE_GRID, when } from '@/features/staff/ui';
-import { Listed } from '@/features/staff/Listed';
+import { Listed } from '@almash/kit/list/listed';
 import { door, showable } from '@/lib/db';
 import { requireStaff } from '@/server/session';
 

@@ -9,6 +9,7 @@ import { useGo } from '../../nav';
 import { DateField } from '../../ui/fields';
 import { torontoToday, shortDay } from '../../ui/month';
 import { JobMore } from './JobMore';
+import { OwedCard } from './OwedCard';
 import { Check, Choice, Facts, Loaded, Msg, Section, Stars, Steps, toneOf, cl, useAct, useLoad } from './parts';
 import { phoneText } from '../../ui/phone';
 import { Title } from '../../ui/title';
@@ -90,11 +91,13 @@ export function ClientJob({ id }: { id: string }) {
             {addr ? <Button kind="quiet" title="Open in maps" onPress={() => Linking.openURL(`https://maps.google.com/?q=${encodeURIComponent(addr)}`)} /> : null}
             {j.ics_url ? <Button kind="quiet" title="Add the job to your calendar" onPress={() => Linking.openURL(j.ics_url!)} /> : null}
           </Card>
+          {j.owed.length ? <Section title={j.owed.length > 1 ? `Still to pay: ${money(j.owed.reduce((n, r) => n + r.cents, 0))}` : 'Still to pay'}>{j.owed.map((r) => <OwedCard key={r.key} r={r} />)}</Section> : null}
           <Card>
             <H2>The work and the money</H2>
             {j.lines.map((l, i) => <Facts key={i} rows={[[l.label, money(l.total_cents)]]} />)}
             {j.money.charges.map((x, i) => <Facts key={`c${i}`} rows={[[`${x.label} (with HST)`, money(x.amount_cents + x.tax_cents)]]} />)}
-            <Facts rows={[['Total with HST', money(j.money.total_cents)], ['Paid', money(j.money.paid_cents)], ['Left to pay', money(Math.max(j.money.balance_cents, 0))]]} />
+            <Facts rows={[['Total with HST', money(j.money.total_cents)], ['Paid', money(j.money.paid_cents)], ...(j.money.balance_cents === null ? [] : [['Left to pay', money(Math.max(j.money.balance_cents, 0))] as [string, string]])]} />
+            {j.refunds.map((r, i) => <P key={`r${i}`}>{r.done ? `${money(r.cents)} went back to you on ${dateTo(r.at)}.` : `${money(r.cents)} is coming back to you. We email you when it is on its way.`}</P>)}
             {j.money.invoices.length ? j.money.invoices.map((i) => <Button key={i.number} kind="quiet" title={`Invoice ${i.number}, ${money(i.amount_cents)}, ${L.invoice[i.status] ?? i.status}`} onPress={() => go('ClientInvoice', { token: i.token })} />) : <P quiet>Your invoice for the balance comes by email when the job is done.</P>}
           </Card>
           {j.more ? <JobMore m={j.more} reload={s.load} /> : null}

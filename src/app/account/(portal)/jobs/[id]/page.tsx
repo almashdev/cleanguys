@@ -5,13 +5,16 @@ import { ClientForm } from '@/features/client/ClientForm';
 import { field, labelCls } from '@/features/client/fields';
 import { JobSteps } from '@/features/client/JobSteps';
 import { INVOICE_STATUS, JOB_STATUS } from '@/features/client/labels';
-import { mainButton, quietButton } from '@/features/client/parts';
+import { quietButton } from '@/features/client/parts';
 import { Card, PageTitle } from '@/features/staff/ui';
 import { server } from '@/lib/db';
 import { dateTo, slot } from '@/lib/clock';
 import { dollars, longDay } from '@/lib/money';
 import { askChange, cancelJob, rateJob, saveContact } from '@/server/actions/client';
 import { clientEmail } from '@/server/client';
+import { OwedList } from '@almash/kit/payments/OwedList';
+import { OWED_LOOK, type OwedData } from '@/features/pay/owed';
+import { owedList } from '@/server/owed';
 import { JobMore } from '@/features/client/after/JobMore';
 import { withSignedUrls } from '@/server/legacy-portal';
 import { phoneDisplay } from '@/server/facts';
@@ -21,7 +24,8 @@ interface Job {
   preferred_date: string | null; crew: string | null; cancel_reason: string | null; alt_contact: { name: string | null; phone: string | null }; ics_token: string | null; tip_token: string | null; tipped_cents: number; lines: Array<{ label: string; quantity: number; total_cents: number }>;
   photos: Array<{ id: string; type: string; url: string | null; storage_key: string | null }>; messages: Array<{ id: string; from: string; body: string; at: string }>;
   changes: Array<{ kind: string; new_date: string | null; hours: number | null; status: string; answer: string | null; created_at: string }>;
-  money: { total_cents: number; paid_cents: number; balance_cents: number; invoices: Array<{ number: string; amount_cents: number; status: string; token: string }>; charges: Array<{ label: string; amount_cents: number; tax_cents: number }> };
+  money: { total_cents: number; paid_cents: number; balance_cents: number | null; invoices: Array<{ number: string; amount_cents: number; status: string; token: string }>; charges: Array<{ label: string; amount_cents: number; tax_cents: number }> };
+  owed: OwedData[]; refunds: Array<{ cents: number; done: boolean; at: string }>;
   my_rating: { stars: number; note: string | null } | null; can_rate: boolean; review_url: string | null;
   cancel: { fee_cents: number; fee_pct: number; refund_cents: number; paid_cents: number; hours_left: number | null }; added_hour_cents: number; can_change: boolean; updates: Array<{ label: string; at: string }>;
 }
@@ -35,7 +39,7 @@ export default async function ClientJob({ params }: { params: Promise<{ id: stri
   const j = await server<Job | null>('client_job', { email, id });
   if (!j) notFound();
   const photos = await withSignedUrls(j.photos.map((p) => ({ ...p, photo_type: p.type })));
-  const due = j.money.invoices.find((i) => !['paid', 'void'].includes(i.status));
+  const owed = await owedList(j.owed);
   const time = slot(j.start, j.end);
   const addr = [j.address?.line1, j.address?.city, j.address?.postal].filter(Boolean).join(', ');
   return (
@@ -43,12 +47,7 @@ export default async function ClientJob({ params }: { params: Promise<{ id: stri
       <p className="mb-2 text-sm"><Link href="/account" className="inline-flex min-h-11 items-center text-teal-800 underline">Your account</Link></p>
       <PageTitle title={j.service} sub={`Job ${j.job_number}, ${(JOB_STATUS[j.status] ?? j.status).toLowerCase()}`} />
       <div className="space-y-6">
-      {due ? (
-        // density-allow: most parts show only at their own step of the job
-        <section aria-labelledby="due" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-300 bg-amber-50 p-5">
-          <div><h2 id="due" className="text-base font-bold text-slate-900">To pay: {dollars(due.amount_cents)}</h2><p className="text-sm text-slate-900">Invoice {due.number}</p></div>
-          <Link href={`/invoice/${due.token}`} className={`${mainButton} max-sm:w-full`}>Pay {dollars(due.amount_cents)}</Link>
-        </section>) : null}
+      <OwedList rows={owed} money={dollars} day={longDay} look={OWED_LOOK} />
       <Card title="Your visit">
         <JobSteps status={j.status} />
         <dl className="mt-5 grid gap-4 text-sm text-slate-900 sm:grid-cols-2">
@@ -62,7 +61,8 @@ export default async function ClientJob({ params }: { params: Promise<{ id: stri
       <Card title="The work and the price">
         <ul className="space-y-2 text-sm text-slate-900">{j.lines.map((l, i) => <li key={i} className="flex justify-between gap-4"><span>{l.label}</span><span className="shrink-0">{dollars(l.total_cents)}</span></li>)}
           {j.money.charges.map((c, i) => <li key={`c${i}`} className="flex justify-between gap-4"><span>{c.label} (with HST)</span><span className="shrink-0">{dollars(c.amount_cents + c.tax_cents)}</span></li>)}</ul>
-        <dl className="mt-4 grid gap-3 border-t border-slate-200 pt-4 text-sm text-slate-900 sm:grid-cols-3"><div className="flex justify-between gap-3 sm:block"><dt className="text-slate-700">Total with HST</dt><dd className="font-semibold">{dollars(j.money.total_cents)}</dd></div><div className="flex justify-between gap-3 sm:block"><dt className="text-slate-700">Paid</dt><dd className="font-semibold">{dollars(j.money.paid_cents)}</dd></div><div className="flex justify-between gap-3 sm:block"><dt className="text-slate-700">Left to pay</dt><dd className="font-semibold">{dollars(Math.max(j.money.balance_cents, 0))}</dd></div></dl>
+        <dl className="mt-4 grid gap-3 border-t border-slate-200 pt-4 text-sm text-slate-900 sm:grid-cols-3"><div className="flex justify-between gap-3 sm:block"><dt className="text-slate-700">Total with HST</dt><dd className="font-semibold">{dollars(j.money.total_cents)}</dd></div><div className="flex justify-between gap-3 sm:block"><dt className="text-slate-700">Paid</dt><dd className="font-semibold">{dollars(j.money.paid_cents)}</dd></div>{j.money.balance_cents === null ? null : <div className="flex justify-between gap-3 sm:block"><dt className="text-slate-700">Left to pay</dt><dd className="font-semibold">{dollars(Math.max(j.money.balance_cents, 0))}</dd></div>}</dl>
+        {j.refunds.length ? <ul className="mt-4 space-y-1 text-sm text-slate-900" data-testid="job-refunds">{j.refunds.map((r, i) => <li key={i}>{r.done ? `${dollars(r.cents)} went back to you on ${dateTo(r.at)}.` : `${dollars(r.cents)} is coming back to you. We email you when it is on its way.`}</li>)}</ul> : null}
         {j.money.invoices.length ? <ul className="mt-4 text-sm">{j.money.invoices.map((i) => <li key={i.number} className="flex flex-wrap items-center gap-x-2"><Link href={`/invoice/${i.token}`} className="inline-flex min-h-11 items-center text-teal-800 underline">Invoice {i.number}</Link> {dollars(i.amount_cents)}, {(INVOICE_STATUS[i.status] ?? i.status).toLowerCase()}</li>)}</ul> : j.status === 'cancelled' ? null : <p className="mt-4 text-sm text-slate-700">The invoice for the rest comes by email when the job is done.</p>}
       </Card>
       <JobMore email={email} jobId={j.id} />

@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { LiveMap } from '@almash/kit/live-map/LiveMap';
 import { LensPanel } from '@almash/kit/lens';
 import { Card, Empty, PageTitle, Pill, when } from '@/features/staff/ui';
-import { Listed } from '@/features/staff/Listed';
+import { Listed } from '@almash/kit/list/listed';
 import { door, showable } from '@/lib/db';
 import { liveMap } from '@/server/live-map';
 import { requireStaff } from '@/server/session';

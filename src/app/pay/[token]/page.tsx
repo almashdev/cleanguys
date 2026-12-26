@@ -11,7 +11,8 @@ import { payDb, payments } from '@/integrations/payments';
 import { server } from '@/lib/db';
 import { pageMeta } from '@/lib/meta';
 import { dollars } from '@/lib/money';
-import { settlePayment } from '@/server/actions/client';
+import { ClientForm } from '@/features/client/ClientForm';
+import { sentETransfer, settlePayment } from '@/server/actions/client';
 import { brandName, pageBrand, privateSeo } from '@/server/partner';
 
 export const dynamic = 'force-dynamic';
@@ -20,7 +21,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return pageMeta(await privateSeo(), { title: `Pay ${name} securely`, description: `Pay your ${name} deposit or invoice by card. Your card details go straight to the payment provider and are never seen or stored here.`, path: '/pay', noindex: true });
 }
 
-interface View { reference: string; reason: string | null; amount_cents: number; status: string; what: 'deposit' | 'invoice' | 'tip' | 'gift' | 'plan' | null; service: string; job_number: string | null; back: string | null }
+interface View { reference: string; reason: string | null; amount_cents: number; status: string; what: 'deposit' | 'invoice' | 'tip' | 'gift' | 'plan' | null; service: string; job_number: string | null; told?: boolean; back: string | null }
 
 // The card page. The pay link is the key: it lasts two hours and shows no contact details.
 export default async function PayPage({ params, searchParams }: { params: Promise<{ token: string }>; searchParams: Promise<{ back?: string }> }) {
@@ -50,8 +51,8 @@ export default async function PayPage({ params, searchParams }: { params: Promis
           <Link href={back} className="mt-4 inline-flex min-h-12 items-center rounded-md bg-primary px-6 font-semibold text-primary-foreground">{v.what === 'deposit' ? 'See your booking' : v.what === 'tip' ? 'Back to the tip page' : v.what === 'gift' ? 'Back to gift cards' : v.what === 'plan' ? 'Back to your site' : 'See your invoice'}</Link>
         </div>
       ) : f.status !== 'open' ? (
-        <div role="status" className="rounded-xl border border-border bg-card p-6"><p className="text-foreground">This payment link is no longer open. Start again from {v.what === 'deposit' ? 'your quote' : v.what === 'gift' ? 'the gift card page' : v.what === 'plan' ? 'My site in your portal' : 'your invoice'}.</p>
-          <Link href={back} className="mt-4 inline-flex min-h-12 items-center rounded-md bg-primary px-6 font-semibold text-primary-foreground">Go back</Link></div>
+        <div role="status" className="rounded-xl border border-border bg-card p-6"><p className="text-foreground">{v.what === 'deposit' || v.what === 'invoice' ? `This payment link is closed: it was replaced by a newer one, the amount changed, or its two hours are over. Nothing was taken with it. ${v.what === 'deposit' ? 'Your quote' : 'Your invoice'} shows what is due now.` : `This payment link is no longer open. Start again from ${v.what === 'gift' ? 'the gift card page' : v.what === 'plan' ? 'My site in your portal' : 'the tip page'}.`}</p>
+          <Link href={back} className="mt-4 inline-flex min-h-12 items-center rounded-md bg-primary px-6 font-semibold text-primary-foreground">{v.what === 'deposit' ? 'Open your quote' : v.what === 'invoice' ? 'Open your invoice' : 'Go back'}</Link></div>
       ) : (
         <div className="rounded-xl border border-border bg-card p-6">
           <h2 className="font-heading text-xl font-bold text-foreground">{(!setup || setup.provider === 'off') && v.what !== 'plan' ? 'Interac e-Transfer' : 'Card'}</h2>
@@ -62,8 +63,10 @@ export default async function PayPage({ params, searchParams }: { params: Promis
               : !setup || setup.provider === 'off' ? v.what === 'plan' ? <p role="status">{COPY.plan.cardsOff}</p> : <ETransferPay reference={v.job_number ?? v.reference} amountCents={v.amount_cents} what={v.what === 'deposit' ? 'your deposit' : v.what === 'tip' ? 'your tip' : v.what === 'gift' ? 'for your gift card' : 'your invoice'} />
               : <p role="alert" className="font-semibold text-red-800">The card form could not be shown. Reload the page in a moment.</p>}
           </div>
+          {(!setup || setup.provider === 'off') && (v.what === 'deposit' || v.what === 'invoice') ? <div className="mt-6" data-testid="etransfer-sent">{v.told ? <p role="status" className="font-semibold text-emerald-800">You told us it is sent. We check the bank and email you a receipt. There is nothing more to do.</p>
+            : <ClientForm action={sentETransfer} label="I sent the e-Transfer" tone="quiet" hidden={{ link: token }} />}</div> : null}
           {v.what === 'plan' ? <p className="mt-4 text-sm text-foreground" data-testid="plan-terms">This card is kept by the payment provider and charged {total} each month until you stop Pro on My site. Months already paid are not refunded.</p> : null}
-          <p className="mt-4 text-sm text-muted-foreground">Your card details go straight to the payment provider. {b.name} never sees or stores the card number.</p>
+          {!setup || setup.provider === 'off' ? null : <p className="mt-4 text-sm text-muted-foreground">Your card details go straight to the payment provider. {b.name} never sees or stores the card number.</p>}
         </div>
       )}
     </PageShell>

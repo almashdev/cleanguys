@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { COPY, sla, wait } from '@/features/staff-ops/copy';
 import { Card, Empty, PageTitle, when } from '@/features/staff/ui';
-import { Listed } from '@/features/staff/Listed';
+import { Listed } from '@almash/kit/list/listed';
 import { door, showable } from '@/lib/db';
 import { requireStaff } from '@/server/session';
 import { phoneDisplay } from '@/server/facts';

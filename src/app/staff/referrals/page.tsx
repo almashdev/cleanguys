@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { ActionForm } from '@/features/staff/ActionForm';
 import { CopyTag } from '@/features/checks/CopyTag';
 import { Card, Empty, PageTitle, Pill, when } from '@/features/staff/ui';
-import { Listed } from '@/features/staff/Listed';
+import { Listed } from '@almash/kit/list/listed';
 import { door, Refusal } from '@/lib/db';
 import { dollars } from '@/lib/money';
 import { addReferralPartner, changeReferralPartner, prepareReferralPayout } from '@/server/actions/referrals';

@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { ADMIN_COPY } from '@/features/admin/copy';
 import { adminFinancials } from '@/features/admin/legacy';
 import { Card, Empty, PageTitle, Tile } from '@/features/staff/ui';
-import { Listed } from '@/features/staff/Listed';
+import { Listed } from '@almash/kit/list/listed';
 import { dateTo } from '@/lib/clock';
 import { dollars } from '@/lib/money';
 import { requireAdmin } from '@/server/session';

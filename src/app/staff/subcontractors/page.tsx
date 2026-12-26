@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { Card, Empty, PageTitle, Pill, when } from '@/features/staff/ui';
-import { Listed } from '@/features/staff/Listed';
+import { Listed } from '@almash/kit/list/listed';
 import { STATUS_WORDS, STEP_LABEL } from '@/features/subs/labels';
 import { door, Refusal } from '@/lib/db';
 import { longDay } from '@/lib/money';

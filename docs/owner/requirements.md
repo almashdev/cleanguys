@@ -113,3 +113,12 @@
 - Rule: the jar is one of the discount games; the database still draws the prize; every play wins.
 - Done when: deployed and the jar can show on the live site.
 
+
+### A greeting on every holiday, with a small code and points (platform REQ-132)
+- Status: in progress
+- Proof: db/migrations/0170_holiday_greetings.sql, src/server/tick.ts (sendGreetings), src/emails/templates.ts (holiday_greeting), src/features/admin/Greetings.tsx; kit 0.85.0
+- Test: db/tests/34_client_rewards.sql (the code's cap, once a client, never two discounts, half of the day's sending limit kept for other mail, nothing without the address or with offer emails off), src/emails/templates.test.ts
+- Asked: Dec 25 2026
+- Owner: "Send an email blast on every holiday that says Merry Christmas or Happy New Year, stuff like that, and offers them a small discount, as well as points on their profile." Then: "Implement that across all businesses and for all holidays."
+- Rule: on the day of each holiday a client who agreed to offers gets one greeting with a code: 5 percent off, at most $50, for 14 days, once a client, never added to another discount. A day of remembrance has the words only. Client rewards here are a tier read from paid jobs with no points on file, so no points are given or named. Off until an Admin fills the mailing address and turns on Send offer emails and the greetings.
+- Done when: merged and deployed, an Admin sees the 25 holidays under Promo codes, Holiday greetings, and with all three switches on a client who agreed gets one greeting on the next holiday.

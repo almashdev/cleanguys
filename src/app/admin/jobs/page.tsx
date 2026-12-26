@@ -4,7 +4,7 @@ import { DeskFilters, DeskSearch } from '@/features/admin/desk-ui';
 import { adminJobs } from '@/features/admin/legacy';
 import { plainWord } from '@/features/admin/words';
 import { Card, Empty, PageTitle, Pill } from '@/features/staff/ui';
-import { Listed } from '@/features/staff/Listed';
+import { Listed } from '@almash/kit/list/listed';
 import { dollars, longDay } from '@/lib/money';
 import { requireAdmin } from '@/server/session';
 

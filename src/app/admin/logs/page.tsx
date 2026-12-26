@@ -1,5 +1,5 @@
 import { Card, Empty, PageTitle, Pill, when } from '@/features/staff/ui';
-import { Listed } from '@/features/staff/Listed';
+import { Listed } from '@almash/kit/list/listed';
 import { door } from '@/lib/db';
 import { requireAdmin } from '@/server/session';
 import { ADMIN_COPY } from '@/features/admin/copy';

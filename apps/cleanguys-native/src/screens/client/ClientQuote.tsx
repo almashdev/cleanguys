@@ -3,7 +3,7 @@ import { Text, View } from 'react-native';
 import { Button, Card, Field, H2, P } from '@almash/kit/native-app/ui';
 import { Screen } from '../../guide-scroll';
 import { radius, space, type, useTheme } from '@almash/kit/native-app/theme';
-import { addressLine, dateTo, isDay, toPay, type QuoteView } from '../../api/client';
+import { addressLine, dateTo, isDay, longDay, toPay, type QuoteView } from '../../api/client';
 import { money } from '../../api';
 import { useGo } from '../../nav';
 import { DateField } from '../../ui/fields';
@@ -35,6 +35,15 @@ function Booking({ q, token, reload }: { q: QuoteView; token: string; reload: ()
           <Msg m={act.msg} />
           <Button title="Continue to the agreement" busy={act.busy} onPress={() => isDay(date) ? act.run(() => cl.quoteAccept(token, date, terms), (d) => go('ClientSign', { token: d.sign_token, q: token })) : act.say('Choose the date you would like us to come.')} />
         </>
+      ) : q.day_passed ? (
+        <>
+          <P>{`The day you picked, ${longDay(q.chosen_date)}, has passed. Pick a new day. Your price and your signature stay as they are.`}</P>
+          <DateField label="New day" value={date === q.chosen_date ? '' : date} onChange={setDate} min={q.min_date} />
+          <Msg m={act.msg} />
+          <Button title="Save the new day" busy={act.busy} onPress={() => isDay(date) && date !== q.chosen_date ? act.run(() => cl.quoteDay(token, date), reload) : act.say('Choose the new day.')} />
+        </>
+      ) : q.told ? (
+        <P>{`You told us the ${money(toPay(q.deposit_cents, q.gift_cents))} e-Transfer is sent. We check the bank, then book your day and email you.`}</P>
       ) : q.needs_deposit ? (
         <>
           <P>{`Last step: the ${money(q.deposit_cents)} deposit${q.gift_cents ? `, with ${money(q.gift_cents)} already paid by gift card` : ''}. It counts toward your total; the balance is invoiced when the job is done.`}</P>
@@ -50,6 +59,19 @@ function Booking({ q, token, reload }: { q: QuoteView; token: string; reload: ()
         <Button kind="quiet" title="Not for you?" onPress={() => setOpen(open === 'decline' ? '' : 'decline')} />
         {open === 'decline' ? <><Field label="What would make it work? (optional)" value={why} onChangeText={setWhy} multiline maxLength={500} /><Msg m={no.msg} /><Button kind="quiet" title="Decline this quote" busy={no.busy} onPress={() => no.run(() => cl.quoteDecline(token, why), reload)} /></> : null}
       </> : null}
+    </Card>
+  );
+}
+
+/** A quote that is not open: what happened, and one tap to ask for it again. */
+function Closed({ q, token, reload }: { q: QuoteView; token: string; reload: () => Promise<void> }) {
+  const act = useAct();
+  return (
+    <Card>
+      <H2>{q.status === 'pending' ? 'We are updating this quote' : 'This quote is closed'}</H2>
+      <P>{q.status === 'pending' ? 'We are preparing a new version. It comes by email, and this page shows it at once.' : q.status === 'declined' ? 'You declined it. Changed your mind? Ask for it again and we check the price and send a fresh one.' : q.status === 'withdrawn' ? 'We took it back, so it cannot be booked. Ask for it again and we send a fresh one.' : 'Its last day has passed. Ask for it again and we check the price and send a fresh one.'}</P>
+      {q.status === 'pending' ? null : q.asked_again ? <P>You asked for a fresh quote. We send it by email within one business day.</P>
+        : <><Msg m={act.msg} /><Button title="Send me a fresh quote" busy={act.busy} onPress={() => act.run(() => cl.quoteAgain(token), reload)} /></>}
     </Card>
   );
 }
@@ -79,8 +101,7 @@ export function ClientQuote({ token }: { token: string }) {
             {q.open && q.expires_at ? <P quiet>This quote is open until {dateTo(q.expires_at)}.</P> : null}
           </Card>
           {q.status === 'accepted' ? <Card><H2>You are booked</H2><P>{`Job ${q.job_number} is booked${q.chosen_date ? ` for ${shortDay(q.chosen_date)}` : ''}. We email you the crew and the arrival window before the day.`}</P><P>Follow it, ask for changes and pay the balance in your account.</P>{q.job_number ? <Button kind="quiet" title="Open your account" onPress={() => go('ClientHome')} /> : null}</Card>
-            : q.status === 'declined' ? <Card><H2>This quote is closed</H2><P>You declined it. Changed your mind? Ask for a new quote any time.</P><Button kind="quiet" title="Ask for a new quote" onPress={() => go('ClientQuoteForm')} /></Card>
-            : !q.open ? <Card><H2>This quote is not open</H2><P>{`It has ${q.status === 'expired' ? 'passed its date' : 'been withdrawn'}. Reply to the quote email, call us, or ask for a new quote, and we will send a fresh one.`}</P><Button kind="quiet" title="Ask for a new quote" onPress={() => go('ClientQuoteForm')} /></Card>
+            : !q.open ? <Closed q={q} token={token} reload={s.load} />
             : <Booking q={q} token={token} reload={s.load} />}
           {q.gift_ok ? <GiftUse on="quote" token={token} reload={s.load} /> : null}
           {q.updates.length ? <Section title="Updates">{q.updates.map((u, i) => <Text key={i} style={{ fontSize: type.small, color: c.text }}><Text style={{ color: c.text2 }}>{dateTo(u.at)}</Text> {u.label}</Text>)}</Section> : null}

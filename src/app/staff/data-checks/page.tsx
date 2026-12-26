@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { ActionForm } from '@/features/staff/ActionForm';
 import { Card, Empty, PageTitle } from '@/features/staff/ui';
-import { Listed } from '@/features/staff/Listed';
+import { Listed } from '@almash/kit/list/listed';
 import type { Issue } from '@/features/checks/DataCheckPopup';
 import { door, Refusal } from '@/lib/db';
 import { answerDataCheck, remindDataCheck } from '@/server/actions/staff';

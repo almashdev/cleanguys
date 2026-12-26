@@ -43,7 +43,7 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `client_payment_receipt` | client | transactional | Your CleanGuys receipt | yes |
 | `client_payment_failed` | client | transactional | Your card did not go through | yes |
 | `client_refund_issued` | client | transactional | Your CleanGuys refund is on its way | yes |
-| `client_extra_charge` | client | transactional | A charge was added to your CleanGuys job | yes |
+| `client_extra_charge` | client | transactional | The price of your CleanGuys job changed | yes |
 | `client_change_received` | client | transactional | We got your change request | yes |
 | `client_change_approved` | client | transactional | Your change is approved | yes |
 | `client_change_declined` | client | transactional | About your change request | yes |
@@ -87,6 +87,7 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `client_gift_card` | client | transactional | A gift card, to the person it is for, on the day the buyer chose at 9 in the morning (app.gift_send) | yes |
 | `client_gift_card_bought` | client | transactional | The buyer's receipt for a gift card (app.gift_paid) | yes |
 | `client_referral_earned` | client | transactional | Thank you for sending a friend: a one-use code once the friend's first job is paid (app.referral_paid) | yes |
+| `holiday_greeting` | client | marketing | On the day of a holiday, 10:00 to 18:00, once per client and holiday, only with marketing consent, off by default (kit greetings, the minute tick) | yes |
 | `client_season_reminder` | client | marketing | Time for a yearly service (once per service per year, only with marketing consent, off by default; app.job_season, daily at 10:00) | yes |
 | `client_problem_received` | client | transactional | We got your report on a finished job (app.client_problem_add) | yes |
 | `client_problem_answered` | client | transactional | Our answer to that report (app.job_issue_close) | yes |

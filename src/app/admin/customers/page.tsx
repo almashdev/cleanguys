@@ -3,7 +3,7 @@ import { ADMIN_COPY } from '@/features/admin/copy';
 import { DeskSearch } from '@/features/admin/desk-ui';
 import { adminCustomers } from '@/features/admin/legacy';
 import { Card, Empty, PageTitle } from '@/features/staff/ui';
-import { Listed } from '@/features/staff/Listed';
+import { Listed } from '@almash/kit/list/listed';
 import { dateTo } from '@/lib/clock';
 import { requireAdmin } from '@/server/session';
 import { phoneDisplay } from '@/server/facts';

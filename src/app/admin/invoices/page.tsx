@@ -5,7 +5,7 @@ import { adminInvoices } from '@/features/admin/legacy';
 import { plainWord } from '@/features/admin/words';
 import { ActionForm } from '@/features/staff/ActionForm';
 import { Card, Empty, PageTitle, Pill } from '@/features/staff/ui';
-import { Listed } from '@/features/staff/Listed';
+import { Listed } from '@almash/kit/list/listed';
 import { dateTo } from '@/lib/clock';
 import { dollars, longDay } from '@/lib/money';
 import { cancelDeskInvoice } from '@/server/actions/admin-desk';

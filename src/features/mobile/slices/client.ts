@@ -2,7 +2,7 @@ import { CONSENT_TEXT, completeSignature, createSignRequest, signPage } from '@a
 import { eTransferSteps, isLinkToken, linkTokenHash, newLinkToken, payLinkFacts } from '@almash/kit/payments';
 import { cleanLead } from '@almash/kit/track';
 import { documents, esignDb } from '@/integrations/esign';
-import { payDb, payments } from '@/integrations/payments';
+import { payDb } from '@/integrations/payments';
 import { THEME } from '@/emails/theme';
 import { env } from '@/lib/env';
 import { appTokens, tokenClient } from '@/lib/supabase/token';
@@ -18,6 +18,8 @@ import { paperPdf, type Paper } from '@/server/paper-pdf';
 import { addQuotePhoto } from '@/server/quote-photos';
 import { provenSession } from '@/server/almash-login';
 import { storeFile } from '@/server/sub';
+import type { OwedData } from '@/features/pay/owed';
+import { cardsOff, owedList } from '@/server/owed';
 import { facts, phoneDisplay } from '@/server/facts';
 import { withSignedUrls, signedUrl } from '@/server/legacy-portal';
 import { clientIp, rateKey, rateKeyOf } from '@/server/request';
@@ -58,9 +60,12 @@ export const routes: readonly MobileRoute[] = [
   r('POST', '/client/quote/:token/deposit', 'public', 20, 'Start the deposit payment of a quote'),
   r('POST', '/client/quote/:token/gift', 'public', 10, 'Pay with a gift card on a signed quote'),
   r('POST', '/client/invoice/:token/gift', 'public', 10, 'Pay with a gift card on an invoice'),
+  r('POST', '/client/quote/:token/again', 'public', 10, 'Ask for a closed quote again'),
+  r('POST', '/client/quote/:token/day', 'public', 20, 'Pick a new day for a signed quote whose day has passed'),
   r('GET', '/client/sign/:token', 'public', 60, 'An agreement to sign by its private link'),
   r('POST', '/client/sign/:token', 'public', 20, 'Sign an agreement (drawn or typed)'),
   r('GET', '/client/pay/:token', 'public', 60, 'A pay link: what is due and how to pay'),
+  r('POST', '/client/pay/:token/sent', 'public', 20, 'Say that the e-Transfer is sent'),
   r('GET', '/client/invoice/:token', 'public', 60, 'An invoice by its private link'),
   r('POST', '/client/invoice/:token/pay', 'public', 20, 'Start the payment of an invoice'),
   r('GET', '/client/tip/:token', 'public', 60, 'The tip page by its private link'),
@@ -108,7 +113,6 @@ async function ours(kind: 'quote' | 'invoice' | 'tip' | 'pay' | 'sign', token: s
   const o = await server<{ site: string | null }>('wl_token_site', kind === 'pay' || kind === 'sign' ? { kind, token_sha256: await linkTokenHash(token).catch(() => '') } : { kind, token }).catch(() => ({ site: null }));
   return !o.site;
 }
-const cardsOff = (): boolean => { try { return payments().provider === 'off'; } catch { return false; } };
 
 /** One pay link for a deposit, an invoice or a tip: the database makes it and the app opens the pay screen. Cards are off on the
  *  site, so nothing is made at a card processor; with cards on, the card frame is the provider's own web page, which the app does not show. */
@@ -312,6 +316,18 @@ async function handle(ctx: MobileCtx): Promise<Response> {
       if (await busy(req, 'pay', 20)) return slow();
       return done({ pay_token: await payLink('deposit_begin', token) });
     }
+    case 'POST /client/quote/:token/again': {
+      if (!UUID_TOKEN.test(token) || !(await ours('quote', token))) return notFound('That quote');
+      if (await busy(req, 'quote-again', 10)) return slow();
+      await server('quote_again', { token });
+      return done({ message: 'Asked. We send a fresh quote by email within one business day.' });
+    }
+    case 'POST /client/quote/:token/day': {
+      if (!UUID_TOKEN.test(token) || !(await ours('quote', token))) return notFound('That quote');
+      if (await busy(req, 'accept', 30)) return slow();
+      await server('quote_day', { token, date: str(o.date, 10) });
+      return done({ message: 'Saved. Now pay the deposit to book it.' });
+    }
 
     // ------------------------------------------------------------------ the agreement
     case 'GET /client/sign/:token': {
@@ -328,12 +344,18 @@ async function handle(ctx: MobileCtx): Promise<Response> {
       if (!isLinkToken(token) || !(await ours('pay', token))) return notFound('That payment link');
       const f = await payLinkFacts(payDb, token);
       if (!f) return notFound('That payment link');
-      const v = await server<{ reference: string; reason: string | null; amount_cents: number; what: 'deposit' | 'invoice' | 'tip' | 'gift' | null; service: string; job_number: string | null } | null>('pay_view', { token_sha256: await linkTokenHash(token) });
+      const v = await server<{ reference: string; reason: string | null; amount_cents: number; what: 'deposit' | 'invoice' | 'tip' | 'gift' | null; service: string; job_number: string | null; told: boolean } | null>('pay_view', { token_sha256: await linkTokenHash(token) });
       if (!v) return notFound('That payment link');
       const fx = await facts();
       const steps = eTransferSteps({ email: fx.etransfer_email, reference: v.job_number ?? v.reference, amountCents: v.amount_cents });
-      return done({ status: f.status, what: v.what, reason: v.reason, reference: v.reference, job_number: v.job_number, amount_cents: v.amount_cents, cards_off: cardsOff(),
+      return done({ status: f.status, what: v.what, reason: v.reason, reference: v.reference, job_number: v.job_number, amount_cents: v.amount_cents, told: v.told, cards_off: cardsOff(),
         etransfer: steps ? { email: steps.email, message: steps.message, amount: steps.amount, steps: steps.steps } : null, support_email: fx.support_email });
+    }
+    case 'POST /client/pay/:token/sent': {
+      if (!isLinkToken(token) || !(await ours('pay', token))) return notFound('That payment link');
+      if (await busy(req, 'pay', 20)) return slow();
+      await server('etransfer_sent', { token_sha256: await linkTokenHash(token) });
+      return done({ message: 'Thank you. We check the bank and email you a receipt.' });
     }
     case 'GET /client/invoice/:token': {
       if (!UUID_TOKEN.test(token) || !(await ours('invoice', token))) return notFound('That invoice');
@@ -372,14 +394,17 @@ async function handle(ctx: MobileCtx): Promise<Response> {
     }
 
     // ------------------------------------------------------------------ the signed-in account
-    case 'GET /client/account': return done({ ...(await server<Record<string, unknown>>('client_account', { email: mine })), labels });
+    case 'GET /client/account': {
+      const x = await server<Record<string, unknown> & { owed?: OwedData[] }>('client_account', { email: mine });
+      return done({ ...x, owed: await owedList(x.owed), labels });
+    }
     case 'GET /client/jobs/:id': {
       if (!UUID_TOKEN.test(id)) return notFound('That job');
-      const [j, more] = await Promise.all([server<{ photos: Array<{ id: string; type: string; url: string | null; storage_key: string | null }>; ics_token: string | null } | null>('client_job', { email: mine, id }),
+      const [j, more] = await Promise.all([server<{ photos: Array<{ id: string; type: string; url: string | null; storage_key: string | null }>; ics_token: string | null; owed?: OwedData[] } | null>('client_job', { email: mine, id }),
         server('client_job_more', { email: mine, job_id: id }).catch(() => null)]);
       if (!j) return notFound('That job');
       const photos = await withSignedUrls(j.photos).catch(() => []);
-      return done({ ...j, more, photos: photos.map((p) => ({ id: p.id, type: p.type, url: p.url })), labels, ics_url: j.ics_token ? `${env.siteOrigin}/api/job-ics/${j.ics_token}` : null });
+      return done({ ...j, owed: await owedList(j.owed), more, photos: photos.map((p) => ({ id: p.id, type: p.type, url: p.url })), labels, ics_url: j.ics_token ? `${env.siteOrigin}/api/job-ics/${j.ics_token}` : null });
     }
     case 'POST /client/jobs/:id/change': {
       if (!UUID_TOKEN.test(id)) return notFound('That job');

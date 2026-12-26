@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { Card, Empty, PageTitle, Pill } from '@/features/staff/ui';
-import { Listed } from '@/features/staff/Listed';
+import { Listed } from '@almash/kit/list/listed';
 import { slot } from '@/lib/clock';
 import { readyState, type ReadyLine } from '@almash/kit/ready/model';
 import { door, showable } from '@/lib/db';
