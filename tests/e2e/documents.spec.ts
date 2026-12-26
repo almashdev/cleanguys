@@ -31,7 +31,7 @@ test('a PDF is sent, signed by two people and downloaded', async ({ page, browse
   await expect(page.getByTestId('doc-next')).toContainText('Waiting for signatures');
 
   const ctx = await browser.newContext({ viewport: page.viewportSize()! }), first = await ctx.newPage();
-  await first.goto(link(one));
+  expect((await first.goto(link(one)))?.headers()['content-security-policy'], 'a scan packed as JPEG 2000 draws').toContain("'wasm-unsafe-eval'");
   await expect(first.getByRole('heading', { level: 1 })).toHaveText(title);
   await expect(first.locator('[data-page] canvas').nth(1)).toBeVisible();
   for (const f of await first.locator('#sg-fill ~ label input:not([type=checkbox])').all()) if (!(await f.inputValue())) await f.fill('12 Sample Street');
