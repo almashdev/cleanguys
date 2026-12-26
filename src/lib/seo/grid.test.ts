@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { fileTotal } from '@almash/kit/seo';
 import { words } from '@/features/site-pages/seo';
-import { MOD_DIMS, MOD_VARIANTS, PROPERTY_TYPES, USE_CASES, gridParts, heads, parse, parseVersus, pathOf, rankedPlaces, servedMap } from './grid';
+import { homeSlug, homesOf, oneAddress, MOD_DIMS, MOD_VARIANTS, PROPERTY_TYPES, USE_CASES, gridParts, heads, parse, parseVersus, pathOf, rankedPlaces, servedMap } from './grid';
 import { localBoard } from './local';
-import { placeBySlug, placeIndex } from './world';
+import { ownLabel, placeBySlug, placeIndex } from './world';
 
 const row = (slug: string, cc: string, admin1: string, feature: 'country' | 'region' | 'city' | 'neighbourhood', name: string, lat: number | null, lng: number | null, population: number | null, id: number) => ({ slug, country: cc, admin1, feature, name, lat, lng, population, geonameId: id });
 const rows = [
@@ -77,17 +77,26 @@ describe('every page is offered to search (almash REQ-134)', () => {
       else if (u.startsWith('/versus/')) expect(parseVersus(x), u).not.toBeNull(); else expect(placeBySlug(u.slice(4)), u).not.toBeNull();
     }
   });
-  it('the pages of one place have their own titles, 20 to 60 characters', () => {
+  it('a service in an area has one page, and only the pages listed have an address of their own', () => {
+    const homes = homesOf(areas), a = (p: string) => oneAddress(parse(p.split('/').slice(2))!, homes);
+    expect(a('/get/window-cleaning/in/canada-ontario-toronto')).toBe('/services/window-cleaning/toronto');
+    expect(a('/get/window-cleaning/house/in/canada-ontario-toronto')).toBe('/get/window-cleaning/house/in/canada-ontario-toronto');
+    const list = parts.find((p) => p.name === 'service')!; expect(list.count).toBe(9 * (placeIndex().all.length - 1));
+    for (let i = 0; i < list.count; i += 7) expect(a(list.url(i)!)).toBe(list.url(i)!);
+    expect(servedMap([...areas, { slug: 'scarborough', name: 'Scarborough', region: 'Toronto' }]).get(homeSlug({ slug: 'scarborough' }))?.name).toBe('Scarborough');
+  });
+  it('the pages of one place have their own titles, 20 to 60 characters, longer only with the name of a place', () => {
     for (const at of ['', '/in/canada-ontario-toronto', '/in/canada-ontario-niagara-on-the-lake', '/in/canada-ontario-the-blue-mountains']) {
       const seen = new Map<string, string>(); const same: string[] = [];
-      for (const b of all) { if (!at && !parse(b.split('/').slice(2))) continue; const t = titleAt(b + at); if (t.length < 20 || t.length > 60) same.push(`${t.length} ${t}`); const o = seen.get(t); if (o) same.push(`${t} | ${o} | ${b}`); seen.set(t, b); }
+      for (const b of all) { if (!at && !parse(b.split('/').slice(2))) continue; const t = titleAt(b + at); if (t.length < 20 || t.length > (at ? 90 : 60)) same.push(`${t.length} ${t}`); const o = seen.get(t); if (o) same.push(`${t} | ${o} | ${b}`); seen.set(t, b); }
       expect(same.length, `${at}: ${same.length}: ${same.slice(0, 5).join('\n')}`).toBeLessThanOrEqual(at ? all.length / 1000 : 0);
     }
   });
   it('one page of every place: no two places share a title', () => {
-    for (const b of ['/get/driveway-sealing', '/get/pressure-washing/house/spring']) {
-      const seen = new Map<string, string>(); const same: string[] = []; for (const p of placeIndex().all) { const t = titleAt(`${b}/in/${p.slug}`); expect(t.length, t).toBeLessThanOrEqual(60); const o = seen.get(t); if (o) same.push(`${t} | ${o} | ${p.slug}`); seen.set(t, p.slug); }
-      expect(same.length, same.slice(0, 8).join('\n')).toBeLessThanOrEqual(5);
+    expect(new Set(placeIndex().all.map(ownLabel)).size).toBe(placeIndex().all.length);
+    for (const b of ['/get/driveway-sealing', '/get/pressure-washing/house/spring', '/get/snow-removal/apartment-building/weekend/multi-building/for/condo-boards']) {
+      const seen = new Map<string, string>(); const same: string[] = []; let over = 0; for (const p of placeIndex().all) { const t = titleAt(`${b}/in/${p.slug}`); if (t.length > 60) over++; const o = seen.get(t); if (o) same.push(`${t} | ${o} | ${p.slug}`); seen.set(t, p.slug); }
+      expect(same.join('\n')).toBe(''); expect(over).toBeLessThan(placeIndex().all.length / 8);
     }
   });
 });

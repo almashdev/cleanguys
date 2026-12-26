@@ -87,3 +87,5 @@ export function placeIndex(rows?: WorldPlace[]): PlaceIndex {
 export const placeBySlug = (s: string): Place | null => placeIndex().bySlug.get(s) ?? null;
 /** The label of a place in running text: "Toronto, Ontario", "Ontario, Canada", "Canada". */
 export const placeLabel = (p: Place): string => (p.kind === 'country' ? p.name : p.kind === 'region' ? `${p.name}, ${p.country}` : `${p.name}, ${p.region || p.country}`);
+/** The label that no other place has: "Richmond near Ottawa" where the name is shared, else "Toronto, Ontario". */
+export const ownLabel = (p: Place): string => (p.full === p.name ? placeLabel(p) : p.full);

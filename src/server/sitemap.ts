@@ -3,6 +3,7 @@ import type { SitemapUrl } from '@almash/kit/seo';
 import { locations } from '@/lib/locations';
 import { PAGES } from '@/lib/pages';
 import { services } from '@/lib/services';
+import { sharedRead } from '@almash/kit/db';
 import { server } from '@/lib/db';
 import { publishedNotes } from '@/server/notes';
 import { NOTES_PATH } from '@/features/notes/config';
@@ -13,8 +14,9 @@ export async function sitemapUrls(): Promise<SitemapUrl[]> {
   const fixed: SitemapUrl[] = Object.values(PAGES).map((p) => ({ path: p.path }));
   const hand: SitemapUrl[] = [...services.map((s) => ({ path: `/services/${s.slug}` })), ...locations.map((l) => ({ path: `/locations/${l.slug}` }))];
   const [posts, places, notes] = await Promise.all([
-    server<Array<{ slug: string; updated_at: string }>>('blog_list').catch(() => []),
-    server<Array<{ path: string; lastmod: string | null }>>('seo_sitemap').catch(() => []),
+    // a failed read answers with the last good list; with none kept the file says busy, never a list with pages missing
+    sharedRead('sitemap_blog', () => server<Array<{ slug: string; updated_at: string }>>('blog_list')),
+    sharedRead('sitemap_places', () => server<Array<{ path: string; lastmod: string | null }>>('seo_sitemap')),
     publishedNotes()
   ]);
   const noteUrls: SitemapUrl[] = notes.length ? [{ path: NOTES_PATH, lastmod: notes[0]!.updatedAt }, ...notes.map((n) => ({ path: `${NOTES_PATH}/${n.slug}`, lastmod: n.updatedAt }))] : [];
