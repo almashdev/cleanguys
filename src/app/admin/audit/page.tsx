@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { Card, Empty, PageTitle, when } from '@/features/staff/ui';
+import { Listed } from '@almash/kit/list/listed';
 import { door } from '@/lib/db';
 import { requireAdmin } from '@/server/session';
 import { ADMIN_COPY } from '@/features/admin/copy';
@@ -25,7 +26,7 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
         </Card>
         <div className="lg:col-span-2">
           <Card title={`${rows.length} ${C.latest}`}>
-            {rows.length ? <ul className="divide-y divide-slate-100 text-sm">{rows.map((r) => <li key={r.id} className="py-2"><span className="text-slate-700">{when(r.at)}</span> <span className="font-semibold">{r.actor}</span> {r.action.replace(/_/g, ' ')}{r.subject ? `: ${r.subject.replace(/_/g, ' ')}` : ''}</li>)}</ul> : <Empty>{C.empty}</Empty>}
+            {rows.length ? <Listed id="audit" order="newest" filters={['Who', 'Action']} by={rows.map((r) => ({ Who: r.actor, When: when(r.at), Action: r.action }))}><ul className="divide-y divide-slate-100 text-sm">{rows.map((r) => <li key={r.id} className="py-2"><span className="text-slate-700">{when(r.at)}</span> <span className="font-semibold">{r.actor}</span> {r.action.replace(/_/g, ' ')}{r.subject ? `: ${r.subject.replace(/_/g, ' ')}` : ''}</li>)}</ul></Listed> : <Empty>{C.empty}</Empty>}
           </Card>
         </div>
       </div>

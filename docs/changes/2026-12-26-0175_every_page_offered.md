@@ -1,4 +1,4 @@
-# 0172 Every page is offered to search (REQ-112, almash REQ-134)
+# 0175 Every page is offered to search (REQ-112, almash REQ-134)
 
 Owner, Dec 26: "offering every single page", the same rules on every Almash site.
 

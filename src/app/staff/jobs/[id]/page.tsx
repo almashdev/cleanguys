@@ -61,6 +61,7 @@ export default async function JobPage({ params, searchParams }: { params: Promis
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="min-w-0 space-y-6 lg:col-span-2">
           {j.ready && !j.site ? <GoodToGo lines={j.ready.map((l) => (can('dispatch') || !l.href?.includes('#schedule')) && (can('sales') || !l.href?.startsWith('/staff/quotes/')) ? l : { ...l, href: null })} what="this job" /> : null}
+          {/* density-allow: a job holds its booking, money, photos and evidence, and many cards show only when there is something in them */}
           <Card title="Booking" action={<Pill value={j.status} />}>
             <dl className="grid gap-3 text-sm sm:grid-cols-2">
               <div><dt className="text-slate-700">Date</dt><dd className="font-semibold">{j.date ? longDay(j.date) : j.preferred_date ? `Not set (client asks for ${longDay(j.preferred_date)})` : 'Not set'}</dd></div>

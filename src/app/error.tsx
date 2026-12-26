@@ -8,7 +8,7 @@ export default function ErrorPage({ error, reset }: { error: Error & { digest?: 
   const [reloading] = useState(() => recoverInBrowser(error));
   useEffect(() => {
     if (reloading) return;
-    void fetch('/api/client-error', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ path: location.pathname, message: error.message.slice(0, 200), digest: error.digest }), keepalive: true }).catch(() => {});
+    void fetch('/api/client-error', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ path: location.pathname, message: error.message.slice(0, 200), stack: error.stack?.slice(0, 4000), digest: error.digest }), keepalive: true }).catch(() => {});
   }, [error, reloading]);
   if (reloading) return (
     <section className="mx-auto max-w-3xl px-4 pt-40 pb-24 text-center" role="status">

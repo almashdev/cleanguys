@@ -6,7 +6,7 @@
     "dev": "next dev --port 3103",
     "build": "almash-live-map-assets public && next build && cp -r public .next/standalone/",
     "start": "node .next/standalone/server.js",
-    "lint": "eslint src tests scripts && almash-component-rules",
+    "lint": "eslint src tests scripts && almash-component-rules && node node_modules/@almash/kit/bin/density-rules.mjs",
     "typecheck": "tsc --noEmit",
     "test": "vitest run && node --test --experimental-strip-types --no-warnings 'scripts/**/*.test.mjs'",
     "test:ledger": "bash node_modules/@almash/kit/bin/ledger-test-db.sh",
@@ -29,7 +29,7 @@
     "native:parity": "node scripts/native-parity.mjs"
   },
   "dependencies": {
-    "@almash/kit": "github:almashdev/almash#kit-v0.87.1",
+    "@almash/kit": "github:almashdev/almash#kit-v0.93.2",
     "@radix-ui/react-label": "2.1.8",
     "@radix-ui/react-slot": "1.2.4",
     "@supabase/ssr": "^0.9.0",

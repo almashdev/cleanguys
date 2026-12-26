@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { View } from 'react-native';
+import { Done } from '@almash/kit/native-app/Done';
 import { Button, Card, Field, Note, P, Photo } from '@almash/kit/native-app/ui';
 import { Empty } from '../../ui/rows';
 import { space } from '@almash/kit/native-app/theme';
@@ -43,7 +44,7 @@ function NewVersion({ id, onDone }: { id: string; onDone: () => void }) {
       <Button kind="quiet" title={file ? 'File chosen: choose another' : 'Choose a file (PDF, PNG or JPEG)'} onPress={pick} />
       <Field label="What changed (optional)" value={note} onChangeText={setNote} maxLength={500} />
       <Button title="Add as new version" busy={busy} onPress={send} />
-      {msg ? <Note kind={msg.ok ? 'ok' : 'bad'}>{msg.text}</Note> : null}
+      {msg?.ok ? <Done>{msg.text}</Done> : msg ? <Note kind="bad">{msg.text}</Note> : null}
     </View>
   );
 }

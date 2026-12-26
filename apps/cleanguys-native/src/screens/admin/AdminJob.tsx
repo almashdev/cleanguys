@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
+import { Done } from '@almash/kit/native-app/Done';
 import { Button, Field, Note, P, Photo, success } from '@almash/kit/native-app/ui';
 import { Empty } from '../../ui/rows';
 import { space } from '@almash/kit/native-app/theme';
@@ -41,7 +42,7 @@ function Controls({ d, reload }: { d: Data; reload: () => void }) {
       <Choice f={{ k: 'fleet', label: C.fleet, options: [['', C.unassigned] as const, ...d.fleets.map((f) => [f.id, f.name] as const)] }} value={fleet} onChange={setFleet} />
       <Field label={C.internalNotes} value={notes} onChangeText={setNotes} multiline maxLength={4000} />
       <Button title={busy ? C.saving : C.save} busy={busy} onPress={save} />
-      {msg ? <Note kind={msg.ok ? 'ok' : 'bad'}>{msg.text}</Note> : null}
+      {msg?.ok ? <Done tap={false}>{msg.text}</Done> : msg ? <Note kind="bad">{msg.text}</Note> : null}
       {status === 'completed' ? <AdminForm name="jobInvoice" label={C.createInvoice} kind="quiet" hidden={{ job_id: j.id }} onDone={reload} /> : null}
     </View>
   );

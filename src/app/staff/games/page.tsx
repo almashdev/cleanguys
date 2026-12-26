@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { ActionForm } from '@/features/staff/ActionForm';
 import { Card, Empty, PageTitle, when } from '@/features/staff/ui';
+import { Listed } from '@almash/kit/list/listed';
 import { door, showable } from '@/lib/db';
 import { saveGamePrize, useGameCode } from '@/server/actions/staff';
 import { requireStaff } from '@/server/session';
@@ -23,7 +24,7 @@ export default async function Games() {
       {refused ? <Empty>{refused}</Empty> : (
         <Card title={`${claims.length} codes`}>
           {claims.length === 0 ? <Empty>{COPY.games.empty}</Empty> : (
-            <ul className="divide-y divide-slate-100">
+            <Listed id="game-codes" filters={['Prize', 'State']} by={claims.map((c) => ({ Name: c.first_name, Added: when(c.claimed_at), Prize: c.prize, State: c.used_at ? 'Used' : 'Not used' }))}><ul className="divide-y divide-slate-100">
               {claims.map((c) => (
                 <li key={c.code} className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm">
                   <span>
@@ -34,7 +35,7 @@ export default async function Games() {
                   {c.used_at ? null : <ActionForm action={useGameCode} label="Mark used" tone="quiet" hidden={{ code: c.code }} />}
                 </li>
               ))}
-            </ul>
+            </ul></Listed>
           )}
         </Card>
       )}

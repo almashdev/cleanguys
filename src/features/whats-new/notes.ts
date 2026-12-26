@@ -2,6 +2,18 @@ import type { ReleaseNote } from '@almash/kit/whatsnew';
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the release name is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
+  { release: 'p2026-12-26-lists', date: '2026-12-26', summary: 'Every long list can be searched, filtered and sorted.',
+    items: [
+      'Everyone: a list with 8 rows or more has a box to find a row, filters such as Status, Service or Crew, and a sort.',
+      'Your sort stays yours, on every device. Your filters stay on this device until you press Show all.',
+      'A long list opens with 50 rows. Press the line at its foot to see the rest.'
+    ] },
+  { release: 'p2026-12-26d', date: '2026-12-26', summary: 'Say it instead of typing it, in the phone app.',
+    items: [
+      'Everyone: under each long box in the app, press Speak instead of typing and read the words before you save. This needs the next version from the store.',
+      'Dispatch: a crew with no signal still opens the jobs it opened before, with the address and the checklist. How to get in is not kept on the phone, so they read it before they leave.',
+      'Clients see their jobs with no signal too, with the time they were loaded. Paying waits for a signal.'
+    ] },
   { release: 'p2026-12-26c', date: '2026-12-26', summary: 'A greeting for clients on every holiday, ready to switch on.',
     items: [
       'Admin: Promo codes has Holiday greetings. It is off. When you switch it on, each client who agreed to offers gets one email on the day, with a small code.',

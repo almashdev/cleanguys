@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { randomUUID } from 'expo-crypto';
+import { Done } from '@almash/kit/native-app/Done';
 import { Button, Card, Field, Note, P, Photo, Row } from '@almash/kit/native-app/ui';
 import { Empty } from '../../ui/rows';
 import { space } from '@almash/kit/native-app/theme';
@@ -106,7 +107,7 @@ function Triage({ b, onDone }: { b: BugRow; onDone: () => void }) {
       <Field label="Notes" value={note} onChangeText={setNote} multiline maxLength={8000} />
       <Field label="Fixed in" value={fixed} onChangeText={setFixed} maxLength={40} />
       <GuideTarget name="bug-report-save"><Button title="Save" busy={busy} onPress={save} /></GuideTarget>
-      {msg ? <Note kind={msg.ok ? 'ok' : 'bad'}>{msg.text}</Note> : null}
+      {msg?.ok ? <Done tap={false}>{msg.text}</Done> : msg ? <Note kind="bad">{msg.text}</Note> : null}
     </View>
   );
 }
