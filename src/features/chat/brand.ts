@@ -17,6 +17,11 @@ export function faqsFrom(rows: ReadonlyArray<{ question: string; answer: string 
   });
 }
 
+// Everyday words for a service, beside its own name.
+const ALSO: Record<string, string> = {
+  'window-cleaning': 'glass', 'gutter-cleaning': 'eavestrough eavestroughs eaves downspout', 'pressure-washing': 'power siding deck patio', 'driveway-sealing': 'asphalt sealcoating',
+  landscaping: 'lawn grass mow mowed mowing garden yard hedge', 'snow-removal': 'plow plowing shovel shovelling ice salt salting', 'junk-removal': 'garbage trash haul', 'leaf-cleanup': 'leaf rake raking', 'spring-cleanup': 'yard'
+};
 export function cleanguysChat(d: ChatDeps): BrandChat {
   const serviceNames = QUOTE_SERVICES.map((s) => s.name).join(', ');
   return {
@@ -38,7 +43,7 @@ export function cleanguysChat(d: ChatDeps): BrandChat {
     async items({ text, passed }) {
       const words = browseWords(text);
       if (!words) return null;
-      const cards = (words.length ? matching(SERVICE_PAGES, words, (s) => `${s.name} ${s.shortName}`) : SERVICE_PAGES)
+      const cards = (words.length ? matching(SERVICE_PAGES, words, (s) => `${s.name} ${s.shortName} ${ALSO[s.slug] ?? ''}`) : SERVICE_PAGES)
         .map((s) => ({ id: s.slug, name: s.name, meta: s.description, href: `/services/${s.slug}`, photo: s.heroImage }));
       const left = cards.filter((c) => !passed.includes(c.id));
       return cards.length ? { cards: left.length ? left : cards, reply: 'We do these. Ask about one and we send a free quote.' } : null;
