@@ -1,4 +1,4 @@
-# 0160 The live map answers in seconds (almash REQ-112)
+# 0166 The live map answers in seconds (almash REQ-112)
 
 - Before: the map of who is on the site read everything again every 30 seconds.
 - Now: `app.live_map_now()` answers who is on the site at this moment. The website and the app ask for it every few seconds; the whole map is read again when a lead or a job came in, and every 30 seconds as before.

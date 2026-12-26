@@ -32,17 +32,17 @@ export async function signInClient(page: Page, email: string) {
   const base = test.info().project.use.baseURL ?? 'http://localhost:3103';
   await page.context().addCookies([{ ...cookie, url: base }]);
 }
-/** The last sign-in link the fake service "sent" to an address. */
-export const lastSignInLink = async (email: string): Promise<string | null> => ((await (await fetch(`${SIGN_IN}/__link?email=${encodeURIComponent(email)}`)).json()) as { link: string | null }).link;
+/** The page of the last sign-in link emailed to an address (from the outbox), as a path of this site. */
+export const lastSignInLink = (email: string): string => { const u = new URL(sql(`select vars ->> 'link' from app.notification_outbox where template = 'account_sign_in_link' and to_address = '${email}' order by created_at desc limit 1`)); return u.pathname + u.search + u.hash; };
 
 /** No serious or critical accessibility problem, and no sideways scroll. */
 export async function expectAccessible(page: Page, where: string) {
   // the pointer is moved off the page first: a link caught mid hover-fade is not what a reader sees
   await page.mouse.move(0, 0);
   await page.waitForTimeout(250);
-  // after an in-app move the new title streams in after the content; a page that never gets one still fails here
+  const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).disableRules(['document-title']).analyze();
+  // axe's title rule, with a wait: an in-app move takes the title out and puts it back some milliseconds later. No title still fails
   await expect(page, `title on ${where}`).toHaveTitle(/\S/);
-  const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
   const bad = results.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical').flatMap((v) => v.nodes.map((n) => `${v.id}: ${n.target.join(' ')}`));
   expect(bad, `accessibility on ${where}`).toEqual([]);
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);

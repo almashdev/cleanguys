@@ -1,4 +1,4 @@
--- 0160 REQ-112: the Live map's small read, so the map can ask every few seconds who is on the site now. Kit 0.74.0
+-- 0166 REQ-112: the Live map's small read, so the map can ask every few seconds who is on the site now. Kit 0.74.0
 -- sql/live-map-now.sql.tmpl filled for CleanGuys as in 0133. The people who may read it are the same: Admin and Sales, after their
 -- second step. No grant to a browser role or to service_role: it is reached through public.door (staff_read:live_map) alone.
 -- Changed functions: app.live_map (the `part` line), app.door (hands the part on).
@@ -44,4 +44,4 @@ end $$;
 select pg_temp.patch_fn('app.door(uuid, text, text, text, jsonb)'::regprocedure, $old$return app.live_map(jsonb_build_object('by', p_staff, 'aal', p_aal));$old$,
   $new$return app.live_map(jsonb_build_object('by', p_staff, 'aal', p_aal, 'part', p ->> 'part'));$new$);
 
-update app.schema_marker set version = 160, applied_at = now();
+update app.schema_marker set version = 166, applied_at = now();

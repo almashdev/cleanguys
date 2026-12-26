@@ -1,12 +1,11 @@
-import { createClient as createSupabase } from '@supabase/supabase-js';
 import { CONSENT_TEXT, completeSignature, createSignRequest, signPage } from '@almash/kit/esign';
 import { eTransferSteps, isLinkToken, linkTokenHash, newLinkToken, payLinkFacts } from '@almash/kit/payments';
 import { cleanLead } from '@almash/kit/track';
 import { documents, esignDb } from '@/integrations/esign';
 import { payDb, payments } from '@/integrations/payments';
+import { THEME } from '@/emails/theme';
 import { env } from '@/lib/env';
-import { rt } from '@/lib/runtime-env';
-import { serverFetch } from '@/lib/supabase/auth-fetch';
+import { appTokens, tokenClient } from '@/lib/supabase/token';
 import { QUOTE_ASKS, QUOTE_SERVICES } from '@/lib/quote-options';
 import { quoteExtras } from '@/server/capture';
 import { Refusal, server } from '@/lib/db';
@@ -17,6 +16,7 @@ import { learn } from '@/features/learn/server';
 import { dollars } from '@/lib/money';
 import { paperPdf, type Paper } from '@/server/paper-pdf';
 import { addQuotePhoto } from '@/server/quote-photos';
+import { provenSession } from '@/server/almash-login';
 import { storeFile } from '@/server/sub';
 import { facts, phoneDisplay } from '@/server/facts';
 import { withSignedUrls, signedUrl } from '@/server/legacy-portal';
@@ -25,9 +25,10 @@ import { bearerToken, type MobileRoute } from '../contract';
 import { readBytes } from './crew-read';
 import { uploadKey } from '@almash/kit/uploads/server';
 import { once, ownerOf, receive, uploadedKeys } from '@/server/uploads';
+import { LEGAL_LINE, codeEmail, codeHash, newCode, normCode } from './partner-code';
 import { fail, done, received, type MobileCtx, type MobileModule } from '../respond';
 import { guideBlocks } from '../guide-blocks';
-import { CHANGE_KINDS, UUID_TOKEN, hasInk, obj, readEmail, readSignUp, readStrokes, readTip, str } from '../client-read';
+import { CHANGE_KINDS, UUID_TOKEN, hasInk, obj, readEmail, readStrokes, readTip, str } from '../client-read';
 
 // The client slice of the native app (REQ-094): every page of the site's /account, /quote, /q, /my-request, /pay, /invoice,
 // /sign, /review and /tip, as JSON. It calls the same public.server functions the site's pages and actions call, so the
@@ -37,9 +38,8 @@ const r = (method: 'GET' | 'POST', path: string, auth: MobileRoute['auth'], perM
 /** A signed-out form that only reads, and why it needs no phone check. */
 const look = (path: string, perMinute: number, what: string, noAttest: string): MobileRoute => ({ ...r('POST', path, 'public', perMinute, what), noAttest });
 export const routes: readonly MobileRoute[] = [
-  r('POST', '/auth/sign-up', 'public', 5, 'Client: make an account with an email and a password', true),
-  r('POST', '/auth/forgot', 'public', 5, 'Client: email a password reset link', true),
-  r('POST', '/auth/email-link', 'public', 5, 'Client: email a sign-in link (the website sign-in)', true),
+  r('POST', '/auth/email-code', 'public', 5, 'Client: email a one-use sign-in code', true),
+  r('POST', '/auth/email-code/finish', 'public', 10, 'Client: the code to a token'),
   r('GET', '/client/quote-options', 'public', 60, 'The quote form: services and the phone number'),
   r('POST', '/client/quote-request', 'public', 5, 'The quote request form (signed out)', true),
   look('/client/estimate', 60, 'The price range for the services and answers in the quote form', 'Read-only: it answers a price range from the published rates and saves nothing'),
@@ -91,11 +91,6 @@ export const routes: readonly MobileRoute[] = [
 const labels = { job: JOB_STATUS, quote: QUOTE_STATUS, invoice: INVOICE_STATUS, steps: JOB_STEPS };
 const SLOW = 'That is a lot of tries in a short time. Wait a little and try again, or call us.';
 const NO_CARDS = 'Card payments are not available right now. Pay by Interac e-Transfer: reply to your email and we will send the details.';
-const supa = () => {
-  const url = rt('NEXT_PUBLIC_SUPABASE_URL'); const key = rt('NEXT_PUBLIC_SUPABASE_ANON_KEY');
-  return url && key ? createSupabase(url, key, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }, global: { fetch: serverFetch } }) : null;
-};
-const tokens = (s: { access_token: string; refresh_token: string; expires_in: number }) => ({ token: s.access_token, refresh_token: s.refresh_token, expires_in: s.expires_in });
 const notFound = (what: string) => fail(`${what} was not found.`, 'not_found', 404);
 const bad = (message: string) => fail(message, 'bad_request', 400);
 
@@ -218,26 +213,24 @@ async function handle(ctx: MobileCtx): Promise<Response> {
   const id = params.id ?? '';
   const mine = email as string;
   switch (`${route.method} ${route.path}`) {
-    // ------------------------------------------------------------------ the account's sign-in (the same sign-in service the site uses)
-    case 'POST /auth/sign-up': {
-      const b = readSignUp(body); if (!b.ok) return bad(b.message);
-      const s = supa(); if (!s) return fail('Sign-up is not available right now.', 'refused', 503);
-      const { data, error } = await s.auth.signUp({ email: b.v.email, password: b.v.password, options: { emailRedirectTo: `${env.siteOrigin}/auth/callback` } });
-      if (error) return fail(/password/i.test(error.message) ? error.message : 'We could not make the account. Check the email address and try again.', 'refused', 422);
-      return done({ tokens: data.session ? tokens(data.session) : null, message: data.session ? 'Your account is ready.' : 'Check your email. Open the link we sent to confirm your address, then sign in here.' });
-    }
-    case 'POST /auth/forgot': {
+    // ------------------------------------------------------------------ the account's sign-in: the website emails a link, the app a code
+    case 'POST /auth/email-code': {
       const e = readEmail(body); if (!e) return bad('Enter your email address.');
-      const s = supa(); if (!s) return fail('Password reset is not available right now.', 'refused', 503);
-      await s.auth.resetPasswordForEmail(e, { redirectTo: `${env.siteOrigin}/auth/callback` });
-      return done({ message: 'If that email has an account, a link to choose a new password is on its way.' });
+      if (!tokenClient()) return fail('Sign-in is not available right now.', 'refused', 503);
+      const code = newCode();
+      const m = codeEmail({ business: 'CleanGuys', portal: 'account', accent: THEME.teal, footer: LEGAL_LINE, code, minutes: 15 });
+      await server('client_login_begin', { email: e, token_sha256: codeHash(code), subject: m.subject, html: m.html, text: m.text, rate_key: await rateKey(req.headers) });
+      return done({ message: `We sent a sign-in code to ${e}. It works once, for 15 minutes.` });
     }
-    case 'POST /auth/email-link': {
-      const e = readEmail(body); if (!e) return bad('Enter your email address.');
-      const s = supa(); if (!s) return fail('Sign-in is not available right now.', 'refused', 503);
-      const { error } = await s.auth.signInWithOtp({ email: e, options: { emailRedirectTo: `${env.siteOrigin}/auth/callback` } });
-      if (error) return fail(error.message, 'refused', 422);
-      return done({ message: `Check your email. We sent a sign-in link to ${e}.` });
+    case 'POST /auth/email-code/finish': {
+      const code = normCode(o.code); if (!code) return bad('That code does not look right. It has 16 letters and numbers.');
+      const s = tokenClient(); if (!s) return fail('Sign-in is not available right now.', 'refused', 503);
+      const x = await server<{ email: string }>('client_login_finish', { token_sha256: codeHash(code) }).catch((e) => { if (e instanceof Refusal) return null; throw e; });
+      if (!x) return fail('That code was used or has expired. Ask for a new one.', 'auth', 401);
+      const opened = await provenSession(x.email, s);
+      if (opened.ok && opened.session) return done(appTokens(opened.session));
+      if (!opened.ok && opened.reason === 'closed') return fail('This account is closed. Call us if that is not right.', 'refused', 403);
+      return fail('Sign-in is not available right now. Ask for a new code in a few minutes.', 'refused', 503);
     }
 
     // ------------------------------------------------------------------ the quote form and the request's status
@@ -392,7 +385,12 @@ async function handle(ctx: MobileCtx): Promise<Response> {
       if (!UUID_TOKEN.test(id)) return notFound('That job');
       const kind = str(o.kind, 20);
       if (!(CHANGE_KINDS as readonly string[]).includes(kind)) return bad('Choose what to change.');
-      return jobAnswer(ctx, () => server('job_change_ask', { email: mine, job_id: id, kind, date: str(o.date, 10), hours: str(o.hours, 3), note: str(o.note, 500) }), 'Request sent. Our dispatch team answers by email within one business day.');
+      return jobAnswer(ctx, () => server('job_change_ask', { email: mine, job_id: id, kind, date: str(o.date, 10), hours: str(o.hours, 3), note: str(o.note, 500), anyway: o.anyway === true ? '1' : '' }), 'Request sent. Our dispatch team answers by email within one business day.');
+    }
+    // the nearest days the crew is free, when the asked day is taken
+    case 'POST /client/jobs/:id/free-days': {
+      if (!UUID_TOKEN.test(id)) return notFound('That job');
+      return done(await server('client_free_days', { email: mine, id, date: str(o.date, 10) }));
     }
     case 'POST /client/jobs/:id/cancel': {
       if (!UUID_TOKEN.test(id)) return notFound('That job');
@@ -441,7 +439,7 @@ async function handle(ctx: MobileCtx): Promise<Response> {
     case 'POST /client/repeat': return jobAnswer(ctx, () => server('client_series_set', { email: mine, id: str(o.id, 40), status: str(o.status, 12), reason: str(o.reason, 300) }), 'Saved. Our dispatch team was told.');
     case 'POST /client/delete': {
       if (str(o.confirm, 20).toLowerCase() !== 'delete') return bad('Type DELETE to confirm.');
-      const t = bearerToken(req.headers.get('authorization'), 'client'); const s = supa();
+      const t = bearerToken(req.headers.get('authorization'), 'client'); const s = tokenClient();
       const user = t && s ? (await s.auth.getUser(t)).data.user : null;
       if (!user) return fail('Sign in again to continue.', 'auth', 401);
       await server('client_delete', { email: mine });

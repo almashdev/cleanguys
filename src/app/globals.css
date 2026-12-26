@@ -2,6 +2,7 @@
 @import 'tw-animate-css';
 @import '@almash/kit/site-menu/site-menu.css';
 @import '@almash/kit/uploads/uploads.css';
+@import '@almash/kit/ready/ready.css';
 
 @custom-variant dark (&:is(.dark *));
 
@@ -410,3 +411,6 @@ html:root { --bm-ledge: oklch(0.36 0.09 193 / 0.85); --bm-glow: rgb(255 255 255 
 .gd .gd-ol > li { display: flex; align-items: flex-start; gap: 0.6rem; margin-bottom: 0.6rem; }
 .gd .gd-ol > li > .gd-n { flex: none; margin: 0.05rem 0 0; background: var(--primary); color: var(--primary-foreground); }
 .gd .gd-ol > li > .gd-t { flex: 1; min-width: 0; }
+
+/* Good to go or Not yet (kit ready): the button of a line, in this site's quiet style */
+.gtg__act { display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--border); border-radius: .375rem; padding-inline: 1rem; background: var(--background); color: var(--foreground); font-size: .875rem; font-weight: 600; }

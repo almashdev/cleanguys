@@ -54,8 +54,16 @@ test('ids are encoded', async () => {
 test('offline and odd answers become plain words', async () => {
   const api = createApi('https://x.test', 1, store(null, null), async () => { throw new Error('net'); });
   assert.deepEqual(await api.meta(), { ok: false, code: 'offline', error: 'No connection. Check your signal and try again.' });
-  const api2 = createApi('https://x.test', 1, store(null, null), fake([{ status: 502, payload: '<html>' }], []));
+  const api2 = createApi('https://x.test', 1, store(null, null), fake([{ status: 502, payload: '<html>' }, { status: 502, payload: '<html>' }], []));
   assert.equal((await api2.meta()).ok, false);
+});
+
+test('a read asks once more while the site starts again, a write is never sent twice', async () => {
+  const reads: Seen[] = [], writes: Seen[] = [];
+  assert.equal((await createApi('https://x.test', 1, store(null, null), fake([{ status: 502, payload: '<html>' }], reads)).meta()).ok, true);
+  assert.equal(reads.length, 2);
+  assert.equal((await createApi('https://x.test', 1, store(null, 'T'.repeat(43)), fake([{ status: 502, payload: '<html>' }], writes)).crewStatus('a', 'completed')).ok, false);
+  assert.equal(writes.length, 1);
 });
 
 test('money, words and the email link token read like the site', () => {
@@ -101,7 +109,7 @@ test('an iPhone key is registered through the server once the proof asks for it'
 test('a phone that cannot give a proof sends the form without one; other calls never ask', async () => {
   const seen: Seen[] = []; let asked = 0;
   const api = createApi('https://x.test', 1, store('a.b.c', null), fake([], seen), async () => { asked++; throw new Error('unsupported'); });
-  await api.call('public', 'POST', '/auth/forgot', { email: 'a@example.test' });
+  await api.call('public', 'POST', '/auth/email-code', { email: 'a@example.test' });
   assert.deepEqual(JSON.parse(seen[0]!.body!), { email: 'a@example.test' });
   assert.equal(seen[0]!.headers['x-attest'], undefined);
   await api.call('public', 'POST', '/auth/sign-in', { email: 'a@example.test', password: 'x' });

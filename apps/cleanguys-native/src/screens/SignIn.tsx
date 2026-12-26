@@ -4,52 +4,36 @@ import { Screen } from '../guide-scroll';
 import { api, saveClient } from '../session';
 import { stillIn, type AuthMethod } from '../slice';
 import { cl } from './client/parts';
-import type { Tokens } from '../api';
+import { CodeSignIn } from './partners/CodeSignIn';
 import { CrewSignIn } from './crew/CrewSignIn';
 import { Title } from '../ui/title';
 
-/** Client sign-in: email and password, or an emailed sign-in link (the website's sign-in), create an account, forgot password. */
-type Mode = 'in' | 'link' | 'up' | 'forgot';
+/** Client sign-in: a one-use code by email, as the website emails a link. An account that has a password can use it. */
 function ClientSignIn({ onDone }: { onDone: () => void }) {
-  const [mode, setMode] = useState<Mode>('in');
+  const [byPassword, setByPassword] = useState(false);
+  if (byPassword) return <PasswordSignIn onDone={onDone} back={() => setByPassword(false)} />;
+  return <CodeSignIn role="client" title="Sign in to CleanGuys" blurb="Book a clean, follow your jobs and pay. Use the email address you gave us: we send you a code. New here? Your account is made with the first code."
+    emailLabel="Email" begin={cl.emailCode} finish={cl.emailCodeFinish} onDone={onDone} other={{ title: 'Use a password', onPress: () => setByPassword(true) }} />;
+}
+function PasswordSignIn({ onDone, back }: { onDone: () => void; back: () => void }) {
   const [email, setEmail] = useState(''); const [password, setPassword] = useState('');
-  const [busy, setBusy] = useState(false); const [err, setErr] = useState<string | null>(null); const [ok, setOk] = useState<string | null>(null);
-  const move = (m: Mode) => { setMode(m); setErr(null); setOk(null); };
+  const [busy, setBusy] = useState(false); const [err, setErr] = useState<string | null>(null);
   async function go() {
-    const missing = [...(email.trim() ? [] : ['your email address']), ...(mode === 'in' || mode === 'up' ? (password ? [] : [mode === 'up' ? 'a password' : 'your password']) : [])];
+    const missing = [...(email.trim() ? [] : ['your email address']), ...(password ? [] : ['your password'])];
     if (missing.length) { setErr(`Add ${missing.join(' and ')}.`); return; }
-    setBusy(true); setErr(null); setOk(null);
-    if (mode === 'in') {
-      const r = await api.signIn(email.trim(), password); setBusy(false);
-      if (!r.ok) { setErr(r.error); return; }
-      await saveClient(r.data); success(); onDone(); return;
-    }
-    const r = mode === 'up' ? await cl.signUp(email.trim(), password) : mode === 'forgot' ? await cl.forgot(email.trim()) : await cl.emailLink(email.trim());
-    setBusy(false);
+    setBusy(true); setErr(null); const r = await api.signIn(email.trim(), password); setBusy(false);
     if (!r.ok) { setErr(r.error); return; }
-    const d = r.data as { tokens?: Tokens | null; message: string };
-    if (d.tokens) { await saveClient(d.tokens); success(); onDone(); return; }
-    setOk(d.message);
+    await saveClient(r.data); success(); onDone();
   }
-  const title = { in: 'Sign in to CleanGuys', link: 'Email me a sign-in link', up: 'Create your account', forgot: 'Reset your password' }[mode];
-  const blurb = { in: 'Book a clean, follow your jobs and pay.', link: 'We email you a link. Open it to sign in, no password needed.', up: 'Make an account to follow your jobs and pay.', forgot: 'We email you a link to choose a new password.' }[mode];
-  const label = { in: 'Sign in', link: 'Email me the link', up: 'Create account', forgot: 'Email me the reset link' }[mode];
   return (
     <Screen>
-      <Title>{title}</Title>
-      <P quiet>{blurb}</P>
-      <Field label="Email" value={email} onChangeText={setEmail} keyboardType="email-address" autoComplete="email" textContentType="emailAddress" autoCapitalize="none" inputMode="email" enterKeyHint={mode === 'in' || mode === 'up' ? 'next' : 'go'} onSubmitEditing={mode === 'in' || mode === 'up' ? undefined : go} />
-      {mode === 'in' || mode === 'up' ? <Field label="Password" value={password} onChangeText={setPassword} secureTextEntry autoComplete={mode === 'up' ? 'new-password' : 'current-password'} textContentType={mode === 'up' ? 'newPassword' : 'password'} enterKeyHint="go" onSubmitEditing={go} /> : null}
+      <Title>Sign in with a password</Title>
+      <P quiet>Only for an account that has a password. No password? Get a code by email.</P>
+      <Field label="Email" value={email} onChangeText={setEmail} keyboardType="email-address" autoComplete="email" textContentType="emailAddress" autoCapitalize="none" inputMode="email" enterKeyHint="next" />
+      <Field label="Password" value={password} onChangeText={setPassword} secureTextEntry autoComplete="current-password" textContentType="password" enterKeyHint="go" onSubmitEditing={go} />
       {err ? <Note kind="bad">{err}</Note> : null}
-      {ok ? <Note kind="ok">{ok}</Note> : null}
-      <Button title={label} onPress={go} busy={busy} />
-      {mode !== 'in' ? <Button kind="quiet" title="Back to sign in" onPress={() => move('in')} /> : (
-        <>
-          <Button kind="quiet" title="Email me a sign-in link" onPress={() => move('link')} />
-          <Button kind="quiet" title="Forgot password" onPress={() => move('forgot')} />
-          <Button kind="quiet" title="Create an account" onPress={() => move('up')} />
-        </>
-      )}
+      <Button title="Sign in" onPress={go} busy={busy} />
+      <Button kind="quiet" title="Email me a code" onPress={back} disabled={busy} />
     </Screen>
   );
 }

@@ -38,7 +38,7 @@ sort: 13
 > blurb: On the way, started, done, with the checklist and photos.
 
 1. **Today** on **Home** lists today's jobs by time, each with **Directions** and a call button; **Route for the day** opens every stop in one map. **Jobs** shows your whole schedule. Open the job for the address, the client's first name, a **Call** link and the notes. A gate code or other access notes show under **Getting in** until the job is done. When someone else lets you in, their name and a **Call** link show under **Lets you in**.
-2. Press **On my way** when you leave. The client is told by email and text.
+2. The list at the top of the job says **Good to go**, or **Not yet** with what is missing. **Start the job** waits until the client has confirmed the booking; call Dispatch if it still says so on the day. Press **On my way** when you leave. The client is told by email and text.
 3. Take before photos of every work area, then press **Add before photos** and pick them all at once. Press **Start the job**.
 4. Tick each line of the checklist as you go and press **Save the checklist**.
 5. Take after photos, press **Add after photos** and pick them all at once. Then press **Job done**. The client is told, and your payout goes to Finance.

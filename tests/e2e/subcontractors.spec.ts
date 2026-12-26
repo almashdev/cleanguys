@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { expect, test, type Page } from '@playwright/test';
-import { expectAccessible, signInAs, sql, unique } from './helpers';
+import { expectAccessible, lastSignInLink, signInAs, sql, unique } from './helpers';
 
 // Subcontractors (0037) and partner sites (0038), end to end at 375 and 1440 with axe.
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
@@ -57,8 +57,7 @@ test('a company applies, is approved, signs in, takes an offer, finishes the job
   await page.getByLabel('Email address').fill(email);
   await page.getByRole('button', { name: 'Email me a sign-in link' }).click();
   await expect(page.getByText(/a sign-in link is on its way/)).toBeVisible();
-  const link = sql(`select vars ->> 'link' from app.notification_outbox where template = 'account_sign_in_link' and to_address = '${email}' order by created_at desc limit 1`);
-  await page.goto(new URL(link).pathname);
+  await page.goto(lastSignInLink(email));
   await page.getByRole('button', { name: 'Sign in' }).click();
   await page.waitForURL((u) => u.pathname === '/subcontractor');
   await expect(page.getByRole('link', { name: 'Continue setting up' })).toBeVisible();
@@ -71,6 +70,8 @@ test('a company applies, is approved, signs in, takes an offer, finishes the job
   await expect(page.getByText('Saved.')).toBeVisible();
   await page.getByTestId('insurance-file-input').setInputFiles({ name: 'insurance.png', mimeType: 'image/png', buffer: PNG });
   await page.getByLabel('Expires on').first().fill(sql(`select to_char(current_date + 200, 'YYYY-MM-DD')`));
+  // the file is with us first: pressed while it is still on its way, the form saves later by itself and says so
+  await expect(page.getByTestId('insurance-file').locator('[data-state="done"]')).toBeVisible();
   await page.getByRole('button', { name: 'Upload the insurance proof' }).click();
   await expect(page.getByText('Uploaded. Dispatch checks it within one business day.')).toBeVisible();
   await expectAccessible(page, 'onboarding');

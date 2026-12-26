@@ -87,9 +87,8 @@ export function makeClientApi(call: Call) {
   const pub = <T>(m: 'GET' | 'POST', p: string, b?: unknown): Promise<Answer<T>> => call<T>('public', m, p, b);
   const me = <T>(m: 'GET' | 'POST', p: string, b?: unknown): Promise<Answer<T>> => call<T>('client', m, p, b);
   return {
-    signUp: (email: string, password: string) => pub<{ tokens: Tokens | null; message: string }>('POST', '/auth/sign-up', { email, password }),
-    forgot: (email: string) => pub<Message>('POST', '/auth/forgot', { email }),
-    emailLink: (email: string) => pub<Message>('POST', '/auth/email-link', { email }),
+    emailCode: (email: string) => pub<Message>('POST', '/auth/email-code', { email }),
+    emailCodeFinish: (code: string) => pub<Tokens>('POST', '/auth/email-code/finish', { code }),
     quoteOptions: () => pub<QuoteOptions>('GET', '/client/quote-options'),
     quoteRequest: (f: QuoteForm) => pub<{ number: string; token: string; in_service_area: boolean | null; message: string }>('POST', '/client/quote-request', f),
     estimate: (b: Pick<QuoteWork, 'services' | 'details' | 'property_type'>) => pub<{ estimate: Estimate | null }>('POST', '/client/estimate', b),
@@ -116,7 +115,8 @@ export function makeClientApi(call: Call) {
     reviewSave: (token: string, stars: number, note: string) => pub<Message>('POST', `/client/review/${e(token)}`, { stars: String(stars), note }),
     account: () => me<Account>('GET', '/client/account'),
     job: (id: string) => me<JobView>('GET', `/client/jobs/${e(id)}`),
-    jobChange: (id: string, b: { kind: 'reschedule' | 'add_hours'; date?: string; hours?: string; note?: string }) => me<Message>('POST', `/client/jobs/${e(id)}/change`, b),
+    jobChange: (id: string, b: { kind: 'reschedule' | 'add_hours'; date?: string; hours?: string; note?: string; anyway?: boolean }) => me<Message>('POST', `/client/jobs/${e(id)}/change`, b),
+    freeDays: (id: string, date: string) => me<Array<{ label: string; set: { date: string; anyway?: '1' } }>>('POST', `/client/jobs/${e(id)}/free-days`, { date }),
     jobCancel: (id: string, fee: number, reason: string) => me<Message>('POST', `/client/jobs/${e(id)}/cancel`, { fee, reason, confirm: true }),
     jobContact: (id: string, name: string, phone: string) => me<Message>('POST', `/client/jobs/${e(id)}/contact`, { name, phone }),
     jobRate: (id: string, stars: number, note: string) => me<Message>('POST', `/client/jobs/${e(id)}/rate`, { stars: String(stars), note }),

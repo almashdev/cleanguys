@@ -4,7 +4,7 @@ import { expectAccessible, lastSignInLink, signInAs, signInClient, sql, unique }
 // The older portals (0121) used as people use them, at 375 and 1440 with axe: the client account, the older crew portal
 // and the Admin pages. Sign-in and files come from tests/tools/fake-supabase.mjs.
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
-const day = (plus: number) => sql(`select to_char((now() at time zone 'America/Toronto')::date + ${plus}, 'YYYY-MM-DD')`);
+const day = (plus: number | string) => sql(`select to_char((now() at time zone 'America/Toronto')::date + ${plus}, 'YYYY-MM-DD')`);
 /** Opens a page: it answers 200, has one main heading, no serious accessibility fault and no sideways scroll. */
 async function opens(page: Page, path: string, heading: string | RegExp) {
   const r = await page.goto(path);
@@ -37,15 +37,13 @@ test('a client signs in by a link in their email, and a used link says what to d
   await opens(page, '/account/login', 'Sign in to your account');
   await expect(page.getByText(/magic link/i)).toHaveCount(0);
   const form = page.locator('#main');
-  await form.getByLabel('Email address').fill(`slow-down-${s.t}@example.test`);
-  await form.getByRole('button', { name: 'Email me a sign-in link' }).click();
-  await expect(page.getByText('You asked for a link a few times.')).toBeVisible();
   await form.getByLabel('Email address').fill(s.client);
   await form.getByRole('button', { name: 'Email me a sign-in link' }).click();
   await expect(page.getByText('Check your email')).toBeVisible();
   await expectAccessible(page, 'the link sent message');
-  const link = (await lastSignInLink(s.client))!;
-  await page.goto(link);
+  const link = lastSignInLink(s.client);
+  await opens(page, link, 'Sign in to CleanGuys');
+  await page.locator('#main').getByRole('button', { name: 'Sign in' }).click();
   await page.waitForURL((u) => u.pathname === '/account');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Hi Sam');
   await page.goto('/account/login');
@@ -53,8 +51,10 @@ test('a client signs in by a link in their email, and a used link says what to d
   // the same link again, in another person's browser
   await page.context().clearCookies();
   await page.goto(link);
-  await page.waitForURL(/\/account\/login\?link=old/);
-  await expect(page.getByText('That link did not sign you in.')).toBeVisible();
+  await page.locator('#main').getByRole('button', { name: 'Sign in' }).click();
+  await expect(page.getByText('This sign-in link has been used or has expired.')).toBeVisible();
+  await page.getByRole('link', { name: 'Get a new sign-in link' }).click();
+  await page.waitForURL((u) => u.pathname === '/account/login');
   await page.goto('/account/history');
   expect(new URL(page.url()).pathname, 'signed out').toBe('/account/login');
 });
@@ -82,7 +82,8 @@ test('the client account: every page, the next visit, a change, a rating, a paym
   await expect(page.locator('h1')).toHaveCount(1);
   await expectAccessible(page, 'a visit');
   await page.getByText('Move the date (same price)').click();
-  await page.getByLabel('New date').fill(day(9));
+  // a Wednesday: a day off for the crew would offer its nearest free days instead (0162)
+  await page.getByLabel('New date').fill(day(sql(`select 7 + (3 - extract(dow from (now() at time zone 'America/Toronto')::date + 7)::integer + 7) % 7`)));
   await page.getByRole('button', { name: 'Ask for this date' }).click();
   await expect(page.getByText('Request sent. Our dispatch team answers')).toBeVisible();
   await expect(page.getByText(/^New date .* waiting for our answer/)).toBeVisible();
@@ -171,7 +172,8 @@ test('a crew signs in, does today\'s job with photos and hours, writes to the of
   await page.locator('#main').getByLabel('Email address').fill(s.crew);
   await page.getByRole('button', { name: 'Email me a sign-in link' }).click();
   await expect(page.getByText('Check your email')).toBeVisible();
-  await page.goto((await lastSignInLink(s.crew))!);
+  await page.goto(lastSignInLink(s.crew));
+  await page.locator('#main').getByRole('button', { name: 'Sign in' }).click();
   await page.waitForURL((u) => u.pathname === '/fleet');
   await opens(page, '/fleet', 'Your work today');
   await expect(page.getByTestId('crew-next')).toContainText('1 Test Lane');

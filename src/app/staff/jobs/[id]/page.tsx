@@ -1,4 +1,6 @@
 import Link from 'next/link';
+import { GoodToGo } from '@almash/kit/ready';
+import type { ReadyLine } from '@almash/kit/ready/model';
 import { notFound } from 'next/navigation';
 import { ActionForm } from '@/features/staff/ActionForm';
 import { Card, Empty, PageTitle, Pill, when } from '@/features/staff/ui';
@@ -28,7 +30,7 @@ interface Job {
     invoices: Array<{ id: string; number: string; amount_cents: number; status: string; due_date: string | null; token: string }>; refunds: Array<{ id: string; amount_cents: number; reason: string; status: string; asked_by: string; error: string | null }> };
   cancel: { fee_cents: number; refund_cents: number; paid_cents: number }; refund_limit_cents: number; manual_limit_cents: number | null;
   weather: { why: string; summary: string | null; next: string | null } | null;
-  clash: string | null; free: Array<{ id: string; name: string; why: string | null; next: { date: string; start: string } | null }> | null;
+  ready: ReadyLine[] | null; clash: string | null; free: Array<{ id: string; name: string; why: string | null; next: { date: string; start: string } | null }> | null;
   notes_crew: Array<{ body: string; at: string; by: string | null; crew: boolean }>; clock: Array<{ in: string; out: string | null; minutes: number | null; at_in: boolean; at_out: boolean }>;
   series: { id: string; number: string; every_weeks: number; next_on: string; until_on: string | null; status: string } | null;
   tips: Array<{ id: string; number: string; amount_cents: number; source: string; paid_at: string; shares: Array<{ kind: string; who: string; cents: number }> }>;
@@ -57,6 +59,7 @@ export default async function JobPage({ params, searchParams }: { params: Promis
       <DataCheckPopup issues={j.data_checks ?? []} who={j.client?.name ?? 'this client'} />
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="min-w-0 space-y-6 lg:col-span-2">
+          {j.ready && !j.site ? <GoodToGo lines={j.ready.map((l) => (can('dispatch') || !l.href?.includes('#schedule')) && (can('sales') || !l.href?.startsWith('/staff/quotes/')) ? l : { ...l, href: null })} what="this job" /> : null}
           <Card title="Booking" action={<Pill value={j.status} />}>
             <dl className="grid gap-3 text-sm sm:grid-cols-2">
               <div><dt className="text-slate-700">Date</dt><dd className="font-semibold">{j.date ? longDay(j.date) : j.preferred_date ? `Not set (client asks for ${longDay(j.preferred_date)})` : 'Not set'}</dd></div>

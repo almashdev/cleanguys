@@ -5,10 +5,12 @@ import type { Answer } from '../../api';
 import { saveToken, type Role } from '../../session';
 import { Title } from '../../ui/title';
 
-/** The sign-in of the fleet and investor portals: the email, then the one-use code that was sent to it (valid once, 15 or 30 minutes). */
-export function CodeSignIn({ role, title, blurb, emailLabel, placeholder, begin, finish, onDone }: {
+/** The sign-in of clients and of the fleet and investor portals: the email, then the one-use code that was sent to it (valid once, 15 or 30 minutes). */
+export function CodeSignIn({ role, title, blurb, emailLabel, placeholder, begin, finish, onDone, other }: {
   role: Role; title: string; blurb: string; emailLabel: string; placeholder?: string;
-  begin: (email: string) => Promise<Answer<{ message: string }>>; finish: (code: string) => Promise<Answer<{ token: string }>>; onDone: () => void;
+  begin: (email: string) => Promise<Answer<{ message: string }>>; finish: (code: string) => Promise<Answer<{ token: string; refresh_token?: string }>>; onDone: () => void;
+  /** another way in, offered under the first button */
+  other?: { title: string; onPress: () => void };
 }) {
   const [email, setEmail] = useState(''); const [code, setCode] = useState('');
   const [sent, setSent] = useState<string | null>(null); const [busy, setBusy] = useState(false); const [err, setErr] = useState<string | null>(null);
@@ -22,7 +24,7 @@ export function CodeSignIn({ role, title, blurb, emailLabel, placeholder, begin,
     if (code.replace(/[\s-]/g, '').length < 16) { setErr('Type the 16 letters and numbers from the email.'); return; }
     setBusy(true); setErr(null); const r = await finish(code); setBusy(false);
     if (!r.ok) { setErr(r.error); return; }
-    await saveToken(role, r.data.token); success(); onDone();
+    await saveToken(role, r.data.token, r.data.refresh_token); success(); onDone();
   }
   return (
     <Screen>
@@ -41,6 +43,7 @@ export function CodeSignIn({ role, title, blurb, emailLabel, placeholder, begin,
         <>
           {err ? <Note kind="bad">{err}</Note> : null}
           <Button title="Email me a code" onPress={ask} busy={busy} />
+          {other ? <Button kind="quiet" title={other.title} onPress={other.onPress} disabled={busy} /> : null}
         </>
       )}
     </Screen>
