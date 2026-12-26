@@ -1,4 +1,4 @@
--- 0166 A greeting on every holiday, with a small code (almash REQ-132, kit 0.85.0). The kit's text stands below, copied as it is.
+-- 0168 A greeting on every holiday, with a small code (almash REQ-132, kit 0.85.0). The kit's text stands below, copied as it is.
 --   * The code is an ordinary promo code with two new limits: the most it takes off, and once a client. app.quote_recalc still
 --     takes one discount per quote, the larger of the code and the tier, so it is never added to another.
 --   * No points: the client rewards are a tier read from paid jobs (0096), with no points on file. Nothing is added to a profile.
@@ -409,4 +409,4 @@ select pg_temp.patch_fn('app.door(uuid, text, text, text, jsonb)'::regprocedure,
 select pg_temp.patch_fn('app.outbox_claim(integer)'::regprocedure, $old$o.vars, o.reply_to, o.site_id$old$,
   $new$o.vars, case when o.template = 'holiday_greeting' then nullif(app.setting_text('email_reply_to'), '') else o.reply_to end as reply_to, o.site_id$new$);
 
-update app.schema_marker set version = 166, applied_at = now();
+update app.schema_marker set version = 168, applied_at = now();

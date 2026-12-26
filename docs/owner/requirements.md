@@ -116,7 +116,7 @@
 
 ### A greeting on every holiday, with a small code and points (platform REQ-132)
 - Status: in progress
-- Proof: db/migrations/0166_holiday_greetings.sql, src/server/tick.ts (sendGreetings), src/emails/templates.ts (holiday_greeting), src/features/admin/Greetings.tsx; kit 0.85.0
+- Proof: db/migrations/0168_holiday_greetings.sql, src/server/tick.ts (sendGreetings), src/emails/templates.ts (holiday_greeting), src/features/admin/Greetings.tsx; kit 0.85.0
 - Test: db/tests/34_client_rewards.sql (the code's cap, once a client, never two discounts, half of the day's sending limit kept for other mail, nothing without the address or with offer emails off), src/emails/templates.test.ts
 - Asked: Dec 25 2026
 - Owner: "Send an email blast on every holiday that says Merry Christmas or Happy New Year, stuff like that, and offers them a small discount, as well as points on their profile." Then: "Implement that across all businesses and for all holidays."

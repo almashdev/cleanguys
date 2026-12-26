@@ -161,7 +161,7 @@ function looks(insets) {
   const on = window.onTop; const box = (e) => e.getBoundingClientRect(); const say = (e) => (e.getAttribute('aria-label') ?? e.innerText ?? '').replace(/\s+/g, ' ').slice(0, 40);
   const leaves = [...document.querySelectorAll('#root *, [aria-modal] *')].filter((e) => [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()) && on(e));
   const press = [...document.querySelectorAll('[role=button],[role=tab],[role=link],[role=switch],[role=checkbox],a,input,textarea')].filter(on);
-  const small = press.filter((e) => { const b = box(e); return (b.height < 43.5 || b.width < 43.5) && !(e.getAttribute('role') === 'link' && getComputedStyle(e).display === 'inline') && e.type !== 'checkbox' && !/, back$|^Go back$/.test(e.getAttribute('aria-label') ?? ''); }) // the web back arrow is not the phone's
+  const small = press.filter((e) => { const b = box(e); return (b.height < 43.5 || b.width < 43.5) && !(e.getAttribute('role') === 'link' && getComputedStyle(e).display === 'inline') && e.type !== 'checkbox'; })
     .map((e) => `${say(e)} ${Math.round(box(e).width)}x${Math.round(box(e).height)}`);
   const wide = [...document.querySelectorAll('#root *')].filter((e) => e.children.length === 0 && box(e).right > innerWidth + 1 && on(e)).map((e) => (e.textContent || e.tagName).slice(0, 40));
   // the sides are always kept free; the bottom only by what stands still there, since a page scrolls under it
@@ -210,7 +210,10 @@ async function walk(who, p, size) {
     const tabs = await tab.locator('[role=tablist] [role=tab]').count();
     if (tabs < 3) errs.push(`only ${tabs} tabs`);
     for (let i = 0; i < tabs; i++) { const t = tab.locator('[role=tablist]').last().locator('[role=tab]').nth(i); const label = ((await t.getAttribute('aria-label', { timeout: 2000 }).catch(() => null)) ?? String(i)).replace(', open', ''); await t.click({ timeout: 5000 }).catch(() => errs.push(`the ${label} tab could not be pressed`)); await look(`tab ${i} ${label}`); }
-    await tab.getByRole('button', { name: 'Settings', exact: true }).first().click(); await look('settings');
+    // Settings stand in the bar, or behind its dots where the bar is full
+    const cog = tab.getByRole('button', { name: 'Settings', exact: true }).locator('visible=true').first();
+    if (await cog.isVisible()) await cog.click(); else { await tab.getByRole('button', { name: 'More', exact: true }).locator('visible=true').first().click(); await tab.getByRole('menuitem', { name: 'Settings', exact: true }).click(); }
+    await look('settings');
   }
   for (const u of p.paths) { if (!u || (pages.length && !pages.some((x) => u.includes(x)))) continue; calm(); await tab.goto(`http://127.0.0.1:${STATIC}/${u}`); await tab.waitForFunction(() => [...document.querySelectorAll('[role=button],[role=heading],[role=link],[aria-label="Loading"]')].some((e) => window.onTop(e)), null, { timeout: 20000 }).catch(() => {}); await look(`page ${u}`); }
   await ctx.close();
@@ -257,6 +260,15 @@ const FLOWS = {
     await t.goto(`http://127.0.0.1:${STATIC}/account/jobs/${ids.done}`); await press(t, 'Report a problem'); await press(t, 'Something was missed');
     await t.getByLabel('What is wrong, and where?').locator('visible=true').first().fill('The gutter over the garage is still full.'); await press(t, 'Send the report'); await says(t, 'The gutter over the garage is still full.');
     await press(t, 'Book again'); await says(t, /Your quote comes by email/); await t.goto(`http://127.0.0.1:${STATIC}/account/documents`); await says(t, /Quote/);
+  }],
+  'the bar at the top: the search narrows a list, the title comes in as the page scrolls, and the arrows switch portals': ['client', async (t) => {
+    await t.getByRole('tab', { name: 'History' }).click(); await says(t, 'Past jobs'); const find = t.getByLabel('Search', { exact: true }).locator('visible=true').first();
+    await find.fill('no such job'); await t.getByText('Past jobs').locator('visible=true').waitFor({ state: 'detached', timeout: 5000 }).catch(() => { throw new Error('the search kept every row'); });
+    await press(t, 'Clear the search'); await says(t, 'Past jobs');
+    await t.evaluate(() => { const e = [...document.querySelectorAll('*')].filter((x) => window.onTop(x) && /auto|scroll/.test(getComputedStyle(x).overflowY)).sort((a, b) => b.scrollHeight - a.scrollHeight)[0]; e.scrollTop = 200; });
+    await t.waitForTimeout(300); if (!await t.evaluate(() => [...document.querySelectorAll('h1')].some((e) => e.innerText === 'History' && e.getBoundingClientRect().top < 110 && e.getBoundingClientRect().top > 0 && Number(getComputedStyle(e.parentElement).opacity) > 0.9))) throw new Error('the small title did not come into the bar');
+    await press(t, 'Switch portal'); await t.getByRole('menuitem', { name: 'Public pages' }).click(); await t.getByRole('tab', { name: 'Services' }).waitFor({ timeout: 5000 });
+    await press(t, 'Switch portal'); await t.getByRole('menuitem', { name: 'My account' }).click(); await t.getByRole('tab', { name: 'History' }).waitFor({ timeout: 5000 });
   }],
   'no signal: a page says so, and Try again brings it back': ['client', async (t, net) => {
     net.off = true; await t.getByRole('tab', { name: 'History' }).click(); await says(t, /offline|signal|connection/i); net.off = false; await press(t, 'Try again'); await says(t, 'Past jobs');

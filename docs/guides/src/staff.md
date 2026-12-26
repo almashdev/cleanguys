@@ -11,7 +11,7 @@ sort: 1
 1. Open the CleanGuys staff portal. It sends you to the Almash hub to sign in with your password and your authenticator code, then brings you back.
 2. You land on **Overview**: what needs you now. It updates by itself.
 3. The menu groups every page by the work: **Today**, **Clients**, **Jobs**, **Money**, **Growth**, **Admin**, **System** and **Help**. You see only what your role uses. On a phone, the four pages you open most sit at the foot, then the whole menu.
-4. **What's new** opens once after a release and says what changed for you. Open it again from the bar at any time. **Report a bug** sits beside it.
+4. **What's new** opens once after a release and says what changed for you. Open it again from the bar at any time. **Report a bug** sits beside it. Add up to 6 pictures: you can press Send at once, and the report goes out when the last one is in.
 5. Press **Sign out** when you finish on a shared computer.
 
 | Tile on Overview | What it counts |
@@ -297,7 +297,7 @@ Each staff role has one agent. It answers people who wait too long, prepares wor
 ## Watch visitors (Sales) {#visitors}
 > blurb: The live map, and how ready each visitor looks.
 
-1. Open **Visitors**. The live map shows who is on the site now, and the leads and jobs of the last 7 days. It updates by itself.
+1. Open **Visitors**. The live map shows who is on the site now, and the leads and jobs of the last 7 days. A new visitor shows within seconds.
 2. Tap a pin or a line of the list for the town, the page and how the person found us. A lead or a job opens from its card.
 3. **World** shows people outside Ontario. **Full screen** suits a TV.
 4. Under the map, **Live now** lists each visit: the page, the pages seen and a score. **Why** explains the score: the pages and actions that suggest someone is ready to book.
@@ -318,7 +318,8 @@ Each staff role has one agent. It answers people who wait too long, prepares wor
 
 1. In the phone app, add the **CleanGuys** widget to your Home Screen or Lock Screen. It shows how many jobs run today and what waits for your role: new requests, jobs with no crew or payouts to approve. A job nobody has set off for after its arrival time shows as late in the corner, for Dispatch and Admins. To pick another list on an iPhone, hold the widget, tap Edit Widget and choose one beside Show.
 2. Hold the app icon for the pages your role opens most.
-3. A client asks what the card on their Lock Screen is? It shows that their crew is on the way or at work. It ends with the job, and they can swipe it away.
+3. The bar at the top holds **Search**, **Alerts** and **Guide me**; the dots beside them hold **Settings**. The arrows at the left switch between your portals. A list has its search under its name.
+4. A client asks what the card on their Lock Screen is? It shows that their crew is on the way or at work. It ends with the job, and they can swipe it away.
 
 ## If something goes wrong {#trouble}
 > kind: reference

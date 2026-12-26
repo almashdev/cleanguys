@@ -1,11 +1,12 @@
 import { useState } from 'react';
-import { Button, Card, H1, P } from '@almash/kit/native-app/ui';
+import { Button, Card, P } from '@almash/kit/native-app/ui';
 import { Screen } from '../../guide-scroll';
 import { longDay } from '../../api/client';
 import { money } from '../../api';
 import { useGo } from '../../nav';
 import { Loaded, Msg, cl, useAct, useLoad } from './parts';
 import { TipChoices, type TipPick } from './TipChoices';
+import { Title } from '../../ui/title';
 
 /** The tip page from the job-done email and from the job page: 10, 15 or 20 percent of the price before tax, or your own amount. */
 export function ClientTip({ token, from }: { token: string; from?: string }) {
@@ -14,7 +15,7 @@ export function ClientTip({ token, from }: { token: string; from?: string }) {
   return (
     <Loaded s={s}>{(t) => (
       <Screen>
-        <H1>Tip your crew</H1>
+        <Title>Tip your crew</Title>
         <P quiet>{`${t.first_name ? `Thanks, ${t.first_name}. ` : ''}${t.service}, job ${t.job_number}${t.date ? `, ${longDay(t.date)}` : ''}${t.crew ? `, done by ${t.crew}` : ''}`}</P>
         <Card>
           {t.tipped_cents > 0 ? <Msg m={{ ok: true, text: `Thank you: you tipped ${money(t.tipped_cents)} on this job.` }} /> : null}

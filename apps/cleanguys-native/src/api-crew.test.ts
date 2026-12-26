@@ -56,14 +56,14 @@ test('guide html becomes blocks: steps, bullets, boxes, tables, flows, bold', ()
   const html = '<section class="gd-task" id="x"><h2 class="gd-h2">T</h2><p class="gd-p">Press <b class="gd-ui">Save</b> &amp; go</p>'
     + '<div class="gd-stepblock"><div class="gd-stepcol"><ol class="gd-ol"><li><span class="gd-n" aria-hidden="true">1</span><div class="gd-t">One <em>two</em></div></li><li><span class="gd-n">2</span><div class="gd-t">Three</div></li></ol></div></div>'
     + '<ul class="gd-ul"><li>a</li><li>b</li></ul><aside class="gd-box gd-box--warn"><span class="gd-lbl">Watch out</span><div>Careful</div></aside>'
-    + '<div class="gd-tablewrap"><table class="gd-table"><thead><tr><th scope="col">S</th><th scope="col">W</th></tr></thead><tbody><tr><td>A</td><td>B</td></tr></tbody></table></div>'
+    + '<div class="gd-tablewrap"><table class="gd-table"><thead><tr><th scope="col">S</th><th scope="col">W</th></tr></thead><tbody><tr><td data-label="S">A</td><td>B</td></tr></tbody></table></div>'
     + '<ol class="gd-flow"><li><b>1</b><span>Apply</span><em>Send it</em></li></ol></section>';
   const b = guideBlocks(html);
   assert.deepEqual(b.map((x) => x.t), ['p', 'ol', 'ul', 'box', 'table', 'flow']);
   assert.deepEqual(b[0], { t: 'p', runs: [{ text: 'Press ' }, { text: 'Save', bold: true }, { text: ' & go' }] });
   assert.equal((b[1] as { items: unknown[] }).items.length, 2);
   assert.deepEqual((b[3] as { warn: boolean; label: string }).warn, true);
-  assert.deepEqual((b[4] as { rows: unknown[][] }).rows.length, 1);
+  assert.deepEqual((b[4] as { rows: unknown[][] }).rows[0]!.length, 2);
 });
 test('the route of a day goes through each stop in order, ten at most', () => {
   assert.equal(directions(['1 Main St, Ajax', null, '2 King St']), 'https://www.google.com/maps/dir/?api=1&travelmode=driving&destination=2%20King%20St&waypoints=1%20Main%20St%2C%20Ajax');

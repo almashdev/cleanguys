@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
-import { Button, Card, Field, H1, Note, P, Row } from '@almash/kit/native-app/ui';
+import { Button, Card, Field, Note, P, Row } from '@almash/kit/native-app/ui';
 import { Empty } from '../../ui/rows';
 import { Screen } from '../../guide-scroll';
 import type { Copy, Hit } from '../../api/staff-ops';
 import type { ScreenProps } from '../../slice';
 import { useOpen } from '../staff/parts';
 import { ops } from './parts';
+import { Title } from '../../ui/title';
 
 // The site's /staff/search: one box for leads, clients, quotes, jobs and crew companies. From two letters.
 export function StaffSearch({ params }: ScreenProps) {
@@ -23,7 +24,7 @@ export function StaffSearch({ params }: ScreenProps) {
   }, []);
   return (
     <Screen>
-      <H1>{copy.title ?? ''}</H1>
+      <Title>{copy.title ?? ''}</Title>
       {copy.sub ? <P quiet>{copy.sub}</P> : null}
       <Field label="Search" value={q} onChangeText={setQ} maxLength={80} placeholder="Name, email, phone or number" returnKeyType="search" enterKeyHint="search" onSubmitEditing={run} autoCapitalize="none" autoCorrect={false} />
       <Button title="Search" busy={busy} onPress={run} />

@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Linking, Text, View, type FlatList } from 'react-native';
-import { Button, H1, Pressy, Skeleton } from '@almash/kit/native-app/ui';
+import { Button, Pressy, Skeleton } from '@almash/kit/native-app/ui';
 import { Empty } from '../../ui/rows';
 import { Screen } from '../../guide-scroll';
 import { PullList } from '../../ui/pull-list';
+import { useBarTitle } from '@almash/kit/native-app/bar';
 import { HIT, ThemeProvider, space, type, useTheme, type BrandTheme } from '@almash/kit/native-app/theme';
 import { brand } from '../../brand';
 import { openTarget, publicApi, type PageDoc } from '../../api/public';
@@ -12,6 +13,7 @@ import { allLinks, allScreens } from '../../slices';
 import { api } from '../../session';
 import { reopenCookies } from '../../cookies';
 import { BlockView } from './Blocks';
+import { Title } from '../../ui/title';
 
 // One page of the site as a native screen: fetch its page document, draw its blocks in a pull-down list (refresh, and the
 // tray: get a quote, search, contact), with loading, empty, error and offline states. Pages are kept for five minutes so
@@ -42,7 +44,7 @@ function partnerTheme(color: string, name: string): BrandTheme {
 export function DocScreen({ path }: { path: string }) {
   const { state, reload } = usePage(path);
   const go = useGo();
-  const list = useRef<FlatList<unknown>>(null);
+  const list = useRef<FlatList<PageDoc['blocks'][number]> | null>(null);
   const doc = state.status === 'ok' ? state.doc : null;
   const open = useCallback((href: string) => {
     const t = openTarget(href, allLinks, allScreens);
@@ -66,17 +68,21 @@ export function DocScreen({ path }: { path: string }) {
   const d = state.doc; const first = d.blocks[0]; // a page that opens with a plain heading gets it as its title
   const view = (
     <PullList<PageDoc['blocks'][number]>
-      {...({ ref: list } as object)}
+      listRef={list}
       data={d.blocks} keyExtractor={(_b, i) => String(i)} actions={actions} onAction={run} onRefresh={reload}
       contentContainerStyle={{ padding: space.l, gap: space.m }} keyboardShouldPersistTaps="handled"
       onScrollToIndexFailed={(e) => list.current?.scrollToOffset({ offset: e.averageItemLength * e.index, animated: true })}
       header={d.trail.length ? <Trail trail={d.trail} open={open} /> : undefined}
-      renderItem={({ item, index }) => index === 0 && first?.type === 'heading' ? <H1>{first.text}</H1> : <BlockView b={item} open={open} i={Math.min(index, 4)} />}
+      renderItem={({ item, index }) => index === 0 && first?.type === 'heading' ? <Title>{first.text}</Title> : <BlockView b={item} open={open} i={Math.min(index, 4)} />}
       ListEmptyComponent={<Empty title="Nothing here yet" body="Pull down to refresh." />}
     />
   );
-  return d.brand ? <ThemeProvider theme={partnerTheme(d.brand.color, d.brand.name)}>{view}</ThemeProvider> : view;
+  const page = <>{first?.type === 'hero' ? <HeroTitle title={first.title} /> : null}{view}</>;
+  return d.brand ? <ThemeProvider theme={partnerTheme(d.brand.color, d.brand.name)}>{page}</ThemeProvider> : page;
 }
+
+/** A page that opens with a banner has its title there: the bar says it once the banner has scrolled away. */
+function HeroTitle({ title }: { title: string }) { useBarTitle(title, true); return null; }
 
 /** The breadcrumb row: Home / Services / Window Cleaning. */
 function Trail({ trail, open }: { trail: PageDoc['trail']; open: (href: string) => void }) {

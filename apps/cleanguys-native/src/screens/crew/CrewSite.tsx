@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { Linking, Share } from 'react-native';
-import { Badge, Button, Card, Field, H1, H2, Note, P, Photo, Reveal, Row } from '@almash/kit/native-app/ui';
+import { Badge, Button, Card, Field, H2, Note, P, Photo, Reveal, Row } from '@almash/kit/native-app/ui';
 import { money, words } from '../../api';
 import { COLOURS, isHex, priceText, when, type SitePage } from '../../api/crew';
 import { useGo } from '../../nav';
 import { takePhoto, usePrivatePhoto } from './files';
 import { Missing, PageList, Pick, Result, crewApi, useAct, useLoad, useSearch, Waiting } from './parts';
 import { phoneText } from '../../ui/phone';
+import { Title } from '../../ui/title';
 
 /** Free and Pro. The first month is paid on the site's own pay page, opened in the browser. */
 function Plan({ d, done }: { d: SitePage; done: () => void }) {
@@ -88,11 +89,11 @@ export function CrewSite() {
   const s = useSearch(d?.leads ?? [], (l) => `${l.number} ${l.name} ${l.service} ${l.city ?? ''}`);
   if (!d) return <PageList items={[<Waiting key="w" err={err} offline={offline} retry={reload} />]} onRefresh={reload} />;
   const c = d.copy; const site = d.site;
-  if (!d.on) return <PageList items={[<H1 key="t">{c.title}</H1>, <P key="o">{c.off}</P>]} onRefresh={reload} />;
-  if (!['active', 'paused'].includes(d.company_status)) return <PageList items={[<H1 key="t">{c.title}</H1>, <P key="o">{c.notReady}</P>]} onRefresh={reload} />;
+  if (!d.on) return <PageList items={[<Title key="t">{c.title}</Title>, <P key="o">{c.off}</P>]} onRefresh={reload} />;
+  if (!['active', 'paused'].includes(d.company_status)) return <PageList items={[<Title key="t">{c.title}</Title>, <P key="o">{c.notReady}</P>]} onRefresh={reload} />;
   const leads = s.shown.filter((l) => only === 'all' || l.status === 'new');
   const items = [
-    <H1 key="t">{c.title}</H1>, <P key="s" quiet>{c.sub}</P>,
+    <Title key="t">{c.title}</Title>, <P key="s" quiet>{c.sub}</P>,
     ...(site ? [<Card key="st"><H2>{c.statusTitle ?? ''}</H2><Badge>{words(site.status)}</Badge>
       {site.status === 'live' ? <><P>{`Live at ${site.origin}${site.live_at ? ` since ${when(site.live_at)}` : ''}.`}</P><Button kind="quiet" title="Open your site" onPress={() => Linking.openURL(site.origin)} /></> : site.status === 'paused' ? <P>{`Paused: ${site.paused_reason}`}</P> : <P>{c.draft}</P>}
       {site.status === 'live' ? <Button kind="quiet" title={c.offline ?? ''} busy={a.busy === 'pub'} onPress={() => a.run('pub', () => crewApi.publish(false), reload)} /> : site.status === 'draft' ? <Button title={c.live ?? ''} busy={a.busy === 'pub'} onPress={() => a.run('pub', () => crewApi.publish(true), reload)} /> : null}

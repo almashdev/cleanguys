@@ -1,10 +1,12 @@
 -- REQ-112 the Live map (0133): visits come in through public.server, Admin and Sales read the map through the door, the hub through
--- live_map_data; leads and jobs stand at their town; nothing personal is in the answer; old visits go with the daily purge.
+-- live_map_data; leads and jobs stand at their town; nothing personal is in the answer; old visits go with the daily purge. The small
+-- read (0160) says who is here now, to the same people.
 select test.suite('live map');
 insert into app.staff (id, email, name, role, active) values
   ('00000000-0000-4000-8000-000001130001', 'lm-sales@example.test', 'Lou Sales', 'sales', true),
   ('00000000-0000-4000-8000-000001130002', 'lm-dispatch@example.test', 'Di Dispatch', 'dispatch', true);
 create function pg_temp.map(p_staff text, p_aal text default 'aal2') returns jsonb language sql as $$ select public.door(('00000000-0000-4000-8000-00000113000' || p_staff)::uuid, p_aal, 'staff_read', 'live_map', '{}') $$;
+create function pg_temp.map_now(p_staff text, p_aal text default 'aal2') returns jsonb language sql as $$ select public.door(('00000000-0000-4000-8000-00000113000' || p_staff)::uuid, p_aal, 'staff_read', 'live_map', '{"part":"now"}') $$;
 create function pg_temp.pin(p_id text) returns jsonb language sql as $$ select x from jsonb_array_elements(pg_temp.map('1') -> 'pins') x where x ->> 'id' = p_id $$;
 create temp table lm_topic as select coalesce((select version from app.live_topic where topic = 'visitors'), 0) as v;
 
@@ -26,13 +28,22 @@ insert into public.cleanguys_jobs (id, job_number, customer_email, service_type,
   ('10100000-0000-4000-8000-0000000000b2', 'LM-2', 'lm-job@example.test', 'window_cleaning', '{"line1":"2 Test Street","city":"Oakville"}', 'cancelled');
 select test.eq('a job is on the map and opens', (select concat_ws('|', x ->> 'title', x ->> 'href') from (select pg_temp.pin('order:10100000-0000-4000-8000-0000000000b1') x) q), 'Window Cleaning in Oakville|/staff/jobs/10100000-0000-4000-8000-0000000000b1');
 select test.ok('a cancelled job is not', pg_temp.pin('order:10100000-0000-4000-8000-0000000000b2') is null);
+-- 0160 the small read: the people on the site now, with the pin's own id, and a mark that moves when something new came in
+select test.eq('who is here now is the pin of the whole map', (select concat_ws('|', x ->> 'id', x ->> 'kind', x ->> 'path', x ->> 'city') from jsonb_array_elements(pg_temp.map_now('1') -> 'now') x where x ->> 'id' = (select lead from lm)), (select lead from lm) || '|lead|/quote|Montréal');
+select test.eq('it counts the same people', pg_temp.map_now('1') ->> 'live_now', pg_temp.map('1') ->> 'live_now');
+select test.ok('it carries no pins and no personal data', not pg_temp.map_now('1') ? 'pins' and pg_temp.map_now('1')::text !~* 'mona|example\.test|5550113010|test street|lm-day-key');
+create temp table lm_mark as select pg_temp.map_now('1') ->> 'mark' as v;
+select test.ok('the mark knows the lead and the job', (select v ~ 'lead' and v ~ 'order' from lm_mark));
 update app.lead set status = 'spam' where email = 'lm-lead@example.test';
 select test.ok('spam is not on the map', (select pg_temp.pin(lead) is null from lm));
+select test.ok('and the mark moves', pg_temp.map_now('1') ->> 'mark' is distinct from (select v from lm_mark));
+select test.throws('Dispatch has no small read either', $$select pg_temp.map_now('2')$$, 'role');
+select test.throws('the small read needs the second step', $$select pg_temp.map_now('1', 'aal1')$$, 'second step');
 
 select test.throws('Dispatch has no map', $$select pg_temp.map('2')$$, 'role');
 select test.throws('the map needs the second step', $$select pg_temp.map('1', 'aal1')$$, 'second step');
 select test.eq('the hub reads the same map', jsonb_typeof(public.server('live_map_data', '{}') -> 'pins'), 'array');
-select test.eq('no browser role and no server role can call it past the entries', (select count(*) from pg_proc p, unnest(array['anon', 'authenticated', 'service_role']) r where p.pronamespace = 'app'::regnamespace and p.proname in ('visit_seen', 'live_map', 'live_map_data', 'live_map_pins', 'visit_live_purge') and has_function_privilege(r, p.oid, 'execute')), 0::bigint);
+select test.eq('no browser role and no server role can call it past the entries', (select count(*) from pg_proc p, unnest(array['anon', 'authenticated', 'service_role']) r where p.pronamespace = 'app'::regnamespace and p.proname in ('visit_seen', 'live_map', 'live_map_now', 'live_map_data', 'live_map_pins', 'visit_live_purge') and has_function_privilege(r, p.oid, 'execute')), 0::bigint);
 select test.eq('a closed page leaves the map', public.server('visit_seen', '{"event":"end","session":"10100000-0000-4000-8000-000000000001","visitor":"lm-day-key-0001"}'), 'true'::jsonb);
 update app.visit_live set last_seen = now() - interval '9 days' where visitor = 'lm-day-key-0002';
 select public.server('job_visitor_purge');

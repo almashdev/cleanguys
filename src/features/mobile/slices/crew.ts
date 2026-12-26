@@ -13,6 +13,7 @@ import { uploadKey } from '@almash/kit/uploads/server';
 import { once, ownerOf, receive, uploadCompany, uploadedKeys } from '@/server/uploads';
 import { done, fail, received, type MobileCtx, type MobileModule } from '../respond';
 import type { MobileRoute } from '../contract';
+import { forApps } from '../guide-blocks';
 import { readBank, readDocument, readDomain, readFileKey, readHours, readIssue, readLive, readNote, readPhoto, readProfile, readQuote, readReply, readSentDocument, readSite, readTicked, readTimeOff } from './crew-read';
 
 // The crew slice of the native app API: every /subcontractor page and action the website has, answered for a signed-in
@@ -186,7 +187,7 @@ async function handle(ctx: MobileCtx): Promise<Response> {
     }
     case 'GET /crew/guide': {
       const g = await learn.publicGuide('fleet').catch(() => null);
-      return g ? done(g) : fail(COPY.guide.missing, 'not_found', 404);
+      return g ? done(forApps(g)) : fail(COPY.guide.missing, 'not_found', 404);
     }
     case 'GET /crew/file': {
       const key = readFileKey(new URL(ctx.req.url).searchParams.get('key'));

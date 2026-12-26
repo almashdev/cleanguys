@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, Text, View } from 'react-native';
 import { useIsFocused } from '@react-navigation/native';
-import { Badge, Button, Card, Field, H1, Note, P, Row, Skeleton } from '@almash/kit/native-app/ui';
+import { Badge, Button, Card, Field, Note, P, Row, Skeleton } from '@almash/kit/native-app/ui';
 import { Empty } from '../../ui/rows';
 import { Screen } from '../../guide-scroll';
 import { space, type, useTheme } from '@almash/kit/native-app/theme';
@@ -12,6 +12,7 @@ import { beside } from '../../ui/split';
 import { SwitchRow, ListPage } from '../staff/parts';
 import { ops } from './parts';
 import { phoneText } from '../../ui/phone';
+import { Title } from '../../ui/title';
 
 // The site's /staff/chat (kit chat inbox): every visitor chat, the assistant's replies and the hand-overs waiting for a
 // person. The list and the open chat read again every 4 seconds while on screen. Take over, reply, add a staff-only note,
@@ -71,7 +72,7 @@ function Open({ id }: { id: string }) {
   if (!t) return <Screen>{error ? <Note kind="bad">{error}</Note> : <Skeleton lines={5} />}</Screen>;
   return (
     <Screen>
-      <H1>{t.name ?? t.number}</H1>
+      <Title>{t.name ?? t.number}</Title>
       <Badge kind={t.status === 'waiting' ? 'warn' : t.status === 'closed' ? 'accent' : 'ok'}>{CHAT_WORDS[t.status] ?? t.status}</Badge>
       <P quiet>{[t.email, t.phone && phoneText(t.phone), t.page].filter(Boolean).join(' · ') || 'No contact yet'}{t.visitor_online ? ' · on the site now' : ''}</P>
       {t.reason ? <Note kind="warn">{`Handed over: ${t.reason}`}</Note> : null}

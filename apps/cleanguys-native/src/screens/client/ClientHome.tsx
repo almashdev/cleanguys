@@ -1,5 +1,5 @@
 import { Linking, Text, View } from 'react-native';
-import { Button, Card, H1, H2, P } from '@almash/kit/native-app/ui';
+import { Button, Card, H2, P } from '@almash/kit/native-app/ui';
 import { space, type, useTheme } from '@almash/kit/native-app/theme';
 import { dateTo, homeParts, jobStep, longDay, nextVisit } from '../../api/client';
 import { money } from '../../api';
@@ -10,6 +10,7 @@ import { ShareLink } from '../../ui/share';
 import { ListScreen, Loaded, Msg, Steps, SummaryCard, cl, toneOf, useAct, useLoad, type ListItem } from './parts';
 import { GuideTarget } from '../../guide-target';
 import { torontoToday, shortDay } from '../../ui/month';
+import { Title } from '../../ui/title';
 
 const GROUPS = [{ id: 'refer', label: 'Send a friend' }, { id: 'pay', label: 'To pay' }, { id: 'quotes', label: 'Quotes' }, { id: 'jobs', label: 'Your jobs' }, { id: 'rewards', label: 'Rewards' }, { id: 'repeat', label: 'Repeat visits' }, { id: 'docs', label: 'Documents' }, { id: 'updates', label: 'Updates' }];
 
@@ -70,7 +71,7 @@ export function ClientHome() {
       }
       return (
         <ListScreen items={items} groups={GROUPS} onRefresh={() => Promise.all([s.load(), friend.load(), shop.load()])} onNew={() => go('ClientRequest')} newLabel="Quote"
-          header={<View style={{ gap: space.s }}><H1>{first ? `Hi ${first}` : 'Your account'}</H1><Msg m={act.msg} />
+          header={<View style={{ gap: space.s }}><Title>{first ? `Hi ${first}` : 'Your account'}</Title><Msg m={act.msg} />
             {visit ? <Card onPress={() => go('ClientJob', { id: visit.id })}>
               <Text style={{ fontSize: type.small, fontWeight: '700', color: c.ink }}>{visit.status === 'en_route' ? 'Your crew is on the way' : visit.status === 'in_progress' ? 'Your crew is working now' : 'Your next visit'}</Text>
               <Text style={{ fontSize: type.h2, fontWeight: '700', color: c.text }}>{visit.date ? longDay(visit.date) : ''}</Text>

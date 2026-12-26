@@ -1,9 +1,10 @@
 import { MultiPhoto } from '@almash/kit/native-app/upload-parts';
-import { Card, H1, H2, P } from '@almash/kit/native-app/ui';
+import { Card, H2, P } from '@almash/kit/native-app/ui';
 import { Screen } from '../../guide-scroll';
 import { detailRows, longDay, rangeText, type Ask, type RequestView } from '../../api/client';
 import { uploads, useArrived } from '../../uploads';
 import { Facts, Loaded, cl, useLoad } from './parts';
+import { Title } from '../../ui/title';
 
 const STATUS: Record<string, { label: string; next: string }> = {
   requested: { label: 'Received', next: 'We are preparing your quote. You will get it by email within one business day.' },
@@ -36,7 +37,7 @@ export function MyRequest({ token }: { token: string }) {
         ...(e?.lines.length ? [['Estimate before HST', rangeText(e.low_cents, e.high_cents)] as [string, string]] : []), ...(r.access_saved ? [['Getting in', 'Saved for the crew only'] as [string, string]] : [])];
       return (
         <Screen>
-          <H1>{`Request ${r.number}`}</H1>
+          <Title>{`Request ${r.number}`}</Title>
           <P quiet>{r.first_name ? `Thanks, ${r.first_name}. Here is where your request stands.` : 'Here is where your request stands.'}</P>
           <Card><Facts rows={rows} />{e?.lines.length ? <P quiet>{`Your written quote is the price.${e.later.length ? ` Not in this range: ${e.later.join(', ')}.` : ''}`}</P> : null}</Card>
           <P>{r.in_service_area === false && r.status === 'requested' ? 'Your address looks to be outside the area our crews cover today. We saved your request and will contact you if we can help.' : st.next}</P>

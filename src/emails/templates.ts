@@ -481,7 +481,7 @@ Object.assign(TEMPLATES, {
     lines: [`A friend you sent us had their first job. Here is ${s(v.amount)} off your next one. The code is yours, works once and is good until ${s(v.until)}. One discount is used on a quote: the larger one.`], rows: rowsOf([['Code', v.code], ['Good until', v.until]]), cta: ['Ask for a quote', '/account/request'] }),
   client_season_reminder: (v, b) => simple({ kind: 'client', v, b, subject: `Time for your ${s(v.service, 'yearly service').toLowerCase()}?`, preheader: `Your last one was in ${s(v.last, 'last year')}.`, heading: `${s(v.service, 'Your yearly service')} season`,
     lines: [`We last did your ${s(v.service, 'job').toLowerCase()} in ${s(v.last, 'last year')}. Now is a good time for the next one.`, 'The link opens a request with your address filled in. Check it and send it, and we reply with a quote.'], cta: ['Ask for a quote', v.url ?? '/quote'] }),
-  // 0166: the words come from the kit (greetingWords). Without a code it is the greeting alone, and a day of remembrance has no button.
+  // 0168: the words come from the kit (greetingWords). Without a code it is the greeting alone, and a day of remembrance has no button.
   holiday_greeting: (v, b) => {
     const code = s(v.code);
     return simple({ kind: 'client', v, b, subject: s(v.greeting, 'A holiday greeting from CleanGuys'), preheader: code ? `${s(v.saves)}, good until ${s(v.until)}.` : s(v.message).slice(0, 90), heading: s(v.greeting, 'A holiday greeting'),

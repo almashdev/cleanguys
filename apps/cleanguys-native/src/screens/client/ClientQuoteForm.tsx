@@ -1,13 +1,14 @@
 import { Linking, View } from 'react-native';
 import { phoneText } from '../../ui/phone';
 import * as ExpoLinking from 'expo-linking';
-import { Badge, Button, Card, H1, H2, P } from '@almash/kit/native-app/ui';
+import { Badge, Button, Card, H2, P } from '@almash/kit/native-app/ui';
 import { space } from '@almash/kit/native-app/theme';
 import { matchLink } from '../../links';
 import { useGo } from '../../nav';
 import { allLinks } from '../../slices';
 import { QuoteSteps } from '../quote/QuoteSteps';
 import { Form, Loaded, cl, useLoad } from './parts';
+import { Title } from '../../ui/title';
 
 /** Get your free estimate: the website's /quote page. Works signed out; the link may name the service, the city, a kind of
  *  property or a prize code. */
@@ -18,7 +19,7 @@ export function ClientQuoteForm({ q = {} }: { q?: Record<string, string> }) {
   return (
     <Loaded s={o}>{(opt) => (
       <Form>
-        <H1>{opt.copy.title}</H1>
+        <Title>{opt.copy.title}</Title>
         <P quiet>{opt.copy.intro}</P>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>{opt.copy.trust.map((t) => <Badge key={t}>{t}</Badge>)}</View>
         <Card><QuoteSteps opt={opt} service={q.service} city={q.city} property={q.type === 'commercial' ? 'commercial' : undefined} message={code ? `Prize code ${code}` : ''} open={open} /></Card>
