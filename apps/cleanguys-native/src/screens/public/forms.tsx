@@ -10,6 +10,8 @@ import { api } from '../../session';
 import { cl, useLoad } from '../client/parts';
 import { QuoteSteps } from '../quote/QuoteSteps';
 import { extrasApi } from '../../api/extras';
+import { useUnsentForm } from '@almash/kit/leads/app';
+import { unsent } from '../../unsent';
 import { APPLE_RELAY_NOTE, isAppleRelay } from '@almash/kit/forms/apple-relay';
 
 /** An Apple Hide My Email address may not get our emails: say so under the field (REQ-103). */
@@ -79,18 +81,18 @@ function QuoteForm({ spec, open }: { spec: Extract<FormSpec, { kind: 'quote' }>;
 // ---- contact --------------------------------------------------------------------------------------------------------------
 function ContactForm() {
   const { v, set } = useForm({ name: '', phone: '', email: '', message: '' });
-  const s = useSend();
+  const s = useSend(), keep = useUnsentForm(unsent, 'contact', '/contact', v);
   if (s.done) return <Card><P>{s.done.message}</P></Card>;
   const check = [...(!v.email.trim() && !v.phone.trim() ? ['Add a phone number or an email address.'] : []), ...(v.message.trim().length < 5 ? ['Write your message.'] : [])];
   return (
     <Stack>
-      <Field label="Name" value={v.name} onChangeText={set('name')} autoComplete="name" textContentType="name" />
-      <Field label="Phone number" value={v.phone} onChangeText={set('phone')} keyboardType="phone-pad" autoComplete="tel" textContentType="telephoneNumber" />
-      <Field label="Email address" value={v.email} onChangeText={set('email')} keyboardType="email-address" autoCapitalize="none" autoComplete="email" textContentType="emailAddress" />
+      <Field label="Name" value={v.name} onChangeText={set('name')} onBlur={keep.left} autoComplete="name" textContentType="name" />
+      <Field label="Phone number" value={v.phone} onChangeText={set('phone')} onBlur={keep.left} keyboardType="phone-pad" autoComplete="tel" textContentType="telephoneNumber" />
+      <Field label="Email address" value={v.email} onChangeText={set('email')} onBlur={keep.left} keyboardType="email-address" autoCapitalize="none" autoComplete="email" textContentType="emailAddress" />
       <RelayNote email={v.email} />
       <Field label="Message" value={v.message} onChangeText={set('message')} multiline maxLength={2000} />
       <Problems list={s.problems} />
-      <Button title="Send message" busy={s.busy} onPress={() => s.send(check, () => pub.contact({ name: v.name, email: v.email, phone: v.phone, message: v.message }))} />
+      <Button title="Send message" busy={s.busy} onPress={() => s.send(check, async () => { const r = await pub.contact({ name: v.name, email: v.email, phone: v.phone, message: v.message }); if (r.ok) keep.sent(); return r; })} />
     </Stack>
   );
 }

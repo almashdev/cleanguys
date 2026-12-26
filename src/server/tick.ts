@@ -164,6 +164,7 @@ export const JOBS: readonly Job[] = [
   { name: 'notes', every: 60, run: () => runNotes() },
   { name: 'quote_uploads', every: 60, run: () => sweepQuoteUploads() },
   { name: 'quote_followups', every: 60, run: () => server('job_quote_followups') },
+  { name: 'lead_follow', every: 5, run: () => server('job_lead_follow') },   // forms left unfinished (0176)
   { name: 'staff_digest', every: 30, run: () => server('job_staff_digest') },
   { name: 'balance_chase', dailyAt: '10:05', run: () => server('job_balance_chase') },
   { name: 'outbox', every: 1, run: () => sendOutbox() },

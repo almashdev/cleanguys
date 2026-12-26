@@ -10,6 +10,7 @@ import { env } from '@/lib/env';
 import { server } from '@/lib/db';
 import { sendRefund } from '@/server/refund';
 import { once, ownerOf, sentIds, uploadedKeys } from '@/server/uploads';
+import { callTap } from '@almash/kit/leads';
 import { sendLeadEmail, type LeadEmailResult } from '@almash/kit/email';
 import { investorDeps } from '@/server/investor';
 import { freeTimes } from '@/server/free-times';
@@ -31,6 +32,12 @@ const id = (f: FormData) => String(f.get('id') ?? '');
 export async function claimLead(_: ActionState, f: FormData) { return act('staff_do', 'lead_claim', { id: id(f) }, 'This lead is yours.', ['/staff/leads', `/staff/leads/${id(f)}`]); }
 export async function setLeadStatus(_: ActionState, f: FormData) { return act('staff_do', 'lead_status', { id: id(f), status: String(f.get('status') ?? ''), next_step: String(f.get('next_step') ?? '') }, 'Status saved.', ['/staff/leads', `/staff/leads/${id(f)}`, '/staff/todos']); }
 export async function addLeadNote(_: ActionState, f: FormData) { return act('staff_do', 'lead_note', { id: id(f), body: String(f.get('body') ?? '') }, 'Note saved.', [`/staff/leads/${id(f)}`]); }
+/** What came of a call, in one tap (kit leads/call). */
+export async function callResult(f: FormData): Promise<void> {
+  const p = callTap(f); if (!p) return;
+  const r = await act('staff_do', 'lead_outcome', p, '', ['/staff/leads', `/staff/leads/${p.id}`]);
+  redirect(`/staff/leads/${p.id}${r.ok ? '' : '?call=no'}`);
+}
 export async function closeTodo(_: ActionState, f: FormData) { return act('staff_do', 'todo_close', { id: id(f) }, 'Done.', ['/staff', '/staff/todos']); }
 export async function snoozeTodo(_: ActionState, f: FormData) { return act('staff_do', 'todo_snooze', { id: id(f), until: new Date(Date.now() + 24 * 3600_000).toISOString() }, 'Waiting until tomorrow.', ['/staff', '/staff/todos']); }
 export async function readAlerts(_: ActionState, f: FormData) { return act('staff_do', 'alert_read', id(f) ? { id: id(f) } : {}, 'Marked as read.', ['/staff/alerts']); }
@@ -86,6 +93,14 @@ export async function draftQuote(_: ActionState, f: FormData): Promise<ActionSta
   if (!s) return { ok: false, message: 'Your session has ended. Sign in again.' };
   let q: { id: string };
   try { q = await door<{ id: string }>(s, 'staff_do', 'quote_draft', { request_id: str(f, 'request_id') }); } catch (e) { return { ok: false, message: showable(e) }; }
+  redirect(`/staff/quotes/${q.id}`);
+}
+/** A lead that never sent the quote form: the request is made from the lead, then its quote opens as a draft. */
+export async function quoteLead(_: ActionState, f: FormData): Promise<ActionState> {
+  const s = await staff();
+  if (!s) return { ok: false, message: 'Your session has ended. Sign in again.' };
+  let q: { id: string };
+  try { q = await door<{ id: string }>(s, 'staff_do', 'lead_quote', { id: id(f), service: str(f, 'service'), property_type: str(f, 'property_type') }); } catch (e) { return { ok: false, message: showable(e) }; }
   redirect(`/staff/quotes/${q.id}`);
 }
 const tell = (f: FormData) => f.get('tell') === 'on';

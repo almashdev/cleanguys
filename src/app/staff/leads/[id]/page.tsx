@@ -3,10 +3,13 @@ import { notFound } from 'next/navigation';
 import { ActionForm } from '@/features/staff/ActionForm';
 import { Card, Empty, PageTitle, Pill, when } from '@/features/staff/ui';
 import { door, Refusal } from '@/lib/db';
-import { addLeadNote, callLead, claimLead, draftQuote, emailLead, mergeLead, referLeadAsSub, setLeadStatus } from '@/server/actions/staff';
+import { addLeadNote, callLead, callResult, claimLead, draftQuote, emailLead, mergeLead, quoteLead, referLeadAsSub, setLeadStatus } from '@/server/actions/staff';
 import { tagReferral } from '@/server/actions/referrals';
 import { LeadEmailBox } from '@almash/kit/ui/lead-email-box';
 import '@almash/kit/ui/lead-email.css';
+import { CallResult } from '@almash/kit/leads/call';
+import { nextLine } from '@almash/kit/leads';
+import '@almash/kit/leads/leads.css';
 import { dollars } from '@/lib/money';
 import { requireStaff } from '@/server/session';
 import { RequestBits, type RequestInfo } from '@/features/quote/RequestBits';
@@ -14,7 +17,7 @@ import { staffTierLine, type RewardStatus } from '@/features/client/rewards';
 import { phoneDisplay } from '@/server/facts';
 
 interface Detail {
-  rewards: RewardStatus | null;
+  rewards: RewardStatus | null; hot?: string | null; follow_up_at?: string | null; quote_services?: Array<{ slug: string; name: string }> | null;
   id: string; created_at: string; status: string; form: string; name: string | null; email: string | null; phone: string | null; city: string | null; postal: string | null; service: string | null;
   source_detail: string | null; search_terms: string | null; landing: string | null; campaign: string | null; referred_by: string | null; merged_into: string | null;
   duplicate_of: { id: string; name: string | null; created_at: string; status: string } | null; repeats: Array<{ id: string; created_at: string; form: string }>;
@@ -25,20 +28,23 @@ interface Detail {
   history: Array<{ from: string | null; to: string; at: string; by: string | null }>;
   visits: Array<{ at: string; kind: string; path: string }>;
 }
+const HOMES = [['house', 'House'], ['townhouse', 'Townhouse'], ['condo', 'Condo'], ['commercial', 'Commercial'], ['other', 'Other']] as const;
 const NEXT: Record<string, string[]> = { new: ['contacted', 'qualified', 'quoted', 'lost', 'spam'], contacted: ['qualified', 'quoted', 'won', 'lost'], qualified: ['quoted', 'won', 'lost'], quoted: ['won', 'lost'], lost: ['contacted'], spam: ['new'], won: [] };
 
-export default async function LeadPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function LeadPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ call?: string }> }) {
   const me = await requireStaff('/staff/leads');
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
   let l: Detail | null = null;
   try { l = await door<Detail | null>(me, 'staff_read', 'lead', { id }); } catch (e) { if (e instanceof Refusal) return <Empty>{e.message}</Empty>; throw e; }
   if (!l) notFound();
-  const next = NEXT[l.status] ?? [];
+  const next = NEXT[l.status] ?? [], again = nextLine(l), open = ['new', 'contacted', 'qualified', 'quoted'].includes(l.status);
   return (
     <>
       <p className="mb-2 text-sm"><Link href="/staff/leads" className="text-teal-800 underline">Leads</Link> / {l.name ?? 'Lead'}</p>
-      <PageTitle title={l.name ?? 'No name given'} sub={`${l.form === 'quote' ? 'Quote request' : 'Message'} received ${when(l.created_at)}`} />
+      <PageTitle title={l.name ?? 'No name given'} sub={`${l.form === 'quote' ? 'Quote request' : l.form === 'unfinished' ? 'Unfinished form' : 'Message'} received ${when(l.created_at)}`} />
+      {(await searchParams).call === 'no' ? <p role="alert" className="mb-6 text-sm font-semibold text-red-700">The call result was not saved. The lead may have changed: look at its status, then try again.</p> : null}
+      {open && l.form === 'unfinished' ? <p className="mb-6 text-sm" data-testid="unfinished">They left their contact in a form and did not send it. Reach out once: say who you are, ask if something was unclear, and offer to finish it with them.</p> : null}
       {l.duplicate_of && !l.merged_into ? (
         <div role="status" data-testid="lead-repeat" className="mb-6 rounded-xl border-2 border-amber-400 bg-amber-50 p-5 text-sm">
           <p className="font-semibold">This looks like a repeat of <Link className="underline" href={`/staff/leads/${l.duplicate_of.id}`}>{l.duplicate_of.name ?? 'an earlier lead'}, received {when(l.duplicate_of.created_at)}</Link> (same email or phone).</p>
@@ -50,6 +56,8 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
           <Card title="Next step" action={<Pill value={l.status} />}>
             {l.owner_id ? <p className="mb-3 text-sm text-slate-700">Owner: {l.owner_name}</p> : <div className="mb-4"><ActionForm action={claimLead} label="Take this lead" hidden={{ id: l.id }} /></div>}
             {l.phone && l.owner_id ? <div className="mb-4"><ActionForm action={callLead} label="Call on the shared line" hidden={{ id: l.id }} /></div> : null}
+            {again ? <p className="mb-3 text-sm font-semibold">{again}.</p> : null}
+            {l.phone && open && (me.role === 'sales' || me.role === 'admin') ? <div className="mb-4"><CallResult id={l.id} act={callResult} /></div> : null}
             {next.length ? (
               <ActionForm action={setLeadStatus} label="Save status" hidden={{ id: l.id }}>
                 <label className="text-sm font-semibold">Move to<select name="status" className="mt-1 block min-h-11 rounded-md border border-slate-300 bg-white px-2">{next.map((s) => <option key={s} value={s}>{s}</option>)}</select></label>
@@ -67,6 +75,15 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
             </dl>
             {l.message ? <p className="mt-4 whitespace-pre-wrap rounded-lg bg-slate-50 p-3 text-sm">{l.message}</p> : null}
           </Card>
+          {l.quote_services && (me.role === 'sales' || me.role === 'admin') ? (
+            <Card title="Make a quote">
+              {l.email ? (
+                <ActionForm action={quoteLead} label="Build the quote" hidden={{ id: l.id }}>
+                  <label className="text-sm font-semibold">Service<select name="service" required defaultValue="" className="mt-1 block min-h-11 rounded-md border border-slate-300 bg-white px-2"><option value="" disabled>Choose a service</option>{l.quote_services.map((s) => <option key={s.slug} value={s.slug}>{s.name}</option>)}</select></label>
+                  <label className="text-sm font-semibold">Property<select name="property_type" defaultValue="house" className="mt-1 block min-h-11 rounded-md border border-slate-300 bg-white px-2">{HOMES.map(([v, w]) => <option key={v} value={v}>{w}</option>)}</select></label>
+                </ActionForm>) : <p className="text-sm text-slate-700">Ask for their email address first: the quote is sent by email.</p>}
+              <p className="mt-3 text-sm text-slate-700">The quote opens as a draft. The client gets it when you send it.</p>
+            </Card>) : null}
           {l.requests.map((r) => (
             <Card key={r.id} title={`Quote request ${r.number}`} action={<Pill value={r.status} />}>
               <dl className="grid gap-3 text-sm sm:grid-cols-2">
@@ -91,6 +108,7 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
           <Card title="Where this lead came from">
             <dl className="space-y-1 text-sm" data-testid="lead-source">
               <div><dt className="inline font-semibold">Source: </dt><dd className="inline">{l.source_detail ?? 'Not known'}</dd></div>
+              {l.hot ? <div><dt className="inline font-semibold">Why now: </dt><dd className="inline" data-testid="lead-hot">{l.hot}</dd></div> : null}
               <div><dt className="inline font-semibold">Search words: </dt><dd className="inline">{l.search_terms ?? 'Not given by the search site'}</dd></div>
               <div><dt className="inline font-semibold">Landing page: </dt><dd className="inline break-all">{l.landing ?? 'Not known'}</dd></div>
               {l.campaign ? <div><dt className="inline font-semibold">Listing or campaign: </dt><dd className="inline">{l.campaign}</dd></div> : null}

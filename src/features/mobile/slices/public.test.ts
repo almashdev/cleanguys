@@ -41,7 +41,7 @@ describe('the public form routes', () => {
     const { mobileModule: mod } = await import('./public');
     const forms = mod.routes.filter((r) => r.method === 'POST' && r.auth === 'public');
     expect(forms.every((r) => r.attest === true ? !r.noAttest : (r.noAttest ?? '').length > 20)).toBe(true);
-    expect(forms.filter((r) => !r.attest).map((r) => r.path).sort()).toEqual(['/chat', '/public/cookie-choice']);
+    expect(forms.filter((r) => !r.attest).map((r) => r.path).sort()).toEqual(['/chat', '/public/cookie-choice', '/public/typed']);
     expect(mod.routes.filter((r) => r.method === 'GET').some((r) => r.attest)).toBe(false);
   });
   it('turn a refusal of the quote capture into a refused answer', async () => {
