@@ -26,11 +26,14 @@ select pg_temp.patch_fn('app.fleet_app_row(public.cleanguys_jobs)'::regprocedure
 select pg_temp.patch_fn('app.fleet_app(jsonb)'::regprocedure, $o$'quoted_amount_cad', x.quoted_amount_cad,
                  'final_amount_cad', x.final_amount_cad, 'fleet_payout_cad', x.fleet_payout_cad, 'platform_fee_pct', x.platform_fee_pct, $o$, $n$'fleet_payout_cad', app.fleet_job_pay(x), $n$);
 
--- 2. One message to the visitor, one alert to every Admin. The message carries "waiting", so the chat still counts as unanswered
+-- 2. For a chat that asked for a person, with a question still open ("thanks, bye" is none): one message to the visitor, one
+--    alert to every Admin. The message carries "waiting", so the chat still counts as unanswered
 create function app.chat_hold(p_now timestamptz default now()) returns integer language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
 declare w record; c app.chat_conversation; v_body text; v_min integer := greatest(app.setting_int('chat_hold_minutes', 60), 10); n integer := 0;
 begin
   for w in select * from app._agent_chats_waiting() x where x.first_at < p_now - make_interval(mins => v_min) and x.first_at > p_now - interval '1 day'
+             and exists (select 1 from app.chat_conversation k where k.id = x.id and k.human_requested_at is not null)
+             and exists (select 1 from app.chat_message v where v.conversation_id = x.id and v.sender = 'visitor' and v.at >= x.first_at and not app.message_is_closing(v.body))
              and not exists (select 1 from app.chat_message m where m.conversation_id = x.id and m.at >= x.first_at and m.meta ? 'hold') loop
     select * into c from app.chat_conversation where id = w.id for update;
     v_body := 'Thank you for waiting. Your message is with our team and we have not forgotten it. '
@@ -39,7 +42,8 @@ begin
       case when w.reachable then v_body else 'Nobody answered for ' || v_min || ' minutes. The visitor has left and gave no email.' end,
       jsonb_build_object('waiting', true, 'hold', true) || case when w.reachable then '{}'::jsonb else '{"staff_only": true}'::jsonb end);
     if c.email is not null and coalesce(c.visitor_seen_at, '-infinity') < p_now - interval '45 seconds' then
-      perform app.notify('client_chat_reply', c.email, jsonb_build_object('first_name', split_part(coalesce(c.name, ''), ' ', 1), 'hold', true), 'chat_hold:' || c.id || ':' || floor(extract(epoch from w.first_at)));
+      perform app.notify('client_chat_reply', c.email, jsonb_build_object('first_name', split_part(coalesce(c.name, ''), ' ', 1), 'hold', true,
+        'message', 'Thank you for waiting. Your message is with our team and we have not forgotten it. The answer comes to this address.'), 'chat_hold:' || c.id || ':' || floor(extract(epoch from w.first_at)));
     end if;
     insert into app.alert (staff_id, code, tier, title, body, url, grp)
       select s.id, 'chat_waiting', 'urgent', 'A chat waited over ' || v_min || ' minutes', 'LC-' || c.number || ': nobody has answered yet', '/staff/chat?c=' || c.id, 'chat'
@@ -69,6 +73,13 @@ select pg_temp.patch_fn('app.outbox_claim(integer)'::regprocedure, $o$begin
   update app.notification_outbox o set status = 'suppressed', last_error = 'Not sent in time: it would have come too late to be true'
    where o.status = 'queued' and o.send_after <= now() and app.mail_late(o);
   with due as ($n$);
+-- the provider refuses and nothing leaves: the reason goes with an empty claim too, because refused mail waits longer each
+-- time and the runs between would call themselves good
+select pg_temp.patch_fn('app.outbox_claim(integer)'::regprocedure, $o$    'rows', v,
+$o$, $n$    'rows', v,
+    'refused', (select o.last_error from app.notification_outbox o where o.status = 'queued' and o.attempts > 0 and o.last_error is not null
+                 and not exists (select 1 from app.notification_outbox s where s.status = 'sent' and s.sent_at > now() - interval '30 minutes') order by o.created_at desc limit 1),
+$n$);
 
 -- 4. Alerts that can wait leave in the morning. The urgent notices of the catalogue, and a test the person asked for, ring at once
 create function app.push_rest() returns trigger language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
@@ -78,6 +89,8 @@ begin
   if new.urgent or new.payload ->> 'code' = 'test' or v_from = v_until
      or not (case when v_from > v_until then v_hour >= v_from or v_hour < v_until else v_hour >= v_from and v_hour < v_until end)
      or exists (select 1 from app.notification_catalogue c where c.code = new.payload ->> 'code' and c.urgent) then return new; end if;
+  -- what the morning would make untrue does not ring: "Work has started", and "tomorrow" said late in the evening
+  if new.payload ->> 'code' = 'client_job_started' or new.payload ->> 'code' = 'client_job_reminder' and v_hour >= v_until then return null; end if;
   new.send_after := (v_at::date + case when v_hour >= v_until then 1 else 0 end + make_interval(hours => v_until)) at time zone 'America/Toronto';
   return new;
 end $$;

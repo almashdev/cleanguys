@@ -29,6 +29,8 @@ import { runGreetings, type GreetingRow } from '@almash/kit/greetings/model';
 interface Claimed {
   rows: Array<{ id: string; to_address: string; subject: string; html: string; body_text: string; category: string; attempts: number; unsubscribe_url: string | null; template: string | null; vars: Record<string, unknown>; reply_to: string | null; site_id: string | null }>;
   suppressed: string[]; unsubscribed: string[]; ses_used_today: number; resend_used_today: number;
+  /** why the provider refuses, while mail waits and none left in the last half hour (0187) */
+  refused?: string | null;
   /** partner sites of the claimed rows (0038): name, colour, origin, sender (no-reply@<name>.<root>, 0040), reply address */
   sites?: Record<string, { name: string; color: string; logo?: boolean; origin: string; from: string; email: string; phone: string; legal_name: string; address: string }>;
   settings: { from_name: string; from_address: string; ses_enabled: boolean; transactional_fallback: boolean; ses_daily_cap: number; resend_daily_cap: number; quiet_from: number; quiet_until: number };
@@ -64,7 +66,10 @@ async function ownBrand(): Promise<Brand> {
 
 export async function sendOutbox(now = new Date()): Promise<{ sent: number; held: number; failed: number }> {
   const c = await server<Claimed>('outbox_claim', { limit: 50 });
-  if (!c.rows.length) return { sent: 0, held: 0, failed: 0 };
+  if (!c.rows.length) {
+    if (c.refused) throw new Error(`No email left: ${c.refused}`);
+    return { sent: 0, held: 0, failed: 0 };
+  }
   const brand = await ownBrand();
   const subjects = new Map<string, string>();
   // one send per sender: CleanGuys' own mail, and each partner site's mail from its own name with its reply address

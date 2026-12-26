@@ -39,6 +39,20 @@ delete from app.chat_message where conversation_id = :'chat' and meta ? 'hold';
 update app.chat_conversation set email = null where id = :'chat';
 select app.chat_hold();
 select test.ok('a visitor who left no address: a note for staff only', pg_temp.holds(:'chat') = 1 and app.chat_messages_json(:'chat', 0, false)::text not like '%Nobody answered%' and app.chat_messages_json(:'chat', 0, true)::text like '%Nobody answered%');
+-- "thanks" after the answer of a person, and a chat that never asked for one: no message, no alert
+insert into app.chat_message (conversation_id, sender, body, at) values (:'chat', 'staff', 'Friday works.', now() - interval '3 hours');
+delete from app.chat_message where conversation_id = :'chat' and sender = 'visitor';
+delete from app.chat_message where conversation_id = :'chat' and meta ? 'hold';
+insert into app.chat_message (conversation_id, sender, body, at) values (:'chat', 'visitor', 'Great, thanks!', now() - interval '2 hours');
+select app.chat_hold();
+select test.eq('"thanks" gets no "we have not forgotten you"', pg_temp.holds(:'chat'), 0);
+insert into app.chat_message (conversation_id, sender, body, at) values (:'chat', 'visitor', 'And how long does it take?', now() - interval '100 minutes');
+update app.chat_conversation set human_requested_at = null where id = :'chat';
+select app.chat_hold();
+select test.eq('a chat that never asked for a person gets none', pg_temp.holds(:'chat'), 0);
+update app.chat_conversation set human_requested_at = now() - interval '2 hours' where id = :'chat';
+select app.chat_hold();
+select test.eq('a new question after the answer does', pg_temp.holds(:'chat'), 1);
 -- older than a day: never
 delete from app.chat_message where conversation_id = :'chat' and meta ? 'hold';
 update app.chat_message set at = at - interval '2 days' where conversation_id = :'chat';
@@ -56,6 +70,13 @@ create temp table qc as select string_agg(x ->> 'to_address', ',' order by x ->>
 select test.eq('only mail that is still true goes out', (select who from qc), 'late2@example.test,late4@example.test,late5@example.test');
 select test.eq('the late ones say why', (select count(*)::int from app.notification_outbox where to_address in ('late1@example.test', 'late3@example.test') and status = 'suppressed' and last_error like 'Not sent in time%'), 2);
 
+-- mail that the provider refuses: an empty claim still says why, until one leaves
+update app.notification_outbox set sent_at = sent_at - interval '1 hour' where status = 'sent';
+insert into app.notification_outbox (to_address, category, template, vars, dedupe_key, attempts, last_error, send_after) values ('ref@example.test', 'transactional', 'client_invoice_ready', '{}', 'ref1', 2, 'account paused', now() + interval '1 hour');
+select test.ok('refused mail says why', public.server('outbox_claim', '{"limit": 1}') ->> 'refused' is not null);
+insert into app.notification_outbox (to_address, category, template, vars, dedupe_key, status, sent_at) values ('ref2@example.test', 'transactional', 'client_invoice_ready', '{}', 'ref2', 'sent', now());
+select test.ok('and stops once mail leaves', public.server('outbox_claim', '{"limit": 1}') ->> 'refused' is null);
+
 -- 4. phones at night: noon and 23:30 and 03:00 Toronto of a day ahead
 insert into app.push_device (token, kind, platform, email) values ('qt-phone-token-0123456789-0123456789', 'client', 'ios', 'qtp@example.test');
 create function pg_temp.leaves(p_at timestamp, p_code text) returns text language plpgsql as $$ declare v timestamptz; begin
@@ -66,6 +87,8 @@ select test.eq('late in the evening it waits for the morning', pg_temp.leaves('2
 select test.eq('and at night for the same morning', pg_temp.leaves('2031-03-06 03:00', 'subcontractor_job_offer:x'), '03-06 08:00');
 select test.eq('at 8 the rest is over', pg_temp.leaves('2031-03-06 08:00', 'client_invoice_ready'), '03-06 08:00');
 select test.eq('an urgent notice rings at night', pg_temp.leaves('2031-03-06 03:00', 'client_job_cancelled_by_us'), '03-06 03:00');
+select test.eq('"Work has started" at night never rings the next morning', pg_temp.leaves('2031-03-05 23:30', 'client_job_started'), null);
+select test.eq('nor does "tomorrow" on the day itself', pg_temp.leaves('2031-03-05 23:30', 'client_job_reminder'), null);
 select test.eq('so does a test alert', pg_temp.leaves('2031-03-06 03:00', 'test'), '03-06 03:00');
 
 -- 5. what an agent never says

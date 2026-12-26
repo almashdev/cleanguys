@@ -26,6 +26,8 @@ describe('a job that did nothing says so', () => {
     expect((await sendOutbox()).sent).toBe(1);
     answers = { outbox_claim: { ...claim(), rows: [] } };
     expect((await sendOutbox()).sent).toBe(0);
+    answers = { outbox_claim: { ...claim(), rows: [], refused: 'account paused' } };
+    await expect(sendOutbox()).rejects.toThrow('No email left: account paused');
   });
   it('IndexNow: refused is a failure, stored first', async () => {
     answers = { indexnow_claim: { key: 'k', origin: 'https://example.test', urls: ['https://example.test/'] } };
