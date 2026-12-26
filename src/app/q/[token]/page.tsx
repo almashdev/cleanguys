@@ -9,7 +9,7 @@ import { server } from '@/lib/db';
 import { dateTo } from '@/lib/clock';
 import { pageMeta } from '@/lib/meta';
 import { dollars, longDay } from '@/lib/money';
-import { acceptQuote, applyCode, declineQuote, payDeposit } from '@/server/actions/client';
+import { acceptQuote, applyCode, askQuoteAgain, declineQuote, payDeposit, pickNewDay } from '@/server/actions/client';
 import { brandName, pageBrand, privateSeo } from '@/server/partner';
 
 export const dynamic = 'force-dynamic';
@@ -20,7 +20,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 interface Line { label: string; quantity: number; unit_cents: number; total_cents: number; kind: string }
 interface View {
-  number: string; status: string; name: string | null; service: string; address: { line1?: string; city?: string; postal?: string } | null; open: boolean; min_date: string; chosen_date: string | null; preferred_date: string | null;
+  number: string; status: string; asked_again: boolean; day_passed: boolean; told: boolean; name: string | null; service: string; address: { line1?: string; city?: string; postal?: string } | null; open: boolean; min_date: string; chosen_date: string | null; preferred_date: string | null;
   subtotal_cents: number; rush: boolean; rush_cents: number; rush_pct: number; discount_code: string | null; discount_cents: number; discount_label: string | null; override_cents: number | null; tax_cents: number; tax_rate_bp: number;
   total_cents: number; deposit_cents: number; needs_deposit: boolean; note: string | null; expires_at: string | null; signed_at: string | null; deposit_paid_at: string | null; job_number: string | null;
   decline_reason: string | null; lines: Line[]; cancel: { free_hours: number; late_hours: number; mid_pct: number; late_pct: number }; updates: Array<{ label: string; at: string }>; gift_cents: number; gift_ok: boolean;
@@ -66,10 +66,12 @@ export default async function QuotePage({ params, searchParams }: { params: Prom
             <p className="mt-2">Job {q.job_number} is booked{q.chosen_date ? ` for ${longDay(q.chosen_date)}` : ''}. We email you the crew and the arrival window before the day.</p>
             {b.partner ? <p className="mt-2">Every update comes by email. For a change, reply to any of our emails.</p> : <p className="mt-2">Follow it, ask for changes and pay the balance in <Link href="/account" className="font-semibold underline">your account</Link>.</p>}
           </section>
-        ) : q.status === 'declined' ? (
-          <section role="status" className="rounded-xl border border-border bg-card p-6"><h2 className="font-heading text-2xl font-bold">This quote is closed</h2><p className="mt-2 text-foreground">You declined it. Changed your mind? <Link href="/quote" className="text-primary underline">Ask for a new quote</Link> any time.</p></section>
         ) : !q.open ? (
-          <section role="status" className="rounded-xl border border-border bg-card p-6"><h2 className="font-heading text-2xl font-bold">This quote is not open</h2><p className="mt-2 text-foreground">It has {q.status === 'withdrawn' || q.status === 'pending' ? 'been withdrawn' : 'passed its date'}. Reply to the quote email, call us, or <Link href="/quote" className="text-primary underline">ask for a new quote</Link>, and we will send a fresh one.</p></section>
+          <section role="status" className="rounded-xl border border-border bg-card p-6" data-testid="quote-closed"><h2 className="font-heading text-2xl font-bold">{q.status === 'pending' ? 'We are updating this quote' : 'This quote is closed'}</h2>
+            <p className="mt-2 text-foreground">{q.status === 'pending' ? 'We are preparing a new version. It comes by email, and this page shows it at once.' : q.status === 'declined' ? 'You declined it. Changed your mind? Ask for it again and we check the price and send a fresh one.' : q.status === 'withdrawn' ? 'We took it back, so it cannot be booked. Ask for it again and we send a fresh one.' : 'Its last day has passed. Ask for it again and we check the price and send a fresh one.'}</p>
+            {q.status === 'pending' ? null : q.asked_again ? <p className="mt-4 font-semibold text-emerald-800" data-testid="asked-again">You asked for a fresh quote. We send it by email within one business day.</p>
+              : <div className="mt-4"><ClientForm action={askQuoteAgain} label="Send me a fresh quote" hidden={{ token }} testId="ask-again" /></div>}
+          </section>
         ) : (
           <section aria-labelledby="book" className="rounded-xl border border-border bg-card p-6">
             <h2 id="book" className="font-heading text-2xl font-bold text-foreground">Book it in {q.deposit_cents ? 'three' : 'two'} steps</h2>
@@ -85,6 +87,13 @@ export default async function QuotePage({ params, searchParams }: { params: Prom
                   <label className="flex items-start gap-3 text-base text-foreground"><input type="checkbox" name="terms" className="mt-1 h-5 w-5" /><span>I accept the {b.partner ? 'service terms in the agreement I sign next' : <Link href="/terms" className="text-primary underline">service terms</Link>}, including the cancellation terms: free up to {q.cancel.free_hours} hours before, {q.cancel.mid_pct}% of the total kept from the deposit between {q.cancel.free_hours} and {q.cancel.late_hours} hours, {q.cancel.late_pct}% under {q.cancel.late_hours} hours.</span></label>
                 </ClientForm>
               </div>
+            ) : q.day_passed ? (
+              <div className="mt-6 space-y-4" data-testid="new-day">
+                <p className="text-foreground">The day you picked, {longDay(q.chosen_date)}, has passed. Pick a new day. Your price and your signature stay as they are.</p>
+                <ClientForm action={pickNewDay} label="Save the new day" hidden={{ token }}><label className={labelCls}>New day<input type="date" name="date" required min={q.min_date} className={field} /></label></ClientForm>
+              </div>
+            ) : q.told ? (
+              <p role="status" className="mt-6 text-foreground">You told us the {dollars(q.deposit_cents - q.gift_cents)} e-Transfer is sent. We check the bank, then book your day and email you.</p>
             ) : q.needs_deposit ? (
               <div className="mt-6 space-y-3">
                 <p className="text-foreground">Last step: the {dollars(q.deposit_cents)} deposit{q.gift_cents ? `, with ${dollars(q.gift_cents)} already paid by gift card` : ''}. It counts toward your total; the balance is invoiced when the job is done.</p>

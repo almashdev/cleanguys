@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { ClientForm } from '@/features/client/ClientForm';
 import { JobSteps } from '@/features/client/JobSteps';
-import { INVOICE_STATUS, JOB_STATUS, QUOTE_STATUS, type Account } from '@/features/client/labels';
+import { JOB_STATUS, QUOTE_STATUS, type Account } from '@/features/client/labels';
 import { LinkRow, mainButton, quietButton, rows } from '@/features/client/parts';
 import { nextLine, tierLine } from '@/features/client/rewards';
 import { Card, Empty, PageTitle } from '@/features/staff/ui';
@@ -9,6 +9,9 @@ import { dateTo, slot } from '@/lib/clock';
 import { server } from '@/lib/db';
 import { dollars, longDay } from '@/lib/money';
 import { setRepeat } from '@/server/actions/client';
+import { OwedList } from '@almash/kit/payments/OwedList';
+import { OWED_LOOK } from '@/features/pay/owed';
+import { owedList } from '@/server/owed';
 import { AccountMore } from '@/features/client/refer/AccountMore';
 import { clientEmail } from '@/server/client';
 
@@ -22,8 +25,8 @@ export default async function AccountHome({ searchParams }: { searchParams: Prom
   const quotes = a.quotes.filter((q) => q.open);
   // the soonest date first; a visit with no date yet comes after the ones that have one
   const jobs = a.jobs.filter((j) => !DONE.has(j.status)).sort((x, y) => (x.date ?? '9999').localeCompare(y.date ?? '9999'));
-  const toPay = a.invoices.filter((i) => i.status !== 'paid' && i.status !== 'void');
   const paid = a.invoices.filter((i) => i.status === 'paid').slice(0, 5);
+  const owed = await owedList(a.owed);
   const next = jobs[0];
   const visit = next ? await server<Visit | null>('client_job', { email, id: next.id }) : null;
   const r = a.rewards;
@@ -33,15 +36,7 @@ export default async function AccountHome({ searchParams }: { searchParams: Prom
       <PageTitle title={first ? `Hi ${first}` : 'Your account'} sub="Your next visit, your quotes and your invoices." />
       <div className="space-y-6">
         {sp.requested ? <p role="status" className="rounded-lg bg-emerald-50 p-4 text-sm text-emerald-900">Thanks. We got your request and will send your quote by email within one business day.</p> : null}
-        {toPay.length ? (
-          <section aria-labelledby="pay" className="rounded-xl border border-amber-300 bg-amber-50 p-5" data-testid="to-pay">
-            <h2 id="pay" className="text-base font-bold text-slate-900">To pay</h2>
-            <ul className="mt-3 space-y-4">{toPay.map((i) => (
-              <li key={i.number} className="flex flex-wrap items-center justify-between gap-3">
-                <p className="text-sm text-slate-900"><span className="text-lg font-bold">{dollars(i.amount_cents)}</span><br />Invoice {i.number}{i.job_number ? `, job ${i.job_number}` : ''}{i.due_date ? `, due ${longDay(i.due_date)}` : ''}{i.status === 'overdue' ? ` (${INVOICE_STATUS.overdue})` : ''}</p>
-                <Link href={`/invoice/${i.token}`} className={`${mainButton} max-sm:w-full`}>Pay {dollars(i.amount_cents)}</Link>
-              </li>))}</ul>
-          </section>) : null}
+        <OwedList rows={owed} money={dollars} day={longDay} look={OWED_LOOK} />
         {next ? (
           <section aria-labelledby="next" className="rounded-xl border-2 border-primary bg-white p-5" data-testid="next-visit">
             <h2 id="next" className="text-base font-bold text-slate-900">Your next visit</h2>
@@ -54,12 +49,12 @@ export default async function AccountHome({ searchParams }: { searchParams: Prom
             </dl>
             <div className="mt-5"><JobSteps status={next.status} /></div>
             <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2">
-              <Link href={`/account/jobs/${next.id}`} data-guide="client-job-open" className={`${toPay.length ? quietButton : mainButton} max-sm:w-full`}>See or change this visit</Link>
+              <Link href={`/account/jobs/${next.id}`} data-guide="client-job-open" className={`${owed.length ? quietButton : mainButton} max-sm:w-full`}>See or change this visit</Link>
               {visit?.ics_token && next.date ? <a href={`/api/job-ics/${visit.ics_token}`} className="inline-flex min-h-11 items-center text-sm text-teal-800 underline">Add it to your calendar</a> : null}
             </div>
           </section>
         ) : <Card title="Your next visit"><Empty>No visit is booked. {quotes.length ? 'Say yes to a quote below and we set the date.' : 'Ask for a quote and we do the rest.'} Past visits are in <Link href="/account/history" className="text-teal-800 underline">History</Link>.</Empty></Card>}
-        <Card title="Quotes" action={<Link href="/account/request" data-guide="client-ask-quote" className={next || toPay.length || quotes.length ? 'inline-flex min-h-11 items-center text-sm font-semibold text-teal-800 underline' : mainButton}>Ask for a quote</Link>}>
+        <Card title="Quotes" action={<Link href="/account/request" data-guide="client-ask-quote" className={next || owed.length || quotes.length ? 'inline-flex min-h-11 items-center text-sm font-semibold text-teal-800 underline' : mainButton}>Ask for a quote</Link>}>
           {quotes.length || a.requests.length ? <ul className={rows}>
             {quotes.map((q) => <LinkRow key={q.number} href={`/q/${q.token}`} title={q.service} under={`Quote ${q.number}${q.expires_at ? `, open until ${dateTo(q.expires_at)}` : ''}`} right={`${dollars(q.total_cents)}, ${(QUOTE_STATUS[q.status] ?? q.status).toLowerCase()}`} />)}
             {a.requests.map((q) => <li key={q.number} className="py-2.5"><span className="font-semibold text-slate-900">{q.service}</span><span className="block text-sm text-slate-700">Request {q.number}. We are preparing your quote.</span></li>)}

@@ -7,6 +7,7 @@ import { nextLine, tierLine } from '../../api/rewards';
 import { useGo } from '../../nav';
 import { Empty, LinkRow } from '../../ui/rows';
 import { ShareLink } from '../../ui/share';
+import { OwedCard } from './OwedCard';
 import { ListScreen, Loaded, Msg, Steps, SummaryCard, cl, toneOf, useAct, useLoad, type ListItem } from './parts';
 import { GuideTarget } from '../../guide-target';
 import { torontoToday, shortDay } from '../../ui/month';
@@ -19,13 +20,13 @@ export function ClientHome() {
   const go = useGo(); const s = useLoad(cl.account); const friend = useLoad(cl.refer); const shop = useLoad(cl.gifts); const act = useAct(); const { c } = useTheme();
   return (
     <Loaded s={s}>{(a) => {
-      const { toPay, quotes, jobs } = homeParts(a);
+      const { owed, total, quotes, jobs } = homeParts(a);
       const first = (a.customer?.name ?? '').split(' ')[0];
       const L = a.labels; const visit = nextVisit(a, torontoToday());
       const head = (id: string, title: string): ListItem => ({ key: `h-${id}`, group: id, text: title, heading: true, node: <H2>{title}</H2> });
       const none = (id: string, node: React.ReactNode): ListItem => ({ key: `n-${id}`, group: id, text: '', heading: true, node });
       const items: ListItem[] = [];
-      if (toPay.length) items.push(head('pay', 'To pay'), ...toPay.map((i) => ({ key: `i-${i.number}`, group: 'pay', text: `invoice ${i.number} ${i.job_number ?? ''}`, node: <SummaryCard title={`Invoice ${i.number}`} detail={`${i.job_number ? `Job ${i.job_number}, ` : ''}${i.due_date ? `due ${shortDay(i.due_date)}` : ''}`} right={money(i.amount_cents)} status={L.invoice[i.status] ?? i.status} tone={toneOf(i.status)} onPress={() => go('ClientInvoice', { token: i.token })} /> })));
+      if (owed.length) items.push(head('pay', owed.length > 1 ? `Still to pay: ${money(total)}` : 'Still to pay'), ...owed.map((r) => ({ key: `i-${r.key}`, group: 'pay', text: `${r.title} ${r.note ?? ''}`, node: <OwedCard r={r} /> })));
       items.push(head('quotes', 'Quotes'));
       quotes.forEach((q) => items.push({ key: `q-${q.number}`, group: 'quotes', text: `${q.service} quote ${q.number}`, node: <SummaryCard title={q.service} detail={`Quote ${q.number}${q.expires_at ? `, open until ${dateTo(q.expires_at)}` : ''}`} right={money(q.total_cents)} status={L.quote[q.status] ?? q.status} tone={toneOf(q.status)} onPress={() => go('ClientQuote', { token: q.token })} /> }));
       a.requests.forEach((r) => items.push({ key: `r-${r.number}`, group: 'quotes', text: `${r.service} request ${r.number}`, node: <SummaryCard title={r.service} detail={`Request ${r.number}, we are preparing your quote`} /> }));
@@ -78,7 +79,7 @@ export function ClientHome() {
               <Text style={{ fontSize: type.body, color: c.text2 }}>{`${visit.service}, job ${visit.job_number}`}</Text>
               {jobStep(visit.status, L.steps) >= 0 ? <Steps steps={L.steps} at={jobStep(visit.status, L.steps)} names={L.job} /> : null}
             </Card> : null}
-            {toPay[0] ? <Button title={`Pay ${money(toPay[0].amount_cents)} for invoice ${toPay[0].number}`} onPress={() => go('ClientInvoice', { token: toPay[0]!.token })} /> : null}
+            {owed.length ? <P>{`Still to pay: ${money(total)}. See To pay below.`}</P> : null}
           </View>}
           empty={<Empty title="Nothing here" />} />
       );

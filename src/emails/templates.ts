@@ -38,7 +38,7 @@ export const CATALOGUE = defineTemplates({
   client_payment_receipt: { category: 'transactional', subject: 'Your CleanGuys receipt' },
   client_payment_failed: { category: 'transactional', subject: 'Your card did not go through' },
   client_refund_issued: { category: 'transactional', subject: 'Your CleanGuys refund is on its way' },
-  client_extra_charge: { category: 'transactional', subject: 'A charge was added to your CleanGuys job' },
+  client_extra_charge: { category: 'transactional', subject: 'The price of your CleanGuys job changed' },
   client_change_received: { category: 'transactional', subject: 'We got your change request' },
   client_change_approved: { category: 'transactional', subject: 'Your change is approved' },
   client_change_declined: { category: 'transactional', subject: 'About your change request' },
@@ -221,10 +221,13 @@ export const TEMPLATES: Record<string, Template> = {
     bodyHtml: facts([['Task', s(v.job, 'task')], ['Failed', 'Three times in a row']]) + p('Open the logs to see the last runs.') + button('Open the logs', safeUrl(v.url ?? '/admin/logs', b)),
     bodyText: `Task: ${s(v.job, 'task')}\nFailed: three times in a row\n\nOpen the logs to see the last runs:\n${safeUrl(v.url ?? '/admin/logs', b)}` }),
   client_quote_ready: (v, b) => {
+    // a changed quote says what it was, and the message staff typed is always in the email
+    const was = s(v.was) !== s(v.amount) ? s(v.was) : ''; const changed = s(v.was) !== ''; const note = s(v.note);
+    const lead = changed ? (was ? `We changed your quote. It was ${was} and is now ${s(v.amount)}. The link below shows the new version, and the old one no longer counts.` : 'We changed your quote. The total stays the same. The link below shows the new version.') : 'Thanks for waiting. Here is your quote.';
     const rows: Array<[string, string]> = [...(s(v.number) ? [['Quote', s(v.number)] as [string, string]] : []), ['Service', s(v.service, 'Exterior cleaning')], ['Total with HST', s(v.amount)], ...(s(v.deposit) ? [['Deposit to book', s(v.deposit)] as [string, string]] : []), ...(s(v.valid_until) ? [['Good until', s(v.valid_until)] as [string, string]] : [])];
-    return { kind: 'client', subject: 'Your CleanGuys quote is ready', preheader: `${s(v.amount)} for ${s(v.service, 'your job')}. Book it from your account.`, heading: 'Your quote is ready',
-      bodyHtml: p(hello(v)) + p('Thanks for waiting. Here is your quote.') + facts(rows) + button('See and book your quote', safeUrl(v.quote_url ?? '/account', b)) + p('Pick your date, sign online and you are booked. Questions about the price or the date? Reply to this email and we will help.'),
-      bodyText: `${helloText(v)}\n\nThanks for waiting. Here is your quote.\n${rows.map(([k, x]) => `${k}: ${x}`).join('\n')}\n\nSee and book it: ${safeUrl(v.quote_url ?? '/account', b)}\n\nPick your date, sign online and you are booked. Questions about the price or the date? Reply to this email and we will help.` };
+    return { kind: 'client', subject: changed ? 'Your CleanGuys quote has changed' : 'Your CleanGuys quote is ready', preheader: `${s(v.amount)} for ${s(v.service, 'your job')}. Book it from your account.`, heading: changed ? 'Your quote has changed' : 'Your quote is ready',
+      bodyHtml: p(hello(v)) + p(lead) + (note ? p(esc(note).replace(/\n/g, '<br />')) : '') + facts(rows) + button('See and book your quote', safeUrl(v.quote_url ?? '/account', b)) + p('Pick your date, sign online and you are booked. Questions about the price or the date? Reply to this email and we will help.'),
+      bodyText: `${helloText(v)}\n\n${lead}\n${note ? `\n${note}\n\n` : ''}${rows.map(([k, x]) => `${k}: ${x}`).join('\n')}\n\nSee and book it: ${safeUrl(v.quote_url ?? '/account', b)}\n\nPick your date, sign online and you are booked. Questions about the price or the date? Reply to this email and we will help.` };
   },
   client_job_scheduled: (v, b) => {
     if (v.redo === true || v.redo === 'true') return simple({ kind: 'client', v, b, subject: 'We are coming back to make it right', preheader: `${s(v.date, 'The date follows')}. There is nothing to pay.`, heading: 'We are coming back',
@@ -273,6 +276,8 @@ function simple(o: { kind: Part['kind']; subject: string; preheader: string; hea
     bodyText: [...greetText, ...o.lines, ...(o.rows?.length ? [o.rows.map(([k, x]) => `${k}: ${x}`).join('\n')] : []), ...(o.cta ? [`${o.cta[0]}: ${url}`] : []), ...(o.after ?? [])].join('\n\n') };
 }
 const gift = (v: Vars) => v.gift === true || v.gift === 'true';
+/** How money went back that no card company sent; empty for a card or a gift card. */
+const backByHand = (v: Vars): string => ({ cash: 'in cash', etransfer: 'by e-Transfer', cheque: 'by cheque', bank: 'by bank transfer', other: 'by hand' } as Record<string, string>)[s(v.method)] ?? '';
 const changeWhat = (v: Vars) => (s(v.kind) === 'add_hours' ? `${s(v.hours, 'More')} added hours` : `a new date${s(v.date) ? `, ${s(v.date)}` : ''}`);
 const DIGEST: Record<string, Array<[string, string]>> = {
   admin: [['todos', 'Open To-dos'], ['new_leads', 'New leads'], ['quotes_ending', 'Quotes ending in 2 days'], ['unscheduled', 'Jobs to schedule'], ['jobs_today', 'Jobs today'], ['refunds', 'Refunds to approve'], ['overdue', 'Invoices past due']],
@@ -302,15 +307,19 @@ Object.assign(TEMPLATES, {
   client_payment_failed: (v, b) => simple({ kind: 'client', v, b, subject: 'Your card did not go through', preheader: 'Nothing was charged. Try again with the link inside.', heading: 'Your card did not go through',
     lines: [`Your payment of ${s(v.amount)} for ${s(v.reference)} did not go through, so nothing was charged.`, 'Try again with the same card or another one. If your bank asks you to confirm, approve it in your banking app first.'],
     cta: ['Try again', v.pay_url ?? '/account'], after: ['Stuck? Reply to this email and we will sort it out with you.'] }),
-  client_refund_issued: (v, b) => simple({ kind: 'client', v, b, subject: 'Your CleanGuys refund is on its way', preheader: gift(v) ? `${s(v.amount)} is back on your gift card.` : `${s(v.amount)} is on its way back to your card.`, heading: 'Your refund is on its way',
+  client_refund_issued: (v, b) => backByHand(v) ? simple({ kind: 'client', v, b, subject: 'Your CleanGuys refund', preheader: `${s(v.amount)} went back to you ${backByHand(v)}.`, heading: 'Your refund',
+    lines: [`We gave you ${s(v.amount)} back ${backByHand(v)}. Not there yet? Reply to this email and we will look at it right away.`], rows: rowsOf([['Amount', v.amount], ['Reference', v.reference]]) })
+    : simple({ kind: 'client', v, b, subject: 'Your CleanGuys refund is on its way', preheader: gift(v) ? `${s(v.amount)} is back on your gift card.` : `${s(v.amount)} is on its way back to your card.`, heading: 'Your refund is on its way',
     lines: [gift(v) ? `We put ${s(v.amount)} back on the gift card you paid with. You can use it right away, with the same code.` : `We sent ${s(v.amount)} back to your card${s(v.card) ? ` ending in ${s(v.card)}` : ''}. Banks usually show it within 5 to 10 business days.`], rows: rowsOf([['Amount', v.amount], ['Reference', v.reference]]) }),
-  client_extra_charge: (v, b) => simple({ kind: 'client', v, b, subject: 'A charge was added to your CleanGuys job', preheader: `${s(v.label)}: ${s(v.amount)} with HST.`, heading: 'A charge was added',
-    lines: [`As agreed, we added this to job ${s(v.job_number)}.`, v.later === true || v.later === 'true' ? 'It is included in your final invoice.' : 'Your invoice for it follows by email.'],
-    rows: rowsOf([['For', v.label], ['Amount with HST', v.amount]]), cta: ['See your job', '/account'], after: ['Something not right? Reply to this email and we will look at it right away.'] }),
+  client_extra_charge: (v, b) => { const less = v.less === true || v.less === 'true', later = v.later === true || v.later === 'true', owes = s(v.left) !== '' && s(v.left) !== '$0.00', pay = owes && !later && s(v.pay_url) !== '';
+    return simple({ kind: 'client', v, b, subject: `The price of your CleanGuys job ${s(v.job_number)} changed`, preheader: `${s(v.label)}: ${less ? 'minus ' : ''}${s(v.amount)} with HST.`, heading: less ? 'Your price went down' : 'A charge was added',
+      lines: [less ? `We took this off the price of job ${s(v.job_number)}.` : `As agreed, we added this to job ${s(v.job_number)}.`,
+        s(v.credit) ? `You already paid more than the new price, so ${s(v.credit)} comes back to you. We email you when it is on its way.` : s(v.left) === '' ? 'There is nothing to pay today. Anything still open comes on an invoice.' : !owes ? 'There is nothing left to pay.' : later ? 'There is nothing to pay today. The rest is on your invoice when the job is done.' : `${s(v.left)} is left to pay${s(v.due) ? ` by ${s(v.due)}` : ''}.`],
+      rows: rowsOf([['For', v.label], [less ? 'Taken off, with HST' : 'Added, with HST', v.amount], ['New total with HST', v.total], ['Left to pay', v.left]]), cta: pay ? [`Pay ${s(v.left)}`, s(v.pay_url)] : ['See your job', '/account'], after: ['Something not right? Reply to this email and we will look at it right away.'] }); },
   client_change_received: (v, b) => simple({ kind: 'client', v, b, subject: 'We got your change request', preheader: `You asked for ${changeWhat(v)} on job ${s(v.job_number)}.`, heading: 'We got your request',
     lines: [`You asked for ${changeWhat(v)} on job ${s(v.job_number)}. Our dispatch team answers within one business day.`], cta: ['See your job', '/account'] }),
   client_change_approved: (v, b) => simple({ kind: 'client', v, b, subject: 'Your change is approved', preheader: `Job ${s(v.job_number)}: ${changeWhat(v)} is approved.`, heading: 'Your change is approved',
-    lines: [`Good news: ${changeWhat(v)} on job ${s(v.job_number)} is approved.`, ...(s(v.amount) ? [`The added time is ${s(v.amount)} with HST, on your final invoice.`] : []), ...(s(v.answer) ? [s(v.answer)] : [])], cta: ['See your job', '/account'] }),
+    lines: [`Good news: ${changeWhat(v)} on job ${s(v.job_number)} is approved.`, ...(s(v.amount) ? [`The added time is ${s(v.amount)} with HST.${s(v.total) ? ` Your new total is ${s(v.total)}${s(v.left) ? `, with ${s(v.left)} left to pay` : ''}.` : ''}`] : []), ...(s(v.answer) ? [s(v.answer)] : [])], cta: ['See your job', '/account'] }),
   client_change_declined: (v, b) => simple({ kind: 'client', v, b, subject: 'About your change request', preheader: `We could not make that change on job ${s(v.job_number)}.`, heading: 'About your change request',
     lines: [`We could not approve ${changeWhat(v)} on job ${s(v.job_number)}.`, ...(s(v.answer) ? [s(v.answer)] : []), 'Your booking stays as it was. Reply to this email and we will find something that works.'], cta: ['See your job', '/account'] }),
   client_job_cancelled: (v, b) => simple({ kind: 'client', v, b, subject: 'Your CleanGuys job is cancelled', preheader: `Job ${s(v.job_number)} is cancelled.`, heading: 'Your job is cancelled',
