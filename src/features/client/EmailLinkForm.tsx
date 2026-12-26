@@ -1,5 +1,6 @@
 'use client';
 import { startTransition, useActionState, useState } from 'react';
+import { Turnstile } from '@/features/forms/Turnstile';
 import { sendClientLink, type LoginState } from '@/server/actions/client-login';
 import { field, labelCls } from './fields';
 
@@ -21,6 +22,7 @@ export function EmailLinkForm({ next }: { next?: string | null }) {
     <form onSubmit={(e) => { e.preventDefault(); const f = new FormData(e.currentTarget); startTransition(() => send(f)); }} className="space-y-4">
       {next ? <input type="hidden" name="next" value={next} /> : null}
       <label className={labelCls}>Email address<input name="email" type="email" required autoComplete="email" inputMode="email" maxLength={254} value={email} onChange={(e) => setEmail(e.target.value)} className={field} /></label>
+      <Turnstile action="client_login" />
       {!state.ok && state.message && !sending ? <p role="alert" className="text-sm font-semibold text-red-800">{state.message}</p> : null}
       <button type="submit" disabled={sending} title={sending ? 'One moment: this is still working.' : undefined} className="inline-flex min-h-12 w-full items-center justify-center rounded-md bg-primary px-6 text-base font-semibold text-primary-foreground hover:opacity-90 disabled:opacity-60">{sending ? 'Sending' : 'Email me a sign-in link'}</button>
     </form>

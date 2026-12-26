@@ -16,7 +16,7 @@ Source: `docs/handoff/EXISTING.md`, the earlier build read file by file (snapsho
 | `/about` | page | Kept | `src/app/about` |
 | `/quote` | page | Kept | `src/app/quote/page.tsx` |
 | `/blog` and `/blog/<slug>` from the hub feed | page | Kept | `src/app/blog/page.tsx`, `src/app/blog/[slug]/page.tsx` |
-| `/auth/callback` (sent people to `almash.ca/confirm`) | route | Kept | `src/app/auth/callback` |
+| `/auth/callback` (sent people to `almash.ca/confirm`) | route | Replaced: the emailed link opens `/account/login/link` on our own site | `src/app/account/login/link` |
 | `robots.ts`, `sitemap.ts` | route | Kept | `src/app/robots.txt`, `src/app/sitemap.xml` |
 
 ## Client portal

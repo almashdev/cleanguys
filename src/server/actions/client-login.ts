@@ -1,5 +1,5 @@
 'use server';
-import { cookies } from 'next/headers';
+import { cookies, headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { wantedPage } from '@/features/client/sign-in';
 import { env } from '@/lib/env';
@@ -9,6 +9,7 @@ import { createClient } from '@/lib/supabase/server';
 import { openClient } from '@/server/almash-login';
 import { configured } from '@/server/client';
 import { crewOf } from '@/server/legacy-portal';
+import { isHuman } from '@/server/human';
 import { rateKey } from '@/server/request';
 import { newToken, tokenHash } from '@/server/sub';
 
@@ -20,9 +21,11 @@ const str = (f: FormData, k: string, n: number) => String(f.get(k) ?? '').trim()
 
 export async function sendClientLink(_: LoginState, f: FormData): Promise<LoginState> {
   if (!configured()) return { ok: false, message: OFF };
+  const h = await headers();
+  if (!(await isHuman(str(f, 'turnstile', 2048), h))) return { ok: false, message: 'We could not confirm the security check. Reload the page and try again.' };
   const email = normEmail(str(f, 'email', 254)), next = wantedPage(f.get('next')), token = newToken();
   try {
-    await server('client_login_begin', { email, token_sha256: tokenHash(token), link: `${env.siteOrigin}/account/login/${token}${next ? `?next=${encodeURIComponent(next)}` : ''}`, rate_key: await rateKey() });
+    await server('client_login_begin', { email, token_sha256: tokenHash(token), link: `${env.siteOrigin}/account/login/link${next ? `?next=${encodeURIComponent(next)}` : ''}#${token}`, rate_key: await rateKey(h) });
   } catch (e) { return { ok: false, message: showable(e) }; }
   return { ok: true, message: email };
 }

@@ -85,7 +85,7 @@ export async function proxy(req: NextRequest) {
     const { data: { user } } = await supabase.auth.getUser();
     const login = path.startsWith('/fleet') ? '/fleet/login' : '/account/login';
     // these run signed out: the page of the emailed link, and the Almash login's two routes, which finish the sign-in themselves (REQ-114)
-    if (!user && path !== login && !path.startsWith('/account/login/') && !path.startsWith('/account/almash/')) {
+    if (!user && path !== login && path !== '/account/login/link' && !path.startsWith('/account/almash/')) {
       const to = new URL(login, req.url);
       // the page they wanted opens after the sign-in; a form or an app's fetch is not a page
       if (req.method === 'GET' && path !== login.replace('/login', '')) to.searchParams.set('next', safeNext(path + req.nextUrl.search, login.replace('/login', '')));

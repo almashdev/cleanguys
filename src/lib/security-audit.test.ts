@@ -34,6 +34,9 @@ describe('security audit', () => {
   it('rate limits never fail open on the live site: a request without a vouched-for address shares one bucket', () => {
     expect(rateAddress(null, true)).toBe('0.0.0.0');
     expect(rateAddress('203.0.113.9', true)).toBe('203.0.113.9');
+    // one IPv6 caller has a whole /64 of addresses
+    for (const ip of ['2001:db8:1:2:aaaa::1', '2001:0DB8:0001:0002:bbbb:cccc:dddd:eeee']) expect(rateAddress(ip, true)).toBe('2001:db8:1:2::/64');
+    expect(rateAddress('2001:db8::7', true)).toBe('2001:db8:0:0::/64');
     expect(rateAddress(null, false)).toBeNull();   // a local or CI run has no front door
     expect(read('src/server/request.ts')).toMatch(/rateAddress\(clientIp\(/);
   });
