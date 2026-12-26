@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync, readdirSync } from 'node:fs';
-import { CATALOGUE, renderEmail, TEMPLATES, URGENT_TEXT } from './templates';
+import { joinDue } from '@almash/kit/email';
+import { CATALOGUE, GO_ALONE, renderEmail, TEMPLATES, URGENT_TEXT } from './templates';
 import { THEME, type Brand } from './theme';
 
 const brand: Brand = { name: 'CleanGuys', origin: 'https://cleanguys.ca', phone: '+15550100100', email: 'hello@example.test', legalName: '', address: '', tagline: '' };
@@ -117,5 +118,15 @@ describe('email templates', () => {
   });
   it('every email source file is covered by this test', () => {
     expect(readdirSync(new URL('.', import.meta.url)).filter((f) => f.endsWith('.ts') && !f.endsWith('.test.ts')).sort()).toEqual(['templates.ts', 'theme.ts']);
+  });
+});
+
+describe('emails that are due together arrive as one (REQ-136)', () => {
+  const due = (code: string, b = brand) => ({ to: 'dana@example.test', attempts: 0, category: (CATALOGUE as Record<string, { category: string }>)[code]!.category, ...renderEmail(code, SAMPLE, b)! });
+  it('one header, one footer and both parts; sign-in, receipts and a crew on its way go alone', () => {
+    const sent = joinDue(['client_request_received', 'client_quote_ready', 'account_sign_in_link', 'client_payment_receipt', ...GO_ALONE].map((c) => due(c)));
+    expect(sent.map((x) => x.of.length)).toEqual([2, 1, 1, ...GO_ALONE.map(() => 1)]);
+    expect(sent[0]!.row.html.split('Clean<span')).toHaveLength(2);
+    expect(sent[0]!.row.html.split('</h1>')).toHaveLength(3);
   });
 });

@@ -40,8 +40,8 @@ export function layout(part: Part, brand: Brand): { subject: string; html: strin
 <table role="presentation" width="600" cellpadding="0" cellspacing="0" style="width:100%;max-width:600px;background:${THEME.paper};border-radius:12px;overflow:hidden;">
 <tr><td style="background:${THEME.teal};padding:22px 28px;"><a href="${esc(brand.origin)}" style="font:700 26px/1 'Barlow Condensed', ${FONT};letter-spacing:0.5px;color:#FFFFFF;text-decoration:none;text-transform:uppercase;">Clean<span style="color:${THEME.ink};">Guys</span></a></td></tr>
 <tr><td style="padding:32px 28px 12px;">
-<h1 style="margin:0 0 18px;font:700 24px/1.25 ${FONT};color:${THEME.ink};">${esc(part.heading)}</h1>
-${CONTENT_START}${part.bodyHtml}${CONTENT_END}
+${CONTENT_START}<h1 style="margin:0 0 18px;font:700 24px/1.25 ${FONT};color:${THEME.ink};">${esc(part.heading)}</h1>
+${part.bodyHtml}${CONTENT_END}
 ${part.kind === 'staff' ? '' : `<p style="margin:8px 0 0;font:400 16px/1.6 ${FONT};color:${THEME.body};">The ${esc(brand.name)} team</p>`}
 </td></tr>
 <tr><td style="padding:20px 28px 28px;border-top:1px solid ${THEME.line};">
