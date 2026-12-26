@@ -1,6 +1,6 @@
 select test.suite('64 phone alerts');
 -- 0070: a client's phones get an alert for each transactional client email; a crew company's phones for each portal notice.
--- The night rest (0187) is off here, so the test reads the same at any hour; 99_zzzzzzzzzzzz_quiet_and_on_time.sql tests it.
+-- The night rest (0188) is off here, so the test reads the same at any hour; 99_zzzzzzzzzzzz_quiet_and_on_time.sql tests it.
 -- Titles never carry a name, address, job number or amount.
 update app.settings set value = '8' where key = 'push_quiet_from';
 create function pg_temp.sha(p text) returns text language sql as $$ select encode(sha256(convert_to(p, 'UTF8')), 'hex') $$;

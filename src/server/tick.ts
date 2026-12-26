@@ -29,7 +29,7 @@ import { runGreetings, type GreetingRow } from '@almash/kit/greetings/model';
 interface Claimed {
   rows: Array<{ id: string; to_address: string; subject: string; html: string; body_text: string; category: string; attempts: number; unsubscribe_url: string | null; template: string | null; vars: Record<string, unknown>; reply_to: string | null; site_id: string | null }>;
   suppressed: string[]; unsubscribed: string[]; ses_used_today: number; resend_used_today: number;
-  /** why the provider refuses, while mail waits and none left in the last half hour (0187) */
+  /** why the provider refuses, while mail waits and none left in the last half hour (0188) */
   refused?: string | null;
   /** partner sites of the claimed rows (0038): name, colour, origin, sender (no-reply@<name>.<root>, 0040), reply address */
   sites?: Record<string, { name: string; color: string; logo?: boolean; origin: string; from: string; email: string; phone: string; legal_name: string; address: string }>;
