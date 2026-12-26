@@ -96,9 +96,11 @@ else {
   procs.push(spawn('bash', ['scripts/serve-local.sh', String(PORT)], { cwd: ROOT, env, stdio: 'ignore' }));
   await waitFor(`http://127.0.0.1:${PORT}/api/health`);
   const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.png': 'image/png', '.json': 'application/json', '.ico': 'image/x-icon' };
-  let person = 'visitor';
+  let person = 'visitor'; const errors = [];
   files = createServer(async (req, res) => { // the exported app; an unknown path is the app itself, as a phone opens a link
     const u = new URL(req.url, 'http://x');
+    // what the app on a Simulator would post to the site's error list: kept here, read by scripts/sim/look.mjs
+    if (u.pathname === '/__errors') { let b = ''; for await (const d of req) b += d; if (b) errors.push(JSON.parse(b)); res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify(errors)); return; }
     // the app on a Simulator asks who to sign in (scripts/sim): made-up people of this stack, on this machine only
     if (u.pathname.startsWith('/__p')) {
       const everyone = await people(ids); const who = u.searchParams.get('who'); if (who && everyone[who]) person = who;

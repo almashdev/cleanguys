@@ -2,6 +2,7 @@
 // Opens the main screens of every role in the real app on one Simulator, and keeps a picture of each and a video of the tour.
 // Called by .github/workflows/simulator-look.yml, with the demo stack of scripts/walk.mjs --keep already up on this Mac:
 //   node look.mjs --kind duo|iphone|ipad --app <App.app> --demo http://127.0.0.1:3403 --out <folder> [--only client,crew]
+//   ... --hands --photo <a small .jpg>   a finger instead of the tour: hands.mjs, which needs AXe (brew install cameroncooke/axe/axe)
 // duoctl (DUOCTL) folds and turns the iPhone Duo Simulator; Apple's simctl cannot. The run fails when the app stopped, a fold was
 // refused or a picture is missing.
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
@@ -11,7 +12,7 @@ import { join } from 'node:path';
 const arg = (n, d) => { const i = process.argv.indexOf(`--${n}`); return i < 0 ? d : process.argv[i + 1]; };
 const [kind, app, demo, out] = ['kind', 'app', 'demo', 'out'].map((n) => arg(n)); const only = arg('only', '').split(',').filter(Boolean);
 if (!kind || !app || !demo || !out) { console.error('usage: see the top of this file'); process.exit(2); }
-mkdirSync(out, { recursive: true });
+const byHand = process.argv.includes('--hands'); mkdirSync(out, { recursive: true });
 const BUNDLE = 'ca.cleanguys.app'; const SCHEME = 'cleanguys';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const sh = (cmd, args, o = {}) => execFileSync(cmd, args, { encoding: 'utf8', timeout: 180_000, stdio: ['ignore', 'pipe', 'pipe'], ...o });
@@ -46,6 +47,8 @@ async function filmed(name, run) {
   try { await run(); } finally { p.kill('SIGINT'); await Promise.race([gone, sleep(20_000)]); }
 }
 const people = await (await fetch(`${demo}/__people`)).json();
+// the phone's own keyboard comes up only when the Mac's is not the phone's
+if (byHand) spawnSync('defaults', ['write', 'com.apple.iphonesimulator', 'ConnectHardwareKeyboard', '-bool', 'false']);
 sim('boot', id); sh('xcrun', ['simctl', 'bootstatus', id, '-b'], { timeout: 900_000 });
 for (let i = 0; i < 40 && Number(sh('sysctl', ['-n', 'vm.loadavg']).match(/[\d.]+/)[0]) > 20; i++) await sleep(15_000); // a first start keeps a small Mac busy
 // the iPhone Duo's screens can come up after the start: no fold works before that
@@ -61,7 +64,15 @@ async function tour(who, shape) {
   sim('launch', '--terminate-running-process', id, BUNDLE); await sleep(9000); await picture(`${who}-${shape}-home`);
   for (const p of people[who]) { sim('openurl', id, `${SCHEME}://${p}`); await sleep(4500); await picture(`${who}-${shape}-${p.replace(/[0-9a-f]{8}-[0-9a-f-]{27}/g, 'one').replace(/[^a-z0-9]+/gi, '_')}`); }
 }
-const who = Object.keys(people).filter((w) => !only.length || only.includes(w));
+if (byHand) {
+  const { hands } = await import('./hands.mjs');
+  // the first keyboard on a new phone shows a lesson over the keys
+  spawnSync('xcrun', ['simctl', 'spawn', id, 'defaults', 'write', 'com.apple.keyboard.preferences', 'DidShowContinuousPathIntroduction', '-bool', 'true']);
+  await hands({ kind, id, demo, out, people, photo: arg('photo'), sim, duo, picture, fault,
+    become: async (w) => { await fetch(`${demo}/__person?who=${w}`); sim('launch', '--terminate-running-process', id, BUNDLE); await sleep(9000); },
+    open: async (p) => { sim('openurl', id, `${SCHEME}://${p}`); await sleep(5000); } });
+}
+const who = byHand ? [] : Object.keys(people).filter((w) => !only.length || only.includes(w));
 const step = async (name, run) => { try { await run(); } catch (e) { fault(`${name}: ${String(e.stderr || e.message).trim().slice(0, 300)}`); } };
 for (const w of who) {
   if (kind !== 'duo') { await step(w, () => filmed(`${w}-video`, () => tour(w, 'tall'))); continue; }
@@ -69,6 +80,7 @@ for (const w of who) {
   await step(`${w} opened with the last screen up`, async () => { duo('open', '--duration', 1); await sleep(2500); await picture(`${w}-opened-same-screen`); });
   await step(`${w} open`, () => filmed(`${w}-video`, async () => { duo('rotate', 'landscape'); await sleep(1500); await tour(w, 'open'); duo('rotate', 'portrait'); await sleep(2000); await picture(`${w}-turned-same-screen`); duo('rotate', 'landscape'); }));
 }
-await step('dark', async () => { sim('ui', id, 'appearance', 'dark'); for (const w of who) await tour(w, 'dark'); });
+if (!byHand) await step('dark', async () => { sim('ui', id, 'appearance', 'dark'); for (const w of who) await tour(w, 'dark'); });
+for (const e of await (await fetch(`${demo}/__errors`)).json()) fault(`the app reported ${JSON.stringify(e).slice(0, 700)}`); // an error page is drawn like any other page
 writeFileSync(join(out, 'result.json'), JSON.stringify({ kind, pictures, faults }, null, 1));
 console.log(`${pictures.length} pictures, ${faults.length} faults`); process.exit(faults.length ? 1 : 0);

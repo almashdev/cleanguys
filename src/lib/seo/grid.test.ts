@@ -91,7 +91,7 @@ describe('every page is offered to search (almash REQ-134)', () => {
       for (const b of all) { if (!at && !parse(b.split('/').slice(2))) continue; const t = titleAt(b + at); if (t.length < 20 || t.length > (at ? 90 : 60)) same.push(`${t.length} ${t}`); const o = seen.get(t); if (o) same.push(`${t} | ${o} | ${b}`); seen.set(t, b); }
       expect(same.length, `${at}: ${same.length}: ${same.slice(0, 5).join('\n')}`).toBeLessThanOrEqual(at ? all.length / 1000 : 0);
     }
-  });
+  }, 30_000); // every page of four places: over 5 seconds on a busy CI machine
   it('one page of every place: no two places share a title', () => {
     expect(new Set(placeIndex().all.map(ownLabel)).size).toBe(placeIndex().all.length);
     for (const b of ['/get/driveway-sealing', '/get/pressure-washing/house/spring', '/get/snow-removal/apartment-building/weekend/multi-building/for/condo-boards']) {

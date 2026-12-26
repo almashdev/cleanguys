@@ -4,6 +4,7 @@
 import { useEffect, useState, type ComponentType } from 'react';
 import { registerRootComponent } from 'expo';
 import * as SecureStore from 'expo-secure-store';
+import { startErrorReports } from '@almash/kit/native-app/problem';
 
 const DEMO = 'http://127.0.0.1:3403/__person';
 const KEYS = ['cleanguys.cookies', 'cleanguys.roles', 'cleanguys.fns', 'cleanguys.refresh', ...['client', 'crew', 'fleet', 'investor', 'staff'].map((r) => `cleanguys.token.${r}`)];
@@ -18,4 +19,5 @@ function Demo() {
   useEffect(() => { signIn().catch((e) => console.error('no demo person', e)).finally(() => { const real = require('./App').default as ComponentType; setApp(() => real); }); }, []);
   return App ? <App /> : null;
 }
+startErrorReports({ url: 'http://127.0.0.1:3403/__errors', version: 'simulator' });
 registerRootComponent(Demo);

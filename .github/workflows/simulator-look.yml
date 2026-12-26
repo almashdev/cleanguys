@@ -12,10 +12,14 @@ on:
       devices: { description: 'JSON list of iphone, ipad, duo', type: string, default: '["iphone","ipad"]' }
       runner: { description: 'macos-26 (iphone, ipad) or xcode-27 (also duo)', type: string, default: macos-26 }
       only: { description: 'Roles with commas, empty for all: visitor,links,client,crew,fleet,investor,admin,sales,dispatch,finance', type: string, default: '' }
+      hands: { description: 'A finger instead of the tour: a job photo, the keyboard, lists, no signal (scripts/sim/hands.mjs)', type: boolean, default: false }
+      parts_run: { description: 'Take the app and site an earlier run built (its run id, same runner, one day), empty to build', type: string, default: '' }
 permissions:
   contents: read
+  actions: read
 jobs:
   build:
+    if: inputs.parts_run == ''
     runs-on: ${{ inputs.runner }}
     timeout-minutes: 90
     steps:
@@ -70,6 +74,7 @@ jobs:
   # on another Mac than the build: these are small, and a build beside a Simulator's first start stands still
   look:
     needs: build
+    if: ${{ !cancelled() && needs.build.result != 'failure' }}
     runs-on: ${{ inputs.runner }}
     timeout-minutes: 120
     strategy:
@@ -87,7 +92,7 @@ jobs:
       - name: Newest Xcode on the Mac
         run: sudo xcode-select -s "$(ls -d /Applications/Xcode*.app | sort -V | tail -1)" && xcodebuild -version
       - uses: actions/download-artifact@v4
-        with: { name: 'parts-${{ inputs.runner }}', path: parts }
+        with: { name: 'parts-${{ inputs.runner }}', path: parts, run-id: '${{ inputs.parts_run || github.run_id }}', github-token: '${{ github.token }}' }
       - name: The demo stack
         run: |
           HOMEBREW_NO_AUTO_UPDATE=1 brew install postgresql@17
@@ -101,8 +106,10 @@ jobs:
           for i in $(seq 1 120); do curl -fsS http://127.0.0.1:3403/__people >/dev/null 2>&1 && exit 0; sleep 5; done
           cat stack.log; exit 1
       - name: Every main screen of every role
-        env: { ONLY: '${{ inputs.only }}', KIND: '${{ matrix.device }}', DUOCTL: '${{ github.workspace }}/duoctl/bin/duoctl' }
-        run: node apps/cleanguys-native/scripts/sim/look.mjs --kind "$KIND" --app "$(ls -d parts/*.app | head -1)" --demo http://127.0.0.1:3403 --out look ${ONLY:+--only "$ONLY"}
+        env: { ONLY: '${{ inputs.only }}', HANDS: '${{ inputs.hands }}', KIND: '${{ matrix.device }}', DUOCTL: '${{ github.workspace }}/duoctl/bin/duoctl' }
+        run: |
+          if [ "$HANDS" = true ]; then HOMEBREW_NO_AUTO_UPDATE=1 brew install cameroncooke/axe/axe; set -- --hands --photo public/images/gutter-cleaning.jpg; else set --; fi
+          node apps/cleanguys-native/scripts/sim/look.mjs --kind "$KIND" --app "$(ls -d parts/*.app | head -1)" --demo http://127.0.0.1:3403 --out look ${ONLY:+--only "$ONLY"} "$@"
       - name: What went wrong
         if: failure()
         run: tail -40 stack.log; for f in $(ls -t ~/Library/Logs/DiagnosticReports/*.ips 2>/dev/null | head -3); do echo "== $f"; head -c 3000 "$f"; done
