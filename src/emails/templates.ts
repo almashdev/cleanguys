@@ -282,7 +282,7 @@ function simple(o: { kind: Part['kind']; subject: string; preheader: string; hea
     bodyHtml: [...greet, ...o.lines.map(esc)].map(p).join('') + (o.rows?.length ? facts(o.rows) : '') + (o.cta ? button(o.cta[0], url) : '') + (o.after ?? []).map((x) => p(esc(x))).join(''),
     bodyText: [...greetText, ...o.lines, ...(o.rows?.length ? [o.rows.map(([k, x]) => `${k}: ${x}`).join('\n')] : []), ...(o.cta ? [`${o.cta[0]}: ${url}`] : []), ...(o.after ?? [])].join('\n\n') };
 }
-/** A document to sign (0172): the words come from the kit; url is the whole address, made by the server. */
+/** A document to sign (0173): the words come from the kit; url is the whole address, made by the server. */
 const signMail = (code: SignMailCode): Template => (v, b) => {
   const m = signMailWords(code, Object.fromEntries(['name', 'number', 'title', 'due_on', 'note', 'url'].map((k) => [k, s(v[k])])));
   return simple({ kind: code === 'staff_document_signed' ? 'staff' : 'client', v, b, greet: false, subject: m.subject, preheader: m.preheader, heading: m.heading, lines: m.paragraphs, rows: m.rows, cta: m.button ? [m.button.label, m.button.url] : undefined, after: m.note ? [m.note] : [] });
