@@ -1,6 +1,7 @@
 // The building blocks of the Admin screens. Pages, sections, pills, tiles and lists are the staff portal's (one look for
 // every staff page); here are only the Admin calls: one read per page (refreshed every 30 seconds, so lists update live)
 // and one form per site action (fields kept on a refusal, the refusal shown in plain words beside the button).
+import { useSavedFields } from '@almash/kit/native-app/useSavedFields';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, View } from 'react-native';
 import { Done } from '@almash/kit/native-app/Done';
@@ -44,6 +45,7 @@ export function AdminForm({ name, label, hidden = {}, fields = [], kind = 'prima
   name: string; label: string; hidden?: Record<string, string>; fields?: F[]; kind?: 'primary' | 'quiet'; onDone?: () => void; keep?: boolean; extra?: () => AdminParams | null;
 }) {
   const [values, setValues] = useState<Record<string, string | boolean>>(() => initOf(fields));
+  useSavedFields(initOf(fields), setValues);
   const [busy, setBusy] = useState(false); const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [ask, setAsk] = useState<{ c: Confirm; params: AdminParams } | null>(null);
   const set = (k: string, v: string | boolean) => setValues((o) => ({ ...o, [k]: v }));

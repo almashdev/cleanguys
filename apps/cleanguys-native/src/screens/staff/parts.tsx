@@ -1,6 +1,7 @@
 // The building blocks of every staff screen, made only of kit components: one read per page (the site page's door
 // read, refreshed every 30 seconds so lists update live), one form per site action (the fields kept on a refusal and the
 // refusal shown in plain words beside the button), the status pills, tiles, filters and private photos.
+import { useSavedFields } from '@almash/kit/native-app/useSavedFields';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { AppState, Pressable, Switch, Text, View } from 'react-native';
 import { dayClockTo } from '@almash/kit/time';
@@ -197,6 +198,7 @@ export function ActForm({ name, label, hidden = {}, fields = [], kind = 'primary
   /** a schedule form: what names the job when a refusal asks for the nearest free times */ freeTimes?: Record<string, string>;
 }) {
   const [values, setValues] = useState<Record<string, string | boolean>>(() => initOf(fields));
+  useSavedFields(initOf(fields), setValues);
   const [busy, setBusy] = useState(false); const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [free, setFree] = useState<Array<{ label: string; set: Record<string, string> }>>([]);
   const [ask, setAsk] = useState<{ c: Confirm; params: Params } | null>(null);

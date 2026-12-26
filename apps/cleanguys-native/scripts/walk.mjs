@@ -288,6 +288,13 @@ const FLOWS = {
     await t.getByRole('tab', { name: 'To do' }).click(); await says(t, /^\d+ open$/); const count = async () => parseInt(await t.getByText(/^\d+ open$/).locator('visible=true').first().innerText(), 10);
     const was = await count(); await press(t, 'Done'); await t.waitForTimeout(1500); if (await count() !== was - 1) throw new Error(`still ${await count()} of ${was} open`);
   }],
+  'sales save a quote twice: the form shows what was saved, not the words from before': ['sales', async (t) => {
+    await t.goto(`http://127.0.0.1:${STATIC}/staff/quotes/${ids.quote}`); const note = t.getByLabel('Note for the client (optional)').locator('visible=true').first(); await note.waitFor();
+    for (const words of ['Bring the long ladder', 'The side gate is open']) {
+      await note.fill(words); await press(t, /^Save (the quote|and update)/); await t.waitForTimeout(2500);
+      const now = await note.inputValue(); if (now !== words) throw new Error(`the form shows "${now}" after saving "${words}"`);
+    }
+  }],
   'an Admin changes a saved setting: Save comes with the change and goes after it': ['admin', async (t) => {
     await t.goto(`http://127.0.0.1:${STATIC}/admin/settings`); const rule = t.getByRole('button', { name: /^A refund waits for approval/ }).locator('visible=true').first(); await rule.waitFor();
     if (await t.getByRole('button', { name: 'Save', exact: true }).count()) throw new Error('Save shows before a change');
