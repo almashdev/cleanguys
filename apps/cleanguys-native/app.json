@@ -31,6 +31,14 @@
         "NSPrivacyTrackingDomains": [],
         "NSPrivacyCollectedDataTypes": [
           {
+            "NSPrivacyCollectedDataType": "NSPrivacyCollectedDataTypeAudioData",
+            "NSPrivacyCollectedDataTypeLinked": false,
+            "NSPrivacyCollectedDataTypeTracking": false,
+            "NSPrivacyCollectedDataTypePurposes": [
+              "NSPrivacyCollectedDataTypePurposeAppFunctionality"
+            ]
+          },
+          {
             "NSPrivacyCollectedDataType": "NSPrivacyCollectedDataTypeEmailAddress",
             "NSPrivacyCollectedDataTypeLinked": true,
             "NSPrivacyCollectedDataTypeTracking": false,
@@ -158,7 +166,6 @@
         "POST_NOTIFICATIONS"
       ],
       "blockedPermissions": [
-        "android.permission.RECORD_AUDIO",
         "android.permission.READ_EXTERNAL_STORAGE",
         "android.permission.ACCESS_BACKGROUND_LOCATION"
       ],
@@ -862,6 +869,13 @@
       "googleServicesFile": "./google-services.json"
     },
     "plugins": [
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "CleanGuys uses the microphone when you press Speak, to turn your words into text.",
+          "enableBackgroundPlayback": false
+        }
+      ],
       "@almash/kit/native-app/bar-plugin",
       [
         "@almash/kit/native-app/glance-plugin",

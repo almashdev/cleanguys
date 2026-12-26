@@ -102,6 +102,8 @@ sort: 13
 2. After you clock in, an iPhone's Lock Screen shows the job timer. A new offer shows how long you have left to answer.
 3. Hold the app icon for **Today**, **Jobs**, **Calendar** and **Earnings**. Tap an alert to open its job.
 4. The phone at the top of a page calls us. The arrows at the left lead to the public pages. A list has its search under its name.
+5. No signal at a job? The jobs you opened before still open, with the address and the checklist. How to get in is not kept on the phone, so read it before you leave. Your steps and photos wait and send when the signal is back. A note needs a signal.
+6. Press **Speak instead of typing** under a long box to say a note or a problem. Read the words before you send.
 
 > Tip: The Lock Screen shows the job number and the service, never the address or the pay. Open the job for those.
 

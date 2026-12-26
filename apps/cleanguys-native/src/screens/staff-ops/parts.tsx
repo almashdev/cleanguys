@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, Linking, Text, View } from 'react-native';
 import Constants from 'expo-constants';
 import * as DocumentPicker from 'expo-document-picker';
+import { Done as Sent } from '@almash/kit/native-app/Done';
 import { Button, Card, H2, Note, P, Row, success } from '@almash/kit/native-app/ui';
 import { space, type, useTheme } from '@almash/kit/native-app/theme';
 import { api } from '../../session';
@@ -75,7 +76,7 @@ export function OpsForm({ name, label, hidden = {}, fields = [], kind = 'primary
     <Fold on={folds} label={label}><View style={{ gap: space.m }}>
       <FormFields fields={fields} values={values} set={set} />
       {idle ? null : <Button title={label} kind={kind === 'quiet' && fields.length ? 'primary' : kind} busy={busy} onPress={go} />}
-      {msg ? <Note kind={msg.ok ? 'ok' : 'bad'}>{msg.text}</Note> : null}
+      {msg?.ok ? <Sent tap={false}>{msg.text}</Sent> : msg ? <Note kind="bad">{msg.text}</Note> : null}
     </View></Fold>
   );
 }
