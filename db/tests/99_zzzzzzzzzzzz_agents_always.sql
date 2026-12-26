@@ -108,3 +108,19 @@ insert into app.chat_conversation (id, token, status, name, assigned_to, last_me
 select app.job_chat_auto_close(now());
 select test.eq('an agent''s chat ends after a week, a person''s never by itself', (select string_agg(c.name || ' ' || c.status || coalesce(' ' || c.closed_reason, ''), ', ' order by c.name) from app.chat_conversation c where c.id in (test.id('ce:held'), test.id('ce:heldmail'), test.id('ce:new'), test.id('ce:person'))),
   'held closed visitor_left, heldmail closed follow_up, new human, person human');
+
+-- REQ-142 and REQ-143 on this site's own chat: who writes again after the agent read it is seen, also when the item was closed
+create temp table six_i as select i.id, i.source_ref from app.agent_item i join app.agent_call c on c.item_id = i.id and c.state = 'read' and c.theirs is not null join app.agent_tool t on t.role = i.role and t.tool = c.tool and t.tag = 'chat'
+  where i.source = 'inbox' order by i.id limit 1;
+select test.eq('their words in our chat are known', (select count(*) from six_i), 1::bigint);
+select test.ok('nothing new: nothing to read again', app._agent_wrote_again(i) is null) from app.agent_item i join six_i s on s.id = i.id where i.status <> 'queued';
+do $$ declare m app.chat_message; begin
+  select x.* into m from app.chat_message x, six_i s where to_jsonb(x)::text like '%' || substring(s.source_ref from '[0-9a-f-]{36}') || '%' and coalesce(to_jsonb(x) ->> 'sender', to_jsonb(x) ->> 'author') in ('visitor', 'guest') limit 1;
+  insert into app.chat_message overriding system value select (jsonb_populate_record(m, jsonb_build_object('body', 'One more thing: do you work on Sunday?', 'at', clock_timestamp(), 'created_at', clock_timestamp(),
+    'id', case when pg_typeof(m.id)::text = 'uuid' then to_jsonb(gen_random_uuid()) else (select to_jsonb(max((to_jsonb(y) ->> 'id')::bigint) + 100000) from app.chat_message y) end))).*;
+end $$;
+select test.ok('and their new message is seen', app._agent_wrote_again(i) is not null) from app.agent_item i join six_i s on s.id = i.id;
+select test.ok('the website''s AI never says it: ' || x, app.site_words_error(x) is not null) from unnest(array['Your deposit has been paid in full.', 'We will refund you today.', 'You still owe the rest.']) x;
+select test.ok('and this it may say', app.site_words_error('Yes, we work on Sundays. Everything is on our website.') is null);
+drop table six_i;
+select test.ok('one refund is asked for once', exists (select 1 from pg_trigger where tgrelid = 'app.refund_ask'::regclass and tgname = 'refund_ask_once' and tgenabled = 'O'));

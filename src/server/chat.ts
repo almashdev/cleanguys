@@ -1,9 +1,10 @@
 import 'server-only';
-import { knownAnswer, rulesAgent, staffAction, visitorAction, type ChatDb, type StaffDb } from '@almash/kit/chat';
+import { codeThenAi, siteAnswer, staffAction, visitorAction, type ChatDb, type StaffDb } from '@almash/kit/chat';
 import { server } from '@/lib/db';
 import { cleanguysChat } from '@/features/chat/brand';
 import { facts, phoneDisplay } from './facts';
 import { rateKey } from './request';
+import { siteAi } from './site-ai';
 
 type J = Record<string, unknown>;
 const call = (name: string, p: J) => server<J>(`kit_chat_${name}` as 'kit_chat_open', p);
@@ -31,25 +32,28 @@ const staffDb: StaffDb = {
 
 const GREETING = 'Hi, this is the CleanGuys assistant. Ask about our services or the area we cover, or leave your details for a free quote.';
 
-/** One visitor request, answered in plain code (kit rulesAgent, REQ-086): no model; what it cannot answer goes to staff. */
-export async function chatVisitor(body: J, headers: Headers): Promise<J> {
+type Lead = Parameters<typeof cleanguysChat>[0]['lead'];
+/** What this business says about itself: the facts behind the chat and every other automatic answer. */
+export async function chatBrand(lead: Lead = async () => ({ ok: false })) {
   const f = await facts();
+  return cleanguysChat({ facts: { phone: phoneDisplay(f.support_phone), email: f.support_email, hours: f.hours_line }, lead });
+}
+
+/** One visitor request, answered in plain code (kit rulesAgent, REQ-086), then through the website's AI (REQ-142); what neither can answer goes to an agent or staff. */
+export async function chatVisitor(body: J, headers: Headers): Promise<J> {
   const rk = await rateKey(headers);
-  const brand = cleanguysChat({
-    facts: { phone: phoneDisplay(f.support_phone), email: f.support_email, hours: f.hours_line },
-    lead: async (p) => {
-      try {
-        await server('submit_contact', { name: p.name, email: p.email || null, phone: p.phone || null, message: `Live chat: ${p.message}${p.service ? ` (${p.service})` : ''}`, consent_marketing: false, form: 'contact', service: p.service, property_type: '', address: '', city: '', postal: '', preferred_date: '', path: '/chat', visitor: null, rate_key: rk });
-        return { ok: true, reference: 'live chat' };
-      } catch (e) { return { ok: false, message: e instanceof Error ? e.message : 'not saved' }; }
-    }
+  const brand = await chatBrand(async (p) => {
+    try {
+      await server('submit_contact', { name: p.name, email: p.email || null, phone: p.phone || null, message: `Live chat: ${p.message}${p.service ? ` (${p.service})` : ''}`, consent_marketing: false, form: 'contact', service: p.service, property_type: '', address: '', city: '', postal: '', preferred_date: '', path: '/chat', visitor: null, rate_key: rk });
+      return { ok: true, reference: 'live chat' };
+    } catch (e) { return { ok: false, message: e instanceof Error ? e.message : 'not saved' }; }
   });
   return visitorAction({
     db,
     greeting: () => GREETING,
     choices: () => ['What services do you have?', 'What areas do you cover?', 'I want a free quote'],
-    answer: async (st, text) => rulesAgent(brand, { history: st.history, text, liked: st.liked, passed: st.passed, page: st.page, item: st.item, name: st.name, email: st.email, phone: st.phone }),
-    known: (st, text) => knownAnswer(brand, { history: st.history, text })   // while the chat waits for a person
+    answer: async (st, text) => codeThenAi(brand, siteAi(), { history: st.history, text, liked: st.liked, passed: st.passed, page: st.page, item: st.item, name: st.name, email: st.email, phone: st.phone }),
+    known: (st, text) => siteAnswer(brand, siteAi(), { text, history: st.history, waits: true })   // while the chat waits for a person
   }, body);
 }
 
