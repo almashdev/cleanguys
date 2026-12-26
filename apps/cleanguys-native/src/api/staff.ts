@@ -50,6 +50,7 @@ export const MENU: Array<{ href: string; label: string; roles?: StaffRole[] }> =
   { href: '/staff/jobs', label: 'Jobs', roles: ['admin', 'sales', 'dispatch', 'finance'] },
   { href: '/staff/schedule', label: 'Schedule', roles: ['admin', 'sales', 'dispatch', 'finance'] },
   { href: '/staff/subcontractors', label: 'Subcontractors', roles: ['admin', 'dispatch', 'finance', 'sales'] },
+  { href: '/staff/supplier-prices', label: 'Supplier prices', roles: ['admin', 'dispatch', 'finance'] },
   { href: '/staff/reviews', label: 'Reviews', roles: ['admin', 'sales', 'dispatch'] },
   { href: '/staff/documents', label: 'Documents to sign', roles: ['admin', 'sales', 'dispatch', 'finance'] },
   { href: '/staff/company-documents', label: 'Company documents', roles: ['admin'] },

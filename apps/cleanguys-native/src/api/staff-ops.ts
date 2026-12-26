@@ -52,6 +52,9 @@ export interface SignRow { id: string; number: string; title: string; state: str
 export interface SignOne { id: string; number: string; title: string; state: string; by: string | null; sent_at: string | null; withdrawn_why: string | null; any_signed: boolean;
   signers: Array<{ id: string; name: string; email: string; signed_at: string | null; opened_at: string | null; ended: boolean; can_remind: boolean }> }
 export interface SignCopy { title?: string; app?: string; empty?: string; lines?: Record<string, { state: string; line: string }> }
+/** Prices of companies side by side (kit supplier-quotes QuoteBoard), with the words of the page for each. */
+export interface PriceBoard { items: Array<{ id: string; title: string; spec: string | null; closed: boolean; about: { label: string; href: string } | null; quotes: Array<{ id: string; supplier: string }> }> }
+export interface PriceCopy { title?: string; app?: string; empty?: string; noQuote?: string; lines?: Record<string, { price: string; line: string; state: string | null }> }
 export interface CompanyDoc { id: string; kind: string; title: string; notes: string | null; expires_on: string | null; archived: boolean; version: number; days_left: number | null;
   current: { id: string; size_bytes: number; created_at: string; note: string | null } | null; history: Array<{ id: string; version: number; created_at: string; note: string | null }> }
 

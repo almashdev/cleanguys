@@ -163,12 +163,28 @@ CleanGuys does no work in house: every job is done by a subcontractor company. *
 
 1. A company applies on the public page **Become a subcontractor**, which opens a To-do. Open the company and press **Approve to onboard**, or write the reason and press **Decline**. Either way the company is emailed.
 2. An approved company signs in to its own portal and finishes five steps: business details, services and areas, insurance proof, WSIB proof, a bank account for payouts and the agreement signed online. The onboarding card shows which are left.
+   A company that is joining has a **Joining** card: whose turn it is, what is still missing, how long it has waited and what to say when you call. The company gets a reminder email after 2, 5 and 10 days; after the last one you get a To-do to call. **Email a reminder** sends one more, once a day at most.
 3. Each uploaded document opens a To-do. Press **Open the file**, check the name and the expiry date, then **Approve**, or write what to fix and press **Send back**.
 4. When every step is done the company becomes active by itself and starts getting offers.
 5. Documents are watched: the company is reminded before one expires, and on the expiry day it is paused until a new one is approved.
 6. Press **Pause offers** with a reason to stop offers for a while, and **Resume offers** to start them again. Only an Admin can suspend a company, which also ends its sign-in.
 
 > Watch out: three open quality flags in 90 days pause a company by themselves. Close the flags once they are settled, then resume it.
+
+## The first choice, and comparing prices {#supplier-prices}
+> blurb: One company gets new jobs first; what companies ask for a job, side by side.
+
+**Make it the first choice** (Admin, on an active company) offers each new job with a day to that company first, at the standard payout, when it does the service in the area and is free that day. If it declines or does not answer, offer the job as always. It is asked again when the job moves to another day. A company that already has the job keeps it, also when the job moves, and jobs with an open offer are left alone. Only one company is the first choice; **No first choice** turns it off.
+
+**Supplier prices** (Dispatch, Finance and Admin) puts what companies ask for the same job side by side, and prices of supplies.
+
+1. On a job, press **Compare what companies ask for this job**: the form opens filled in. For anything else press **Compare prices for something new** and say what it is. Press **Add it**.
+2. Press **Add a quote**. Add the company's PDF, or paste its email and press **Fill in the form from it**. Check every field: the page can read a message wrong. Our subcontractors are already in the list.
+3. Tick what you asked and got no answer to. An empty field then says "No answer yet" and not "Not asked". Press **Save the quote**.
+4. Press **Confirm**, compare the price with the message, and press **The price is right**. Only confirmed prices in the same currency are compared, and the lowest is marked.
+5. **Set aside** hides a quote you will not use, with the reason. **Bought or dropped** (**Decided or dropped** for a job) closes the comparison. Nothing is deleted.
+
+This page books nothing and pays nothing. To give the job to a company at its price, open the job, choose the company, write the payout and press **Offer to this company only**.
 
 ## Offer a job to subcontractors (Dispatch) {#offers}
 > blurb: First come, or one company; payouts, problems, photos and ratings.

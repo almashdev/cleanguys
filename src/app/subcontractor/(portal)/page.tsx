@@ -1,8 +1,9 @@
 import Link from 'next/link';
+import '@almash/kit/steps/steps.css';
+import { StepsCard } from '@almash/kit/steps/StepsCard';
 import { COPY } from '@/features/subs/copy';
 import { ActionForm } from '@/features/staff/ActionForm';
 import { Card, Empty, PageTitle, Pill, when } from '@/features/staff/ui';
-import { STEP_LABEL } from '@/features/subs/labels';
 import { slot } from '@/lib/clock';
 import { directions } from '@/lib/maps';
 import { dollars, longDay } from '@/lib/money';
@@ -11,22 +12,16 @@ import { subCall, type SubHome } from '@/server/sub';
 
 const tap = 'inline-flex min-h-11 items-center rounded-md px-4 text-sm font-semibold';
 
-// The portal's home: the next thing first. Setting up: the steps left. Active: open offers, today, coming up.
+// The portal's home: the next thing first. Joining: the one step to do now (kit steps, REQ-112). Active: open offers, today, coming up.
 export default async function SubHomePage() {
   const h = await subCall<SubHome>('sub_home');
-  const left = Object.entries(h.steps).filter(([, ok]) => !ok).map(([k]) => STEP_LABEL[k] ?? k);
   const route = h.today.map((j) => j.address).filter(Boolean);
   const first = (h.company.contact_name ?? '').split(' ')[0];
   return (
     <>
       <PageTitle title={COPY.home.greeting(first, h.company.name)} sub={h.company.status === 'active' ? COPY.home.sub : undefined} />
       <div className="space-y-6">
-        {h.company.status === 'onboarding' ? (
-          <Card title={COPY.home.finishTitle}>
-            <p className="text-sm">{COPY.home.finish(left)}</p>
-            <p className="mt-3"><Link href="/subcontractor/onboarding" className="inline-flex min-h-11 items-center rounded-md bg-primary px-4 text-sm font-semibold text-primary-foreground">{COPY.home.finishButton}</Link></p>
-          </Card>) : null}
-        {h.company.status === 'applied' || h.company.status === 'pending' ? <Card title={COPY.home.applicationTitle}><p className="text-sm">{COPY.home.application}</p></Card> : null}
+        {h.track ? <StepsCard t={h.track} viewer="owner" brand="CleanGuys" /> : null}
         {h.company.status === 'paused' ? (
           <Card title={COPY.home.pausedTitle}><p className="text-sm" role="status">{COPY.home.paused(h.company.paused_reason)}</p></Card>) : null}
         <Card title={COPY.home.offersTitle(h.offers.length)}>

@@ -692,6 +692,11 @@
             {
               "scheme": "https",
               "host": "cleanguys.ca",
+              "path": "/staff/supplier-prices"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
               "path": "/staff/seo"
             },
             {

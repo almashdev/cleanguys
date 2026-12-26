@@ -16,6 +16,7 @@
   "/staff/no-access": "StaffNoAccess",
   "/staff/search": "StaffSearch",
   "/staff/seo": "StaffSeo",
+  "/staff/supplier-prices": "StaffSupplierPrices",
   "/staff/todos": "StaffTodos",
   "/staff/unanswered": "StaffUnanswered",
   "/staff/visitors": "StaffVisitors",

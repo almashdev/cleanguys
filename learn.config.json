@@ -31,6 +31,8 @@
     "node_modules/@almash/kit/src/payments",
     "node_modules/@almash/kit/src/greetings",
     "node_modules/@almash/kit/src/sign-docs",
+    "node_modules/@almash/kit/src/supplier-quotes",
+    "node_modules/@almash/kit/src/steps",
     "node_modules/@almash/kit/src/native-app/rn"
   ],
   "ignoreLabels": [],

@@ -11,7 +11,7 @@ sort: 13
 1. Apply on the public page **Become a subcontractor**: your company, your name, the services you do and the areas you work in. Press **Send my application**.
 2. Dispatch answers within two business days by email. Once you are approved, open the subcontractor portal, type your **Email address** and press **Email me a sign-in link**.
 3. Open the link in the email and press **Sign in**. The link works once, for 15 minutes. Your sign-in then lasts 30 days on that device.
-4. **Home** shows the steps left. Press **Continue setting up** and finish all five on the **Account** page.
+4. **Home** shows the one thing to do now, why, and how long it takes. Press **Do it now** to open it on the **Account** page. **All steps** shows the whole list. If a step waits, we send you a reminder by email after 2, 5 and 10 days.
 
 | Step | What to do |
 | --- | --- |

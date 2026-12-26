@@ -64,6 +64,7 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `subcontractor_application_received` | subcontractor | transactional | We got your CleanGuys subcontractor application | yes |
 | `subcontractor_onboarding` | subcontractor | transactional | You are approved: set up your CleanGuys account | yes |
 | `subcontractor_application_declined` | subcontractor | transactional | About your CleanGuys subcontractor application | yes |
+| `subcontractor_step` | subcontractor | transactional | A step of joining waits for the company: after 2, 5 and 10 days, or when Dispatch press Email a reminder | yes |
 | `subcontractor_document_approved` | subcontractor | transactional | Your document is approved | yes |
 | `subcontractor_document_rejected` | subcontractor | transactional | Your document needs another look | yes |
 | `subcontractor_document_due` | subcontractor | transactional | Your document expires soon | yes |

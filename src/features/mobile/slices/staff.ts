@@ -283,6 +283,8 @@ export const ACTS: Record<string, Act> = {
   decideSub: a('staff_do', 'sub_decide', (p) => ({ id: v(p, 'id', 40), approve: v(p, 'decision') === 'approve', reason: v(p, 'reason', 500) }), (p) => (v(p, 'decision') === 'approve' ? 'Approved. The company is emailed to set up its account.' : 'Declined. The company is emailed the reason.')),
   reviewDocument: a('staff_do', 'sub_document_review', (p) => ({ id: v(p, 'id', 40), approve: v(p, 'decision') === 'approve', note: v(p, 'note', 500) }), (p) => (v(p, 'decision') === 'approve' ? 'Approved.' : 'Sent back with your note.')),
   setSubStatus: a('staff_do', 'sub_status', (p) => ({ id: v(p, 'id', 40), status: v(p, 'status', 20), reason: v(p, 'reason', 300) }), 'Saved. The company is told.'),
+  firstCrew: a('admin_do', 'crew_first', (p) => ({ id: v(p, 'id', 40), on: v(p, 'on', 5) === 'true' }), (p) => (v(p, 'on', 5) === 'true' ? 'Saved. It gets each new job it can do.' : 'Saved. Dispatch offer new jobs by hand again.')),
+  nudgeCrew: a('staff_do', 'crew_step_nudge', (p) => ({ id: v(p, 'id', 40) }), 'Reminder sent.'),
   offerJob: a('staff_do', 'job_offer', (p) => ({ id: v(p, 'job_id', 40), mode: v(p, 'mode', 20), payout: v(p, 'payout', 20), fleet_ids: v(p, 'mode', 20) === 'assigned' && v(p, 'fleet_id', 40) ? [v(p, 'fleet_id', 40)] : [] }),
     (p) => (v(p, 'mode', 20) === 'assigned' ? 'Offered to that company. It is told by email, and by text when the job is soon.' : 'Offered to every matching company. The first to accept takes it.')),
   withdrawJob: a('staff_do', 'job_offer_withdraw', (p) => ({ id: v(p, 'job_id', 40), reason: v(p, 'reason', 300) }), 'Taken back.'),

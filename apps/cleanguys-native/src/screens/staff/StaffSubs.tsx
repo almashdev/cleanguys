@@ -13,7 +13,7 @@ import { STEP_LABEL } from './labels';
 // The site's /staff/subcontractors: applications to answer, companies setting up, the active ones with their rating,
 // open flags and next document expiry. Dispatch decide; Sales and Finance read.
 interface Row { id: string; name: string; status: string; paused_reason: string | null; contact_name: string | null; services: string[]; areas: string[]; rating: number | null; review_count: number | null;
-  open_flags: number; docs_waiting: number; next_expiry: string | null; steps: Record<string, boolean>; applied_at: string; site: string | null }
+  open_flags: number; docs_waiting: number; next_expiry: string | null; steps: Record<string, boolean>; applied_at: string; site: string | null; first_choice?: boolean }
 const FILTERS = [['all', 'All'], ['applied', 'Applications'], ['onboarding', 'Setting up'], ['active', 'Active'], ['paused', 'Paused']] as const;
 
 function List({ params }: Partial<ScreenProps>) {
@@ -29,7 +29,7 @@ function List({ params }: Partial<ScreenProps>) {
         return (
           <View style={{ gap: space.xs }}>
             <Go title={`${x.name}${x.contact_name ? ` · ${x.contact_name}` : ''}`} onPress={() => go('StaffSub', { id: x.id })}
-              detail={[words(x.services.join(', ').replace(/-/g, ' ')), x.areas.length ? n(x.areas.length, 'area') : null, x.rating ? `${Number(x.rating).toFixed(1)} of 5 (${x.review_count})` : null, x.open_flags ? n(x.open_flags, 'open flag') : null,
+              detail={[x.first_choice ? 'First choice' : null, words(x.services.join(', ').replace(/-/g, ' ')), x.areas.length ? n(x.areas.length, 'area') : null, x.rating ? `${Number(x.rating).toFixed(1)} of 5 (${x.review_count})` : null, x.open_flags ? n(x.open_flags, 'open flag') : null,
                 x.docs_waiting ? `${n(x.docs_waiting, 'document')} to check` : null, x.next_expiry ? `documents good until ${longDay(x.next_expiry)}` : null, x.site ? `partner site ${x.site}` : null].filter(Boolean).join(' · ')} />
             {x.status === 'onboarding' && left.length ? <P quiet>Left: {left.join(', ')}</P> : null}
             <Pill value={x.status === 'pending' ? 'applied' : x.status} />

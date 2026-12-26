@@ -92,6 +92,7 @@
   "/staff/disputes/[id]": "StaffDispute",
   "/staff/documents": "StaffDocuments",
   "/staff/documents/[id]": "StaffDocument",
+  "/staff/supplier-prices": "StaffSupplierPrices",
   "/staff/games": "StaffGames",
   "/staff/gift-cards": "StaffGiftCards",
   "/staff/guide": "StaffGuide",

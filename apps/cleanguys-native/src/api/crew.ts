@@ -1,6 +1,7 @@
 // The crew (subcontractor) API: typed wrappers on api.call for the routes in src/features/mobile/slices/crew.ts and the
 // built-in /crew/* routes. Pure TypeScript (no React Native import) so it runs under node --test. The words on every page
 // come from the server (src/features/subs/copy.ts), so the site and the app read the same sentences.
+import type { Track } from '@almash/kit/steps';
 import type { ReadyLine } from '@almash/kit/ready/model';
 import type { Answer } from '@almash/kit/native-app/api-core';
 import { meridiem } from '../ui/month.ts';
@@ -17,6 +18,8 @@ export interface Company { id: string; name: string; status: string; paused_reas
 export interface Doc { id: string; kind: string; expires_on: string; status: string; note: string | null; created_at: string; key: string }
 export interface Options { services: Array<{ slug: string; name: string }>; areas: Array<{ slug: string; name: string }> }
 export interface Dashboard {
+  /** The guided steps while it joins; a site from before them sends none. */
+  track?: Track | null;
   company: Company; steps: Record<string, boolean>; offers: Array<JobRow & { offer_id: string; mode: string; offer_payout_cents: number; expires_at: string }>; today: JobRow[]; upcoming: JobRow[];
   notices: Notice[]; unread: number; checks: Issue[]; copy: Record<string, string | null>;
 }

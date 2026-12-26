@@ -32,6 +32,14 @@ export async function reviewDocument(_: State, f: FormData) {
 export async function setSubStatus(_: State, f: FormData) {
   return act('staff_do', 'sub_status', { id: v(f, 'id', 40), status: v(f, 'status', 20), reason: v(f, 'reason', 300) }, 'Saved. The company is told.', ['/admin/fleets', ...subPaths(v(f, 'id', 40))]);
 }
+/** Admin: the company that gets each new job it can do first; no company when it is taken off. */
+export async function firstCrew(_: State, f: FormData) {
+  const on = v(f, 'on', 5) === 'true';
+  return act('admin_do', 'crew_first', { id: v(f, 'id', 40), on }, on ? 'Saved. It gets each new job it can do.' : 'Saved. Dispatch offer new jobs by hand again.', subPaths(v(f, 'id', 40)));
+}
+export async function nudgeCrew(_: State, f: FormData) {
+  return act('staff_do', 'crew_step_nudge', { id: v(f, 'id', 40) }, 'Reminder sent.', subPaths(v(f, 'id', 40)));
+}
 export async function offerJob(_: State, f: FormData) {
   const mode = v(f, 'mode', 20);
   const fleet = v(f, 'fleet_id', 40);

@@ -57,6 +57,7 @@
   "subcontractor_application_received": {"roles": ["crew"], "channels": ["email"], "surfaces": [], "opens": null, "why": "an applicant has no account yet"},
   "subcontractor_onboarding": {"roles": ["crew"], "channels": ["email", "push", "inbox"], "surfaces": ["alert"], "opens": "/subcontractor/onboarding"},
   "subcontractor_application_declined": {"roles": ["crew"], "channels": ["email"], "surfaces": [], "opens": null, "why": "an applicant has no account"},
+  "subcontractor_step": {"roles": ["crew"], "channels": ["email", "push", "inbox"], "surfaces": ["alert"], "opens": "/subcontractor/onboarding"},
   "subcontractor_document_approved": {"roles": ["crew"], "channels": ["email", "push", "inbox"], "surfaces": ["alert"], "opens": "/subcontractor/onboarding"},
   "subcontractor_document_rejected": {"roles": ["crew"], "channels": ["email", "push", "inbox"], "surfaces": ["alert"], "opens": "/subcontractor/onboarding"},
   "subcontractor_document_due": {"roles": ["crew"], "channels": ["email", "push", "inbox"], "surfaces": ["alert"], "opens": "/subcontractor/onboarding"},

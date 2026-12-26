@@ -1,4 +1,6 @@
+import { useState } from 'react';
 import { Linking } from 'react-native';
+import { nextCard, progressWords, STATE_WORDS } from '@almash/kit/steps';
 import { Card, H2, P, Button, Reveal } from '@almash/kit/native-app/ui';
 import { money } from '../../api';
 import { useGo } from '../../nav';
@@ -15,20 +17,29 @@ import { Title } from '../../ui/title';
 export function CrewHome() {
   const go = useGo(); const openPath = useOpenPath();
   const { data: d, err, offline, reload } = useLoad(() => crewApi.dashboard());
-  const act = useAct(); const q = useWaiting();
+  const act = useAct(); const q = useWaiting(); const [all, setAll] = useState(false);
   const open = (id: string) => go('CrewJob', { id });
   const s = useSearch<Dashboard['today'][number]>([...(d?.today ?? []), ...(d?.upcoming ?? [])], (j) => `${j.job_number} ${j.service} ${j.city ?? ''}`);
   if (!d) return <PageList items={[<Waiting key="w" err={err} offline={offline} retry={reload} />]} onRefresh={reload} />;
   const c = d.copy; const st = d.company.status;
   const today = s.shown.filter((j) => d.today.some((t) => t.id === j.id)); const upcoming = s.shown.filter((j) => !d.today.some((t) => t.id === j.id));
   const route = d.today.map((j) => j.address).filter(Boolean);
+  const step = d.track ? nextCard(d.track) : null;
   const items = [
     <Title key="t">{d.company.name}</Title>,
     ...(d.checks.length ? [<Card key="checks"><H2>{d.checks.some((i) => i.severity === 'blocking') ? 'Fix before going on: your company record' : 'Please check: your company record'}</H2>
       {d.checks.map((i) => <P key={i.key}>{i.severity === 'blocking' ? 'Must fix: ' : ''}{i.message} {i.fix}</P>)}<Button kind="quiet" title="Open Account to fix these details" onPress={() => go('CrewOnboarding')} /></Card>] : []),
     ...(q.waiting ? [<Card key="queue"><P>{q.waiting} {q.waiting === 1 ? 'change waits' : 'changes wait'} for a signal. They are sent by themselves.</P><Button kind="quiet" title="Send now" onPress={async () => { await flushNow(); await reload(); }} /></Card>] : []),
-    ...(st === 'onboarding' ? [<Card key="setup"><H2>{c.finishTitle ?? ''}</H2><P>{c.finish ?? ''}</P><Button title={c.finishButton ?? ''} onPress={() => go('CrewOnboarding')} /></Card>] : []),
-    ...(st === 'applied' || st === 'pending' ? [<Card key="app"><H2>{c.applicationTitle ?? ''}</H2><P>{c.application ?? ''}</P></Card>] : []),
+    ...(step ? [<Card key="step">
+      <P quiet>{`${step.yours ? 'Your turn' : 'With CleanGuys'}, ${progressWords(d.track!)}`}</P><H2>{step.title}</H2>{step.why ? <P>{step.why}</P> : null}
+      {step.left.map((x) => <P key={x}>{x}</P>)}
+      <P quiet>{`Time: ${step.time}.${step.bring ? ` Have ready: ${step.bring}.` : ''}${step.after ? ` After this: ${step.after}.` : ''}`}</P>
+      {step.href ? <Button title="Do it now" onPress={() => { openPath(step.href!); }} /> : null}
+      <Button kind="quiet" title={all ? 'Hide the steps' : 'All steps'} onPress={() => setAll(!all)} />
+      {all ? d.track!.stages.map((x) => <P key={x.code} quiet={x.state !== 'current'}>{`${x.label}: ${STATE_WORDS[x.state]}`}</P>) : null}
+    </Card>] : []),
+    ...(!step && st === 'onboarding' ? [<Card key="setup"><H2>{c.finishTitle ?? ''}</H2><P>{c.finish ?? ''}</P><Button title={c.finishButton ?? ''} onPress={() => go('CrewOnboarding')} /></Card>] : []),
+    ...(!step && (st === 'applied' || st === 'pending') ? [<Card key="app"><H2>{c.applicationTitle ?? ''}</H2><P>{c.application ?? ''}</P></Card>] : []),
     ...(st === 'paused' ? [<Card key="paused"><H2>{c.pausedTitle ?? ''}</H2><P>{c.paused ?? ''}</P></Card>] : []),
     <H2 key="oh">{c.offersTitle ?? ''}</H2>,
     ...(d.offers.length ? d.offers.map((o, i) => <Reveal key={o.offer_id} i={i}><Card><LinkRow title={`${o.service} on ${shortDay(o.date)}`} detail={[o.area ?? o.city, `open until ${when(o.expires_at)}`].filter(Boolean).join(' · ')} trailing={money(o.offer_payout_cents)} status={o.mode === 'assigned' ? 'Offered to you' : 'First to accept'} tone="warn" onPress={() => open(o.id)} /></Card></Reveal>) : [<P key="oe" quiet>{c.offersEmpty}</P>]),

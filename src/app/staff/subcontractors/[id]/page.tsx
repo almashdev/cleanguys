@@ -1,12 +1,15 @@
 import Link from 'next/link';
+import '@almash/kit/steps/steps.css';
+import type { Track } from '@almash/kit/steps';
+import { StepsCard } from '@almash/kit/steps/StepsCard';
 import { notFound } from 'next/navigation';
 import { ActionForm } from '@/features/staff/ActionForm';
 import { Card, Empty, PageTitle, Pill, when } from '@/features/staff/ui';
 import { Listed } from '@almash/kit/list/listed';
-import { docLabel, FLAG_KINDS, staffFile, STATUS_WORDS, STEP_LABEL } from '@/features/subs/labels';
+import { docLabel, FIRST_WORDS, FLAG_KINDS, staffFile, STATUS_WORDS, STEP_LABEL } from '@/features/subs/labels';
 import { door, Refusal } from '@/lib/db';
 import { dollars, longDay } from '@/lib/money';
-import { closeFlag, decideSub, flagSub, reviewDocument, setSubStatus } from '@/server/actions/subs-staff';
+import { closeFlag, decideSub, firstCrew, flagSub, nudgeCrew, reviewDocument, setSubStatus } from '@/server/actions/subs-staff';
 import { requireStaff } from '@/server/session';
 import { DataCheckPopup, type Issue } from '@/features/checks/DataCheckPopup';
 import { answerDataCheck, remindDataCheck } from '@/server/actions/staff';
@@ -21,7 +24,7 @@ interface Sub {
   ratings: Array<{ stars: number; by: string; note: string | null; job_number: string | null; created_at: string }>;
   flags: Array<{ id: string; kind: string; severity: string; note: string; status: string; answer: string | null; created_at: string; job_number: string | null; raised_by: string }>;
   payouts: Array<{ id: string; job_number: string; payout_cents: number; status: string; created_at: string }>;
-  data_checks: Issue[]; source: string | null; source_campaign: string | null; referred_by: string | null;
+  data_checks: Issue[]; source: string | null; source_campaign: string | null; referred_by: string | null; first_choice: boolean; track: Track | null;
 }
 const input = 'mt-1 block min-h-11 rounded-md border border-slate-300 bg-white px-2';
 
@@ -36,7 +39,7 @@ export default async function SubPage({ params }: { params: Promise<{ id: string
   return (
     <>
       <p className="mb-2 text-sm"><Link href="/staff/subcontractors" className="text-teal-800 underline">Subcontractors</Link> / {s.name}</p>
-      <PageTitle title={s.name} sub={`${STATUS_WORDS[s.status] ?? s.status}${s.paused_reason ? `: ${s.paused_reason}` : ''} · applied ${when(s.applied_at)}${s.rating ? ` · ${Number(s.rating).toFixed(1)} of 5 from ${s.review_count}` : ''}`} />
+      <PageTitle title={s.name} sub={`${STATUS_WORDS[s.status] ?? s.status}${s.first_choice && s.status === 'active' ? ', first choice for new jobs' : ''}${s.paused_reason ? `: ${s.paused_reason}` : ''} · applied ${when(s.applied_at)}${s.rating ? ` · ${Number(s.rating).toFixed(1)} of 5 from ${s.review_count}` : ''}`} />
       {s.source || s.referred_by ? <p className="mb-4 text-sm text-slate-700" data-testid="sub-source">Came from: {s.source ?? 'not known'}{s.source_campaign ? ` (listing ${s.source_campaign})` : ''}{s.referred_by ? ` · referred by ${s.referred_by}` : ''}</p> : null}
       <DataCheckPopup issues={s.data_checks ?? []} who={s.name}>
         {(s.data_checks ?? []).filter((i) => i.severity === 'warning').map((i) => (
@@ -59,10 +62,13 @@ export default async function SubPage({ params }: { params: Promise<{ id: string
                 </ActionForm>
               </div>
             </Card>) : null}
-          <Card title="Onboarding" action={<Pill value={s.status === 'pending' ? 'applied' : s.status} />}>
-            <ul className="grid gap-2 text-sm sm:grid-cols-2">{Object.entries(s.steps).map(([k, ok]) => <li key={k}><span aria-hidden="true">{ok ? '✓' : '○'}</span> {STEP_LABEL[k] ?? k}: <span className="font-semibold">{ok ? 'done' : 'not yet'}</span></li>)}</ul>
+          {s.track?.stage ? (
+            <Card title="Joining"><StepsCard t={s.track} viewer="staff" brand="CleanGuys" supplier="the company" script={{ first_name: (s.contact_name ?? '').split(' ')[0] || 'there' }}
+              actions={s.track.actor === 'owner' && dispatch ? <ActionForm action={nudgeCrew} label="Email a reminder" tone="quiet" hidden={{ id: s.id }} /> : null} /></Card>) : null}
+          {s.track?.stage && (!s.payouts_account || s.payouts_account.payouts_enabled) ? null : <Card title="Onboarding" action={<Pill value={s.status === 'pending' ? 'applied' : s.status} />}>
+            {s.track?.stage ? <p className="text-sm">What is still missing is in the Joining card.</p> : <ul className="grid gap-2 text-sm sm:grid-cols-2">{Object.entries(s.steps).map(([k, ok]) => <li key={k}><span aria-hidden="true">{ok ? '✓' : '○'}</span> {STEP_LABEL[k] ?? k}: <span className="font-semibold">{ok ? 'done' : 'not yet'}</span></li>)}</ul>}
             {s.payouts_account && !s.payouts_account.payouts_enabled ? <p className="mt-2 text-sm text-slate-700">The payout provider still needs: {s.payouts_account.currently_due.join(', ') || 'the company to finish its set-up'}.</p> : null}
-          </Card>
+          </Card>}
           <Card title="Documents">
             {s.documents.length === 0 ? <Empty>No document uploaded yet.</Empty> : (
               <ul className="space-y-4">{s.documents.map((d) => (
@@ -122,6 +128,11 @@ export default async function SubPage({ params }: { params: Promise<{ id: string
                   <ActionForm action={setSubStatus} label="Pause offers" tone="quiet" hidden={{ id: s.id, status: 'paused' }}><label className="w-full text-sm font-semibold">Reason the company reads<input name="reason" maxLength={300} className={`${input} w-full`} /></label></ActionForm>)}
                 {me.role === 'admin' && s.status !== 'suspended' ? <ActionForm action={setSubStatus} label="Suspend (ends its sign-in)" tone="quiet" hidden={{ id: s.id, status: 'suspended' }}><label className="w-full text-sm font-semibold">Reason<input name="reason" maxLength={300} className={`${input} w-full`} /></label></ActionForm> : null}
               </div>
+            </Card>) : null}
+          {me.role === 'admin' && (s.status === 'active' || s.first_choice) ? (
+            <Card title="First choice">
+              <p className="mb-3 text-sm text-slate-700">{FIRST_WORDS(s.first_choice, s.status === 'active')}</p>
+              <ActionForm action={firstCrew} label={s.first_choice ? 'No first choice' : 'Make it the first choice'} tone="quiet" hidden={{ id: s.id, on: String(!s.first_choice) }} />
             </Card>) : null}
           {s.decline_reason ? <Card title="Declined"><p className="text-sm">{s.decline_reason}{s.decided_by ? ` (${s.decided_by})` : ''}</p></Card> : null}
         </div>
