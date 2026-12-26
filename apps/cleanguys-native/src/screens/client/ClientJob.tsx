@@ -69,7 +69,7 @@ function Change({ j, reload }: { j: JobView; reload: () => Promise<void> }) {
         {open === 'cancel' ? <><P>{cx.fee_cents > 0 ? `Cancelling now keeps ${money(cx.fee_cents)} of your deposit (${cx.fee_pct}% of the total, as your agreement says)${cx.refund_cents > 0 ? ` and refunds ${money(cx.refund_cents)}` : ''}.` : cx.paid_cents > 0 ? `Cancelling now is free: your ${money(cx.paid_cents)} comes back to your card.` : 'Cancelling now is free.'}</P>
           <Field label="Reason (optional)" value={reason} onChangeText={setReason} maxLength={300} />
           <Check on={ok} onChange={setOk}>I want to cancel on these terms.</Check>
-          <Msg m={act.msg} /><Button kind="quiet" title="Cancel the job" busy={act.busy} onPress={() => ok ? act.run(() => cl.jobCancel(j.id, cx.fee_cents, reason), reload) : act.say('Tick the box to confirm the cancellation terms.')} /></> : null}
+          <Msg m={act.msg} /><Button kind="quiet" title="Yes, cancel the job" busy={act.busy} onPress={() => ok ? act.run(() => cl.jobCancel(j.id, cx.fee_cents, reason), reload) : act.say('Tick the box to confirm the cancellation terms.')} /></> : null}
       </Card>
     </View>
   );

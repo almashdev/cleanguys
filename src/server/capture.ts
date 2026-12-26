@@ -1,3 +1,4 @@
+import { postalProblem } from '@/features/quote/postal';
 import 'server-only';
 import { cleanLead, pageField } from '@almash/kit/track';
 import { isHuman } from '@/server/human';
@@ -37,6 +38,7 @@ export async function captureForm(kind: 'quote' | 'contact', body: Record<string
   if (!cleaned.ok) return { ok: false, field: cleaned.field === 'contact' ? 'email' : cleaned.field, message: cleaned.message };
   const l = cleaned.lead;
   if (kind === 'quote' && !servicesOf(body).length) return { ok: false, field: 'service', message: 'Choose a service so we know what to quote.' };
+  const postal = postalProblem(body.postal); if (postal) return { ok: false, field: 'postal', message: postal };
   const p = {
     name: l.name, email: l.email, phone: l.phone, message: l.message, consent_marketing: l.consent_marketing, form: kind,
     service: str(body.service, 60), ...(kind === 'quote' ? quoteExtras(body) : {}), property_type: str(body.property_type, 20), address: str(body.address, 200), city: str(body.city, 80), postal: str(body.postal, 10),

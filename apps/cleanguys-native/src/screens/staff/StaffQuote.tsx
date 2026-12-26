@@ -75,7 +75,7 @@ export function StaffQuote({ params }: ScreenProps) {
       </Section>
       <Section title="Send and book" i={2}>
         {q.status === 'pending' ? <ActForm name="sendQuote" guide="quote-send" label={q.sent_at ? 'Send the changed quote' : 'Send to the client'} hidden={{ id: q.id }} onDone={done} /> : null}
-        {q.status === 'sent' ? <P quiet>{`Sent ${when(q.sent_at)}, open until ${when(q.expires_at)}. ${q.signed_at ? `Signed ${when(q.signed_at)}${q.deposit_cents ? ', deposit not paid yet' : ''}.` : 'Not signed yet.'}`}</P> : null}
+        {q.status === 'sent' ? <P quiet>{`Sent ${when(q.sent_at)}, open until ${when(q.expires_at)}: ${q.signed_at ? `signed ${when(q.signed_at)}${q.deposit_cents ? ', deposit not paid yet' : ''}` : 'not signed yet'}`}</P> : null}
         {q.status === 'sent' && !q.emailed ? <P>The last change was not emailed. The client's page already shows it.</P> : null}
         {q.status === 'sent' ? <ActForm name="sendQuote" label={q.emailed ? 'Email it again' : 'Email it now'} kind={q.emailed ? 'quiet' : undefined} hidden={{ id: q.id }} onDone={done} /> : null}
         {q.status === 'accepted' ? <Go title={`Booked as job ${q.job_number}${q.chosen_date ? ` for ${shortDay(q.chosen_date)}` : ''}`} detail={`${q.booked_by ? `Booked by ${q.booked_by}: ${q.book_reason}. ` : ''}Change its price on the job.`} onPress={() => go('StaffJob', { id: q.job_id ?? '' })} /> : null}

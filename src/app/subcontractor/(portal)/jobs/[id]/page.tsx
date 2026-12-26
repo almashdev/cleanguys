@@ -73,7 +73,7 @@ export default async function SubJob({ params }: { params: Promise<{ id: string 
               {j.status === 'in_progress' ? <p className="mt-2 text-xs text-slate-700">Job done needs at least one before photo, one after photo and every checklist line ticked.</p> : null}
             </Card>
             <Card title="Clock and notes">
-              <p className="mb-3 text-sm">{j.clocked_in ? `Clocked in at ${when(j.clocked_in)}.` : j.minutes ? `${Math.floor(j.minutes / 60)} h ${j.minutes % 60} min on this job.` : 'Clock in when you arrive and out when you leave.'}</p>
+              <p className="mb-3 text-sm">{j.clocked_in ? `Clocked in at ${when(j.clocked_in)}` : j.minutes ? `${Math.floor(j.minutes / 60)} h ${j.minutes % 60} min on this job.` : 'Clock in when you arrive and out when you leave.'}</p>
               {open ? <ClockForm action={clockJob} id={j.id} mode={j.clocked_in ? 'out' : 'in'} /> : null}
               {(j.job_notes ?? []).length ? <ul className="mt-4 space-y-2 text-sm">{j.job_notes!.map((n, i) => <li key={i}><span className="text-slate-700">{n.from === 'you' ? 'You' : 'Dispatch'} · {when(n.at)}</span><br />{n.body}</li>)}</ul> : null}
               <div className="mt-4"><ActionForm action={addSubNote} label="Send the note" tone="quiet" hidden={{ id: j.id }}>

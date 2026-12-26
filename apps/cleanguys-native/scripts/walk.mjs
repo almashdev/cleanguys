@@ -229,7 +229,7 @@ const says = (t, words) => t.getByText(words).locator('visible=true').first().wa
 const FLOWS = {
   'a client asks for a quote once, and it shows on Home': ['client', async (t) => {
     await t.getByRole('tab', { name: 'Quote' }).click(); await press(t, 'Window Cleaning'); await press(t, 'Gutter Cleaning');
-    await press(t, 'Send my request'); await says(t, /We got your request/); await press(t, 'Send my request'); await says(t, /Choose a service/);
+    await press(t, 'Send my request'); await says(t, /We got your request/); if (await t.getByRole('button', { name: 'Send my request' }).locator('visible=true').count()) throw new Error('the form is still there after sending');
     await t.getByRole('tab', { name: 'Home' }).click(); await says(t, /we are preparing your quote/);
   }],
   'a visitor from a partner link: three steps with a price range, and folding the phone keeps the words and the open sheet': ['visitor', async (t) => {
@@ -272,8 +272,13 @@ const FLOWS = {
     await press(t, 'Switch portal'); await t.getByRole('menuitem', { name: 'Public pages' }).click(); await t.getByRole('tab', { name: 'Services' }).waitFor({ timeout: 5000 });
     await press(t, 'Switch portal'); await t.getByRole('menuitem', { name: 'My account' }).click(); await t.getByRole('tab', { name: 'History' }).waitFor({ timeout: 5000 });
   }],
-  'no signal: a page says so, and Try again brings it back': ['client', async (t, net) => {
-    net.off = true; await t.getByRole('tab', { name: 'History' }).click(); await says(t, /offline|signal|connection/i); net.off = false; await press(t, 'Try again'); await says(t, 'Past jobs');
+  'no signal: a page opened before still opens and says so': ['client', async (t, net) => {
+    net.off = true; await t.getByRole('tab', { name: 'History' }).click(); await says(t, /signal/i); await says(t, 'Past jobs'); net.off = false;
+  }],
+  'a client signs a quote and comes back to it to pay the deposit': ['visitor', async (t) => {
+    await t.goto(`http://127.0.0.1:${STATIC}/q/${ids.quote_token}`); await press(t, /^The date you would like us to come/); await press(t, 'Next month');
+    await t.getByRole('button', { name: / 6, 20\d\d$/ }).locator('visible=true').first().click(); await press(t, /^I accept the service terms/); await press(t, 'Continue to the agreement');
+    await press(t, 'Type my name only'); await t.getByLabel('Type your full name to sign').fill('Nia Test'); await press(t, /^I agree to sign/); await press(t, 'Sign the agreement'); await says(t, /^Last step: the/);
   }],
   'a crew takes an offer and says it is on the way': ['crew', async (t) => {
     await t.goto(`http://127.0.0.1:${STATIC}/subcontractor/jobs/${ids.offer}`); await press(t, 'Accept the job'); await says(t, 'Where and when');

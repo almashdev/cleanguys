@@ -83,7 +83,7 @@ export default async function QuotePage({ params }: { params: Promise<{ id: stri
           <Card title="Send and book">
             <div className="space-y-4">
               {q.status === 'pending' ? <ActionForm action={sendQuote} guide="quote-send" label={q.sent_at ? 'Send the changed quote' : 'Send to the client'} hidden={{ id: q.id }} /> : null}
-              {q.status === 'sent' ? <p className="text-sm text-slate-700">Sent {when(q.sent_at)}, open until {when(q.expires_at)}. {q.signed_at ? `Signed ${when(q.signed_at)}${q.deposit_cents ? ', deposit not paid yet' : ''}.` : 'Not signed yet.'}</p> : null}
+              {q.status === 'sent' ? <p className="text-sm text-slate-700">Sent {when(q.sent_at)}, open until {when(q.expires_at)}: {q.signed_at ? `signed ${when(q.signed_at)}${q.deposit_cents ? ', deposit not paid yet' : ''}` : 'not signed yet'}</p> : null}
               {q.status === 'sent' ? <div className="space-y-2">{q.emailed ? null : <p className="text-sm font-semibold text-amber-900" data-testid="not-emailed">The last change was not emailed. The client's page already shows it.</p>}<ActionForm action={sendQuote} label={q.emailed ? 'Email it again' : 'Email it now'} tone={q.emailed ? 'quiet' : 'primary'} hidden={{ id: q.id }} /></div> : null}
               {q.status === 'accepted' ? <p className="text-sm">Booked as <Link href={`/staff/jobs/${q.job_id}`} className="font-semibold underline">job {q.job_number}</Link>{q.chosen_date ? ` for ${longDay(q.chosen_date)}` : ''}. Change its price on the job.{q.booked_by ? ` Booked by ${q.booked_by}: ${q.book_reason}.` : ''}</p> : null}
               {q.status === 'declined' ? <p className="text-sm">Declined{q.decline_reason ? `: ${q.decline_reason}` : ''}.</p> : null}

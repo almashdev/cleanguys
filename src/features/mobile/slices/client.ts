@@ -1,3 +1,4 @@
+import { postalProblem } from '@/features/quote/postal';
 import { CONSENT_TEXT, completeSignature, createSignRequest, signPage } from '@almash/kit/esign';
 import { eTransferSteps, isLinkToken, linkTokenHash, newLinkToken, payLinkFacts } from '@almash/kit/payments';
 import { cleanLead } from '@almash/kit/track';
@@ -176,6 +177,7 @@ async function publicQuote(req: Request, body: unknown): Promise<Response> {
   if (!extras.services.length || !extras.services.every((s) => SERVICE.test(s))) return bad('Choose a service so we know what to quote.');
   const date = str(o.preferred_date, 10);
   if (date && !DAY.test(date)) return bad('Choose a day.');
+  const postal = postalProblem(o.postal); if (postal) return bad(postal);
   if (await busy(req, 'app-quote', 10)) return slow();
   try {
     const x = await server<{ number: string; token: string; in_service_area: boolean | null }>('submit_quote_request', {
@@ -455,6 +457,7 @@ async function handle(ctx: MobileCtx): Promise<Response> {
       if (str(o.address, 200).length < 5) return bad('Enter the street address of the property.');
       const date = str(o.preferred_date, 10);
       if (date && !DAY.test(date)) return bad('Choose a day.');
+      const postal = postalProblem(o.postal); if (postal) return bad(postal);
       const me = await server<{ customer: { name: string | null; phone: string | null } | null }>('client_account', { email: mine });
       const x = await server<{ number: string; token: string }>('submit_quote_request', { service, ...extras, services, property_type: home(o.property_type), postal: str(o.postal, 10), email: mine, name: me.customer?.name ?? '', phone: me.customer?.phone ?? '', address: str(o.address, 200), city: str(o.city, 80), preferred_date: date,
         message: str(o.notes, 2000), path: '/account/request', source: 'account', rate_key: (await rateKey(req.headers)) ?? '' });

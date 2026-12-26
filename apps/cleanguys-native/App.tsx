@@ -80,7 +80,8 @@ function Main({ roles, fns, phone }: { roles: Role[]; fns: string[]; /** The com
         <S.Navigator>
           <S.Screen name="Home" options={{ headerShown: false }}>{() => <Shell roles={roles} fns={fns} />}</S.Screen>
           {/* the bar of a page is the kit's, with the page's buttons from bar-map.ts; the title here is what the back menu says */}
-          <S.Screen name="Page" options={({ route }) => ({ title: allScreens[route.params.screen]?.title ?? '', headerShown: false })}>
+          {/* each page has its own place in the stack: without this, a page opened from a page took its place and Back skipped it */}
+          <S.Screen name="Page" getId={({ params }) => `${params.screen} ${JSON.stringify(params.params ?? {})}`} options={({ route }) => ({ title: allScreens[route.params.screen]?.title ?? '', headerShown: false })}>
             {({ route }) => { const d = allScreens[route.params.screen]; return d ? <Sides><BarFrame key={route.params.screen} at={{ path: barPath(route.params) }} title={d.title}><SavedLine /><ScreenGuard><d.Component params={route.params.params} /></ScreenGuard></BarFrame></Sides> : null; }}
           </S.Screen>
         </S.Navigator>
