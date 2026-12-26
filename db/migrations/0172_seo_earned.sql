@@ -1,4 +1,4 @@
--- 0170 Pages people found in search stay in search (almash REQ-112)
+-- 0172 Pages people found in search stay in search (almash REQ-112)
 -- Pages people found in search stay in search (REQ-112). Copy into the business's next migration after search_console
 -- (gsc.sql.tmpl). Replace app.gsc_page_totals with the table the daily Search Console read fills (app.gsc_page_totals).
 -- A business keeps weak pages out of search with a gate (seo/quality.ts). A page search already showed people is not kept
@@ -48,4 +48,4 @@ end $$;
 select pg_temp.patch_fn('public.server(text, jsonb)'::regprocedure, $old$    when 'seo_sitemap' then return app.seo_sitemap(p);$old$, $new$    when 'seo_sitemap' then return app.seo_sitemap(p);
     when 'seo_earned_paths' then return to_jsonb(app.seo_earned_paths());$new$);
 
-update app.schema_marker set version = 170, applied_at = now();
+update app.schema_marker set version = 172, applied_at = now();
