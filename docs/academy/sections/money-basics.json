@@ -28,7 +28,7 @@
           "caption": "An approved payout is deposited to the company's verified bank account through Airwallex after the hold days. A company with no verified account is paid by Interac e-Transfer: a To-do asks for it."
         },
         {
-          "caption": "Each job line in a crew's earnings shows the gross, the platform fee and their net payout.",
+          "caption": "A crew sees its own payout for each job, never what the client pays. Payouts in the staff portal shows both.",
           "points": [
             "The fee is a setting per crew",
             "Financials shows fees and payouts this month"
@@ -98,19 +98,19 @@
           "visual": {
             "kind": "icons",
             "heading": "Crew earnings",
-            "alt": "The gross, the platform fee, the net payout",
+            "alt": "The job, its payout and where the payout is",
             "items": [
               {
                 "icon": "money",
-                "text": "Gross"
+                "text": "The job"
               },
               {
                 "icon": "tag",
-                "text": "Platform fee"
+                "text": "Their payout"
               },
               {
                 "icon": "wallet",
-                "text": "Net payout"
+                "text": "Waiting, approved or sent"
               }
             ]
           }

@@ -19,7 +19,7 @@ export default async function Leads({ searchParams }: { searchParams: Promise<{ 
   const who = WHO.some(([k]) => k === sp.who) ? sp.who! : 'all';
   const status = STATUS.some(([k]) => k === sp.status) ? sp.status! : 'open';
   const mayDash = me.role === 'admin' || me.role === 'sales', dash = mayDash && sp.view === 'dashboard';
-  const views = mayDash && <nav aria-label="Views" className="mb-4 flex flex-wrap gap-1 text-sm">{([['/staff/leads', 'List', !dash], ['/staff/leads?view=dashboard', 'Dashboard', dash]] as const).map(([href, label, on]) => <Link key={href} href={href} aria-current={on ? 'page' : undefined} className={`inline-flex min-h-9 items-center rounded-full px-3 ${on ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-800'}`}>{label}</Link>)}</nav>;
+  const views = mayDash && <nav aria-label="Views" className="mb-4 flex flex-wrap gap-1 text-sm">{([['/staff/leads', 'List', !dash], ['/staff/leads?view=dashboard', 'Dashboard', dash]] as const).map(([href, label, on]) => <Link key={href} href={href} aria-current={on ? 'page' : undefined} className={`inline-flex min-h-9 items-center rounded-full px-3 ${on ? 'bg-primary text-primary-foreground' : 'bg-slate-100 text-slate-800'}`}>{label}</Link>)}</nav>;
   if (dash) {
     let d: LeadDashboardData | null = null, no = '';
     try { d = await door<LeadDashboardData>(me, 'staff_read', 'lead_dashboard', { range: rangeOf(sp.range) }); } catch (e) { no = showable(e); }
@@ -35,8 +35,8 @@ export default async function Leads({ searchParams }: { searchParams: Promise<{ 
       {refused ? <Empty>{refused}</Empty> : (
         <Card title={`${leads.length} lead${leads.length === 1 ? '' : 's'}`}>
           <div className="mb-4 flex flex-wrap gap-x-6 gap-y-2 text-sm">
-            <p className="flex flex-wrap items-center gap-1">{WHO.map(([k, l]) => <Link key={k} href={link(k, status)} aria-current={who === k ? 'true' : undefined} className={`inline-flex min-h-9 items-center rounded-full px-3 ${who === k ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-800'}`}>{l}</Link>)}</p>
-            <p className="flex flex-wrap items-center gap-1">{STATUS.map(([k, l]) => <Link key={k} href={link(who, k)} aria-current={status === k ? 'true' : undefined} className={`inline-flex min-h-9 items-center rounded-full px-3 ${status === k ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-800'}`}>{l}</Link>)}</p>
+            <p className="flex flex-wrap items-center gap-1">{WHO.map(([k, l]) => <Link key={k} href={link(k, status)} aria-current={who === k ? 'true' : undefined} className={`inline-flex min-h-9 items-center rounded-full px-3 ${who === k ? 'bg-primary text-primary-foreground' : 'bg-slate-100 text-slate-800'}`}>{l}</Link>)}</p>
+            <p className="flex flex-wrap items-center gap-1">{STATUS.map(([k, l]) => <Link key={k} href={link(who, k)} aria-current={status === k ? 'true' : undefined} className={`inline-flex min-h-9 items-center rounded-full px-3 ${status === k ? 'bg-primary text-primary-foreground' : 'bg-slate-100 text-slate-800'}`}>{l}</Link>)}</p>
           </div>
           {leads.length === 0 ? <Empty>No leads match. When someone sends a form it shows here within seconds.</Empty> : (
             <Listed id="leads" order="newest" filters={['Asked for', 'Status', 'Owner']} by={leads.map((l) => ({ Name: l.name, Received: when(l.created_at), 'Asked for': l.service ?? (l.form === 'quote' ? 'Quote' : 'Message'), Status: l.status, Owner: l.owner_name ?? 'No owner' }))}><div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Leads">

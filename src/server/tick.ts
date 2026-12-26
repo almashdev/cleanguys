@@ -29,6 +29,8 @@ import { runGreetings, type GreetingRow } from '@almash/kit/greetings/model';
 interface Claimed {
   rows: Array<{ id: string; to_address: string; subject: string; html: string; body_text: string; category: string; attempts: number; unsubscribe_url: string | null; template: string | null; vars: Record<string, unknown>; reply_to: string | null; site_id: string | null }>;
   suppressed: string[]; unsubscribed: string[]; ses_used_today: number; resend_used_today: number;
+  /** why the provider refuses, while mail waits and none left in the last half hour (0188) */
+  refused?: string | null;
   /** partner sites of the claimed rows (0038): name, colour, origin, sender (no-reply@<name>.<root>, 0040), reply address */
   sites?: Record<string, { name: string; color: string; logo?: boolean; origin: string; from: string; email: string; phone: string; legal_name: string; address: string }>;
   settings: { from_name: string; from_address: string; ses_enabled: boolean; transactional_fallback: boolean; ses_daily_cap: number; resend_daily_cap: number; quiet_from: number; quiet_until: number };
@@ -62,9 +64,14 @@ async function ownBrand(): Promise<Brand> {
   return { name: f.business_name, origin: env.siteOrigin, phone: f.support_phone, email: f.support_email, legalName: f.legal_name, address: f.mailing_address, tagline: f.tagline };
 }
 
+const NO_PROVIDER = 'the email service is off, resting or at its limit for the day';
+
 export async function sendOutbox(now = new Date()): Promise<{ sent: number; held: number; failed: number }> {
   const c = await server<Claimed>('outbox_claim', { limit: 50 });
-  if (!c.rows.length) return { sent: 0, held: 0, failed: 0 };
+  if (!c.rows.length) {
+    if (c.refused) throw new Error(`No email left: ${c.refused}`);
+    return { sent: 0, held: 0, failed: 0 };
+  }
   const brand = await ownBrand();
   const subjects = new Map<string, string>();
   // one send per sender: CleanGuys' own mail, and each partner site's mail from its own name with its reply address
@@ -98,10 +105,14 @@ export async function sendOutbox(now = new Date()): Promise<{ sent: number; held
     out.push(...res);
   }
   await server('outbox_result', { outcomes: [
-    ...out.map((o) => ({ id: o.id, status: o.status, subject: subjects.get(o.id), ...('provider' in o ? { provider: o.provider, message_id: o.messageId } : {}), ...('error' in o ? { error: o.error } : {}), ...('retryAt' in o ? { retry_at: o.retryAt } : {}) })),
+    ...out.map((o) => ({ id: o.id, status: o.status, subject: subjects.get(o.id), ...('provider' in o ? { provider: o.provider, message_id: o.messageId } : {}), ...('error' in o ? { error: o.error } : 'reason' in o && o.reason === 'no_provider' ? { error: NO_PROVIDER } : {}), ...('retryAt' in o ? { retry_at: o.retryAt } : {}) })),
     ...unrendered.map((u) => ({ id: u.id, status: 'failed', error: u.error }))
   ] });
-  return { sent: out.filter((o) => o.status === 'sent').length, held: out.filter((o) => o.status === 'held' || o.status === 'retry').length, failed: out.filter((o) => o.status === 'failed').length + unrendered.length };
+  const sent = out.filter((o) => o.status === 'sent').length;
+  const refused = out.flatMap((o) => ((o.status === 'retry' || o.status === 'failed') && 'error' in o && o.error ? [o.error] : o.status === 'held' && o.reason === 'no_provider' ? [NO_PROVIDER] : []));
+  // nothing left and the provider said why: the run failed, so the Admins hear the reason after three in a row
+  if (!sent && refused.length) throw new Error(`No email left: ${refused[0]}`);
+  return { sent, held: out.filter((o) => o.status === 'held' || o.status === 'retry').length, failed: out.filter((o) => o.status === 'failed').length + unrendered.length };
 }
 
 /** Search Console, once a day (the database holds the gate): the pages inspected are this site's own sitemap. */
@@ -113,26 +124,26 @@ async function indexNow(): Promise<void> {
   const q = await server<{ key: string; origin: string; urls: string[] }>('indexnow_claim');
   if (!q.key || !q.urls.length) return;
   const host = new URL(q.origin).host;
-  let ok = false, retry: string | null = null;
+  let ok = false, retry: string | null = null, why = 'no answer';
   try {
     const r = await fetch('https://api.indexnow.org/indexnow', { method: 'POST', headers: { 'content-type': 'application/json; charset=utf-8' }, signal: AbortSignal.timeout(8000),
       body: JSON.stringify({ host, key: q.key, keyLocation: `${q.origin}/indexnow-key.txt`, urlList: q.urls }) });
     ok = r.status === 200 || r.status === 202;
-    retry = r.headers.get('retry-after');
+    retry = r.headers.get('retry-after'); why = `answered ${r.status}`;
   } catch { ok = false; }
   await server('indexnow_result', { ok, retry_after: retry && /^\d+$/.test(retry) ? retry : '', urls: q.urls });
+  if (!ok) throw new Error(`IndexNow: ${why}`);
 }
 
 /** Pro on partner sites (0131): renewals from the card on file, plans that end, answers that were lost. Nothing is charged while cards are off. */
 export const plansDue = () => renewDue(payDb, { charge: paymentsReady() ? planCharge(payments().adapter, payDb) : null });
 
 /** The forecast around the jobs of the next days. A service that does not answer changes nothing: the last forecast
- *  stays until it is a day and a half old, and the run says so instead of failing. */
-export async function readWeather(): Promise<{ stations: number; unread?: string }> {
+ *  stays until it is a day and a half old, and the run is logged as failed. */
+export async function readWeather(): Promise<{ stations: number }> {
   const box = await server<Box | null>('weather_begin');
   if (!box) return { stations: 0 };
-  let stations;
-  try { stations = await forecast(box); } catch (e) { return { stations: 0, unread: e instanceof Error ? e.message.slice(0, 120) : 'no answer' }; }
+  const stations = await forecast(box);
   if (stations.length) await server('weather_save', { stations });
   return { stations: stations.length };
 }
@@ -199,7 +210,7 @@ export const JOBS: readonly Job[] = [
   { name: 'request_waiting', every: 1, run: () => server('job_request_waiting') },
   { name: 'site_check', every: 5, run: siteCheck },
   { name: 'indexnow', every: 5, run: indexNow },
-  { name: 'gsc', every: 30, run: async () => { await syncSearchConsole(); } },
+  { name: 'gsc', every: 30, run: async () => { const r = await syncSearchConsole(); if (r.status === 'error') throw new Error(`Search Console: ${r.error ?? 'no answer'}`); } },
   { name: 'seo_stats', every: 60, run: () => server('job_seo_stats') },
   { name: 'chat_auto_close', every: 15, run: () => server('kit_job_chat_auto_close') },
   { name: 'visitor_purge', dailyAt: '03:10', run: () => server('job_visitor_purge') },

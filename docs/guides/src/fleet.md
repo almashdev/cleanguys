@@ -100,7 +100,7 @@ sort: 13
 
 1. In the phone app, add the **CleanGuys** widget to your Home Screen or Lock Screen. It shows your next job and the offers that wait for an answer. A job that should have started shows as late in the corner. To see your week or only your offers on an iPhone, hold the widget, tap Edit Widget and choose one beside Show.
 2. After you clock in, an iPhone's Lock Screen shows the job timer. A new offer shows how long you have left to answer.
-3. Hold the app icon for **Today**, **Jobs**, **Calendar** and **Earnings**. Tap an alert to open its job.
+3. Hold the app icon for **Today**, **Jobs**, **Calendar** and **Earnings**. Tap an alert to open its job. Between 10 p.m. and 8 a.m. only urgent alerts ring, such as a cancelled job. The others come at 8 a.m.
 4. The phone at the top of a page calls us. The arrows at the left lead to the public pages. A list has its search under its name.
 5. No signal at a job? The jobs you opened before still open, with the address and the checklist. How to get in is not kept on the phone, so read it before you leave. Your steps and photos wait and send when the signal is back. A note needs a signal.
 6. Press **Speak instead of typing** under a long box to say a note or a problem. Read the words before you send.

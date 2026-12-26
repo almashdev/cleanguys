@@ -521,7 +521,9 @@ Object.assign(TEMPLATES, {
     after: ['Want to add something? Reply to this email.'] }),
   client_problem_answered: (v, b) => simple({ kind: 'client', v, b, subject: `Our answer on job ${s(v.job_number)}`, preheader: s(v.answer).slice(0, 90) || 'We looked at your report.', heading: 'Our answer to your report',
     lines: [`We looked at what you told us about job ${s(v.job_number)}.`, s(v.answer, 'Reply to this email and we will explain.')], cta: ['See your job', '/account'], after: ['Not settled yet? Reply to this email and we will keep at it.'] }),
-  client_chat_reply: (v, b) => simple({ kind: 'client', v, b, subject: 'A reply to your chat with CleanGuys', preheader: 'We answered the message you left in the chat.', heading: 'We replied to your chat',
+  client_chat_reply: (v, b) => v.hold ? simple({ kind: 'client', v, b, subject: 'We have your chat message', preheader: 'A person from our team answers you by email.', heading: 'We have your message',
+    lines: ['Thank you for waiting in our chat. Your message is with our team and we have not forgotten it. The answer comes to this address.', 'Reply to this email if you want to add something.'], cta: ['Open the chat', '/'] })
+  : simple({ kind: 'client', v, b, subject: 'A reply to your chat with CleanGuys', preheader: 'We answered the message you left in the chat.', heading: 'We replied to your chat',
     lines: ['You left the chat before we could answer. Here is our reply:', s(v.message), 'Reply to this email, or open the site in the same browser to keep talking in the chat.'], cta: ['Open the chat', '/'] }),
   client_lead_reply: (v, b) => simple({ kind: 'client', v, b, subject: `Your message to ${b.name}`, preheader: 'Here is our answer.', heading: 'We answered your message',
     lines: [s(v.message), 'Reply to this email if you have another question.'], cta: ['Ask for a free quote', '/quote'] }),

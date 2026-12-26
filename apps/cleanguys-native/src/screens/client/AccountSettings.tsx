@@ -1,9 +1,14 @@
 import { useEffect, useState } from 'react';
+import { View } from 'react-native';
 import { Button, Card, Field, H2, P } from '@almash/kit/native-app/ui';
 import { clearRole } from '../../session';
 import { Check, Form, Loaded, Msg, cl, useAct, useLoad } from './parts';
+import { PickField } from '../../ui/fields';
 import { phoneText } from '../../ui/phone';
 import { Title } from '../../ui/title';
+
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const two = (n: number) => String(n).padStart(2, '0');
 
 /** Settings: your details and text choice, and delete my account (the website's /account/settings). */
 export function AccountSettings() {
@@ -11,6 +16,7 @@ export function AccountSettings() {
   const [f, setF] = useState({ name: '', phone: '', address: '', city: '', texts_on: true, birthday: '' }); const [confirm, setConfirm] = useState('');
   useEffect(() => { const c = s.data?.customer; if (c) setF({ name: c.name ?? '', phone: phoneText(c.phone ?? ''), address: c.address ?? '', city: c.city ?? '', texts_on: c.texts_on ?? true, birthday: c.birthday ?? '' }); }, [s.data]);
   const set = (k: 'name' | 'phone' | 'address' | 'city' | 'birthday') => (v: string) => setF((x) => ({ ...x, [k]: v }));
+  const [month = '', day = ''] = f.birthday.split('-');
   return (
     <Loaded s={s}>{(a) => (
       <Form>
@@ -22,9 +28,12 @@ export function AccountSettings() {
           <Check on={f.texts_on} onChange={(v) => setF((x) => ({ ...x, texts_on: v }))}>Text me when it is urgent. A card that did not go through, your crew on the way, your job done. Emails always come.</Check>
           <Field label="Address" value={f.address} onChangeText={set('address')} maxLength={200} autoComplete="street-address" textContentType="streetAddressLine1" />
           <Field label="City" value={f.city} onChangeText={set('city')} maxLength={80} textContentType="addressCity" />
-          {a.rewards?.birthday_percent || a.customer?.birthday ? <Field label="Birthday, month and day (06-15, optional)" value={f.birthday} onChangeText={set('birthday')} maxLength={5} keyboardType="numbers-and-punctuation" autoComplete="off" /> : null}
+          {a.rewards?.birthday_percent || a.customer?.birthday ? <View style={{ gap: 8 }}>
+            <PickField label="Birthday month (optional)" value={month} options={[['', 'None'], ...MONTHS.map((m, i) => [two(i + 1), m] as [string, string])]} onChange={(v) => set('birthday')(v ? `${v}-${day}` : '')} />
+            {month ? <PickField label="Birthday day" value={day} options={Array.from({ length: 31 }, (_, i) => [two(i + 1), String(i + 1)] as [string, string])} onChange={(v) => set('birthday')(`${month}-${v}`)} /> : null}
+          </View> : null}
           <Msg m={save.msg} />
-          <Button title="Save" busy={save.busy} onPress={() => save.run(() => cl.profile(f), s.load)} />
+          <Button title="Save" busy={save.busy} onPress={() => month && !day ? save.say('Choose the day of your birthday too.') : save.run(() => cl.profile(f), s.load)} />
         </Card>
         <Card>
           <H2>Delete my account</H2>

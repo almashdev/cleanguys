@@ -15,7 +15,7 @@ export default async function Kpis({ searchParams }: { searchParams: Promise<{ d
   return (
     <>
       <PageTitle title="Numbers" sub={`The last ${k.days} days.`} />
-      <p className="mb-4 flex gap-1 text-sm">{['7', '30', '90'].map((d) => <Link key={d} href={`/staff/kpis?days=${d}`} className={`inline-flex min-h-9 items-center rounded-full px-3 ${String(k.days) === d ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-800'}`}>{d} days</Link>)}</p>
+      <p className="mb-4 flex gap-1 text-sm">{['7', '30', '90'].map((d) => <Link key={d} href={`/staff/kpis?days=${d}`} className={`inline-flex min-h-9 items-center rounded-full px-3 ${String(k.days) === d ? 'bg-primary text-primary-foreground' : 'bg-slate-100 text-slate-800'}`}>{d} days</Link>)}</p>
       <div className="space-y-6">
         <Card title="Sales"><div className={TILE_GRID}><Tile label="Leads" value={k.leads} /><Tile label="Leads won" value={k.leads_won} /><Tile label="Quotes sent" value={k.quotes_sent} /><Tile label="Quotes accepted" value={k.accept_rate === null || k.accept_rate > 100 ? `${k.quotes_accepted}` : `${k.quotes_accepted} (${k.accept_rate}%)`} /></div></Card>
         <Card title="Jobs and money"><div className={MONEY_GRID}><Tile label="Jobs done" value={k.jobs_done} /><Tile label="Jobs cancelled" value={k.jobs_cancelled} /><Tile label="Work done (value)" value={usd(k.revenue_cents)} /><Tile label="Paid by clients" value={usd(k.paid_cents)} /><Tile label="Tips" value={usd(k.tips_cents)} /><Tile label="Problems reported" value={k.problems_opened} /></div></Card>

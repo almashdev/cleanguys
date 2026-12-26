@@ -17,7 +17,7 @@ export default async function Quotes({ searchParams }: { searchParams: Promise<{
   return (
     <>
       <PageTitle title="Quotes" sub="Build one from a lead. A sent quote expires by itself, after one reminder." />
-      <nav aria-label="Quote filter" className="mb-4 flex flex-wrap gap-2">{FILTERS.map(([k, l]) => <Link key={k} href={`/staff/quotes?status=${k}`} className={`inline-flex min-h-11 items-center rounded-md px-3 text-sm font-semibold ${k === status ? 'bg-slate-900 text-white' : 'border border-slate-300 bg-white text-slate-800'}`}>{l}</Link>)}</nav>
+      <nav aria-label="Quote filter" className="mb-4 flex flex-wrap gap-2">{FILTERS.map(([k, l]) => <Link key={k} href={`/staff/quotes?status=${k}`} className={`inline-flex min-h-11 items-center rounded-md px-3 text-sm font-semibold ${k === status ? 'bg-primary text-primary-foreground' : 'border border-slate-300 bg-white text-slate-800'}`}>{l}</Link>)}</nav>
       <Card title={`${rows.length} quote${rows.length === 1 ? '' : 's'}`}>
         {rows.length === 0 ? <Empty>No quotes here. Open a lead and press Build the quote.</Empty> : (
           <Listed id="quotes" order="newest" filters={['Service', 'Status']} by={rows.map((q) => ({ Client: q.name, Created: when(q.created_at), Service: q.service, Status: q.status === 'pending' ? 'draft' : q.status }))}><ul className="divide-y divide-slate-100">{rows.map((q) => (

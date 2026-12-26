@@ -79,7 +79,7 @@ export function ClientHome() {
               <Text style={{ fontSize: type.body, color: c.text2 }}>{`${visit.service}, job ${visit.job_number}`}</Text>
               {jobStep(visit.status, L.steps) >= 0 ? <Steps steps={L.steps} at={jobStep(visit.status, L.steps)} names={L.job} /> : null}
             </Card> : null}
-            {owed.length ? <P>{`Still to pay: ${money(total)}. See To pay below.`}</P> : null}
+            {owed.length ? <P>{`Still to pay: ${money(total)}. See Still to pay below.`}</P> : null}
           </View>}
           empty={<Empty title="Nothing here" />} />
       );

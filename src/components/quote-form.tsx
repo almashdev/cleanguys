@@ -13,6 +13,8 @@ export interface QuoteFormProps {
   friend?: { code: string; percent: number }
   /** from a seasonal reminder: the last job's service and address (the email and phone stay on the server) */
   again?: { token: string; name: string; address: string; city: string; postal: string; property_type: string }
+  /** the signed-in client: what we know of them, filled in */
+  known?: { email: string; name: string; phone: string; address: string; city: string }
   phone?: string
   phoneDisplay?: string
   /** the page has its own heading (/quote): the form shows no second one */

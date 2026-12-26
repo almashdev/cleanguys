@@ -58,6 +58,7 @@ A list with 8 rows or more has tools above it.
 2. Open **Alerts** to see each one, newest first.
 3. Open an alert, or the page it is about, and it is read on all your devices. **Mark all as read** clears the rest.
 4. When one of you opens a waiting chat, its number goes away for the whole team. It comes back if the visitor writes again before an answer.
+5. When nobody answers a chat for an hour, the visitor gets one short message that we have not forgotten them, and every Admin gets an alert. The chat still waits for your answer.
 
 ## Choose your emails {#notice-prefs}
 > blurb: Which notices also come by email.

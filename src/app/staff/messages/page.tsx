@@ -39,7 +39,7 @@ export default async function Messages({ searchParams }: { searchParams: Promise
             <>
               <ol className="space-y-2">
                 {(open.messages ?? []).map((m, i) => (
-                  <li key={i} className={`max-w-[85%] rounded-lg px-3 py-2 text-sm ${m.direction === 'out' ? 'ml-auto bg-slate-900 text-white' : 'bg-slate-100 text-slate-900'}`}>
+                  <li key={i} className={`max-w-[85%] rounded-lg px-3 py-2 text-sm ${m.direction === 'out' ? 'ml-auto bg-primary text-primary-foreground' : 'bg-slate-100 text-slate-900'}`}>
                     <p className="break-words">{m.body}</p><p className={`mt-1 text-xs ${m.direction === 'out' ? 'text-slate-300' : 'text-slate-700'}`}>{when(m.at)}</p>
                   </li>
                 ))}
