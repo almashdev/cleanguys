@@ -23,7 +23,7 @@ vi.mock('./staff', () => ({
   }
 }));
 
-import { ACTS, READS, mobileModule as mod, readParams } from './staff-ops';
+import { ACTS, copyFor, READS, mobileModule as mod, readParams } from './staff-ops';
 import { MOBILE_ROUTES, matchRoute } from '../contract';
 
 const call = async (path: string, body: unknown) => {
@@ -51,7 +51,7 @@ describe('reads', () => {
     expect(readParams('visitors', { view: 'history' })).toEqual({ view: 'history' });
     expect(readParams('visitors', { view: 'all' })).toEqual({ view: 'live' });
     expect(readParams('search', { q: 'ab\ncd' })).toEqual({});
-    expect(Object.keys(READS).length).toBe(18);
+    expect(Object.keys(READS).length).toBe(19);
     expect(READS.live_map).toMatchObject({ call: 'staff_read', name: 'live_map' });
   });
   it('run the door read the site page runs, with the caller as the person', async () => {
@@ -109,6 +109,12 @@ describe('actions', () => {
     m.me.grace = true; m.door.mockClear();
     expect((await call('/staff/ops/act', { name: 'agentDesk', params: { action: 'switch', role: 'sales', on: true } })).status).toBe(503);
     expect(m.door).not.toHaveBeenCalled();
+  });
+  it('prices of companies come with the words of the page', () => {
+    const q = { id: 'q1', supplier: 'North Crew', currency: 'CAD', unit_price: 450, price_terms: null, moq: null, lead_time: '3 days', verified: true, best: true, ended: null }, item = { id: 'i', title: 'Gutters', work: true, quantity: null, quotes: [q, { ...q, id: 'q2', best: false, verified: false }, { ...q, id: 'q3', best: false, unit_price: null }] };
+    const lines = copyFor('sourcing', { items: [item], suppliers: [] }).lines as Record<string, { price: string; state: string | null; line: string }>;
+    expect(lines.q1!.price).toMatch(/450/); expect(lines.q1!.state).toBeTruthy(); expect(lines.q1!.line).toBe('3 days');
+    expect(lines.q2!.state).toBe('To confirm'); expect(lines.q3).toEqual({ price: 'No price', state: null, line: '3 days' });
   });
   it('remind a signer and withdraw a document, and say when the email did not go out', async () => {
     m.sign.mockResolvedValue({ ok: true });

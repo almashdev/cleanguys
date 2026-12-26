@@ -34,6 +34,7 @@ export const STAFF_MENU: readonly MenuGroup[] = [
     { href: '/staff/schedule', label: 'Schedule', roles: ALL },
     { href: '/staff/incidents', label: 'Problems', roles: RUN },
     { href: '/staff/subcontractors', label: 'Subcontractors', roles: ALL },
+    { href: '/staff/supplier-prices', label: 'Supplier prices', roles: ['admin', 'dispatch', 'finance'] },
     { href: '/staff/check-ins', label: 'Check-ins', roles: RUN }
   ] },
   { title: 'Money', items: [

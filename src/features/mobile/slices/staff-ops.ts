@@ -13,6 +13,7 @@ import { bugReportRoute, bugShot, storeBugReport } from '@/server/bug-report';
 import { addCompanyDocumentVersion } from '@/server/company-document-file';
 import { liveMapFor } from '@/server/live-map';
 import { gridCounts } from '@/server/grid';
+import { bestText, priceText, termLabel, totalText, type QuoteBoard } from '@almash/kit/supplier-quotes';
 import { signDocs } from '@/server/sign-docs';
 import { learn } from '@/features/learn/server';
 import { BUCKET, COPY, KINDS, sla, wait } from '@/features/staff-ops/copy';
@@ -52,6 +53,7 @@ export const READS: Record<string, Read> = {
   live_map: { call: 'staff_read', name: 'live_map', copy: 'visitors' },
   seo: { call: 'staff_read', name: 'seo', copy: 'seo' },
   sign_docs: { call: 'staff_read', name: 'sign_docs', copy: 'documents', keys: { q: /^[^\u0000-\u001f]{0,60}$/ }, defaults: { q: '' } },
+  sourcing: { call: 'staff_read', name: 'sourcing', copy: 'supplierPrices' },
   sign_doc: { call: 'staff_read', name: 'sign_doc', copy: 'documents', keys: { id: UUID }, defaults: { id: '' } },
   company_documents: { call: 'admin_read', name: 'company_documents', copy: 'companyDocuments' }
 };
@@ -66,6 +68,9 @@ export function copyFor(name: string, d: unknown): Record<string, unknown> {
   if (name === 'company_documents') c.kinds = KINDS;
   // where each document stands, in the site's words (kit sign-docs)
   if (name === 'sign_docs') c.lines = Object.fromEntries((d as DocRow[]).map((x) => [x.id, { state: STATE_WORD[x.state], line: stateLine(x, 'America/Toronto') }]));
+  // each price in the words of the page: the price, what it includes and the best one
+  if (name === 'sourcing') c.lines = Object.fromEntries((d as QuoteBoard).items.flatMap((i) => i.quotes.map((q) => [q.id, { price: priceText(q) ?? 'No price', state: q.best ? bestText(q, i) : q.ended ? 'Price ended' : !q.verified && q.unit_price !== null ? 'To confirm' : null,
+    line: [q.price_terms && !i.work ? termLabel(q.price_terms) : null, !i.work ? totalText(q, i.quantity) : null, q.lead_time].filter(Boolean).join(', ') }])));
   if (name === 'sign_doc') { const x = d as DocView; c.lines = { [x.id]: { state: STATE_WORD[x.state], line: stateLine(x, 'America/Toronto') } }; }
   return c;
 }

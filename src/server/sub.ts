@@ -3,6 +3,7 @@ import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { cache } from 'react';
 import { randomToken, sha256 } from '@almash/kit/auth';
+import type { Track } from '@almash/kit/steps';
 import { checkUpload, RULES, storageKey } from '@almash/kit/security';
 import { env } from '@/lib/env';
 import { server } from '@/lib/db';
@@ -38,6 +39,8 @@ export interface SubHome {
   company: { id: string; name: string; status: string; paused_reason: string | null; contact_name: string | null; legal_name: string | null; business_number: string | null; phone: string | null; email: string;
     address: string | null; city: string | null; postal: string | null; services: string[]; areas: string[]; rating: number | null; review_count: number | null; agreement_signed_at: string | null };
   steps: Record<'details' | 'services' | 'insurance' | 'wsib' | 'payouts' | 'agreement', boolean>;
+  /** Its guided steps while it joins (0182), else null. */
+  track: Track | null;
   documents: Array<{ id: string; kind: string; expires_on: string; status: string; note: string | null; created_at: string; key: string }>;
   payouts_account: { payouts_enabled: boolean; details_submitted: boolean; currently_due: string[] } | null;
   offers: Array<SubJobRow & { offer_id: string; mode: string; offer_payout_cents: number; expires_at: string }>;

@@ -21,6 +21,13 @@ export const STAFF_NOTES: ReleaseNote[] = [
       'Dispatch: a crew with no signal still opens the jobs it opened before, with the address and the checklist. How to get in is not kept on the phone, so they read it before they leave.',
       'Clients see their jobs with no signal too, with the time they were loaded. Paying waits for a signal.'
     ] },
+  { release: 'p2026-12-26-suppliers', date: '2026-12-26', summary: 'Subcontractors join step by step, and their prices stand side by side.',
+    items: [
+      'A company that joins sees the one thing to do now, why and how long it takes. It gets a reminder email after 2, 5 and 10 days. After the last one, Dispatch gets a To do to call.',
+      'Dispatch: the page of a company shows whose turn it is, what is missing and what to say. Press Email a reminder, once a day.',
+      'Dispatch, Finance and Admin: Supplier prices compares what companies ask for one job. Paste an email or add a PDF, check what the page read, then confirm the price.',
+      'Admin: make one company the first choice. It is offered each new job it can do. A company you choose by hand stays.'
+    ] },
   { release: 'p2026-12-26-sign-docs', date: '2026-12-26', summary: 'Send any PDF to be signed, and get it back with its certificate.',
     items: [
       'Sales, Dispatch, Finance and Admin: open Documents to sign, add a PDF and up to 10 people. Type a name to find a client, a subcontractor or a referral partner. The page finds the places to fill in and to sign.',

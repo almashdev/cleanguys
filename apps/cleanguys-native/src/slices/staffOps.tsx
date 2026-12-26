@@ -8,6 +8,7 @@ import { StaffBugReports } from '../screens/staff-ops/StaffBugReports';
 import { StaffNoAccess } from '../screens/staff-ops/StaffNoAccess';
 import { StaffDocument } from '../screens/staff-ops/StaffDocument';
 import { StaffDocuments } from '../screens/staff-ops/StaffDocuments';
+import { StaffSupplierPrices } from '../screens/staff-ops/StaffSupplierPrices';
 import { StaffCompanyDocuments } from '../screens/staff-ops/StaffCompanyDocuments';
 import { StaffSeo } from '../screens/staff-ops/StaffSeo';
 import { StaffMessages } from '../screens/staff-ops/StaffMessages';
@@ -38,6 +39,7 @@ export const slice: Slice = {
     StaffAgents: { title: 'Agents', Component: g(() => <StaffAgents />) },
     StaffBugReports: { title: 'Bug reports', Component: g((p) => <StaffBugReports {...p} />) },
     StaffNoAccess: { title: 'No access', Component: g(() => <StaffNoAccess />) },
+    StaffSupplierPrices: { title: 'Supplier prices', Component: g(() => <StaffSupplierPrices />) },
     StaffDocuments: { title: 'Documents to sign', Component: g(() => <StaffDocuments />) },
     StaffDocument: { title: 'Document to sign', Component: g((p) => <StaffDocument {...p} />) },
     StaffCompanyDocuments: { title: 'Company documents', Component: g(() => <StaffCompanyDocuments />) },
@@ -57,7 +59,7 @@ export const slice: Slice = {
     StaffVisitors: { title: 'Visitors', Component: g((p) => <StaffVisitors {...p} />) }
   },
   links: {
-    '/staff/unanswered': 'StaffUnanswered', '/staff/agents': 'StaffAgents', '/staff/bug-reports': 'StaffBugReports', '/staff/no-access': 'StaffNoAccess', '/staff/company-documents': 'StaffCompanyDocuments', '/staff/documents': 'StaffDocuments', '/staff/documents/:id': 'StaffDocument', '/staff/seo': 'StaffSeo',
+    '/staff/unanswered': 'StaffUnanswered', '/staff/agents': 'StaffAgents', '/staff/bug-reports': 'StaffBugReports', '/staff/no-access': 'StaffNoAccess', '/staff/company-documents': 'StaffCompanyDocuments', '/staff/documents': 'StaffDocuments', '/staff/supplier-prices': 'StaffSupplierPrices', '/staff/documents/:id': 'StaffDocument', '/staff/seo': 'StaffSeo',
     '/staff/messages': 'StaffMessages', '/staff/work-chats': 'StaffWorkChats', '/staff/chat': 'StaffChat', '/staff/todos': 'StaffTodos', '/staff/data-checks': 'StaffDataChecks', '/staff/search': 'StaffSearch',
     '/staff/games': 'StaffGames', '/staff/guide': 'StaffGuide', '/staff/live': 'StaffLive', '/staff/alerts': 'StaffAlerts', '/staff/academy': 'StaffAcademy', '/staff/academy/:slug': 'StaffAcademySection', '/staff/visitors': 'StaffVisitors'
   }

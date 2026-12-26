@@ -1,4 +1,5 @@
 import { Linking, View } from 'react-native';
+import { actionWords, fillScript, progressWords, waitsOn, type Track } from '@almash/kit/steps';
 import { Button, Card, P } from '@almash/kit/native-app/ui';
 import { Empty } from '../../ui/rows';
 import { phoneText } from '../../ui/phone';
@@ -8,7 +9,7 @@ import type { ScreenProps } from '../../slice';
 import { useGo } from '../../nav';
 import { ActForm, Facts, FilePhoto, Go, Page, Pill, Section, useMe, useRead, when } from './parts';
 import { DataChecks, type Issue } from './DataCheckPopup';
-import { FLAG_KINDS, SEVERITY, STATUS_WORDS, STEP_LABEL, docLabel } from './labels';
+import { FIRST_WORDS, FLAG_KINDS, SEVERITY, STATUS_WORDS, STEP_LABEL, docLabel } from './labels';
 import { shortDay } from '../../ui/month';
 
 // The site's /staff/subcontractors/[id]: one company. Answer the application, check its documents, its flags, jobs,
@@ -22,7 +23,7 @@ interface Sub {
   ratings: Array<{ stars: number; by: string; note: string | null; job_number: string | null; created_at: string }>;
   flags: Array<{ id: string; kind: string; severity: string; note: string; status: string; answer: string | null; created_at: string; job_number: string | null; raised_by: string }>;
   payouts: Array<{ id: string; job_number: string; payout_cents: number; status: string; created_at: string }>;
-  data_checks: Issue[]; source: string | null; source_campaign: string | null; referred_by: string | null;
+  data_checks: Issue[]; source: string | null; source_campaign: string | null; referred_by: string | null; first_choice?: boolean; track?: Track | null;
 }
 
 export function StaffSub({ params }: ScreenProps) {
@@ -30,9 +31,9 @@ export function StaffSub({ params }: ScreenProps) {
   const r = useRead<Sub | null>('sub', { id: params.id ?? '' }); const s = r.data;
   if (!s) return <Page title="Subcontractor" loading={r.loading} error={r.error ?? (r.loading ? null : 'That company was not found.')} reload={r.reload} />;
   const dispatch = me?.role === 'admin' || me?.role === 'dispatch';
-  const done = () => r.reload();
+  const done = () => r.reload(); const t = s.track, now = t?.stages.find((x) => x.state === 'current');
   return (
-    <Page title={s.name} sub={`${STATUS_WORDS[s.status] ?? s.status}${s.paused_reason ? `: ${s.paused_reason}` : ''} · applied ${when(s.applied_at)}${s.rating ? ` · ${Number(s.rating).toFixed(1)} of 5 from ${s.review_count}` : ''}`}>
+    <Page title={s.name} sub={`${STATUS_WORDS[s.status] ?? s.status}${s.first_choice && s.status === 'active' ? ', first choice for new jobs' : ''}${s.paused_reason ? `: ${s.paused_reason}` : ''} · applied ${when(s.applied_at)}${s.rating ? ` · ${Number(s.rating).toFixed(1)} of 5 from ${s.review_count}` : ''}`}>
       {s.source || s.referred_by ? <P quiet>{`Came from: ${s.source ?? 'not known'}${s.source_campaign ? ` (listing ${s.source_campaign})` : ''}${s.referred_by ? ` · referred by ${s.referred_by}` : ''}`}</P> : null}
       <DataChecks issues={s.data_checks ?? []} who={s.name}>
         {(s.data_checks ?? []).filter((i) => i.severity === 'warning').map((i) => (
@@ -47,6 +48,14 @@ export function StaffSub({ params }: ScreenProps) {
           <P quiet>Approve and the company is emailed to sign in and finish onboarding. Decline and it is emailed your reason.</P>
           <ActForm name="decideSub" label="Approve to onboard" hidden={{ id: s.id, decision: 'approve' }} onDone={done} />
           <ActForm name="decideSub" label="Decline" kind="quiet" hidden={{ id: s.id, decision: 'decline' }} onDone={done} fields={[{ k: 'reason', label: 'Reason the applicant reads', max: 500 }]} />
+        </Section>) : null}
+      {t && now ? (
+        <Section title="Joining" i={0}>
+          <P>{`${waitsOn(t.actor, 'staff', 'CleanGuys').replace('the owner', 'the company')}. ${actionWords(now, 'staff')}`}</P>
+          <P quiet>{`${progressWords(t)}. At this step: ${t.days_in_stage} day${t.days_in_stage === 1 ? '' : 's'}.`}</P>
+          {now.blockers.length ? <P quiet>{`Still missing: ${now.blockers.join(', ')}`}</P> : null}
+          {t.actor === 'owner' ? <P quiet>{`When you call: ${fillScript(now.call_script, { first_name: (s.contact_name ?? '').split(' ')[0] || 'there' })}`}</P> : null}
+          {t.actor === 'owner' && dispatch ? <ActForm name="nudgeCrew" label="Email a reminder" kind="quiet" hidden={{ id: s.id }} onDone={done} /> : null}
         </Section>) : null}
       <Section title="Onboarding" right={<Pill value={s.status === 'pending' ? 'applied' : s.status} />} i={1}>
         {Object.entries(s.steps).map(([k, ok]) => <P key={k}>{`${ok ? '✓' : '○'} ${STEP_LABEL[k] ?? k}: ${ok ? 'done' : 'not yet'}`}</P>)}
@@ -92,7 +101,12 @@ export function StaffSub({ params }: ScreenProps) {
             : <ActForm name="setSubStatus" label="Pause offers" kind="quiet" hidden={{ id: s.id, status: 'paused' }} onDone={done} fields={[{ k: 'reason', label: 'Reason the company reads', max: 300 }]} />}
           {me?.role === 'admin' && s.status !== 'suspended' ? <ActForm name="setSubStatus" label="Suspend (ends its sign-in)" kind="quiet" hidden={{ id: s.id, status: 'suspended' }} onDone={done} fields={[{ k: 'reason', label: 'Reason', max: 300 }]} /> : null}
         </Section>) : null}
-      {s.decline_reason ? <Section title="Declined" i={9}><P>{`${s.decline_reason}${s.decided_by ? ` (${s.decided_by})` : ''}`}</P></Section> : null}
+      {me?.role === 'admin' && (s.status === 'active' || s.first_choice) ? (
+        <Section title="First choice" i={9}>
+          <P quiet>{FIRST_WORDS(!!s.first_choice, s.status === 'active')}</P>
+          <ActForm name="firstCrew" label={s.first_choice ? 'No first choice' : 'Make it the first choice'} kind="quiet" hidden={{ id: s.id, on: String(!s.first_choice) }} onDone={done} />
+        </Section>) : null}
+      {s.decline_reason ? <Section title="Declined" i={10}><P>{`${s.decline_reason}${s.decided_by ? ` (${s.decided_by})` : ''}`}</P></Section> : null}
     </Page>
   );
 }

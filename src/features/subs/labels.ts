@@ -11,3 +11,7 @@ export const docLabel = (k: string) => (k === 'wsib' ? 'WSIB proof' : 'Insurance
 /** A private file in the staff portal (staff only) or the subcontractor portal (its own files only). */
 export const staffFile = (key: string) => `/staff/files/${key}`;
 export const subFile = (key: string) => `/subcontractor/files/${key}`;
+/** What the first choice does, as its page says it. */
+export const FIRST_WORDS = (first: boolean, active: boolean) => (first && !active ? 'It is the first choice, but it gets no jobs until it is active again.'
+  : first ? 'Each new job it can do is offered here first, at the standard payout. Dispatch can still choose another company.'
+  : 'It is then offered each new job it can do, at the standard payout, before Dispatch offer it to others. A company chosen by hand stays.');

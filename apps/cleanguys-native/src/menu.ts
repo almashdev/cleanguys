@@ -35,14 +35,14 @@ const INVESTOR: Group[] = [{ title: 'Investor portal', items: [i('/investor', 'H
 
 const ICON: Record<string, IconName> = {
   '/staff': 'home', '/staff/todos': 'todo', '/staff/live': 'today', '/staff/unanswered': 'alert', '/staff/messages': 'chat', '/staff/chat': 'chat', '/staff/search': 'search', '/staff/leads': 'user', '/staff/listings': 'map', '/staff/social': 'globe',
-  '/staff/quotes': 'quote', '/staff/jobs': 'jobs', '/staff/schedule': 'calendar', '/staff/subcontractors': 'crew', '/staff/reviews': 'star', '/staff/company-documents': 'folder', '/staff/documents': 'quote', '/staff/check-ins': 'phone', '/staff/incidents': 'alert', '/staff/kpis': 'chart',
+  '/staff/quotes': 'quote', '/staff/jobs': 'jobs', '/staff/schedule': 'calendar', '/staff/subcontractors': 'crew', '/staff/reviews': 'star', '/staff/company-documents': 'folder', '/staff/documents': 'quote', '/staff/supplier-prices': 'money', '/staff/check-ins': 'phone', '/staff/incidents': 'alert', '/staff/kpis': 'chart',
   '/staff/payments': 'money', '/staff/tips': 'gift', '/staff/payouts': 'money', '/staff/accounting': 'chart', '/staff/approvals': 'check', '/staff/disputes': 'shield', '/staff/data-checks': 'check', '/staff/visitors': 'globe', '/staff/seo': 'search', '/staff/games': 'gift',
   '/staff/alerts': 'bell', '/staff/guide': 'book', '/staff/academy': 'star', '/staff/work-chats': 'chat', '/staff/bug-reports': 'tools', '/admin': 'chart', '/staff/promos': 'gift', '/staff/gift-cards': 'gift', '/staff/referrals': 'user'
 };
 const STAFF_GROUPS: Array<[string, string[]]> = [
   ['Now', ['/staff', '/staff/todos', '/staff/live', '/staff/unanswered', '/staff/messages', '/staff/chat', '/staff/alerts', '/staff/search']],
   ['Leads and quotes', ['/staff/leads', '/staff/quotes', '/staff/documents', '/staff/referrals', '/staff/visitors', '/staff/reviews']],
-  ['Jobs and crews', ['/staff/jobs', '/staff/schedule', '/staff/subcontractors', '/staff/check-ins', '/staff/incidents', '/staff/data-checks']],
+  ['Jobs and crews', ['/staff/jobs', '/staff/schedule', '/staff/subcontractors', '/staff/supplier-prices', '/staff/check-ins', '/staff/incidents', '/staff/data-checks']],
   ['Money', ['/staff/payments', '/staff/payouts', '/staff/approvals', '/staff/disputes', '/staff/accounting', '/staff/kpis', '/staff/tips', '/staff/gift-cards', '/admin']],
   ['Growth', ['/staff/listings', '/staff/social', '/staff/seo', '/staff/games', '/staff/promos']],
   ['Team and help', ['/staff/work-chats', '/staff/guide', '/staff/academy', '/staff/company-documents', '/staff/bug-reports']]

@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { ActionForm } from '@/features/staff/ActionForm';
 import { Card, Empty, Pill, when } from '@/features/staff/ui';
 import { door } from '@/lib/db';
@@ -37,6 +38,7 @@ export async function JobSubs({ me, job }: { me: Staff; job: { id: string; statu
             <label className="text-sm font-semibold">Payout ($)<input name="payout" inputMode="decimal" className={`${input} w-32`} /></label>
           </ActionForm>
         </div>) : null}
+      {offerable && me.role !== 'sales' ? <p className="mt-4 text-sm"><Link className="inline-flex min-h-11 items-center underline" href={`/staff/supplier-prices?job=${job.id}`}>Compare what companies ask for this job</Link></p> : null}
       {s.offers.length ? (
         <><h3 className="mt-4 text-sm font-bold">Offers</h3>
           <ul className="mt-1 space-y-1 text-sm" data-testid="job-offers">{s.offers.map((o) => <li key={o.id}>{o.company} · {o.mode === 'assigned' ? 'assigned' : 'first come'} · {dollars(o.payout_cents)} · <Pill value={o.status} />{o.status === 'open' ? ` · until ${when(o.expires_at)}` : ''}{o.reason ? ` · ${o.reason}` : ''}</li>)}</ul></>) : null}

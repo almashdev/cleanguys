@@ -60,8 +60,9 @@ test('a company applies, is approved, signs in, takes an offer, finishes the job
   await page.goto(lastSignInLink(email));
   await page.getByRole('button', { name: 'Sign in' }).click();
   await page.waitForURL((u) => u.pathname === '/subcontractor');
-  await expect(page.getByRole('link', { name: 'Continue setting up' })).toBeVisible();
+  await expect(page.getByTestId('steps-card').getByRole('link', { name: 'Do it now' })).toBeVisible();
   await expectAccessible(page, 'the subcontractor home');
+  if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/crew-home-${page.viewportSize()!.width}.png`, fullPage: true });
   await page.goto('/subcontractor/onboarding');
   await page.getByLabel('Legal business name').fill(`${company} Inc.`);
   await page.getByLabel('Business address').fill('1 Test Road');
