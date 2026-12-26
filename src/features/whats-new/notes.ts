@@ -9,6 +9,12 @@ export const STAFF_NOTES: ReleaseNote[] = [
       'Sales: a form a visitor started and did not send is now a lead, Unfinished form. Reach out once and offer to finish it with them. It starts when an Admin approves the new privacy policy.',
       'Admins: Agent switches lists what each agent changed, with Undo.'
     ] },
+  { release: 'p2026-12-26-lists', date: '2026-12-26', summary: 'Every long list can be searched, filtered and sorted.',
+    items: [
+      'Everyone: a list with 8 rows or more has a box to find a row, filters such as Status, Service or Crew, and a sort.',
+      'Your sort stays yours, on every device. Your filters stay on this device until you press Show all.',
+      'A long list opens with 50 rows. Press the line at its foot to see the rest.'
+    ] },
   { release: 'p2026-12-26d', date: '2026-12-26', summary: 'Say it instead of typing it, in the phone app.',
     items: [
       'Everyone: under each long box in the app, press Speak instead of typing and read the words before you save. This needs the next version from the store.',

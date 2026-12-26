@@ -53,6 +53,7 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
       {l.repeats?.length ? <p className="mb-6 text-sm" role="status">This person wrote again: {l.repeats.map((r, i) => <Link key={r.id} className="mr-2 underline" href={`/staff/leads/${r.id}`}>repeat {i + 1}, {when(r.created_at)}</Link>)}</p> : null}
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="min-w-0 space-y-6 lg:col-span-2">
+          {/* density-allow: most cards show only at their own step of the lead */}
           <Card title="Next step" action={<Pill value={l.status} />}>
             {l.owner_id ? <p className="mb-3 text-sm text-slate-700">Owner: {l.owner_name}</p> : <div className="mb-4"><ActionForm action={claimLead} label="Take this lead" hidden={{ id: l.id }} /></div>}
             {l.phone && l.owner_id ? <div className="mb-4"><ActionForm action={callLead} label="Call on the shared line" hidden={{ id: l.id }} /></div> : null}

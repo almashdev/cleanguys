@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { Card, Empty, PageTitle, Pill, when } from '@/features/staff/ui';
+import { Listed } from '@almash/kit/list/listed';
 import { door, Refusal } from '@/lib/db';
 import { dollars } from '@/lib/money';
 import { requireStaff } from '@/server/session';
@@ -14,11 +15,11 @@ export default async function Disputes() {
   try { rows = await door<Row[]>(me, 'staff_read', 'disputes'); } catch (e) { if (e instanceof Refusal) return <Empty>{e.message}</Empty>; throw e; }
   return (
     <>
-      <PageTitle title="Disputes" sub="Each dispute has an evidence pack built from the job: the signed agreement, photos, the clock record, every charge with its evidence and the notices sent. Open a dispute from the job page." />
+      <PageTitle title="Disputes" sub="Each has an evidence pack built from the job. Open a dispute from the job page." />
       <Card title={`Disputes (${rows.length})`}>
-        {rows.length === 0 ? <Empty>No dispute. A card dispute from the payment processor appears here by itself.</Empty> : <ul className="divide-y divide-slate-100 text-sm" data-testid="disputes">{rows.map((r) => (
+        {rows.length === 0 ? <Empty>No dispute. A card dispute from the payment processor appears here by itself.</Empty> : <Listed id="disputes" filters={['Kind', 'Status', 'Reason']} by={rows.map((r) => ({ Dispute: r.number, Kind: KIND[r.variant] ?? r.variant, Status: r.status, Reason: r.reason }))}><ul className="divide-y divide-slate-100 text-sm" data-testid="disputes">{rows.map((r) => (
           <li key={r.id} className="flex flex-wrap items-center gap-3 py-3"><Link className="font-semibold underline" href={`/staff/disputes/${r.id}`}>{r.number}</Link><Pill value={r.status} />
-            <span>{KIND[r.variant] ?? r.variant} · job {r.job_number} · {r.reason.replace(/_/g, ' ')}{r.amount_cents ? ` · ${dollars(r.amount_cents)}` : ''}</span><span className="text-slate-700">{r.due_at ? `due ${when(r.due_at)}` : 'no due date'}</span></li>))}</ul>}
+            <span>{KIND[r.variant] ?? r.variant} · job {r.job_number} · {r.reason.replace(/_/g, ' ')}{r.amount_cents ? ` · ${dollars(r.amount_cents)}` : ''}</span><span className="text-slate-700">{r.due_at ? `due ${when(r.due_at)}` : 'no due date'}</span></li>))}</ul></Listed>}
       </Card>
     </>
   );
