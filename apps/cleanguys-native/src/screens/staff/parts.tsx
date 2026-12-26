@@ -4,6 +4,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { AppState, Pressable, Switch, Text, View } from 'react-native';
 import { dayClockTo } from '@almash/kit/time';
+import { Done as Sent } from '@almash/kit/native-app/Done';
 import { Badge, Button, Card, Field, H1, H2, Note, P, Photo, Pressy, Reveal, Skeleton, success } from '@almash/kit/native-app/ui';
 import { Screen } from '../../guide-scroll';
 import { PullList } from '../../ui/pull-list';
@@ -223,7 +224,7 @@ export function ActForm({ name, label, hidden = {}, fields = [], kind = 'primary
     <Fold on={folds} label={label}><View style={{ gap: space.m }}>
       <FormFields fields={fields} values={values} set={set} />
       {guide ? <GuideTarget name={guide}><Button title={label} kind={kind} busy={busy} onPress={go} /></GuideTarget> : <Button title={label} kind={folds ? 'primary' : kind} busy={busy} onPress={go} />}
-      {msg ? <Note kind={msg.ok ? 'ok' : 'bad'}>{msg.text}</Note> : null}
+      {msg?.ok ? <Sent tap={false}>{msg.text}</Sent> : msg ? <Note kind="bad">{msg.text}</Note> : null}
       {free.length ? <><P quiet>Free instead. A tap fills the form; nothing is saved until you press the button.</P>{free.map((f) => <Button key={f.label} kind="quiet" title={f.label} onPress={() => { setValues((o) => ({ ...o, ...f.set })); setFree([]); setMsg(null); }} />)}</> : null}
       <ConfirmSheet ask={ask?.c ?? null} busy={busy} onCancel={() => setAsk(null)} onConfirm={() => { if (ask) send(confirmed(ask.params, ask.c) as Params); }} />
     </View></Fold>

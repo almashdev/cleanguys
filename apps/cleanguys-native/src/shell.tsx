@@ -9,6 +9,7 @@ import { All } from './screens/All';
 import { TabShown } from './shown';
 import type { Tab } from './slice';
 import { allPortals } from './slices';
+import { SavedLine } from '@almash/kit/native-app/saved-files';
 import { ScreenGuard } from '@almash/kit/native-app/problem';
 import { Icon } from './ui/icons';
 import { useShape } from './ui/layout';
@@ -50,7 +51,7 @@ export function Shell({ roles, fns }: { roles: string[]; fns: string[] }) {
       <View style={{ flex: 1, paddingLeft: rail ? 0 : insets.left, paddingRight: insets.right }}>
         <WithTabs value>{mounted.map((t) => (
           <View key={`${view}-${t.id}`} style={{ flex: 1, display: t.id === tab.id ? 'flex' : 'none' }}>
-            <TabShown.Provider value={t.id === tab.id}><BarFrame at={{ tab: `${view}:${t.id}` }} title={view === 'public' && t.id === 'home' ? VIEW_LABEL.public : t.label} extra={{ portals }}><ScreenGuard>{t.render()}</ScreenGuard></BarFrame></TabShown.Provider>
+            <TabShown.Provider value={t.id === tab.id}><BarFrame at={{ tab: `${view}:${t.id}` }} title={view === 'public' && t.id === 'home' ? VIEW_LABEL.public : t.label} extra={{ portals }}><SavedLine /><ScreenGuard>{t.render()}</ScreenGuard></BarFrame></TabShown.Provider>
           </View>
         ))}</WithTabs>
       </View>
