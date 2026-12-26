@@ -3,10 +3,12 @@ import type { ScrollRef } from './rn-types';
 import { ActivityIndicator, Animated, AppState, Easing, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Button, Field, Note, P, Pressy } from '@almash/kit/native-app/ui';
 import { motion, radius, space, type, useTheme } from '@almash/kit/native-app/theme';
+import { ChatCards, ChatChoices, useChatScroll } from '@almash/kit/native-app/ChatCards';
+import { useChatUi } from '@almash/kit/chat/use-chat-ui';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CHAT, POLL_CLOSED_MS, POLL_OPEN_MS, askContact, chatTitle, contactBody, emptyChat, extrasApi, mergeChat, shownMessages, validChatToken, type ChatState, type Poll } from './api/extras';
 import { chatToken, keepChatToken, visitorId } from './local';
-import { api } from './session';
+import { api, apiBase } from './session';
 import { SHEET } from './ui/shape';
 import { offerChat } from './top-bar';
 
@@ -16,7 +18,7 @@ import { offerChat } from './top-bar';
 // while the app is in the background. The same server (rules agent, the site's facts, a person for the rest) answers.
 const x = extrasApi(api.call);
 
-export function ChatLauncher({ page }: { page: string }) {
+export function ChatLauncher({ page, openPage }: { page: string; openPage: (path: string) => void }) {
   const { c, reduce } = useTheme();
   const insets = useSafeAreaInsets();
   const [open, setOpen] = useState(false);
@@ -53,7 +55,6 @@ export function ChatLauncher({ page }: { page: string }) {
     const t = setInterval(tick, open ? POLL_OPEN_MS : POLL_CLOSED_MS);
     return () => { stop = true; clearInterval(t); };
   }, [token, open, active, merge]);
-  useEffect(() => { log.current?.scrollToEnd({ animated: !reduce }); }, [s.msgs.length, s.typing, reduce]);
 
   const ensure = async (): Promise<string | null> => {
     if (sRef.current.token) return sRef.current.token;
@@ -64,17 +65,19 @@ export function ChatLauncher({ page }: { page: string }) {
     return p.token;
   };
   const post = async (body: Record<string, unknown>): Promise<Poll | null> => { const r = await x.chat(body).catch(() => null); return r?.ok ? r.data : null; };
+  const { hello, tastes, taste, choices } = useChatUi({ post, token, msgs: s.msgs, status: s.status, open, page: () => page, onError: setError });
+  const { place, follow } = useChatScroll(log, s.msgs, `${open}:${s.typing}`, !reduce);
 
-  const send = async () => {
-    const t = text.trim();
+  const send = () => say(text.trim(), true);
+  const say = async (t: string, typed = false) => {
     if (!t || busy) return;
     setBusy(true); setError('');
     const tok = await ensure();
     if (!tok) { setBusy(false); return; }
     setS((cur) => ({ ...cur, msgs: [...cur.msgs, { id: -Date.now(), sender: 'visitor', body: t }] }));
-    setText('');
+    if (typed) setText('');
     const p = await post({ action: 'send', token: tok, text: t, after: sRef.current.last });
-    if (p) merge(p); else { setError(CHAT.notSent); setText(t); }
+    if (p) merge(p); else { setError(CHAT.notSent); if (typed) setText(t); }
     setBusy(false);
   };
   const person = async () => { const tok = await ensure(); if (tok) { const p = await post({ action: 'person', token: tok, after: sRef.current.last }); if (p) merge(p); } };
@@ -98,12 +101,17 @@ export function ChatLauncher({ page }: { page: string }) {
               <Text accessibilityRole="header" style={{ color: c.text, fontSize: type.h3, fontWeight: '700', flex: 1, paddingVertical: space.m }}>{chatTitle(s.agent)}</Text>
               <Pressy label={CHAT.close} onPress={() => setOpen(false)}><Text style={{ color: c.ink, fontSize: type.h2, paddingHorizontal: space.m }}>×</Text></Pressy>
             </View>
-            <ScrollView ref={log} style={{ flex: 1 }} contentContainerStyle={{ padding: space.l, gap: space.s }} accessibilityLiveRegion="polite" keyboardShouldPersistTaps="handled">
+            <ScrollView ref={log} onContentSizeChange={follow} style={{ flex: 1 }} contentContainerStyle={{ padding: space.l, gap: space.s }} accessibilityLiveRegion="polite" keyboardShouldPersistTaps="handled">
+              {!s.msgs.length && hello?.greeting ? <P quiet>{hello.greeting}</P> : null}
               {shownMessages(s.msgs).map((m) => (
-                <View key={m.id} style={{ alignSelf: m.sender === 'visitor' ? 'flex-end' : 'flex-start', maxWidth: '85%', backgroundColor: m.sender === 'visitor' ? c.ink : c.surface, borderRadius: radius.inner, paddingHorizontal: space.m, paddingVertical: space.s }}>
+                <View key={m.id} onLayout={place(m.id)} style={{ gap: space.s }}>
+                <View style={{ alignSelf: m.sender === 'visitor' ? 'flex-end' : 'flex-start', maxWidth: '85%', backgroundColor: m.sender === 'visitor' ? c.ink : c.surface, borderRadius: radius.inner, paddingHorizontal: space.m, paddingVertical: space.s }}>
                   <Text style={{ color: m.sender === 'visitor' ? c.onInk : c.text, fontSize: type.body, lineHeight: 22 }}>{m.body}</Text>
                 </View>
+                {m.ui?.cards?.length ? <ChatCards cards={m.ui.cards} tastes={tastes} onTaste={taste} onSay={say} onOpen={(to) => { setOpen(false); openPage(to); }} site={apiBase} busy={busy} /> : null}
+                </View>
               ))}
+              <ChatChoices choices={choices} onSay={say} busy={busy} />
               {s.typing ? <View accessibilityLabel="Typing" style={{ alignSelf: 'flex-start', backgroundColor: c.surface, borderRadius: radius.inner, paddingHorizontal: space.m, paddingVertical: space.s }}><ActivityIndicator color={c.ink} size="small" /></View> : null}
               {s.status === 'waiting' ? <P quiet>{CHAT.waiting}</P> : null}
               {s.status === 'closed' ? <P quiet>{CHAT.closed}</P> : null}
