@@ -32,7 +32,7 @@ export function StaffLead({ params }: ScreenProps) {
   const go = useGo(); const me = useMe();
   const r = useRead<Detail | null>('lead', { id: params.id ?? '' }); const l = r.data;
   const [calling, setCalling] = useState(false); const [callErr, setCallErr] = useState<string | null>(null);
-  if (!l) return <Page title="Lead" loading={r.loading} error={r.error ?? (r.loading ? null : 'That lead was not found.')} reload={r.reload} />;
+  if (!l) return <Page title="Lead" loading={r.loading} error={r.error ?? (r.loading ? null : me?.role === 'sales' ? 'This lead is with another salesperson, or it was removed. An Admin can give it to you.' : 'That lead was not found.')} reload={r.reload} />;
   const next = NEXT[l.status] ?? [], again = nextLine(l), open = ['new', 'contacted', 'qualified', 'quoted'].includes(l.status);
   const done = () => r.reload();
   async function call() {

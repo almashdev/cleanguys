@@ -33,7 +33,7 @@ export default async function Payouts() {
                 {!r.payouts_ready ? <p className="text-sm text-slate-700">The company has not finished its payout account; it is sent once it does.</p> : null}
                 {r.note ? <p className="text-sm text-slate-700">Note: {r.note}</p> : null}
                 <div className="flex flex-wrap gap-4">
-                  <ActionForm action={decidePayout} label={`Approve ${dollars(r.payout_cents)}`} hidden={{ id: r.id, decision: 'approve' }} />
+                  {me.role !== 'admin' && r.payout_cents > d.limit_cents ? <p className="text-sm font-semibold">An Admin approves this one.</p> : r.blocked ? null : <ActionForm action={decidePayout} label={`Approve ${dollars(r.payout_cents)}`} hidden={{ id: r.id, decision: 'approve' }} />}
                   {r.status === 'waiting' ? <ActionForm action={decidePayout} label="Hold" tone="quiet" hidden={{ id: r.id, decision: 'hold' }}><label className="text-sm font-semibold">Why<input name="note" maxLength={300} className={`${input} w-56 max-w-full`} /></label></ActionForm> : null}
                   {me.role === 'admin' ? <ActionForm action={decidePayout} label="Cancel" tone="quiet" hidden={{ id: r.id, decision: 'cancel' }}><label className="text-sm font-semibold">Why<input name="note" maxLength={300} className={`${input} w-56 max-w-full`} /></label></ActionForm> : null}
                 </div>

@@ -13,7 +13,7 @@ const WRONG = /This page did not open|This part could not be shown|No connection
 export async function hands({ kind, id, demo, out, people, photo, sim, duo, open, become, picture, fault }) {
   const axe = (...a) => execFileSync('axe', [...a.map(String), '--udid', id], { encoding: 'utf8', timeout: 90_000, stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 1 << 26 });
   // the Duo's touch screen can be away for a moment after an app starts
-  const steady = async (run) => { for (let i = 0; ; i++) { try { return run(); } catch (e) { if (i > 4) throw e; await sleep(3000); } } };
+  const steady = async (run) => { for (let i = 0; ; i++) { try { return run(); } catch (e) { if (i > 9) throw e; if (kind === 'duo' && i % 3 === 2) { try { duo('state'); duo('open', '--duration', 1); } catch { /* the next turn says it */ } } await sleep(4000); } } };
   const touch = kind === 'duo' ? { tap: (x, y) => duo('tap', x, y), swipe: (x, y, x2, y2) => duo('swipe', x, y, x2, y2, '--duration', 0.5) }
     : { tap: (x, y) => axe('tap', '-x', Math.round(x), '-y', Math.round(y)), swipe: (x, y, x2, y2) => axe('swipe', '--start-x', Math.round(x), '--start-y', Math.round(y), '--end-x', Math.round(x2), '--end-y', Math.round(y2), '--duration', 0.5) };
   /** Everything with a name on the screen, and the screen's own size in points. */
@@ -61,14 +61,14 @@ export async function hands({ kind, id, demo, out, people, photo, sim, duo, open
       const r = await fetch(`http://127.0.0.1:3103/api/m/v1/crew/job-page/${crewJob.split('/').pop()}`, { headers: { authorization: `Bearer ${store['cleanguys.token.crew']}` } });
       const { job } = await r.json(); return job.photos.length;
     };
-    sim('addmedia', id, photo); spawnSync('xcrun', ['simctl', 'privacy', id, 'grant', 'photos', 'ca.cleanguys.app']);
+    await steady(() => sim('addmedia', id, photo)); spawnSync('xcrun', ['simctl', 'privacy', id, 'grant', 'photos', 'ca.cleanguys.app']);
     const before = await stored(); await become('crew'); await open(crewJob);
     await press('Add before photos'); await sleep(5000); await picture('photo-1-picker');
     // the phone's own photo picker is another program: when its photos are not in the list of names, its first square is pressed
     const s = see(); const first = s.all.find((e) => /^(Photo|Image|Screenshot)\b/.test(e.label) && e.f.width > 40 && e.f.width < s.w * 0.6);
-    if (first) touch.tap(...mid(first)); else touch.tap(s.w * (kind === 'duo' ? 0.35 : 0.17), s.h * 0.4);
+    await steady(() => first ? touch.tap(...mid(first)) : touch.tap(s.w * (kind === 'duo' ? 0.35 : 0.17), s.h * 0.4));
     await sleep(1500); await picture('photo-2-chosen');
-    const add = named(see(), /^(Add|Done)( \(\d+\)| \d+.*)?$/)[0]; if (add) touch.tap(...mid(add)); else touch.tap(s.w * (kind === 'duo' ? 0.72 : 0.92), s.h * (kind === 'duo' ? 0.12 : 0.13));
+    const add = named(see(), /^(Add|Done)( \(\d+\)| \d+.*)?$/)[0]; await steady(() => add ? touch.tap(...mid(add)) : touch.tap(s.w * (kind === 'duo' ? 0.72 : 0.92), s.h * (kind === 'duo' ? 0.12 : 0.13)));
     await sleep(2500); await picture('photo-3-sending');
     let now = before; for (let i = 0; i < 20 && now === before; i++) { await sleep(2000); now = await stored(); }
     if (now !== before + 1) return fault(`the site holds ${now} photos of the job, before it was ${before}: the photo was not stored`);
@@ -78,12 +78,12 @@ export async function hands({ kind, id, demo, out, people, photo, sim, duo, open
   // strokes that once moved the page or went back a page (almash REQ-135): the box must stand where it stood, and hold all three
   await step('signature', async () => {
     const quote = people.links.find((p) => p.startsWith('q/')).slice(2); const day = new Date(Date.now() + 10 * 864e5).toISOString().slice(0, 10);
-    const r = await (await fetch(`http://127.0.0.1:3103/api/m/v1/client/quote/${quote}/accept`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ date: day, terms: true }) })).json();
+    const { data: r = {} } = await (await fetch(`http://127.0.0.1:3103/api/m/v1/client/quote/${quote}/accept`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ date: day, terms: true }) })).json();
     if (!r.sign_token) throw new Error(`no agreement to sign: ${JSON.stringify(r).slice(0, 200)}`);
     await become('client'); await open(`sign/${r.sign_token}`); // the box has no name of its own for AXe: it is the 160 points over its Clear button
     const under = /^Clear the signature/; const { hit } = await find(under); const { x, width: w } = hit.f; const h = 160; const y = hit.f.y - 8 - h;
     for (const [n, a, b, c, d] of [['up', 0.2, 0.9, 0.2, 0.1], ['down', 0.4, 0.1, 0.4, 0.9], ['sideways', 0.15, 0.5, 0.9, 0.5]]) {
-      touch.swipe(x + w * a, y + h * b, x + w * c, y + h * d); await sleep(1500); await look(`sign-${n}`);
+      await steady(() => touch.swipe(x + w * a, y + h * b, x + w * c, y + h * d)); await sleep(1500); await look(`sign-${n}`);
       const now = named(see(), under)[0]; if (!now) throw new Error(`the page went away under the stroke ${n}`);
       if (Math.abs(now.f.y - hit.f.y) > 3) fault(`the page moved ${Math.round(now.f.y - hit.f.y)} points under the stroke ${n}`);
     }

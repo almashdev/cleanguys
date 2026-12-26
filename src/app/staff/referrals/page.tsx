@@ -20,7 +20,7 @@ const signed = (c: number) => (c < 0 ? `-${dollars(-c)}` : dollars(c));
 export default async function Referrals({ searchParams }: { searchParams: Promise<{ id?: string }> }) {
   const me = await requireStaff('/staff/referrals');
   const { id } = await searchParams;
-  let d: { rate_bp: number; min_cents: number; rows: Row[]; one: One | null };
+  let d: { rate_bp: number; min_cents: number; limit_cents: number; rows: Row[]; one: One | null };
   try { d = await door(me, 'staff_read', 'referrals', id ? { id } : {}); } catch (e) { if (e instanceof Refusal) return <Empty>{e.message}</Empty>; throw e; }
   const sales = me.role === 'sales' || me.role === 'admin', finance = me.role === 'finance' || me.role === 'admin', o = d.one;
   return (
@@ -33,7 +33,7 @@ export default async function Referrals({ searchParams }: { searchParams: Promis
               <p>{KIND[o.kind]} · <a className="underline" href={`mailto:${o.email}`}>{o.email}</a>{o.phone ? ` · ${phoneDisplay(o.phone)}` : ''}</p>
               <p>Link for clients: <CopyTag tag={o.link} /></p>
               <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">{([['Leads', o.leads], ['Earned', signed(o.earned_cents)], ['Paid out', dollars(o.sent_cents)], ['Owed', signed(o.owed_cents)]] as const).map(([k, x]) => <div key={k}><dt className="text-slate-700">{k}</dt><dd className="text-lg font-bold">{x}</dd></div>)}</dl>
-              {finance ? o.owed_cents >= Math.max(d.min_cents, 1) ? <ActionForm action={prepareReferralPayout} label="Prepare the payout" hidden={{ id: o.id, cents: String(o.owed_cents) }} />
+              {finance ? o.owed_cents >= Math.max(d.min_cents, 1) ? me.role !== 'admin' && o.owed_cents > d.limit_cents ? <p className="font-semibold">An Admin prepares this one.</p> : <ActionForm action={prepareReferralPayout} label="Prepare the payout" hidden={{ id: o.id, cents: String(o.owed_cents) }} />
                 : <p>{o.owed_cents < 0 ? 'A refund came after a payout. The next commissions make it up.' : `Payouts start at ${dollars(d.min_cents)}.`}</p> : null}
               {sales ? <div className="flex flex-wrap gap-3">
                 <ActionForm action={changeReferralPartner} label="Send a new private link" tone="quiet" hidden={{ id: o.id, do: 'new_link' }} />
