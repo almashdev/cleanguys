@@ -14,8 +14,8 @@ import { facts, phoneDisplay } from '@/server/facts';
 import { seoPage } from '@/server/seo-page';
 
 // Family CG1, "service in place". Rendered on demand from one database read; nothing is pre-built. A synonym answers
-// a redirect to its group page, an unknown or switched-off term or place answers 404, and a page below the quality
-// gate answers for people with noindex and no canonical.
+// a redirect to its group page, an unknown or switched-off term or place answers 404. Every page is offered to search
+// (almash REQ-134) while the Admin switch for this family is on.
 export const dynamic = 'force-dynamic';
 interface Props { params: Promise<{ service: string; place: string }> }
 

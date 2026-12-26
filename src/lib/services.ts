@@ -36,7 +36,7 @@ export const services: Service[] = [
     metaTitle: "Window Cleaning in Toronto and the GTA | CleanGuys",
     metaDescription:
       "Professional window cleaning in Toronto and the Greater Toronto Area. Crystal-clear, streak-free results for homes and businesses. Get a free estimate today.",
-    heroImage: "/images/window-cleaning.jpg",
+    heroImage: "/images/window-cleaning.webp",
     fullDescription: [
       "CleanGuys delivers professional window cleaning services throughout Toronto and the Greater Toronto Area. The aim is simple: clear, streak-free glass, inside, outside or both.",
       "Whether you have a single-story home or a multi-level commercial building, tell us the number of storeys and we send a crew with the right ladders and poles. Frames, sills and screens can be done on the same visit.",
@@ -61,7 +61,7 @@ export const services: Service[] = [
     metaTitle: "Gutter Cleaning in Toronto and the GTA | CleanGuys",
     metaDescription:
       "Professional gutter and eavestrough cleaning in Toronto and the GTA. Prevent water damage with regular gutter maintenance. Free estimates available.",
-    heroImage: "/images/gutter-cleaning.jpg",
+    heroImage: "/images/gutter-cleaning.webp",
     fullDescription: [
       "Clogged gutters can cause serious damage to your home, from foundation issues to roof leaks and basement flooding. CleanGuys provides thorough gutter cleaning services to protect your property from water damage.",
       "Our team removes all leaves, debris, and buildup from your eavestroughs and ensures all downspouts are flowing freely. We inspect your gutter system during every visit and alert you to any potential issues before they become costly repairs.",
@@ -86,7 +86,7 @@ export const services: Service[] = [
     metaTitle: "Pressure Washing in Toronto and the GTA | CleanGuys",
     metaDescription:
       "Professional pressure washing services in Toronto and the GTA. Restore driveways, patios, siding, and decks. Get your free estimate today.",
-    heroImage: "/images/pressure-washing.jpg",
+    heroImage: "/images/pressure-washing.webp",
     fullDescription: [
       "Over time, dirt, grime, mold, and mildew build up on your exterior surfaces, making your property look aged and neglected. CleanGuys pressure washing services restore your driveways, patios, walkways, siding, and decks to like-new condition.",
       "The pressure is set for the surface: low for wood decks and soft siding, higher for concrete and stone. Tell us the material, or send a photo, and the crew plans the wash around it.",
@@ -111,7 +111,7 @@ export const services: Service[] = [
     metaTitle: "Driveway Sealing in Toronto and the GTA | CleanGuys",
     metaDescription:
       "Professional asphalt driveway sealing and sealcoating in Toronto and the GTA. Protect your driveway from cracks and weather damage. Free estimates.",
-    heroImage: "/images/driveway-sealing.jpg",
+    heroImage: "/images/driveway-sealing.webp",
     fullDescription: [
       "Your asphalt driveway is constantly exposed to harsh Canadian weather, UV rays, and daily traffic. Without proper protection, it will crack, fade, and deteriorate prematurely. CleanGuys driveway sealing services extend the life of your asphalt and keep it looking great.",
       "Our professional sealcoating process starts with thorough cleaning and crack repair, followed by a coat of asphalt sealer. This protective layer shields your driveway from water penetration, freeze-thaw damage, oil stains, and UV degradation.",
@@ -136,7 +136,7 @@ export const services: Service[] = [
     metaTitle: "Landscaping Services in Toronto and the GTA | CleanGuys",
     metaDescription:
       "Professional landscaping and lawn care services in Toronto and the GTA. Seasonal maintenance to keep your property looking great. Get a free estimate.",
-    heroImage: "/images/landscaping.jpg",
+    heroImage: "/images/landscaping.webp",
     fullDescription: [
       "A well-maintained landscape enhances your property's appearance and value. CleanGuys provides comprehensive landscaping services to keep your outdoor spaces looking their best throughout the year.",
       "Our landscaping services include regular lawn mowing, edging, and trimming, as well as seasonal cleanup, mulching, and garden bed maintenance. We work with you to create a maintenance schedule that fits your needs and budget.",
@@ -161,7 +161,7 @@ export const services: Service[] = [
     metaTitle: "Snow Removal in Toronto and the GTA | CleanGuys",
     metaDescription:
       "Reliable snow removal and salting services in Toronto and the GTA. Keep your property safe and accessible all winter. Get a free estimate.",
-    heroImage: "/images/snow-removal.jpg",
+    heroImage: "/images/snow-removal.webp",
     fullDescription: [
       "Canadian winters demand reliable snow removal to keep your property safe and accessible. CleanGuys provides dependable snow clearing and salting services for residential and commercial properties throughout the Greater Toronto Area.",
       "Crews clear driveways, walkways, parking lots and entrances, and can spread salt or ice melt to cut the risk of a slip.",
@@ -186,7 +186,7 @@ export const services: Service[] = [
     metaTitle: "Junk Removal in Toronto and the GTA | CleanGuys",
     metaDescription:
       "Professional junk removal in Toronto and the GTA. We haul away furniture, appliances, renovation debris and unwanted items fast. Get a free estimate today.",
-    heroImage: "/images/team-work.jpg",
+    heroImage: "/images/team-work.webp",
     fullDescription: [
       "Clutter piling up? CleanGuys takes away junk throughout Toronto and the Greater Toronto Area. Our team handles everything from single-item pickups to full property cleanouts, making the process simple and stress-free.",
       "We remove furniture, appliances, electronics, renovation debris, yard waste, and general household junk. Our crew does all the heavy lifting.",
@@ -210,7 +210,7 @@ export const services: Service[] = [
     metaTitle: "Leaf Cleanup and Removal in Toronto and the GTA | CleanGuys",
     metaDescription:
       "Fall leaf cleanup in Toronto and the GTA. Leaves raked, bagged and removed from lawns, beds and driveways, once or on a schedule. Get a free estimate.",
-    heroImage: "/images/landscaping.jpg",
+    heroImage: "/images/landscaping.webp",
     fullDescription: [
       "Wet leaves smother grass, block drains and make walkways slippery. CleanGuys clears them from your whole property and takes them away, so you have nothing to bag or drag to the curb.",
       "Book one visit once the trees are bare, or two or three through the fall if your yard has a lot of trees. We work around beds and hedges and finish with the paths, steps and driveway.",
@@ -235,7 +235,7 @@ export const services: Service[] = [
     metaTitle: "Spring Yard Cleanup in Toronto and the GTA | CleanGuys",
     metaDescription:
       "Spring yard cleanup in Toronto and the GTA. Branches, old leaves, salt and grit cleared, lawns raked and beds edged after winter. Get a free estimate.",
-    heroImage: "/images/landscaping.jpg",
+    heroImage: "/images/landscaping.webp",
     fullDescription: [
       "Winter leaves branches, matted leaves, road salt and grit behind. A spring cleanup resets the outside of your property in one visit, so the lawn can grow and the place looks cared for again.",
       "We clear and rake the lawn, tidy and edge the beds, sweep the hard surfaces and take all the waste away. Homes, townhouse complexes and commercial lots are all welcome.",

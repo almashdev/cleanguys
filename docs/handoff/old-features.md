@@ -84,6 +84,6 @@ Source: `docs/handoff/EXISTING.md`, the earlier build read file by file (snapsho
 | Public photo URLs for crew photos and logos | integration | Dropped | Private storage with signed links (EXISTING.md security note 3) |
 | Supabase Auth for clients and crews | integration | Kept | `src/lib/supabase` |
 | Logo set (four variants) | brand | Kept | `public/cleanguys black transparent.png`, `public/cleanguys black white.png`, `public/cleanguys white black.png`, `public/cleanguys white transparent.png` |
-| Nine service photos | brand | Kept | `public/images/window-cleaning.jpg`, `public/images/gutter-cleaning.jpg`, `public/images/pressure-washing.jpg`, `public/images/driveway-sealing.jpg`, `public/images/landscaping.jpg`, `public/images/snow-removal.jpg`, `public/images/commercial-building.jpg`, `public/images/hero-bg.jpg`, `public/images/team-work.jpg` |
+| Nine service photos | brand | Kept | `public/images/window-cleaning.webp`, `public/images/gutter-cleaning.webp`, `public/images/pressure-washing.webp`, `public/images/driveway-sealing.webp`, `public/images/landscaping.webp`, `public/images/snow-removal.webp`, `public/images/commercial-building.webp`, `public/images/hero-bg.jpg`, `public/images/team-work.webp` |
 | Vercel hosting and cron | integration | Dropped | Hosting rule: the Almash server and the minute tick |
 | `ignoreBuildErrors`, v0 leftovers, duplicate `styles/globals.css` | config | Dropped | Build hygiene (EXISTING.md, Bugs and gaps) |

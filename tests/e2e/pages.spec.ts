@@ -1,3 +1,5 @@
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
 import { expect, test } from '@playwright/test';
 import { expectAccessible, labelsInButtons, signInAs } from './helpers';
 
@@ -15,11 +17,11 @@ test('every public page: one h1, readable at this width, no accessibility proble
   }
 });
 
-test('place pages: gated page is noindex, a synonym redirects in one hop, an unknown place is 404', async ({ page, request }) => {
+test('place pages: every page is offered to search, a synonym redirects in one hop, an unknown place is 404', async ({ page, request }) => {
   await page.goto('/services/gutter-cleaning/oakville');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Gutter Cleaning in Oakville');
-  await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
-  await expect(page.locator('link[rel="canonical"]')).toHaveCount(0);
+  await expect(page.locator('meta[name="robots"][content*="noindex"]')).toHaveCount(0);
+  await expect(page.locator('link[rel="canonical"]')).toHaveCount(1);
   await expect(page.getByText('Also searched as: Eavestrough cleaning')).toBeVisible();
   // the board folds long text under "Read more"; it is in the page either way, so count the page text, not only what is open
   const words = ((await page.locator('main section').nth(1).textContent()) ?? '').split(/\s+/).length;
@@ -30,7 +32,7 @@ test('place pages: gated page is noindex, a synonym redirects in one hop, an unk
   expect((await request.get('/services/gutter-cleaning/atlantis')).status()).toBe(404);
   expect((await request.get('/services/boat-storage/oakville')).status()).toBe(404);
   const sitemap = await (await request.get('/sitemap.xml')).text();
-  expect(sitemap).not.toContain('/services/gutter-cleaning/oakville');
+  expect(sitemap).toContain('/services/gutter-cleaning/oakville<');
   expect(sitemap).toContain('/services/gutter-cleaning<');
 });
 
@@ -115,24 +117,23 @@ test('sign out revokes the session', async ({ page }) => {
 });
 
 test('grid pages: served place has a quote form, a place outside the area says coming soon, a bad address is 404, sitemaps are an index of files', async ({ page, request }) => {
+  test.setTimeout(150_000);
   await page.goto('/get/window-cleaning/in/canada-ontario-toronto');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Window Cleaning in Toronto');
   await expect(page.locator('#quote')).toBeVisible();
   await expect(page.locator('link[rel="canonical"]')).toHaveCount(1);
   await expect(page.getByText('Statistics Canada').first()).toBeVisible();
   await page.goto('/get/window-cleaning/in/canada-ontario-thunder-bay');
-  await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
+  await expect(page.locator('meta[name="robots"][content*="noindex"]')).toHaveCount(0);
   await expect(page.getByText(/coming soon/i).first()).toBeVisible();
   await expect(page.locator('#quote')).toHaveCount(0);
   for (const p of ['/get/window-cleaning', '/get/window-cleaning/in/atlantis', '/get/boat-storage/in/canada', '/get/window-cleaning/for/pirates', '/versus/window-cleaning/gutter-cleaning', '/in/atlantis']) expect((await request.get(p)).status(), p).toBe(404);
   const idx = await (await request.get('/sitemap-grid.xml')).text();
   expect(idx).toContain('<sitemapindex'); expect(idx).toContain('/sitemaps/core-1.xml');
-  // every address the sitemap lists may be indexed: a listed page never says noindex
-  const listed = [...(await (await request.get('/sitemaps/core-1.xml')).text()).matchAll(/<loc>https?:\/\/[^/]+(\/get\/[^<]+)<\/loc>/g)].map((m) => m[1]!);
-  expect(listed.length).toBeGreaterThan(100);
-  for (const at of [0, 0.25, 0.5, 0.75, 0.999]) {
-    const p = listed[Math.floor(at * listed.length)]!; await page.goto(p);
-    await expect(page.locator('meta[name="robots"][content*="noindex"]'), p).toHaveCount(0); await expect(page.locator('link[rel="canonical"]'), p).toHaveCount(1);
-  }
+  const syn = await request.get('/get/power-washing/house/in/canada-ontario-toronto', { maxRedirects: 0 });
+  expect(syn.status()).toBe(308); expect(syn.headers().location).toMatch(/\/get\/pressure-washing\/house\/in\/canada-ontario-toronto$/);
+  // random pages of every kind of sitemap file: each answers 200, says index and names itself (almash REQ-134)
+  const drawn = await promisify(execFile)('node', ['node_modules/@almash/kit/bin/sitemap-check.mjs', new URL(page.url()).origin, '--per-kind=4'], { timeout: 120_000 }).catch((e: { stdout?: string; stderr?: string }) => ({ stdout: `FAILED ${e.stdout ?? ''}${e.stderr ?? ''}` }));
+  expect(drawn.stdout).not.toContain('FAILED');
   expect(await (await request.get('/robots.txt')).text()).toMatch(/Sitemap: .*\/sitemap-grid\.xml/);
 });

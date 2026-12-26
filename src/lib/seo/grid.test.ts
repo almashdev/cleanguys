@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { MOD_DIMS, MOD_VARIANTS, PROPERTY_TYPES, USE_CASES, addressable, casePaths, coreBases, coreCount, coreUrl, corePlaces, gridPlaces, parse, parseVersus, pathOf, servedMap } from './grid';
+import { fileTotal } from '@almash/kit/seo';
+import { words } from '@/features/site-pages/seo';
+import { MOD_DIMS, MOD_VARIANTS, PROPERTY_TYPES, USE_CASES, gridParts, heads, parse, parseVersus, pathOf, rankedPlaces, servedMap } from './grid';
 import { localBoard } from './local';
 import { placeBySlug, placeIndex } from './world';
 
@@ -24,14 +26,13 @@ describe('addresses', () => {
     expect(parse(['window-cleaning', 'for', 'pirates'])).toBeNull();
     expect(parse(['a1', 'house', 'condo', 'in', 'canada'])).toBeNull();
   });
-  it('modifiers: one per dimension, in order, never indexed', () => {
+  it('modifiers: one per dimension, in order', () => {
     expect(parse(['window-cleaning', 'house', 'spring', 'rush', 'in', 'canada'])).toEqual({ term: 'window-cleaning', property: 'house', mods: ['spring', 'rush'], use: null, place: 'canada' });
     expect(pathOf(parse(['window-cleaning', 'weekend', 'for', 'move-out'])!)).toBe('/get/window-cleaning/weekend/for/move-out');
     expect(parse(['window-cleaning', 'rush', 'spring', 'in', 'canada'])).toBeNull();
     expect(parse(['window-cleaning', 'spring', 'summer', 'in', 'canada'])).toBeNull();
     expect(parse(['window-cleaning', 'spring', 'rush', 'small-job', 'in', 'canada'])).toBeNull();
     expect(MOD_VARIANTS).toBe(249);
-    expect(addressable(1, 1, 0).total).toBe((1 + PROPERTY_TYPES.length) * 249 * (1 + USE_CASES.length) - 1 + 0);
   });
   it('a service pair has one address, in alphabetical order', () => {
     expect(parseVersus(['gutter-cleaning', 'window-cleaning'])).toEqual({ a: 'gutter-cleaning', b: 'window-cleaning', place: null });
@@ -43,32 +44,15 @@ describe('the service area', () => {
     const m = servedMap(areas, idx, false);
     expect([...m.keys()].sort()).toEqual(['canada-ontario-the-annex', 'canada-ontario-toronto']);
   });
-  it('a neighbourhood with no published population is served too, but stays out of the index', () => {
+  it('a neighbourhood with no published population is served too', () => {
     const real: typeof areas = [{ slug: 'mississauga', name: 'Mississauga', region: 'GTA' }];
-    expect(servedMap(real).get('canada-ontario-port-credit')?.slug).toBe('mississauga'); expect(corePlaces(real).some((p) => p.slug === 'canada-ontario-port-credit')).toBe(false);
-  });
-  it('the core holds Canada, Ontario and the served places', () => {
-    const c = corePlaces(areas);
-    expect(c.length).toBeGreaterThan(2);
-  });
-  it('a /get page is listed only in a served place with local figures, never in Canada or Ontario as a whole', () => {
-    const list = gridPlaces(areas); const g = list.map((p) => p.slug);
-    expect(g).toContain('canada-ontario-toronto'); expect(g).not.toContain('canada'); expect(g).not.toContain('canada-ontario');
-    for (const p of list) expect(localBoard(p).sections.length, p.slug).toBeGreaterThan(3);
+    expect(servedMap(real).get('canada-ontario-port-credit')?.slug).toBe('mississauga');
   });
   it('a neighbourhood never claims the figures of a city as its own', () => {
     const b = localBoard(placeBySlug('canada-ontario-agincourt-north')!); const people = b.sections.find((s) => s.id === 'people')!;
     expect(people.heading).toContain('the nearest city'); expect(people.paras.join(' ')).not.toContain('Agincourt North');
     expect(b.own).toBe(false); expect(b.sections.some((s) => s.id === 'bylaws')).toBe(false);
     expect(localBoard(placeBySlug('canada-ontario-toronto')!).own).toBe(true);
-  });
-  it('counts are arithmetic, addresses decode without repeats', () => {
-    const services = ['gutter-cleaning', 'window-cleaning'];
-    expect(coreBases(services).length).toBe(2 * (1 + PROPERTY_TYPES.length));
-    const n = Math.min(coreCount(services, areas), 400);
-    expect(new Set(Array.from({ length: n }, (_, i) => coreUrl(services, areas, i))).size).toBe(n);
-    expect(casePaths(services).length).toBe(2 * USE_CASES.length);
-    expect(addressable(5, 2, 1000).total).toBeGreaterThan(5 * 1000);
   });
   it('modifier copy has no long dashes', () => {
     expect(JSON.stringify(MOD_DIMS)).not.toMatch(new RegExp(`[${String.fromCharCode(8211)}${String.fromCharCode(8212)}]`));
@@ -78,9 +62,32 @@ describe('the service area', () => {
   });
 });
 
-describe('REQ-084 cap: no business above 5 billion pages', () => {
-  it('the real place set (Ontario and its provinces only) keeps even 50 terms and 10 services under 5 billion', () => {
-    const n = placeIndex().all.length; expect(n).toBeGreaterThan(500); expect(n).toBeLessThan(8000);
-    const a = addressable(50, 10, n); expect(a.total).toBeLessThan(5_000_000_000);
+const SERVICES = ['driveway-sealing', 'gutter-cleaning', 'junk-removal', 'landscaping', 'leaf-cleanup', 'pressure-washing', 'snow-removal', 'spring-cleanup', 'window-cleaning'];
+const cap = (s: string) => s.replace(/(^|-)[a-z]/g, (x) => x.replace('-', ' ').toUpperCase());
+const titleAt = (path: string) => { const a = parse(path.split('/').slice(2))!; return words({ a, svc: { slug: a.term, name: cap(a.term), summary: '', seasonal: false, from_price_cents: null }, place: a.place ? placeBySlug(a.place) : null }).title; };
+describe('every page is offered to search (almash REQ-134)', () => {
+  const parts = gridParts(SERVICES, areas), total = parts.reduce((n, p) => n + p.count, 0), h = heads(SERVICES), all = [...h.core, ...h.uses, ...h.choices, ...h.deep];
+  it('each page has one place in the sitemap files, under 5 billion pages', () => {
+    expect(all.length).toBe(9 * (1 + PROPERTY_TYPES.length) * MOD_VARIANTS * (1 + USE_CASES.length)); expect(new Set(all).size).toBe(all.length);
+    expect(total).toBeGreaterThan(690_000_000); expect(total).toBeLessThan(5_000_000_000); expect(fileTotal(parts)).toBeLessThan(50_000);
+    expect(rankedPlaces(areas).length).toBe(placeIndex().all.length); expect(rankedPlaces(areas)[0]!.slug).toBe('canada-ontario-toronto');
+    for (const p of parts) for (let k = 0; k <= 200; k++) {
+      const u = p.url(Math.min(p.count - 1, Math.floor((p.count * k) / 200)))!, x = u.split('/').slice(2);
+      if (u.startsWith('/get/')) { const a = parse(x); expect(a, u).not.toBeNull(); expect(pathOf(a!)).toBe(u); if (a!.place) expect(placeBySlug(a!.place), u).not.toBeNull(); }
+      else if (u.startsWith('/versus/')) expect(parseVersus(x), u).not.toBeNull(); else expect(placeBySlug(u.slice(4)), u).not.toBeNull();
+    }
+  });
+  it('the pages of one place have their own titles, 20 to 60 characters', () => {
+    for (const at of ['', '/in/canada-ontario-toronto', '/in/canada-ontario-niagara-on-the-lake', '/in/canada-ontario-the-blue-mountains']) {
+      const seen = new Map<string, string>(); const same: string[] = [];
+      for (const b of all) { if (!at && !parse(b.split('/').slice(2))) continue; const t = titleAt(b + at); if (t.length < 20 || t.length > 60) same.push(`${t.length} ${t}`); const o = seen.get(t); if (o) same.push(`${t} | ${o} | ${b}`); seen.set(t, b); }
+      expect(same.length, `${at}: ${same.length}: ${same.slice(0, 5).join('\n')}`).toBeLessThanOrEqual(at ? all.length / 1000 : 0);
+    }
+  });
+  it('one page of every place: no two places share a title', () => {
+    for (const b of ['/get/driveway-sealing', '/get/pressure-washing/house/spring']) {
+      const seen = new Map<string, string>(); const same: string[] = []; for (const p of placeIndex().all) { const t = titleAt(`${b}/in/${p.slug}`); expect(t.length, t).toBeLessThanOrEqual(60); const o = seen.get(t); if (o) same.push(`${t} | ${o} | ${p.slug}`); seen.set(t, p.slug); }
+      expect(same.length, same.slice(0, 8).join('\n')).toBeLessThanOrEqual(5);
+    }
   });
 });

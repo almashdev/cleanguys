@@ -83,7 +83,7 @@ describe('page documents', () => {
   });
   it('the home page has the site hero, the self-washing photo, every service and the quote form', () => {
     const d = homeDoc(c); const hero = d.blocks[0] as Extract<Block, { type: 'hero' }>;
-    expect(hero.wash?.src).toBe('https://cleanguys.ca/images/pressure-washing.jpg');
+    expect(hero.wash?.src).toBe('https://cleanguys.ca/images/pressure-washing.webp');
     expect(hero.title).toBe('Exterior Property Services You Can'); expect(hero.accent).toBe('Count On');
     const cards = d.blocks.find((b) => b.type === 'cards') as Extract<Block, { type: 'cards' }>;
     expect(cards.items.map((i) => i.href)).toEqual(services.map((s) => `/services/${s.slug}`));
