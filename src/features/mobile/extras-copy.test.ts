@@ -13,7 +13,7 @@ const walk = (d: string): string[] => readdirSync(d).flatMap((n) => (n === 'node
 describe('the app widgets match the site', () => {
   it('keeps the cookie notice words equal to the site banner', () => { expect(app).toEqual(site); });
   it('says what the kit chat widget says', () => {
-    const kit = readFileSync('node_modules/@almash/kit/src/chat/Widget.tsx', 'utf8');
+    const kit = ['Widget.tsx', 'visitor-state.ts'].map((f) => readFileSync(`node_modules/@almash/kit/src/chat/${f}`, 'utf8')).join('\n');
     for (const k of ['placeholder', 'contactLabel', 'waiting', 'closed', 'unavailable', 'notSent', 'badContact', 'person', 'send'] as const) {
       expect(kit, k).toContain(CHAT[k]);
     }

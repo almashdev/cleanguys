@@ -14,7 +14,7 @@ import { ActForm, Facts, Go, ListPage, Page, Pill, Section, Tiles, useMe, useRea
 interface Row { id: string; name: string; kind: string; code: string; link: string; active: boolean; leads: number; jobs: number; earned_cents: number; sent_cents: number; preparing_cents: number; owed_cents: number }
 interface One extends Row { email: string; phone: string | null; lines: Array<{ id: string; at: string; job_id: string; job_number: string; base_cents: number; rate_bp: number; cents: number }>;
   payouts: Array<{ id: string; reference: string; cents: number; status: string; eligible_at: string; sent_at: string | null; why: string | null }> }
-interface Desk { rate_bp: number; min_cents: number; rows: Row[]; one: One | null }
+interface Desk { rate_bp: number; min_cents: number; limit_cents?: number; rows: Row[]; one: One | null }
 const KINDS = [['realtor', 'Realtor'], ['property_manager', 'Property manager'], ['cleaner', 'Cleaner'], ['other', 'Other']] as const;
 const kind = (k: string) => KINDS.find(([v]) => v === k)?.[1] ?? 'Other';
 const signed = (c: number) => (c < 0 ? `minus ${dollars(-c)}` : dollars(c));
@@ -29,7 +29,7 @@ function Partner({ id }: { id: string }) {
       <View style={{ flexDirection: 'row' }}><Pill value={o.active ? 'active' : 'paused'} /></View>
       <Tiles items={[{ label: 'Leads', value: o.leads }, { label: 'Earned', value: signed(o.earned_cents) }, { label: 'Paid out', value: dollars(o.sent_cents) }, { label: 'Owed', value: signed(o.owed_cents) }]} />
       {finance ? <Section title="Payout" i={0}>
-        {o.owed_cents >= Math.max(min, 1) ? <ActForm name="prepareReferralPayout" label="Prepare the payout" hidden={{ id: o.id, cents: String(o.owed_cents) }} onDone={r.reload} />
+        {o.owed_cents >= Math.max(min, 1) ? role !== 'admin' && o.owed_cents > (r.data?.limit_cents ?? Infinity) ? <P>An Admin prepares this one.</P> : <ActForm name="prepareReferralPayout" label="Prepare the payout" hidden={{ id: o.id, cents: String(o.owed_cents) }} onDone={r.reload} />
           : <P>{o.owed_cents < 0 ? 'A refund came after a payout. The next commissions make it up.' : `Payouts start at ${dollars(min)}.`}</P>}
       </Section> : null}
       <Section title="Link for clients" i={1}><ShareLink url={o.link} /></Section>

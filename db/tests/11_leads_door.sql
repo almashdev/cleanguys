@@ -58,8 +58,8 @@ create function pg_temp.sees(p_who text, p_id text) returns boolean language sql
   select exists (select 1 from jsonb_array_elements(pg_temp.d(p_who, 'staff_read', 'todos', '{"limit":200}')) t where t ->> 'id' = p_id) $$;
 create function pg_temp.counts(p_who text) returns text language sql as $$
   select concat_ws(' ', pg_temp.d(p_who, 'staff_read', 'overview') ->> 'open_todos', pg_temp.d(p_who, 'staff_read', 'live_now') ->> 'open_todos') $$;
-select count(*) as all_open, count(*) - 1 as less_one from app.todo where done_at is null and role is distinct from 'admin' or id = :'crash' \gset
-select count(*) as admin_open from app.todo where done_at is null \gset
+select count(*) as all_open, count(*) - 1 as less_one from app.todo where done_at is null and (snoozed_until is null or snoozed_until <= now()) and (role = 'sales' or role is null and assignee is null or assignee = test.id('staff:sal') or id = :'crash') \gset
+select count(*) as admin_open from app.todo where done_at is null and (snoozed_until is null or snoozed_until <= now()) \gset
 select test.eq('an Admin sees a crash To do, Sales does not', concat_ws(' ', pg_temp.sees('ada', :'crash'), pg_temp.sees('sal', :'crash')), 't f');
 select test.eq('the numbers on Overview and Live leave it out for Sales', pg_temp.counts('sal'), :'less_one' || ' ' || :'less_one');
 select test.eq('and count it for an Admin', pg_temp.counts('ada'), :'admin_open' || ' ' || :'admin_open');

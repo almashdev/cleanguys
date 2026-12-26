@@ -37,6 +37,7 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
   let l: Detail | null = null;
   try { l = await door<Detail | null>(me, 'staff_read', 'lead', { id }); } catch (e) { if (e instanceof Refusal) return <Empty>{e.message}</Empty>; throw e; }
+  if (!l && me.role === 'sales') return <><p className="mb-2 text-sm"><Link href="/staff/leads" className="text-teal-800 underline">Leads</Link></p><PageTitle title="This lead is with a colleague" sub="It is with another salesperson, or it was removed. An Admin can give it to you." /></>;
   if (!l) notFound();
   const next = NEXT[l.status] ?? [], again = nextLine(l), open = ['new', 'contacted', 'qualified', 'quoted'].includes(l.status);
   return (

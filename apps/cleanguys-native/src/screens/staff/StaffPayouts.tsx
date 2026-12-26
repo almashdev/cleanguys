@@ -27,7 +27,7 @@ export function StaffPayouts() {
             {x.blocked ? <Note kind="bad">{x.blocked}</Note> : null}
             {!x.payouts_ready ? <P quiet>The company has not finished its payout account; it is sent once it does.</P> : null}
             {x.note ? <P quiet>Note: {x.note}</P> : null}
-            <ActForm name="decidePayout" label={`Approve ${dollars(x.payout_cents)}`} hidden={{ id: x.id, decision: 'approve' }} onDone={r.reload} />
+            {me?.role !== 'admin' && x.payout_cents > (d?.limit_cents ?? 0) ? <P>An Admin approves this one.</P> : x.blocked ? null : <ActForm name="decidePayout" label={`Approve ${dollars(x.payout_cents)}`} hidden={{ id: x.id, decision: 'approve' }} onDone={r.reload} />}
             {x.status === 'waiting' ? <ActForm name="decidePayout" label="Hold" kind="quiet" hidden={{ id: x.id, decision: 'hold' }} fields={[{ k: 'note', label: 'Why', max: 300 }]} onDone={r.reload} /> : null}
             {me?.role === 'admin' ? <ActForm name="decidePayout" label="Cancel" kind="quiet" hidden={{ id: x.id, decision: 'cancel' }} fields={[{ k: 'note', label: 'Why', max: 300 }]} onDone={r.reload} /> : null}
           </View>
