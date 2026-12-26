@@ -97,7 +97,7 @@ export const ACTS: Record<string, Act> = {
   disconnectGsc: a('admin_do', 'gsc_disconnect', () => ({}), 'Google is disconnected.'),
   saveCompanyDocument: a('admin_do', 'company_document_save', (p) => ({ id: str(p, 'id'), title: str(p, 'title'), kind: str(p, 'kind') || 'other', notes: str(p, 'notes'), expires_on: str(p, 'expires_on'), archived: str(p, 'archived') }), 'Saved.')
 };
-/** A document to sign (0179): the email goes out with the change, and staff read at once when it cannot. A PDF is prepared and
+/** A document to sign (0172): the email goes out with the change, and staff read at once when it cannot. A PDF is prepared and
  *  downloaded on the website; the app follows it, reminds and withdraws. */
 const SIGN: Record<string, { p: (p: P) => P; done: string }> = {
   remindSigner: { p: (p) => ({ what: 'remind', signer: trim(p, 'signer', 40) }), done: 'Reminder sent.' },

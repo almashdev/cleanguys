@@ -12,7 +12,7 @@ import { signAgreement } from '@/server/actions/client';
 import { brandName, pageBrand, partnerHost, privateSeo } from '@/server/partner';
 
 export const dynamic = 'force-dynamic';
-// the link of a document staff sent to be signed (0179) is 64 hex characters; the link of an agreement never is
+// the link of a document staff sent to be signed (0172) is 64 hex characters; the link of an agreement never is
 const DOCUMENT = /^[0-9a-f]{64}$/;
 export async function generateMetadata({ params }: { params: Promise<{ token: string }> }): Promise<Metadata> {
   const name = await brandName();
