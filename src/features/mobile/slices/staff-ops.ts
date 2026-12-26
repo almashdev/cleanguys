@@ -1,4 +1,4 @@
-import { agentState, SOURCE_WORDS, STATUS_WORDS, type AgentOverview } from '@almash/kit/agents';
+import { agentState, changeRows, SOURCE_WORDS, STATUS_WORDS, type AgentOverview } from '@almash/kit/agents';
 import { readBugReport, BUG_STATUSES } from '@almash/kit/bug-report';
 import { learnError } from '@almash/kit/learn';
 import { gscConfig } from '@/integrations/search';
@@ -52,7 +52,7 @@ export const READS: Record<string, Read> = {
   company_documents: { call: 'admin_read', name: 'company_documents', copy: 'companyDocuments' }
 };
 /** The Agents page in words, so the app shows what the site shows (kit agents). */
-const agentWords = (d: AgentOverview) => ({ ...d, roles: d.roles.map((r) => ({ ...r, state: agentState(r), can_switch: d.admin && (r.enabled || r.has_key && r.academy.trained) })),
+const agentWords = (d: AgentOverview) => ({ ...d, changes: d.admin ? changeRows(d) : [], roles: d.roles.map((r) => ({ ...r, state: agentState(r), can_switch: d.admin && (r.enabled || r.has_key && r.academy.trained) })),
   items: d.items.slice(0, 40).map((i) => ({ ...i, status_word: STATUS_WORDS[i.status], source_word: SOURCE_WORDS[i.source] })) });
 /** The words the site page shows around its data, sent with the data so the app and the site read one module. */
 export function copyFor(name: string, d: unknown): Record<string, unknown> {

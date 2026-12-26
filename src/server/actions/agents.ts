@@ -6,7 +6,7 @@ import { NOTICE, type AgentNotice } from '@/features/agents/notice';
 import { door, showable } from '@/lib/db';
 import { staff } from '@/server/session';
 
-const DONE: Record<string, string> = { ask: 'Sent. The agent starts within a few minutes.', cancel: 'Cancelled.', retry: 'It runs again.', switch: 'Saved.', note: 'Saved.' };
+const DONE: Record<string, string> = { ask: 'Sent. The agent starts within a few minutes.', cancel: 'Cancelled.', retry: 'It runs again.', undo: 'Put back.', switch: 'Saved.', note: 'Saved.' };
 
 /** The Agents page's forms: ask, cancel, run again, switch on or off, extra instructions. The database checks the person and the role;
  *  its answer is shown once at the top of the page, in words. */
