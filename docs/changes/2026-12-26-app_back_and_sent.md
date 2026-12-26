@@ -10,4 +10,6 @@ Found by doing every job of the app by hand. No migration.
 
 Guide: none, no step changed. What's new: none, nothing changes for a person who is signed in to work.
 
+Deck: none, only corrections of what the app already promised.
+
 Test: `src/features/quote/quote.test.ts`, `apps/cleanguys-native/scripts/walk.mjs` (sign a quote and come back to pay). Undo: put the previous version back.
