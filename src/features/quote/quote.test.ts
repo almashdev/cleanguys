@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { asksFor, detailLines, QUOTE_ASKS, QUOTE_SERVICES, rangeText } from '@/lib/quote-options';
 import { readDraft } from './draft';
+import { postalProblem } from './postal';
 
 describe('quote questions', () => {
   it('are the ones the database keeps for each service (migration 0123)', () => {
@@ -33,4 +34,9 @@ describe('quote draft', () => {
     expect(here(JSON.stringify(d), now + 8 * 86_400_000)).toBeNull();
     expect(here('{oops')).toBeNull(); expect(here(null)).toBeNull(); expect(here('{"at":1}')).toBeNull();
   });
+});
+
+it('a typed postal code is whole, its first half, or empty', () => {
+  for (const ok of ['', ' ', null, 'L1S 1A1', 'l1s1a1', 'L1S-1A1', 'L1S']) expect(postalProblem(ok)).toBeNull();
+  for (const no of ['99', 'L1S 1A', '90210', 'L1S 1A1 2']) expect(postalProblem(no)).toMatch(/L1S 1A1/);
 });

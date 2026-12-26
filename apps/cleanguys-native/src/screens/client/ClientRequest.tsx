@@ -26,10 +26,17 @@ function Ask({ opt }: { opt: QuoteOptions }) {
       set({ services: [], details: {}, preferred_date: '', access_notes: '' }); w.setPhotos([]); setNotes('');
     }, () => '');
   }
+  // the answer stands alone: under it the empty form looked as if nothing had been sent
+  if (done) return (
+    <Form>
+      <Title>Ask for a quote</Title>
+      <Sent title="Thanks for your request" message={done.message} number={done.number} token={done.token} count={count}>{done.token ? <Button title="See your request" onPress={() => go('MyRequest', { token: done.token! })} /> : null}</Sent>
+      <Button kind="quiet" title="Ask for another quote" onPress={() => setDone(null)} />
+    </Form>
+  );
   return (
     <Form>
       <Title>Ask for a quote</Title>
-      {done ? <Sent title="Thanks for your request" message={done.message} number={done.number} token={done.token} count={count}>{done.token ? <Button kind="quiet" title="See your request" onPress={() => go('MyRequest', { token: done.token! })} /> : null}</Sent> : null}
       <Card><H2>What do you need done?</H2><ServiceTiles w={w} opt={opt} /></Card>
       <Card>
         <H2>Tell us about the property</H2>

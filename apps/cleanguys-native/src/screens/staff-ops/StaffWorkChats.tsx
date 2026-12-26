@@ -19,7 +19,7 @@ export function StaffWorkChats() {
         </Section>
         {c.groups.map((g, i) => (
           <Section key={g.grp} title={g.title} i={i + 1}>
-            {g.joined_at ? <Note kind="ok">{`Joined and tagged ${when(g.joined_at)}.`}</Note> : null}
+            {g.joined_at ? <Note kind="ok">{`Joined and tagged ${when(g.joined_at)}`}</Note> : null}
             {g.url ? <Button kind="quiet" title={`Open the ${g.title.toLowerCase()} invite`} onPress={() => openExternal(g.url!)} /> : <Empty title={c.admin ? r.copy.noLinkAdmin ?? '' : r.copy.noLinkStaff ?? ''} />}
             {g.url && !g.joined_at ? <OpsForm name="confirmWorkChat" label="Confirm" hidden={{ grp: g.grp }} onDone={() => r.reload()} fields={[{ k: 'joined', label: 'I joined the group', type: 'switch' }, { k: 'tag_set', label: 'I set my member tag', type: 'switch' }]} /> : null}
           </Section>

@@ -83,7 +83,7 @@ export function CrewJob({ id }: { id: string }) {
       {q.waiting ? <Note kind="warn">{q.waiting} {q.waiting === 1 ? 'change waits' : 'changes wait'} for a signal.</Note> : null}
     </Card>,
     <Card key="clock"><H2>{c.clockTitle ?? ''}</H2>
-      <P>{j.clocked_in ? `Clocked in at ${when(j.clocked_in)}.` : c.minutes ? c.minutes : c.clockNone}</P>
+      <P>{j.clocked_in ? `Clocked in at ${when(j.clocked_in)}` : c.minutes ? c.minutes : c.clockNone}</P>
       {open ? <Button kind="quiet" title={j.clocked_in ? 'Clock out' : 'Clock in'} onPress={() => clock(j.clocked_in ? 'out' : 'in')} /> : null}
       {(j.job_notes ?? []).map((n, i) => <Reveal key={i} i={i}><P quiet>{n.from === 'you' ? 'You' : 'Dispatch'} · {when(n.at)}</P><P>{n.body}</P></Reveal>)}
       <Field label={c.noteLabel ?? ''} value={note} onChangeText={setNote} multiline maxLength={2000} />
