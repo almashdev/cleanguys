@@ -315,6 +315,10 @@ dialog, [role="dialog"], [data-slot="dialog-content"], [data-slot="sheet-content
   table.rows-on-phone td[data-th]::before { content: attr(data-th) ": "; color: #475569; }
 }
 
+/* the tools above a staff list (kit list): the portal's own fields */
+.lt { color: #0f172a; --lt-bg: #fff; --lt-line: #cbd5e1; --lt-round: .375rem; }
+.lt__find input::placeholder { color: #475569; opacity: 1; }
+
 /* the home hero's mark drawn in (release 48 port): the lines trace themselves once a session (src/features/home/HeroMark.tsx) */
 .cg-mark__line { stroke-dasharray: 1; stroke-dashoffset: 0; }
 html[data-mo-draw="play"] .cg-mark__line { stroke-dashoffset: 1; animation: mo-draw var(--mo-draw-ms, 300ms) var(--mo-ease) forwards; }

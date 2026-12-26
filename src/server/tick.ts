@@ -254,7 +254,7 @@ export async function runTick(now = new Date()) {
   const results = await tickWithHeal(JOBS, {
     report: (r) => server<string[]>('kit_heal_tick_report', { p: r.map((x) => ({ name: x.name, ok: x.ok, error: x.error })) }),
     heal: () => server('kit_job_heal')
-  }, now, torontoOffsetMinutes(now));
+  }, now, torontoOffsetMinutes(now), 'cleanguys');
   // quiet minutes are not logged; a failure always is
   const worth = results.filter((r) => !r.ok || !['request_waiting', 'texts', 'pdf_jobs', 'heal', 'admin_digest', 'glance', 'job_start_watch', 'greetings'].includes(r.name));
   if (worth.length) await server('job_log', { runs: worth }).catch(() => {});

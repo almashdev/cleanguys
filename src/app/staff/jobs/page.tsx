@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { Card, Empty, PageTitle, Pill } from '@/features/staff/ui';
+import { Listed } from '@almash/kit/list/listed';
 import { door, Refusal } from '@/lib/db';
 import { dollars, longDay } from '@/lib/money';
 import { requireStaff } from '@/server/session';
@@ -17,7 +18,7 @@ export default async function Jobs({ searchParams }: { searchParams: Promise<{ f
   try { rows = await door<Row[]>(me, 'staff_read', 'jobs', { filter, q }); } catch (e) { if (e instanceof Refusal) return <Empty>{e.message}</Empty>; throw e; }
   return (
     <>
-      <PageTitle title="Jobs" sub="A quote the client accepts lands here to schedule, with a To-do for Dispatch. The client's change requests show on each job." />
+      <PageTitle title="Jobs" sub="A quote the client accepts lands here to schedule, with a To-do for Dispatch." />
       <form role="search" action="/staff/jobs" className="mb-4 flex flex-wrap items-end gap-2">
         <label className="w-full text-sm font-semibold sm:w-auto">Find a job<input name="q" type="search" defaultValue={q} placeholder="Job number, client, email, phone, street" className="mt-1 block min-h-11 w-full rounded-md border border-slate-300 bg-white px-2 sm:w-80" /></label>
         <button className="inline-flex min-h-11 items-center rounded-md bg-slate-900 px-4 text-sm font-semibold text-white">Search</button>
@@ -26,12 +27,12 @@ export default async function Jobs({ searchParams }: { searchParams: Promise<{ f
       <nav aria-label="Job filter" className="mb-4 flex flex-wrap gap-2">{FILTERS.map(([k, l]) => <Link key={k} href={`/staff/jobs?filter=${k}`} className={`inline-flex min-h-11 items-center rounded-md px-3 text-sm font-semibold ${k === filter ? 'bg-slate-900 text-white' : 'border border-slate-300 bg-white text-slate-800'}`}>{l}</Link>)}</nav>
       <Card title={`${rows.length} job${rows.length === 1 ? '' : 's'}${q ? ` matching \u201c${q}\u201d` : ''}`}>
         {rows.length === 0 ? <Empty>No jobs here.</Empty> : (
-          <ul className="divide-y divide-slate-100" data-testid="jobs-list">{rows.map((j) => (
+          <Listed id="staff-jobs" find={false} filters={['Service', 'City', 'Crew']} by={rows.map((j) => ({ Client: j.client, Date: j.date ?? j.preferred_date, Service: j.service, City: j.city, Crew: j.crew ?? 'No crew yet' }))}><ul className="divide-y divide-slate-100" data-testid="jobs-list">{rows.map((j) => (
             <li key={j.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
               <div><Link href={`/staff/jobs/${j.id}`} className="font-semibold text-slate-900 underline" data-guide="job-open">{j.job_number}</Link> <span className="text-sm text-slate-700">{j.client ?? 'Client'} · {j.service}{j.city ? ` · ${j.city}` : ''}</span>
                 <p className="text-sm text-slate-700">{[j.date ? longDay(j.date) : j.preferred_date ? `asks for ${longDay(j.preferred_date)}` : 'no date yet', j.crew ?? 'no crew yet', dollars(j.total_cents), j.waiting_changes ? `${j.waiting_changes} change asked` : null].filter(Boolean).join(' · ')}</p></div>
               <Pill value={j.status} />
-            </li>))}</ul>
+            </li>))}</ul></Listed>
         )}
       </Card>
     </>

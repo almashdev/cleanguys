@@ -6,7 +6,7 @@
     "dev": "next dev --port 3103",
     "build": "almash-live-map-assets public && almash-vendor-pdfjs && next build && cp -r public .next/standalone/",
     "start": "node .next/standalone/server.js",
-    "lint": "eslint src tests scripts && almash-component-rules",
+    "lint": "eslint src tests scripts && almash-component-rules && node node_modules/@almash/kit/bin/density-rules.mjs",
     "typecheck": "tsc --noEmit",
     "test": "vitest run && node --test --experimental-strip-types --no-warnings 'scripts/**/*.test.mjs'",
     "test:ledger": "bash node_modules/@almash/kit/bin/ledger-test-db.sh",

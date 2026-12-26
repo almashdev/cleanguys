@@ -4,6 +4,7 @@ import { DeskFilters, DeskSearch } from '@/features/admin/desk-ui';
 import { adminJobs } from '@/features/admin/legacy';
 import { plainWord } from '@/features/admin/words';
 import { Card, Empty, PageTitle, Pill } from '@/features/staff/ui';
+import { Listed } from '@almash/kit/list/listed';
 import { dollars, longDay } from '@/lib/money';
 import { requireAdmin } from '@/server/session';
 
@@ -27,7 +28,7 @@ export default async function AdminJobsPage({ searchParams }: { searchParams: Pr
       <DeskFilters label={C.cols.status} items={JOB_FILTERS.map((s) => ({ href: `/admin/jobs?status=${s}${search}`, text: s ? plainWord(s) : C.all, on: s === status }))} />
       <Card title={`${jobs.length} ${jobs.length === 1 ? 'job' : 'jobs'}`}>
         {jobs.length ? (
-          <ul className="divide-y divide-slate-100" data-testid="desk-jobs">{jobs.map((j) => (
+          <Listed id="desk-jobs" find={false} filters={['Service', 'Crew', 'Status']} by={jobs.map((j) => ({ Client: j.customer_name ?? j.customer_email, Date: j.scheduled_date, Service: plainWord(j.service_type), Crew: j.cleanguys_fleets?.name ?? C.noCrew, Status: j.status }))}><ul className="divide-y divide-slate-100" data-testid="desk-jobs">{jobs.map((j) => (
             <li key={j.id}>
               <Link href={`/admin/jobs/${j.id}`} className="-mx-2 flex min-h-11 items-center justify-between gap-3 rounded-md px-2 py-3 hover:bg-slate-50">
                 <span className="min-w-0">
@@ -37,7 +38,7 @@ export default async function AdminJobsPage({ searchParams }: { searchParams: Pr
                 </span>
                 <span className="shrink-0"><Pill value={j.status} /></span>
               </Link>
-            </li>))}</ul>
+            </li>))}</ul></Listed>
         ) : <Empty>{q ? C.emptyFor : C.empty}</Empty>}
       </Card>
     </>

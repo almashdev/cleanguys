@@ -1,5 +1,6 @@
 import { ActionForm } from '@/features/staff/ActionForm';
 import { Card, Empty, PageTitle, Pill, when } from '@/features/staff/ui';
+import { Listed } from '@almash/kit/list/listed';
 import { door, Refusal } from '@/lib/db';
 import { draftListing, saveListing } from '@/server/actions/staff';
 import { requireStaff } from '@/server/session';
@@ -20,7 +21,7 @@ export default async function Listings() {
   const need = d.services.filter((s) => s.needs_contractors);
   return (
     <>
-      <PageTitle title="Listings" sub="Write a listing or an ad for one service, post it on the marketplace by hand, and paste its address here. The link in it is tracked: leads and applications are counted per listing." />
+      <PageTitle title="Listings" sub="Write it, post it by hand, paste its address here. Leads are counted per listing." />
       <div className="space-y-6">
         <Card title="Where we stand, per service">
           {need.length ? <p className="mb-3 text-sm text-amber-900" role="status">Contractors needed for: {need.map((s) => s.name).join(', ')}.</p> : null}
@@ -36,7 +37,7 @@ export default async function Listings() {
           </ActionForm>
         </Card>
         <Card title={`Listings (${d.rows.length})`}>
-          {d.rows.length === 0 ? <Empty>No listing yet. Write the first one above.</Empty> : <ul className="divide-y divide-slate-100" data-testid="listings">{d.rows.map((r) => (
+          {d.rows.length === 0 ? <Empty>No listing yet. Write the first one above.</Empty> : <Listed id="listings" filters={['Status', 'For', 'Service']} by={d.rows.map((r) => ({ Title: r.title, Status: r.status, For: r.audience === 'contractor' ? 'Contractors' : 'Clients', Service: r.service, Where: name(r.channel) }))}><ul className="divide-y divide-slate-100" data-testid="listings">{d.rows.map((r) => (
             <li key={r.id} className="space-y-3 py-4 text-sm">
               <p className="flex flex-wrap items-center gap-2"><span className="font-semibold">{r.number}</span><Pill value={r.status} /><span>{r.audience === 'contractor' ? 'For contractors' : 'For clients'} · {r.service}{r.area ? ` in ${r.area}` : ''} · {name(r.channel)}</span>
                 <span className="text-slate-700">{r.leads} leads · {r.applications} applications{r.posted_at ? ` · posted ${when(r.posted_at)}` : ''}</span>{r.renew_due ? <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-900">renew it</span> : null}</p>
@@ -52,7 +53,7 @@ export default async function Listings() {
                 <div className="flex flex-wrap gap-3">{r.posted_url ? <a className="inline-flex min-h-11 items-center text-teal-800 underline" href={r.posted_url} target="_blank" rel="noopener noreferrer">Open the live listing {r.number}</a> : null}
                   <ActionForm action={saveListing} label="I renewed it" tone="quiet" hidden={{ id: r.id, status: 'renewed' }} /><ActionForm action={saveListing} label="End it" tone="quiet" hidden={{ id: r.id, status: 'ended' }} /></div>
               ) : null}
-            </li>))}</ul>}
+            </li>))}</ul></Listed>}
         </Card>
       </div>
     </>
