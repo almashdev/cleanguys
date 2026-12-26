@@ -7,7 +7,7 @@ const config: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
   // uploads (insurance proof, job photos) come through server actions: a phone photo or a PDF is up to 15 MB
-  experimental: { externalDir: true, serverActions: { bodySizeLimit: '16mb' } },
+  experimental: { externalDir: true, serverActions: { bodySizeLimit: '16mb' }, proxyClientMaxBodySize: '16mb' },
   images: { unoptimized: true },
   // the world place files and the local figures are read at run time by the grid pages and sitemaps (almash REQ-071)
   outputFileTracingIncludes: Object.fromEntries(['/get/[...slug]', '/versus/[...slug]', '/in', '/in/[...slug]', '/sitemap-grid.xml', '/sitemaps/[file]'].map((r) => [r, ['./node_modules/@almash/kit/data/world-places/*', './node_modules/@almash/kit/data/place-data/*']])),
