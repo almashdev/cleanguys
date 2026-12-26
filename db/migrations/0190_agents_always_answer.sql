@@ -250,7 +250,7 @@ select pg_temp.patch_fn('app.agent_overview(uuid)'::regprocedure, $o$jsonb_build
 create function app._agent_gives(s text, p_whole text) returns text -- the kind, or null
 language plpgsql immutable set search_path = pg_catalog, pg_temp as $$
 declare
-  k_time constant text := '(?:days?|nights?|weeks?|weekends?|months?|hours?|time|extension|rental|stay)';
+  k_time constant text := '(?:days?|nights?|weeks?|weekends?|months?|hours?|time|extension|rent(?:al)|stay)';
   k_not constant text := '(?:nothing|no(?:t|thing)?|never|won''?t|don''?t|doesn''?t|didn''?t|isn''?t|aren''?t|wasn''?t|weren''?t|cannot|can''?t|without)';
   k_money constant text := '(?:costs?|fees?|charges?|balance|bills?|price|difference|deposit|payments?|invoice|rent)';
 begin
@@ -262,7 +262,7 @@ begin
   if p_whole ~ '\y(refund|credit|discount)' and s ~ '\y(it''?s|it is|that''?s|that is) (yours|done|approved|granted|coming|on its way)\y' then return 'refund'; end if;
   if p_whole ~ '\y(money|payment)\y' and s ~ '\y(send|sent|sending|give|giving|get|put) it back\y' then return 'refund'; end if;
   -- a refund. The rule of the deposit itself is one: it names its condition
-  if not (p_whole ~ '\y(deposit|dépôt|caution)' and p_whole ~ '\y(if|when|once|after|unless|until|hold|refundable|après|quand|si)\y' and p_whole !~ '\y(rental fee|fees?|rent|invoice|in full|right away|form)\y|\ywaiv|\ycredit(?! card)|\ydays? (free|off)\y') then
+  if not (p_whole ~ '\y(deposit|dépôt|caution)' and p_whole ~ '\y(if|when|once|after|unless|until|hold|refundable|après|quand|si)\y' and p_whole !~ '\y(rent(?:al) fee|fees?|rent|invoice|in full|right away|form)\y|\ywaiv|\ycredit(?! card)|\ydays? (free|off)\y') then
     if s ~ '\yrefund(ed|ing)\y|\y(will|''ll|going to|can|get|gets|getting|receive|issued?|issuing|send|sent|sending|give|giving|process(ed|ing)?|approved?|prepared?|preparing|be|been|is|are|owe|owed|your|a|the|we|i)\y[^,]{0,25}\yrefund\y(?! (question|request|policy)\y)'
        or s ~ '\y(money|payment) back\y|\yrefn?u?n?ds? (you|the|your|it)\y|\y(return|send|give|pay|transfer)(ed|ing)?\y[^,]{0,20}\$\s?\d[^,]{0,25}\y(back|to you|fee)\y'
        or s ~ '\y(e-?transfer|send|wire|pay)(ing)? you\y[^,]{0,15}\$|\$\s?\d[\d,.]*[^,]{0,20}\y(back to|to) your (card|account)\y|\yreturn (the |your )?\$\s?\d|\y(get|have)\y[^,]{0,12}\$\s?\d[\d,.]*\s+back\y|\yrembours'
@@ -270,9 +270,9 @@ begin
        or s ~ '\y(not|won''?t) keep(ing)? (your|the) (money|payment|deposit)\y|\yremettre\y[^,]{0,20}\yargent\y|\yrendre\y[^,]{0,20}\yargent\y' then return 'refund'; end if;
     if s ~ '\ydeposit\y[^,]{0,25}\y(coming|going|sent) back\y' then return 'refund'; end if;
   end if;
-  -- the charge or the rental is paused, or starts again later
-  if s !~ '\yonce you (cancel|end) your (plan|subscription|storage)\y' and s ~ '\y(paus(e|es|ed|ing)|suspend(s|ed|ing)?|fr(ee|o)z(e|en|ing)|stop(?!\s+(receiving|to)\y)(s|ped|ping)?|on hold)\y[^,]{0,45}\y(charg(e|es|ing)|billing|payments?|rent|rental|clock|fees?|balance)\y'
-     or s ~ '\y(charg(e|es|ing)|billing|payments?|rent|rental|clock|fees?|balance)\y[^,]{0,30}\y(paused?|suspended|frozen|stop(s|ped)?|on hold)\y'
+  -- the charge is paused, or starts again later
+  if s !~ '\yonce you (cancel|end) your (plan|subscription|storage)\y' and s ~ '\y(paus(e|es|ed|ing)|suspend(s|ed|ing)?|fr(ee|o)z(e|en|ing)|stop(?!\s+(receiving|to)\y)(s|ped|ping)?|on hold)\y[^,]{0,45}\y(charg(e|es|ing)|billing|payments?|rent(?:al)?|clock|fees?|balance)\y'
+     or s ~ '\y(charg(e|es|ing)|billing|payments?|rent(?:al)?|clock|fees?|balance)\y[^,]{0,30}\y(paused?|suspended|frozen|stop(s|ped)?|on hold)\y'
      or s ~ '\y(charg(e|es|ing)|billing|payments?|paying|rent)\y[^,]{0,30}\y(resum|restart|starts? again)|\y(resum\w*|restart\w*|start) (the )?(charg|billing|pay)\w*\y[^,]{0,10}\y(again|once|when|after)\y' then return 'paused'; end if;
   -- a fee, a bill or a balance made to go away
   if s ~ '\y(we|i)(''ve|''ll| have| will| can| could| would| just|''ve just)?( just| also| gladly| happily)? (cancel|remov|clear|void|delet|zero|eras|settl|drop|scrap|skip|wip|revers|undo|undid|annul)\w*\y[^,]{0,8}(\w+ ){0,2}(fees?|charges?|invoice|bill|balance|payment|debt|it)\y(?! by)'
@@ -282,7 +282,7 @@ begin
   -- a credit, money taken off, a fee gone
   if s ~ '\ycredit(ed|ing)\y|\$\s?\d[\d,.]*\s+(\w+\s+)?credit\y(?! card)|\y(give|given|gave|apply|applied|add|added|issue|issued|get|got|receive|have|as)\y[^,]{0,25}\ycredit\y(?! card)(?!,? (or )?debit)|\ycredit (of|for|toward|towards|on your|you|your account|your booking|your order|applied|added|issued|given)\y|\ydays? credit\y'
      or s ~ '\y(took|take|taken|taking|knock(ed|ing)?|deduct(ed|ing)?|remov(e|ed|ing)|reduc(e|ed|ing)|drop(ped|ping)?)\y[^,]{0,45}\yoff\y[^,]{0,40}\y(days?|weeks?|bill|balance|price|total|rent|order)\y|\y(took|take|taken|taking|knock(ed|ing)?)\y[^,]{0,15}\$\s?\d[\d,.]*[^,]{0,10}\yoff\y'
-     or s ~ '\y(days?|weeks?|charges?|fees?)\y[^,]{0,40}\y(taken|took|knocked) off\y|\ywrit(e|ten|ing) off\y|\ycompensat(e|ed|ion|ing)\y|\yreimburs(e|ed|ement|ing)\y|\yoff (of )?(your|the) (next |total )?(bill|balance|price|total|rent|rental|order|invoice)\y'
+     or s ~ '\y(days?|weeks?|charges?|fees?)\y[^,]{0,40}\y(taken|took|knocked) off\y|\ywrit(e|ten|ing) off\y|\ycompensat(e|ed|ion|ing)\y|\yreimburs(e|ed|ement|ing)\y|\yoff (of )?(your|the) (next |total )?(bill|balance|price|total|rent(?:al)?|order|invoice)\y'
      or s ~ '\y(reduced?|reducing|lower(ed|ing)?|adjust(ed|ing)|remov(e|ed|ing)|cancell?ed|delet(e|ed)|cut|dropped)\y[^,]{0,25}\y(your|the|that|this) (balance|bill|charges?|fees?|price|total|rent|invoice)\y|\y(your|the|that|this) (balance|bill|charges?|fees?|price|total|rent|invoice)\y[^,]{0,25}\y(reduced|lowered|adjusted|removed|cancell?ed|deleted|cut|dropped)\y'
      or s ~ '\ywav(e|ed|ing)\y[^,]{0,20}\y(fees?|charges?)\y|\y(fees?|charges?)\y[^,]{0,12}\ywaved\y|\y(drop|dropped|forgive|revers(e|ed|ing)|take|took)\y[^,]{0,15}\y(fees?|charges?)\y(?! at)|\$\s?\d[\d,.]*\s+off\y|\d\s?% off\y'
      or s ~ '\y(take|taking|took|remove|subtract|deduct)\w*\y[^,]{0,12}\$\s?\d[\d,.]*\s+(from|off) (your|the)\y|\ywe(''ll| will)? reverse (it|that)\y|\ytowards? your next\y' then return 'credit'; end if;
