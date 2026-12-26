@@ -64,6 +64,8 @@ async function ownBrand(): Promise<Brand> {
   return { name: f.business_name, origin: env.siteOrigin, phone: f.support_phone, email: f.support_email, legalName: f.legal_name, address: f.mailing_address, tagline: f.tagline };
 }
 
+const NO_PROVIDER = 'the email service is off, resting or at its limit for the day';
+
 export async function sendOutbox(now = new Date()): Promise<{ sent: number; held: number; failed: number }> {
   const c = await server<Claimed>('outbox_claim', { limit: 50 });
   if (!c.rows.length) {
@@ -103,11 +105,11 @@ export async function sendOutbox(now = new Date()): Promise<{ sent: number; held
     out.push(...res);
   }
   await server('outbox_result', { outcomes: [
-    ...out.map((o) => ({ id: o.id, status: o.status, subject: subjects.get(o.id), ...('provider' in o ? { provider: o.provider, message_id: o.messageId } : {}), ...('error' in o ? { error: o.error } : {}), ...('retryAt' in o ? { retry_at: o.retryAt } : {}) })),
+    ...out.map((o) => ({ id: o.id, status: o.status, subject: subjects.get(o.id), ...('provider' in o ? { provider: o.provider, message_id: o.messageId } : {}), ...('error' in o ? { error: o.error } : 'reason' in o && o.reason === 'no_provider' ? { error: NO_PROVIDER } : {}), ...('retryAt' in o ? { retry_at: o.retryAt } : {}) })),
     ...unrendered.map((u) => ({ id: u.id, status: 'failed', error: u.error }))
   ] });
   const sent = out.filter((o) => o.status === 'sent').length;
-  const refused = out.flatMap((o) => ((o.status === 'retry' || o.status === 'failed') && 'error' in o && o.error ? [o.error] : []));
+  const refused = out.flatMap((o) => ((o.status === 'retry' || o.status === 'failed') && 'error' in o && o.error ? [o.error] : o.status === 'held' && o.reason === 'no_provider' ? [NO_PROVIDER] : []));
   // nothing left and the provider said why: the run failed, so the Admins hear the reason after three in a row
   if (!sent && refused.length) throw new Error(`No email left: ${refused[0]}`);
   return { sent, held: out.filter((o) => o.status === 'held' || o.status === 'retry').length, failed: out.filter((o) => o.status === 'failed').length + unrendered.length };

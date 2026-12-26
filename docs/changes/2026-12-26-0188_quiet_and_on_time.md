@@ -8,11 +8,14 @@ Before:
 - The text check of the agents let through a promised refund or credit, "do not pay yet" and "nobody is here".
 - Five scheduled jobs said "finished" when their one step had failed.
 
-Now (0187):
+Now (0188):
 - A crew gets its own payout only: the one agreed for the job, then the stored one. Without one it reads "Not set yet".
 - After 60 minutes the visitor gets one short message (by email when the page is closed) and every Admin an alert. The chat still counts as unanswered.
 - A reminder for a day that has come, and "on the way" or "started" older than two hours, are dropped.
 - Alerts that can wait rest from 10 p.m. to 8 a.m. Toronto time. Urgent ones and a test alert ring at once.
+- The chat message goes only to somebody who asked for a person and still has a question open.
+- Mail that waits because the provider refuses, is off or is at its cap tells the Admins after three runs.
+- A caption of the social plan opens with the work and the place people search for.
 - The hours and minutes are settings.
 - Outbox, IndexNow, Search Console, forecast and notes jobs fail when nothing was done, with the reason. A subject the model cannot write is tried once a day, not every hour.
 

@@ -1,4 +1,4 @@
--- 0187 Payout only for crews, nobody waits in silence, no late mail, quiet phones at night (REQ-108, REQ-112).
+-- 0188 Payout only for crews, nobody waits in silence, no late mail, quiet phones at night (REQ-108, REQ-112).
 -- Faults:
 --   1. The older crew portal in the app got the client's price on open jobs, and gross and fee on earnings.
 --   2. A chat passed to a person who does not answer stayed silent for the visitor without limit.
@@ -77,9 +77,12 @@ select pg_temp.patch_fn('app.outbox_claim(integer)'::regprocedure, $o$begin
 -- time and the runs between would call themselves good
 select pg_temp.patch_fn('app.outbox_claim(integer)'::regprocedure, $o$    'rows', v,
 $o$, $n$    'rows', v,
-    'refused', (select o.last_error from app.notification_outbox o where o.status = 'queued' and o.attempts > 0 and o.last_error is not null
+    'refused', (select o.last_error from app.notification_outbox o where o.status = 'queued' and o.last_error is not null
                  and not exists (select 1 from app.notification_outbox s where s.status = 'sent' and s.sent_at > now() - interval '30 minutes') order by o.created_at desc limit 1),
 $n$);
+
+-- and when the provider is off, resting or at its cap for the day, the mail is put back: that is written down too
+select pg_temp.patch_fn('app.outbox_result(jsonb)'::regprocedure, $o$when r ->> 'status' in ('retry', 'failed') then left(r ->> 'error', 300)$o$, $n$when r ->> 'status' in ('retry', 'failed') or r ->> 'status' = 'held' and r ->> 'error' is not null then left(r ->> 'error', 300)$n$);
 
 -- 4. Alerts that can wait leave in the morning. The urgent notices of the catalogue, and a test the person asked for, ring at once
 create function app.push_rest() returns trigger language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
@@ -106,4 +109,11 @@ update app.agent_setting set banned = banned
   || $b$|\m(wait|hold off|hold on)\s+(with\s+|on\s+|before\s+)?(the\s+|your\s+)?(pay|sign|deposit)(ing|ment)?\M$b$
   || $b$|\m(do not|don['’]t|no need to|please wait to)\s+(pay|sign)\M|\m(nobody|no one)\s+(is|will be)\s+(here|there|available|around|working|in)\M$b$
  where banned is not null;
-update app.schema_marker set version = 187, applied_at = now();
+-- 6. A caption opens with the words people search for (the work and the place), and claims no crew at work in a town
+select pg_temp.patch_fn('app.social_compose(integer,text,date)'::regprocedure, $o$coalesce(v_svc.name, 'Exterior care') || ', before and after. '$o$, $n$coalesce(v_svc.name, 'Exterior cleaning') || ' in the Greater Toronto Area, before and after. '$n$);
+select pg_temp.patch_fn('app.social_compose(integer,text,date)'::regprocedure, $o$'Crews working in ' || coalesce(v_area.name, 'the GTA') || ' this month: windows, gutters, pressure washing and more. Ask$o$, $n$'Exterior cleaning in ' || coalesce(v_area.name, 'the Greater Toronto Area') || ': windows, gutters, pressure washing and more. Ask$n$);
+select pg_temp.patch_fn('app.social_compose(integer,text,date)'::regprocedure, $o$'Seasonal tip: ' || to_char(p_month, 'FMMonth') || ' is the time to plan ' || lower(coalesce(v_svc.name, 'outdoor work')) || '. Book$o$, $n$coalesce(v_svc.name, 'Exterior cleaning') || ' in the Greater Toronto Area: ' || to_char(p_month, 'FMMonth') || ' is the time to plan it. Book$n$);
+select pg_temp.patch_fn('app.social_compose(integer,text,date)'::regprocedure, $o$'How CleanGuys works: tell$o$, $n$'Window, gutter and exterior cleaning, how it works: tell$n$);
+select pg_temp.patch_fn('app.social_compose(integer,text,date)'::regprocedure, $o$'Every crew is insured$o$, $n$'Insured exterior cleaning crews: every crew is insured$n$);
+select pg_temp.patch_fn('app.social_compose(integer,text,date)'::regprocedure, $o$'Run an exterior cleaning or landscaping crew in the GTA? Get$o$, $n$'Exterior cleaning and landscaping work for crews in the Greater Toronto Area. Get$n$);
+update app.schema_marker set version = 188, applied_at = now();

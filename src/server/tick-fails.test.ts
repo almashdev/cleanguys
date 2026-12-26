@@ -29,6 +29,11 @@ describe('a job that did nothing says so', () => {
     answers = { outbox_claim: { ...claim(), rows: [], refused: 'account paused' } };
     await expect(sendOutbox()).rejects.toThrow('No email left: account paused');
   });
+  it('email: a service that is off or at its cap says so, and the reason is kept with the mail', async () => {
+    const c = claim('a'); answers = { outbox_claim: { ...c, settings: { ...c.settings, ses_enabled: false } } };
+    await expect(sendOutbox()).rejects.toThrow('No email left: the email service is off');
+    expect(JSON.stringify(calls.find((k) => k.name === 'outbox_result')?.p)).toContain('at its limit for the day');
+  });
   it('IndexNow: refused is a failure, stored first', async () => {
     answers = { indexnow_claim: { key: 'k', origin: 'https://example.test', urls: ['https://example.test/'] } };
     vi.stubGlobal('fetch', async () => new Response('', { status: 403 }));
