@@ -40,6 +40,7 @@
   "/careers": "Careers",
   "/commercial": "Commercial",
   "/contact": "Contact",
+  "/document/[token]": "none: a signer's private link from an email opens in the browser, where the PDF is read, filled in and signed",
   "/faq": "Faq",
   "/fleet": "FleetHome",
   "/fleet/account": "FleetAccount",
