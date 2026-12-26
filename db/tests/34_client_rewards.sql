@@ -157,7 +157,7 @@ select test.throws('only an Admin sets the amounts', $$select pg_temp.d('rs', 'a
 update app.settings set value = '""' where key = 'mailing_address';
 update app.settings set value = 'false' where key = 'marketing_on';
 
--- ------------------------------------------------------------------ a greeting on every holiday (0168). People on .example: the greeting leaves test addresses out
+-- ------------------------------------------------------------------ a greeting on every holiday (0170). People on .example: the greeting leaves test addresses out
 insert into public.cleanguys_customers (email, name) select x || '@greet.example', initcap(x) || ' Test' from unnest(array['ana', 'cap', 'nora', 'owes', 'upset', 'partner', 'ra']) x;
 insert into public.cleanguys_customers (email, name) values ('gtest@example.test', 'Test Address');
 insert into app.contact_consent (email, brand_id, channel, status, basis) select email, 'cleanguys', 'email', 'granted', 'express' from public.cleanguys_customers where (email like '%@greet.example' and email not like 'nora@%') or email = 'gtest@example.test';

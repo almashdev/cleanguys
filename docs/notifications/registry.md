@@ -43,7 +43,7 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `client_payment_receipt` | client | transactional | Your CleanGuys receipt | yes |
 | `client_payment_failed` | client | transactional | Your card did not go through | yes |
 | `client_refund_issued` | client | transactional | Your CleanGuys refund is on its way | yes |
-| `client_extra_charge` | client | transactional | A charge was added to your CleanGuys job | yes |
+| `client_extra_charge` | client | transactional | The price of your CleanGuys job changed | yes |
 | `client_change_received` | client | transactional | We got your change request | yes |
 | `client_change_approved` | client | transactional | Your change is approved | yes |
 | `client_change_declined` | client | transactional | About your change request | yes |

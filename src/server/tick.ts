@@ -136,7 +136,7 @@ export async function readWeather(): Promise<{ stations: number; unread?: string
   return { stations: stations.length };
 }
 
-/** A greeting on every holiday (0168). The database holds every gate: with offer emails off or no mailing address no run
+/** A greeting on every holiday (0170). The database holds every gate: with offer emails off or no mailing address no run
  *  opens and nobody comes back, and greetings stop at half of the day's sending limit. The address comes with each row, never from the cached facts. */
 export async function sendGreetings(): Promise<{ queued: number; failed: number }> {
   const brand = await ownBrand();

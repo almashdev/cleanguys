@@ -2,10 +2,19 @@ import type { ReleaseNote } from '@almash/kit/whatsnew';
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the release name is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
-  { release: 'p2026-12-26b', date: '2026-12-26', summary: 'A greeting for clients on every holiday, ready to switch on.',
+  { release: 'p2026-12-26c', date: '2026-12-26', summary: 'A greeting for clients on every holiday, ready to switch on.',
     items: [
       'Admin: Promo codes has Holiday greetings. It is off. When you switch it on, each client who agreed to offers gets one email on the day, with a small code.',
       'Sales: a greeting code works once for each client, up to a set amount, and is never added to another discount.'
+    ] },
+  { release: 'p2026-12-26b', date: '2026-12-26', summary: 'Change a quote or a price without withdrawing it first, with or without an email.',
+    items: [
+      'Sales: change a quote that is out and save it. The client gets the new version at once, with your note, and an old pay link stops working.',
+      'Dispatch and Finance: Change the price on a job adds to it or takes off it. The open invoice follows. After payment, less becomes one refund that waits on Approvals.',
+      'Everyone: untick Tell the client by email to save quietly. The quote or job says it was not emailed, and Email it now sends it.',
+      'Approvals: who lowers a price asks for its refund, so a large one waits for another person. If the amount changed since you opened the page, you check it again.',
+      'Finance: a client can say an e-Transfer was sent. You get a To-do to check the bank, and recording the payment closes it.',
+      'Finance: a card could not take a refund? Send it by e-Transfer and record it on Approvals, beside the refund that failed.'
     ] },
   { release: 'p2026-12-26a', date: '2026-12-26', summary: 'The live map answers in seconds, and the phone app has a new bar at the top.',
     items: [

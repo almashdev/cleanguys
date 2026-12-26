@@ -2,7 +2,7 @@ import { useState } from 'react';
 
 import { Button, Card, P } from '@almash/kit/native-app/ui';
 import { Screen } from '../../guide-scroll';
-import { dateTo, longDay, toPay } from '../../api/client';
+import { dateTo, longDay } from '../../api/client';
 import { money } from '../../api';
 import { useGo } from '../../nav';
 import { Facts, Loaded, Msg, cl, useAct, useLoad } from './parts';
@@ -20,7 +20,7 @@ export function ClientInvoice({ token }: { token: string }) {
       const rows: Array<[string, string]> = [
         ...(i.kind === 'final' ? i.lines.map((l) => [l.label, money(l.total_cents)] as [string, string]) : []),
         ...i.charges.map((c) => [`${c.label} (with HST)`, money(c.amount_cents + c.tax_cents)] as [string, string]),
-        ['Job total with HST', money(i.money.total_cents)], ['Paid so far', money(i.money.paid_cents)], ['This invoice', money(i.amount_cents)], ...(i.gift_cents ? [['Paid by gift card', money(i.gift_cents)] as [string, string]] : [])
+        ['Job total with HST', money(i.money.total_cents)], ['Paid so far', money(i.money.paid_cents)], ['This invoice', money(i.amount_cents)], ...(i.gift_cents ? [['Paid by gift card', money(i.gift_cents)] as [string, string]] : []), ...(open && i.left_cents < i.amount_cents - (i.gift_cents ?? 0) ? [['Left to pay on it', money(i.left_cents)] as [string, string]] : [])
       ];
       return (
         <Screen>
@@ -32,10 +32,9 @@ export function ClientInvoice({ token }: { token: string }) {
             : <Card>
                 {i.tip?.on ? <TipChoices choices={i.tip.choices} max={i.tip.max_cents} none value={tip} onChange={setTip} /> : null}
                 <Msg m={act.msg} />
-                <Button title={`Pay ${money(toPay(i.amount_cents, i.gift_cents))}`} busy={act.busy} onPress={() => act.run(() => cl.invoicePay(token, tip), (d) => go('ClientPay', { token: d.pay_token }), () => '')} />
+                <Button title={`Pay ${money(i.left_cents)}`} busy={act.busy} onPress={() => act.run(() => cl.invoicePay(token, tip), (d) => go('ClientPay', { token: d.pay_token }), () => '')} />
               </Card>}
           {i.gift_ok ? <GiftUse on="invoice" token={token} reload={s.load} /> : null}
-          {open ? <P quiet>Prefer e-transfer or a cheque? Reply to the invoice email and we will send the details.</P> : null}
           <P>Questions about this invoice? Reply to the invoice email.</P>
         </Screen>
       );

@@ -1,4 +1,4 @@
-# 0168 A greeting on every holiday (almash REQ-132)
+# 0170 A greeting on every holiday (almash REQ-132)
 
 - From the shared kit (`holiday-greetings`, almash `docs/changes/kit-0.85.0.md`). On the day of each of 25 holidays every client who agreed to offers gets one email, between 10:00 and 18:00 Toronto, never late.
 - The gift is a promo code: 5 percent off, at most $50, for 14 days. `app.promo_code` has two new limits, `max_cents` and `once_per_client`. A client whose job is cancelled can use the code again. A quote still takes one discount: the larger of the code and the tier. Visits that repeat after the job are priced without it. It works on CleanGuys' own quotes only.

@@ -11,6 +11,13 @@
           "points": [
             "Invoiced and not paid is what is still owed"
           ]
+        },
+        {
+          "caption": "A price that changes after booking is changed on the job. The open invoice follows it. After payment, more is a new invoice, and less is one refund that waits for approval.",
+          "points": [
+            "The client gets one email: what changed, the new total and what is left",
+            "Untick Tell the client by email to save it quietly, then send it later from the job"
+          ]
         }
       ]
     },
