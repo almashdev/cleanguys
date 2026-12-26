@@ -1,6 +1,6 @@
 // The buttons of the bar at the top of every screen, named once for the whole app (pure, tested in bar-map.test.ts: a new
 // screen has to be named here). What each button does is in top-bar.ts; one that is not there now (no chat, no guide, no
-// phone line) is left out by itself. Call stands only where the person is a customer or a crew: staff and investors ring nobody here.
+// phone line) is left out by itself. Call stands only where the person is a customer or a crew: the tabs and pages of staff and investors have none.
 import type { BarMap, BarPlan } from '@almash/kit/native-app/bar-map';
 
 const LEAD = ['portals'];

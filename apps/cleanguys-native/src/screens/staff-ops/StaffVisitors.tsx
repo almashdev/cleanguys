@@ -15,7 +15,9 @@ type Row = Visitors['rows'][number];
 export function StaffVisitors({ params }: ScreenProps) {
   const [view, setView] = useState(params.view === 'history' ? 'history' : 'live'); const open = useOpen();
   const r = useOps<Visitors>('visitors', { view }, view === 'live' ? 10 : 0); const v = r.data;
-  const map = useOps<unknown>('live_map', {}, 0); const shown = useShown();
+  // a map that did not come is asked for again; once it is here it asks for itself
+  const [mapped, setMapped] = useState(false); const map = useOps<unknown>('live_map', {}, mapped ? 0 : 30); const shown = useShown();
+  if (map.data && !mapped) setMapped(true);
   return (
     <ListPage<Row> bare title={r.copy.title ?? 'Visitors'} sub={r.copy.sub} read={r} rows={v?.rows ?? []} keyOf={(x) => x.sid}
       empty={view === 'live' ? `Nobody has been on the site in the last ${v?.live_minutes ?? 0} minutes.` : 'No visits recorded yet.'}

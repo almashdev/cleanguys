@@ -27,6 +27,7 @@ export async function storeBugReport(by: string, r: Extract<BugReportRead, { ok:
 export const bugReportRoute = (who: (req: Request) => Promise<{ id: string } | null>) => createBugReportRoute({
   staff: who, origin: env.siteOrigin, portals: ['staff'], schema: SCHEMA_MARKER, rpc,
   put: (path, bytes, mime) => documents().put(path, bytes, mime),
+  drop: (path) => documents().delete(path),
   create: async (me, report) => {
     try { return { ok: true, number: (await server<{ number: string }>('kit_bug_report_create', { p_by: me.id, p: { ...report, portal: 'staff' } })).number }; }
     catch (e) { if (e instanceof Refusal) return { ok: false, message: e.message }; throw e; }

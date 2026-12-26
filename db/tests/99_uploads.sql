@@ -50,3 +50,10 @@ select test.ok('for its first days it stays', not public.server('job_quote_uploa
 update app.quote_upload set created_at = created_at - interval '10 days' where request_id is null;
 select test.ok('then the one with no save goes, the saved one never', public.server('job_quote_uploads', '{}')::text like '%ffff%' and not public.server('job_quote_uploads', '{}')::text like '%eeee%');
 select test.throws('nothing else is handed to the cleanup', $$select public.server('upload_hold', '{"key": "job-photos/x.jpg"}')$$, 'did not save');
+-- a picture of a bug report that was never sent goes after eight days; the one a report names stays
+insert into app.upload_receipt (owner, place, key, answer, created_at) select 'bugs', 'bug-shot', gen_random_uuid(), jsonb_build_object('shot', jsonb_build_object('path', 'bug-reports/' || x || '.png')), now() - a
+  from (values ('named', interval '9 days'), ('left', interval '9 days'), ('new', interval '1 day')) v(x, a);
+insert into app.bug_report (reporter_id, happened, severity, page_path, screenshots) select id, 'The save button does nothing at all when pressed', 'annoying', '/staff', '[{"path": "bug-reports/named.png", "mime": "image/png", "bytes": 10}]' from app.staff limit 1;
+select test.eq('only the old one with no report is due', (select jsonb_agg(k) from jsonb_array_elements_text(public.server('job_quote_uploads', '{}')) k where k like 'bug-reports/%'), '["bug-reports/left.png"]'::jsonb);
+select public.server('quote_upload_gone', '{"keys": ["bug-reports/left.png", "bug-reports/new.png"]}');
+select test.eq('and once its file is gone it is not asked for again', (select count(*)::int from app.upload_receipt where owner = 'bugs'), 2);

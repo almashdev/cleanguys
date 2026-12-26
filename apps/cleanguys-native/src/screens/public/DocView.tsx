@@ -4,6 +4,7 @@ import { Button, Pressy, Skeleton } from '@almash/kit/native-app/ui';
 import { Empty } from '../../ui/rows';
 import { Screen } from '../../guide-scroll';
 import { PullList } from '../../ui/pull-list';
+import { useBarTitle } from '@almash/kit/native-app/bar';
 import { HIT, ThemeProvider, space, type, useTheme, type BrandTheme } from '@almash/kit/native-app/theme';
 import { brand } from '../../brand';
 import { openTarget, publicApi, type PageDoc } from '../../api/public';
@@ -76,8 +77,12 @@ export function DocScreen({ path }: { path: string }) {
       ListEmptyComponent={<Empty title="Nothing here yet" body="Pull down to refresh." />}
     />
   );
-  return d.brand ? <ThemeProvider theme={partnerTheme(d.brand.color, d.brand.name)}>{view}</ThemeProvider> : view;
+  const page = <>{first?.type === 'hero' ? <HeroTitle title={first.title} /> : null}{view}</>;
+  return d.brand ? <ThemeProvider theme={partnerTheme(d.brand.color, d.brand.name)}>{page}</ThemeProvider> : page;
 }
+
+/** A page that opens with a banner has its title there: the bar says it once the banner has scrolled away. */
+function HeroTitle({ title }: { title: string }) { useBarTitle(title, true); return null; }
 
 /** The breadcrumb row: Home / Services / Window Cleaning. */
 function Trail({ trail, open }: { trail: PageDoc['trail']; open: (href: string) => void }) {
