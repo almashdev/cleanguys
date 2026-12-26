@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Text, View } from 'react-native';
 import { Button, Card, Field, H2, Note, P, Pressy, Reveal, Skeleton, success } from '@almash/kit/native-app/ui';
 import { Refresh, Screen } from '../../guide-scroll';
+import { Done } from '@almash/kit/native-app/Done';
 import { useReloadWhenShown } from '../../shown';
 import { PickField, ScrollSheet } from '../../ui/fields';
 import { Empty, LinkRow, type Tone } from '../../ui/rows';
@@ -49,7 +50,7 @@ export function useAct() {
   }, []);
   return { busy, msg, run, say: (text: string) => setMsg({ ok: false, text }) };
 }
-export function Msg({ m }: { m: { ok: boolean; text: string } | null }) { return m ? <Note kind={m.ok ? 'ok' : 'bad'}>{m.text}</Note> : null; }
+export function Msg({ m }: { m: { ok: boolean; text: string } | null }) { return m ? (m.ok ? <Done tap={false}>{m.text}</Done> : <Note kind="bad">{m.text}</Note>) : null; }
 
 export function Form({ children }: { children: ReactNode }) { return <Screen>{children}</Screen>; }
 

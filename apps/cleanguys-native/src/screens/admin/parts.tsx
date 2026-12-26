@@ -3,6 +3,7 @@
 // and one form per site action (fields kept on a refusal, the refusal shown in plain words beside the button).
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, View } from 'react-native';
+import { Done } from '@almash/kit/native-app/Done';
 import { Button, Note, success } from '@almash/kit/native-app/ui';
 import { space } from '@almash/kit/native-app/theme';
 import { api } from '../../session';
@@ -68,7 +69,7 @@ export function AdminForm({ name, label, hidden = {}, fields = [], kind = 'prima
     <Fold on={folds} label={label}><View style={{ gap: space.m }}>
       <FormFields fields={fields} values={values} set={set} />
       {idle ? null : <Button title={label} kind={kind === 'quiet' && fields.length ? 'primary' : kind} busy={busy} onPress={go} />}
-      {msg ? <Note kind={msg.ok ? 'ok' : 'bad'}>{msg.text}</Note> : null}
+      {msg?.ok ? <Done tap={false}>{msg.text}</Done> : msg ? <Note kind="bad">{msg.text}</Note> : null}
       <ConfirmSheet ask={ask?.c ?? null} busy={busy} onCancel={() => setAsk(null)} onConfirm={() => { if (ask) send(confirmed(ask.params, ask.c)); }} />
     </View></Fold>
   );

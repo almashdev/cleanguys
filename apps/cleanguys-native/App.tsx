@@ -30,6 +30,7 @@ import { BAR, appPath } from './src/bar-map';
 import { pathFor } from './src/guide-core';
 import { BarFrame, BarProvider, type BarConfig } from '@almash/kit/native-app/bar';
 import { Overlays } from './src/overlays';
+import { SavedLine } from '@almash/kit/native-app/saved-files';
 import { ScreenGuard } from '@almash/kit/native-app/problem';
 
 const SITE = 'https://cleanguys.ca';
@@ -80,7 +81,7 @@ function Main({ roles, fns, phone }: { roles: Role[]; fns: string[]; /** The com
           <S.Screen name="Home" options={{ headerShown: false }}>{() => <Shell roles={roles} fns={fns} />}</S.Screen>
           {/* the bar of a page is the kit's, with the page's buttons from bar-map.ts; the title here is what the back menu says */}
           <S.Screen name="Page" options={({ route }) => ({ title: allScreens[route.params.screen]?.title ?? '', headerShown: false })}>
-            {({ route }) => { const d = allScreens[route.params.screen]; return d ? <Sides><BarFrame key={route.params.screen} at={{ path: barPath(route.params) }} title={d.title}><ScreenGuard><d.Component params={route.params.params} /></ScreenGuard></BarFrame></Sides> : null; }}
+            {({ route }) => { const d = allScreens[route.params.screen]; return d ? <Sides><BarFrame key={route.params.screen} at={{ path: barPath(route.params) }} title={d.title}><SavedLine /><ScreenGuard><d.Component params={route.params.params} /></ScreenGuard></BarFrame></Sides> : null; }}
           </S.Screen>
         </S.Navigator>
       </KeyboardAvoidingView>
