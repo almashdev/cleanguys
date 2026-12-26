@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from 'node:crypto';
 
-// The app sign-in of the fleet and investor portals: a one-use code by email, then a bearer token. Pure code (no server or
-// database import) so the unit tests and both slice modules share it. Only SHA-256 hashes are stored by the database.
+// The app sign-in of clients and of the fleet and investor portals: a one-use code by email, then a token. Pure code (no
+// server or database import) so the unit tests and the slice modules share it. Only SHA-256 hashes are stored by the database.
 
 /** No 0, 1, I, L, O or U: a code read from an email is never mistyped. 30 characters, 16 of them: 78 bits. */
 const ALPHABET = 'ABCDEFGHJKMNPQRSTVWXYZ23456789';
@@ -28,6 +28,8 @@ const BEARER = /^Bearer ([A-Za-z0-9_-]{43})$/;
 export const sessionToken = (h: string | null | undefined): string | null => { const m = BEARER.exec((h ?? '').slice(0, 100)); return m ? m[1]! : null; };
 
 const esc = (s: string): string => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
+/** The line at the foot of these emails. */
+export const LEGAL_LINE = 'CleanGuys, a brand of Almash Corp, Toronto, Ontario, Canada.';
 /** The email that carries a code: the business's own name and colour, and the minutes it works. */
 export function codeEmail(o: { business: string; portal: string; accent: string; footer: string; code: string; minutes: number }): { subject: string; html: string; text: string } {
   const subject = `Your ${o.business} ${o.portal} sign-in code`;

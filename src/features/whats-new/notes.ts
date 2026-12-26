@@ -2,7 +2,7 @@ import type { ReleaseNote } from '@almash/kit/whatsnew';
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the release name is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
-  { release: 'p2026-12-25l', date: '2026-12-25', summary: 'Change a quote or a price without withdrawing it first, with or without an email.',
+  { release: 'p2026-12-25m', date: '2026-12-25', summary: 'Change a quote or a price without withdrawing it first, with or without an email.',
     items: [
       'Sales: change a quote that is out and save it. The client gets the new version at once, with your note, and an old pay link stops working.',
       'Dispatch and Finance: Change the price on a job adds to it or takes off it. The open invoice follows. After payment, less becomes one refund that waits on Approvals.',
@@ -10,6 +10,11 @@ export const STAFF_NOTES: ReleaseNote[] = [
       'Approvals: who lowers a price asks for its refund, so a large one waits for another person. If the amount changed since you opened the page, you check it again.',
       'Finance: a client can say an e-Transfer was sent. You get a To-do to check the bank, and recording the payment closes it.',
       'Finance: a card could not take a refund? Send it by e-Transfer and record it on Approvals, beside the refund that failed.'
+    ] },
+  { release: 'p2026-12-25l', date: '2026-12-25', summary: 'Clients can sign in to their account.',
+    items: [
+      'Sales and Dispatch: a client opens My Account, types the email address we have for them and gets a one-use link. It works for 15 minutes, on any device. There is no password.',
+      'No email? Ask them to check spam and that they typed the address on their quote. They can ask five times an hour.'
     ] },
   { release: 'p2026-12-25k', date: '2026-12-25', summary: 'See which jobs are Good to go, and hear about a job that is not ready before it starts.',
     items: [

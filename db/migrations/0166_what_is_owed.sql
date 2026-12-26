@@ -1,4 +1,4 @@
--- 0164 (almash REQ-112): what a client owes, in one list, and a changed price that the offer, the pay link and the invoice follow.
+-- 0166 (almash REQ-112): what a client owes, in one list, and a changed price that the offer, the pay link and the invoice follow.
 -- A: client_owed is every open amount of a client or of one job; a pay link never takes more than is still due.
 -- B: a sent quote that is changed goes out again at once. After booking a price can go up or down: dearer is added to the open
 --    invoice or gets its own, cheaper waits as one refund to approve that follows later changes. One email says it all.
@@ -271,12 +271,13 @@ select pg_temp.patch_fn('app.refund_result(jsonb)'::regprocedure, $old$  select 
   select * into a from app.refund_ask where id$new$);
 -- A card that cannot take money back: Finance sends it by e-Transfer and writes it down on the refund that failed. That refund was approved
 -- for this amount before. Only the newest one of its kind on the payment counts, never money that another refund
--- holds, and for a lower price only while that much is still owed back.
+-- holds, and for a lower price only while that much is still owed back: a client who cancels gets one refund by the cancellation terms, with
+-- the lower price in it. The person who took the price down does not record one above the limit alone, as with every other way it goes back.
 create function app.refund_by_hand_ok(a app.refund_ask) returns boolean language sql stable security definer set search_path = pg_catalog, pg_temp as $$
   select a.status = 'failed' and not exists (select 1 from app.refund_ask x where x.payment_id = a.payment_id and x.kind = a.kind and x.created_at > a.created_at and (x.status in ('approved', 'done', 'failed') or x.status = 'waiting' and x.kind <> 'price'))
     and exists (select 1 from app.payment y where y.id = a.payment_id and y.kind = 'charge' and y.status = 'succeeded'
       and a.amount_cents <= app.refund_left(y.id) - app.payment_tip_cents(y.id) + coalesce((select sum(x.amount_cents) from app.refund_ask x where x.payment_id = y.id and x.kind = 'price' and a.kind = 'price' and x.status = 'waiting'), 0))
-    and (a.kind <> 'price' or a.amount_cents <= app.job_credit(a.job_id) or exists (select 1 from public.cleanguys_jobs where id = a.job_id and status = 'cancelled')) $$;
+    and (a.kind <> 'price' or (select case when j.status = 'cancelled' then j.cancelled_by = 'staff' else a.amount_cents <= app.job_credit(j.id) end from public.cleanguys_jobs j where j.id = a.job_id)) $$;
 create function app.refund_etransfer(p jsonb) returns jsonb language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
 declare a app.refund_ask; y app.payment;
 begin
@@ -285,6 +286,7 @@ begin
   select * into y from app.payment where id = a.payment_id for update;
   if a.id is null or not app.refund_by_hand_ok(a) then raise exception 'This refund cannot be recorded by hand now. Load the page again and look at the newest one.' using errcode = 'P0001'; end if;
   if current_setting('app.staff_role', true) <> 'admin' and a.amount_cents > app.setting_int('refund_finance_limit_cents', 25000) then raise exception 'A refund this size needs an Admin.' using errcode = '42501'; end if;
+  if a.kind = 'price' and app.price_refund_own(a.job_id) then raise exception 'You took the price down, so another person records money back of this size.' using errcode = '42501'; end if;
   insert into app.payment (reference, party_id, kind, method, status, amount_cents, currency, refund_id, parent_id, note, recorded_by) values (y.reference, y.party_id, 'refund', 'etransfer', 'succeeded', a.amount_cents, y.currency, 'etransfer:' || a.id, y.id, 'Sent by e-Transfer: the card could not take it back', app.actor());
   perform set_config('app.refund_how', 'etransfer', true);
   update app.payment set refunded_cents = refunded_cents + a.amount_cents, updated_at = now() where id = y.id;
@@ -572,4 +574,4 @@ select 'Check the price of ' || max(c) || case when max(c) = 1 then ' older job'
 
 update app.notification_catalogue set label = 'The price of your job changed', trigger = 'Staff add a charge or added hours, or take something off the price.' where code = 'client_extra_charge';
 
-update app.schema_marker set version = 164, applied_at = now();
+update app.schema_marker set version = 166, applied_at = now();

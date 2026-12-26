@@ -1,5 +1,5 @@
 select test.suite('99 what a client owes');
--- 0164: every open amount in one list, a changed price that the offer and the invoice follow, quiet changes, no dead ends
+-- 0166: every open amount in one list, a changed price that the offer and the invoice follow, quiet changes, no dead ends
 \ir _jobs.psql
 create function pg_temp.mails(p_to text, p_code text) returns bigint language sql as $$ select count(*) from app.notification_outbox where to_address = p_to and template = p_code $$;
 create function pg_temp.last(p_to text, p_code text) returns jsonb language sql as $$ select vars from app.notification_outbox where to_address = p_to and template = p_code order by ctid desc limit 1 $$;
@@ -340,6 +340,33 @@ select test.eq('the books take it from the bank', (select max(l.account_code) fr
 select pg_temp.ans(a, false) from n where k = 'big';
 select pg_temp.price((select id from v where k = 'big'), 'extra', '100');
 select test.throws('a refund that is not owed any more is not recorded', format($$select pg_temp.d('jf', 'staff_do', 'refund_etransfer', '{"id":"%s"}')$$, (select a from n where k = 'big')), 'cannot be recorded');
+-- the client cancels late: the refund by the terms has the lower price in it, so the failed one is not sent beside it
+insert into v select 'late', pg_temp.booked('late.owed@example.test', 5);
+select pg_temp.price((select id from v where k = 'late'), 'less', '768');
+select pg_temp.approve('jf', (select id from v where k = 'late'), '20.34') as go \gset
+:go;
+create temp table late as select id a from app.refund_ask where job_id = (select id from v where k = 'late') and status = 'approved';
+select pg_temp.ans(a, false) from late;
+update public.cleanguys_jobs set scheduled_date = pg_temp.today() where id = (select id from v where k = 'late');
+select pg_temp.sv('job_cancel_client', jsonb_build_object('email', 'late.owed@example.test', 'job_id', (select id from v where k = 'late'), 'confirm_fee_cents', 13108));
+select test.eq('a late cancellation pays back all but its fee, once', pg_temp.went('late'), 'price failed 2034, price withdrawn 2034, asked waiting 15142');
+select test.eq('Approvals offers no e-Transfer on the failed one', (select bool_or((x ->> 'by_hand')::boolean) from jsonb_array_elements(pg_temp.d('jf', 'staff_read', 'approvals')) x where x ->> 'job_id' = (select id::text from v where k = 'late')), false);
+select test.throws('and none is recorded', format($$select pg_temp.d('jf', 'staff_do', 'refund_etransfer', '{"id":"%s"}')$$, (select a from late)), 'cannot be recorded');
+-- the person who took a large amount off cannot record a new cut alone on the refund that failed before
+select public.server('staff_sync', jsonb_build_object('staff_id', test.id('staff:jb'), 'email', 'jb@example.test', 'name', 'Jo Second', 'role', 'admin'));
+insert into v select 'alone', pg_temp.booked('alone.owed@example.test', 5);
+select pg_temp.invoiced((select id from v where k = 'alone'), true);
+create function pg_temp.boss(p_kind text) returns jsonb language sql as $$ select pg_temp.d('ja', 'staff_do', 'job_charge_add', jsonb_build_object('job_id', (select id from v where k = 'alone'), 'kind', p_kind, 'label', 'Price change', 'amount', '300')) $$;
+select pg_temp.boss('less');
+select pg_temp.approve('jb', (select id from v where k = 'alone'), '339') as go \gset
+:go;
+create temp table alone as select id a from app.refund_ask where job_id = (select id from v where k = 'alone') and status = 'approved';
+select pg_temp.ans(a, false) from alone;
+select pg_temp.boss('extra');
+select pg_temp.boss('less');
+select test.throws('who lowered the price does not record it alone', format($$select pg_temp.d('ja', 'staff_do', 'refund_etransfer', '{"id":"%s"}')$$, (select a from alone)), 'another person');
+select test.lives('another Admin records it', format($$select pg_temp.d('jb', 'staff_do', 'refund_etransfer', '{"id":"%s"}')$$, (select a from alone)));
+select test.eq('once', app.job_credit((select id from v where k = 'alone')), 0);
 -- the answers take the job before the refund and the payment (two sessions: the script in the review)
 select test.ok('an answer of the card company takes the job first', (select bool_and(position('from public.cleanguys_jobs' in prosrc) between 1 and position('into ' || case proname when 'refund_event' then 'v_parent' else 'a' end || ' from' in prosrc)) from pg_proc where oid in ('app.refund_event(jsonb)'::regprocedure, 'app.refund_result(jsonb)'::regprocedure, 'app.refund_etransfer(jsonb)'::regprocedure)));
 -- an open invoice that a refund from before left with nothing to pay

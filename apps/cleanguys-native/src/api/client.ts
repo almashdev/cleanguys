@@ -9,7 +9,7 @@ type Call = Api['call'];
 const e = encodeURIComponent;
 
 export interface Labels { job: Record<string, string>; quote: Record<string, string>; invoice: Record<string, string>; steps: string[] }
-/** One open amount: the title, what it is, the amount and its due day. how says what to do instead of a Pay button (0164). */
+/** One open amount: the title, what it is, the amount and its due day. how says what to do instead of a Pay button (0166). */
 export interface Owed { key: string; kind: 'quote' | 'invoice'; token: string; job_id: string | null; title: string; note?: string; cents: number; dueOn?: string | null; overdue?: boolean; href?: string | null; how?: string | null }
 export interface Account {
   owed: Owed[];
@@ -91,9 +91,8 @@ export function makeClientApi(call: Call) {
   const pub = <T>(m: 'GET' | 'POST', p: string, b?: unknown): Promise<Answer<T>> => call<T>('public', m, p, b);
   const me = <T>(m: 'GET' | 'POST', p: string, b?: unknown): Promise<Answer<T>> => call<T>('client', m, p, b);
   return {
-    signUp: (email: string, password: string) => pub<{ tokens: Tokens | null; message: string }>('POST', '/auth/sign-up', { email, password }),
-    forgot: (email: string) => pub<Message>('POST', '/auth/forgot', { email }),
-    emailLink: (email: string) => pub<Message>('POST', '/auth/email-link', { email }),
+    emailCode: (email: string) => pub<Message>('POST', '/auth/email-code', { email }),
+    emailCodeFinish: (code: string) => pub<Tokens>('POST', '/auth/email-code/finish', { code }),
     quoteOptions: () => pub<QuoteOptions>('GET', '/client/quote-options'),
     quoteRequest: (f: QuoteForm) => pub<{ number: string; token: string; in_service_area: boolean | null; message: string }>('POST', '/client/quote-request', f),
     estimate: (b: Pick<QuoteWork, 'services' | 'details' | 'property_type'>) => pub<{ estimate: Estimate | null }>('POST', '/client/estimate', b),

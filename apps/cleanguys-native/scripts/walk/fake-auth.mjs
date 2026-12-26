@@ -1,5 +1,5 @@
 // The sign-in and file service of the app walk (scripts/walk.mjs): the few Supabase Auth calls the site's mobile API makes
-// (password, refresh, who is this, sign out, sign up, email link, reset) and its private storage bucket, in memory.
+// (password, refresh, who is this, sign out) and its private storage bucket, in memory.
 // With the walk's database it also answers the reads the older Admin pages make of the cleanguys_* tables (rest/v1: filters,
 // order, limit, one joined table, a count or a single row).
 // Every address signs in with the password "walk-password". Local only: it proves nothing about a real person.
@@ -43,8 +43,6 @@ export function startFakeAuth(port, db) {
       return b.password === 'walk-password' ? json(200, session(String(b.email).toLowerCase())) : json(400, { error: 'invalid_grant', error_description: 'Invalid login credentials' });
     }
     if (path === '/auth/v1/user') { const e = emailOf((req.headers.authorization ?? '').replace('Bearer ', '')); return e ? json(200, userOf(e)) : json(401, { msg: 'invalid token' }); }
-    if (path === '/auth/v1/signup') return json(200, { ...userOf(String(body().email)), email_confirmed_at: null });
-    if (['/auth/v1/otp', '/auth/v1/recover'].includes(path)) return json(200, {});
     if (path === '/auth/v1/logout') { res.writeHead(204); return res.end(); }
     const rest = /^\/rest\/v1\/(cleanguys_[a-z_]+)$/.exec(path);
     if (rest && db && ['GET', 'HEAD'].includes(req.method)) {

@@ -109,7 +109,7 @@ test('an iPhone key is registered through the server once the proof asks for it'
 test('a phone that cannot give a proof sends the form without one; other calls never ask', async () => {
   const seen: Seen[] = []; let asked = 0;
   const api = createApi('https://x.test', 1, store('a.b.c', null), fake([], seen), async () => { asked++; throw new Error('unsupported'); });
-  await api.call('public', 'POST', '/auth/forgot', { email: 'a@example.test' });
+  await api.call('public', 'POST', '/auth/email-code', { email: 'a@example.test' });
   assert.deepEqual(JSON.parse(seen[0]!.body!), { email: 'a@example.test' });
   assert.equal(seen[0]!.headers['x-attest'], undefined);
   await api.call('public', 'POST', '/auth/sign-in', { email: 'a@example.test', password: 'x' });

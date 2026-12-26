@@ -14,25 +14,25 @@ vi.mock('@/lib/supabase/server', () => ({
     },
     deleteUser: async (id: string) => { s.log.push(`delete ${id}`); s.user = null; return { error: null }; }
   } } }),
-  createClient: async () => ({ auth: { verifyOtp: async (o: { type: string; token_hash: string }) => { s.log.push(`verify ${o.type} ${o.token_hash}`); return { error: s.verifyFails ? { code: s.verifyFails } : null }; } } })
+  createClient: async () => ({ auth: { verifyOtp: async (o: { type: string; token_hash: string }) => { s.log.push(`verify ${o.type} ${o.token_hash}`); return { data: { session: null }, error: s.verifyFails ? { code: s.verifyFails } : null }; } } })
 }));
-const { openClientSession, almashLogin } = await import('./almash-login');
-const open = () => openClientSession({ sub: 'x', email: 'pat@example.test' }, new Request('http://localhost:3103/account/almash/callback'));
+const { openClient, almashLogin } = await import('./almash-login');
+const open = () => openClient('pat@example.test');
 
-describe('continue with your Almash account', () => {
+describe('the session of a proven address', () => {
   beforeEach(() => { Object.assign(s, { user: null, log: [], linkFails: false, verifyFails: null, made: 0, on: true }); vi.stubEnv('SUPABASE_SERVICE_ROLE_KEY', 'k'); });
   it('signs in a client with a confirmed address, and changes nothing else', async () => {
     s.user = { id: 'known', email_confirmed_at: '2026-01-01T00:00:00Z' };
-    expect(await open()).toEqual({ ok: true, setCookies: [] });
+    expect(await open()).toEqual({ ok: true, session: null });
     expect(s.log).toEqual(['link', 'verify magiclink h-known']);
   });
   it('makes a sign-in for a new address', async () => {
-    expect(await open()).toEqual({ ok: true, setCookies: [] });
+    expect(await open()).toEqual({ ok: true, session: null });
     expect(s.log).toEqual(['link', 'verify signup h-made-1']);
   });
   it('a sign-in somebody else made for an address they never proved is removed first', async () => {
     s.user = { id: 'planted' };
-    expect(await open()).toEqual({ ok: true, setCookies: [] });
+    expect(await open()).toEqual({ ok: true, session: null });
     expect(s.log).toEqual(['link', 'delete planted', 'link', 'verify signup h-made-1']);
   });
   it('a blocked sign-in stays blocked', async () => {
