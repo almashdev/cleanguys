@@ -89,3 +89,57 @@ select test.eq('the lead has an owner', (select owner_id from app.lead join ask 
 select test.eq('nothing is sent to them', (select count(*) from app.notification_outbox where to_address = 'offer.asker@halfway.example.test'), 0::bigint);
 select test.ok('and the page offers no second one', app.lead_get(jsonb_build_object('id', id)) ->> 'quote_services' is null) from ask;
 select test.throws('never a second one', format($$select pg_temp.quote('uf_sal', '{"id":"%s","service":"gutter-cleaning","property_type":"house"}')$$, id), '%quote request already%') from ask;
+
+-- what a review found (REQ-112)
+do $$
+declare
+  b1 constant uuid := gen_random_uuid(); b2 constant uuid := gen_random_uuid(); b3 constant uuid := gen_random_uuid();
+  l uuid; e uuid; k bigint; v_before jsonb; t app.agent_tool; n integer;
+begin
+  -- the browser that made the lead may add to it
+  perform app.lead_typed(jsonb_build_object('browser', b1, 'form', 'contact', 'email', 'own.lead@halfway.example.test', 'name', 'Own'));
+  perform app.lead_follow(now() + interval '11 minutes');
+  perform app.lead_typed(jsonb_build_object('browser', b1, 'form', 'contact', 'email', 'own.lead@halfway.example.test', 'name', 'Owen', 'phone', '+14165550188'));
+  perform test.eq('typed again after it became a lead: the lead follows', (select name || phone from app.lead where email = 'own.lead@halfway.example.test'), 'Owen+14165550188');
+  -- a stranger types the address of somebody who has a lead already
+  select id into l from app.lead where email = 'own.lead@halfway.example.test';
+  perform app.lead_typed(jsonb_build_object('browser', b2, 'form', 'contact', 'email', 'own.lead@halfway.example.test', 'name', 'Stranger')); perform app.lead_follow(now() + interval '11 minutes');
+  perform test.eq('another browser only joins the lead', (select (lead_id = l) || ' ' || made from app.lead_capture where browser = b2), 'true false');
+  perform app.lead_typed(jsonb_build_object('browser', b2, 'form', 'contact', 'email', 'own.lead@halfway.example.test', 'phone', '+14165550199'));
+  perform test.ok('what it adds is a note', (select string_agg(body, ' ') from app.lead_note where lead_id = l) like '%not checked%+14165550199%');
+  perform app.lead_form_done(jsonb_build_object('browser', b2, 'form', 'contact')); perform app.lead_typed(jsonb_build_object('browser', b2, 'form', 'contact', 'email', 'own.lead@halfway.example.test')); perform app.lead_follow(now() + interval '11 minutes'); perform app.lead_forget(jsonb_build_object('browser', b2));
+  perform test.eq('and it never changes, closes or deletes it', (select name || ' ' || status from app.lead where id = l), 'Owen new');
+  -- another person at the first browser: the first one's row stays with the lead, and "only what is needed" takes both
+  perform app.lead_typed(jsonb_build_object('browser', b1, 'form', 'contact', 'email', 'second.person@halfway.example.test'));
+  perform test.eq('two people at one browser are two rows', (select count(*) from app.lead_capture where browser = b1), 2::bigint);
+  perform app.lead_forget(jsonb_build_object('browser', b1));
+  perform test.eq('forgotten: every row and the lead this browser made', (select count(*) from app.lead_capture where browser = b1) + (select count(*) from app.lead where id = l), 0::bigint);
+  -- somebody who told us to stop
+  insert into app.email_suppression (address, reason) values ('no.more@halfway.example.test', 'unsubscribe');
+  perform app.lead_typed(jsonb_build_object('browser', b2, 'form', 'contact', 'email', 'no.more@halfway.example.test')); perform app.lead_follow(now() + interval '11 minutes');
+  perform test.eq('unsubscribed: no lead', (select count(*) from app.lead where email = 'no.more@halfway.example.test'), 0::bigint);
+  -- a flood from one address
+  for n in 1..12 loop perform app.lead_typed(jsonb_build_object('browser', gen_random_uuid(), 'form', 'contact', 'email', 'flood' || n || '@halfway.example.test', 'visitor', 'uf-flood')); end loop;
+  perform test.eq('ten new rows a day from one address', (select count(*) from app.lead_capture where visitor = 'uf-flood'), 10::bigint);
+  -- an erased person
+  perform app.lead_typed(jsonb_build_object('browser', b3, 'form', 'contact', 'email', 'erase.me@halfway.example.test', 'name', 'Era Seme')); perform app.lead_follow(now() + interval '11 minutes'); perform app.lead_todo((select id from app.lead where email = 'erase.me@halfway.example.test'), 'Help them finish the form: Era Seme');
+  perform app.client_delete('{"email":"erase.me@halfway.example.test"}');
+  perform test.eq('an erased account takes what was typed with it', (select count(*) from app.lead_capture where email = 'erase.me@halfway.example.test') + (select count(*) from app.lead where email = 'erase.me@halfway.example.test') + (select count(*) from app.todo where title like '%Era Seme'), 0::bigint);
+  perform test.ok('and nobody else', exists (select 1 from app.lead_capture where visitor = 'uf-flood'));
+
+  -- an agent closes a lead; the undo brings back its state, its day and its To do, with a line on the lead
+  insert into app.lead (name, email, form) values ('Undo Me', 'undo.me@halfway.example.test', 'contact') returning id into l;
+  update app.lead set follow_up_at = now() + interval '1 day' where id = l;
+  perform app.lead_todo(l, 'Contact this lead again: Undo Me');
+  select * into t from app.agent_tool where tool = 'lead_status' and role = 'sales';
+  v_before := app._agent_cols(t.undo, app._agent_record(t.undo, jsonb_build_object('id', l)));
+  update app.lead set status = 'lost' where id = l;
+  perform test.eq('closed: no day and no To do', (select (follow_up_at is null) || ' ' || (select count(*) from app.todo where source = 'lead_again:' || l and done_at is null) from app.lead where id = l), 'true 0');
+  insert into app.agent_item (role, source, title, status) values ('sales', 'staff', 'Undo on a lead', 'running') returning id into e;
+  insert into app.agent_call (item_id, tool, args, hash, state, before, after) values (e, 'lead_status', jsonb_build_object('id', l), 'x', 'done', v_before, app._agent_cols(t.undo, app._agent_record(t.undo, jsonb_build_object('id', l)))) returning id into k;
+  perform app._agent_undo(test.id('staff:uf_adm'), k::text);
+  perform test.eq('the undo brings back its state, its day and its To do', (select status || ' ' || (follow_up_at = now() + interval '1 day') || ' ' || (select count(*) from app.todo where source = 'lead_again:' || l and done_at is null) from app.lead where id = l), 'new true 1');
+  perform test.ok('and says so on the lead', (select string_agg(body, ' ') from app.lead_note where lead_id = l) like '%Undid what the agent changed%');
+  delete from app.agent_item where id = e;
+  delete from app.lead where email like '%@halfway.example.test' and source = 'unfinished_form'; delete from app.lead_capture;
+end $$;

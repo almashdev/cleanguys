@@ -9,6 +9,11 @@ export const STAFF_NOTES: ReleaseNote[] = [
       'Sales: a form a visitor started and did not send is now a lead, Unfinished form. Reach out once and offer to finish it with them. It starts when an Admin approves the new privacy policy.',
       'Admins: Agent switches lists what each agent changed, with Undo.'
     ] },
+  { release: 'p2026-12-26c', date: '2026-12-26', summary: 'A greeting for clients on every holiday, ready to switch on.',
+    items: [
+      'Admin: Promo codes has Holiday greetings. It is off. When you switch it on, each client who agreed to offers gets one email on the day, with a small code.',
+      'Sales: a greeting code works once for each client, up to a set amount, and is never added to another discount.'
+    ] },
   { release: 'p2026-12-26b', date: '2026-12-26', summary: 'Change a quote or a price without withdrawing it first, with or without an email.',
     items: [
       'Sales: change a quote that is out and save it. The client gets the new version at once, with your note, and an old pay link stops working.',
