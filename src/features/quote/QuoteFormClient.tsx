@@ -5,6 +5,7 @@ import Link from "next/link"
 import { AppleRelayNote } from "@almash/kit/forms/relay-note"
 import { Camera, MessageCircle, Phone, X } from "lucide-react"
 import { emitTrack } from "@almash/kit/track/emit"
+import { CaptureForm, captureSent } from "@almash/kit/leads/capture"
 import { HouseIcon } from "@/components/logo"
 import type { QuoteFormProps } from "@/components/quote-form"
 import { Button } from "@/components/ui/button"
@@ -189,7 +190,7 @@ export function QuoteFormClient({ defaultPropertyType, defaultService, defaultCi
     }
     setSending(false)
     if (!r.ok) { setProblems([r.message]); return }
-    clearDraft()
+    captureSent("quote"); clearDraft()
     setDone(r)
     emitTrack({ k: "step", d: { step: "sent", topic: "quote" } })
     if (!r.token || !pics.length) return
@@ -243,6 +244,7 @@ export function QuoteFormClient({ defaultPropertyType, defaultService, defaultCi
           <div className="min-w-0 lg:col-span-2">
             {friend ? <p role="note" data-testid="friend-offer" className="mb-6 rounded-lg border border-primary/20 bg-primary/10 p-4 text-lg text-foreground">A friend sent you: {friend.percent}% off your first job with CleanGuys. It comes off your quote by itself.</p> : null}
             <form ref={form} onSubmit={handleSubmit} onInput={onInput} className="space-y-6" noValidate>
+              <CaptureForm form="quote" />
               <div className="hidden" aria-hidden="true">
                 <label htmlFor="company_website">Company website</label>
                 <input type="text" id="company_website" name="company_website" tabIndex={-1} autoComplete="off" />

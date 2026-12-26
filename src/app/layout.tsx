@@ -21,6 +21,7 @@ import { RequestTray } from "@/features/uploads/RequestTray"
 import { PublicChat } from "@/features/chat/PublicChat"
 import { CookieNotice } from "@/features/track/CookieNotice"
 import { Lens } from "@/features/track/Lens"
+import { UnsentForms } from "@/features/forms/UnsentForms"
 import { GameGate } from "@/features/games/GameGate"
 import { StaleGuard } from "@almash/kit/client-error/StaleGuard"
 import { pageMeta } from "@/lib/meta"
@@ -96,6 +97,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
         <RouteProgress />
         <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-[100] focus:rounded focus:bg-background focus:px-3 focus:py-2">Skip to the content</a>
         <PublicOnly><Navbar /></PublicOnly>
+        <UnsentForms />
         <main id="main">{children}</main>
         <PublicOnly><Footer />{f.cookie_notice_on ? <CookieNotice /> : null}</PublicOnly>
         <RequestTray />

@@ -1,5 +1,18 @@
 [
   {
+    "id": "r4-4",
+    "title": "December 26, 2026: sales follow-up and undo for agents",
+    "date": "2026-12-26",
+    "summary": "Fewer interested clients are lost: unfinished forms become leads, and a quote starts from the lead in one step.",
+    "points": [
+      "Unfinished forms: a visitor who types a contact in a form and leaves is a lead after ten minutes. A person reaches out once. Nothing is sent by itself. It starts when an Admin approves the new...",
+      "Calls: after a call, one tap says what came of it, and a To do opens when it is time to call again.",
+      "Quotes: a draft quote starts straight from a lead that only sent a message.",
+      "Agents: an Admin sees every change an agent made and can undo it. All agents stay off until an Admin switches them on.",
+      "Codes: an agent can check one code that a person typed: whether it works today and what it takes off."
+    ]
+  },
+  {
     "id": "r4-3",
     "title": "Release 4.3: every open request finished",
     "date": "2026-12-25",

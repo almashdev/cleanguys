@@ -27,7 +27,7 @@ function List({ params }: Partial<ScreenProps>) {
       render={(l) => (
         <View style={{ gap: space.s }}>
           <Go title={l.name ?? 'No name given'} trailing={when(l.created_at)} onPress={() => go('StaffLead', { id: l.id })}
-            detail={[l.request_number, l.service ?? (l.form === 'quote' ? 'Quote' : 'Message'), l.city ?? 'Not given', l.in_service_area === false ? 'Outside the service area' : null, l.owner_name ? `Owner: ${l.owner_name}` : null].filter(Boolean).join(' · ')} />
+            detail={[l.request_number, l.service ?? (l.form === 'quote' ? 'Quote' : l.form === 'unfinished' ? 'Unfinished form' : 'Message'), l.city ?? 'Not given', l.in_service_area === false ? 'Outside the service area' : null, l.owner_name ? `Owner: ${l.owner_name}` : null].filter(Boolean).join(' · ')} />
           <Pill value={l.status} />
           {l.owner_name ? null : <ActForm name="claimLead" label="Take it" kind="quiet" hidden={{ id: l.id }} onDone={r.reload} />}
         </View>
