@@ -341,6 +341,7 @@ Each staff role has one agent. It answers people who wait too long, prepares wor
 2. Hold the app icon for the pages your role opens most.
 3. The bar at the top holds **Search**, **Alerts** and **Guide me**; the dots beside them hold **Settings**. The arrows at the left switch between your portals. A list has its search under its name.
 4. A client asks what the card on their Lock Screen is? It shows that their crew is on the way or at work. It ends with the job, and they can swipe it away.
+5. Press **Speak instead of typing** under a long box to say it instead of typing. Read the words before you save. Staff pages need a signal: they are never kept on the phone.
 
 ## If something goes wrong {#trouble}
 > kind: reference

@@ -2,6 +2,12 @@ import type { ReleaseNote } from '@almash/kit/whatsnew';
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the release name is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
+  { release: 'p2026-12-26d', date: '2026-12-26', summary: 'Say it instead of typing it, in the phone app.',
+    items: [
+      'Everyone: under each long box in the app, press Speak instead of typing and read the words before you save. This needs the next version from the store.',
+      'Dispatch: a crew with no signal still opens the jobs it opened before, with the address and the checklist. How to get in is not kept on the phone, so they read it before they leave.',
+      'Clients see their jobs with no signal too, with the time they were loaded. Paying waits for a signal.'
+    ] },
   { release: 'p2026-12-26-sign-docs', date: '2026-12-26', summary: 'Send any PDF to be signed, and get it back with its certificate.',
     items: [
       'Sales, Dispatch, Finance and Admin: open Documents to sign, add a PDF and up to 10 people. Type a name to find a client, a subcontractor or a referral partner. The page finds the places to fill in and to sign.',

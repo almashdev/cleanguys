@@ -47,7 +47,9 @@ describe('security audit', () => {
     expect(verifiedEmail({ email: 'Client-1@Example.test', email_confirmed_at: '2026-11-20T10:00:00Z' })).toBe('client-1@example.test');
     expect(verifiedEmail(null)).toBeNull();
     // every path that turns a sign-in into an email uses the one check
-    for (const f of ['src/server/client.ts', 'src/server/legacy-portal.ts', 'src/app/api/m/v1/[...path]/route.ts']) expect(read(f), f).toMatch(/verifiedEmail\(/);
+    for (const f of ['src/server/client.ts', 'src/server/legacy-portal.ts', 'src/lib/supabase/token.ts']) expect(read(f), f).toMatch(/verifiedEmail\(/);
+    // the app's routes ask token.ts, never the sign-in service themselves
+    for (const f of ['src/app/api/m/v1/[...path]/route.ts', 'src/features/mobile/slices/voice.ts']) { expect(read(f), f).toMatch(/clientOf\(/); expect(read(f), f).not.toMatch(/auth\.getUser\(/); }
     for (const f of CODE) expect(read(f), f).not.toMatch(/user\.email\.toLowerCase\(\)|user\.email!\)/);
   });
 

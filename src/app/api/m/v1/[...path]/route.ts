@@ -1,9 +1,8 @@
 import { env } from '@/lib/env';
-import { appTokens, tokenClient } from '@/lib/supabase/token';
+import { appTokens, clientOf, tokenClient } from '@/lib/supabase/token';
 import { Refusal, server } from '@/lib/db';
 import { captureForm } from '@/server/capture';
 import { rateHit, rateKey, rateKeyOf } from '@/server/request';
-import { verifiedEmail } from '@/lib/identity';
 import { newToken, tokenHash } from '@/server/sub';
 import { uploadKey } from '@almash/kit/uploads/server';
 import { once, ownerOf, uploadCompany } from '@/server/uploads';
@@ -30,11 +29,6 @@ const limited = async (req: Request, r: MobileRoute, who: string | null): Promis
   return (await rateHit(`m:${r.method}${r.path}`, key, r.perMinute, '1 minute')) ? null : 60 - (Math.floor(Date.now() / 1000) % 60);
 };
 
-async function clientOf(token: string): Promise<string | null> {
-  const s = tokenClient(); if (!s) return null;
-  const { data } = await s.auth.getUser(token);
-  return verifiedEmail(data.user);
-}
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 async function handle(req: Request, path: string[]): Promise<Response> {
