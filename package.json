@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev --port 3103",
-    "build": "almash-live-map-assets public && next build && cp -r public .next/standalone/",
+    "build": "almash-live-map-assets public && almash-vendor-pdfjs && next build && cp -r public .next/standalone/",
     "start": "node .next/standalone/server.js",
     "lint": "eslint src tests scripts && almash-component-rules",
     "typecheck": "tsc --noEmit",

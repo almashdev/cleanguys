@@ -11,3 +11,5 @@ playwright-report
 emails/out
 # the Live map's files, copied from the kit by npm run build
 /public/live-map/
+# the PDF reader, copied from pdfjs-dist by npm run build
+/public/vendor/pdfjs/

@@ -140,6 +140,11 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `subcontractor_fix_details` | subcontractor | transactional | Details to fix on your CleanGuys company record | yes |
 | `client_fix_details` | client | transactional | Staff send a client with a job coming the details to check (data checks, once a day at most) | yes (db/migrations/0088_data_checks_clients.sql) |
 | `admin_digest` | admin | staff | Your CleanGuys daily summary | yes |
+| `document_to_sign` | account | transactional | Staff send a document to be signed: each signer gets a private link | yes |
+| `document_reminder` | account | transactional | Staff remind a signer (once a day at most) | yes |
+| `document_signed` | account | transactional | Everyone has signed and the signed PDF is ready | yes |
+| `document_withdrawn` | account | transactional | Staff withdraw a document that somebody had signed: sent to the people who signed | yes |
+| `staff_document_signed` | staff | staff | Everyone has signed and the signed PDF is ready: sent to the staff member who made it | yes |
 | `staff_company_document_due` | staff | staff | A company document ends in 30, 7 or 0 days (Admin) | yes |
 | `investor_sign_in` | investor | account | An investor asks to sign in | yes (kit investor/email.ts) |
 | `investor_invite` | investor | account | Staff invite an investor | yes (kit investor/email.ts) |

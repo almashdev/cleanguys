@@ -675,6 +675,16 @@
             {
               "scheme": "https",
               "host": "cleanguys.ca",
+              "path": "/staff/documents"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
+              "pathPattern": "/staff/documents/.*"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
               "path": "/staff/seo"
             },
             {

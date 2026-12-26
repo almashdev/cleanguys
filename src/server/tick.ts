@@ -6,6 +6,7 @@ import { tickWithHeal } from '@almash/kit/heal';
 import { adminDigest, type DigestLine } from '@almash/kit/email';
 import { env } from '@/lib/env';
 import { server } from '@/lib/db';
+import { signDocs } from './sign-docs';
 import { renderEmail, URGENT_TEXT } from '@/emails/templates';
 import { runPdfJobs, signedCopyHandler } from '@almash/kit/esign';
 import { documents, esignDb } from '@/integrations/esign';
@@ -161,6 +162,10 @@ const pdfJobs = () => runPdfJobs(esignDb, { signed_copy: signedCopyHandler(esign
 export const JOBS: readonly Job[] = [
   { name: 'texts', every: 1, run: () => sendTexts() },
   { name: 'pdf_jobs', every: 1, run: pdfJobs },
+  // documents to sign (0179): the signed copies and their emails, PDFs of withdrawn ones, and a daily look at the signatures
+  { name: 'sign_copies', every: 1, run: () => signDocs.copies() },
+  { name: 'sign_files', every: 60, run: () => signDocs.clearFiles() },
+  { name: 'sign_check', dailyAt: '03:40', run: () => signDocs.check() },
   { name: 'notes', every: 60, run: () => runNotes() },
   { name: 'quote_uploads', every: 60, run: () => sweepQuoteUploads() },
   { name: 'quote_followups', every: 60, run: () => server('job_quote_followups') },

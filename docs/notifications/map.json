@@ -1,6 +1,11 @@
 {
  "app": "apps/cleanguys-native",
  "events": {
+  "document_to_sign": {"roles": ["account"], "channels": ["email"], "surfaces": [], "opens": null, "why": "the link is private, so it goes by email only and opens in the browser"},
+  "document_reminder": {"roles": ["account"], "channels": ["email"], "surfaces": [], "opens": null, "why": "the link is private, so it goes by email only and opens in the browser"},
+  "document_signed": {"roles": ["account"], "channels": ["email"], "surfaces": [], "opens": null, "why": "the link is private, so it goes by email only and opens in the browser"},
+  "document_withdrawn": {"roles": ["account"], "channels": ["email"], "surfaces": [], "opens": null, "why": "the link is private, so it goes by email only and opens in the browser"},
+  "staff_document_signed": {"roles": ["staff"], "channels": ["email", "inbox"], "surfaces": [], "opens": "/staff/documents", "why": "read in Alerts and by email: staff phones get no push yet"},
   "account_password_reset": {"roles": ["account"], "channels": ["email"], "surfaces": [], "opens": null, "why": "account: email only"},
   "account_sign_in_link": {"roles": ["account"], "channels": ["email"], "surfaces": [], "opens": null, "why": "account: email only"},
   "account_security_notice": {"roles": ["account"], "channels": ["email"], "surfaces": [], "opens": null, "why": "account: email only"},

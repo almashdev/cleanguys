@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 // Staff pages in the app: the allow-lists, the refusal paths and the shapes the site's pages rely on.
-const m = vi.hoisted(() => ({ door: vi.fn(), server: vi.fn(), chat: vi.fn(), learn: { guides: vi.fn(), home: vi.fn(), section: vi.fn(), attempt: vi.fn(), seen: vi.fn() }, docAdd: vi.fn(), store: vi.fn(), shot: vi.fn(), bug: vi.fn(), map: vi.fn(), me: { id: '0b9c1f7e-6f5f-4c52-8d2f-5d9f0b7a1c11', aal: 'aal2', role: 'sales' as string, suspended: false, grace: false } }));
+const m = vi.hoisted(() => ({ door: vi.fn(), server: vi.fn(), chat: vi.fn(), learn: { guides: vi.fn(), home: vi.fn(), section: vi.fn(), attempt: vi.fn(), seen: vi.fn() }, docAdd: vi.fn(), sign: vi.fn(), store: vi.fn(), shot: vi.fn(), bug: vi.fn(), map: vi.fn(), me: { id: '0b9c1f7e-6f5f-4c52-8d2f-5d9f0b7a1c11', aal: 'aal2', role: 'sales' as string, suspended: false, grace: false } }));
 vi.mock('@/lib/db', () => ({ door: m.door, server: m.server }));
 vi.mock('@/lib/env', () => ({ env: { siteOrigin: 'https://cleanguys.test' } }));
 vi.mock('@/lib/schema-marker', () => ({ SCHEMA_MARKER: '0079' }));
@@ -10,6 +10,7 @@ vi.mock('@/integrations/esign', () => ({ documents: () => ({ get: async () => ({
 vi.mock('@/server/chat', () => ({ chatStaff: m.chat }));
 vi.mock('@/server/bug-report', () => ({ storeBugReport: m.store, bugShot: m.shot, bugReportRoute: (who: (r: Request) => Promise<unknown>) => async (r: Request) => m.bug(await who(r), r) }));
 vi.mock('@/server/live-map', () => ({ liveMapFor: m.map }));
+vi.mock('@/server/sign-docs', () => ({ signDocs: { act: m.sign } }));
 vi.mock('@/server/company-document-file', () => ({ addCompanyDocumentVersion: m.docAdd }));
 vi.mock('@/server/grid', () => ({ gridCounts: async () => ({ indexed: 5 }) }));
 vi.mock('@/features/learn/server', () => ({ learn: m.learn }));
@@ -30,7 +31,7 @@ const call = async (path: string, body: unknown) => {
   const res = await mod.handle({ req: new Request(`https://cleanguys.test/api/m/v1${path}`, { method: 'POST' }), route: x.route, params: x.params, body, email: null, session: null });
   return { status: res.status, json: (await res.json()) as { ok: boolean; data?: any; error?: string } };
 };
-beforeEach(() => { Object.values(m.learn).forEach((f) => f.mockReset()); m.door.mockReset(); m.server.mockReset(); m.chat.mockReset(); m.docAdd.mockReset(); m.store.mockReset(); m.shot.mockReset(); m.me.role = 'sales'; m.me.grace = false; m.me.suspended = false; m.bug.mockReset(); m.map.mockReset(); });
+beforeEach(() => { Object.values(m.learn).forEach((f) => f.mockReset()); m.door.mockReset(); m.server.mockReset(); m.chat.mockReset(); m.docAdd.mockReset(); m.sign.mockReset(); m.store.mockReset(); m.shot.mockReset(); m.me.role = 'sales'; m.me.grace = false; m.me.suspended = false; m.bug.mockReset(); m.map.mockReset(); });
 
 describe('routes', () => {
   it('are unique, limited and owned by the module that checks the caller', () => {
@@ -50,7 +51,7 @@ describe('reads', () => {
     expect(readParams('visitors', { view: 'history' })).toEqual({ view: 'history' });
     expect(readParams('visitors', { view: 'all' })).toEqual({ view: 'live' });
     expect(readParams('search', { q: 'ab\ncd' })).toEqual({});
-    expect(Object.keys(READS).length).toBe(16);
+    expect(Object.keys(READS).length).toBe(18);
     expect(READS.live_map).toMatchObject({ call: 'staff_read', name: 'live_map' });
   });
   it('run the door read the site page runs, with the caller as the person', async () => {
@@ -108,6 +109,16 @@ describe('actions', () => {
     m.me.grace = true; m.door.mockClear();
     expect((await call('/staff/ops/act', { name: 'agentDesk', params: { action: 'switch', role: 'sales', on: true } })).status).toBe(503);
     expect(m.door).not.toHaveBeenCalled();
+  });
+  it('remind a signer and withdraw a document, and say when the email did not go out', async () => {
+    m.sign.mockResolvedValue({ ok: true });
+    expect((await call('/staff/ops/act', { name: 'remindSigner', params: { id: 'd', signer: 's', what: 'withdraw' } })).json.data).toEqual({ message: 'Reminder sent.' });
+    expect(m.sign).toHaveBeenLastCalledWith(m.me, 'd', { what: 'remind', signer: 's' });
+    m.sign.mockResolvedValue({ ok: true, lost: ['Gail Guest'] });
+    expect((await call('/staff/ops/act', { name: 'remindSigner', params: { id: 'd', signer: 's' } })).json.error).toMatch(/email to Gail Guest did not go out/);
+    m.sign.mockResolvedValue({ ok: false, status: 422, message: 'Write why.' });
+    expect((await call('/staff/ops/act', { name: 'withdrawDocument', params: { id: 'd' } })).json.error).toBe('Write why.');
+    expect(m.sign).toHaveBeenLastCalledWith(m.me, 'd', { what: 'withdraw', note: '' });
   });
   it('snooze to tomorrow, about 24 hours on', async () => {
     m.door.mockResolvedValue(null);
