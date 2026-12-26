@@ -25,6 +25,7 @@ import { chatAnswer } from '@/features/chat/mobile';
 import { guideMeAnswer } from '@/features/guide-me/mobile';
 import { done, fail, type MobileCtx, type MobileModule } from '../respond';
 import type { MobileRoute } from '../contract';
+import { unsentFromApp } from '@/server/unsent';
 
 // The public pages of the site, for the native app (REQ-094). Every page is a page document built by
 // src/features/site-pages from the same data the website page reads; the forms post through the same server functions
@@ -51,6 +52,7 @@ const routes: readonly MobileRoute[] = [
   form('/public/apply', 'Send a subcontractor application', 3),
   form('/public/partner-request', 'Send a quote request to a partner site', 5),
   plain('/public/cookie-choice', 'Keep the cookie choice of this phone', 20, 'Consent only: one of two words for a random visitor id, no person or message, 30 an hour per address'),
+  plain('/public/typed', 'Keep the contact of a form that is not sent yet, or drop it', 30, 'Nothing is sent to anyone and no record is read: one row for each form and phone, 60 an hour per address, deleted after 90 days'),
   page('/public/referral/:from', 'What a Sales referral already knows about the applicant'),
   form('/chat/open', 'Live chat, the visitor side: open a conversation', 20),
   plain('/chat', 'Live chat, the visitor side: poll, send, a person, contact details', 120, 'Works only with the token of a chat opened through /chat/open, which has the phone check; polled every few seconds'),
@@ -163,6 +165,7 @@ async function handleForm(ctx: MobileCtx): Promise<Response> {
   }
   if (ctx.route.path === '/guide-me') return guideMeAnswer(ctx.req, 'POST', ctx.body);
   const key = await rateKey(ctx.req.headers);
+  if (ctx.route.path === '/public/typed') { await unsentFromApp(ctx.body); return done({ message: '' }); }
   if (ctx.route.path === '/public/cookie-choice') return cookieChoice(ctx.body, key);
   if (!(await rateHit(`m:public-form:${ctx.route.path}`, key, 12, '1 hour'))) return fail('Too many tries. Wait a while and try again.', 'rate', 429, { 'retry-after': '600' });
   const r = readPublicForm(ctx.route.path, ctx.body);

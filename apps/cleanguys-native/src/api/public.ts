@@ -62,6 +62,7 @@ export function publicApi(call: Api['call']) {
     page: (sitePath: string): Promise<Answer<PageDoc>> => { const r = pageRequest(sitePath); return r ? get<PageDoc>(r) : Promise.resolve({ ok: false, code: 'not_found', error: 'That page was not found.' }); },
     search: () => get<{ items: SearchItem[] }>('/pages/search'),
     contact: (b: { name: string; email: string; phone: string; message: string; company_website?: string }) => post('/public/contact', b),
+    typed: (b: Record<string, unknown>) => post('/public/typed', b),
     quote: (b: Record<string, unknown>) => post('/public/quote', b),
     apply: (b: Record<string, unknown>) => post('/public/apply', b),
     partnerRequest: (b: Record<string, unknown>) => post('/public/partner-request', b)

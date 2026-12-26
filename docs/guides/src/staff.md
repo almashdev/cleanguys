@@ -75,9 +75,13 @@ Every form on the site lands in **Leads**, newest first.
 2. Open a lead. Read **Contact** (with the client's rewards tier), the service, the property, the address and the preferred date. **Service area** says whether the address is inside the area we serve.
 3. Press **Take this lead** to make it yours. A lead someone else owns stays theirs.
 4. Press **Call on the shared line**. The call opens in the Almash hub and goes out from the shared number. Greet with your own name.
-5. Write what was agreed under **Notes** and press **Save note**.
-6. Choose the new status under **Move to**, add a **Next step** if there is one, and press **Save status**.
-7. Press **Dashboard** at the top of Leads to see where leads come from and what became of them: today, 7, 30 or 90 days, or all time.
+5. After a call, press what came of it: talked, no answer, left a message, call later or not interested. Write the note first if you have one. The lead moves on by itself, and a To do opens when it is time to call again.
+6. Write what was agreed under **Notes** and press **Save note**.
+7. Choose the new status under **Move to**, add a **Next step** if there is one, and press **Save status**.
+8. They sent a message and no quote request? Under **Make a quote**, choose the service and the property and press **Build the quote**. It opens as a draft: the client gets it when you send it.
+9. Press **Dashboard** at the top of Leads to see where leads come from and what became of them: today, 7, 30 or 90 days, or all time.
+
+> Good to know: **Unfinished form** means that the person typed their contact in a form and left without sending it. The lead comes ten minutes later. Nothing is sent to them by itself. Reach out once: say who you are, ask if something was unclear, and offer to finish it with them.
 
 | Status | Use it when |
 | --- | --- |

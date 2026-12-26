@@ -3,11 +3,13 @@ import { Text, View } from 'react-native';
 import * as ExpoLinking from 'expo-linking';
 import { Button, Field, H2, Note, P, Pressy, success } from '@almash/kit/native-app/ui';
 import { HIT, space, type, useTheme } from '@almash/kit/native-app/theme';
+import { useUnsentForm } from '@almash/kit/leads/app';
 import { APPLE_RELAY_NOTE, isAppleRelay } from '@almash/kit/forms/apple-relay';
 import { quoteMissing, sentBy, type QuoteOptions } from '../../api/client';
 import { useToTop } from '../../guide-scroll';
 import { keepSentBy, keptSentBy } from '../../local';
 import type { ViewRef } from '../../rn-types';
+import { unsent } from '../../unsent';
 import { Check, cl } from '../client/parts';
 import { EstimateBox, PropertyFields, Sent, ServiceTiles, sendPhotos, useWork } from './work';
 
@@ -23,6 +25,7 @@ export function QuoteSteps({ opt, service, city, property, message = '', open }:
   const [friend, setFriend] = useState<{ code: string; percent: number } | null>(null); const [busy, setBusy] = useState(false); const [problems, setProblems] = useState<string[]>([]);
   const [sent, setSent] = useState<{ number: string; token: string; message: string; area: boolean | null } | null>(null); const [count, setCount] = useState(0);
   const set = (k: 'name' | 'phone' | 'email' | 'message' | 'ref') => (v: string) => setF((x) => ({ ...x, [k]: v }));
+  const keep = useUnsentForm(unsent, 'quote', '/quote', f);
   // the code of the link that opened the app, or of an earlier one kept on this phone
   useEffect(() => {
     let live = true;
@@ -45,7 +48,7 @@ export function QuoteSteps({ opt, service, city, property, message = '', open }:
     const r = await cl.quoteRequest({ ...w.body, ...f, ref: f.ref.trim(), friend: friend?.code ?? '' });
     setBusy(false);
     if (!r.ok) { setProblems([r.error]); return; }
-    success(); keepSentBy(null);
+    keep.sent(); success(); keepSentBy(null);
     // the photos go behind the person, who may leave this page
     sendPhotos(r.data.token, w.photos); setCount(w.photos.length); setSent({ number: r.data.number, token: r.data.token, message: r.data.message, area: r.data.in_service_area }); setTimeout(toTop, 50);
   }
@@ -73,9 +76,9 @@ export function QuoteSteps({ opt, service, city, property, message = '', open }:
       {step === 0 ? <ServiceTiles w={w} opt={opt} /> : null}
       {step === 1 ? <PropertyFields w={w} opt={opt}><Field label="Details (optional)" value={f.message} onChangeText={set('message')} multiline maxLength={2000} placeholder="Anything we should know about the work." /></PropertyFields> : null}
       {step === 2 ? <>
-        <Field label="Full name" value={f.name} onChangeText={set('name')} autoComplete="name" textContentType="name" placeholder="Your full name" />
-        <Field label="Phone number" value={f.phone} onChangeText={set('phone')} keyboardType="phone-pad" autoComplete="tel" textContentType="telephoneNumber" placeholder="(416) 555-0123" />
-        <Field label="Email address" value={f.email} onChangeText={set('email')} keyboardType="email-address" autoCapitalize="none" autoComplete="email" textContentType="emailAddress" placeholder="you@example.com" />
+        <Field label="Full name" value={f.name} onChangeText={set('name')} onBlur={keep.left} autoComplete="name" textContentType="name" placeholder="Your full name" />
+        <Field label="Phone number" value={f.phone} onChangeText={set('phone')} onBlur={keep.left} keyboardType="phone-pad" autoComplete="tel" textContentType="telephoneNumber" placeholder="(416) 555-0123" />
+        <Field label="Email address" value={f.email} onChangeText={set('email')} onBlur={keep.left} keyboardType="email-address" autoCapitalize="none" autoComplete="email" textContentType="emailAddress" placeholder="you@example.com" />
         {isAppleRelay(f.email) ? <Note kind="warn">{APPLE_RELAY_NOTE}</Note> : null}
         <P quiet>Give us a phone number, an email address, or both.</P>
         <Field label="Referral code (optional)" value={f.ref} onChangeText={set('ref')} autoCapitalize="characters" autoComplete="off" autoCorrect={false} maxLength={6} />
