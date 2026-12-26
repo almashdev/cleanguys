@@ -32,7 +32,9 @@ export async function hands({ kind, id, demo, out, people, photo, sim, duo, open
       const s = see(); const all = named(s, name); const fields = all.filter((e) => FIELD.test(e.type)); const hit = (fields.length ? fields : all).find((e) => { const [x, y] = mid(e); return x > 0 && x < s.w && y > 20 && y < s.h * 0.88; });
       if (hit) return { hit, s };
       if (i >= turns) { writeFileSync(join(out, `not-found-${Date.now()}.json`), JSON.stringify(s, null, 1)); throw new Error(`"${name}" is not on the screen. There: ${s.all.map((e) => e.label).filter(Boolean).slice(0, 40).join(' | ').slice(0, 900)}`); }
-      await steady(() => touch.swipe(s.w * 0.5, s.h * 0.7, s.w * 0.5, s.h * 0.4)); await sleep(900);
+      // a pull that starts on the signature box draws in it: it starts over the box then
+      const pad = named(s, 'Clear the signature')[0]?.f.y; const from = pad && s.h * 0.7 > pad - 176 && s.h * 0.7 < pad ? pad - 190 : s.h * 0.7;
+      await steady(() => touch.swipe(s.w * 0.5, from, s.w * 0.5, Math.max(40, from - s.h * 0.3))); await sleep(900);
     }
   }
   const press = async (name, turns) => { const { hit } = await find(name, turns); await steady(() => touch.tap(...mid(hit))); await sleep(1500); };
@@ -93,6 +95,12 @@ export async function hands({ kind, id, demo, out, people, photo, sim, duo, open
       const now = named(see(), under)[0]; if (!now) throw new Error(`the page went away under the stroke ${n}`);
       if (Math.abs(now.f.y - hit.f.y) > 3) fault(`the page moved ${Math.round(now.f.y - hit.f.y)} points under the stroke ${n}`);
     }
+    // and it is signed: the site must hold the agreement as signed
+    await press('Type your full name to sign'); if (kind === 'duo') await keys('nia test'); else axe('type', 'Nia Test'); await sleep(1000); await look('sign-name');
+    if (kind === 'duo') { const { w: sw, h: sh } = see(); await steady(() => touch.tap(sw * 0.857, sh * 0.935)); } else axe('key', 40); await sleep(1500);
+    await press(/^I agree to sign/); await look('sign-ready'); await press('Sign the agreement'); await sleep(4000); await look('sign-done');
+    const { data: held = {} } = await (await fetch(`http://127.0.0.1:3103/api/m/v1/client/sign/${r.sign_token}`)).json(); console.log(`signature: the site says ${held.status}`);
+    if (held.status !== 'signed') fault(`signature: the site holds the agreement as "${held.status}"`);
   });
   for (const tone of ['light', 'dark']) {
     await dress(tone);
