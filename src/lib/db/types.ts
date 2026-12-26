@@ -9,4 +9,4 @@ export interface DoorNames {
   admin_do: 'setting_set' | 'lead_assign' | 'todo_assign' | 'legal_approve' | 'service_save' | 'game_prize_save' | 'promo_save' | 'wl_site' | 'tip_override' | 'staff_restore' | 'fee_evidence_override' | 'gsc_disconnect' | 'company_document_save' | 'company_document_file_add' | 'payout_bank_verify' | 'payout_approve' | 'payout_switch' | 'payout_release' | 'payout_cancel' | 'desk_job_save' | 'desk_job_message' | 'desk_invoice_void' | 'desk_fleet_fee' | 'quote_rate_save' | 'wl_plan' | 'greeting_save';
 }
 export type DoorCall = keyof DoorNames;
-export const SCHEMA_OF_TYPES = '0178';
+export const SCHEMA_OF_TYPES = '0179';
