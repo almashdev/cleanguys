@@ -6,6 +6,7 @@ import { motion, radius, space, type, useTheme } from '@almash/kit/native-app/th
 import { Text } from 'react-native';
 import { COOKIE_COPY } from './cookie-copy';
 import { cookieChoice, keepCookieChoice, visitorId, type CookieChoice } from './local';
+import { unsent } from './unsent';
 import { extrasApi } from './api/extras';
 import { api } from './session';
 import { READ } from './ui/shape';
@@ -34,6 +35,7 @@ export function CookieNotice({ onPrivacy }: { onPrivacy: () => void }) {
   }, [open, reduce, rise]);
   const choose = useCallback(async (v: CookieChoice) => {
     setOpen(false); await keepCookieChoice(v);
+    if (v === 'essential') void unsent.forget();   // what was typed and not sent is dropped, as on the site
     // the same server function the site keeps its count in; a phone that is offline just keeps the choice here
     x.cookieChoice(await visitorId(), v).catch(() => undefined);
   }, []);

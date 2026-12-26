@@ -1,6 +1,7 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { applyCheck, HubKeys, rand, standing, verifyAssertion, type CheckReply, type StaffSession } from '@almash/kit/sso';
 import { requestHubCall } from '@almash/kit/comms';
+import { callTap } from '@almash/kit/leads';
 import { env } from '@/lib/env';
 import { door, server, type DoorCall } from '@/lib/db';
 import type { DoorNames } from '@/lib/db/types';
@@ -224,7 +225,9 @@ export const ACTS: Record<string, Act> = {
   claimLead: a('staff_do', 'lead_claim', (p) => ({ id: v(p, 'id') }), 'This lead is yours.'),
   setLeadStatus: a('staff_do', 'lead_status', (p) => ({ id: v(p, 'id'), status: str(p, 'status'), next_step: str(p, 'next_step') }), 'Status saved.'),
   addLeadNote: a('staff_do', 'lead_note', (p) => ({ id: v(p, 'id'), body: str(p, 'body') }), 'Note saved.'),
+  callResult: a('staff_do', 'lead_outcome', (p) => callTap({ get: (k) => p[k] }) ?? {}, 'Saved. The next step is set.'),
   closeTodo: a('staff_do', 'todo_close', (p) => ({ id: v(p, 'id') }), 'Done.'),
+  quoteLead: a('staff_do', 'lead_quote', (p) => ({ id: v(p, 'id'), service: v(p, 'service', 60), property_type: v(p, 'property_type', 20) }), 'Draft made.', { returns: 'id' }),
   draftQuote: a('staff_do', 'quote_draft', (p) => ({ request_id: v(p, 'request_id') }), 'Draft made.', { returns: 'id' }),
   saveQuote: a('staff_do', 'quote_save', (p) => ({ id: v(p, 'id'), lines: linesOf(p), rush: on(p, 'rush'), code: str(p, 'code'), total: str(p, 'total'), note: str(p, 'note'), tell: tells(p) }), 'Saved. The totals are worked out again, and a quote that was sent is updated for the client.'),
   sendQuote: a('staff_do', 'quote_send', (p) => ({ id: v(p, 'id') }), 'Sent. The client has the quote by email.'),

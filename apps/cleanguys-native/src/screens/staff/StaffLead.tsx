@@ -10,11 +10,12 @@ import { useGo } from '../../nav';
 import { RequestBits, type RequestInfo } from './RequestBits';
 import { ActForm, Facts, Go, Page, Pill, Section, staff, useMe, useRead, when } from './parts';
 import { useState } from 'react';
+import { CALL_TAPS, nextLine } from '@almash/kit/leads';
 
 // The site's /staff/leads/[id]: one lead. Take it, call it on the shared line, move its status, build the quote from
 // its request, note it, merge a repeat, or send a contractor the subcontractor application.
 interface Detail {
-  rewards: RewardStatus | null;
+  rewards: RewardStatus | null; hot?: string | null; follow_up_at?: string | null; quote_services?: Array<{ slug: string; name: string }> | null;
   id: string; created_at: string; status: string; form: string; name: string | null; email: string | null; phone: string | null; city: string | null; postal: string | null; service: string | null;
   source_detail: string | null; search_terms: string | null; landing: string | null; campaign: string | null; referred_by: string | null; merged_into: string | null;
   duplicate_of: { id: string; name: string | null; created_at: string; status: string } | null; repeats: Array<{ id: string; created_at: string; form: string }>;
@@ -32,7 +33,7 @@ export function StaffLead({ params }: ScreenProps) {
   const r = useRead<Detail | null>('lead', { id: params.id ?? '' }); const l = r.data;
   const [calling, setCalling] = useState(false); const [callErr, setCallErr] = useState<string | null>(null);
   if (!l) return <Page title="Lead" loading={r.loading} error={r.error ?? (r.loading ? null : 'That lead was not found.')} reload={r.reload} />;
-  const next = NEXT[l.status] ?? [];
+  const next = NEXT[l.status] ?? [], again = nextLine(l), open = ['new', 'contacted', 'qualified', 'quoted'].includes(l.status);
   const done = () => r.reload();
   async function call() {
     setCalling(true); setCallErr(null);
@@ -40,7 +41,8 @@ export function StaffLead({ params }: ScreenProps) {
     if (a.ok) Linking.openURL(a.data.url); else setCallErr(a.error);
   }
   return (
-    <Page title={l.name ?? 'No name given'} sub={`${l.form === 'quote' ? 'Quote request' : 'Message'} received ${when(l.created_at)}`}>
+    <Page title={l.name ?? 'No name given'} sub={`${l.form === 'quote' ? 'Quote request' : l.form === 'unfinished' ? 'Unfinished form' : 'Message'} received ${when(l.created_at)}`}>
+      {open && l.form === 'unfinished' ? <P>They left their contact in a form and did not send it. Reach out once: say who you are, ask if something was unclear, and offer to finish it with them.</P> : null}
       {l.duplicate_of && !l.merged_into ? (
         <Card>
           <Note kind="warn">This looks like a repeat of an earlier lead (same email or phone).</Note>
@@ -51,6 +53,8 @@ export function StaffLead({ params }: ScreenProps) {
       <Section title="Next step" right={<Pill value={l.status} />} i={0}>
         {l.owner_id ? <P quiet>Owner: {l.owner_name}</P> : <ActForm name="claimLead" label="Take this lead" hidden={{ id: l.id }} onDone={done} />}
         {l.phone && l.owner_id ? <><Button title="Call on the shared line" busy={calling} onPress={call} />{callErr ? <Note kind="bad">{callErr}</Note> : null}</> : null}
+        {again ? <P>{`${again}.`}</P> : null}
+        {l.phone && open && (me?.role === 'sales' || me?.role === 'admin') ? <><P quiet>How did the call go?</P>{CALL_TAPS.map((t) => <ActForm key={t.key} name="callResult" label={`${t.label}: ${t.next.charAt(0).toLowerCase()}${t.next.slice(1)}`} kind="quiet" hidden={{ id: l.id, tap: t.key }} onDone={done} />)}</> : null}
         {next.length ? <ActForm name="setLeadStatus" label="Save status" hidden={{ id: l.id }} onDone={done} fields={[
           { k: 'status', label: 'Move to', type: 'select', options: next.map((s) => [s, s] as const) }, { k: 'next_step', label: 'Next step (optional)', max: 200, init: l.next_step ?? '' }]} />
           : <P quiet>This lead is closed as {l.status}.</P>}
@@ -63,6 +67,14 @@ export function StaffLead({ params }: ScreenProps) {
           ['Service area', l.in_service_area === true ? 'Inside' : l.in_service_area === false ? 'Outside the service area' : 'Not known yet'], ...(l.rewards ? [['Rewards', staffTierLine(l.rewards)] as [string, string]] : [])]} />
         {l.message ? <Card><P>{l.message}</P></Card> : null}
       </Section>
+      {l.quote_services && (me?.role === 'sales' || me?.role === 'admin') ? (
+        <Section title="Make a quote" i={2}>
+          {l.email ? <ActForm name="quoteLead" label="Build the quote" hidden={{ id: l.id }} onDone={(d) => { done(); if (d.id) go('StaffQuote', { id: d.id }); }} fields={[
+            { k: 'service', label: 'Service', type: 'select', init: '', need: 'a service', options: [['', 'Choose a service'], ...l.quote_services.map((s) => [s.slug, s.name] as const)] },
+            { k: 'property_type', label: 'Property', type: 'select', init: 'house', options: [['house', 'House'], ['townhouse', 'Townhouse'], ['condo', 'Condo'], ['commercial', 'Commercial'], ['other', 'Other']] }]} />
+            : <P>Ask for their email address first: the quote is sent by email.</P>}
+          <P quiet>The quote opens as a draft. The client gets it when you send it.</P>
+        </Section>) : null}
       {l.requests.map((q, i) => (
         <Section key={q.id} title={`Quote request ${q.number}`} right={<Pill value={q.status} />} i={i + 2}>
           <RequestBits r={q} />
@@ -76,7 +88,7 @@ export function StaffLead({ params }: ScreenProps) {
         {l.notes.map((x) => <View key={x.id} style={{ gap: space.xs }}><P>{x.body}</P><P quiet>{`${x.by ?? 'Staff'} · ${when(x.at)}`}</P></View>)}
       </Section>
       <Section title="Where this lead came from" i={9}>
-        <Facts rows={[['Source', l.source_detail ?? 'Not known'], ['Search words', l.search_terms ?? 'Not given by the search site'], ['Landing page', l.landing ?? 'Not known'], ...(l.campaign ? [['Listing or campaign', l.campaign] as [string, string]] : []), ...(l.referred_by ? [['Referred by', l.referred_by] as [string, string]] : [])]} />
+        <Facts rows={[['Source', l.source_detail ?? 'Not known'], ...(l.hot ? [['Why now', l.hot] as [string, string]] : []), ['Search words', l.search_terms ?? 'Not given by the search site'], ['Landing page', l.landing ?? 'Not known'], ...(l.campaign ? [['Listing or campaign', l.campaign] as [string, string]] : []), ...(l.referred_by ? [['Referred by', l.referred_by] as [string, string]] : [])]} />
         {!l.referred_by && !l.merged_into && (me?.role === 'sales' || me?.role === 'admin') ? <ActForm name="tagReferral" label="Add the referral" kind="quiet" hidden={{ id: l.id }} onDone={done} fields={[{ k: 'code', label: 'Referral code', max: 6, need: 'the code' }]} /> : null}
       </Section>
       {l.email && l.owner_id && ['new', 'contacted', 'qualified'].includes(l.status) ? (

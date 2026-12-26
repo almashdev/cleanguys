@@ -7,7 +7,8 @@ import { OpsForm, useOps } from './parts';
 // done. The server sends the words; an Admin also sees what waits and switches agents. Extra instructions are written on the site.
 interface Role { role: string; label: string; enabled: boolean; preview_only: boolean; waiting: number | null; done_7d: number; handed_back_7d: number; failed_7d: number; state: string; can_switch: boolean }
 interface Item { id: string; number: string; role: string; title: string; status: string; status_word: string; source_word: string; outcome: string | null; created_at: string; finished_at: string | null; asked_by: string | null }
-interface Data { admin: boolean; roles: Role[]; items: Item[] }
+interface Change { id: string; meta: string; what: string; label: string | null; lines: string[]; undo: boolean; end: string | null }
+interface Data { admin: boolean; roles: Role[]; items: Item[]; changes?: Change[] }
 
 export function StaffAgents() {
   const r = useOps<Data, Copy>('agents', {}, 30); const d = r.data; const c = r.copy;
@@ -37,6 +38,15 @@ export function StaffAgents() {
             {i.status === 'queued' || i.status === 'running' ? <OpsForm name="agentDesk" label="Cancel" kind="quiet" hidden={{ action: 'cancel', id: i.id }} onDone={reload} /> : null}
             {d.admin && (i.status === 'failed' || i.status === 'handed_back') ? <OpsForm name="agentDesk" label="Run again" kind="quiet" hidden={{ action: 'retry', id: i.id }} onDone={reload} /> : null}
           </Section>)) : <P quiet>{c.empty ?? ''}</P>}
+        {d.admin && d.changes ? <H2>What the agents changed</H2> : null}
+        {d.admin && d.changes?.length === 0 ? <P quiet>No changes yet.</P> : null}
+        {d.changes?.map((x) => (
+          <Section key={x.id} title={x.label ? `${x.what}: ${x.label}` : x.what}>
+            <P quiet>{x.meta}</P>
+            {x.lines.map((l) => <P key={l}>{l}</P>)}
+            {x.end ? <P quiet>{x.end}</P> : null}
+            {x.undo ? <OpsForm name="agentDesk" label="Undo" kind="quiet" hidden={{ action: 'undo', id: x.id }} onDone={reload} /> : null}
+          </Section>))}
       </> : null}
     </Page>
   );
