@@ -54,7 +54,7 @@ export default async function SeoPage({ searchParams }: { searchParams: Promise<
               {!admin && <p className="mt-2 text-sm text-slate-700">{COPY.seo.needsAdmin}</p>}
             </>)}
         </Card>
-        {grid ? <Card title="Grid pages"><p className="text-sm">{grid.indexed.toLocaleString('en-CA')} grid pages are in the sitemaps. The address rules can serve {grid.total.toLocaleString('en-CA')} pages: {grid.terms} service names, {grid.properties} property types, every use case, in {grid.places.toLocaleString('en-CA')} places. Places outside the service area say coming soon and stay out of search.</p></Card> : null}
+        {grid ? <Card title="Grid pages"><p className="text-sm">{grid.indexed.toLocaleString('en-CA')} grid pages, all offered to search in {grid.files.toLocaleString('en-CA')} sitemap files: {grid.terms} services, {grid.properties} property types and {grid.uses} use cases in {grid.places.toLocaleString('en-CA')} places. Places outside the service area say coming soon.</p></Card> : null}
         <Card title="Index coverage">
           {Object.keys(s.coverage).length === 0 ? <Empty>{COPY.seo.coverageEmpty}</Empty> : (
             <ul className="flex flex-wrap gap-3 text-sm">{Object.entries(s.coverage).map(([b, n]) => <li key={b} className="rounded-lg bg-slate-50 px-3 py-2"><span className="font-semibold">{n}</span> {BUCKET[b] ?? b}</li>)}</ul>)}

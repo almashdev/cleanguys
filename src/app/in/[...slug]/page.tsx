@@ -4,14 +4,13 @@ import { redirectIfRetired } from '@almash/kit/src/seo/removed-pages-next.ts';
 import { retiredSlug } from '@/lib/seo/retired';
 import { Crumbs } from '@/components/crumbs';
 import { VizBoard } from '@/features/seo/board';
-import { hubContent } from '@/features/site-pages/seo';
+import { hubContent, titleOf } from '@/features/site-pages/seo';
 import { pageMeta } from '@/lib/meta';
 import { SITE } from '@/lib/site';
-import { earned } from '@/server/earned';
 import { findHub } from '@/server/grid';
 import { placeLabel } from '@/lib/seo/world';
 
-// almash REQ-071: the hub of one place. Indexed only inside the core (our service area and its places with facts); coming soon elsewhere.
+// almash REQ-071: the hub of one place. Every place is offered to search (almash REQ-134); outside our service area it says coming soon.
 export const dynamic = 'force-dynamic';
 type P = { params: Promise<{ slug: string[] }> };
 const load = async (p: P['params']) => {
@@ -19,8 +18,8 @@ const load = async (p: P['params']) => {
   return h;
 };
 export async function generateMetadata({ params }: P): Promise<Metadata> {
-  const { place, area, core } = await load(params); const label = placeLabel(place);
-  return pageMeta(SITE, { title: `Exterior Services in ${place.name}`.length >= 20 ? `Exterior Services in ${place.name}` : `Exterior Property Services in ${place.name}`, description: area ? `Window cleaning, gutter cleaning, pressure washing, snow removal and more in ${label}. Get a written quote within one business day.` : `CleanGuys works in the Greater Toronto Area. Service in ${label} is coming soon.`, path: `/in/${place.slug}`, noindex: !core && !(await earned.has(`/in/${place.slug}`)) });
+  const { place, area } = await load(params); const label = placeLabel(place);
+  return pageMeta(SITE, { title: titleOf(['Exterior Property Services', 'Exterior Services', 'Services'], place), description: area ? `Window cleaning, gutter cleaning, pressure washing, snow removal and more in ${label}. Get a written quote within one business day.` : `CleanGuys works in the Greater Toronto Area. Service in ${label} is coming soon.`, path: `/in/${place.slug}` });
 }
 export default async function Hub({ params }: P) {
   const { place, area, services } = await load(params); const h = hubContent(place, area, services);

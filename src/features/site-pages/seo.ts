@@ -58,20 +58,34 @@ export function placeContent(pg: SeoPage, text: KitText): PlaceContent {
 }
 
 // ---- /get/... ---------------------------------------------------------------------------------------------------------
-export interface Loaded { a: Addr; place: Place | null; area: Area | null; svc: { slug: string; name: string; summary: string; seasonal: boolean; from_price_cents: number | null }; alias: boolean; termName: string; areas: Area[] }
+export interface Loaded { a: Addr; place: Place | null; area: Area | null; svc: { slug: string; name: string; summary: string; seasonal: boolean; from_price_cents: number | null }; /** the everyday names of the service, said once on the page */ also: string[] }
 /** "a house", "an office". */
 export const withArticle = (name: string) => `${/^[aeiou]/i.test(name) ? 'an' : 'a'} ${name.toLowerCase()}`;
-export const words = (l: Loaded) => {
+/** A title of 20 to 60 characters: the page's words, said shorter and shorter, before the name of the place is cut. */
+export function titleOf(cores: string[], place: Place | null): string {
+  const fits = (t: string) => t.length >= 20 && t.length <= 60, last = cores[cores.length - 1]!, tail = ' | CleanGuys in Toronto';
+  if (!place) return cores.find(fits) ?? cut(`${cores[0]!}${tail}`, 60);
+  const at = [...new Set([...(cores[0]!.length < 24 ? [placeLabel(place)] : []), place.full])];
+  for (const c of cores) for (const w of at) if (fits(`${c} in ${w}`)) return `${c} in ${w}`;
+  // the last way: the first words of the name ("Niagara" of Niagara-on-the-Lake)
+  let name = place.full; for (const part of [/, (Dudley|and) .*/, /^(Municipality|District|Township|City|Province|State) of /, / near .*/, /[/(,].*/]) if (`${last} in ${name}`.length > 60) name = name.replace(part, '').trim();
+  while (`${last} in ${name}`.length > 60 && /[ -]/.test(name)) name = name.replace(/[ -][^ -]*$/, '').replace(/([ -](on|the|of|and|in|sur|de|la|le))+$/i, '');
+  return cut(`${last} in ${name}`, 60);
+}
+/** A service in one or two words, for a title that has to fit. */
+const BRIEF: Record<string, string> = { 'pressure-washing': 'Pressure Wash', 'driveway-sealing': 'Driveway Seal', 'gutter-cleaning': 'Gutters', 'window-cleaning': 'Windows', 'snow-removal': 'Snow', 'junk-removal': 'Junk', 'leaf-cleanup': 'Leaves', 'spring-cleanup': 'Spring Yard' };
+/** The words of a page's choices: in full for its heading, shorter for its title. */
+export const words = (l: Pick<Loaded, 'a' | 'svc' | 'place'>) => {
   const pt = l.a.property ? ptBySlug(l.a.property) : null; const use = l.a.use ? ucBySlug(l.a.use) : null;
-  const name = l.alias ? l.termName.replace(/^./, (c) => c.toUpperCase()) : l.svc.name;
-  const mods = l.a.mods.map((m) => modBySlug(m)!.mod);
+  const name = l.svc.name; const mods = l.a.mods.map((m) => modBySlug(m)!.mod);
   const tag = mods.length ? `, ${mods.map((m) => m.name.toLowerCase()).join(', ')}` : '';
   const core = `${name}${pt ? ` for ${withArticle(pt.name)}` : ''}${tag}`;
-  const loc = l.place ? ` in ${l.place.name}` : '';
-  const title = [`${core}${use ? `: ${use.name}` : ''}${loc}`, `${core}${loc}`, `${name}${tag}${loc}`, `${name}${loc}`, name].find((t) => t.length <= 60 && t.length >= 20) ?? cut(`${name}${loc}`, 60);
-  return { pt, use, mods, name, core, title };
+  const say = (n: 'short' | 'tiny') => [pt ? pt[n] ?? pt.short ?? pt.slug : '', ...mods.map((m) => m[n] ?? m.short ?? m.slug), use ? use[n] : ''].filter(Boolean);
+  const few = [name, ...say('short')], tiny = say('tiny');
+  const cores = [...(use ? [`${core}: ${use.name}`] : [core]), few.join(', '), [name, ...tiny].join(', '), [BRIEF[l.svc.slug] ?? name, ...tiny].join(' ')];
+  return { pt, use, mods, name, core, title: titleOf(cores, l.place) };
 };
-export interface GridContent { sources: string[]; ok: boolean; where: string; heading: string; lead: string; sections: VizSection[]; qa: Qa[]; qaTitle: string; more: VizLink[]; dataFacts: SeoFact[]; stem: string; cta: string; crumbs: Array<readonly [string, string?]> }
+export interface GridContent { also: string | null; sources: string[]; ok: boolean; where: string; heading: string; lead: string; sections: VizSection[]; qa: Qa[]; qaTitle: string; more: VizLink[]; dataFacts: SeoFact[]; stem: string; cta: string; crumbs: Array<readonly [string, string?]> }
 export function gridContent(l: Loaded, pg: SeoPage | null, path: string, idx: PlaceIndex = placeIndex()): GridContent {
   const a = l.a; const w = words(l); const { svc, place, area } = l; const ok = !place || !!area;
   const near = place ? idx.nearby(place, 8) : [];
@@ -124,7 +138,7 @@ export function gridContent(l: Loaded, pg: SeoPage | null, path: string, idx: Pl
     linkSection('all', 'All our services', everyService((s) => `/services/${s}`, svc.slug))
   ];
   const crumbs: Array<readonly [string, string?]> = [['Services', '/services'], [svc.name, `/services/${svc.slug}`], place ? [place.name] : [w.core]];
-  return { sources: [...new Set([...(season ? [season.source] : []), ...local.sources])], ok, where, heading: `${w.core}${where}`, lead: `${svc.summary}${w.use ? ` For ${w.use.audience}.` : ''}`, sections, qa, qaTitle: `Questions about ${w.name.toLowerCase()}${where}`, more, dataFacts, stem, cta: `Get a Free Estimate${where}`, crumbs };
+  return { also: l.also.length ? `Also searched as: ${l.also.join(', ')}.` : null, sources: [...new Set([...(season ? [season.source] : []), ...local.sources])], ok, where, heading: `${w.core}${where}`, lead: `${svc.summary}${w.use ? ` For ${w.use.audience}.` : ''}`, sections, qa, qaTitle: `Questions about ${w.name.toLowerCase()}${where}`, more, dataFacts, stem, cta: `Get a Free Estimate${where}`, crumbs };
 }
 
 // ---- /in ---------------------------------------------------------------------------------------------------------------

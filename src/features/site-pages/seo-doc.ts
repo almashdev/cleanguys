@@ -30,7 +30,7 @@ export function gridDoc(c: Ctx, l: Loaded, pg: SeoPage | null, path: string, idx
   return {
     path, title: g.heading, trail: trailOf(g.crumbs),
     blocks: [
-      { type: 'hero', title: g.heading, lead: g.lead, actions: g.ok ? [{ label: g.cta, href: '#quote', kind: 'primary' }] : undefined },
+      { type: 'hero', title: g.heading, lead: g.lead, actions: g.ok ? [{ label: g.cta, href: '#quote', kind: 'primary' }] : undefined, points: g.also ? [g.also] : undefined },
       ...vizToBlocks(g.sections), ...(g.sources.length ? [para(`Sources: ${g.sources.join('; ')}.`)] : []), ...faqBlocks(g.qa, g.qaTitle), ...vizToBlocks([{ id: 'more', heading: 'More from CleanGuys', paras: [], links: g.more }]),
       ...(g.ok ? quoteSection(c, { service: l.svc.slug, city: l.area?.name ?? l.place?.name, propertyType: l.a.property === 'commercial' ? 'commercial' : l.a.property ? 'residential' : undefined }) : [])
     ]
