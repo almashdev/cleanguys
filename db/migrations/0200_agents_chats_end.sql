@@ -13,7 +13,7 @@ end $$;
 
 -- a chat that a person closed is dealt with, and so is one left a week ago with no address on it. One closed by itself that has an email or a phone still owes an answer
 select pg_temp.patch_fn('app._agent_person_wrote(text,timestamptz)'::regprocedure, $o$  select exists (select 1 from app.chat_message m$o$, $n$  select exists (select 1 from app.chat_conversation c where split_part(p_conv, ':', 1) = 'chat' and c.id::text = split_part(p_conv, ':', 2) and c.status = 'closed' and c.closed_at > p_since
-                   and (c.closed_reason = 'staff' or c.closed_reason = 'visitor_left' and c.closed_at < now() - interval '7 days'))
+                   and (c.closed_reason = 'staff' and not coalesce(app.is_agent(c.closed_by), false) or c.closed_reason = 'visitor_left' and c.email is null and c.phone is null and c.closed_at < now() - interval '7 days'))
       or exists (select 1 from app.chat_message m$n$);
 -- a chat an agent answered ends too, a week after its last word. With an email or a phone its To do stays
 select pg_temp.patch_fn('app.job_chat_auto_close(timestamptz)'::regprocedure, $o$where c.status in ('ai', 'waiting') and c.last_message_at$o$, $n$where (c.status in ('ai', 'waiting') or c.status = 'human' and app.is_agent(c.assigned_to) and c.last_message_at < p_now - interval '7 days') and c.last_message_at$n$);
