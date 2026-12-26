@@ -41,7 +41,7 @@ export function cleanguysChat(d: ChatDeps): BrandChat {
       const cards = (words.length ? matching(SERVICE_PAGES, words, (s) => `${s.name} ${s.shortName}`) : SERVICE_PAGES)
         .map((s) => ({ id: s.slug, name: s.name, meta: s.description, href: `/services/${s.slug}`, photo: s.heroImage }));
       const left = cards.filter((c) => !passed.includes(c.id));
-      return cards.length ? { cards: left.length ? left : cards, reply: (shown) => `We do ${shown.map((c) => c.name).join(', ')}. Tap Ask about this on a card and we send a free quote.` } : null;
+      return cards.length ? { cards: left.length ? left : cards, reply: 'We do these. Ask about one and we send a free quote.' } : null;
     },
     tools: {
       list_services: { description: 'Lists the services CleanGuys offers. No args.', run: async () => ({ ok: true, note: `Services: ${serviceNames}.` }) }
