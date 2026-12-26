@@ -12,6 +12,8 @@ const WRONG = /This page did not open|This part could not be shown|No connection
 
 export async function hands({ kind, id, demo, out, people, photo, sim, duo, open, become, picture, fault }) {
   const axe = (...a) => execFileSync('axe', [...a.map(String), '--udid', id], { encoding: 'utf8', timeout: 90_000, stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 1 << 26 });
+  // the Duo's touch screen can be away for a moment after an app starts
+  const steady = async (run) => { for (let i = 0; ; i++) { try { return run(); } catch (e) { if (i > 4) throw e; await sleep(3000); } } };
   const touch = kind === 'duo' ? { tap: (x, y) => duo('tap', x, y), swipe: (x, y, x2, y2) => duo('swipe', x, y, x2, y2, '--duration', 0.5) }
     : { tap: (x, y) => axe('tap', '-x', Math.round(x), '-y', Math.round(y)), swipe: (x, y, x2, y2) => axe('swipe', '--start-x', Math.round(x), '--start-y', Math.round(y), '--end-x', Math.round(x2), '--end-y', Math.round(y2), '--duration', 0.5) };
   /** Everything with a name on the screen, and the screen's own size in points. */
@@ -21,17 +23,18 @@ export async function hands({ kind, id, demo, out, people, photo, sim, duo, open
     return { all, w, h };
   };
   const mid = (e) => [e.f.x + e.f.width / 2, e.f.y + e.f.height / 2];
-  const named = (s, name) => s.all.filter((e) => (name instanceof RegExp ? name.test(e.label) : e.label === name) && e.f.width > 0).sort((a, b) => a.f.width * a.f.height - b.f.width * b.f.height);
+  const FIELD = /^Text(Field|Area|View)$/; // a field and the words over it have the same name: the field is pressed
+  const named = (s, name) => s.all.filter((e) => (name instanceof RegExp ? name.test(e.label) : e.label === name) && e.f.width > 0).sort((a, b) => FIELD.test(b.type) - FIELD.test(a.type) || a.f.width * a.f.height - b.f.width * b.f.height);
   /** Finds it, pulling the page up until it stands on the screen: as low as it comes, where a keyboard would cover it. */
   async function find(name, turns = 25) {
     for (let i = 0; ; i++) {
-      const s = see(); const hit = named(s, name).find((e) => { const [x, y] = mid(e); return x > 0 && x < s.w && y > 60 && y < s.h * 0.88; });
+      const s = see(); const all = named(s, name); const fields = all.filter((e) => FIELD.test(e.type)); const hit = (fields.length ? fields : all).find((e) => { const [x, y] = mid(e); return x > 0 && x < s.w && y > 20 && y < s.h * 0.88; });
       if (hit) return { hit, s };
       if (i >= turns) { writeFileSync(join(out, `not-found-${Date.now()}.json`), JSON.stringify(s, null, 1)); throw new Error(`"${name}" is not on the screen. There: ${s.all.map((e) => e.label).filter(Boolean).slice(0, 40).join(' | ').slice(0, 900)}`); }
-      touch.swipe(s.w * 0.5, s.h * 0.7, s.w * 0.5, s.h * 0.4); await sleep(900);
+      await steady(() => touch.swipe(s.w * 0.5, s.h * 0.7, s.w * 0.5, s.h * 0.4)); await sleep(900);
     }
   }
-  const press = async (name, turns) => { const { hit } = await find(name, turns); touch.tap(...mid(hit)); await sleep(1500); };
+  const press = async (name, turns) => { const { hit } = await find(name, turns); await steady(() => touch.tap(...mid(hit))); await sleep(1500); };
   /** The picture, and what the page says: a page that did not open is a fault although it was drawn. */
   async function look(name) {
     await picture(name);
@@ -55,7 +58,7 @@ export async function hands({ kind, id, demo, out, people, photo, sim, duo, open
   await step('photo', async () => {
     const stored = async () => {
       const { store } = await (await fetch(`${demo}/__person?who=crew`)).json();
-      const r = await fetch(`http://127.0.0.1:3103/api/m/v1/crew/jobs/${crewJob.split('/').pop()}`, { headers: { authorization: `Bearer ${store['cleanguys.token.crew']}` } });
+      const r = await fetch(`http://127.0.0.1:3103/api/m/v1/crew/job-page/${crewJob.split('/').pop()}`, { headers: { authorization: `Bearer ${store['cleanguys.token.crew']}` } });
       const { job } = await r.json(); return job.photos.length;
     };
     sim('addmedia', id, photo); spawnSync('xcrun', ['simctl', 'privacy', id, 'grant', 'photos', 'ca.cleanguys.app']);
