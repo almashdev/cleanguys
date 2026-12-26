@@ -1,7 +1,7 @@
 // Every email CleanGuys sends, by catalogue code (app.notification_catalogue). Each returns its parts; the theme lays
 // them out. Variables come from the database row; anything a person typed is escaped.
 // from CarmaCars emails/src/emails: renter_* became client_*, booking request became quote request.
-import { defineTemplates } from '@almash/kit/email';
+import { defineTemplates, markTogether } from '@almash/kit/email';
 import { signMailWords, type SignMailCode } from '@almash/kit/sign-docs';
 import { button, esc, facts, layout, p, safeUrl, THEME, type Brand, type Part } from './theme';
 
@@ -552,11 +552,16 @@ export const URGENT_TEXT: Record<string, (v: Vars, origin: string) => string> = 
   client_balance_final: (v, o) => `Reminder: invoice ${s(v.number)} for ${s(v.amount)} is still open. Pay here: ${safeUrl(v.pay_url ?? '/account', { origin: o } as Brand)}`
 };
 
+/** Emails that go on their own beside the kinds the kit already keeps apart (sign-in, money, papers, late, safety,
+ *  summaries, marketing): the crew is on the way now. */
+export const GO_ALONE: readonly string[] = ['client_job_en_route'];
+/** Emails to one person that are due in the same minute go as one (kit email/combine). */
 export function renderEmail(code: string, vars: Vars, brand: Brand, unsubscribeUrl?: string | null): { subject: string; html: string; text: string } | null {
   const t = TEMPLATES[code];
   if (!t) return null;
   const m = layout({ ...t(vars ?? {}, brand), unsubscribeUrl }, brand);
-  return brand.partner ? partnerSkin(m, brand, brand.partner.color) : m;
+  const r = brand.partner ? partnerSkin(m, brand, brand.partner.color) : m;
+  return { ...r, html: markTogether(r.html, code, (CATALOGUE as Record<string, { category: string }>)[code]?.category ?? 'transactional', GO_ALONE) };
 }
 
 /** A partner site's client email: the same words and layout in the company's name and colour. The CleanGuys word
