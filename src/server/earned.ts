@@ -19,7 +19,10 @@ async function stands(path: string): Promise<boolean> {
 }
 /** The found pages for the sitemap, the most found first. */
 export async function earnedUrls(): Promise<string[]> {
-  const list = (await earned.list()).filter((p) => /^\/(get|versus|in|services)\//.test(p)).slice(0, 1000);
-  const ok = await Promise.all(list.map((p) => stands(p).catch(() => false)));
-  return list.filter((_, i) => ok[i]);
+  const list = (await earned.list()).filter((p) => /^\/(get|versus|in|services)\//.test(p)).slice(0, 1000), out: string[] = [];
+  for (let i = 0; i < list.length; i += 20) {   // twenty at a time: the database serves people too
+    const part = list.slice(i, i + 20), ok = await Promise.all(part.map((p) => stands(p).catch(() => false)));
+    out.push(...part.filter((_, n) => ok[n]));
+  }
+  return out;
 }
