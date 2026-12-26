@@ -14,15 +14,18 @@ function sql(): postgres.Sql {
   return g.__cgSql;
 }
 
-/** A refusal the database wrote for people (errcode P0001, a permission refusal or a day's limit): safe to show as written. */
+/** A refusal the database wrote for people: safe to show as written. */
 export class Refusal extends Error {
   readonly code: string;
   constructor(message: string, code: string) { super(message); this.name = 'Refusal'; this.code = code; }
 }
 const SHOWN = new Set(['P0001', '42501', '42883', '54000']);
+/** Our own functions write their refusals with RAISE, whatever code they give (22023, 23505, P0002): those words are for people. The same
+ *  codes from Postgres itself (a duplicate key, a bad cast) name tables and values, and stay hidden. */
+export const writtenForPeople = (e: { code?: string; routine?: string }): boolean => SHOWN.has(e.code ?? '') || e.routine === 'exec_stmt_raise';
 function rethrow(e: unknown, context: Record<string, unknown>): never {
-  const pe = e as { message?: string; code?: string };
-  if (pe.code && SHOWN.has(pe.code)) throw new Refusal(refusalMessage(pe.message ?? ''), pe.code);
+  const pe = e as { message?: string; code?: string; routine?: string };
+  if (pe.code && writtenForPeople(pe)) throw new Refusal(refusalMessage(pe.message ?? ''), pe.code);
   const f = friendlyDbError(pe as { message?: unknown; code?: unknown }, context);
   if (f !== e && f instanceof Error) throw new Refusal(f.message, 'friendly');
   throw new Error(`database call failed (${pe.code ?? 'no code'})`);

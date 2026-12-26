@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Banknote, Briefcase, Calendar, CreditCard, File, FileText, History, House, ListTodo, Menu, Plus, User, Users, X, type LucideIcon } from 'lucide-react';
 import { MotionPauseToggle } from '@almash/kit/motion';
+import { KeepPlace } from '@almash/kit/ui/keep-place';
 import { Logo } from '@/components/logo';
 import { activeHref } from './paths';
 
@@ -104,6 +105,8 @@ export function PortalFrame({ portal, home, who, groups, tabs, tools, signOut, n
         </header>
         {/* .pmain: the part RouteProgress swaps for the next page's skeleton, so the menu stays put */}
         <div id="page" tabIndex={-1} className={`pmain staff-frame portal-side mx-auto pb-28 pt-6 lg:pb-12 ${width === 'narrow' ? 'max-w-4xl' : 'max-w-7xl'}`}>{children}</div>
+        {/* a form that was refused keeps what was typed, and a save leaves the page where it was */}
+        <KeepPlace />
       </div>
       <nav aria-label="Main pages" className="portal-foot fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white lg:hidden">
         <ul className="mx-auto flex max-w-xl">
