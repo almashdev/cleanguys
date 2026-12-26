@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { Modal, PanResponder, Pressable, ScrollView, Text, TextInput, View, useWindowDimensions } from 'react-native';
+import { fit } from '@almash/kit/select/match';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, H2, Pressy } from '@almash/kit/native-app/ui';
 import { HIT, radius, space, type, useTheme } from '@almash/kit/native-app/theme';
@@ -51,16 +52,16 @@ export function PickBox({ label, words, empty, icon = 'down', onPress }: { label
   );
 }
 
-/** One choice of a list, each [value, words]. More than eight choices can be searched. */
+/** One choice of a list, each [value, words]. More than five choices can be searched. */
 export function PickField({ label, value, options, onChange, empty = 'Choose' }: { label: string; value: string; options: ReadonlyArray<readonly [string, string]>; onChange: (v: string) => void; empty?: string }) {
   const { c } = useTheme();
   const [open, setOpen] = useState(false); const [q, setQ] = useState('');
   const close = () => { setOpen(false); setQ(''); };
-  const shown = q.trim() ? options.filter(([, l]) => l.toLowerCase().includes(q.trim().toLowerCase())) : options;
+  const shown = fit(options, q, ([, l]) => l);
   return (
     <>
       <PickBox label={label} words={options.find(([v]) => v === value)?.[1] ?? null} empty={empty} onPress={() => setOpen(true)} />
-      <ScrollSheet open={open} onClose={close} title={label} search={options.length > 8 ? { value: q, onChange: setQ } : undefined}>
+      <ScrollSheet open={open} onClose={close} title={label} search={options.length > 5 ? { value: q, onChange: setQ } : undefined}>
         {shown.map(([v, l]) => (
           <Pressy key={v} label={v === value ? `${l}, chosen` : l} onPress={() => { onChange(v); close(); }}>
             <View style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: space.m, paddingVertical: space.s, borderBottomWidth: 1, borderColor: c.line }}>

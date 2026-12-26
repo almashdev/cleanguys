@@ -8,6 +8,7 @@ export const STAFF_NOTES: ReleaseNote[] = [
       'Dispatch: phone alerts to clients and crews that can wait leave at 8 a.m. Urgent ones, such as a cancelled job, ring at any hour. An email that comes too late to be true is not sent.',
       'Sales: on a phone each line of a quote now shows its quantity and price, one box under the other.',
       'Crews see their own payout for a job everywhere, never what the client pays.',
+      'Everyone: type to find a choice in every long drop-down list, on the website and in the app.',
       'Admin: change the hours in Settings, under texts, and the chat time under leads.'
     ] },
   { release: 'p2026-12-26-price-check', date: '2026-12-26', summary: 'A price far below the quote is checked before it goes out.',
