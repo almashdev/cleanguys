@@ -11,6 +11,6 @@ Owner, Dec 26: "offering every single page", the same rules on every Almash site
 - A service in a place shows what matters for that work: its price factors, how often, how to get ready, the season, and the homes, weather and rules of the place. People, tenure, daylight and holidays of the place moved to its own page (`/in/<place>`), which had 41 words before.
 - The service photos are WebP, each under 200 KB. The old addresses redirect. The share picture and the logo for emails stay JPEG and PNG.
 
-Guide: none, no step changed.
+Guide: none, no step changed. What's new: none, nothing changes for a person who is signed in.
 
 Test: `src/lib/seo/grid.test.ts`, `db/tests/14_seo.sql`, `tests/e2e/pages.spec.ts` (random pages of every kind of sitemap file). Undo: put the previous site version back.
