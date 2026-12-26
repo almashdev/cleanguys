@@ -17,7 +17,8 @@ const db: ChatDb = {
   aiReply: (token, p) => call('ai_reply', { p_token: token, p }),
   handoff: (token, reason, message) => call('handoff', { p_token: token, p_reason: reason, p_message: message ?? null }),
   contact: (token, p) => call('contact', { p_token: token, p }),
-  staffNote: (token, note) => call('staff_note', { p_token: token, p_note: note })
+  staffNote: (token, note) => call('staff_note', { p_token: token, p_note: note }),
+  taste: (token, p) => call('taste', { p_token: token, p })
 };
 const staffDb: StaffDb = {
   inbox: (by, p) => call('inbox', { p_by: by, p }),
@@ -46,7 +47,8 @@ export async function chatVisitor(body: J, headers: Headers): Promise<J> {
   return visitorAction({
     db,
     greeting: () => GREETING,
-    answer: async (st, text) => rulesAgent(brand, { history: st.history, text, page: st.page, item: st.item, name: st.name, email: st.email, phone: st.phone }),
+    choices: () => ['What services do you have?', 'What areas do you cover?', 'I want a free quote'],
+    answer: async (st, text) => rulesAgent(brand, { history: st.history, text, liked: st.liked, passed: st.passed, page: st.page, item: st.item, name: st.name, email: st.email, phone: st.phone }),
     known: (st, text) => knownAnswer(brand, { history: st.history, text })   // while the chat waits for a person
   }, body);
 }
