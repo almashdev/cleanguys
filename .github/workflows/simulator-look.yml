@@ -108,7 +108,7 @@ jobs:
       - name: Every main screen of every role
         env: { ONLY: '${{ inputs.only }}', HANDS: '${{ inputs.hands }}', KIND: '${{ matrix.device }}', DUOCTL: '${{ github.workspace }}/duoctl/bin/duoctl' }
         run: |
-          if [ "$HANDS" = true ]; then HOMEBREW_NO_AUTO_UPDATE=1 brew install cameroncooke/axe/axe; set -- --hands --photo public/images/gutter-cleaning.jpg; else set --; fi
+          if [ "$HANDS" = true ]; then command -v xcodegen >/dev/null || HOMEBREW_NO_AUTO_UPDATE=1 brew install -q xcodegen; set -- --hands --photo public/images/gutter-cleaning.jpg; else set --; fi
           node apps/cleanguys-native/scripts/sim/look.mjs --kind "$KIND" --app "$(ls -d parts/*.app | head -1)" --demo http://127.0.0.1:3403 --out look ${ONLY:+--only "$ONLY"} "$@"
       - name: What went wrong
         if: failure()
