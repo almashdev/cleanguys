@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { Button, Card, H1, Note, P, Skeleton } from '@almash/kit/native-app/ui';
+import { Button, Card, Note, P, Skeleton } from '@almash/kit/native-app/ui';
 import { Screen } from '../../guide-scroll';
 import { clearRole, saveFunctions } from '../../session';
 import { useGo } from '../../nav';
 import { forgetMe, staff, useMe } from './parts';
+import { Title } from '../../ui/title';
 
 // The staff sign-in on this phone (Settings links here): who is signed in, the role, and signing out, which ends this
 // phone's token and its hub session on the server too (as the website's sign-out does).
@@ -20,7 +21,7 @@ export function StaffSettings() {
   if (!me) return <Screen><Skeleton lines={3} /></Screen>;
   return (
     <Screen>
-      <H1>Your sign-in</H1>
+      <Title>Your sign-in</Title>
       <Card>
         <P>{me.name}</P>
         <P quiet>Role: {me.role === 'admin' ? 'Admin' : me.role.charAt(0).toUpperCase() + me.role.slice(1)}</P>

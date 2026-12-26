@@ -1,6 +1,6 @@
 import 'server-only';
 import { visitSeen, type VisitEvent } from '@almash/kit/live-map/beacon';
-import { createLiveMapRoute, type LiveMapRpc } from '@almash/kit/live-map/server';
+import { createLiveMapRoute, type LiveMapRpc, type Viewer } from '@almash/kit/live-map/server';
 import { door, server } from '@/lib/db';
 import { env } from '@/lib/env';
 import { LENS_SKIP } from '@/lib/lens-skip';
@@ -22,7 +22,16 @@ export async function seeVisit(headers: Headers, event: VisitEvent, v: { sid: st
 
 const rpc: LiveMapRpc = async <T,>(fn: string, a: Record<string, unknown>) => {
   if (fn !== 'live_map') return server<T>('live_map_data');
-  const p = a.p as { by: string; aal: string };
-  return door<T>({ id: p.by, aal: p.aal }, 'staff_read', 'live_map');
+  const { by, aal, part } = a.p as { by: string; aal: string; part?: string };
+  return door<T>({ id: by, aal }, 'staff_read', 'live_map', part ? { part } : {});
 };
-export const liveMap = createLiveMapRoute({ rpc, roles: ['sales'], staff: async () => { const s = await staff(); return s && !s.suspended ? { id: s.id, aal: s.aal, role: s.role } : null; } });
+// the app's staff member is named by the app's own sign-in (features/mobile/slices/staff-ops.ts); the website's by its session
+const inApp = new WeakMap<Request, Viewer>();
+export const liveMap = createLiveMapRoute({ rpc, roles: ['sales'], staff: async (req) => {
+  const had = inApp.get(req);
+  if (had) return had;
+  const s = await staff();
+  return s && !s.suspended ? { id: s.id, aal: s.aal, role: s.role } : null;
+} });
+/** The same answer for the app (`?now=1`, `?since=`): one read serves the website and the phones. */
+export function liveMapFor(req: Request, who: Viewer): Promise<Response> { inApp.set(req, who); return liveMap.GET(req); }

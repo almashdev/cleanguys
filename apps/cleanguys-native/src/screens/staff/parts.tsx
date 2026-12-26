@@ -19,6 +19,7 @@ import { useReloadWhenShown, useShown } from '../../shown';
 import { DateField, PickField, ScrollSheet, TimeField } from '../../ui/fields';
 import { Picked } from '../../ui/pane';
 import { Empty, LinkRow, type Tone } from '../../ui/rows';
+import { Title, useFind } from '../../ui/title';
 
 export const staff = createStaffApi(api.call);
 export const when = (iso: string | null | undefined) => (iso ? dayClockTo(iso) : '');
@@ -57,7 +58,7 @@ export function useRead<T>(name: string, params: Record<string, string | number>
 export function Page({ title, sub, loading, error, reload, children }: { title: string; sub?: string; loading?: boolean; error?: string | null; reload?: () => void; children?: ReactNode }) {
   return (
     <Screen onRefresh={reload}>
-      <H1>{title}</H1>
+      <Title>{title}</Title>
       {sub ? <P quiet>{sub}</P> : null}
       {error ? <><Note kind="bad">{error}</Note>{reload ? <Button kind="quiet" title="Try again" onPress={reload} /> : null}</> : loading ? <Skeleton rows={4} height={92} /> : children}
     </Screen>
@@ -117,10 +118,13 @@ export function List<T>({ rows, render, keyOf, header, empty, onRefresh, filters
 }) {
   const [show, setShow] = useState(Boolean(search));
   const [q, setQ] = useState(search ?? '');
+  // clearing the field sends at once, before the next draw: what was typed last is read from here
+  const typed = useRef(q);
+  const inBar = useFind(onSearch ? { placeholder: 'Search', value: q, onChange: (v) => { typed.current = v; setQ(v); }, onSubmit: () => onSearch(typed.current.trim()) } : null);
   const head = (
     <View style={{ padding: space.l, gap: space.m }}>
       {header}
-      {onSearch && show ? <Field label="Search" value={q} onChangeText={setQ} returnKeyType="search" enterKeyHint="search" onSubmitEditing={() => onSearch(q.trim())} autoCapitalize="none" /> : null}
+      {onSearch && show && !inBar ? <Field label="Search" value={q} onChangeText={setQ} returnKeyType="search" enterKeyHint="search" onSubmitEditing={() => onSearch(q.trim())} autoCapitalize="none" /> : null}
       {filters ? <Chips label="Filter" {...filters} /> : null}
     </View>
   );
@@ -130,7 +134,7 @@ export function List<T>({ rows, render, keyOf, header, empty, onRefresh, filters
       renderItem={({ item, index }) => <View style={{ paddingHorizontal: space.l }}><Reveal i={index}><Picked id={keyOf(item)}>{bare ? render(item, index) : <Card>{render(item, index)}</Card>}</Picked></Reveal></View>}
       contentContainerStyle={{ gap: space.m }} keyboardShouldPersistTaps="handled"
       ListEmptyComponent={empty ? <View style={{ paddingHorizontal: space.l }}><Empty title={empty} /></View> : undefined}
-      onRefresh={onRefresh} hasSearch={Boolean(onSearch)} onSearch={() => setShow(true)}
+      onRefresh={onRefresh} hasSearch={Boolean(onSearch) && !inBar} onSearch={() => setShow(true)}
       actions={(filters?.options ?? []).slice(0, 4).map(([id, label]) => ({ id, label }))}
       onAction={(id) => filters?.onChange(id)}
     />
@@ -278,7 +282,7 @@ export function ListPage<T>({ title, sub, read, rows, top, ...list }: { title: s
   & Omit<Parameters<typeof List<T>>[0], 'rows' | 'header' | 'onRefresh'>) {
   const header = (
     <View style={{ gap: space.m }}>
-      <H1>{title}</H1>
+      <Title>{title}</Title>
       {sub ? <P quiet>{sub}</P> : null}
       {read.error ? <><Note kind="bad">{read.error}</Note><Button kind="quiet" title="Try again" onPress={read.reload} /></> : read.loading ? <Skeleton rows={4} height={84} /> : top}
     </View>

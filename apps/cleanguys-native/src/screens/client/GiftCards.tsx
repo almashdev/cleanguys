@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button, Card, Field, H1, H2, P } from '@almash/kit/native-app/ui';
+import { Button, Card, Field, H2, P } from '@almash/kit/native-app/ui';
 import { Screen } from '../../guide-scroll';
 import { money } from '../../api';
 import { giftChoices, type GiftShop } from '../../api/client';
@@ -8,6 +8,7 @@ import { DateField } from '../../ui/fields';
 import { torontoToday } from '../../ui/month';
 import { GIFT_CODE } from './GiftUse';
 import { Choice, Loaded, Msg, cl, useAct, useLoad } from './parts';
+import { Title } from '../../ui/title';
 
 const EMPTY = { other: '', to_name: '', to_email: '', message: '', send_on: '', buyer_name: '', buyer_email: '' };
 /** Buy a gift card: the amount, who it is for, and the day it is emailed. Paid on the next page. */
@@ -51,7 +52,7 @@ export function GiftCards() {
   return (
     <Loaded s={s}>{(g) => (
       <Screen>
-        <H1>Gift cards</H1>
+        <Title>Gift cards</Title>
         <P quiet>Good for any CleanGuys service. Emailed on the day you choose. It never expires.</P>
         <Card><H2>Buy a gift card</H2>{g.on ? <Buy s={g} /> : <P>Gift cards are not on sale right now. A card you already have still works.</P>}</Card>
         <Balance />

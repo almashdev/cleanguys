@@ -5,7 +5,7 @@ import type { Probe } from '@almash/kit/guide-me';
 
 interface Item { page: string | null; value: string | null; checked: boolean; handle: unknown; scroll: number | null }
 /** A scrolling container a guide target sits in: its handle (the ScrollView), the offset it shows and its content height. */
-export interface Scroller { handle: unknown; y: number; content: number | null }
+export interface Scroller { handle: unknown; y: number; content: number | null; /** How much of its top the iPhone's own bar covers. */ top?: number }
 export type ItemPatch = Partial<Omit<Item, 'handle'>>;
 
 /** Every element on screen that carries a guide name. Several elements may share a name (a list's first row wins). */
@@ -36,8 +36,9 @@ export class GuideRegistry {
   }
   /** A new id for a scrolling container, so the targets inside it can name it before it registers. */
   newScrollId() { return ++this.scrollSeq; }
-  addScroll(id: number, handle: unknown): { set: (p: Partial<Pick<Scroller, 'y' | 'content'>>) => void; remove: () => void } {
+  addScroll(id: number, handle: unknown, /** Where it is now, when it cannot say so at each move. */ read?: () => number): { set: (p: Partial<Pick<Scroller, 'y' | 'content' | 'top'>>) => void; remove: () => void } {
     const s: Scroller = { handle, y: 0, content: null };
+    if (read) Object.defineProperty(s, 'y', { get: read, enumerable: true });
     this.scrolls.set(id, s);
     return { set: (p) => { Object.assign(s, p); }, remove: () => { if (this.scrolls.get(id) === s) this.scrolls.delete(id); } };
   }
@@ -93,16 +94,16 @@ export interface Span { y: number; h: number }
 /**
  * Where a scrolling container must go so a guide target is in view, or null when it already is (or no move is possible).
  * `target` and `view` are in window coordinates, `offset` is where the container is scrolled now and `content` its
- * content height when known. A target that fits is centred in the view; one taller than the view gets its top at the margin.
+ * content height when known; `top` is how much of the view's top a bar covers (its first place is that far above 0). A target that fits is centred in the view; one taller than the view gets its top at the margin.
  */
-export function scrollOffset(o: { target: Span; view: Span; offset: number; content?: number | null; margin?: number }): number | null {
+export function scrollOffset(o: { target: Span; view: Span; offset: number; content?: number | null; margin?: number; top?: number }): number | null {
   const margin = o.margin ?? 24;
-  const top = o.view.y + margin; const bottom = o.view.y + o.view.h - margin;
+  const over = o.top ?? 0; const top = o.view.y + over + margin; const bottom = o.view.y + o.view.h - margin;
   const tall = o.target.h > bottom - top;
   const seen = tall ? o.target.y >= top - 1 && o.target.y <= o.view.y + o.view.h / 2 : o.target.y >= top - 1 && o.target.y + o.target.h <= bottom + 1;
   if (seen) return null;
-  const wanted = tall ? top : o.view.y + (o.view.h - o.target.h) / 2;
+  const wanted = tall ? top : o.view.y + over + (o.view.h - over - o.target.h) / 2;
   const max = o.content == null ? Infinity : Math.max(0, o.content - o.view.h);
-  const to = Math.round(Math.min(max, Math.max(0, o.offset + (o.target.y - wanted))));
+  const to = Math.round(Math.min(max, Math.max(0 - over, o.offset + (o.target.y - wanted))));
   return Math.abs(to - o.offset) < 1 ? null : to;
 }

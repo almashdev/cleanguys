@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { Button, Field, H1, Note, P, success } from '@almash/kit/native-app/ui';
+import { Button, Field, Note, P, success } from '@almash/kit/native-app/ui';
 import { Screen } from '../../guide-scroll';
 import type { Answer } from '../../api';
 import { saveToken, type Role } from '../../session';
+import { Title } from '../../ui/title';
 
 /** The sign-in of clients and of the fleet and investor portals: the email, then the one-use code that was sent to it (valid once, 15 or 30 minutes). */
 export function CodeSignIn({ role, title, blurb, emailLabel, placeholder, begin, finish, onDone, other }: {
@@ -27,7 +28,7 @@ export function CodeSignIn({ role, title, blurb, emailLabel, placeholder, begin,
   }
   return (
     <Screen>
-      <H1>{title}</H1>
+      <Title>{title}</Title>
       <P quiet>{blurb}</P>
       <Field label={emailLabel} value={email} onChangeText={setEmail} editable={!sent} placeholder={placeholder} keyboardType="email-address" autoComplete="email" textContentType="emailAddress" autoCapitalize="none" inputMode="email" enterKeyHint="go" onSubmitEditing={ask} />
       {sent ? (

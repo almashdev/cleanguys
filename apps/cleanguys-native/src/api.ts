@@ -9,7 +9,7 @@ export type { Answer, ApiError };
 export type Role = 'client' | 'crew' | 'staff' | 'fleet' | 'investor';
 export type Who = 'public' | Role;
 
-export interface Meta { version: number; min_build: number; site: string; help: string; privacy: string; terms: string; create_account: string; services: Array<{ slug: string; name: string; blurb: string }> }
+export interface Meta { version: number; min_build: number; site: string; help: string; privacy: string; terms: string; create_account: string; /** The company's line; an older site does not say it. */ phone?: string; services: Array<{ slug: string; name: string; blurb: string }> }
 export interface Tokens { token: string; refresh_token: string; expires_in: number }
 export interface JobRow { id: string; job_number: string; status: string; service: string; date: string | null; preferred_date: string | null; total_cents: number }
 export interface Account {

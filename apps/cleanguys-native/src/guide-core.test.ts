@@ -62,3 +62,9 @@ test('the registry names the scroller of a target and forgets it when it goes', 
   assert.deepEqual(r.scrollOf(r.first('field')!.scroll), { handle: { ok: 1 }, y: 40, content: 900 });
   s.remove(); assert.equal(r.scrollOf(id), null); assert.equal(r.scrollOf(null), null);
 });
+test('under the bar of an iPhone the free part of the view starts lower, and the first place is that far above 0', () => {
+  const view = { y: 0, h: 800 };
+  assert.equal(scrollOffset({ target: { y: 60, h: 40 }, view, offset: 0, content: 2000 }), null);
+  assert.equal(scrollOffset({ target: { y: 60, h: 40 }, view, offset: 0, content: 2000, top: 120 }), -120);
+  const r = new GuideRegistry(); let at = 5; r.addScroll(1, null, () => at); at = 70; assert.equal(r.scrollOf(1)?.y, 70);
+});

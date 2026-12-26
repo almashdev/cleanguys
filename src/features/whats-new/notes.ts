@@ -2,6 +2,12 @@ import type { ReleaseNote } from '@almash/kit/whatsnew';
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the release name is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
+  { release: 'p2026-12-26a', date: '2026-12-26', summary: 'The live map answers in seconds, and the phone app has a new bar at the top.',
+    items: [
+      'Sales and Admin: a visitor shows on the live map within seconds of opening the site, on the website and in the app.',
+      'Everyone: in the app, Search, Alerts and Guide me stand at the top of each tab. The dots hold Settings, and the arrows switch between your portals.',
+      'Everyone: add up to 6 pictures to a bug report and press Send. You can leave the page: the report goes out when they are in.'
+    ] },
   { release: 'p2026-12-25l', date: '2026-12-25', summary: 'Clients can sign in to their account.',
     items: [
       'Sales and Dispatch: a client opens My Account, types the email address we have for them and gets a one-use link. It works for 15 minutes, on any device. There is no password.',

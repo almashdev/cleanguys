@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Linking, View } from 'react-native';
-import { Button, Card, H1, P } from '@almash/kit/native-app/ui';
+import { Button, Card, P } from '@almash/kit/native-app/ui';
 import { space } from '@almash/kit/native-app/theme';
 import { money } from '../../api';
 import { dateTo, type Labels, type Paper } from '../../api/client';
@@ -10,6 +10,7 @@ import { openFile } from '../../open-file';
 import { Empty, LinkRow } from '../../ui/rows';
 import { links } from '../../slices/client-links';
 import { ListScreen, Loaded, Msg, cl, toneOf, useAct, useLoad, type ListItem } from './parts';
+import { Title } from '../../ui/title';
 
 const KINDS: Array<{ id: Paper['kind']; label: string; one: string }> = [{ id: 'agreement', label: 'Agreements', one: 'Agreement' }, { id: 'quote', label: 'Quotes', one: 'Quote' }, { id: 'invoice', label: 'Invoices', one: 'Invoice' }, { id: 'receipt', label: 'Receipts', one: 'Receipt' }];
 const statusOf = (p: Paper, l: Labels) => (p.kind === 'quote' ? l.quote[p.status] : p.kind === 'invoice' ? l.invoice[p.status] : p.status.charAt(0).toUpperCase() + p.status.slice(1)) ?? p.status;
@@ -34,7 +35,7 @@ export function ClientDocuments() {
   return (
     <Loaded s={s}>{({ papers, labels }) => {
       const items: ListItem[] = papers.map((p) => ({ key: `${p.kind}${p.id}`, group: p.kind, text: `${p.kind} ${p.number} ${p.title}`, node: <PaperCard p={p} labels={labels} /> }));
-      return <ListScreen items={items} groups={KINDS} onRefresh={s.load} header={<View style={{ gap: space.s }}><H1>Your documents</H1><P quiet>Agreements, quotes, invoices and receipts.</P></View>}
+      return <ListScreen items={items} groups={KINDS} onRefresh={s.load} header={<View style={{ gap: space.s }}><Title>Your documents</Title><P quiet>Agreements, quotes, invoices and receipts.</P></View>}
         empty={papers.length ? <Empty title="Nothing of this kind yet" /> : <View style={{ gap: space.m }}><Empty title="No documents yet" body="They show here after your first quote." /><Button title="Ask for a quote" onPress={() => go('ClientRequest')} /></View>} />;
     }}</Loaded>
   );

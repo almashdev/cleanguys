@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { Button, Card, Field, H1, H2, P } from '@almash/kit/native-app/ui';
+import { Button, Card, Field, H2, P } from '@almash/kit/native-app/ui';
 import { Screen } from '../../guide-scroll';
 import { useBack, Check, Choice, Loaded, Msg, cl, useAct, useLoad } from './parts';
 import { SignaturePad, type Strokes } from './SignaturePad';
+import { Title } from '../../ui/title';
 
 /** Sign an agreement: read the text exactly as it will be signed, then draw (or type) your name and agree. Works signed out. */
 export function ClientSign({ token, q }: { token: string; q?: string }) {
@@ -11,7 +12,7 @@ export function ClientSign({ token, q }: { token: string; q?: string }) {
   return (
     <Loaded s={s}>{(f) => (
       <Screen>
-        <H1>{f.title}</H1>
+        <Title>{f.title}</Title>
         <P quiet>{`For ${f.signer_name}. Read it through, then sign below.`}</P>
         <Card>
           {f.blocks.map((b, i) => b.t === 'h' ? <H2 key={i}>{b.text}</H2> : b.t === 'li' ? <P key={i}>{`• ${b.text}`}</P> : <P key={i}>{b.text}</P>)}

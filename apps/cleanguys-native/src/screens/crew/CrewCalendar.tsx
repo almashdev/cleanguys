@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Card, Field, H1, H2, P, Reveal, Row, Button } from '@almash/kit/native-app/ui';
+import { Card, Field, H2, P, Reveal, Row, Button } from '@almash/kit/native-app/ui';
 import { DAY_NAMES, isClock, isDay, longDay, type Calendar } from '../../api/crew';
 import { useGo } from '../../nav';
 import { DateField, ScrollSheet } from '../../ui/fields';
@@ -7,6 +7,7 @@ import { space } from '@almash/kit/native-app/theme';
 import { torontoToday, shortDay, slot } from '../../ui/month';
 import { JobCard } from './JobCard';
 import { Missing, PageList, Result, Tick, crewApi, useAct, useLoad, Waiting } from './parts';
+import { Title } from '../../ui/title';
 
 type Hours = Record<string, { on: boolean; start: string; end: string }>;
 const fromCal = (c: Calendar): Hours => Object.fromEntries(DAY_NAMES.map((_, d) => { const h = c.hours[String(d)]; return [String(d), { on: !!h, start: h?.starts ?? '08:00', end: h?.ends ?? '18:00' }]; }));
@@ -24,7 +25,7 @@ export function CrewCalendar() {
   const offMissing = isDay(from) ? [] : ['the first day'];
   const set = (d: number, p: Partial<Hours[string]>) => setHours({ ...h, [String(d)]: { ...h[String(d)]!, ...p } });
   const items = [
-    <H1 key="t">{c.copy.title}</H1>, <P key="s" quiet>{c.copy.sub}</P>,
+    <Title key="t">{c.copy.title}</Title>, <P key="s" quiet>{c.copy.sub}</P>,
     <H2 key="nh">{c.copy.nextTitle}</H2>,
     ...c.days.map((d, i) => (
       <Reveal key={d.day} i={i}><Card><P>{longDay(d.day)}</P><P quiet>{d.off ? 'Time off' : d.window ? slot(d.window.starts, d.window.ends) : 'Day off'}</P>

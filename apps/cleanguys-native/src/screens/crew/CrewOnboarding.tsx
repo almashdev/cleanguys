@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { phoneText } from '../../ui/phone';
-import { Badge, Button, Card, Field, H1, H2, P, Photo } from '@almash/kit/native-app/ui';
+import { Badge, Button, Card, Field, H2, P, Photo } from '@almash/kit/native-app/ui';
 import { Lined, LinkRow } from '../../ui/rows';
 import { isDay, longDay, missing, type Account } from '../../api/crew';
 import { words } from '../../api';
@@ -8,6 +8,7 @@ import { uploads, useArrived } from '../../uploads';
 import { chooseFile, usePrivatePhoto } from './files';
 import { useOpenPath } from './links';
 import { Missing, PageList, Result, Tick, crewApi, useAct, useLoad, Waiting } from './parts';
+import { Title } from '../../ui/title';
 
 const docLabel = (k: string) => (k === 'wsib' ? 'WSIB proof' : 'Insurance proof');
 function DocShot({ k, alt }: { k: string; alt: string }) {
@@ -92,7 +93,7 @@ export function CrewOnboarding() {
   if (!d) return <PageList items={[<Waiting key="w" err={err} offline={offline} retry={reload} />]} onRefresh={reload} />;
   const c = d.copy;
   const items = [
-    <H1 key="t">{c.title}</H1>, <P key="s" quiet>{c.sub}</P>,
+    <Title key="t">{c.title}</Title>, <P key="s" quiet>{c.sub}</P>,
     ...(d.company.agreement_signed_at ? [<Badge key="sg" kind="ok">{c.signed ?? 'Signed'}</Badge>] : []),
     <Card key="steps"><Lined>{Object.entries(d.steps).map(([k, ok]) => <LinkRow key={k} icon={ok ? 'check' : 'todo'} title={d.step_labels[k] ?? k} trailing={ok ? 'Done' : 'To do'} />)}</Lined></Card>,
     <Details key="details" d={d} done={reload} />,

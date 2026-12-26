@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Switch, Text, View } from 'react-native';
 import Constants from 'expo-constants';
-import { Button, Card, H1, H2, Note, P } from '@almash/kit/native-app/ui';
+import { Button, Card, H2, Note, P } from '@almash/kit/native-app/ui';
 import { HIT, space, type, useTheme } from '@almash/kit/native-app/theme';
 import type { Role } from '../api';
 import { useSession } from '../app-session';
@@ -11,6 +11,7 @@ import { useGo } from '../nav';
 import { turnOffAlerts, turnOnAlerts } from '../push';
 import { biometricOn, setBiometric } from '../session';
 import { LinkRow, Lined } from '../ui/rows';
+import { Title } from '../ui/title';
 
 const WHO: Record<Role, { name: string; screen: string; link: string }> = {
   client: { name: 'Client account', screen: 'AccountSettings', link: 'Your details and delete account' }, crew: { name: 'Crew company', screen: 'CrewSettings', link: 'Company details and payouts' },
@@ -25,7 +26,7 @@ export function Settings() {
   const alerts = roles.includes('client') || roles.includes('crew');
   return (
     <Screen>
-      <H1>Settings</H1>
+      <Title>Settings</Title>
       {roles.map((r) => (
         <Card key={r}>
           <H2>{WHO[r].name}</H2>

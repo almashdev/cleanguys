@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
-import { Button, Card, Field, H1, H2 } from '@almash/kit/native-app/ui';
+import { Button, Card, Field, H2 } from '@almash/kit/native-app/ui';
 import type { QuoteOptions } from '../../api/client';
 import { useGo } from '../../nav';
 import { EstimateBox, PropertyFields, Sent, ServiceTiles, sendPhotos, useWork } from '../quote/work';
 import { Form, Loaded, Msg, cl, useAct, useLoad } from './parts';
 import { GuideTarget } from '../../guide-target';
+import { Title } from '../../ui/title';
 
 /** Ask for a quote from the account: the work and the property, with the client's own address filled in. */
 export function ClientRequest() {
@@ -27,7 +28,7 @@ function Ask({ opt }: { opt: QuoteOptions }) {
   }
   return (
     <Form>
-      <H1>Ask for a quote</H1>
+      <Title>Ask for a quote</Title>
       {done ? <Sent title="Thanks for your request" message={done.message} number={done.number} token={done.token} count={count}>{done.token ? <Button kind="quiet" title="See your request" onPress={() => go('MyRequest', { token: done.token! })} /> : null}</Sent> : null}
       <Card><H2>What do you need done?</H2><ServiceTiles w={w} opt={opt} /></Card>
       <Card>

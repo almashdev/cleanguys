@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Linking } from 'react-native';
-import { Button, Card, Field, H1, P } from '@almash/kit/native-app/ui';
+import { Button, Card, Field, P } from '@almash/kit/native-app/ui';
 import { Screen } from '../../guide-scroll';
 import { Loaded, Msg, Stars, cl, useAct, useLoad } from './parts';
+import { Title } from '../../ui/title';
 
 /** The page behind the "how did we do" email: one to five stars and a note. Saving again changes the review. */
 export function ClientReview({ token }: { token: string }) {
@@ -12,7 +13,7 @@ export function ClientReview({ token }: { token: string }) {
   return (
     <Loaded s={s}>{(v) => (
       <Screen>
-        <H1>How did we do?</H1>
+        <Title>How did we do?</Title>
         <P quiet>{`${v.service}, job ${v.job_number}${v.crew ? `, done by ${v.crew}` : ''}.`}</P>
         <Card>
           {!v.done ? <P>You can review the job once it is done.</P> : (

@@ -1,5 +1,6 @@
 'use client';
 import { createUploads, formSender, Refused, type Finisher, type Outbox, type Result } from '@almash/kit/uploads';
+import { BUG_REPORT, BUG_SHOT, bugReportFinisher, bugShotSender } from '@almash/kit/bug-report/queue';
 
 // The photos that go out behind the person (kit uploads, REQ-112), one queue for each sign-in: the crew portals, the office, the
 // client account and a visitor's quote request never see each other's files. A place is a route of /api/uploads/[place], which
@@ -45,8 +46,8 @@ export function box(side: Side): Outbox {
     const r = await save(a, files, key);
     if (!r.ok) throw new Refused(r.message);
   };
-  const made = createUploads({ name: `cg-${side}`, senders: { photo, request },
-    finishers: { evidence: finish(SAVES.evidence, false), document: finish(SAVES.document, false), problem: finish(SAVES.problem, false), crewStep: finish(SAVES.crewStep, true), fleetStep: finish(SAVES.fleetStep, true) } });
+  const made = createUploads({ name: `cg-${side}`, senders: { photo, request, [BUG_SHOT]: bugShotSender() },
+    finishers: { evidence: finish(SAVES.evidence, false), document: finish(SAVES.document, false), problem: finish(SAVES.problem, false), crewStep: finish(SAVES.crewStep, true), fleetStep: finish(SAVES.fleetStep, true), [BUG_REPORT]: bugReportFinisher() } });
   // the last photo has arrived: a step that waited for it goes now
   made.onSaved((g) => { if (g.startsWith('job:')) made.wake(); });
   all.set(side, made);

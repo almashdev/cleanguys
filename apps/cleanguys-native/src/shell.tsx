@@ -1,11 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Image, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { Pressy } from '@almash/kit/native-app/ui';
-import { HIT, radius, space, type, useTheme } from '@almash/kit/native-app/theme';
-import { ChatButton, GuideButton } from './guide-button';
+import { BarFrame, type BarItem } from '@almash/kit/native-app/bar';
+import { radius, space, type, useTheme } from '@almash/kit/native-app/theme';
 import { registry } from './guide-target';
-import { VIEW_BASE, VIEW_LABEL, staffRole, viewsFor, type IconName, type ViewId } from './menu';
-import { useGo } from './nav';
+import { VIEW_BASE, VIEW_LABEL, staffRole, viewsFor, type ViewId } from './menu';
 import { All } from './screens/All';
 import { TabShown } from './shown';
 import type { Tab } from './slice';
@@ -16,13 +15,12 @@ import { useShape } from './ui/layout';
 import { RAIL } from './ui/shape';
 import { WithTabs } from './ui/split';
 
-// The home of the app: a slim bar with the logo and where you are, the open tab, and up to five tabs, at the bottom or, on a
-// wide window, at the left. A
+// The home of the app: the open tab under its own bar (its name, its buttons, and the switch between portals for a person
+// who holds more than one), and up to five tabs, at the bottom or, on a wide window, at the left. A
 // signed-in person starts in their own portal; the All tab holds every other page, and the way to another portal. An
 // opened tab stays ready, so going back to it is instant, and it reads again when it shows.
 export const TABBAR = 58;
-// the site's own logo files, the one for light and the one for dark
-const LIGHT = require('../assets/logo-on-light.png'); const DARK = require('../assets/logo-on-dark.png');
+const PUBLIC = 'Public pages';
 
 /** The tabs of a portal for this person (the shell adds All). */
 export function tabsOf(view: ViewId, fns: string[]): Tab[] {
@@ -31,7 +29,7 @@ export function tabsOf(view: ViewId, fns: string[]): Tab[] {
 }
 
 export function Shell({ roles, fns }: { roles: string[]; fns: string[] }) {
-  const { c, dark } = useTheme(); const { rail, edges: insets } = useShape(); const go = useGo();
+  const { c } = useTheme(); const { rail, edges: insets } = useShape();
   const views = useMemo(() => viewsFor(roles), [roles]);
   const [picked, setPicked] = useState<ViewId | null>(null);
   const view = picked && views.includes(picked) ? picked : views[0]!;
@@ -43,29 +41,20 @@ export function Shell({ roles, fns }: { roles: string[]; fns: string[] }) {
   useEffect(() => { registry.setTab(tab.path); }, [tab.path]);
   const mounted = tabs.filter((t) => t.id === tab.id || seen.includes(t.id));
   const open = (id: string) => { setSeen((s) => [...new Set([...s, tab.id, id])]); setTid(id); };
-  const top = (name: IconName, label: string, screen: string) => <Pressy label={label} onPress={() => go(screen)}><View style={{ width: HIT, height: HIT, alignItems: 'center', justifyContent: 'center' }}><Icon name={name} size={22} color={c.text} /></View></Pressy>;
+  // the public pages are a view of their own, so everyone signed in has at least two; a visitor has one and no switch
+  const portals: BarItem | null = views.length > 1 ? { label: 'Switch portal', items: views.map((v) => ({ label: v === 'public' ? PUBLIC : VIEW_LABEL[v], on: v === view, onPress: () => show(v) })) } : null;
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
-      <View style={{ paddingTop: insets.top, paddingLeft: insets.left + space.l, paddingRight: insets.right + space.s, backgroundColor: c.card, borderBottomWidth: 1, borderColor: c.line }}>
-        <View style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: space.s }}>
-          <Image source={dark ? DARK : LIGHT} accessibilityLabel="CleanGuys" resizeMode="contain" style={{ width: 85, height: 32 }} />
-          <Text numberOfLines={1} style={{ flex: 1, fontSize: type.body, fontWeight: '600', color: c.text2 }}>{view === 'public' ? '' : VIEW_LABEL[view]}</Text>
-          <ChatButton words={rail} />
-          <GuideButton words={rail} />
-          {view === 'staff' ? top('search', 'Search', 'StaffSearch') : view === 'public' ? top('search', 'Search', 'Search') : null}
-          {top('settings', 'Settings', 'Settings')}
-        </View>
-      </View>
       {/* one tree for both places of the tabs, so a page keeps its scroll and what was typed when the phone is folded */}
       <View style={{ flex: 1, flexDirection: rail ? 'row-reverse' : 'column' }}>
       <View style={{ flex: 1, paddingLeft: rail ? 0 : insets.left, paddingRight: insets.right }}>
         <WithTabs value>{mounted.map((t) => (
           <View key={`${view}-${t.id}`} style={{ flex: 1, display: t.id === tab.id ? 'flex' : 'none' }}>
-            <TabShown.Provider value={t.id === tab.id}><ScreenGuard>{t.render()}</ScreenGuard></TabShown.Provider>
+            <TabShown.Provider value={t.id === tab.id}><BarFrame at={{ tab: `${view}:${t.id}` }} title={view === 'public' && t.id === 'home' ? VIEW_LABEL.public : t.label} extra={{ portals }}><ScreenGuard>{t.render()}</ScreenGuard></BarFrame></TabShown.Provider>
           </View>
         ))}</WithTabs>
       </View>
-      <View accessibilityRole="tablist" style={{ borderColor: c.line, backgroundColor: c.card, paddingLeft: insets.left, paddingBottom: insets.bottom, ...(rail ? { width: RAIL + insets.left, paddingTop: space.s, borderRightWidth: 1 } : { flexDirection: 'row', borderTopWidth: 1, paddingRight: insets.right }) }}>
+      <View accessibilityRole="tablist" style={{ borderColor: c.line, backgroundColor: c.card, paddingLeft: insets.left, paddingBottom: insets.bottom, ...(rail ? { width: RAIL + insets.left, paddingTop: insets.top + space.s, borderRightWidth: 1 } : { flexDirection: 'row', borderTopWidth: 1, paddingRight: insets.right }) }}>
         {tabs.map((t) => {
           const on = t.id === tab.id;
           return (

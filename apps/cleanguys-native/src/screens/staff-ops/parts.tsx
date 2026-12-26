@@ -19,6 +19,12 @@ const extra = (Constants.expoConfig?.extra ?? {}) as { apiBase?: string };
 /** The site's address: the academy's pictures are files of the site, shown inside the screen. */
 export const SITE = new URL(extra.apiBase ?? 'https://cleanguys.ca/api/m/v1').origin;
 
+/** The Live map asks the site again by itself. Only a refusal takes the pins away; a lost connection keeps the last ones. */
+export const askMap = async (query: string): Promise<{ status: number; body: unknown }> => {
+  const r = await api.call<unknown>('staff', 'GET', `/staff/ops/live-map${query}`);
+  return r.ok ? { status: 200, body: r.data } : { status: r.code === 'auth' ? 401 : r.code === 'not_found' ? 403 : 0, body: { error: r.error } };
+};
+
 /** One of the site page's reads. It runs again every `every` seconds while the screen is open and the app is in front
  *  (the live pages), and on demand. Params are fixed per call: change the `params` object's content to read again. */
 export function useOps<T, C = Copy>(name: string, params: Record<string, string> = {}, every = 15, enabled = true) {

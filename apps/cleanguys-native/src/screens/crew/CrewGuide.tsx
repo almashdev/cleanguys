@@ -1,9 +1,10 @@
 import { Text } from 'react-native';
-import { Card, H1, H2, P, Row } from '@almash/kit/native-app/ui';
+import { Card, H2, P, Row } from '@almash/kit/native-app/ui';
 import { type } from '@almash/kit/native-app/theme';
 import { useTheme } from '@almash/kit/native-app/theme';
 import { guideBlocks, type GuideBlock, type Run } from '../../api/crew-guide';
 import { PageList, crewApi, useLoad, useSearch, Waiting } from './parts';
+import { Title } from '../../ui/title';
 
 function Runs({ runs, quiet }: { runs: Run[]; quiet?: boolean }) {
   const { c } = useTheme();
@@ -28,7 +29,7 @@ export function CrewGuide() {
   const s = useSearch(g?.sections ?? [], (x) => `${x.title} ${x.blurb} ${x.html.replace(/<[^>]+>/g, ' ')}`);
   if (!g) return <PageList items={[<Waiting key="w" err={err} offline={offline} retry={reload} />]} onRefresh={reload} />;
   const items = [
-    <H1 key="t">{g.title}</H1>, ...(g.blurb ? [<P key="s" quiet>{g.blurb}</P>] : []),
+    <Title key="t">{g.title}</Title>, ...(g.blurb ? [<P key="s" quiet>{g.blurb}</P>] : []),
     ...s.shown.map((sec) => <Card key={sec.slug}><H2>{sec.title}</H2>{sec.blurb ? <P quiet>{sec.blurb}</P> : null}{guideBlocks(sec.html).map((b, i) => <Block key={i} b={b} />)}</Card>),
     ...(s.shown.length ? [] : [<P key="n" quiet>No section matches.</P>])
   ];
