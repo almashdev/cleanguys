@@ -64,7 +64,7 @@ describe('the service area', () => {
   });
   it('counts are arithmetic, addresses decode without repeats', () => {
     const services = ['gutter-cleaning', 'window-cleaning'];
-    expect(coreBases(services).length).toBe(2 * (1 + PROPERTY_TYPES.length));
+    expect(coreBases(services).length).toBe(2);
     const n = Math.min(coreCount(services, areas), 400);
     expect(new Set(Array.from({ length: n }, (_, i) => coreUrl(services, areas, i))).size).toBe(n);
     expect(casePaths(services).length).toBe(2 * USE_CASES.length);

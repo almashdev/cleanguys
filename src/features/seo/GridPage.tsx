@@ -10,6 +10,7 @@ import { linkSection, VizBoard, VizFaq } from '@/features/seo/board';
 import { gridContent, words, type Loaded } from '@/features/site-pages/seo';
 import { pageMeta } from '@/lib/meta';
 import { SITE } from '@/lib/site';
+import { earned } from '@/server/earned';
 import { facts, phoneDisplay } from '@/server/facts';
 import { findGrid } from '@/server/grid';
 import { seoPage } from '@/server/seo-page';
@@ -24,14 +25,15 @@ export async function loadGrid(a: Addr): Promise<Loaded> {
   const l = await findGrid(a); if (!l) { redirectIfRetired(pathOf(a), retiredSlug); notFound(); }
   return l;
 }
-/** The pages that may be indexed: the service itself (with or without a property type) in a place the sitemap lists (gridPlaces: served, with published local figures); or a service use-case page. */
+/** The pages that may be indexed: the service itself in a place the sitemap lists (gridPlaces: served, with published local figures); or a service use-case page.
+ *  A property type changes one paragraph of the page (95% of the text is the same), so those pages stay open for people and out of search. */
 function indexable(l: Loaded): boolean {
-  if (l.alias || l.a.mods.length) return false;
+  if (l.alias || l.a.property || l.a.mods.length) return false;
   if (l.a.place) {
     if (l.a.use || !l.place || !l.area) return false;
     return gridPlaces(l.areas).some((p) => p.slug === l.place!.slug);
   }
-  return !!l.a.use && !l.a.property;
+  return !!l.a.use;
 }
 
 export async function gridMetadata(parts: string[]): Promise<Metadata> {
@@ -39,7 +41,7 @@ export async function gridMetadata(parts: string[]): Promise<Metadata> {
   const l = await loadGrid(a); const w = words(l); const ok = !a.place || !!l.area;
   const where = l.place ? ` in ${placeLabel(l.place)}` : '';
   const description = cut(`${w.core}${w.use ? ` for ${w.use.audience}` : ''}${where}. ${ok ? `${l.svc.summary} Get a written quote within one business day.` : 'This place is outside our service area. Service there is coming soon.'}`, 160);
-  return pageMeta(SITE, { title: w.title, description: description.length < 70 ? `${description} Serving the Greater Toronto Area.` : description, path: pathOf(a), noindex: !indexable(l) });
+  return pageMeta(SITE, { title: w.title, description: description.length < 70 ? `${description} Serving the Greater Toronto Area.` : description, path: pathOf(a), noindex: !indexable(l) && (l.alias || !(await earned.has(pathOf(a)))) });
 }
 
 export async function GridPage({ parts }: { parts: string[] }) {

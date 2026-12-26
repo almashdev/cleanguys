@@ -11,7 +11,7 @@ export const HERO = {
   points: ['Insured crews', 'Homes and businesses', 'Across the GTA'],
   estimate: 'Get a Free Estimate',
   services: 'View Our Services',
-  washImage: '/images/pressure-washing.jpg',
+  washImage: '/images/pressure-washing.webp',
   washAlt: 'A crew member pressure washing a driveway: grimy on the left, clean on the right',
   washHint: 'Drag to wash it clean',
   washLabel: 'Wash the driveway: drag to compare before and after'
@@ -33,7 +33,7 @@ export const WHY = {
 
 export const ABOUT = {
   title: 'About CleanGuys',
-  image: '/images/team-work.jpg',
+  image: '/images/team-work.webp',
   imageAlt: 'CleanGuys team at work',
   p1: 'CleanGuys was founded in 2018 with one goal: deliver reliable exterior property services that Toronto homeowners and businesses can count on.',
   p2: 'Today one request covers the whole outside of a property. We price the work in writing, book the day and send an insured crew to do it.',
@@ -60,7 +60,7 @@ export const VALUES = {
 
 export const COMMERCIAL = {
   title: 'Commercial Property Services',
-  image: '/images/commercial-building.jpg',
+  image: '/images/commercial-building.webp',
   imageAlt: 'Commercial building exterior maintained by CleanGuys',
   lead: 'CleanGuys serves commercial clients across the GTA, including restaurants, retail locations, office buildings, and multi-unit properties. You get one written quote, a visit time that suits your customers and an invoice your office can use.',
   more: "We understand that commercial properties have unique needs. That's why we offer flexible scheduling, clear invoices, and one contact for all your locations.",

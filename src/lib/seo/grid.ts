@@ -4,7 +4,7 @@
 //   /in/<place>                                  a place hub
 // Nothing here is stored: a page is built from the service catalogue, the service area table, the use-case table and the
 // world place set when it is asked for, so the addressable count is arithmetic. Indexing (the long-tail gate, as CarmaCars
-// REQ-667): a service, with or without a property type, in a place of our service area that has a position and a
+// REQ-667): a service in a place of our service area that has a position and a
 // population, is indexable when it has published local figures to show (gridPlaces). Every other combination is served at
 // once with `noindex, follow`. A place outside the service area says coming soon, with no invented facts.
 import { placeIndex, type Place, type PlaceIndex } from './world.ts';
@@ -151,8 +151,8 @@ export function corePlaces(areas: readonly Area[]): Place[] {
 
 // ---- counts and sitemap addresses -------------------------------------------------------------------------------
 export const CORE_FILE = 50_000;
-/** The base addresses of the core: each service alone and with each property type. */
-export const coreBases = (services: readonly string[]): string[] => services.flatMap((s) => [`/get/${s}`, ...PROPERTY_TYPES.map((p) => `/get/${s}/${p.slug}`)]);
+/** The base addresses of the core: each service. A page for one property type has the same text but one paragraph, so it is served and not listed. */
+export const coreBases = (services: readonly string[]): string[] => services.map((s) => `/get/${s}`);
 let gridCache: { of: Place[]; list: Place[] } | null = null;
 /** The places a /get page is indexed in: served, with published local figures to show. The page's own index rule and the
  *  sitemap both read this list, so a listed page is never noindex. (Canada and Ontario have hubs only.) */

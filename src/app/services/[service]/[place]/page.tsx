@@ -10,12 +10,13 @@ import { kitText } from '@/features/kit/engine';
 import { pageMeta } from '@/lib/meta';
 import { getServiceBySlug } from '@/lib/services';
 import { SITE } from '@/lib/site';
+import { earned } from '@/server/earned';
 import { facts, phoneDisplay } from '@/server/facts';
 import { seoPage } from '@/server/seo-page';
 
 // Family CG1, "service in place". Rendered on demand from one database read; nothing is pre-built. A synonym answers
 // a redirect to its group page, an unknown or switched-off term or place answers 404, and a page below the quality
-// gate answers for people with noindex and no canonical.
+// gate answers for people with noindex and no canonical, unless people found it in search already.
 export const dynamic = 'force-dynamic';
 interface Props { params: Promise<{ service: string; place: string }> }
 
@@ -27,7 +28,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return pageMeta(SITE, {
     title: `${pg.service.name} in ${where}`.length <= 48 ? `${pg.service.name} in ${where}` : `${pg.service.name} in ${pg.place.name}`,
     description: `${pg.service.name} in ${pg.place.name} from CleanGuys: what the service includes, how a visit works and how to get a written quote for your property within one business day.`.slice(0, 160),
-    path: `/services/${pg.service.slug}/${pg.place.slug}`, noindex: !pg.indexable
+    path: `/services/${pg.service.slug}/${pg.place.slug}`, noindex: !pg.indexable && !(await earned.has(`/services/${pg.service.slug}/${pg.place.slug}`))
   });
 }
 

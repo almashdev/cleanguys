@@ -36,3 +36,10 @@ select test.eq('the admin gets an alert', (select count(*) from app.alert where 
 select test.eq('sales gets none', (select count(*) from app.alert where code = 'gsc_reconnect' and staff_id = '00000000-0000-4000-8000-0000000000e2'), 0::bigint);
 select public.door('00000000-0000-4000-8000-0000000000e1', 'aal2', 'admin_do', 'gsc_disconnect');
 select test.eq('disconnect clears the link', (select status from app.gsc_link), 'not_connected');
+
+-- 0170: a page people found in search stays in search
+update app.gsc_link set status = 'connected', connected_by = '00000000-0000-4000-8000-0000000000e1';
+select public.server('gsc_sync_finish', jsonb_build_object('p', jsonb_build_object('ok', true, 'property', 'sc-domain:example.test', 'window_start', '2026-12-01', 'window_end', '2026-12-20', 'totals', '{}'::jsonb,
+  'pages', '[{"path":"/get/window-cleaning/house/in/canada-ontario-toronto","clicks":1,"impressions":2,"position":40},{"path":"/get/window-cleaning/condo/in/canada-ontario-toronto","clicks":0,"impressions":900,"position":21}]'::jsonb, 'queries', '[]'::jsonb)));
+select test.ok('0170: the page with a click is kept', public.server('seo_earned_paths') @> '["/get/window-cleaning/house/in/canada-ontario-toronto"]');
+select test.ok('0170: a page shown far down is not', not public.server('seo_earned_paths') @> '["/get/window-cleaning/condo/in/canada-ontario-toronto"]');

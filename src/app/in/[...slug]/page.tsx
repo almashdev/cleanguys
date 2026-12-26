@@ -7,6 +7,7 @@ import { VizBoard } from '@/features/seo/board';
 import { hubContent } from '@/features/site-pages/seo';
 import { pageMeta } from '@/lib/meta';
 import { SITE } from '@/lib/site';
+import { earned } from '@/server/earned';
 import { findHub } from '@/server/grid';
 import { placeLabel } from '@/lib/seo/world';
 
@@ -19,7 +20,7 @@ const load = async (p: P['params']) => {
 };
 export async function generateMetadata({ params }: P): Promise<Metadata> {
   const { place, area, core } = await load(params); const label = placeLabel(place);
-  return pageMeta(SITE, { title: `Exterior Services in ${place.name}`.length >= 20 ? `Exterior Services in ${place.name}` : `Exterior Property Services in ${place.name}`, description: area ? `Window cleaning, gutter cleaning, pressure washing, snow removal and more in ${label}. Get a written quote within one business day.` : `CleanGuys works in the Greater Toronto Area. Service in ${label} is coming soon.`, path: `/in/${place.slug}`, noindex: !core });
+  return pageMeta(SITE, { title: `Exterior Services in ${place.name}`.length >= 20 ? `Exterior Services in ${place.name}` : `Exterior Property Services in ${place.name}`, description: area ? `Window cleaning, gutter cleaning, pressure washing, snow removal and more in ${label}. Get a written quote within one business day.` : `CleanGuys works in the Greater Toronto Area. Service in ${label} is coming soon.`, path: `/in/${place.slug}`, noindex: !core && !(await earned.has(`/in/${place.slug}`)) });
 }
 export default async function Hub({ params }: P) {
   const { place, area, services } = await load(params); const h = hubContent(place, area, services);
@@ -31,6 +32,7 @@ export default async function Hub({ params }: P) {
         <p className="mt-6 text-xl text-muted-foreground">{h.lead}</p></div></div></section>
       <section className="bg-background py-12"><div className="mx-auto max-w-7xl space-y-8 px-4 text-lg text-muted-foreground sm:px-6 lg:px-8">
         <VizBoard sections={h.sections} />
+        {h.sources.length ? <p className="text-sm">Sources: {h.sources.join('; ')}.</p> : null}
       </div></section>
     </>
   );
