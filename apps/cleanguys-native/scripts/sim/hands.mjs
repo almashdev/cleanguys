@@ -1,6 +1,6 @@
 // The part of the look that needs a finger (REQ-120), called by look.mjs with --hands: one real job photo sent through the crew's
 // own form, typing in the lowest field of a long form and in the chat, a signature with strokes up and sideways, opened pages with a list, and pages opened again with no
-// signal. Light and dark. AXe reads where things stand and touches an iPhone; duoctl touches the open iPhone Duo.
+// signal. Light and dark. The Duo also types while folded and is unfolded with a page open. AXe reads where things stand and touches an iPhone; duoctl touches the open iPhone Duo.
 import { execFileSync, spawnSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -96,6 +96,12 @@ export async function hands({ kind, id, demo, out, people, photo, sim, duo, open
       await press('Send', 0); await sleep(4000); await look(`chat-${tone}-answer`);
     });
     let was = null; for (const [who, page] of LISTS) await step(`${page} ${tone}`, async () => { if (who !== was) await become(who); was = who; await open(page); await look(`list-${tone}-${page.replace(/\W/g, '_')}`); });
+  }
+  if (kind === 'duo') {
+    await dress('light');
+    await step('form folded', async () => { duo('close'); await sleep(2500); await become('client'); await open('account/request'); await type('Notes (optional)', 'The gate is on the left side', 'form-folded'); });
+    await step('a list with a page beside it, unfolded', async () => { await become('sales'); await open(people.sales.find((p) => /^staff\/leads\/./.test(p)) ?? 'staff/leads'); await look('fold-1-folded'); duo('open', '--duration', 1); await sleep(2500); await look('fold-2-opened'); duo('rotate', 'portrait'); await sleep(2000); await look('fold-3-turned'); });
+    duo('open', '--duration', 1); await sleep(1500); duo('rotate', 'landscape'); await sleep(1500);
   }
   // the pages are opened once with the site there, then the site is gone and the app starts again: last, nothing works after it
   await step('no signal', async () => {
