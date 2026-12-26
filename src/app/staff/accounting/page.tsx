@@ -28,13 +28,13 @@ export default async function Accounting({ searchParams }: { searchParams: Promi
     <>
       <PageTitle title="Accounting" sub="Every payment, payout, fee and expense, posted once within five minutes. Amounts in CAD." />
       <nav aria-label="Accounting views" className="mb-4 flex flex-wrap gap-2">{Object.entries(VIEWS).map(([k, label]) => (
-        <Link key={k} href={`/staff/accounting?${qs(k)}`} aria-current={k === view ? 'page' : undefined} className={`inline-flex min-h-11 items-center rounded-md px-3 text-sm font-semibold ${k === view ? 'bg-slate-900 text-white' : 'border border-slate-300 bg-white text-slate-800'}`}>{label}</Link>))}</nav>
+        <Link key={k} href={`/staff/accounting?${qs(k)}`} aria-current={k === view ? 'page' : undefined} className={`inline-flex min-h-11 items-center rounded-md px-3 text-sm font-semibold ${k === view ? 'bg-primary text-primary-foreground' : 'border border-slate-300 bg-white text-slate-800'}`}>{label}</Link>))}</nav>
       <form method="get" action="/staff/accounting" className="mb-6 flex flex-wrap items-end gap-3">
         <input type="hidden" name="view" value={view} />
         {asOf ? null : <label className="text-sm font-semibold">From<input type="date" name="from" defaultValue={String(d.from ?? '')} className={input} /></label>}
         <label className="text-sm font-semibold">{asOf ? 'As of' : 'To'}<input type="date" name="to" defaultValue={String(d.to ?? '')} className={input} /></label>
         {view === 'gl' ? <label className="text-sm font-semibold">Account (blank: all)<input name="account" inputMode="numeric" maxLength={4} defaultValue={sp.account ?? ''} className={`${input} w-28`} /></label> : null}
-        <button className="inline-flex min-h-11 items-center rounded-md bg-slate-900 px-4 text-sm font-semibold text-white">Show</button>
+        <button className="inline-flex min-h-11 items-center rounded-md bg-primary px-4 text-sm font-semibold text-primary-foreground">Show</button>
         <a className="inline-flex min-h-11 items-center text-sm font-semibold underline" href={`/staff/accounting/export?${qs(view, { format: 'csv', ...acct })}`} data-testid="ledger-csv">Download CSV</a>
         <a className="inline-flex min-h-11 items-center text-sm font-semibold underline" href={`/staff/accounting/export?${qs(view, { format: 'pdf', ...acct })}`}>Download PDF</a>
       </form>

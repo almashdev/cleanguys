@@ -103,7 +103,7 @@ Your quote comes by email with a button to see and book it. The page is private 
 
 1. In the phone app, add the **CleanGuys** widget to your Home Screen or Lock Screen. It shows your next visit and any quote that waits for your answer.
 2. When your crew sets off, a card on an iPhone's Lock Screen says so, and changes when they start work. It goes away when the job is done.
-3. Hold the app icon to book a service or open your jobs. Tap an alert to open the job it is about.
+3. Hold the app icon to book a service or open your jobs. Tap an alert to open the job it is about. Between 10 p.m. and 8 a.m. only urgent alerts ring, such as a job we have to cancel.
 4. The phone at the top of a page calls us. The dots beside it hold **Settings**, and the arrows at the left lead to the public pages.
 5. No signal? The jobs you opened before still open, with the time they were loaded. They update when the signal is back.
 6. Too much to type? Press **Speak instead of typing** under a long box, say it, then read the words before you send.

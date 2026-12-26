@@ -61,7 +61,7 @@ export interface CompanyDoc { id: string; kind: string; title: string; notes: st
 // chat (kit chat Inbox)
 export interface ChatRow { id: string; number: string; status: string; name: string | null; email: string | null; phone: string | null; page: string | null; reason: string | null; assigned_to: string | null; last_body: string | null; unread: number; needs_reply: boolean }
 export interface ChatMsg { id: number; sender: string; body: string; staff: string | null; staff_only: boolean }
-export interface ChatThread { id: string; number: string; status: string; name: string | null; email: string | null; phone: string | null; page: string | null; reason: string | null; lead_ref: string | null; visitor_online: boolean; visitor_typing: boolean; messages: ChatMsg[] }
+export interface ChatThread { id: string; number: string; status: string; name: string | null; email: string | null; phone: string | null; page: string | null; reason: string | null; lead_ref: string | null; tastes?: Array<{ name: string; liked: boolean }>; email_stopped?: boolean; visitor_online: boolean; visitor_typing: boolean; messages: ChatMsg[] }
 export const CHAT_FILTERS: ReadonlyArray<readonly [string, string]> = [['open', 'Open'], ['waiting', 'Waiting'], ['mine', 'Mine'], ['closed', 'Closed']];
 export const CHAT_WORDS: Record<string, string> = { ai: 'Assistant', waiting: 'Waiting for a person', human: 'With a person', closed: 'Closed' };
 

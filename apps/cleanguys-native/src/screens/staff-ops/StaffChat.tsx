@@ -10,6 +10,7 @@ import type { ScreenProps } from '../../slice';
 import { useGo } from '../../nav';
 import { beside } from '../../ui/split';
 import { SwitchRow, ListPage } from '../staff/parts';
+import { replyReach, tasteLine } from '@almash/kit/src/chat/reply-path.ts';
 import { ops } from './parts';
 import { phoneText } from '../../ui/phone';
 import { Title } from '../../ui/title';
@@ -76,6 +77,7 @@ function Open({ id }: { id: string }) {
       <Badge kind={t.status === 'waiting' ? 'warn' : t.status === 'closed' ? 'accent' : 'ok'}>{CHAT_WORDS[t.status] ?? t.status}</Badge>
       <P quiet>{[t.email, t.phone && phoneText(t.phone), t.page].filter(Boolean).join(' · ') || 'No contact yet'}{t.visitor_online ? ' · on the site now' : ''}</P>
       {t.reason ? <Note kind="warn">{`Handed over: ${t.reason}`}</Note> : null}
+      {tasteLine(t.tastes) ? <P>{tasteLine(t.tastes)}</P> : null}
       {t.status !== 'human' && t.status !== 'closed' ? <Button title="Take this chat" busy={busy} onPress={() => act('take')} /> : null}
       {t.status === 'human' ? <Button kind="quiet" title="Hand back" busy={busy} onPress={() => act('release')} /> : null}
       {t.status !== 'closed' ? <Button kind="quiet" title="Close" busy={busy} onPress={() => act('close')} /> : <Button kind="quiet" title="Reopen" busy={busy} onPress={() => act('reopen')} />}
@@ -86,6 +88,7 @@ function Open({ id }: { id: string }) {
       {error ? <Note kind="bad">{error}</Note> : null}
       {t.status !== 'closed' ? (
         <View style={{ gap: space.m }}>
+          {note ? null : replyReach(t).ok ? <P quiet>{replyReach(t).text}</P> : <Note kind="warn">{replyReach(t).text}</Note>}
           <Field label={note ? 'Staff-only note' : 'Reply'} value={text} multiline maxLength={2000} placeholder={note ? 'A note only staff see' : 'Reply to the visitor'}
             onChangeText={(v) => { setText(v); if (!note && Date.now() - typed.current > 3000) { typed.current = Date.now(); ops.chat({ action: 'typing', id }); } }} />
           <SwitchRow label="Staff-only note" value={note} onChange={setNote} />

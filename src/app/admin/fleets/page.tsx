@@ -27,7 +27,7 @@ export default async function AdminFleetsPage() {
               <li key={a.id} className="space-y-4 py-4 first:pt-0 last:pb-0">
                 <div className="text-sm">
                   <h3 className="text-base font-bold text-slate-900">{a.business_name}</h3>
-                  <p className="break-words"><a href={`mailto:${a.contact_email}`} className="underline">{a.contact_email}</a>{a.contact_phone ? <> · <a href={`tel:${a.contact_phone}`} className="underline">{a.contact_phone}</a></> : null}</p>
+                  <p className="break-words"><a href={`mailto:${a.contact_email}`} className="underline">{a.contact_email}</a>{a.contact_phone ? <> · <a href={`tel:${a.contact_phone}`} className="whitespace-nowrap underline">{phoneDisplay(a.contact_phone)}</a></> : null}</p>
                   {a.services_offered?.length ? <p className="mt-1 text-slate-700">{C.services}: {a.services_offered.map(plainWord).join(', ')}</p> : null}
                   {a.service_areas?.length ? <p className="text-slate-700">{C.areas}: {a.service_areas.map(areaWord).join(', ')}</p> : null}
                   {a.years_experience !== null ? <p className="text-slate-700">{a.years_experience} {C.experience}</p> : null}

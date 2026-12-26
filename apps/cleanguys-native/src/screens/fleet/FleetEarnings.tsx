@@ -4,12 +4,12 @@ import { Empty } from '../../ui/rows';
 import { Screen } from '../../guide-scroll';
 import { useTheme } from '@almash/kit/native-app/theme';
 import { money, words } from '../../api';
-import { dayAt } from '../../api/fleet';
+import { dayAt, payLabel } from '../../api/fleet';
 import { Problem, useLoad } from '../partners/hooks';
 import { fleet, useFleetCopy } from './data';
 import { Title } from '../../ui/title';
 
-/** /fleet/earnings: total and this month, then every finished job with gross, fee and net payout. */
+/** /fleet/earnings: total and this month, then every finished job with its payout. */
 export function FleetEarnings() {
   const { c } = useTheme(); const { copy } = useFleetCopy();
   const { data: e, err, code, loading, reload } = useLoad(() => fleet.earnings());
@@ -29,9 +29,7 @@ export function FleetEarnings() {
                 <Text style={{ fontSize: 16, fontWeight: '600', color: c.text }}>{words(r.service)}</Text>
                 <P quiet>{`${dayAt(r.date, null)} · Job ${r.job_number}`}</P>
                 <Badge kind={r.status === 'paid' ? 'ok' : 'accent'}>{words(r.status)}</Badge>
-                <P quiet>Gross: {money(r.gross_cents)}</P>
-                <Text style={{ fontSize: 16, color: c.bad }}>Fee: minus {money(r.fee_cents)}</Text>
-                <Text style={{ fontSize: 16, fontWeight: '600', color: c.text }}>Net Payout: {money(r.net_cents)}</Text>
+                <Text style={{ fontSize: 16, fontWeight: '600', color: c.text }}>Your payout: {payLabel(r.net_cents, money)}</Text>
               </Card>
             </Reveal>
           ))}

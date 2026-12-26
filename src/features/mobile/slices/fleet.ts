@@ -5,7 +5,7 @@ import { THEME } from '@/emails/theme';
 import { catalogue } from '@/server/facts';
 import { signedUrl, storePrivate, withSignedUrls } from '@/server/legacy-portal';
 import { rateKey, rateKeyOf, rateHit } from '@/server/request';
-import { dollarsToCents, earningRow, earningTotals, FLEET_COPY, FLEET_JOB_FILTERS, FLEET_STATUS_FLOW, type EarningJob } from '@/features/site-pages/fleet';
+import { dollarsToCents, earningTotals, FLEET_COPY, FLEET_JOB_FILTERS, FLEET_STATUS_FLOW, type EarningJob } from '@/features/site-pages/fleet';
 import { uploadKey } from '@almash/kit/uploads/server';
 import { once, ownerOf, receive, uploadCompany } from '@/server/uploads';
 import { done, fail, received, type MobileCtx, type MobileModule } from '../respond';
@@ -29,7 +29,7 @@ export const routes: readonly MobileRoute[] = [
   R('POST', '/fleet/jobs/:id/photo', 'module', 20, 'Add a before or after photo'),
   { ...R('POST', '/fleet/jobs/:id/photos', 'module', 120, 'One of several before or after photos, sent in the background'), form: true },
   R('POST', '/fleet/jobs/:id/message', 'module', 30, 'Message the admin about a job'),
-  R('GET', '/fleet/earnings', 'module', 120, 'Finished jobs with gross, fee and net'),
+  R('GET', '/fleet/earnings', 'module', 120, 'Finished jobs, each with its payout'),
   R('GET', '/fleet/account', 'module', 120, 'The company profile'),
   R('POST', '/fleet/account', 'module', 20, 'Save the company profile and logo'),
   R('POST', '/fleet/push', 'module', 20, 'Fleet: turn phone alerts on for this phone'),
@@ -61,10 +61,11 @@ export const readAccount = (b: unknown): { name: string; phone: string; services
 
 const db = <T = Record<string, unknown>>(op: string, session: string, p: Record<string, unknown> = {}) => server<T>('fleet_app' as ServerName, { ...p, op, session });
 const toFile = (b64: string, name: string) => new File([Buffer.from(b64, 'base64')], name);
+// a crew reads its own payout, never what the client pays
 const jobRow = (j: Record<string, unknown>) => ({
   id: j.id, job_number: j.job_number ?? String(j.id).slice(0, 8), status: j.status, service: String(j.service_type ?? '').replace(/_/g, ' '),
   date: j.scheduled_date ?? null, time: j.time_start ?? null, line1: j.line1 ?? null, city: j.city ?? null,
-  payout_cents: j.fleet_payout_cad ? dollarsToCents(Number(j.fleet_payout_cad)) : null, quoted_cents: j.quoted_amount_cad ? dollarsToCents(Number(j.quoted_amount_cad)) : null
+  payout_cents: j.fleet_payout_cad ? dollarsToCents(Number(j.fleet_payout_cad)) : null
 });
 
 async function handle(ctx: MobileCtx): Promise<Response> {
@@ -152,7 +153,7 @@ async function handle(ctx: MobileCtx): Promise<Response> {
         const r = await db<{ jobs: Array<EarningJob & { job_number: string | null; service_type: string }> }>('earnings', session);
         const t = earningTotals(r.jobs, isoDay().slice(0, 7));
         return done({ total_cents: dollarsToCents(t.total), this_month_cents: dollarsToCents(t.thisMonth),
-          rows: r.jobs.map((j) => { const e = earningRow(j); return { job_number: j.job_number ?? 'Not set', service: j.service_type.replace(/_/g, ' '), date: j.scheduled_date, gross_cents: dollarsToCents(e.gross), fee_cents: dollarsToCents(e.fee), net_cents: dollarsToCents(e.net), status: j.status }; }) });
+          rows: r.jobs.map((j) => ({ job_number: j.job_number ?? 'Not set', service: j.service_type.replace(/_/g, ' '), date: j.scheduled_date, net_cents: j.fleet_payout_cad ? dollarsToCents(Number(j.fleet_payout_cad)) : null, status: j.status })) });
       }
       case 'GET /fleet/account': {
         const a = await db<Record<string, unknown>>('account', session);

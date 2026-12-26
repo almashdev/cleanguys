@@ -7,9 +7,14 @@ export const STAFF_NOTES: ReleaseNote[] = [
       'A visitor who asks what we have gets cards with View, Ask about this, I like it and Not for me.',
       'Open the chat: Likes and Not for them stand beside it. Offer what they liked.'
     ] },
-  { release: 'p2026-12-26-find-choice', date: '2026-12-26', summary: 'Type to find a choice in every long drop-down list.',
+  { release: 'p2026-12-26-on-time', date: '2026-12-26', summary: 'No chat waits in silence, and phones rest at night.',
     items: [
-      'Open a list with more than a few choices and type part of the name. It works on the website and in the app, on a phone and on a computer.'
+      'Sales and Admin: a chat with no answer for an hour gets one short message from us, and every Admin an alert. It still waits for your answer.',
+      'Dispatch: phone alerts to clients and crews that can wait leave at 8 a.m. Urgent ones, such as a cancelled job, ring at any hour. An email that comes too late to be true is not sent.',
+      'Sales: on a phone each line of a quote now shows its quantity and price, one box under the other.',
+      'Crews see their own payout for a job everywhere, never what the client pays.',
+      'Everyone: type to find a choice in every long drop-down list, on the website and in the app.',
+      'Admin: change the hours in Settings, under texts, and the chat time under leads.'
     ] },
   { release: 'p2026-12-26-price-check', date: '2026-12-26', summary: 'A price far below the quote is checked before it goes out.',
     items: [

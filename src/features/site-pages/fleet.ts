@@ -33,13 +33,7 @@ export const FLEET_STATUS_WORDS: Record<string, string> = { scheduled: 'Schedule
 export const FLEET_PAYOUT_WORDS: Record<string, string> = { waiting: 'Finance checks it', approved: 'Approved', held: 'On hold', cancelled: 'Cancelled' };
 const num = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) ? v : Number(v) || 0);
 
-export interface EarningJob { quoted_amount_cad: number | null; final_amount_cad: number | null; fleet_payout_cad: number | null; platform_fee_pct: number | null; status: string; scheduled_date: string | null }
-/** Gross, platform fee and net payout of one finished job, in dollars (the earnings page rule). */
-export function earningRow(j: EarningJob): { gross: number; fee: number; net: number } {
-  const gross = num(j.final_amount_cad ?? j.quoted_amount_cad);
-  const fee = gross * (j.platform_fee_pct ?? 7) / 100;
-  return { gross, fee, net: j.fleet_payout_cad ? num(j.fleet_payout_cad) : gross - fee };
-}
+export interface EarningJob { fleet_payout_cad: number | null; status: string; scheduled_date: string | null }
 /** Total of paid jobs, and of the paid jobs scheduled in `month` (YYYY-MM), in dollars. */
 export function earningTotals(jobs: readonly EarningJob[], month: string): { total: number; thisMonth: number } {
   const paid = jobs.filter((j) => j.status === 'paid');
