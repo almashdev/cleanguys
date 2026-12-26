@@ -3,6 +3,7 @@
 @import '@almash/kit/site-menu/site-menu.css';
 @import '@almash/kit/uploads/uploads.css';
 @import '@almash/kit/ready/ready.css';
+@import '@almash/kit/greetings/greetings.css';
 
 @custom-variant dark (&:is(.dark *));
 
@@ -415,5 +416,9 @@ html:root { --bm-ledge: oklch(0.36 0.09 193 / 0.85); --bm-glow: rgb(255 255 255 
 /* Good to go or Not yet (kit ready): the button of a line, in this site's quiet style */
 .gtg__act { display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--border); border-radius: .375rem; padding-inline: 1rem; background: var(--background); color: var(--foreground); font-size: .875rem; font-weight: 600; }
 
+/* Holiday greetings (kit greetings): this site's button and card heading */
+.hgr .btn { display: inline-flex; align-items: center; justify-content: center; border-radius: .375rem; padding-inline: 1rem; background: var(--primary); color: var(--primary-foreground); font-size: .875rem; font-weight: 600; }
+.hgr__head h2 { font-size: 1rem; font-weight: 700; }
+.hgr { font-size: .875rem; }
 /* the kit's documents to sign in this brand's colours (REQ-112) */
 :root { --sd-accent: #0f766e; --sd-on: #ffffff; --sd-ink: #0f172a; --sd-muted: #475569; --sd-line: #e2e8f0; --sd-strong: #64748b; --sd-card: #ffffff; --sd-input: #ffffff; --sd-soft: #f1f5f9; --sd-bad: #991b1b; --sd-radius: 12px; --sd-radius-in: 6px; --sd-focus: #0f766e; --sd-top: 80px; }
