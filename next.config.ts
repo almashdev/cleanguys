@@ -24,7 +24,8 @@ const config: NextConfig = {
   async redirects() {
     return [
       { source: '/admin/login', destination: '/sign-in', permanent: false },
-      { source: '/locations', destination: '/services', permanent: true }
+      { source: '/locations', destination: '/services', permanent: true },
+      { source: '/images/:name(commercial-building|driveway-sealing|gutter-cleaning|landscaping|pressure-washing|snow-removal|team-work|window-cleaning).jpg', destination: '/images/:name.webp', permanent: true }
     ];
   }
 };

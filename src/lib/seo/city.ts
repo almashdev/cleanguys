@@ -47,7 +47,6 @@ export function cityLocal(slug: string): CityLocal | null {
     jan: deg(w.tempC[0]!), apr: deg(w.tempC[3]!), jul: deg(w.tempC[6]!), sep: deg(w.tempC[8]!), oct: deg(w.tempC[9]!), nov: deg(w.tempC[10]!)
   };
   const t = (s: string) => s.replace(/\{([a-z]+)\}/g, (_, k: string) => { if (!(k in fill)) throw new Error(`city copy ${slug}: no figure for ${k}`); return fill[k]!; });
-  // a place with a position and a population has the indexed /get page; the others have their /services page
   const href = (s: string) => (here.facts ? `/get/${s}/in/${here.slug}` : `/services/${s}/${slug}`);
   const hoods = copy.hoods.map((h) => { const p = placeBySlug(ON(h)); if (!p) throw new Error(`city copy ${slug}: no place ${h}`); return p; });
   const counted = hoods.filter((p) => p.population !== null).sort((a, b) => b.population! - a.population!);

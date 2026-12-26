@@ -98,8 +98,8 @@ async function staticPage(slug: string, ctx: MobileCtx): Promise<Response> {
       if (!parts.length || parts.length > 12 || parts.some((x) => !SLUG.test(x))) return notFound();
       if (slug === 'versus') { const v = await findVersus(parts); return v ? done(versusDoc(c, v.a, v.b, v.place, v.ok)) : notFound(); }
       const a = parse(parts); if (!a) return notFound();
-      const l = await findGrid(a); if (!l) return notFound();
-      return done(gridDoc(c, l, l.area ? await seoPage(l.svc.slug, l.area.slug) : null, pathOf(a)));
+      const l = await findGrid(a); if (!l) return notFound(); // an everyday name answers the page of the service (the site redirects to it)
+      return done(gridDoc(c, l, l.area ? await seoPage(l.svc.slug, l.area.slug) : null, pathOf(l.a)));
     }
   }
   return notFound();

@@ -33,7 +33,7 @@ export function StaffSeo() {
             {!admin ? <P quiet>{r.copy.needsAdmin}</P> : null}
           </>}
         </Section>
-        {s.grid ? <Section title="Grid pages" i={1}><P>{`${num(s.grid.indexed)} grid pages are in the sitemaps. The address rules can serve ${num(s.grid.total)} pages: ${s.grid.terms} service names, ${s.grid.properties} property types, every use case, in ${num(s.grid.places)} places. Places outside the service area say coming soon and stay out of search.`}</P></Section> : null}
+        {s.grid ? <Section title="Grid pages" i={1}><P>{`${num(s.grid.indexed)} grid pages, all offered to search: ${s.grid.terms} services, ${s.grid.properties} property types and every use case, in ${num(s.grid.places)} places. Places outside the service area say coming soon.`}</P></Section> : null}
         <Section title="Index coverage" i={2}>
           {Object.keys(s.coverage).length === 0 ? <Empty title={r.copy.coverageEmpty ?? ''} /> : (
             <View style={{ gap: space.s }}>{Object.entries(s.coverage).map(([b, n]) => <Card key={b}><P>{`${n} ${bucket[b] ?? b}`}</P></Card>)}</View>)}
