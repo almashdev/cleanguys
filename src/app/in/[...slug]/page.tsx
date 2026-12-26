@@ -8,7 +8,7 @@ import { hubContent, titleOf } from '@/features/site-pages/seo';
 import { pageMeta } from '@/lib/meta';
 import { SITE } from '@/lib/site';
 import { findHub } from '@/server/grid';
-import { placeLabel } from '@/lib/seo/world';
+import { ownLabel } from '@/lib/seo/world';
 
 // almash REQ-071: the hub of one place. Every place is offered to search (almash REQ-134); outside our service area it says coming soon.
 export const dynamic = 'force-dynamic';
@@ -18,7 +18,7 @@ const load = async (p: P['params']) => {
   return h;
 };
 export async function generateMetadata({ params }: P): Promise<Metadata> {
-  const { place, area } = await load(params); const label = placeLabel(place);
+  const { place, area } = await load(params); const label = ownLabel(place);
   return pageMeta(SITE, { title: titleOf(['Exterior Property Services', 'Exterior Services', 'Services'], place), description: area ? `Window cleaning, gutter cleaning, pressure washing, snow removal and more in ${label}. Get a written quote within one business day.` : `CleanGuys works in the Greater Toronto Area. Service in ${label} is coming soon.`, path: `/in/${place.slug}` });
 }
 export default async function Hub({ params }: P) {

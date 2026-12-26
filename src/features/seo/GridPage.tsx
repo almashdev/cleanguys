@@ -14,7 +14,7 @@ import { facts, phoneDisplay } from '@/server/facts';
 import { findGrid } from '@/server/grid';
 import { seoPage } from '@/server/seo-page';
 import { parse, pathOf, type Addr } from '@/lib/seo/grid';
-import { placeLabel } from '@/lib/seo/world';
+import { ownLabel } from '@/lib/seo/world';
 
 // The grid pages (almash REQ-071): a service (or its everyday name), for a property type and/or a use case, in a place.
 // Every page is offered to search (almash REQ-134); an everyday name of a service moves to the page of the service.
@@ -29,7 +29,7 @@ export async function loadGrid(a: Addr): Promise<Loaded> {
 export async function gridMetadata(parts: string[]): Promise<Metadata> {
   const a = parse(parts); if (!a) return { title: 'Page not found', robots: { index: false, follow: false } };
   const l = await loadGrid(a); const w = words(l); const ok = !a.place || !!l.area;
-  const where = l.place ? ` in ${placeLabel(l.place)}` : '';
+  const where = l.place ? ` in ${ownLabel(l.place)}` : '';
   const description = cut(`${w.core}${w.use ? ` for ${w.use.audience}` : ''}${where}. ${ok ? `${l.svc.summary} Get a written quote within one business day.` : 'This place is outside our service area. Service there is coming soon.'}`, 160);
   return pageMeta(SITE, { title: w.title, description: description.length < 70 ? `${description} Serving the Greater Toronto Area.` : description, path: pathOf(a) });
 }
