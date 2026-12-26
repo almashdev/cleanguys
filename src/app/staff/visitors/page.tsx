@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { LiveMap } from '@almash/kit/live-map/LiveMap';
 import { LensPanel } from '@almash/kit/lens';
 import { Card, Empty, PageTitle, Pill, when } from '@/features/staff/ui';
+import { Listed } from '@/features/staff/Listed';
 import { door, showable } from '@/lib/db';
 import { liveMap } from '@/server/live-map';
 import { requireStaff } from '@/server/session';
@@ -25,7 +26,7 @@ export default async function VisitorsPage({ searchParams }: { searchParams: Pro
           <Link href="/staff/visitors" className={`inline-flex min-h-9 items-center rounded-full px-3 ${view === 'live' ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-800'}`}>Live now</Link>
           <Link href="/staff/visitors?view=history" className={`inline-flex min-h-9 items-center rounded-full px-3 ${view === 'history' ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-800'}`}>History</Link></p>}>
           {v.rows.length === 0 ? <Empty>{view === 'live' ? `Nobody has been on the site in the last ${v.live_minutes} minutes.` : 'No visits recorded yet.'}</Empty> : (
-            <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Visitors">
+            <Listed id="visitors" filters={['Interest', 'Device']} by={v.rows.map((r) => ({ Name: r.name, 'Last seen': when(r.last_at), Interest: r.level, Device: r.device }))}><div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Visitors">
               <table className="w-full min-w-[640px] rows-on-phone text-left text-sm">
                 <thead><tr className="border-b border-slate-200 text-slate-700"><th className="py-2 pr-3 font-semibold">Last seen</th><th className="py-2 pr-3 font-semibold">Who</th><th className="py-2 pr-3 font-semibold">Page</th><th className="py-2 pr-3 font-semibold">Pages</th><th className="py-2 pr-3 font-semibold">Score</th><th className="py-2 font-semibold">Why</th></tr></thead>
                 <tbody>
@@ -41,7 +42,7 @@ export default async function VisitorsPage({ searchParams }: { searchParams: Pro
                   ))}
                 </tbody>
               </table>
-            </div>
+            </div></Listed>
           )}
         </Card>
       )}

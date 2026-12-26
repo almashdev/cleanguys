@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { ActionForm } from '@/features/staff/ActionForm';
 import { Card, Empty, PageTitle, Pill, when } from '@/features/staff/ui';
+import { Listed } from '@/features/staff/Listed';
 import { door, Refusal } from '@/lib/db';
 import { dollars } from '@/lib/money';
 import { decideRefund, retryRefund } from '@/server/actions/staff';
@@ -22,7 +23,7 @@ export default async function Approvals() {
       <PageTitle title="Approvals" sub="Nobody approves a refund they asked for. The client is emailed when the refund is sent." />
       <Card title={`${waiting.length} waiting${toCheck ? `, ${toCheck} to check` : ''}`}>
         {rows.length === 0 ? <Empty>Nothing waits for approval.</Empty> : (
-          <ul className="divide-y divide-slate-100">{rows.map((a) => (
+          <Listed id="approvals" filters={['By', 'Status']} by={rows.map((a) => ({ Job: a.job_number, Asked: when(a.created_at), By: a.asked_by, Status: a.status === 'approved' ? 'To check' : a.status }))}><ul className="divide-y divide-slate-100">{rows.map((a) => (
             <li key={a.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
               <div><p className="font-semibold">{dollars(a.amount_cents)} on <Link className="underline" href={`/staff/jobs/${a.job_id}`}>{a.job_number}</Link></p>
                 <p className="text-sm text-slate-700">{a.reason} · asked by {a.asked_by} · {when(a.created_at)}{a.decided_by ? ` · decided by ${a.decided_by}` : ''}{a.error && a.status !== 'approved' ? ` · ${a.error}` : ''}</p></div>
@@ -31,7 +32,7 @@ export default async function Approvals() {
               ) : a.status === 'approved' ? (
                 <ActionForm action={retryRefund} label="Check again" hidden={{ id: a.id }}><p className="text-sm text-amber-900">No clear answer yet</p></ActionForm>
               ) : <Pill value={a.mine && a.status === 'waiting' ? 'waits for another person' : a.status} />}
-            </li>))}</ul>
+            </li>))}</ul></Listed>
         )}
       </Card>
     </>

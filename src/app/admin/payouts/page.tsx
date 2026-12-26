@@ -1,5 +1,6 @@
 import { ActionForm } from '@/features/staff/ActionForm';
 import { Card, Empty, PageTitle, when } from '@/features/staff/ui';
+import { Listed } from '@/features/staff/Listed';
 import { door } from '@/lib/db';
 import { dollars } from '@/lib/money';
 import { approvePayout, cancelPayout, releasePayout, switchPayouts, verifyPayoutBank } from '@/server/actions/subs-staff';
@@ -36,24 +37,24 @@ export default async function AdminPayouts() {
           </ActionForm>
         </Card>
         <Card title={`${C.banks} (${d.banks.length})`}>
-          {d.banks.length === 0 ? <Empty>{C.none}</Empty> : <ul className="divide-y divide-slate-100 text-sm">{d.banks.map((b) => (
+          {d.banks.length === 0 ? <Empty>{C.none}</Empty> : <Listed id="payout-banks" by={d.banks.map((b) => ({ Company: b.company ?? b.holder }))}><ul className="divide-y divide-slate-100 text-sm">{d.banks.map((b) => (
             <li key={b.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
               <span className="min-w-0 break-words"><span className="font-semibold">{b.company ?? C.company}</span>: {b.holder}, institution {b.institution_no}, transit {b.transit_no}, account ending {b.last4}</span>
-              <ActionForm action={verifyPayoutBank} label={C.verify} hidden={{ id: b.id }} /></li>))}</ul>}
+              <ActionForm action={verifyPayoutBank} label={C.verify} hidden={{ id: b.id }} /></li>))}</ul></Listed>}
         </Card>
         <Card title={`${C.approveTitle} (${d.waiting.length})`}>
-          {d.waiting.length === 0 ? <Empty>{C.none}</Empty> : <ul className="divide-y divide-slate-100 text-sm">{d.waiting.map((w) => (
+          {d.waiting.length === 0 ? <Empty>{C.none}</Empty> : <Listed id="payout-approvals" filters={['Bank']} by={d.waiting.map((w) => ({ Company: w.company, Bank: w.bank_verified ? 'Verified' : 'Not verified' }))}><ul className="divide-y divide-slate-100 text-sm">{d.waiting.map((w) => (
             <li key={w.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
               <span className="min-w-0 break-words"><span className="font-semibold">{w.company ?? C.payee}</span>: {dollars(w.amount_cents)} for {w.reference} · goes {when(w.eligible_at)}</span>
-              {w.bank_verified ? <ActionForm action={approvePayout} label={C.approve} hidden={{ id: w.id }} /> : <span className="text-slate-700">{C.byHand}</span>}</li>))}</ul>}
+              {w.bank_verified ? <ActionForm action={approvePayout} label={C.approve} hidden={{ id: w.id }} /> : <span className="text-slate-700">{C.byHand}</span>}</li>))}</ul></Listed>}
         </Card>
-        {d.failed.length > 0 ? <Card title={C.failed}><ul className="divide-y divide-slate-100 text-sm" data-testid="payouts-stuck">{d.failed.map(stuckPayout).map((f) => (
+        {d.failed.length > 0 ? <Card title={C.failed}><Listed id="payouts-stuck" by={d.failed.map((f) => ({ Payout: stuckPayout(f).line }))}><ul className="divide-y divide-slate-100 text-sm" data-testid="payouts-stuck">{d.failed.map(stuckPayout).map((f) => (
           <li key={f.id} className="space-y-3 py-3">
             <p className="break-words">{f.line}</p>
             {f.release ? <ActionForm action={releasePayout} label={C.release} hidden={{ id: f.id }}><Tick label={f.releaseTick} /></ActionForm> : null}
             <ActionForm action={cancelPayout} label={C.cancel} tone="quiet" hidden={{ id: f.id }}>
               <label className="text-sm font-semibold">{C.why}<input name="reason" required maxLength={300} className={input} /></label><Tick label={f.cancelTick} />
-            </ActionForm></li>))}</ul></Card> : null}
+            </ActionForm></li>))}</ul></Listed></Card> : null}
       </div>
     </>
   );

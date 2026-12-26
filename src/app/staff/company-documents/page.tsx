@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { ActionForm } from '@/features/staff/ActionForm';
 import { FileForm } from '@/features/staff/FileForm';
 import { Card, Empty, PageTitle, Pill, when } from '@/features/staff/ui';
+import { Listed } from '@/features/staff/Listed';
 import { door, showable } from '@/lib/db';
 import { addCompanyDocumentFile, saveCompanyDocument } from '@/server/actions/company-documents';
 import { requireStaff } from '@/server/session';
@@ -30,7 +31,7 @@ export default async function CompanyDocuments() {
       {ending.length > 0 ? <p role="status" className="mb-4 rounded-lg border border-red-300 bg-red-50 p-4 text-sm text-red-900">{ending.length === 1 ? 'One document ends' : `${ending.length} documents end`} within 30 days: {ending.map((r) => r.title).join(', ')}.</p> : null}
       <Card title="Add a document"><ActionForm action={saveCompanyDocument} label="Add document">{fields()}</ActionForm></Card>
       {d.rows.length === 0 ? <div className="mt-4"><Empty>{COPY.companyDocuments.empty}</Empty></div> : (
-        <ul className="mt-4 flex flex-col gap-3" data-testid="company-documents">
+        <Listed id="company-documents" filters={['Kind', 'State']} by={d.rows.map((r) => ({ Title: r.title, Added: when(r.current?.created_at), Kind: label(r.kind), State: r.archived ? 'Archived' : r.current ? 'In use' : 'No file yet' }))}><ul className="mt-4 flex flex-col gap-3" data-testid="company-documents">
           {d.rows.map((r) => (
             <li key={r.id} className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4">
               <p className="font-semibold text-slate-900">{r.title} <span className="text-sm font-normal text-slate-700">({label(r.kind)})</span> {r.archived ? <Pill value="archived" /> : null}</p>
@@ -43,7 +44,7 @@ export default async function CompanyDocuments() {
               <ActionForm action={saveCompanyDocument} label="Save details" tone="quiet" hidden={{ id: r.id, archived: String(r.archived) }}>{fields(r)}</ActionForm>
               <ActionForm action={saveCompanyDocument} label={r.archived ? 'Bring back' : 'Archive'} tone="quiet" hidden={{ id: r.id, title: r.title, kind: r.kind, expires_on: r.expires_on ?? '', notes: r.notes ?? '', archived: String(!r.archived) }} />
             </li>))}
-        </ul>
+        </ul></Listed>
       )}
     </>
   );

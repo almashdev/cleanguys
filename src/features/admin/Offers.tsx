@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { Card, Empty, Pill } from '@/features/staff/ui';
+import { Listed } from '@/features/staff/Listed';
 import { longDay } from '@/lib/money';
 import { dateTo } from '@/lib/clock';
 
@@ -12,7 +13,7 @@ const settings = <Link href="/admin/settings" className="inline-flex min-h-11 it
 export function ReferralsCard({ rows }: { rows: Referral[] }) {
   return (
     <Card title="Friends sent by clients" action={settings}>
-      {rows.length ? <ul className="divide-y divide-slate-100 text-sm">{rows.map((r) => <li key={r.id} className="py-2">{dateTo(r.created_at)} · {r.client} sent {r.lead_id ? <Link className="underline" href={`/staff/leads/${r.lead_id}`}>{r.request}</Link> : 'a friend'}{r.job_id ? <> · job <Link className="underline" href={`/staff/jobs/${r.job_id}`}>{r.job_number}</Link></> : null} · <Pill value={r.status} />{r.reward_code ? ` · ${r.reward_code}` : ''}{r.reason ? ` · ${r.reason}` : ''}</li>)}</ul>
+      {rows.length ? <Listed id="friends-sent" filters={['Status']} by={rows.map((r) => ({ Client: r.client, Sent: dateTo(r.created_at), Status: r.status }))}><ul className="divide-y divide-slate-100 text-sm">{rows.map((r) => <li key={r.id} className="py-2">{dateTo(r.created_at)} · {r.client} sent {r.lead_id ? <Link className="underline" href={`/staff/leads/${r.lead_id}`}>{r.request}</Link> : 'a friend'}{r.job_id ? <> · job <Link className="underline" href={`/staff/jobs/${r.job_id}`}>{r.job_number}</Link></> : null} · <Pill value={r.status} />{r.reward_code ? ` · ${r.reward_code}` : ''}{r.reason ? ` · ${r.reason}` : ''}</li>)}</ul></Listed>
         : <Empty>No client has sent a friend yet. Each client&apos;s link is on their account.</Empty>}
     </Card>
   );

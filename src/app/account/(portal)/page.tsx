@@ -34,6 +34,7 @@ export default async function AccountHome({ searchParams }: { searchParams: Prom
       <div className="space-y-6">
         {sp.requested ? <p role="status" className="rounded-lg bg-emerald-50 p-4 text-sm text-emerald-900">Thanks. We got your request and will send your quote by email within one business day.</p> : null}
         {toPay.length ? (
+          // density-allow: most parts show only when there is something in them: a client sees two or three
           <section aria-labelledby="pay" className="rounded-xl border border-amber-300 bg-amber-50 p-5" data-testid="to-pay">
             <h2 id="pay" className="text-base font-bold text-slate-900">To pay</h2>
             <ul className="mt-3 space-y-4">{toPay.map((i) => (

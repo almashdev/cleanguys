@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { ActionForm } from '@/features/staff/ActionForm';
 import { Card, Empty, PageTitle, Pill, when } from '@/features/staff/ui';
+import { Listed } from '@/features/staff/Listed';
 import { door, showable } from '@/lib/db';
 import { dollars, longDay } from '@/lib/money';
 import { giftPaidByHand, giveBackGift, giveGift, sendGiftAgain, voidGift } from '@/server/actions/client-desk';
@@ -40,7 +41,7 @@ export default async function GiftCardDesk({ searchParams }: { searchParams: Pro
           <form className="flex flex-wrap items-end gap-3" role="search"><label className={`${lab} flex-1 basis-60`}>Code, number, name or email<input name="q" defaultValue={q} maxLength={80} autoComplete="off" className={input} /></label>
             <button className="min-h-11 rounded-md bg-primary px-4 text-sm font-semibold text-primary-foreground">Look up</button>
             {q ? <Link href="/staff/gift-cards" className="inline-flex min-h-11 items-center text-sm underline">Show all</Link> : null}</form>
-          {d.rows.length ? <ul className="mt-4 divide-y divide-slate-100" data-testid="gift-rows">{d.rows.map((g) => (
+          {d.rows.length ? <Listed id="gift-cards" find={false} filters={['Status', 'From']} by={d.rows.map((g) => ({ For: g.to_name ?? g.to_email, Added: when(g.created_at), Status: g.status, From: g.source === 'free' ? 'Given free' : 'Bought' }))}><ul className="mt-4 divide-y divide-slate-100" data-testid="gift-rows">{d.rows.map((g) => (
             <li key={g.id} className="space-y-2 py-4 text-sm">
               <p className="flex flex-wrap items-center gap-x-2 gap-y-1"><span className="font-semibold">{g.number}</span><Pill value={g.status} /><span>{dollars(g.balance_cents)} of {dollars(g.amount_cents)} left</span><span className="text-slate-700">code ends {g.last4}</span></p>
               <p className="break-words text-slate-700">{g.source === 'free' ? `Given free by ${g.issued_by ?? 'staff'}: ${g.reason ?? ''}` : `Bought by ${g.buyer ?? ''}, ${g.buyer_email ?? ''}`} · for {g.to_name ? `${g.to_name}, ` : ''}{g.to_email} · {g.send_on ? `emailed ${longDay(g.send_on)}` : when(g.created_at)}</p>
@@ -54,7 +55,7 @@ export default async function GiftCardDesk({ searchParams }: { searchParams: Pro
                 <label className={lab}>Why<input name="reason" required maxLength={300} className={input} /></label></ActionForm></details> : null}
               {act && g.status === 'void' && g.source === 'sold' && g.balance_cents > 0 ? <div className="rounded-md bg-amber-50 p-3"><p className="mb-2">{dollars(g.balance_cents)} is still the buyer&apos;s. A card payment goes back to their card. For an e-transfer, send the money first.</p>
                 <ActionForm action={giveBackGift} label="Give the money back" hidden={{ id: g.id }} /></div> : null}
-            </li>))}</ul> : <div className="mt-4"><Empty>{q ? 'No gift card matches that.' : 'No gift card yet.'}</Empty></div>}
+            </li>))}</ul></Listed> : <div className="mt-4"><Empty>{q ? 'No gift card matches that.' : 'No gift card yet.'}</Empty></div>}
         </Card>
       </div>
     </>

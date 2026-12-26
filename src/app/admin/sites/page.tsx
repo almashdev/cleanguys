@@ -1,5 +1,6 @@
 import { ActionForm } from '@/features/staff/ActionForm';
 import { Card, Empty, PageTitle, Pill, when } from '@/features/staff/ui';
+import { Listed } from '@/features/staff/Listed';
 import { door, Refusal } from '@/lib/db';
 import { dollars } from '@/lib/money';
 import { saveFloor, saveSite, setSitePlan } from '@/server/actions/subs-staff';
@@ -33,7 +34,7 @@ export default async function Sites() {
         </Card>
         <Card title={`${d.rows.length} site${d.rows.length === 1 ? '' : 's'}`}>
           {d.rows.length === 0 ? <Empty>{C.empty}</Empty> : (
-            <ul className="divide-y divide-slate-100">{d.rows.map((r) => (
+            <Listed id="partner-sites" filters={['Status']} by={d.rows.map((r) => ({ Company: r.brand_name, Started: when(r.live_at), Status: r.status }))}><ul className="divide-y divide-slate-100">{d.rows.map((r) => (
               <li key={r.fleet_id} className="space-y-2 py-4">
                 <p className="text-sm"><span className="font-semibold">{r.brand_name}</span> ({r.company}) · <a className="underline" href={r.origin} target="_blank" rel="noopener">{r.origin}</a> · <Pill value={r.status} />{r.live_at ? ` · live since ${when(r.live_at)}` : ''}</p>
                 <p className="text-sm text-slate-700">{r.leads} requests · {r.jobs} jobs · fees kept {dollars(r.fees_cents)} · fee {(r.fee_bps / 100).toFixed(2)} percent{r.own_fee ? ' (its own)' : ''}{r.paused_reason ? ` · paused: ${r.paused_reason}` : ''}</p>
@@ -47,7 +48,7 @@ export default async function Sites() {
                       <label className="text-sm font-semibold">{C.proUntil}<input name="until" type="date" className={`${input} w-44`} /></label>
                       <label className="text-sm font-semibold">{C.proNote}<input name="note" maxLength={300} className={`${input} w-56 max-w-full`} /></label></ActionForm>}
                 </div>
-              </li>))}</ul>)}
+              </li>))}</ul></Listed>)}
         </Card>
       </div>
     </>

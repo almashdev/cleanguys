@@ -44,6 +44,7 @@ export default async function ClientJob({ params }: { params: Promise<{ id: stri
       <PageTitle title={j.service} sub={`Job ${j.job_number}, ${(JOB_STATUS[j.status] ?? j.status).toLowerCase()}`} />
       <div className="space-y-6">
       {due ? (
+        // density-allow: most parts show only at their own step of the job
         <section aria-labelledby="due" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-300 bg-amber-50 p-5">
           <div><h2 id="due" className="text-base font-bold text-slate-900">To pay: {dollars(due.amount_cents)}</h2><p className="text-sm text-slate-900">Invoice {due.number}</p></div>
           <Link href={`/invoice/${due.token}`} className={`${mainButton} max-sm:w-full`}>Pay {dollars(due.amount_cents)}</Link>

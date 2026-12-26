@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { ActionForm } from '@/features/staff/ActionForm';
 import { Card, Empty, PageTitle, Pill, when } from '@/features/staff/ui';
+import { Listed } from '@/features/staff/Listed';
 import { door, Refusal } from '@/lib/db';
 import { dollars } from '@/lib/money';
 import { decidePayout } from '@/server/actions/subs-staff';
@@ -21,11 +22,11 @@ export default async function Payouts() {
   const done = d.rows.filter((r) => r.status !== 'waiting' && r.status !== 'held');
   return (
     <>
-      <PageTitle title="Payouts" sub={`Pay subcontractors for finished jobs. Finance approve up to ${dollars(d.limit_cents)}; an Admin approves above it. Nothing is approved while a problem or a major flag on the job is open.`} />
+      <PageTitle title="Payouts" sub={`Finance approve up to ${dollars(d.limit_cents)}, an Admin above it. An open problem holds a payout.`} />
       <div className="space-y-6">
         <Card title={`${waiting.length} to decide`}>
           {waiting.length === 0 ? <Empty>Nothing waiting.</Empty> : (
-            <ul className="divide-y divide-slate-100" data-testid="payouts-waiting">{waiting.map((r) => (
+            <Listed id="payouts-waiting" filters={['Company', 'Status', 'State']} by={waiting.map((r) => ({ Company: r.company, Added: when(r.created_at), Status: r.status, State: r.blocked ? 'Something is open' : 'Ready to approve' }))}><ul className="divide-y divide-slate-100" data-testid="payouts-waiting">{waiting.map((r) => (
               <li key={r.id} className="space-y-2 py-4">
                 <p className="text-sm"><span className="font-semibold">{r.company}</span> · <Link className="underline" href={`/staff/jobs/${r.job_id}`}>{r.job_number}</Link> · pay <span className="font-semibold">{dollars(r.payout_cents)}</span> of {dollars(r.gross_cents)} before tax, CleanGuys keeps {dollars(r.kept_cents)} ({RULE[r.rule] ?? r.rule}) · <Pill value={r.status} /></p>
                 {r.blocked ? <p className="text-sm font-semibold text-red-800">{r.blocked}</p> : null}
@@ -36,10 +37,10 @@ export default async function Payouts() {
                   {r.status === 'waiting' ? <ActionForm action={decidePayout} label="Hold" tone="quiet" hidden={{ id: r.id, decision: 'hold' }}><label className="text-sm font-semibold">Why<input name="note" maxLength={300} className={`${input} w-56 max-w-full`} /></label></ActionForm> : null}
                   {me.role === 'admin' ? <ActionForm action={decidePayout} label="Cancel" tone="quiet" hidden={{ id: r.id, decision: 'cancel' }}><label className="text-sm font-semibold">Why<input name="note" maxLength={300} className={`${input} w-56 max-w-full`} /></label></ActionForm> : null}
                 </div>
-              </li>))}</ul>)}
+              </li>))}</ul></Listed>)}
         </Card>
         <Card title="Decided">
-          {done.length === 0 ? <Empty>None yet.</Empty> : <ul className="space-y-1 text-sm">{done.map((r) => <li key={r.id}>{r.company} · {r.job_number} · {dollars(r.payout_cents)} · <Pill value={r.sent ? 'sent' : r.status} />{r.decided_by ? ` · ${r.decided_by}` : ''}{!r.sent && r.eligible_at ? ` · goes ${when(r.eligible_at)}` : ''}</li>)}</ul>}
+          {done.length === 0 ? <Empty>None yet.</Empty> : <Listed id="payouts-decided" filters={['Company', 'Status']} by={done.map((r) => ({ Company: r.company, Added: when(r.created_at), Status: r.sent ? 'sent' : r.status }))}><ul className="space-y-1 text-sm">{done.map((r) => <li key={r.id}>{r.company} · {r.job_number} · {dollars(r.payout_cents)} · <Pill value={r.sent ? 'sent' : r.status} />{r.decided_by ? ` · ${r.decided_by}` : ''}{!r.sent && r.eligible_at ? ` · goes ${when(r.eligible_at)}` : ''}</li>)}</ul></Listed>}
         </Card>
       </div>
     </>

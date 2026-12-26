@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { Card, Empty, PageTitle, Pill } from '@/features/staff/ui';
+import { Listed } from '@/features/staff/Listed';
 import { slot } from '@/lib/clock';
 import { readyState, type ReadyLine } from '@almash/kit/ready/model';
 import { door, showable } from '@/lib/db';
@@ -18,19 +19,19 @@ export default async function CheckIns() {
   const gaps = rows.filter((r) => r.missing.length > 0).length;
   return (
     <>
-      <PageTitle title="Check-ins" sub="Which jobs are ready to start, then the crew's before and after photos on each job of the last two weeks." />
+      <PageTitle title="Check-ins" sub="Jobs that are ready to start, then the crew's photos of the last two weeks." />
       <div className="mb-6"><Card title="Starting today and in the next two days">
         {starts.length === 0 ? <Empty>No job starts in the next two days.</Empty> : (
-          <ul className="divide-y divide-slate-100" data-testid="starts">{starts.map((j) => { const s = readyState(j.lines, 'this job'); return (
+          <Listed id="job-starts" filters={['State', 'Crew']} by={starts.map((j) => ({ Client: j.client, State: readyState(j.lines, 'this job').title, Crew: j.crew ?? 'No crew yet' }))}><ul className="divide-y divide-slate-100" data-testid="starts">{starts.map((j) => { const s = readyState(j.lines, 'this job'); return (
             <li key={j.job_id} className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1 py-3 text-sm">
               <div className="min-w-0"><Link href={`/staff/jobs/${j.job_id}`} className="font-semibold underline">{j.job_number}</Link> <Pill value={j.status} />
                 <span className="block text-slate-700">{[longDay(j.date), j.start ? slot(j.start, j.end) : 'no time yet', j.client, j.city, j.crew ?? 'no crew yet'].filter(Boolean).join(' · ')}</span></div>
               <p className={`font-semibold ${s.good ? 'text-emerald-800' : 'text-amber-900'}`}>{s.title}{s.good ? '' : `: ${s.missing.map((l) => l.label).join(', ')}`}</p>
-            </li>); })}</ul>)}
+            </li>); })}</ul></Listed>)}
       </Card></div>
       <Card title={`Photos: ${rows.length} jobs${gaps ? `, ${gaps} missing photos` : ''}`}>
         {rows.length === 0 ? <Empty>No jobs in the last two weeks.</Empty> : (
-          <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Jobs and their photos">
+          <Listed id="check-ins" filters={['Check', 'Status', 'Crew']} by={rows.map((r) => ({ Client: r.client, Date: r.date, Check: r.missing.length ? 'Photos missing' : 'Complete', Status: r.status, Crew: r.crew ?? 'No crew yet' }))}><div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Jobs and their photos">
             <table className="w-full min-w-[620px] rows-on-phone text-left text-sm" data-testid="check-ins">
               <thead><tr className="border-b border-slate-200 text-slate-700"><th className="py-2 pr-3 font-semibold">Job</th><th className="py-2 pr-3 font-semibold">Crew</th><th className="py-2 pr-3 font-semibold">Before</th><th className="py-2 pr-3 font-semibold">During</th><th className="py-2 pr-3 font-semibold">After</th><th className="py-2 font-semibold">Check</th></tr></thead>
               <tbody>
@@ -44,7 +45,7 @@ export default async function CheckIns() {
                 ))}
               </tbody>
             </table>
-          </div>
+          </div></Listed>
         )}
       </Card>
     </>

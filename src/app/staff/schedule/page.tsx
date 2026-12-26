@@ -2,6 +2,7 @@ import { isoDay } from '@almash/kit/time';
 import Link from 'next/link';
 import { ActionForm } from '@/features/staff/ActionForm';
 import { Card, Empty, PageTitle, Pill } from '@/features/staff/ui';
+import { Listed } from '@/features/staff/Listed';
 import { door, Refusal } from '@/lib/db';
 import { longDay } from '@/lib/money';
 import { WeatherSource, WeekGrid, type Crew } from '@/features/staff-ops/WeekGrid';
@@ -26,7 +27,7 @@ export default async function Schedule({ searchParams }: { searchParams: Promise
   const dispatch = me.role === 'admin' || me.role === 'dispatch';
   return (
     <>
-      <PageTitle title="Schedule" sub="Each company's week: its hours, time off and jobs. A clash shows in red and alerts Dispatch at once. A day with weather the job cannot take shows in amber. Repeat visits are made ahead of time." />
+      <PageTitle title="Schedule" sub="Red is a clash. Amber is weather the job cannot take. Repeats are made ahead." />
       <nav aria-label="Week" className="mb-4 flex flex-wrap items-center gap-2 text-sm">
         <Link href={`/staff/schedule?from=${shift(b.from, -7)}`} className="inline-flex min-h-11 items-center rounded-md border border-slate-300 bg-white px-3 font-semibold">Week before</Link>
         <span className="font-semibold">{longDay(b.from)} to {longDay(shift(b.from, 6))}</span>
@@ -47,14 +48,14 @@ export default async function Schedule({ searchParams }: { searchParams: Promise
         </div>
         <Card title={`Repeat visits (${b.series.length})`}>
           {b.series.length === 0 ? <Empty>No job repeats yet. Open a job and use Repeat this job.</Empty> : (
-            <ul className="divide-y divide-slate-100 text-sm" data-testid="series-list">{b.series.map((s) => (
+            <Listed id="repeat-visits" filters={['Status', 'Service', 'Crew']} by={b.series.map((s) => ({ Client: s.client, Status: s.status, Service: s.service, Crew: s.company ?? 'No usual company' }))}><ul className="divide-y divide-slate-100 text-sm" data-testid="series-list">{b.series.map((s) => (
               <li key={s.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
                 <span><span className="font-semibold">{s.number}</span> · {s.client ?? 'Client'} · {s.service}{s.city ? `, ${s.city}` : ''} · every {s.every_weeks === 1 ? 'week' : `${s.every_weeks} weeks`} · next {longDay(s.next_on)}{s.until_on ? ` · until ${longDay(s.until_on)}` : ''} · {s.company ?? 'no usual company'} <Pill value={s.status} /></span>
                 {dispatch ? <span className="flex flex-wrap gap-2">
                   {s.status === 'active' ? <ActionForm action={setSeries} label="Pause" tone="quiet" hidden={{ id: s.id, status: 'paused' }} /> : <ActionForm action={setSeries} label="Resume" tone="quiet" hidden={{ id: s.id, status: 'active' }} />}
                   <ActionForm action={setSeries} label="End the repeat" tone="quiet" hidden={{ id: s.id, status: 'ended' }} />
                 </span> : null}
-              </li>))}</ul>)}
+              </li>))}</ul></Listed>)}
         </Card>
       </div>
     </>

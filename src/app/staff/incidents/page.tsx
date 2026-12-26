@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { ActionForm } from '@/features/staff/ActionForm';
 import { Card, Empty, PageTitle, Pill, when } from '@/features/staff/ui';
+import { Listed } from '@/features/staff/Listed';
 import { door, showable } from '@/lib/db';
 import { answerProblem, bookVisit } from '@/server/actions/client-desk';
 import { longDay } from '@/lib/money';
@@ -23,7 +24,7 @@ export default async function Incidents() {
       <PageTitle title="Problems on jobs" sub="From crews on the job, and from clients after it. An open problem holds the crew's payout." />
       <Card title={`${open} open`}>
         {rows.length === 0 ? <Empty>No problems reported.</Empty> : (
-          <ul className="divide-y divide-slate-100" data-testid="incidents">
+          <Listed id="incidents" filters={['Status', 'Kind', 'From']} by={rows.map((r) => ({ Job: r.job_number, Reported: when(r.created_at), Status: r.status, Kind: r.kind, From: r.by === 'client' ? 'Client' : 'Crew' }))}><ul className="divide-y divide-slate-100" data-testid="incidents">
             {rows.map((r) => (
               <li key={r.id} className="space-y-2 py-3">
                 <p className="font-semibold text-slate-900"><Link href={`/staff/jobs/${r.job_id}`} className="underline">{r.job_number}</Link> <Pill value={r.kind} /> <Pill value={r.status} /> <span className="text-sm font-normal text-slate-700">{r.by === 'client' ? `Client: ${r.client ?? 'no name'}${r.crew ? `, crew ${r.crew}` : ''}` : r.crew ?? ''} · {when(r.created_at)}</span></p>
@@ -46,7 +47,7 @@ export default async function Incidents() {
                 )}
               </li>
             ))}
-          </ul>
+          </ul></Listed>
         )}
       </Card>
     </>

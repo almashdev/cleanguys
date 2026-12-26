@@ -1,5 +1,6 @@
 import { ActionForm } from '@/features/staff/ActionForm';
 import { Card, Empty, PageTitle, Pill } from '@/features/staff/ui';
+import { Listed } from '@/features/staff/Listed';
 import { door } from '@/lib/db';
 import { dollars } from '@/lib/money';
 import { savePromo } from '@/server/actions/staff';
@@ -15,7 +16,7 @@ export default async function Promos() {
   const [rows, refer, season] = await Promise.all([door<Code[]>(me, 'admin_read', 'promos'), door<Referral[]>(me, 'admin_read', 'refer_list'), door<Season>(me, 'admin_read', 'season_preview')]);
   return (
     <>
-      <PageTitle title="Promo codes" sub="Percent or dollars off a quote, between two dates, with an optional limit of uses. Prize game codes work on quotes too." />
+      <PageTitle title="Promo codes" sub="Percent or dollars off a quote. Prize game codes work on quotes too." />
       <div className="space-y-6">
         <Card title="Add or change a code">
           <ActionForm action={savePromo} label="Save the code">
@@ -29,7 +30,7 @@ export default async function Promos() {
             <label className="text-sm font-semibold">State<select name="active" className={input}><option value="on">On</option><option value="off">Off</option></select></label>
           </ActionForm>
         </Card>
-        <Card title="Codes">{rows.length ? <ul className="divide-y divide-slate-100 text-sm">{rows.map((c) => <li key={c.code} className="flex flex-wrap justify-between gap-2 py-2"><span><span className="font-semibold">{c.code}</span> · {c.label} · {c.percent_bps ? `${c.percent_bps / 100}% off` : `${dollars(c.amount_cents)} off`}{c.starts_on || c.ends_on ? ` · ${c.starts_on ?? 'now'} to ${c.ends_on ?? 'open'}` : ''} · used {c.uses}{c.max_uses ? ` of ${c.max_uses}` : ''}</span><Pill value={c.active ? 'on' : 'off'} /></li>)}</ul> : <Empty>No code yet.</Empty>}</Card>
+        <Card title="Codes">{rows.length ? <Listed id="promo-codes" filters={['Status']} by={rows.map((c) => ({ Code: c.code, Status: c.active ? 'On' : 'Off' }))}><ul className="divide-y divide-slate-100 text-sm">{rows.map((c) => <li key={c.code} className="flex flex-wrap justify-between gap-2 py-2"><span><span className="font-semibold">{c.code}</span> · {c.label} · {c.percent_bps ? `${c.percent_bps / 100}% off` : `${dollars(c.amount_cents)} off`}{c.starts_on || c.ends_on ? ` · ${c.starts_on ?? 'now'} to ${c.ends_on ?? 'open'}` : ''} · used {c.uses}{c.max_uses ? ` of ${c.max_uses}` : ''}</span><Pill value={c.active ? 'on' : 'off'} /></li>)}</ul></Listed> : <Empty>No code yet.</Empty>}</Card>
         <ReferralsCard rows={refer} />
         <SeasonCard s={season} />
       </div>

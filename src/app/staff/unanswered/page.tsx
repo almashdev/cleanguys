@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { COPY, sla, wait } from '@/features/staff-ops/copy';
 import { Card, Empty, PageTitle, when } from '@/features/staff/ui';
+import { Listed } from '@/features/staff/Listed';
 import { door, showable } from '@/lib/db';
 import { requireStaff } from '@/server/session';
 import { phoneDisplay } from '@/server/facts';
@@ -18,7 +19,7 @@ export default async function Unanswered() {
       <PageTitle title="Unanswered" sub={sla(v.sla_minutes)} />
       <Card title={`${v.rows.length} waiting${late ? `, ${late} late` : ''}`}>
         {v.rows.length === 0 ? <Empty>{COPY.unanswered.empty}</Empty> : (
-          <ul className="divide-y divide-slate-100" data-testid="unanswered">
+          <Listed id="unanswered" filters={['Kind', 'State']} by={v.rows.map((r) => ({ Name: r.who, 'Waiting since': when(r.since), Kind: r.kind === 'lead' ? 'New lead' : 'Text', State: r.late ? 'Late' : 'In time' }))}><ul className="divide-y divide-slate-100" data-testid="unanswered">
             {v.rows.map((r) => (
               <li key={`${r.kind}-${r.ref}`} className="flex flex-wrap items-center justify-between gap-3 py-3">
                 <div className="min-w-0">
@@ -32,7 +33,7 @@ export default async function Unanswered() {
                 </div>
               </li>
             ))}
-          </ul>
+          </ul></Listed>
         )}
       </Card>
     </>

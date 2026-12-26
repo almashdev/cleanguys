@@ -25,7 +25,9 @@
     "node_modules/@almash/kit/src/live-map",
     "node_modules/@almash/kit/src/agents",
     "node_modules/@almash/kit/src/client-error",
-    "node_modules/@almash/kit/src/ready"
+    "node_modules/@almash/kit/src/ready",
+    "node_modules/@almash/kit/src/list",
+    "node_modules/@almash/kit/src/sort"
   ],
   "ignoreLabels": [],
   "sql": {

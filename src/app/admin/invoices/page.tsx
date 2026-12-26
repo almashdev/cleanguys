@@ -5,6 +5,7 @@ import { adminInvoices } from '@/features/admin/legacy';
 import { plainWord } from '@/features/admin/words';
 import { ActionForm } from '@/features/staff/ActionForm';
 import { Card, Empty, PageTitle, Pill } from '@/features/staff/ui';
+import { Listed } from '@/features/staff/Listed';
 import { dateTo } from '@/lib/clock';
 import { dollars, longDay } from '@/lib/money';
 import { cancelDeskInvoice } from '@/server/actions/admin-desk';
@@ -24,7 +25,7 @@ export default async function AdminInvoicesPage({ searchParams }: { searchParams
       <DeskFilters label={C.cols.status} items={FILTERS.map(([k, text]) => ({ href: k ? `/admin/invoices?status=${k}` : '/admin/invoices', text, on: k === status }))} />
       <Card title={`${rows.length} ${rows.length === 1 ? 'invoice' : 'invoices'}`}>
         {rows.length ? (
-          <ul className="divide-y divide-slate-100" data-testid="desk-invoices">{rows.map((i) => (
+          <Listed id="desk-invoices" order="newest" filters={['Status']} by={rows.map((i) => ({ Client: i.customer_email, Issued: dateTo(i.created_at), Status: i.status === 'void' ? 'cancelled' : i.past_due ? C.late : i.status }))}><ul className="divide-y divide-slate-100" data-testid="desk-invoices">{rows.map((i) => (
             <li key={i.id} className="space-y-2 py-4 text-sm">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="font-semibold text-slate-900">{i.number ?? 'Invoice'} · {dollars(Math.round(Number(i.amount_cad) * 100))}</p>
@@ -36,7 +37,7 @@ export default async function AdminInvoicesPage({ searchParams }: { searchParams
                 {i.job_id && !['paid', 'void'].includes(i.status) ? <Link href={`/staff/jobs/${i.job_id}`} className="inline-flex min-h-11 items-center text-teal-800 underline" aria-label={`${C.takePayment} for ${i.number ?? 'this invoice'}`}>{C.takePayment}</Link> : null}
                 {!['paid', 'void'].includes(i.status) ? <ActionForm action={cancelDeskInvoice} label={C.cancel} tone="quiet" hidden={{ id: i.id }} /> : null}
               </div>
-            </li>))}</ul>
+            </li>))}</ul></Listed>
         ) : <Empty>{C.empty}</Empty>}
       </Card>
     </>

@@ -5,9 +5,11 @@ import { adminFleets } from '@/features/admin/legacy';
 import { areaWord, plainWord } from '@/features/admin/words';
 import { ActionForm } from '@/features/staff/ActionForm';
 import { Card, Empty, PageTitle, Pill } from '@/features/staff/ui';
+import { Listed } from '@/features/staff/Listed';
 import { saveDeskFee } from '@/server/actions/admin-desk';
 import { decideApplication, setSubStatus } from '@/server/actions/subs-staff';
 import { requireAdmin } from '@/server/session';
+import { dateTo } from '@/lib/clock';
 import { phoneDisplay } from '@/server/facts';
 
 const C = ADMIN_COPY.fleets;
@@ -21,7 +23,7 @@ export default async function AdminFleetsPage() {
       <div className="space-y-6">
         <Card title={C.applicationsTab}>
           {applications.length ? (
-            <ul className="divide-y divide-slate-200" data-testid="desk-applications">{applications.map((a) => (
+            <Listed id="desk-applications" by={applications.map((a) => ({ Company: a.business_name, Applied: dateTo(a.created_at) }))}><ul className="divide-y divide-slate-200" data-testid="desk-applications">{applications.map((a) => (
               <li key={a.id} className="space-y-4 py-4 first:pt-0 last:pb-0">
                 <div className="text-sm">
                   <h3 className="text-base font-bold text-slate-900">{a.business_name}</h3>
@@ -34,12 +36,12 @@ export default async function AdminFleetsPage() {
                 <ActionForm action={decideApplication} label={C.decline} tone="quiet" hidden={{ id: a.id, decision: 'decline' }}>
                   <label className="w-full text-sm font-semibold sm:w-80">{C.reason}<input name="reason" maxLength={500} className={deskInput} /></label>
                 </ActionForm>
-              </li>))}</ul>
+              </li>))}</ul></Listed>
           ) : <Empty>{C.applicationsEmpty}</Empty>}
         </Card>
         <Card title={C.fleetsTab}>
           {crews.length ? (
-            <ul className="divide-y divide-slate-200" data-testid="desk-crews">{crews.map((f) => (
+            <Listed id="desk-crews" filters={['Status']} by={crews.map((f) => ({ Company: f.name, Added: dateTo(f.created_at), Status: f.status }))}><ul className="divide-y divide-slate-200" data-testid="desk-crews">{crews.map((f) => (
               <li key={f.id} className="space-y-3 py-4 first:pt-0 last:pb-0">
                 <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="text-base font-bold text-slate-900">{f.name}</h3><Pill value={f.status} /></div>
                 <p className="break-words text-sm text-slate-700">{f.owner_email}{f.phone ? ` · ${phoneDisplay(f.phone)}` : ''}</p>
@@ -63,7 +65,7 @@ export default async function AdminFleetsPage() {
                       </ActionForm>) : null}
                   </div>
                 </details>
-              </li>))}</ul>
+              </li>))}</ul></Listed>
           ) : <Empty>{C.empty}</Empty>}
         </Card>
       </div>

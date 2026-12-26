@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { ActionForm } from '@/features/staff/ActionForm';
 import { Card, Empty, PageTitle, when } from '@/features/staff/ui';
+import { Listed } from '@/features/staff/Listed';
 import { door, Refusal } from '@/lib/db';
 import { dollars } from '@/lib/money';
 import { markTipsPaid, overrideTip } from '@/server/actions/staff';
@@ -23,18 +24,18 @@ export default async function TipsPage() {
   try { t = await door<Tips>(me, 'staff_read', 'tips'); } catch (e) { if (e instanceof Refusal) return <Empty>{e.message}</Empty>; throw e; }
   return (
     <>
-      <PageTitle title="Tips" sub="Each tip is split between the salesperson and the crew that did the job. A job that came in directly keeps the sales half with CleanGuys. Crews are paid their share on its own payout; staff with pay." />
+      <PageTitle title="Tips" sub="Split between the salesperson and the crew. Crews get theirs on a payout, staff with pay." />
       <div className="space-y-6">
         <Card title={`Your tips (owed to you ${dollars(t.mine_owed_cents)})`}>
-          {t.mine.length === 0 ? <Empty>No tip on a job you sold yet.</Empty> : <ul className="space-y-1 text-sm" data-testid="my-tips">{t.mine.map((m) => <li key={m.number}>{m.job_number} · {dollars(m.cents)} · {when(m.at)} · {m.paid_at ? 'paid with pay' : 'owed'}</li>)}</ul>}
+          {t.mine.length === 0 ? <Empty>No tip on a job you sold yet.</Empty> : <Listed id="my-tips" filters={['State']} by={t.mine.map((m) => ({ Job: m.job_number, Received: when(m.at), State: m.paid_at ? 'Paid with pay' : 'Owed' }))}><ul className="space-y-1 text-sm" data-testid="my-tips">{t.mine.map((m) => <li key={m.number}>{m.job_number} · {dollars(m.cents)} · {when(m.at)} · {m.paid_at ? 'paid with pay' : 'owed'}</li>)}</ul></Listed>}
         </Card>
         {t.owed ? <Card title="Owed to staff">
-          {t.owed.length === 0 ? <Empty>Nothing owed to staff.</Empty> : <ul className="space-y-3 text-sm">{t.owed.map((o) => (
+          {t.owed.length === 0 ? <Empty>Nothing owed to staff.</Empty> : <Listed id="tips-owed" by={t.owed.map((o) => ({ Name: o.name }))}><ul className="space-y-3 text-sm">{t.owed.map((o) => (
             <li key={o.staff_id} className="flex flex-wrap items-center gap-3"><span>{o.name} · {dollars(o.cents)}</span>
-              {me.role === 'admin' || me.role === 'finance' ? <ActionForm action={markTipsPaid} label="Paid with pay" tone="quiet" hidden={{ staff_id: o.staff_id }} /> : null}</li>))}</ul>}
+              {me.role === 'admin' || me.role === 'finance' ? <ActionForm action={markTipsPaid} label="Paid with pay" tone="quiet" hidden={{ staff_id: o.staff_id }} /> : null}</li>))}</ul></Listed>}
         </Card> : null}
         {t.all ? <Card title={`Every tip (${t.all.length})`}>
-          {t.all.length === 0 ? <Empty>No tip yet.</Empty> : <ul className="divide-y divide-slate-100 text-sm" data-testid="all-tips">{t.all.map((x) => (
+          {t.all.length === 0 ? <Empty>No tip yet.</Empty> : <Listed id="tips" order="newest" filters={['How']} by={t.all.map((x) => ({ Job: x.job_number, Received: when(x.paid_at), How: SOURCE[x.source] ?? x.source }))}><ul className="divide-y divide-slate-100 text-sm" data-testid="all-tips">{t.all.map((x) => (
             <li key={x.id} className="py-3">
               <p><Link className="font-semibold underline" href={`/staff/jobs/${x.job_id}`}>{x.job_number}</Link> · {dollars(x.amount_cents)} {SOURCE[x.source] ?? x.source} · {when(x.paid_at)}{x.overridden ? ' · split changed by an Admin' : ''}</p>
               <p className="text-slate-700">{x.shares.map((s) => `${s.who} ${dollars(s.cents)}${s.paid ? ' (paid)' : ''}`).join(' · ')}</p>
@@ -46,7 +47,7 @@ export default async function TipsPage() {
                     <label className="text-sm font-semibold">Salesperson ($)<input name="sales" inputMode="decimal" defaultValue={((x.shares.find((s) => s.kind === 'sales')?.cents ?? 0) / 100).toFixed(2)} className={`${input} w-28`} /></label>
                     <label className="text-sm font-semibold">CleanGuys keeps ($)<input name="company" inputMode="decimal" defaultValue={((x.shares.find((s) => s.kind === 'company')?.cents ?? 0) / 100).toFixed(2)} className={`${input} w-28`} /></label>
                   </ActionForm></div></details>) : null}
-            </li>))}</ul>}
+            </li>))}</ul></Listed>}
         </Card> : null}
       </div>
     </>

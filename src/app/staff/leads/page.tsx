@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { ActionForm } from '@/features/staff/ActionForm';
 import { Card, Empty, PageTitle, Pill, when } from '@/features/staff/ui';
+import { Listed } from '@/features/staff/Listed';
 import { door, showable } from '@/lib/db';
 import { claimLead } from '@/server/actions/staff';
 import { requireStaff } from '@/server/session';
@@ -38,7 +39,7 @@ export default async function Leads({ searchParams }: { searchParams: Promise<{ 
             <p className="flex flex-wrap items-center gap-1">{STATUS.map(([k, l]) => <Link key={k} href={link(who, k)} aria-current={status === k ? 'true' : undefined} className={`inline-flex min-h-9 items-center rounded-full px-3 ${status === k ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-800'}`}>{l}</Link>)}</p>
           </div>
           {leads.length === 0 ? <Empty>No leads match. When someone sends a form it shows here within seconds.</Empty> : (
-            <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Leads">
+            <Listed id="leads" order="newest" filters={['Asked for', 'Status', 'Owner']} by={leads.map((l) => ({ Name: l.name, Received: when(l.created_at), 'Asked for': l.service ?? (l.form === 'quote' ? 'Quote' : 'Message'), Status: l.status, Owner: l.owner_name ?? 'No owner' }))}><div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Leads">
               <table className="w-full min-w-[640px] rows-on-phone text-left text-sm" data-testid="leads-table">
                 <thead><tr className="border-b border-slate-200 text-slate-700"><th className="py-2 pr-3 font-semibold">Received</th><th className="py-2 pr-3 font-semibold">Who</th><th className="py-2 pr-3 font-semibold">Asked for</th><th className="py-2 pr-3 font-semibold">Where</th><th className="py-2 pr-3 font-semibold">Status</th><th className="py-2 font-semibold">Owner</th></tr></thead>
                 <tbody>
@@ -54,7 +55,7 @@ export default async function Leads({ searchParams }: { searchParams: Promise<{ 
                   ))}
                 </tbody>
               </table>
-            </div>
+            </div></Listed>
           )}
         </Card>
       )}

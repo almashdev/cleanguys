@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ActionForm } from '@/features/staff/ActionForm';
 import { Card, Empty, PageTitle, Pill, when } from '@/features/staff/ui';
+import { Listed } from '@/features/staff/Listed';
 import { docLabel, FLAG_KINDS, staffFile, STATUS_WORDS, STEP_LABEL } from '@/features/subs/labels';
 import { door, Refusal } from '@/lib/db';
 import { dollars, longDay } from '@/lib/money';
@@ -48,6 +49,7 @@ export default async function SubPage({ params }: { params: Promise<{ id: string
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="min-w-0 space-y-6 lg:col-span-2">
           {(s.status === 'applied' || s.status === 'pending') && dispatch ? (
+            // density-allow: most cards show only at their own step of the company
             <Card title="Answer the application">
               <p className="mb-3 text-sm text-slate-700">Approve and the company is emailed to sign in and finish onboarding. Decline and it is emailed your reason.</p>
               <div className="space-y-4">
@@ -78,11 +80,11 @@ export default async function SubPage({ params }: { params: Promise<{ id: string
           </Card>
           <Card title="Quality flags">
             {s.flags.length === 0 ? <Empty>No flag.</Empty> : (
-              <ul className="space-y-3">{s.flags.map((x) => (
+              <Listed id="company-flags" filters={['Status']} by={s.flags.map((x) => ({ About: x.kind, Added: when(x.created_at), Status: x.status }))}><ul className="space-y-3">{s.flags.map((x) => (
                 <li key={x.id} className="text-sm"><p><span className="font-semibold">{x.kind.replace(/_/g, ' ')}</span> ({x.severity}) · {when(x.created_at)}{x.job_number ? ` · job ${x.job_number}` : ''} · {x.raised_by} · <Pill value={x.status} /></p>
                   <p className="text-slate-700">{x.note}</p>{x.answer ? <p className="text-slate-700">Closed: {x.answer}</p> : null}
                   {x.status === 'open' && dispatch ? <div className="mt-2"><ActionForm action={closeFlag} label="Close the flag" tone="quiet" hidden={{ id: x.id, fleet_id: s!.id }}><label className="text-sm font-semibold">How it was settled<input name="answer" maxLength={500} className={`${input} w-72 max-w-full`} /></label></ActionForm></div> : null}
-                </li>))}</ul>)}
+                </li>))}</ul></Listed>)}
             {dispatch ? (
               <div className="mt-4"><ActionForm action={flagSub} label="Record a flag" tone="quiet" hidden={{ fleet_id: s.id }}>
                 <label className="text-sm font-semibold">About<select name="kind" className={input}>{FLAG_KINDS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
@@ -91,10 +93,10 @@ export default async function SubPage({ params }: { params: Promise<{ id: string
               </ActionForm></div>) : null}
           </Card>
           <Card title="Jobs">
-            {s.jobs.length === 0 ? <Empty>No job yet.</Empty> : <ul className="space-y-1 text-sm">{s.jobs.map((j) => <li key={j.id}><Link className="underline" href={`/staff/jobs/${j.id}`}>{j.job_number}</Link> · {j.service} · {j.date ? longDay(j.date) : 'no date'} · <Pill value={j.status} /></li>)}</ul>}
+            {s.jobs.length === 0 ? <Empty>No job yet.</Empty> : <Listed id="company-jobs" filters={['Status', 'Service']} by={s.jobs.map((j) => ({ Job: j.job_number, Date: j.date, Status: j.status, Service: j.service }))}><ul className="space-y-1 text-sm">{s.jobs.map((j) => <li key={j.id}><Link className="underline" href={`/staff/jobs/${j.id}`}>{j.job_number}</Link> · {j.service} · {j.date ? longDay(j.date) : 'no date'} · <Pill value={j.status} /></li>)}</ul></Listed>}
           </Card>
           <Card title="Ratings">
-            {s.ratings.length === 0 ? <Empty>No rating yet.</Empty> : <ul className="space-y-1 text-sm">{s.ratings.map((r, i) => <li key={i}>{r.stars} of 5 by {r.by === 'staff' ? 'Dispatch' : 'the client'}{r.job_number ? ` on ${r.job_number}` : ''}{r.note ? `: ${r.note}` : ''}</li>)}</ul>}
+            {s.ratings.length === 0 ? <Empty>No rating yet.</Empty> : <Listed id="company-ratings" filters={['Stars', 'By']} by={s.ratings.map((r) => ({ Job: r.job_number, Stars: `${r.stars} of 5`, By: r.by === 'staff' ? 'Dispatch' : 'The client' }))}><ul className="space-y-1 text-sm">{s.ratings.map((r, i) => <li key={i}>{r.stars} of 5 by {r.by === 'staff' ? 'Dispatch' : 'the client'}{r.job_number ? ` on ${r.job_number}` : ''}{r.note ? `: ${r.note}` : ''}</li>)}</ul></Listed>}
           </Card>
         </div>
         <div className="min-w-0 space-y-6">
@@ -112,7 +114,7 @@ export default async function SubPage({ params }: { params: Promise<{ id: string
               <div><dt className="inline text-slate-700">Agreement: </dt><dd className="inline">{s.agreement_signed_at ? `signed ${when(s.agreement_signed_at)}` : 'not signed'}</dd></div>
             </dl>
           </Card>
-          <Card title="Payouts">{s.payouts.length === 0 ? <Empty>No payout yet.</Empty> : <ul className="space-y-1 text-sm">{s.payouts.map((p) => <li key={p.id}>{p.job_number} · {dollars(p.payout_cents)} · <Pill value={p.status} /></li>)}</ul>}</Card>
+          <Card title="Payouts">{s.payouts.length === 0 ? <Empty>No payout yet.</Empty> : <Listed id="company-payouts" filters={['Status']} by={s.payouts.map((p) => ({ Job: p.job_number, Status: p.status }))}><ul className="space-y-1 text-sm">{s.payouts.map((p) => <li key={p.id}>{p.job_number} · {dollars(p.payout_cents)} · <Pill value={p.status} /></li>)}</ul></Listed>}</Card>
           {dispatch && ['active', 'paused', 'onboarding', 'suspended'].includes(s.status) ? (
             <Card title="Pause or resume">
               <div className="space-y-4">
