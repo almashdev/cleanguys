@@ -32,7 +32,7 @@ update public.cleanguys_jobs set status = 'paid' where id = (select id from j);
 select test.eq('and it is earned once', (select count(*) from app.referral_earning where job_id = (select id from j)), 1::bigint);
 select test.eq('one To-do for Finance', (select count(*) from app.todo where kind = 'referral_payout' and done_at is null and source = 'referral:' || (select id from r)), 1::bigint);
 select test.ok('nothing is queued by itself', not exists (select 1 from app.payout where party_id = (select id from r)));
-select test.ok('an existing client is no referral', pg_temp.no(format($$select pg_temp.d('ja', 'staff_do', 'referral_lead', '{"id":"%s","code":"%s"}')$$, (select id from app.lead where id = (pg_temp.sv('submit_quote_request', '{"service":"window-cleaning","email":"ref-c1@example.test","phone":"+14165550199"}') ->> 'lead_id')::uuid), pg_temp.code())) ~ 'already');
+select test.ok('an existing client is no referral', pg_temp.no(format($$select pg_temp.d('ja', 'staff_do', 'referral_lead', '{"id":"%s","code":"%s"}')$$, pg_temp.sv('submit_quote_request', '{"service":"window-cleaning","email":"ref-c1@example.test","phone":"+14165550199"}') ->> 'lead_id', pg_temp.code())) ~ 'already');
 
 select test.ok('the amount Finance saw is the amount prepared', pg_temp.no($$select pg_temp.d('jf', 'staff_do', 'referral_payout', jsonb_build_object('id', (select id from r), 'cents', 4000))$$) like '%changed to $50.00%');
 select pg_temp.d('jf', 'staff_do', 'referral_payout', jsonb_build_object('id', (select id from r), 'cents', 5000));
