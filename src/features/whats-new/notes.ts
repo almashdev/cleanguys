@@ -2,6 +2,12 @@ import type { ReleaseNote } from '@almash/kit/whatsnew';
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the release name is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
+  { release: 'p2026-12-26-price-check', date: '2026-12-26', summary: 'A price far below the quote is checked before it goes out.',
+    items: [
+      'Sales: a hand-set price more than 30 percent below the lines of the quote needs an Admin. So do line prices cut that much after the quote is sent.',
+      'Dispatch and Finance: more than 30 percent off a job, all discounts together, needs an Admin.',
+      'Admin: change the percent in Settings, under Quotes.'
+    ] },
   { release: 'p2026-12-26-follow-up', date: '2026-12-26', summary: 'Turn a call or a message into a quote faster, and undo what an agent changed.',
     items: [
       'Sales: after a call, press what came of it. The lead moves on, and a To do opens when it is time to call again.',

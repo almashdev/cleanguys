@@ -28,7 +28,7 @@ select pg_temp.sent('rv1@example.test', '1000') as q \gset
 select pg_temp.sign(:'q'::jsonb ->> 'token', '1');
 select public.server('gift_use', jsonb_build_object('on', 'quote', 'token', :'q'::jsonb ->> 'token', 'code', :'gc', 'amount', '150'));
 select test.eq('less than the deposit: the quote waits', (select status from public.cleanguys_quotes where id = (:'q'::jsonb ->> 'id')::uuid), 'sent');
-select pg_temp.d('js', 'staff_do', 'quote_save', jsonb_build_object('id', :'q'::jsonb ->> 'id', 'lines', '[{"label":"Gutter cleaning","unit":"520"}]'::jsonb));
+select pg_temp.d('ja', 'staff_do', 'quote_save', jsonb_build_object('id', :'q'::jsonb ->> 'id', 'lines', '[{"label":"Gutter cleaning","unit":"520"}]'::jsonb));
 select test.eq('priced again: the new deposit is below what is paid', (select deposit_cents between 1 and 14999 and signed_at is null from public.cleanguys_quotes where id = (:'q'::jsonb ->> 'id')::uuid), true);
 select pg_temp.d('js', 'staff_do', 'quote_send', jsonb_build_object('id', :'q'::jsonb ->> 'id'));
 select pg_temp.sign(:'q'::jsonb ->> 'token', '2');

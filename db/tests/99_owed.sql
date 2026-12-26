@@ -1,4 +1,6 @@
 select test.suite('99 what a client owes');
+-- the limit on what staff take off alone has its own test (price_guard)
+update app.settings set value = '100' where key = 'price_drop_max_pct';
 -- 0168: every open amount in one list, a changed price that the offer and the invoice follow, quiet changes, no dead ends
 \ir _jobs.psql
 create function pg_temp.mails(p_to text, p_code text) returns bigint language sql as $$ select count(*) from app.notification_outbox where to_address = p_to and template = p_code $$;
@@ -375,3 +377,4 @@ insert into app.payment (reference, kind, method, status, amount_cents, captured
 update public.cleanguys_invoices set due_date = pg_temp.today() - 3 where job_id = (select id from v where k = 'zero');
 select public.server('job_balance_chase');
 select test.eq('nobody is reminded of $0.00', pg_temp.mails('zero.owed@example.test', 'client_balance_overdue'), 0::bigint);
+update app.settings set value = '30' where key = 'price_drop_max_pct';
