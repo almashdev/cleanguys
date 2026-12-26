@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { expectAccessible, signInAs, signInClient, sql, unique } from './helpers';
 
-// What a client owes (0166) at 375 and 1440 with axe: every open amount with its own Pay button, a price that changes after
+// What a client owes (0168) at 375 and 1440 with axe: every open amount with its own Pay button, a price that changes after
 // the job, a change saved without an email, and a quote that is changed, closed and asked for again.
 test('a client sees each open amount, pays one, and a price change follows them', async ({ page, browser }) => {
   test.setTimeout(150_000);

@@ -6,6 +6,7 @@ import { Refresh, Screen } from '../../guide-scroll';
 import { useReloadWhenShown } from '../../shown';
 import { PickField, ScrollSheet } from '../../ui/fields';
 import { Empty, LinkRow, type Tone } from '../../ui/rows';
+import { useFind } from '../../ui/title';
 import { PullList } from '../../ui/pull-list';
 import { HIT, radius, space, type, useTheme } from '@almash/kit/native-app/theme';
 import type { Answer } from '../../api';
@@ -121,15 +122,15 @@ export type ListItem = { key: string; group: string; text: string; node: ReactNo
 export function ListScreen({ items, groups, onNew, newLabel, onRefresh, header, empty }: { items: ListItem[]; groups: Array<{ id: string; label: string }>; onNew?: () => void; newLabel?: string; onRefresh: () => Promise<unknown>; header?: ReactNode; empty: ReactNode }) {
   const [q, setQ] = useState(''); const [showSearch, setShowSearch] = useState(false); const [group, setGroup] = useState('all'); const [sheet, setSheet] = useState(false);
   const shown = items.filter((i) => (group === 'all' || i.group === group) && (!q.trim() ? true : !i.heading && i.text.toLowerCase().includes(q.trim().toLowerCase())));
-  const { c } = useTheme();
+  const { c } = useTheme(); const inBar = useFind({ placeholder: 'Search', value: q, onChange: setQ });
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
       <PullList<ListItem>
-        data={shown} keyExtractor={(i) => i.key} onRefresh={onRefresh} hasSearch onSearch={() => setShowSearch(true)}
-        actions={[{ id: 'search', label: 'Search' }, ...(onNew ? [{ id: 'new', label: newLabel ?? 'New' }] : []), { id: 'filter', label: 'Filter' }]}
+        data={shown} keyExtractor={(i) => i.key} onRefresh={onRefresh} hasSearch={!inBar} onSearch={() => setShowSearch(true)}
+        actions={[...(inBar ? [] : [{ id: 'search', label: 'Search' }]), ...(onNew ? [{ id: 'new', label: newLabel ?? 'New' }] : []), { id: 'filter', label: 'Filter' }]}
         onAction={(id) => { if (id === 'search') setShowSearch(true); else if (id === 'new') onNew?.(); else if (id === 'filter') setSheet(true); }}
         contentContainerStyle={{ padding: space.l, gap: space.m }}
-        header={<View style={{ gap: space.m }}>{header}{showSearch ? <Field label="Search" value={q} onChangeText={setQ} autoFocus returnKeyType="search" /> : null}{group !== 'all' ? <Button kind="quiet" title={`Showing: ${groups.find((g) => g.id === group)?.label ?? ''}. Show all`} onPress={() => setGroup('all')} /> : null}</View>}
+        header={<View style={{ gap: space.m }}>{header}{showSearch && !inBar ? <Field label="Search" value={q} onChangeText={setQ} autoFocus returnKeyType="search" /> : null}{group !== 'all' ? <Button kind="quiet" title={`Showing: ${groups.find((g) => g.id === group)?.label ?? ''}. Show all`} onPress={() => setGroup('all')} /> : null}</View>}
         renderItem={({ item, index }) => <Reveal i={index}>{item.node}</Reveal>}
         ListEmptyComponent={<View>{empty}</View>}
       />

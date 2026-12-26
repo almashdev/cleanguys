@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Text, View } from 'react-native';
-import { Button, Card, Field, H1, H2, P } from '@almash/kit/native-app/ui';
+import { Button, Card, Field, H2, P } from '@almash/kit/native-app/ui';
 import { Screen } from '../../guide-scroll';
 import { radius, space, type, useTheme } from '@almash/kit/native-app/theme';
 import { addressLine, dateTo, isDay, longDay, toPay, type QuoteView } from '../../api/client';
@@ -10,6 +10,7 @@ import { DateField } from '../../ui/fields';
 import { GiftUse } from './GiftUse';
 import { Check, Facts, Loaded, Msg, Section, cl, useAct, useLoad } from './parts';
 import { shortDay } from '../../ui/month';
+import { Title } from '../../ui/title';
 
 function Pills({ names, step }: { names: string[]; step: number }) {
   const { c } = useTheme();
@@ -90,7 +91,7 @@ export function ClientQuote({ token }: { token: string }) {
       ];
       return (
         <Screen>
-          <H1>{`Quote ${q.number}`}</H1>
+          <Title>{`Quote ${q.number}`}</Title>
           <P quiet>{first ? `Thanks, ${first}. Here is your quote for ${q.service.toLowerCase()}.` : `Here is your quote for ${q.service.toLowerCase()}.`}</P>
           <Card>
             <H2>The work and the price</H2>

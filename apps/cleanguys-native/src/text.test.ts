@@ -6,7 +6,7 @@ import ts from 'typescript';
 
 // Words outside a <Text> close a React Native app. This reads every screen with the TypeScript compiler and fails on a
 // bare word, a string or a number placed straight inside a View, a Card or any other component that is not one of TEXT.
-const TEXT = new Set(['Text', 'Animated.Text', 'H1', 'H2', 'P', 'Note', 'Badge', 'Head', 'Check']);
+const TEXT = new Set(['Text', 'Animated.Text', 'H1', 'Title', 'H2', 'P', 'Note', 'Badge', 'Head', 'Check']);
 const app = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 function problems(files: string[], options: ts.CompilerOptions, only: (f: string) => boolean): string[] {

@@ -14,12 +14,12 @@ function sql(): postgres.Sql {
   return g.__cgSql;
 }
 
-/** A refusal the database wrote for people (errcode P0001 or a permission refusal): safe to show as written. */
+/** A refusal the database wrote for people (errcode P0001, a permission refusal or a day's limit): safe to show as written. */
 export class Refusal extends Error {
   readonly code: string;
   constructor(message: string, code: string) { super(message); this.name = 'Refusal'; this.code = code; }
 }
-const SHOWN = new Set(['P0001', '42501', '42883']);
+const SHOWN = new Set(['P0001', '42501', '42883', '54000']);
 function rethrow(e: unknown, context: Record<string, unknown>): never {
   const pe = e as { message?: string; code?: string };
   if (pe.code && SHOWN.has(pe.code)) throw new Refusal(refusalMessage(pe.message ?? ''), pe.code);

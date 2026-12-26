@@ -1,4 +1,4 @@
--- 0166 (almash REQ-112): what a client owes, in one list, and a changed price that the offer, the pay link and the invoice follow.
+-- 0168 (almash REQ-112): what a client owes, in one list, and a changed price that the offer, the pay link and the invoice follow.
 -- A: client_owed is every open amount of a client or of one job; a pay link never takes more than is still due.
 -- B: a sent quote that is changed goes out again at once. After booking a price can go up or down: dearer is added to the open
 --    invoice or gets its own, cheaper waits as one refund to approve that follows later changes. One email says it all.
@@ -574,4 +574,4 @@ select 'Check the price of ' || max(c) || case when max(c) = 1 then ' older job'
 
 update app.notification_catalogue set label = 'The price of your job changed', trigger = 'Staff add a charge or added hours, or take something off the price.' where code = 'client_extra_charge';
 
-update app.schema_marker set version = 166, applied_at = now();
+update app.schema_marker set version = 168, applied_at = now();

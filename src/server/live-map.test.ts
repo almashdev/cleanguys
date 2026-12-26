@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const m = vi.hoisted(() => ({ server: vi.fn(), door: vi.fn(), staff: vi.fn() }));
 vi.mock('@/lib/db', () => ({ server: m.server, door: m.door }));
 vi.mock('./session', () => ({ staff: m.staff }));
-import { liveMap, seeVisit } from './live-map';
+import { liveMap, liveMapFor, seeVisit } from './live-map';
 
 // The Live map (REQ-112): a staff browser, a bot and a private page never become a visit, and only Admin and Sales read the map.
 const phone = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Version/18.0 Mobile/15E148 Safari/604.1';
@@ -34,6 +34,17 @@ describe('visits for the live map', () => {
     expect(await get({ id: 'a', aal: 'aal2', role: 'dispatch', suspended: false })).toBe(403);
     expect(m.door).not.toHaveBeenCalled();
     expect(await get({ id: 'a', aal: 'aal2', role: 'sales', suspended: false })).toBe(200);
-    expect(m.door).toHaveBeenCalledWith({ id: 'a', aal: 'aal2' }, 'staff_read', 'live_map');
+    expect(m.door).toHaveBeenCalledWith({ id: 'a', aal: 'aal2' }, 'staff_read', 'live_map', {});
+  });
+  it('the small read asks for its part, and the app is answered by its own sign-in with the same rules', async () => {
+    const url = 'https://cleanguys.ca/api/m/v1/staff/ops/live-map?now=1';
+    m.door.mockResolvedValue({ at: '2026-12-25T10:00:00Z', live_now: 1, mark: '', now: [] });
+    m.staff.mockResolvedValue({ id: 'cookie', aal: 'aal2', role: 'admin', suspended: false });
+    expect((await liveMapFor(new Request(url), { id: 'd', aal: 'aal2', role: 'dispatch' })).status).toBe(403);
+    expect((await liveMapFor(new Request(url), { id: 'b', aal: 'aal1', role: 'sales' })).status).toBe(403);
+    expect(m.door).not.toHaveBeenCalled();
+    expect(await (await liveMapFor(new Request(url), { id: 'b', aal: 'aal2', role: 'sales' })).json()).toMatchObject({ live_now: 1 });
+    expect(m.door).toHaveBeenCalledWith({ id: 'b', aal: 'aal2' }, 'staff_read', 'live_map', { part: 'now' });
+    expect(m.staff).not.toHaveBeenCalled();
   });
 });

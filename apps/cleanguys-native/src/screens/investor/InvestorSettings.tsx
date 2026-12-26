@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { Button, Card, H1, H2, Note, P, Skeleton } from '@almash/kit/native-app/ui';
+import { Button, Card, H2, Note, P, Skeleton } from '@almash/kit/native-app/ui';
 import { Screen } from '../../guide-scroll';
 import { clearRole } from '../../session';
 import { Problem, useLoad } from '../partners/hooks';
 import { investor } from './data';
+import { Title } from '../../ui/title';
 
 /** The investor's sign-in on this phone: who it is, how alerts work, and sign out. */
 export function InvestorSettings() {
@@ -12,7 +13,7 @@ export function InvestorSettings() {
   async function out() { setBusy(true); await investor.signOut(); await clearRole('investor'); setBusy(false); setDone(true); }
   return (
     <Screen>
-      <H1>Investor portal</H1>
+      <Title>Investor portal</Title>
       <Problem err={err} code={code} retry={reload} />
       {me === null && loading ? <Skeleton lines={3} /> : null}
       {me ? (

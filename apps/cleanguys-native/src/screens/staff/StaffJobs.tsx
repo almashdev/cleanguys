@@ -21,7 +21,7 @@ function List({ params }: Partial<ScreenProps>) {
   return (
     <ListPage<Row> title="Jobs" sub="A quote the client accepts lands here to schedule, with a To-do for Dispatch. The client's change requests show on each job." read={r} rows={rows}
       filters={{ options: FILTERS, value: filter, onChange: setFilter }} search={q} onSearch={setQ}
-      top={<><P quiet>Pull down to find a job: job number, client, email, phone, street.</P><P>{`${n(rows.length, 'job')}${q ? ` matching "${q}"` : ''}`}</P>{q ? <Button kind="quiet" title="Clear" onPress={() => setQ('')} /> : null}</>}
+      top={<><P quiet>Search by job number, client, email, phone or street.</P><P>{`${n(rows.length, 'job')}${q ? ` matching "${q}"` : ''}`}</P>{q ? <Button kind="quiet" title="Clear" onPress={() => setQ('')} /> : null}</>}
       empty="No jobs here." keyOf={(j) => j.id}
       render={(j) => <GuideTarget name={j.id === rows[0]?.id ? 'job-open' : `job-open-${j.id}`} page="/staff/jobs"><Go title={`${j.job_number} · ${j.client ?? 'Client'}`} status={j.status} onPress={() => go('StaffJob', { id: j.id })}
         detail={[j.service + (j.city ? ` · ${j.city}` : ''), j.date ? shortDay(j.date) : j.preferred_date ? `asks for ${shortDay(j.preferred_date)}` : 'no date yet', j.crew ?? 'no crew yet', dollars(j.total_cents), j.waiting_changes ? `${j.waiting_changes} change asked` : null].filter(Boolean).join(' · ')} /></GuideTarget>} />

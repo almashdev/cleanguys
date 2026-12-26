@@ -104,6 +104,7 @@ Your quote comes by email with a button to see and book it. The page is private 
 1. In the phone app, add the **CleanGuys** widget to your Home Screen or Lock Screen. It shows your next visit and any quote that waits for your answer.
 2. When your crew sets off, a card on an iPhone's Lock Screen says so, and changes when they start work. It goes away when the job is done.
 3. Hold the app icon to book a service or open your jobs. Tap an alert to open the job it is about.
+4. The phone at the top of a page calls us. The dots beside it hold **Settings**, and the arrows at the left lead to the public pages.
 
 > Tip: Anyone can see a Lock Screen, so the widget and the card never show a name, an address or a price.
 

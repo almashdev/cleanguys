@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import { Button, Card, H1, P } from '@almash/kit/native-app/ui';
+import { Button, Card, P } from '@almash/kit/native-app/ui';
 import { Screen } from '../../guide-scroll';
 import { dateTo, longDay } from '../../api/client';
 import { money } from '../../api';
@@ -8,6 +8,7 @@ import { useGo } from '../../nav';
 import { Facts, Loaded, Msg, cl, useAct, useLoad } from './parts';
 import { GiftUse } from './GiftUse';
 import { TipChoices, type TipPick } from './TipChoices';
+import { Title } from '../../ui/title';
 
 /** Your invoice by its private link: every line, what is paid and what is left, then the way to pay. Works signed out. */
 export function ClientInvoice({ token }: { token: string }) {
@@ -23,7 +24,7 @@ export function ClientInvoice({ token }: { token: string }) {
       ];
       return (
         <Screen>
-          <H1>{`Invoice ${i.number}`}</H1>
+          <Title>{`Invoice ${i.number}`}</Title>
           <P quiet>{`${i.first_name ? `Thanks, ${i.first_name}. ` : ''}${i.service}${i.job_number ? `, job ${i.job_number}` : ''}${i.date ? `, ${longDay(i.date)}` : ''}.`}</P>
           <Card><Facts rows={rows} />{i.due_date && open ? <P quiet>Due {longDay(i.due_date)}.</P> : null}</Card>
           {i.status === 'paid' ? <Msg m={{ ok: true, text: `Paid${i.paid_at ? ` on ${dateTo(i.paid_at)}` : ''}. Thank you for choosing CleanGuys.` }} />

@@ -25,7 +25,10 @@ import { allLinks, allScreens } from './src/slices';
 import { signIns } from './src/screens/AccountTab';
 import { forgetMe } from './src/screens/staff/parts';
 import { Shell } from './src/shell';
-import { PageBar } from './src/guide-button';
+import { useTopButtons } from './src/top-bar';
+import { BAR, appPath } from './src/bar-map';
+import { pathFor } from './src/guide-core';
+import { BarFrame, BarProvider, type BarConfig } from '@almash/kit/native-app/bar';
 import { Overlays } from './src/overlays';
 import { ScreenGuard } from '@almash/kit/native-app/problem';
 
@@ -48,32 +51,42 @@ const linking: LinkingOptions<Stack> = {
 const openPath = (path: string) => { const m = matchLink(path, allLinks); if (m && allScreens[m.screen] && nav.isReady()) nav.navigate('Page', m); };
 const taps = { initial: () => getInitialNotification(getMessaging()), opened: (l: (m: { data?: Record<string, unknown> }) => void) => onNotificationOpenedApp(getMessaging(), l) };
 
-/** A page keeps clear of what the phone keeps for itself at its sides; the bar above does so by itself. */
+const goBack = () => nav.goBack(); const canGoBack = () => nav.isReady() && nav.canGoBack(); const goHome = () => { if (nav.isReady()) nav.navigate('Home'); };
+const goTo = (screen: string) => { if (nav.isReady()) nav.navigate('Page', { screen, params: {} }); };
+/** The site's page an opened screen stands for, for its buttons in the bar. */
+const barPath = (p: Stack['Page']) => pathFor({ name: 'Page', params: p }, allLinks, null) || appPath(p.screen);
+const STAFF = /^(staff:|\/staff|\/admin|\/app\/Staff)/;
+
+/** A page and its bar keep clear of what the phone keeps for itself at its sides. */
 function Sides({ children }: { children: ReactNode }) {
   const { c } = useTheme(); const e = useSafeAreaInsets();
   return <View style={{ flex: 1, backgroundColor: c.bg, paddingLeft: e.left, paddingRight: e.right }}>{children}</View>;
 }
 
-function Main({ roles, fns }: { roles: Role[]; fns: string[] }) {
+function Main({ roles, fns, phone }: { roles: Role[]; fns: string[]; /** The company's line, as the site says it. */ phone: string | null }) {
   const { c, dark } = useTheme(); const [ready, setReady] = useState(false);
   const base = dark ? DarkTheme : DefaultTheme;
   // a tapped alert and a pick from the icon's menu open their page once the navigation is ready, also when they started the app
   useQuickActions(QuickActions, QUICK, [...roles, ...fns], openPath, ready);
   useAlertTaps(Notifications, taps, openPath, ready);
+  const buttons = useTopButtons(goTo);
+  const bar: BarConfig = { map: BAR, phone, back: goBack, canGoBack, home: goHome, buttons: (at) => buttons(STAFF.test('tab' in at ? at.tab : at.path)) };
   return (
+    <BarProvider bar={bar}>
     <NavigationContainer ref={nav} onReady={() => setReady(true)} linking={linking} theme={{ ...base, colors: { ...base.colors, primary: c.ink, background: c.bg, card: c.card, text: c.text, border: c.line } }}>
       {/* iPhone moves a scrolled page for the keyboard itself (guide-scroll); Android draws under it, so the whole window gives way */}
       <KeyboardAvoidingView style={{ flex: 1 }} enabled={Platform.OS === 'android'} behavior="padding">
         <S.Navigator>
           <S.Screen name="Home" options={{ headerShown: false }}>{() => <Shell roles={roles} fns={fns} />}</S.Screen>
-          {/* every page opens with its own heading, so the bar holds only the way back; the title is what a screen reader and the back menu say */}
-          <S.Screen name="Page" options={({ route }) => ({ title: allScreens[route.params.screen]?.title ?? '', headerTitle: '', headerBackTitle: 'Back', headerShadowVisible: false })}>
-            {({ route }) => { const d = allScreens[route.params.screen]; return d ? <Sides><PageBar /><ScreenGuard><d.Component params={route.params.params} /></ScreenGuard></Sides> : null; }}
+          {/* the bar of a page is the kit's, with the page's buttons from bar-map.ts; the title here is what the back menu says */}
+          <S.Screen name="Page" options={({ route }) => ({ title: allScreens[route.params.screen]?.title ?? '', headerShown: false })}>
+            {({ route }) => { const d = allScreens[route.params.screen]; return d ? <Sides><BarFrame key={route.params.screen} at={{ path: barPath(route.params) }} title={d.title}><ScreenGuard><d.Component params={route.params.params} /></ScreenGuard></BarFrame></Sides> : null; }}
           </S.Screen>
         </S.Navigator>
       </KeyboardAvoidingView>
       <Overlays roles={roles} fns={fns} open={openPath} />
     </NavigationContainer>
+    </BarProvider>
   );
 }
 
@@ -147,7 +160,7 @@ function Root() {
   return (
     <SessionCtx.Provider value={session}>
       {note ? <SafeAreaView edges={['top', 'left', 'right']} style={{ backgroundColor: c.card, padding: 16, gap: 8 }}><Note kind="bad">{note}</Note><Button kind="quiet" title="Close" onPress={() => setNote(null)} /></SafeAreaView> : null}
-      <Main roles={roles} fns={fns} />
+      <Main roles={roles} fns={fns} phone={meta?.phone || null} />
     </SessionCtx.Provider>
   );
 }

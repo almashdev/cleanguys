@@ -3,6 +3,7 @@ import '@almash/kit/bug-report/bug-report.css';
 import '@almash/kit/guide-me/guide-me.css';
 import { BugReportButton } from '@almash/kit/bug-report/button';
 import { GuideMe } from '@almash/kit/guide-me/coach';
+import { box } from '@/features/uploads/boxes';
 import { FLOWS } from './flows';
 
 // The staff header's help (0059, as the Almash site has it): Guide me and Report a bug (the button is also copied above any
@@ -13,7 +14,7 @@ export function StaffHelp({ role }: { role: string }) {
   return (
     <span className="flex items-center gap-1">
       <GuideMe flows={FLOWS} portal="staff" admin={role === 'admin'} functions={[role]} bases={BASES} buttonClass={QUIET} quietClass={QUIET} />
-      <BugReportButton portal="staff" mineHref="/staff/bug-reports" buttonClass={QUIET} primaryClass="min-h-11 rounded-md bg-primary px-4 text-sm font-semibold text-primary-foreground" />
+      <BugReportButton portal="staff" uploads={box('staff')} mineHref="/staff/bug-reports" buttonClass={QUIET} primaryClass="min-h-11 rounded-md bg-primary px-4 text-sm font-semibold text-primary-foreground" />
     </span>
   );
 }

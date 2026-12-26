@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { phoneText } from '../../ui/phone';
-import { Badge, Button, Card, Field, H1, H2, P, Row } from '@almash/kit/native-app/ui';
+import { Badge, Button, Card, Field, H2, P, Row } from '@almash/kit/native-app/ui';
 import { money, words } from '../../api';
 import { longDay, priceText, when } from '../../api/crew';
 import { Missing, PageList, Result, crewApi, useAct, useLoad, Waiting } from './parts';
+import { Title } from '../../ui/title';
 
 /** A request from the company's own site (/subcontractor/site/leads/[id]) and the quote it sends in the company's name. */
 export function CrewLead({ id }: { id: string }) {
@@ -18,7 +19,7 @@ export function CrewLead({ id }: { id: string }) {
   const miss = [...(ls[0]!.label.trim() ? [] : ['line 1 work']), ...(priceText(ls[0]!.unit) ? [] : ['line 1 price'])];
   const badPrice = ls.some((x) => x.unit.trim() && !priceText(x.unit));
   const items = [
-    <H1 key="t">{`${l.service} for ${l.name}`}</H1>, <P key="s" quiet>{`Request ${l.number} · ${when(l.created_at)}`}</P>,
+    <Title key="t">{`${l.service} for ${l.name}`}</Title>, <P key="s" quiet>{`Request ${l.number} · ${when(l.created_at)}`}</P>,
     <Card key="req"><H2>{c.requestTitle}</H2><Badge>{words(l.status)}</Badge>
       <P>Client: {l.name} · {l.email}{l.phone ? ` · ${phoneText(l.phone)}` : ''}</P><P>Property: {[l.address, l.city, l.postal].filter(Boolean).join(', ')}</P><P>Preferred date: {l.preferred_date ? longDay(l.preferred_date) : 'Any'}</P>
       {l.notes ? <P quiet>{l.notes}</P> : null}</Card>,

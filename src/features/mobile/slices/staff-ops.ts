@@ -8,14 +8,16 @@ import type { DoorNames } from '@/lib/db/types';
 import { env } from '@/lib/env';
 import { SCHEMA_MARKER } from '@/lib/schema-marker';
 import { chatStaff } from '@/server/chat';
-import { bugShot, storeBugReport } from '@/server/bug-report';
+import { bugReportRoute, bugShot, storeBugReport } from '@/server/bug-report';
 import { addCompanyDocumentVersion } from '@/server/company-document-file';
+import { liveMapFor } from '@/server/live-map';
 import { gridCounts } from '@/server/grid';
 import { learn } from '@/features/learn/server';
 import { BUCKET, COPY, KINDS, sla, wait } from '@/features/staff-ops/copy';
 import type { MobileRoute } from '../contract';
+import { forApps } from '../guide-blocks';
 import { done, fail, type MobileModule } from '../respond';
-import { staffDoor, type AppStaff } from './staff';
+import { SUSPENDED, staffDoor, type AppStaff } from './staff';
 
 // The staff pages that are not a list of jobs or money, in the app (REQ-094): unanswered, messages, live chat, To do,
 // alerts, live, visitors, search, data checks, work chats, prize games, SEO, company documents, bug reports, guide and
@@ -111,7 +113,7 @@ async function chat(me: AppStaff, raw: unknown): Promise<Response> {
 async function academy(me: AppStaff, raw: unknown): Promise<Response> {
   const b = obj(raw); const op = str(b, 'op', 12); const slug = str(b, 'slug', 61);
   try {
-    if (op === 'guides') return done(await learn.guides(me.id));
+    if (op === 'guides') return done((await learn.guides(me.id)).map(forApps));
     if (op === 'home') return done(await learn.home(me.id));
     if (op === 'section') return SLUG.test(slug) ? done(await learn.section(me.id, slug)) : fail('That section was not found.', 'not_found', 404);
     if (op === 'attempt') {
@@ -159,6 +161,21 @@ async function bugs(me: AppStaff, raw: unknown): Promise<Response> {
   return fail('Not found.', 'not_found', 404);
 }
 
+/** A picture ahead of its report, or the report itself, as the website's button sends them (kit bug-report/route). */
+async function bugForm(me: AppStaff, req: Request, body: unknown): Promise<Response> {
+  const form = new FormData();
+  for (const [k, v] of Object.entries(obj(body))) if (typeof v === 'string' || v instanceof Blob) form.append(k, v);
+  const headers = new Headers({ 'user-agent': req.headers.get('user-agent') ?? 'CleanGuys app' });
+  const key = req.headers.get('idempotency-key'); if (key) headers.set('idempotency-key', key);
+  return bugReportRoute(async () => me)(new Request(req.url, { method: 'POST', headers, body: form }));
+}
+/** The Live map asks for itself again (`?now=1` every few seconds, `?since=`). Refused is not_found, so the app takes the pins away. */
+async function mapAsk(me: AppStaff, req: Request): Promise<Response> {
+  const r = await liveMapFor(req, { id: me.id, aal: me.aal, role: me.role });
+  const b = (await r.json()) as { error?: string };
+  return r.ok ? done(b) : r.status === 403 ? fail(b.error ?? 'You do not have access.', 'not_found', 404) : fail(b.error ?? 'The map could not be read.', r.status === 401 ? 'auth' : 'refused', r.status);
+}
+
 const DOC_MAX = 28_000_000;
 /** Company documents (Admin only, the database refuses anyone else): one version's file, or a new version. */
 async function docs(me: AppStaff, raw: unknown): Promise<Response> {
@@ -192,6 +209,8 @@ const R = {
   chat: r('/staff/ops/chat', 240, 'Staff: the live chat inbox (list, thread, reply, take, hand back, note, close)'),
   academy: r('/staff/ops/academy', 60, 'Staff: the guide and the academy (read, quiz, mark a lesson read)'),
   bugs: r('/staff/ops/bugs', 60, 'Staff: bug reports (list, one, picture, new, Admin status)'),
+  bugForm: { ...r('/staff/ops/bug-report', 90, 'Staff: a picture of a bug report ahead of it, and the report whose pictures are there'), form: true } as MobileRoute,
+  liveMap: { ...r('/staff/ops/live-map', 120, 'Admin and Sales: the Live map asks again by itself (?now=1 who is here now, ?since= after something new)'), method: 'GET' } as MobileRoute,
   docs: r('/staff/ops/docs', 30, 'Admin: company documents (one version\'s file, a new version)')
 };
 
@@ -215,6 +234,8 @@ export const mobileModule: MobileModule = {
     if (route === R.chat) return staffDoor(ctx, (me) => chat(me, body));
     if (route === R.academy) return staffDoor(ctx, (me) => academy(me, body));
     if (route === R.bugs) return staffDoor(ctx, (me) => bugs(me, body));
+    if (route === R.bugForm) return staffDoor(ctx, (me) => bugForm(me, ctx.req, body));
+    if (route === R.liveMap) return staffDoor(ctx, async (me) => (me.suspended ? fail(SUSPENDED, 'not_found', 404) : mapAsk(me, ctx.req)), { suspended: true });
     if (route === R.docs) return staffDoor(ctx, (me) => docs(me, body), { admin: true });
     return fail('Not found.', 'not_found', 404);
   }

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Pressable, Text, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import type { Answer } from '@almash/kit/native-app/api-core';
+import { useFind } from '../../ui/title';
 import { PullList } from '../../ui/pull-list';
 import type { PullAction } from '@almash/kit/native-app/pull-actions';
 import { Button, Card, Field, H2, Note, P, Skeleton, success } from '@almash/kit/native-app/ui';
@@ -60,12 +61,13 @@ export function PageList({ items, onRefresh, actions, onAction, onSearch, header
   );
 }
 
-/** The search field that a short pull shows; `shown` is the list filtered by the words typed. */
+/** The search of a list, in the bar (beside a list, a field that a short pull shows); `shown` is the list filtered by the words typed. */
 export function useSearch<T>(rows: T[], text: (r: T) => string) {
   const [open, setOpen] = useState(false); const [q, setQ] = useState('');
   const filter = <U,>(list: U[], t: (r: U) => string) => (q.trim() ? list.filter((r) => t(r).toLowerCase().includes(q.trim().toLowerCase())) : list);
   const shown = filter(rows, text);
-  const bar = open ? <Field label="Search" value={q} onChangeText={setQ} autoFocus autoCapitalize="none" returnKeyType="search" /> : null;
+  const inBar = useFind({ placeholder: 'Search', value: q, onChange: setQ });
+  const bar = open && !inBar ? <Field label="Search" value={q} onChangeText={setQ} autoFocus autoCapitalize="none" returnKeyType="search" /> : null;
   return { shown, filter, searching: q.trim() !== '', bar, show: () => setOpen(true), reset: () => { setOpen(false); setQ(''); }, open };
 }
 

@@ -7,6 +7,7 @@ import { money, words } from '../../api';
 import { dayAt } from '../../api/fleet';
 import { Problem, useLoad } from '../partners/hooks';
 import { fleet, useFleetCopy } from './data';
+import { Title } from '../../ui/title';
 
 /** /fleet/earnings: total and this month, then every finished job with gross, fee and net payout. */
 export function FleetEarnings() {
@@ -14,7 +15,7 @@ export function FleetEarnings() {
   const { data: e, err, code, loading, reload } = useLoad(() => fleet.earnings());
   return (
     <Screen onRefresh={reload}>
-      <H1>Earnings</H1>
+      <Title>Earnings</Title>
       <Problem err={err} code={code} retry={reload} />
       {e === null && loading ? <Skeleton lines={5} /> : null}
       {e ? (

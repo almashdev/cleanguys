@@ -9,7 +9,7 @@ type Call = Api['call'];
 const e = encodeURIComponent;
 
 export interface Labels { job: Record<string, string>; quote: Record<string, string>; invoice: Record<string, string>; steps: string[] }
-/** One open amount: the title, what it is, the amount and its due day. how says what to do instead of a Pay button (0166). */
+/** One open amount: the title, what it is, the amount and its due day. how says what to do instead of a Pay button (0168). */
 export interface Owed { key: string; kind: 'quote' | 'invoice'; token: string; job_id: string | null; title: string; note?: string; cents: number; dueOn?: string | null; overdue?: boolean; href?: string | null; how?: string | null }
 export interface Account {
   owed: Owed[];

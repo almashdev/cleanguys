@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Linking, View } from 'react-native';
 import * as Location from 'expo-location';
-import { Button, Card, Field, H1, H2, Badge, Note, P, Photo, Reveal, Skeleton, success } from '@almash/kit/native-app/ui';
+import { Button, Card, Field, H2, Badge, Note, P, Photo, Reveal, Skeleton, success } from '@almash/kit/native-app/ui';
 import { MultiPhoto } from '@almash/kit/native-app/upload-parts';
 import { jobPhotos, stepLater, unsentOf, uploads, useArrived } from '../../uploads';
 import { Empty } from '../../ui/rows';
@@ -13,6 +13,7 @@ import type { ScreenProps } from '../../slice';
 import { Problem, useLoad, when } from '../partners/hooks';
 import { StatusBadge } from './JobRow';
 import { fleet, useFleetCopy } from './data';
+import { Title } from '../../ui/title';
 
 const KINDS = [['before', 'Before'], ['in_progress', 'In progress'], ['after', 'After']] as const;
 /** /fleet/jobs/[id]: the job's details, its next step, photos, time and messages with the admin. */
@@ -49,7 +50,7 @@ export function FleetJob({ params }: ScreenProps) {
         {j === null && loading ? <Skeleton lines={5} /> : null}
         {j ? (
           <>
-            <H1>{words(j.service)}</H1>
+            <Title>{words(j.service)}</Title>
             <P quiet>Job {j.job_number}</P>
             <StatusBadge status={j.status} />
             <Card>

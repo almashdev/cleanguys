@@ -1,6 +1,8 @@
 import * as ImageManipulator from 'expo-image-manipulator';
 import { useEffect } from 'react';
 import { appSender, createAppUploads } from '@almash/kit/native-app/uploads';
+import { bugReportFinisher, sendBugForm } from '@almash/kit/native-app/BugReport';
+import { BUG_REPORT, BUG_SHOT } from '@almash/kit/src/bug-report/queue.ts';
 import { Refused, useUploads, WORDS, type Finisher, type Result, type Sender } from '@almash/kit/uploads';
 import type { Answer } from './api';
 import { cl } from './screens/client/parts';
@@ -27,7 +29,11 @@ const small = (send: Sender): Sender => async (job, ctx) => {
   const made = await work.catch(() => { throw new Refused(WORDS.unreadable); });
   return send({ ...job, type: 'image/jpeg', file: { ...job.file, type: 'image/jpeg', uri: made.uri } }, ctx);
 };
-const route = (role: Role | null, path: (a: Args) => string) => small(appSender({ url: (a) => apiBase + path(a), headers: () => ({ 'x-cleanguys-build': String(apiBuild) }),
+const build = () => ({ 'x-cleanguys-build': String(apiBuild) });
+const BUGS = '/staff/ops/bug-report';
+/** A bug report, whose pictures the server stored already. */
+export const sendBug = sendBugForm(apiBase + BUGS, () => tokenFor('staff'), build);
+const route = (role: Role | null, path: (a: Args) => string, field?: string) => small(appSender({ url: (a) => apiBase + path(a), headers: build, field,
   getToken: async () => {
     if (!role) return null;
     const t = await tokenFor(role);
@@ -54,12 +60,14 @@ const ids = (files: Result[]) => files.map((r) => String(r.upload));
 export const uploads = createAppUploads({
   senders: {
     crewPhoto: route('crew', (a) => `/crew/jobs/${a.id}/photos`), crewFile: route('crew', () => '/crew/documents/file'), fleetPhoto: route('fleet', (a) => `/fleet/jobs/${a.id}/photos`),
-    problem: route('client', (a) => `/client/jobs/${a.id}/problem-photo`), request: route(null, (a) => `/client/request/${a.token}/photos`)
+    problem: route('client', (a) => `/client/jobs/${a.id}/problem-photo`), request: route(null, (a) => `/client/request/${a.token}/photos`),
+    [BUG_SHOT]: route('staff', () => BUGS, 'shot')
   },
   finishers: {
     crewStep: step((a, key) => crewApi.status(a.id!, a.status as 'completed', key)), fleetStep: step((a, key) => fleet.advance(a.id!, a.status!, places.get(a.id!) ?? null, key)),
     document: save((a, files, key) => crewApi.sentDocument(a.kind as 'wsib', a.expires_on!, ids(files)[0] ?? '', key)),
-    problem: save((a, files, key) => cl.jobProblem(a.id!, { kind: a.kind!, body: a.body!, uploads: ids(files) }, key))
+    problem: save((a, files, key) => cl.jobProblem(a.id!, { kind: a.kind!, body: a.body!, uploads: ids(files) }, key)),
+    [BUG_REPORT]: bugReportFinisher(sendBug)
   }
 });
 // the last photo has arrived: a step that waited for it goes now

@@ -6,7 +6,7 @@ import { NavigationContainerRefContext } from '@react-navigation/native';
 import { back as goBack, canNext, currentStep, flowsFor, next as goNext, onPage, pageFirst, place, progress, routeMatches, skip as goSkip, startFor, startRun, sync, type Box, type Flow, type Run, type Step } from '@almash/kit/guide-me';
 import { Button, P, Pressy } from '@almash/kit/native-app/ui';
 import { HIT, motion, radius, space, type, useTheme } from '@almash/kit/native-app/theme';
-import { offerGuide } from './guide-button';
+import { offerGuide } from './top-bar';
 import { pathFor, probeOf, scrollOffset } from './guide-core';
 import { registry } from './guide-target';
 import { extrasApi, type GuideState } from './api/extras';
@@ -23,7 +23,7 @@ type As = 'client' | 'staff';
 const PORTAL: Record<As, string> = { staff: 'staff', client: 'account' };
 const BASE = '';
 /** The height of the bar at the top of every screen; the menu opens under it. */
-const BAR = 56;
+const BAR = 60;
 type View_ = { flow: Flow; run: Run; as: As } | null;
 type Ui = { key: string; here: boolean; nextOk: boolean; ring: Box | null };
 
@@ -40,7 +40,7 @@ async function reveal(name: string, animated: boolean): Promise<boolean> {
   const host = sc?.handle as { current: (ViewRef & { scrollTo?: (o: { y: number; animated: boolean }) => void }) | null } | undefined;
   if (!sc || !box || !host?.current) return false;
   const view = await new Promise<{ y: number; h: number } | null>((resolve) => host.current!.measureInWindow((_x, y, _w, h) => resolve(h > 0 ? { y, h } : null)));
-  const to = view ? scrollOffset({ target: { y: box.y, h: box.h }, view, offset: sc.y, content: sc.content }) : null;
+  const to = view ? scrollOffset({ target: { y: box.y, h: box.h }, view, offset: sc.y, content: sc.content, top: sc.top }) : null;
   if (to === null) return true;
   host.current.scrollTo?.({ y: to, animated });
   await new Promise((r) => setTimeout(r, animated ? 350 : 60));

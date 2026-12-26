@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
-import { Card, Field, H1, H2 } from '@almash/kit/native-app/ui';
+import { Card, Field, H2 } from '@almash/kit/native-app/ui';
 import { space } from '@almash/kit/native-app/theme';
 import { useSession } from '../app-session';
 import { Screen } from '../guide-scroll';
@@ -10,6 +10,7 @@ import { useGo } from '../nav';
 import { allLinks, allScreens } from '../slices';
 import { cl } from './client/parts';
 import { Empty, LinkRow, Lined } from '../ui/rows';
+import { Title, useFind } from '../ui/title';
 
 /** The last tab of every portal: each page this person may open, in groups, with a search; then the other portals and this phone's settings. */
 export function All({ view, views, setView }: { view: ViewId; views: ViewId[]; setView: (v: ViewId) => void }) {
@@ -17,11 +18,12 @@ export function All({ view, views, setView }: { view: ViewId; views: ViewId[]; s
   const [gifts, setGifts] = useState(false);
   useEffect(() => { let live = true; cl.gifts().then((r) => { if (live) setGifts(r.ok && r.data.shown); }).catch(() => undefined); return () => { live = false; }; }, []);
   const groups = findIn(groupsFor(view, staffRole(fns)).map((g) => ({ ...g, items: g.items.filter((x) => x !== GIFTS || gifts) })), q);
+  const inBar = useFind({ placeholder: 'Find a page', value: q, onChange: setQ });
   const others = views.filter((v) => v !== view);
   return (
     <Screen>
-      <H1>All pages</H1>
-      <Field label="Find a page" value={q} onChangeText={setQ} autoCapitalize="none" autoCorrect={false} returnKeyType="search" />
+      <Title>All pages</Title>
+      {inBar ? null : <Field label="Find a page" value={q} onChangeText={setQ} autoCapitalize="none" autoCorrect={false} returnKeyType="search" />}
       {groups.length ? null : <Empty title="No page matches." body="Try another word." />}
       {groups.map((g) => (
         <View key={g.title} style={{ gap: space.s }}>

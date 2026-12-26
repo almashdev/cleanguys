@@ -1,5 +1,5 @@
 select test.suite('99 what a client owes');
--- 0166: every open amount in one list, a changed price that the offer and the invoice follow, quiet changes, no dead ends
+-- 0168: every open amount in one list, a changed price that the offer and the invoice follow, quiet changes, no dead ends
 \ir _jobs.psql
 create function pg_temp.mails(p_to text, p_code text) returns bigint language sql as $$ select count(*) from app.notification_outbox where to_address = p_to and template = p_code $$;
 create function pg_temp.last(p_to text, p_code text) returns jsonb language sql as $$ select vars from app.notification_outbox where to_address = p_to and template = p_code order by ctid desc limit 1 $$;

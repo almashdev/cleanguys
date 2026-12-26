@@ -6,6 +6,7 @@ import { useGo } from '../../nav';
 import { useLoad, Problem } from '../partners/hooks';
 import { JobRow } from './JobRow';
 import { fleet, useFleetCopy } from './data';
+import { Title } from '../../ui/title';
 
 /** /fleet: earnings this month, today's jobs, the plan and the next jobs. */
 export function FleetHome() {
@@ -14,7 +15,7 @@ export function FleetHome() {
   const words = copy?.copy;
   return (
     <Screen onRefresh={reload}>
-      <H1>{h ? h.fleet.name : 'Dashboard'}</H1>
+      <Title>{h ? h.fleet.name : 'Dashboard'}</Title>
       <Problem err={err} code={code} retry={reload} />
       {h === null && loading ? <Skeleton lines={5} /> : null}
       {h ? (

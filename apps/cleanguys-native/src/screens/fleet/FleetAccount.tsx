@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
-import { Button, Card, Field, H1, H2, Note, P, Photo, Skeleton, success } from '@almash/kit/native-app/ui';
+import { Button, Card, Field, H2, Note, P, Photo, Skeleton, success } from '@almash/kit/native-app/ui';
 import { Screen } from '../../guide-scroll';
 import { radius, space, type, useTheme } from '@almash/kit/native-app/theme';
 import { words } from '../../api';
@@ -10,6 +10,7 @@ import { pickImage } from '../partners/media';
 import { fleetAlertsOff, fleetAlertsOn } from './alerts';
 import { fleet, useFleetCopy } from './data';
 import { phoneText } from '../../ui/phone';
+import { Title } from '../../ui/title';
 
 /** "north-york" as "North York", for a place. */
 const areaWord = (s: string) => s.split(/[_-]+/).map(words).join(' ');
@@ -40,7 +41,7 @@ export function FleetAccount() {
   }
   return (
     <Screen>
-      <H1>Account</H1>
+      <Title>Account</Title>
       <Problem err={err} code={code} retry={reload} />
       {a === null && loading ? <Skeleton lines={5} /> : null}
       {a ? (

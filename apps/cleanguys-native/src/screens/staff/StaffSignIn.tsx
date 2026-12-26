@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import * as Device from 'expo-device';
-import { Button, Field, H1, Note, P, success } from '@almash/kit/native-app/ui';
+import { Button, Field, Note, P, success } from '@almash/kit/native-app/ui';
 import { Screen } from '../../guide-scroll';
 import { saveFunctions, saveToken } from '../../session';
 import { forgetMe, staff } from './parts';
+import { Title } from '../../ui/title';
 
 // The site's /sign-in for staff: the Almash account with its second step (2FA), never a password alone. Step one sends
 // the email and password to the hub; step two sends the code, and the server checks the hub's signed answer before this
@@ -36,7 +37,7 @@ export function StaffSignIn({ onDone }: { onDone: () => void }) {
   }
   return (
     <Screen>
-      <H1>Sign in</H1>
+      <Title>Sign in</Title>
       <P quiet>Staff sign in with their Almash account and a second step.</P>
       {flow ? (
         <>
