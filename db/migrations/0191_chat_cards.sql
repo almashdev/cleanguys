@@ -1,4 +1,4 @@
--- 0190 The live chat answers with items as cards, and keeps what a visitor liked or turned down (REQ-136; kit sql/chat-cards.sql.tmpl).
+-- 0191 The live chat answers with items as cards, and keeps what a visitor liked or turned down (REQ-136; kit sql/chat-cards.sql.tmpl).
 -- Only an item this chat was shown can be kept, under the name that was shown.
 
 create or replace function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) returns void language plpgsql as $$
@@ -66,4 +66,4 @@ select pg_temp.patch_fn('public.server(text, jsonb)'::regprocedure, $old$    whe
 revoke all on app.chat_taste from service_role;
 revoke all on function app.chat_tastes_json(uuid), app.chat_taste_set(text, jsonb) from service_role;
 
-update app.schema_marker set version = 190, applied_at = now();
+update app.schema_marker set version = 191, applied_at = now();

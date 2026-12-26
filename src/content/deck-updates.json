@@ -23,7 +23,8 @@
       "Calls: after a call, one tap says what came of it, and a To do opens when it is time to call again.",
       "Quotes: a draft quote starts straight from a lead that only sent a message.",
       "Agents: an Admin sees every change an agent made and can undo it. All agents stay off until an Admin switches them on.",
-      "Codes: an agent can check one code that a person typed: whether it works today and what it takes off."
+      "Codes: an agent can check one code that a person typed: whether it works today and what it takes off.",
+      "Always an answer: a client who writes hears at once when a person has to answer, and that person gets a To do. No agent gives money, days or a credit in any words (0190)."
     ]
   },
   {
