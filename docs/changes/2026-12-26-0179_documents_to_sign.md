@@ -1,4 +1,4 @@
-# 0178 Documents to sign: any PDF, one or more people, one signed copy (almash REQ-112)
+# 0179 Documents to sign: any PDF, one or more people, one signed copy (almash REQ-112)
 
 From the reference platform (REQ-1339) through kit 0.89.0 (`sign-docs`). The service agreement of a quote and the agreement of a subcontractor stay as they are.
 
@@ -13,4 +13,4 @@ From the reference platform (REQ-1339) through kit 0.89.0 (`sign-docs`). The ser
 - The phone app has the list and the page of each document, with a reminder and a withdrawal; the upload and the places are on the website. A signer's link opens in the browser.
 - pdf.js is served from the site itself (`public/vendor/pdfjs`, made by the build).
 - Test: `db/tests/99_zzzz_documents_to_sign.sql`, `tests/e2e/documents.spec.ts`, `src/features/mobile/slices/staff-ops.test.ts`; the rules and the PDFs in the kit.
-- Undo: put the previous site version back; it does not use these tables. Signed documents stay in the database and the storage. Migration 0179 brings the guide text.
+- Undo: put the previous site version back; it does not use these tables. Signed documents stay in the database and the storage. Migration 0180 brings the guide text.
