@@ -1,4 +1,4 @@
--- 0195: a To do only for the people who can do it, one count, and a finished job leaves no change request open.
+-- 0196: a To do only for the people who can do it, one count, and a finished job leaves no change request open.
 select test.suite('own To dos and finished jobs');
 insert into app.staff (id, email, name, role, active) values
   (test.id('staff:ota'), 'ota@example.test', 'Olive Admin', 'admin', true), (test.id('staff:ots'), 'ots@example.test', 'Sam Sales', 'sales', true),

@@ -1,4 +1,4 @@
--- 0195 To dos only for the people who can do them, and a finished job leaves no change request open (REQ-112).
+-- 0196 To dos only for the people who can do them, and a finished job leaves no change request open (REQ-112).
 -- Faults:
 --   1. A change a client asked for (another day, more hours) stayed open when the job was started or finished. Its To do
 --      stayed too, and a yes could still move the day of a finished job.
@@ -95,4 +95,4 @@ update app.todo t set role = 'admin' from app.sub_payout s where t.kind = 'sub_p
 select app.referral_todo(r.id) from app.referral_partner r where exists (select 1 from app.todo t where t.source = 'referral:' || r.id and t.done_at is null);
 select pg_temp.patch_fn('app.referral_list(jsonb)'::regprocedure, $o$'rows', (select$o$, $n$'limit_cents', app.setting_int('sub_payout_finance_limit_cents', 150000), 'rows', (select$n$);
 
-update app.schema_marker set version = 195, applied_at = now();
+update app.schema_marker set version = 196, applied_at = now();

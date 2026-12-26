@@ -1,4 +1,4 @@
-# 0195: own To dos, and a finished job leaves nothing open (REQ-112)
+# 0196: own To dos, and a finished job leaves nothing open (REQ-112)
 
 - A change a client asked for closes when the crew sets off (another day) or when the job is done (more hours). Before, a late yes could move the day of a finished job.
 - Each desk sees and closes its own To dos, the ones given to a person and the ones for everybody. Before, any desk could press Done on "Pay out by e-Transfer", which books the payout as paid.
