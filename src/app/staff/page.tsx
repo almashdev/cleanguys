@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { ActionForm } from '@/features/staff/ActionForm';
-import { Card, Empty, PageTitle, TILE_GRID, Tile, when } from '@/features/staff/ui';
+import { Card, Empty, PageTitle, TILE_GRID, Tile, when, Numbers } from '@/features/staff/ui';
 import { door } from '@/lib/db';
 import { closeTodo } from '@/server/actions/staff';
 import { requireStaff } from '@/server/session';
@@ -39,7 +39,7 @@ export default async function StaffHome() {
               {todos.slice(0, 8).map((t) => (
                 <li key={t.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
                   <div>
-                    {t.url ? <Link href={t.url} className="font-semibold text-slate-900 underline">{t.title}</Link> : <span className="font-semibold">{t.title}</span>}
+                    {t.url ? <Link href={t.url} className="font-semibold text-slate-900 underline"><Numbers text={t.title} /></Link> : <span className="font-semibold"><Numbers text={t.title} /></span>}
                     <p className="text-sm text-slate-700">{t.detail}{t.due_at ? ` · due ${when(t.due_at)}` : ''}{t.overdue ? ' · overdue' : ''}</p>
                   </div>
                   <ActionForm action={closeTodo} label="Done" tone="quiet" hidden={{ id: t.id }} />

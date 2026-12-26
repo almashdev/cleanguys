@@ -8,7 +8,7 @@ export interface FleetCopy {
   copy: { portal: string; signInBlurb: string; emailLabel: string; emailPlaceholder: string; earningsNote: string; payoutsTitle: string; payoutsNote: string; planNote: string; beforeFirst: string; afterFirst: string; noJobs: string; noJobsToday: string; noJobsUpcoming: string; noEarnings: string; noMessages: string; messagePlaceholder: string };
   services: string[]; areas: string[]; filters: string[]; flow: Record<string, { next: string; label: string }>;
 }
-export interface FleetJobRow { id: string; job_number: string; status: string; service: string; date: string | null; time: string | null; line1: string | null; city: string | null; payout_cents: number | null; quoted_cents: number | null }
+export interface FleetJobRow { id: string; job_number: string; status: string; service: string; date: string | null; time: string | null; line1: string | null; city: string | null; payout_cents: number | null }
 export interface FleetHome { fleet: { id: string; name: string; plan: string }; this_month_cents: number; last_month_cents: number; today: FleetJobRow[]; upcoming: FleetJobRow[] }
 export interface FleetPhoto { id: string; photo_type: string; uploaded_at: string; url: string }
 export interface FleetMessage { id: string; sender_type: string; message: string; created_at: string }
@@ -17,7 +17,7 @@ export interface FleetJob extends FleetJobRow {
   notes: string | null; access_notes?: string | null; address: { line1: string | null; unit: string | null; city: string | null; province: string | null; postal_code: string | null };
   next: { next: string; label: string } | null; blocked: string | null; photos: FleetPhoto[]; messages: FleetMessage[]; time_entries: FleetTime[];
 }
-export interface FleetEarnings { total_cents: number; this_month_cents: number; rows: Array<{ job_number: string; service: string; date: string | null; gross_cents: number; fee_cents: number; net_cents: number; status: string }> }
+export interface FleetEarnings { total_cents: number; this_month_cents: number; rows: Array<{ job_number: string; service: string; date: string | null; net_cents: number | null; status: string }> }
 export interface FleetAccount { name: string; phone: string; email: string; plan: string; services: string[]; service_areas: string[]; logo_url: string | null }
 export interface FleetAccountSave { name: string; phone: string; services: string[]; service_areas: string[]; logo_base64?: string }
 
@@ -27,8 +27,8 @@ export const place = (j: { line1: string | null; city: string | null }) => [j.li
 export const dayAt = (d: string | null, t: string | null): string => (d ? [shortDay(d), hhmm(t)].filter(Boolean).join(', ') : 'No date yet');
 /** The Maps search for an address (opens the phone's maps app). */
 export const mapsQuery = (a: { line1: string | null; city: string | null }) => `https://maps.google.com/?q=${encodeURIComponent(`${a.line1}, ${a.city}`)}`;
-/** The pay shown on a job row: its payout, else the quote with a tilde, else "Not set". */
-export const payLabel = (j: { payout_cents: number | null; quoted_cents: number | null }, money: (c: number) => string) => (j.payout_cents ? money(j.payout_cents) : j.quoted_cents ? `~${money(j.quoted_cents)}` : 'Not set');
+/** The pay shown on a job: the crew's own payout, or that it is not set yet. */
+export const payLabel = (cents: number | null, money: (c: number) => string) => (cents ? money(cents) : 'Not set yet');
 
 export function fleetApi(call: Api['call']) {
   const get = <T>(path: string): Promise<Answer<T>> => call<T>('fleet', 'GET', path);

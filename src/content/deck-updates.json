@@ -1,5 +1,19 @@
 [
   {
+    "id": "r4-5",
+    "title": "December 26, 2026: nobody waits in silence, phones rest at night",
+    "date": "2026-12-26",
+    "summary": "Clients who ask for a person always hear back, and crews and clients are not woken by alerts that can wait.",
+    "points": [
+      "Chat: a visitor nobody has answered for an hour gets one short message, and every Admin an alert.",
+      "Phones: alerts that can wait rest from 10 p.m. to 8 a.m. Urgent ones ring at any hour.",
+      "Email: a reminder or an \"on the way\" that comes too late to be true is not sent.",
+      "Crews: the older crew portal in the app shows the crew's own payout only.",
+      "Quotes: a signed-in client finds the quote form filled in.",
+      "Home page: the bubbles no longer lie on the words on phones and tablets."
+    ]
+  },
+  {
     "id": "r4-4",
     "title": "December 26, 2026: sales follow-up and undo for agents",
     "date": "2026-12-26",
@@ -33,9 +47,7 @@
     "summary": "clients and crews have a phone app, and the books balance every dollar by Toronto time.",
     "points": [
       "The books run on the shared @almash/ledger package, with Toronto-time dates (change 0052).",
-      "The CleanGuys phone app (clients: quote and jobs; crew: today, offers, status, clock), built from apps/cleanguys-native with Expo; its API is /api/m/v1.",
-      "Public keys (bot check, sign-in service, payment key) are read when the page loads, with a test that fails if one is baked into the build.",
-      "Not in this release: phone alerts, photo upload in the app, store submission (owner steps in OWNER_STEPS 15)."
+      "The CleanGuys phone app (clients: quote and jobs; crew: today, offers, status, clock), built from apps/cleanguys-native with Expo; its API is /api/m/v1."
     ]
   },
   {

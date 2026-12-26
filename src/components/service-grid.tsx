@@ -50,7 +50,7 @@ export function ServiceGrid({ compact = false, showCTA = true, headingAs: Headin
               asChild
               size="lg"
               variant="secondary"
-              className="text-xl font-semibold px-8 py-6 min-h-14 bg-background text-foreground hover:bg-background/90"
+              className="h-auto w-full whitespace-normal text-center text-lg font-semibold px-6 py-3 min-h-14 sm:w-auto sm:px-8 sm:py-6 sm:text-xl bg-background text-foreground hover:bg-background/90"
             >
               <Link href={quoteHref}>Get a Free Estimate</Link>
             </Button>

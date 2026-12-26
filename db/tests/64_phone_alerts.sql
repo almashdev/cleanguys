@@ -1,6 +1,8 @@
 select test.suite('64 phone alerts');
 -- 0070: a client's phones get an alert for each transactional client email; a crew company's phones for each portal notice.
+-- The night rest (0187) is off here, so the test reads the same at any hour; 99_zzzzzzzzzzzz_quiet_and_on_time.sql tests it.
 -- Titles never carry a name, address, job number or amount.
+update app.settings set value = '8' where key = 'push_quiet_from';
 create function pg_temp.sha(p text) returns text language sql as $$ select encode(sha256(convert_to(p, 'UTF8')), 'hex') $$;
 insert into public.cleanguys_fleets (id, slug, name, owner_email, status) values (test.id('fleet:pa'), 'pa-crew', 'Phone Crew', 'pa-crew@example.test', 'active');
 insert into app.sub_session (token_sha256, fleet_id, expires_at) values (pg_temp.sha('pa-crew'), test.id('fleet:pa'), now() + interval '1 day');
@@ -60,3 +62,4 @@ select test.ok('no crew notice says /subcontractor twice', (select bool_and(pg_g
 select app.notify('client_job_reminder', 'wait@example.test', '{}', 'client_job_reminder:' || test.id('job:pa') || ':y', now() + interval '2 days');
 select public.server('push_register', jsonb_build_object('kind', 'client', 'email', 'next@example.test', 'token', repeat('w', 40), 'platform', 'ios'));
 select test.eq('a phone that changes hands leaves the waiting alerts of the one before behind', (select count(*) from app.push_outbox where token = repeat('w', 40) and status = 'queued'), 0::bigint);
+update app.settings set value = '22' where key = 'push_quiet_from';

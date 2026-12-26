@@ -25,7 +25,7 @@ export default async function Careers() {
               <h2 className="font-heading text-2xl font-bold text-foreground">{r.title}</h2>
               <p className="mt-1 text-base text-muted-foreground">{[r.type, r.location].filter(Boolean).join(' · ')}</p>
               {r.summary ? <p className="mt-4 text-lg text-foreground">{r.summary}</p> : null}
-              <a href={r.applyUrl} className="mt-6 inline-flex min-h-12 items-center rounded-md bg-primary px-6 text-lg font-semibold text-primary-foreground">Apply for {r.title}</a>
+              <a href={r.applyUrl} className="mt-6 inline-flex min-h-12 items-center rounded-md bg-primary px-6 py-3 text-lg font-semibold text-primary-foreground">Apply for {r.title}</a>
             </li>
           ))}
         </ul>

@@ -16,7 +16,7 @@ export function JobRow({ j, open, showPay = true }: { j: FleetJobRow; open: () =
     <Picked id={j.id}><Card onPress={open}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: space.m }}>
         <Text style={{ flex: 1, fontSize: type.h3, fontWeight: '700', color: c.text }}>{words(j.service)}</Text>
-        {showPay ? <Text style={{ fontSize: type.h3, fontWeight: '700', color: c.ink }}>{payLabel(j, money)}</Text> : null}
+        {showPay ? <Text style={{ fontSize: type.h3, fontWeight: '700', color: c.ink }}>{payLabel(j.payout_cents, money)}</Text> : null}
       </View>
       <P>{dayAt(j.date, j.time)}</P>
       <Text style={{ fontSize: type.small, color: c.text2 }}>{[place(j), `Job ${j.job_number}`].filter(Boolean).join(' · ')}</Text>

@@ -46,13 +46,13 @@ export default async function QuotePage({ params }: { params: Promise<{ id: stri
             {editable ? (
               <ActionForm action={saveQuote} guide="quote-save" label={q.status === 'sent' ? 'Save and update the client\'s quote' : 'Save the quote'} hidden={{ id: q.id }}>
                 <div className="w-full min-w-0 max-w-full overflow-x-auto" tabIndex={0} role="region" aria-label="Lines of the quote">
-                  <table className="w-full min-w-[560px] text-sm"><thead><tr className="text-left text-slate-700"><th className="py-1">Work</th><th>Type</th><th>Qty</th><th>Price each ($)</th></tr></thead>
+                  <table className="rows-on-phone quote-lines w-full text-sm md:min-w-[560px]"><thead><tr className="text-left text-slate-700"><th className="py-1">Work</th><th>Type</th><th>Qty</th><th>Price each ($)</th></tr></thead>
                     <tbody>{rows.map((l, i) => (
                       <tr key={i}>
-                        <td className="pr-2"><input aria-label={`Line ${i + 1} work`} name={`label_${i}`} defaultValue={l?.label ?? ''} maxLength={120} className={`${input} w-full`} list="services" /><input type="hidden" name={`service_${i}`} value={l?.service_slug ?? ''} /></td>
-                        <td className="pr-2"><select aria-label={`Line ${i + 1} type`} name={`kind_${i}`} defaultValue={l?.kind ?? 'service'} className={input}><option value="service">Service</option><option value="addon">Add-on</option></select></td>
-                        <td className="pr-2"><input aria-label={`Line ${i + 1} quantity`} name={`quantity_${i}`} defaultValue={l ? String(Number(l.quantity)) : ''} inputMode="decimal" className={`${input} w-20`} /></td>
-                        <td><input aria-label={`Line ${i + 1} price each`} name={`unit_${i}`} defaultValue={l ? cents(l.unit_cents) : ''} inputMode="decimal" className={`${input} w-28`} /></td>
+                        <td data-th="Work" className="pr-2"><input aria-label={`Line ${i + 1} work`} name={`label_${i}`} defaultValue={l?.label ?? ''} maxLength={120} className={`${input} w-full`} list="services" /><input type="hidden" name={`service_${i}`} value={l?.service_slug ?? ''} /></td>
+                        <td data-th="Type" className="pr-2"><select aria-label={`Line ${i + 1} type`} name={`kind_${i}`} defaultValue={l?.kind ?? 'service'} className={input}><option value="service">Service</option><option value="addon">Add-on</option></select></td>
+                        <td data-th="Qty" className="pr-2"><input aria-label={`Line ${i + 1} quantity`} name={`quantity_${i}`} defaultValue={l ? String(Number(l.quantity)) : ''} inputMode="decimal" className={`${input} w-20`} /></td>
+                        <td data-th="Price each ($)"><input aria-label={`Line ${i + 1} price each`} name={`unit_${i}`} defaultValue={l ? cents(l.unit_cents) : ''} inputMode="decimal" className={`${input} w-28`} /></td>
                       </tr>))}</tbody></table>
                   <datalist id="services">{q.services.map((s) => <option key={s.slug} value={s.name} />)}</datalist>
                 </div>

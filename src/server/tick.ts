@@ -101,7 +101,11 @@ export async function sendOutbox(now = new Date()): Promise<{ sent: number; held
     ...out.map((o) => ({ id: o.id, status: o.status, subject: subjects.get(o.id), ...('provider' in o ? { provider: o.provider, message_id: o.messageId } : {}), ...('error' in o ? { error: o.error } : {}), ...('retryAt' in o ? { retry_at: o.retryAt } : {}) })),
     ...unrendered.map((u) => ({ id: u.id, status: 'failed', error: u.error }))
   ] });
-  return { sent: out.filter((o) => o.status === 'sent').length, held: out.filter((o) => o.status === 'held' || o.status === 'retry').length, failed: out.filter((o) => o.status === 'failed').length + unrendered.length };
+  const sent = out.filter((o) => o.status === 'sent').length;
+  const refused = out.flatMap((o) => ((o.status === 'retry' || o.status === 'failed') && 'error' in o && o.error ? [o.error] : []));
+  // nothing left and the provider said why: the run failed, so the Admins hear the reason after three in a row
+  if (!sent && refused.length) throw new Error(`No email left: ${refused[0]}`);
+  return { sent, held: out.filter((o) => o.status === 'held' || o.status === 'retry').length, failed: out.filter((o) => o.status === 'failed').length + unrendered.length };
 }
 
 /** Search Console, once a day (the database holds the gate): the pages inspected are this site's own sitemap. */
@@ -113,26 +117,26 @@ async function indexNow(): Promise<void> {
   const q = await server<{ key: string; origin: string; urls: string[] }>('indexnow_claim');
   if (!q.key || !q.urls.length) return;
   const host = new URL(q.origin).host;
-  let ok = false, retry: string | null = null;
+  let ok = false, retry: string | null = null, why = 'no answer';
   try {
     const r = await fetch('https://api.indexnow.org/indexnow', { method: 'POST', headers: { 'content-type': 'application/json; charset=utf-8' }, signal: AbortSignal.timeout(8000),
       body: JSON.stringify({ host, key: q.key, keyLocation: `${q.origin}/indexnow-key.txt`, urlList: q.urls }) });
     ok = r.status === 200 || r.status === 202;
-    retry = r.headers.get('retry-after');
+    retry = r.headers.get('retry-after'); why = `answered ${r.status}`;
   } catch { ok = false; }
   await server('indexnow_result', { ok, retry_after: retry && /^\d+$/.test(retry) ? retry : '', urls: q.urls });
+  if (!ok) throw new Error(`IndexNow: ${why}`);
 }
 
 /** Pro on partner sites (0131): renewals from the card on file, plans that end, answers that were lost. Nothing is charged while cards are off. */
 export const plansDue = () => renewDue(payDb, { charge: paymentsReady() ? planCharge(payments().adapter, payDb) : null });
 
 /** The forecast around the jobs of the next days. A service that does not answer changes nothing: the last forecast
- *  stays until it is a day and a half old, and the run says so instead of failing. */
-export async function readWeather(): Promise<{ stations: number; unread?: string }> {
+ *  stays until it is a day and a half old, and the run is logged as failed. */
+export async function readWeather(): Promise<{ stations: number }> {
   const box = await server<Box | null>('weather_begin');
   if (!box) return { stations: 0 };
-  let stations;
-  try { stations = await forecast(box); } catch (e) { return { stations: 0, unread: e instanceof Error ? e.message.slice(0, 120) : 'no answer' }; }
+  const stations = await forecast(box);
   if (stations.length) await server('weather_save', { stations });
   return { stations: stations.length };
 }
@@ -199,7 +203,7 @@ export const JOBS: readonly Job[] = [
   { name: 'request_waiting', every: 1, run: () => server('job_request_waiting') },
   { name: 'site_check', every: 5, run: siteCheck },
   { name: 'indexnow', every: 5, run: indexNow },
-  { name: 'gsc', every: 30, run: async () => { await syncSearchConsole(); } },
+  { name: 'gsc', every: 30, run: async () => { const r = await syncSearchConsole(); if (r.status === 'error') throw new Error(`Search Console: ${r.error ?? 'no answer'}`); } },
   { name: 'seo_stats', every: 60, run: () => server('job_seo_stats') },
   { name: 'chat_auto_close', every: 15, run: () => server('kit_job_chat_auto_close') },
   { name: 'visitor_purge', dailyAt: '03:10', run: () => server('job_visitor_purge') },

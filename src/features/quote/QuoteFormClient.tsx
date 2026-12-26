@@ -38,7 +38,7 @@ const same = (a: Snap, b: Snap) => JSON.stringify(a) === JSON.stringify(b)
 const startProperty = (again: QuoteFormProps["again"], page: QuoteFormProps["defaultPropertyType"]) =>
   HOMES.find(([v]) => v === again?.property_type)?.[0] ?? (page === "commercial" ? "commercial" : "house")
 
-export function QuoteFormClient({ defaultPropertyType, defaultService, defaultCity, prizeCode, friend, again, phone = "", phoneDisplay = "", standalone, photosMax }: QuoteFormProps & { photosMax: number }) {
+export function QuoteFormClient({ defaultPropertyType, defaultService, defaultCity, prizeCode, friend, again, known, phone = "", phoneDisplay = "", standalone, photosMax }: QuoteFormProps & { photosMax: number }) {
   const [step, setStep] = useState(0)
   const [snap, setSnap] = useState<Snap>({ services: defaultService ? [defaultService] : [], property: startProperty(again, defaultPropertyType), details: {} })
   const [estimate, setEstimate] = useState<Estimate | null>(null)
@@ -86,7 +86,7 @@ export function QuoteFormClient({ defaultPropertyType, defaultService, defaultCi
         if (input instanceof RadioNodeList) input.value = v
         // a prize code from an email link stays in the details beside what was typed before
         else if (input instanceof HTMLTextAreaElement) input.value = input.value && !v.includes(input.value) ? `${input.value}\n${v}`.trim() : v
-        else if (input instanceof HTMLInputElement) input.value = v
+        else if (input instanceof HTMLInputElement && (v || !input.defaultValue)) input.value = v
       }
       const s = readForm()
       // the draft lives in the browser, so it is only known after the first paint
@@ -307,12 +307,12 @@ export function QuoteFormClient({ defaultPropertyType, defaultService, defaultCi
                 ))}
                 <div>
                   <Label htmlFor="address" className="text-lg font-medium mb-2 block">Street address</Label>
-                  <Input type="text" id="address" name="address" defaultValue={again?.address} autoComplete="address-line1" className="text-lg md:text-lg py-6" placeholder="123 Main Street" />
+                  <Input type="text" id="address" name="address" defaultValue={again?.address ?? known?.address} autoComplete="address-line1" className="text-lg md:text-lg py-6" placeholder="123 Main Street" />
                 </div>
                 <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
                   <div>
                     <Label htmlFor="city" className="text-lg font-medium mb-2 block">City</Label>
-                    <Input type="text" id="city" name="city" autoComplete="address-level2" defaultValue={again?.city || (defaultCity ?? "")} className="text-lg md:text-lg py-6" placeholder="Toronto" />
+                    <Input type="text" id="city" name="city" autoComplete="address-level2" defaultValue={again?.city || known?.city || (defaultCity ?? "")} className="text-lg md:text-lg py-6" placeholder="Toronto" />
                   </div>
                   <div>
                     <Label htmlFor="postal" className="text-lg font-medium mb-2 block">Postal code</Label>
@@ -361,16 +361,16 @@ export function QuoteFormClient({ defaultPropertyType, defaultService, defaultCi
               <div hidden={step !== 2} className="space-y-6">
                 <div>
                   <Label htmlFor="name" className="text-lg font-medium mb-2 block">Full name <span className="text-destructive">*</span></Label>
-                  <Input type="text" id="name" name="name" defaultValue={again?.name} autoComplete="name" className="text-lg md:text-lg py-6" placeholder="Your full name" />
+                  <Input type="text" id="name" name="name" defaultValue={again?.name ?? known?.name} autoComplete="name" className="text-lg md:text-lg py-6" placeholder="Your full name" />
                 </div>
                 <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
                   <div>
                     <Label htmlFor="phone" className="text-lg font-medium mb-2 block">Phone number</Label>
-                    <Input type="tel" id="phone" name="phone" autoComplete="tel" className="text-lg md:text-lg py-6" placeholder="(416) 555-0123" />
+                    <Input type="tel" id="phone" name="phone" defaultValue={known?.phone} autoComplete="tel" className="text-lg md:text-lg py-6" placeholder="(416) 555-0123" />
                   </div>
                   <div>
                     <Label htmlFor="email" className="text-lg font-medium mb-2 block">Email address</Label>
-                    <Input type="email" id="email" name="email" autoComplete="email" className="text-lg md:text-lg py-6" placeholder="you@example.com" />
+                    <Input type="email" id="email" name="email" defaultValue={known?.email} autoComplete="email" className="text-lg md:text-lg py-6" placeholder="you@example.com" />
                     <AppleRelayNote inputId="email" className="text-sm text-muted-foreground" />
                   </div>
                 </div>

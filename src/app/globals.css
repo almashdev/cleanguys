@@ -315,6 +315,19 @@ dialog, [role="dialog"], [data-slot="dialog-content"], [data-slot="sheet-content
   table.rows-on-phone td[data-th]::before { content: attr(data-th) ": "; color: #475569; }
 }
 
+/* a quote's lines on a phone: the name of each box beside it, every box to the end of the row */
+@media (max-width: 47.99rem) {
+  table.quote-lines tr { border-top: 1px solid #e2e8f0; }
+  table.quote-lines td[data-th] { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr); align-items: center; padding-right: 0; }
+  table.quote-lines td[data-th]::before { content: attr(data-th); font-weight: 600; color: #334155; }
+  table.quote-lines td :is(input, select) { width: 100%; margin-top: 0; }
+}
+/* what is chosen has one colour in every portal: the tabs of the live chat, Lens and the live map take the brand's */
+.akch-tabs { --brand: var(--primary); --on-brand: var(--primary-foreground); }
+.lm { --lm-accent: var(--primary); --lm-accent-ink: var(--primary-foreground); }
+.lens-seg.lens-seg { border-radius: 1.25rem; }
+button.lens-seg__b.is-on, button.lens-btn--main { background: var(--primary); border-color: var(--primary); color: var(--primary-foreground); box-shadow: none; }
+
 /* the tools above a staff list (kit list): the portal's own fields */
 .lt { color: #0f172a; --lt-bg: #fff; --lt-line: #cbd5e1; --lt-round: .375rem; }
 .lt__find input::placeholder { color: #475569; opacity: 1; }
@@ -372,7 +385,8 @@ dialog.portal-menu { max-width: none; }
 .cgh__bubble--a { width: 6rem; height: 6rem; top: 7rem; right: 2%; }
 .cgh__bubble--b { width: 3.5rem; height: 3.5rem; top: 22rem; left: 3%; }
 .cgh__bubble--c { width: 5rem; height: 5rem; top: 16rem; right: 44%; }
-@media (max-width: 639px) { .cgh__bubble--c { display: none; } }
+/* one column: the copy fills the width, so every bubble would lie on its words */
+@media (max-width: 1023px) { .cgh__bubble { display: none; } }
 
 .cgh-wash { position: relative; aspect-ratio: 5 / 4; border-radius: 1.5rem; overflow: hidden; background: #cfd6d6; box-shadow: 0 24px 60px -20px rgb(0 40 40 / 0.45), 0 0 0 1px rgb(0 0 0 / 0.06); touch-action: pan-y; cursor: ew-resize; user-select: none; }
 .cgh-wash__img { object-fit: cover; }

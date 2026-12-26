@@ -2,6 +2,7 @@ import { Card, Empty, PageTitle, Pill, when } from '@/features/staff/ui';
 import { Listed } from '@almash/kit/list/listed';
 import { door } from '@/lib/db';
 import { requireAdmin } from '@/server/session';
+import { plainWord } from '@/features/admin/words';
 import { ADMIN_COPY } from '@/features/admin/copy';
 
 const C = ADMIN_COPY.logs;
@@ -21,7 +22,7 @@ export default async function LogsPage() {
     <>
       <PageTitle title={C.title} sub={C.sub} />
       <div className="grid gap-6 lg:grid-cols-2">
-        <Card title={C.emails}>{l.emails.length ? <Listed id="log-emails" order="newest" filters={['Status', 'Category']} by={l.emails.map((e) => ({ Email: e.template ?? C.custom, Sent: when(e.sent_at ?? e.created_at), Status: e.status, Category: e.category }))}><ul className="divide-y divide-slate-100 text-sm">{l.emails.map((e) => <li key={e.id} className="py-2"><Pill value={e.status} /> {e.template ?? C.custom} · {e.category}{e.provider ? ` · ${e.provider}` : ''} · {when(e.sent_at ?? e.created_at)}{e.last_error ? <span className="block text-xs text-red-800">{e.last_error}</span> : null}</li>)}</ul></Listed> : <Empty>{C.emailsEmpty}</Empty>}</Card>
+        <Card title={C.emails}>{l.emails.length ? <Listed id="log-emails" order="newest" filters={['Status', 'Category']} by={l.emails.map((e) => ({ Email: (e.template ? plainWord(e.template) : C.custom), Sent: when(e.sent_at ?? e.created_at), Status: e.status, Category: e.category }))}><ul className="divide-y divide-slate-100 text-sm">{l.emails.map((e) => <li key={e.id} className="py-2"><Pill value={e.status} /> {(e.template ? plainWord(e.template) : C.custom)} · {e.category}{e.provider ? ` · ${e.provider}` : ''} · {when(e.sent_at ?? e.created_at)}{e.last_error ? <span className="block text-xs text-red-800">{e.last_error}</span> : null}</li>)}</ul></Listed> : <Empty>{C.emailsEmpty}</Empty>}</Card>
         <Card title={C.tasks}>{l.jobs.length ? <Listed id="log-tasks" order="newest" filters={['Result']} by={l.jobs.map((j) => ({ Task: j.name, When: when(j.at), Result: j.ok ? 'sent' : 'failed' }))}><ul className="divide-y divide-slate-100 text-sm">{l.jobs.map((j, i) => <li key={i} className="py-2"><Pill value={j.ok ? 'sent' : 'failed'} /> {j.name} · {j.ms} ms · {when(j.at)}{j.error ? ` · ${j.error}` : ''}</li>)}</ul></Listed> : <Empty>{C.tasksEmpty}</Empty>}</Card>
         <Card title={C.checks}>{l.checks.length ? <Listed id="log-checks" order="newest" filters={['Result']} by={l.checks.map((c) => ({ Check: c.detail, When: when(c.at), Result: c.ok ? 'sent' : 'failed' }))}><ul className="divide-y divide-slate-100 text-sm">{l.checks.map((c, i) => <li key={i} className="py-2"><Pill value={c.ok ? 'sent' : 'failed'} /> {when(c.at)}{c.detail ? ` · ${c.detail}` : ''}</li>)}</ul></Listed> : <Empty>{C.checksEmpty}</Empty>}</Card>
         <Card title={C.errors}>{l.errors.length ? <Listed id="log-errors" order="newest" by={l.errors.map((e) => ({ Page: e.path, 'Last seen': when(e.last_at) }))}><ul className="divide-y divide-slate-100 text-sm">{l.errors.map((e, i) => <li key={i} className="py-2">{e.path} · {e.message} · {C.seen} {e.seen} · {when(e.last_at)}</li>)}</ul></Listed> : <Empty>{C.errorsEmpty}</Empty>}</Card>

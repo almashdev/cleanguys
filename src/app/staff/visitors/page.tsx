@@ -23,8 +23,8 @@ export default async function VisitorsPage({ searchParams }: { searchParams: Pro
       {me.role === 'admin' || me.role === 'sales' ? <section className="mb-6"><LiveMap endpoint="/api/staff/live-map" initial={map.status === 'fulfilled' ? map.value : undefined} words={{ area: 'Ontario', order: 'Job', leads: 'Leads and jobs' }} /></section> : null}
       {refused || !v ? <Empty>{refused}</Empty> : (
         <Card title={view === 'live' ? `Visits in the last ${v.live_minutes} minutes` : 'Last 30 days'} action={<p className="flex gap-1 text-sm">
-          <Link href="/staff/visitors" className={`inline-flex min-h-9 items-center rounded-full px-3 ${view === 'live' ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-800'}`}>Live now</Link>
-          <Link href="/staff/visitors?view=history" className={`inline-flex min-h-9 items-center rounded-full px-3 ${view === 'history' ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-800'}`}>History</Link></p>}>
+          <Link href="/staff/visitors" className={`inline-flex min-h-9 items-center rounded-full px-3 ${view === 'live' ? 'bg-primary text-primary-foreground' : 'bg-slate-100 text-slate-800'}`}>Live now</Link>
+          <Link href="/staff/visitors?view=history" className={`inline-flex min-h-9 items-center rounded-full px-3 ${view === 'history' ? 'bg-primary text-primary-foreground' : 'bg-slate-100 text-slate-800'}`}>History</Link></p>}>
           {v.rows.length === 0 ? <Empty>{view === 'live' ? `Nobody has been on the site in the last ${v.live_minutes} minutes.` : 'No visits recorded yet.'}</Empty> : (
             <Listed id="visitors" filters={['Interest', 'Device']} by={v.rows.map((r) => ({ Name: r.name, 'Last seen': when(r.last_at), Interest: r.level, Device: r.device }))}><div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Visitors">
               <table className="w-full min-w-[640px] rows-on-phone text-left text-sm">
@@ -47,7 +47,7 @@ export default async function VisitorsPage({ searchParams }: { searchParams: Pro
         </Card>
       )}
       {/* Lens (REQ-103): Admin and Sales see the clicks, replays and heat maps and can watch a live visitor's page */}
-      {me.role === 'admin' || me.role === 'sales' ? <Card title="Lens"><LensPanel admin={me.role === 'admin'} /></Card> : null}
+      {me.role === 'admin' || me.role === 'sales' ? <div className="mt-6"><Card title="Lens"><LensPanel admin={me.role === 'admin'} /></Card></div> : null}
     </>
   );
 }

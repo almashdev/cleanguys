@@ -27,13 +27,18 @@ export const notesStore: BlogStore = {
 export const publishedNotes = cache(() => notesStore.list({ status: 'published' }).catch(() => [] as Post[]));
 export const publishedNote = cache(async (slug: string) => { const p = /^[a-z0-9][a-z0-9-]{1,119}$/.test(slug) ? await notesStore.get(slug).catch(() => null) : null; return p?.status === 'published' ? p : null; });
 
-let running = false;
+let running = false, restUntil = 0;
 /** The notes job: new seed posts at once, then one model-written post when the cadence allows. The model is slow, so the write runs in the
- *  background and never overlaps itself; the tick returns after the seeds. */
+ *  background and never overlaps itself; the tick returns after the seeds.
+ *  A subject the model cannot write is tried again a day later, not every hour, and the failure is logged. */
 export async function runNotes(): Promise<{ seeded: number; writing: boolean }> {
   const seeded = await syncSeedTexts(notesStore, NOTE_SEEDS);
-  if (!aiAvailable(process.env) || running) return { seeded, writing: running };
+  if (!aiAvailable(process.env) || running || Date.now() < restUntil) return { seeded, writing: running };
   running = true;
-  void blogTick({ cfg: NOTES, store: notesStore, seeds: {}, ask: aiAsk(process.env, { spend: aiSpend }) }).finally(() => { running = false; });
+  void blogTick({ cfg: NOTES, store: notesStore, seeds: {}, ask: aiAsk(process.env, { spend: aiSpend }) }).then(async ({ write: w }) => {
+    const bad = w.done === 'failed' || w.done === 'error';
+    if (bad) restUntil = Date.now() + 86_400_000;
+    if (bad || w.done === 'published') await server('job_log', { runs: [{ name: 'notes_write', ok: !bad, ms: 0, error: bad ? w.message ?? 'the text did not pass its checks' : null }] });
+  }).catch(() => undefined).finally(() => { running = false; });
   return { seeded, writing: true };
 }
