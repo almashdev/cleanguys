@@ -57,7 +57,7 @@ select pg_temp.patch_fn('app.chat_visitor_message(text, text)'::regprocedure,
   $new$    'tastes', app.chat_tastes_json(c.id), 'name', c.name, 'email', c.email,$new$);
 select pg_temp.patch_fn('app.chat_thread(uuid, jsonb)'::regprocedure,
   $old$'item', c.item, 'lead_ref', c.lead_ref,$old$,
-  $new$'item', c.item, 'tastes', (select coalesce(jsonb_agg(jsonb_build_object('name', t.name, 'liked', t.liked) order by t.at desc), '[]'::jsonb) from app.chat_taste t where t.conversation_id = c.id), 'lead_ref', c.lead_ref,$new$);
+  $new$'item', c.item, 'email_stopped', exists (select 1 from app.email_suppression s where s.address = lower(c.email) and s.reason in ('bounce', 'complaint')), 'tastes', (select coalesce(jsonb_agg(jsonb_build_object('name', t.name, 'liked', t.liked) order by t.at desc), '[]'::jsonb) from app.chat_taste t where t.conversation_id = c.id), 'lead_ref', c.lead_ref,$new$);
 select pg_temp.patch_fn('public.server(text, jsonb)'::regprocedure, $old$    when 'kit_chat_contact' then$old$,
   $new$    when 'kit_chat_taste' then return app.chat_taste_set(p ->> 'p_token', coalesce(p -> 'p', '{}'::jsonb));
     when 'kit_chat_contact' then$new$);
