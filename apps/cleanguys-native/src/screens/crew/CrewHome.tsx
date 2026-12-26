@@ -34,7 +34,7 @@ export function CrewHome() {
       <P quiet>{`${step.yours ? 'Your turn' : 'With CleanGuys'}, ${progressWords(d.track!)}`}</P><H2>{step.title}</H2>{step.why ? <P>{step.why}</P> : null}
       {step.left.map((x) => <P key={x}>{x}</P>)}
       <P quiet>{`Time: ${step.time}.${step.bring ? ` Have ready: ${step.bring}.` : ''}${step.after ? ` After this: ${step.after}.` : ''}`}</P>
-      {step.href ? <Button title="Do it now" onPress={() => openPath(step.href!)} /> : null}
+      {step.href ? <Button title="Do it now" onPress={() => { openPath(step.href!); }} /> : null}
       <Button kind="quiet" title={all ? 'Hide the steps' : 'All steps'} onPress={() => setAll(!all)} />
       {all ? d.track!.stages.map((x) => <P key={x.code} quiet={x.state !== 'current'}>{`${x.label}: ${STATE_WORDS[x.state]}`}</P>) : null}
     </Card>] : []),
