@@ -1,4 +1,4 @@
--- 0173 A text STOP also stops marketing email (almash REQ-132, kit 0.95.0). The kit's text stands below, copied as it is.
+-- 0175 A text STOP also stops marketing email (almash REQ-132, kit 0.95.0). The kit's text stands below, copied as it is.
 --   * A client is matched by the phone numbers on file for their email address: the client record, quotes, quote requests,
 --     leads, the prize game, the chat, consent records, partner sites and their enquiries, crews and crew applications,
 --     referral partners. A job's alternate contact is another person, so that number is not read.
@@ -155,4 +155,4 @@ revoke all on app.text_stop, app.text_stop_sync from service_role;
 select pg_temp.patch_fn('public.server(text, jsonb)'::regprocedure, $old$    when 'greeting_open' then return to_jsonb(app.greeting_open());$old$, $new$    when 'greeting_open' then return to_jsonb(app.greeting_open());
     when 'text_stops_set' then return to_jsonb(app.text_stops_set(p -> 'p_numbers'));$new$);
 
-update app.schema_marker set version = 173, applied_at = now();
+update app.schema_marker set version = 175, applied_at = now();

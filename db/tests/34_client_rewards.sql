@@ -174,7 +174,7 @@ select test.throws('a discount over the limit is refused in plain words', $$sele
 select pg_temp.d('ra', 'admin_do', 'greeting_save', '{"enabled":true}');
 select test.eq('the audit log keeps the values before and after', (select (detail #>> '{old,enabled}') || '>' || (detail #>> '{new,enabled}') from app.audit_log where action = 'greeting_save' order by id desc limit 1), 'false>true');
 create temp table gt as select '2027-07-01 12:00-04'::timestamptz as t;
-select app.text_stops_set('[]');   -- the hub sent the STOP list: greetings wait for it (0173)
+select app.text_stops_set('[]');   -- the hub sent the STOP list: greetings wait for it (0175)
 select test.eq('no mailing address and offer emails off: nothing opens', app.greeting_open((select t from gt)) || ':' || (select count(*) from app.greeting_run), 'held:0');
 update app.settings set value = '"1 Test Street, Toronto"' where key = 'mailing_address';
 select test.eq('the address alone opens nothing', app.greeting_open((select t from gt)) || ':' || (select count(*) from app.greeting_run), 'held:0');

@@ -73,7 +73,7 @@ const routes: Record<string, Route> = {
   'GET /customers/changes': { handle: list('api_customers_changes', byCreated('updated_at')) },
   // the shared phone line asks every business "do you know this number?"; found in none is a plain null
   'GET /customers/lookup': { handle: async (c) => ({ data: await server<Row | null>('api_customer_lookup', { id: q(c, 'id') || null, email: q(c, 'email') || null, phone: q(c, 'phone') || null }) }) },
-  // the whole list of numbers on STOP from the shared line: their marketing email stops too (0173, REQ-132)
+  // the whole list of numbers on STOP from the shared line: their marketing email stops too (0175, REQ-132)
   'POST /comms/stops': textStopsRoute((numbers) => server('text_stops_set', { p_numbers: numbers })),
   'POST /staff/sync': { handle: async (c) => {
     const b = (c.body ?? {}) as Row;
