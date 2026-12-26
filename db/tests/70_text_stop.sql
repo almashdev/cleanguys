@@ -1,0 +1,21 @@
+select test.suite('70 a text STOP stops marketing email');
+-- 0172: the hub posts the numbers on STOP; marketing email of the person behind such a number stops, job email goes on
+create temp table st0 as select key, value from app.settings where key in ('mailing_address', 'marketing_on');
+update app.settings set value = '"1 Test Street, Toronto"' where key = 'mailing_address';
+update app.settings set value = 'true' where key = 'marketing_on';
+select public.server('text_stops_set', '{"p_numbers":[]}');
+insert into public.cleanguys_customers (email, name, phone) values ('cli@stop.example.test', 'Cli Test', '(416) 555-0141');
+insert into app.lead (name, email, phone, source) values ('Lee Test', 'Lee@Stop.example.test', '+14165550142', 'contact');
+insert into app.notification_outbox (to_address, category, template, unsubscribe_url) values ('cli@stop.example.test', 'marketing', 'client_game_code_reminder', 'https://cleanguys.ca/api/unsubscribe?t=1');
+select test.ok('before STOP the client may get offers', app.email_may_send('cli@stop.example.test', 'marketing') and app.greeting_may('lee@stop.example.test') is not null);
+select test.eq('the list is kept', public.server('text_stops_set', '{"p_numbers":["+14165550141","+14165550142"]}') #>> '{}', '2');
+select test.ok('the hub has told us', app.text_stops_known());
+select test.eq('what was waiting is held', (select status from app.notification_outbox where to_address = 'cli@stop.example.test'), 'suppressed');
+select test.ok('a client on STOP gets no offer and no greeting', app.notify('client_game_code_reminder', 'cli@stop.example.test', '{}') is null and not app.greeting_may('cli@stop.example.test'));
+select test.ok('the same for one who only wrote to us', app.notify('client_game_code_reminder', 'lee@stop.example.test', '{}') is null and not app.greeting_may('lee@stop.example.test'));
+select test.ok('job and account email still goes', app.notify('account_sign_in_link', 'cli@stop.example.test', '{"link":"https://cleanguys.ca/continue?t=stop"}') is not null);
+select test.eq('START ends it', public.server('text_stops_set', '{"p_numbers":[]}') #>> '{}', '0');
+select test.ok('offers may go again', app.email_may_send('cli@stop.example.test', 'marketing') and app.notify('client_game_code_reminder', 'lee@stop.example.test', '{}') is not null);
+select test.throws('a list that is not one changes nothing', $$select public.server('text_stops_set', '{}')$$, 'missing');
+delete from app.notification_outbox where to_address like '%@stop.example.test';
+update app.settings s set value = t.value from st0 t where s.key = t.key;
