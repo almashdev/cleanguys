@@ -9,6 +9,12 @@ export const STAFF_NOTES: ReleaseNote[] = [
       'Sales: a form a visitor started and did not send is now a lead, Unfinished form. Reach out once and offer to finish it with them. It starts when an Admin approves the new privacy policy.',
       'Admins: Agent switches lists what each agent changed, with Undo.'
     ] },
+  { release: 'p2026-12-26d', date: '2026-12-26', summary: 'Say it instead of typing it, in the phone app.',
+    items: [
+      'Everyone: under each long box in the app, press Speak instead of typing and read the words before you save. This needs the next version from the store.',
+      'Dispatch: a crew with no signal still opens the jobs it opened before, with the address and the checklist. How to get in is not kept on the phone, so they read it before they leave.',
+      'Clients see their jobs with no signal too, with the time they were loaded. Paying waits for a signal.'
+    ] },
   { release: 'p2026-12-26c', date: '2026-12-26', summary: 'A greeting for clients on every holiday, ready to switch on.',
     items: [
       'Admin: Promo codes has Holiday greetings. It is off. When you switch it on, each client who agreed to offers gets one email on the day, with a small code.',

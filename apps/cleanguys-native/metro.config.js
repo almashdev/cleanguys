@@ -10,6 +10,7 @@ const WEB = {
   'expo-local-authentication': stub('local-authentication.ts'),
   'expo-notifications': stub('notifications.ts'),
   '@react-native-firebase/messaging': stub('messaging.ts'),
+  'expo-audio': stub('audio.ts'),
   '@expo/app-integrity': stub('app-integrity.ts')
 };
 const base = config.resolver.resolveRequest;

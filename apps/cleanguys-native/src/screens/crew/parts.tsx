@@ -9,6 +9,7 @@ import { Button, Card, Field, H2, Note, P, Skeleton, success } from '@almash/kit
 import { space, type, useTheme } from '@almash/kit/native-app/theme';
 import { api } from '../../session';
 import { createCrewApi } from '../../api/crew';
+import { Done } from '@almash/kit/native-app/Done';
 import { useReloadWhenShown } from '../../shown';
 import { Icon } from '../../ui/icons';
 
@@ -42,7 +43,7 @@ export function useAct() {
   }, []);
   return { busy, ok, bad, run };
 }
-export function Result({ ok, bad }: { ok: string | null; bad: string | null }) { return <>{bad ? <Note kind="bad">{bad}</Note> : null}{ok ? <Note kind="ok">{ok}</Note> : null}</>; }
+export function Result({ ok, bad }: { ok: string | null; bad: string | null }) { return <>{bad ? <Note kind="bad">{bad}</Note> : null}{ok ? <Done tap={false}>{ok}</Done> : null}</>; }
 
 /** What a page shows before its data: a skeleton, or the reason and a retry (no signal or a refusal). */
 export function Waiting({ err, offline, retry }: { err: string | null; offline: boolean; retry: () => void }) {
