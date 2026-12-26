@@ -1,5 +1,5 @@
 select test.suite('70 a text STOP stops marketing email');
--- 0172: the hub posts the numbers on STOP; marketing email of the person behind such a number stops, job email goes on
+-- 0173: the hub posts the numbers on STOP; marketing email of the person behind such a number stops, job email goes on
 create temp table st0 as select key, value from app.settings where key in ('mailing_address', 'marketing_on');
 update app.settings set value = '"1 Test Street, Toronto"' where key = 'mailing_address';
 update app.settings set value = 'true' where key = 'marketing_on';
