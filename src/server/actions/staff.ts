@@ -6,6 +6,7 @@ import type { DoorNames } from '@/lib/db/types';
 import { staff } from '@/server/session';
 import { redirect } from 'next/navigation';
 import { requestHubCall } from '@almash/kit/comms';
+import { greetingForm } from '@almash/kit/greetings/model';
 import { env } from '@/lib/env';
 import { server } from '@/lib/db';
 import { sendRefund } from '@/server/refund';
@@ -170,6 +171,12 @@ export async function recordPayment(_: ActionState, f: FormData) {
 }
 export async function savePromo(_: ActionState, f: FormData) {
   return act('admin_do', 'promo_save', { code: str(f, 'code'), label: str(f, 'label'), percent: str(f, 'percent'), amount: str(f, 'amount'), starts_on: str(f, 'starts_on'), ends_on: str(f, 'ends_on'), max_uses: str(f, 'max_uses'), active: f.get('active') !== 'off' }, 'Code saved.', ['/staff/promos']);
+}
+
+export async function saveGreeting(_: ActionState, f: FormData): Promise<ActionState> {
+  let p: ReturnType<typeof greetingForm>;
+  try { p = greetingForm(f); } catch { return { ok: false, message: 'Fill in each number.' }; }
+  return act('admin_do', 'greeting_save', p, 'Saved.', ['/staff/promos']);
 }
 
 // ------------------------------------------------------------------ release 4 (0050): fees with evidence, claims, disputes, leads, listings, data checks
