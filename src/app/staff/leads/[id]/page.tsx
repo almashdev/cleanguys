@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation';
 import { ActionForm } from '@/features/staff/ActionForm';
 import { Card, Empty, PageTitle, Pill, when } from '@/features/staff/ui';
 import { door, Refusal } from '@/lib/db';
-import { addLeadNote, callLead, callResult, claimLead, draftQuote, emailLead, mergeLead, quoteLead, referLeadAsSub, setLeadStatus } from '@/server/actions/staff';
+import { addLeadNote, callLead, callResult, claimLead, draftQuote, addLeadAddress, emailLead, mergeLead, quoteLead, referLeadAsSub, setLeadStatus } from '@/server/actions/staff';
 import { tagReferral } from '@/server/actions/referrals';
 import { LeadEmailBox } from '@almash/kit/ui/lead-email-box';
 import '@almash/kit/ui/lead-email.css';
@@ -70,7 +70,7 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
           <Card title="Contact">
             <dl className="grid gap-3 text-sm sm:grid-cols-2">
               <div><dt className="text-slate-700">Phone</dt><dd className="font-semibold">{l.phone ? phoneDisplay(l.phone) : 'Not given'}</dd></div>
-              <div><dt className="text-slate-700">Email</dt><dd className="font-semibold">{l.email ? <LeadEmailBox to={l.email} send={emailLead.bind(null, l.id)} /> : 'Not given'}</dd></div>
+              <div><dt className="text-slate-700">Email</dt><dd className="font-semibold">{l.email || me.role === 'sales' || me.role === 'admin' ? <LeadEmailBox to={l.email} add={addLeadAddress.bind(null, l.id)} send={emailLead.bind(null, l.id)} /> : 'Not given'}</dd></div>
               <div><dt className="text-slate-700">City</dt><dd className="font-semibold">{[l.city, l.postal].filter(Boolean).join(', ') || 'Not given'}</dd></div>
               <div><dt className="text-slate-700">Service area</dt><dd className="font-semibold">{l.in_service_area === true ? 'Inside' : l.in_service_area === false ? 'Outside the service area' : 'Not known yet'}</dd></div>
               {l.rewards ? <div><dt className="text-slate-700">Rewards</dt><dd className="font-semibold" data-testid="client-tier">{staffTierLine(l.rewards)}</dd></div> : null}
@@ -83,7 +83,7 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
                 <ActionForm action={quoteLead} label="Build the quote" hidden={{ id: l.id }}>
                   <label className="text-sm font-semibold">Service<select name="service" required defaultValue="" className="mt-1 block min-h-11 rounded-md border border-slate-300 bg-white px-2"><option value="" disabled>Choose a service</option>{l.quote_services.map((s) => <option key={s.slug} value={s.slug}>{s.name}</option>)}</select></label>
                   <label className="text-sm font-semibold">Property<select name="property_type" defaultValue="house" className="mt-1 block min-h-11 rounded-md border border-slate-300 bg-white px-2">{HOMES.map(([v, w]) => <option key={v} value={v}>{w}</option>)}</select></label>
-                </ActionForm>) : <p className="text-sm text-slate-700">Ask for their email address first: the quote is sent by email.</p>}
+                </ActionForm>) : <p className="text-sm text-slate-700">The quote is sent by email. Save their email address under Contact first.</p>}
               <p className="mt-3 text-sm text-slate-700">The quote opens as a draft. The client gets it when you send it.</p>
             </Card>) : null}
           {l.requests.map((r) => (

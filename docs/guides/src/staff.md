@@ -75,7 +75,7 @@ Every form on the site lands in **Leads**, newest first.
 1. Open **Leads**. Use the filters to see leads with no owner, your own, or one status.
 2. Open a lead. Read **Contact** (with the client's rewards tier), the service, the property, the address and the preferred date. **Service area** says whether the address is inside the area we serve.
 3. Press **Take this lead** to make it yours. A lead someone else owns stays theirs.
-4. Press **Call on the shared line**. The call opens in the Almash hub and goes out from the shared number. Greet with your own name.
+4. Press **Call on the shared line**. The call opens in the Almash hub and goes out from the shared number. Greet with your own name. They left no email address? Ask for it, type it under **Their email address** and press **Save email address**: a quote goes by email.
 5. After a call, press what came of it: talked, no answer, left a message, call later or not interested. Write the note first if you have one. The lead moves on by itself, and a To do opens when it is time to call again.
 6. Write what was agreed under **Notes** and press **Save note**.
 7. Choose the new status under **Move to**, add a **Next step** if there is one, and press **Save status**.

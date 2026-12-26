@@ -224,6 +224,7 @@ const tells = (p: Record<string, unknown>) => p.tell === undefined || on(p, 'tel
 export const ACTS: Record<string, Act> = {
   claimLead: a('staff_do', 'lead_claim', (p) => ({ id: v(p, 'id') }), 'This lead is yours.'),
   setLeadStatus: a('staff_do', 'lead_status', (p) => ({ id: v(p, 'id'), status: str(p, 'status'), next_step: str(p, 'next_step') }), 'Status saved.'),
+  addLeadEmail: a('staff_do', 'lead_email_add', (p) => ({ id: v(p, 'id'), email: str(p, 'email') }), 'Saved.'),
   addLeadNote: a('staff_do', 'lead_note', (p) => ({ id: v(p, 'id'), body: str(p, 'body') }), 'Note saved.'),
   callResult: a('staff_do', 'lead_outcome', (p) => callTap({ get: (k) => p[k] }) ?? {}, 'Saved. The next step is set.'),
   closeTodo: a('staff_do', 'todo_close', (p) => ({ id: v(p, 'id') }), 'Done.'),

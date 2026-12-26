@@ -12,7 +12,7 @@ import { server } from '@/lib/db';
 import { sendRefund } from '@/server/refund';
 import { once, ownerOf, sentIds, uploadedKeys } from '@/server/uploads';
 import { callTap } from '@almash/kit/leads';
-import { sendLeadEmail, type LeadEmailResult } from '@almash/kit/email';
+import { addLeadEmail, sendLeadEmail, type LeadEmailResult } from '@almash/kit/email';
 import { investorDeps } from '@/server/investor';
 import { freeTimes } from '@/server/free-times';
 
@@ -279,4 +279,11 @@ export async function emailLead(id: string, v: { subject: string; body: string }
   if (!s) return { ok: false, message: 'Your session has ended. Sign in again.' };
   const me = await door<{ name: string }>(s, 'staff_read', 'whoami');
   return sendLeadEmail({ brand: investorDeps().brand, id, subject: v.subject, body: v.body, from: me.name, send: (p) => door(s, 'staff_do', 'lead_email', p), refusal: (e) => (e instanceof Refusal ? e.message : null) });
+}
+
+/** The email address of a lead who left none, as they said it on the phone. */
+export async function addLeadAddress(id: string, email: string): Promise<LeadEmailResult> {
+  const s = await staff();
+  if (!s) return { ok: false, message: 'Your session has ended. Sign in again.' };
+  return addLeadEmail({ id, email, save: (p) => door(s, 'staff_do', 'lead_email_add', p), refusal: (e) => (e instanceof Refusal ? e.message : null) });
 }
