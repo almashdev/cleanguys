@@ -1,6 +1,7 @@
-import type { BrandChat, Faq } from '@almash/kit/chat';
+import { browseWords, matching, type BrandChat, type Faq } from '@almash/kit/chat';
 import { CARE_FAQ, HOME_FAQ, MORE_FAQ } from '@/lib/faq';
 import { QUOTE_SERVICES } from '@/lib/quote-options';
+import { services as SERVICE_PAGES } from '@/lib/services';
 import { HOLD } from './topics';
 
 // The live chat assistant of CleanGuys (kit chat, from CarmaCars). It answers from the site's own facts and FAQ and never
@@ -16,6 +17,11 @@ export function faqsFrom(rows: ReadonlyArray<{ question: string; answer: string 
   });
 }
 
+// Everyday words for a service, beside its own name.
+const ALSO: Record<string, string> = {
+  'window-cleaning': 'glass', 'gutter-cleaning': 'eavestrough eavestroughs eaves downspout', 'pressure-washing': 'power siding deck patio', 'driveway-sealing': 'asphalt sealcoating',
+  landscaping: 'lawn grass mow mowed mowing garden yard hedge', 'snow-removal': 'plow plowing shovel shovelling ice salt salting', 'junk-removal': 'garbage trash haul', 'leaf-cleanup': 'leaf rake raking', 'spring-cleanup': 'yard'
+};
 export function cleanguysChat(d: ChatDeps): BrandChat {
   const serviceNames = QUOTE_SERVICES.map((s) => s.name).join(', ');
   return {
@@ -33,6 +39,15 @@ export function cleanguysChat(d: ChatDeps): BrandChat {
     // Instant reply (REQ-103): a damage or payment question reads a fixed answer at once, then a person replies.
     hold: HOLD,
     faqs: faqsFrom([...HOME_FAQ, ...MORE_FAQ]),
+    // the services as cards (REQ-136). No price: a quote is written by staff.
+    async items({ text, passed }) {
+      const words = browseWords(text);
+      if (!words) return null;
+      const cards = (words.length ? matching(SERVICE_PAGES, words, (s) => `${s.name} ${s.shortName} ${ALSO[s.slug] ?? ''}`) : SERVICE_PAGES)
+        .map((s) => ({ id: s.slug, name: s.name, meta: s.description, href: `/services/${s.slug}`, photo: s.heroImage }));
+      const left = cards.filter((c) => !passed.includes(c.id));
+      return cards.length ? { cards: left.length ? left : cards, reply: 'We do these. Ask about one and we send a free quote.' } : null;
+    },
     tools: {
       list_services: { description: 'Lists the services CleanGuys offers. No args.', run: async () => ({ ok: true, note: `Services: ${serviceNames}.` }) }
     },

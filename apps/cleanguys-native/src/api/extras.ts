@@ -1,12 +1,13 @@
 // The site-wide widgets' API (server: src/features/mobile/slices/public.ts): live chat, the cookie choice, the referral
 // prefill of the subcontractor application, and Guide me. Pure TypeScript (no React Native import), so it runs under node --test.
 import type { Flow } from '@almash/kit/guide-me';
+import type { ChatUi } from '@almash/kit/chat/use-chat-ui';
 import type { Answer, Api } from '../api.ts';
 
 // ---- live chat (the kit ChatWidget's words, states and merge rules) ----------------------------------------------------
 export type Sender = 'visitor' | 'ai' | 'staff' | 'system';
-export interface Msg { id: number; sender: Sender; body: string; staff?: string | null }
-export interface Poll { ok: boolean; error?: string; number?: string; status?: string; staff_typing?: boolean; has_contact?: boolean; agent?: string | null; token?: string; messages?: Msg[] }
+export interface Msg { id: number; sender: Sender; body: string; staff?: string | null; ui?: ChatUi | null }
+export interface Poll { ok: boolean; error?: string; number?: string; status?: string; staff_typing?: boolean; has_contact?: boolean; agent?: string | null; token?: string; messages?: Msg[]; choices?: string[]; greeting?: string | null; liked?: string[]; passed?: string[] }
 export interface ChatState { token: string | null; msgs: Msg[]; status: string; agent: string | null; typing: boolean; hasContact: boolean; last: number; unread: number }
 export const CHAT = {
   brand: 'CleanGuys', placeholder: 'Write a message', launch: 'Chat', close: 'Close', person: 'Talk to a person', send: 'Send', save: 'Save',

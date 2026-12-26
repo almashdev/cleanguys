@@ -34,6 +34,15 @@ test('a staff list is found, filtered and sorted, and the sort is there on the n
   await expect(rows.first()).toContainText('Listed Person 01');
 });
 
+test('words typed before the page is ready still filter the list (a slow phone)', async ({ page }) => {
+  await signInAs(page, 'sales');
+  await page.route(/\/_next\/static\/.*\.js/, async (r) => { await new Promise((ok) => setTimeout(ok, 1000)); await r.continue(); });
+  await page.goto('/staff/leads?status=lost', { waitUntil: 'commit' });
+  const list = page.locator('[data-list="leads"]');
+  await list.getByTestId('list-find').fill('person 01');
+  await expect(list.locator('tbody tr:visible')).toHaveCount(1);
+});
+
 test('a page with its own search has that one only', async ({ page }) => {
   sql(`insert into public.cleanguys_customers (email, name) select 'listcust' || n || '@example.test', 'Listed Client ' || n from generate_series(1, 9) n on conflict do nothing`);
   await signInAs(page, 'admin');
