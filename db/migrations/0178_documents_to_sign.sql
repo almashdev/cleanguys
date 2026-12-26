@@ -1,4 +1,4 @@
--- 0175 Documents to sign (REQ-112; reference platform REQ-1339). Staff upload any PDF, mark what is to be filled in, and send it to
+-- 0178 Documents to sign (REQ-112; reference platform REQ-1339). Staff upload any PDF, mark what is to be filled in, and send it to
 -- one or more people. Each gets a private link, reads, fills in, agrees and signs, on a phone or a computer. When the last one has
 -- signed, everyone gets the signed PDF with its certificate. The service agreement of a quote and the agreement of a
 -- subcontractor stay as they are. The tables, the rules and the evidence come from the kit (sign-docs). Sales, Dispatch and Finance
@@ -701,4 +701,4 @@ do $$ declare f regprocedure; t text; begin
   end loop;
   foreach t in array array['sign_doc', 'sign_doc_signer', 'sign_doc_mail', 'sign_doc_notice', 'sign_doc_signature'] loop execute format('revoke all on app.%I from public, anon, authenticated, service_role', t); end loop;
 end $$;
-update app.schema_marker set version = 175, applied_at = now();
+update app.schema_marker set version = 178, applied_at = now();
