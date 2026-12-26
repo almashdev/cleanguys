@@ -10,7 +10,7 @@ test('a client sees each open amount, pays one, and a price change follows them'
     insert into public.cleanguys_customers (name, email, phone, address, city) values ('Olive ${t}', '${client}', '+14165550123', '1 Test Lane', 'Oakville') returning id into c;
     insert into public.cleanguys_jobs (job_number, customer_id, customer_email, status, service_address, service_type, scheduled_date, quoted_amount_cad, final_amount_cad)
       select '${t}-' || x.k, c, '${client}', 'completed', '{"line1":"1 Test Lane","city":"Oakville"}', x.s, (now() at time zone 'America/Toronto')::date - 2, x.p, x.p
-      from (values ('A', 'window_cleaning', 200), ('B', 'gutter_cleaning', 113)) x (k, s, p);
+      from (values ('A', 'window_cleaning', 200), ('B', 'gutter_cleaning', 226)) x (k, s, p);
     for j in select id from public.cleanguys_jobs where job_number like '${t}-%' loop perform app.invoice_make(jsonb_build_object('job_id', j)); end loop;
   end $$`);
   const job = sql(`select id from public.cleanguys_jobs where job_number = '${t}-B'`);
@@ -19,7 +19,7 @@ test('a client sees each open amount, pays one, and a price change follows them'
   await signInClient(page, client);
   await page.goto('/account');
   await expect(page.getByTestId('owed').getByRole('listitem')).toHaveCount(2);
-  await expect(page.getByTestId('owed-total')).toHaveText('Total $313.00');
+  await expect(page.getByTestId('owed-total')).toHaveText('Total $426.00');
   await expect(page.getByTestId('owed').getByRole('link', { name: 'Pay $200.00' })).toBeVisible();
   await expectAccessible(page, 'the account with two open amounts');
 
@@ -27,16 +27,16 @@ test('a client sees each open amount, pays one, and a price change follows them'
   await page.goto(`/account/jobs/${job}`);
   await expect(page.getByTestId('owed').getByRole('listitem')).toHaveCount(1);
   await expectAccessible(page, 'a job with an open amount');
-  await page.getByTestId('owed').getByRole('link', { name: 'Pay $113.00' }).click();
+  await page.getByTestId('owed').getByRole('link', { name: 'Pay $226.00' }).click();
   await page.waitForURL(/\/invoice\//);
   const invoice = new URL(page.url()).pathname;
   const other = await page.context().newPage();
   await other.goto(invoice);
-  await page.getByRole('button', { name: /^Pay \$113\.00/ }).click();
+  await page.getByRole('button', { name: /^Pay \$226\.00/ }).click();
   await page.waitForURL(/\/pay\//);
   await page.getByRole('button', { name: /^Pay \$/ }).click();
-  await expect(page.getByTestId('paid')).toContainText('Paid: $113.00');
-  await other.getByRole('button', { name: /^Pay \$113\.00/ }).click();
+  await expect(page.getByTestId('paid')).toContainText('Paid: $226.00');
+  await other.getByRole('button', { name: /^Pay \$226\.00/ }).click();
   await expect(other.getByText(/^Paid/).first()).toBeVisible();
   await expect(other.getByRole('button', { name: /^Pay \$/ })).toHaveCount(0);
   await other.close();
