@@ -22,7 +22,7 @@ export default async function Payouts() {
   const done = d.rows.filter((r) => r.status !== 'waiting' && r.status !== 'held');
   return (
     <>
-      <PageTitle title="Payouts" sub={`Finance approve up to ${dollars(d.limit_cents)}, an Admin above it. An open problem holds a payout.`} />
+      <PageTitle title="Payouts" sub={`Finance approve up to ${dollars(d.limit_cents)}, an Admin above it. An open problem or major flag holds a payout.`} />
       <div className="space-y-6">
         <Card title={`${waiting.length} to decide`}>
           {waiting.length === 0 ? <Empty>Nothing waiting.</Empty> : (
