@@ -38,6 +38,19 @@ A To-do opens by itself when a request arrives and closes by itself when it is h
 
 > Watch out: An overdue To-do is marked overdue and counted on **Overview**. Work those first.
 
+## Find, filter and sort a list {#lists}
+> blurb: The tools above each list, and the sort that stays yours.
+
+A list with 8 rows or more has tools above it.
+
+1. Type in **Find in this list** to keep only the rows with those words. Jobs, Clients and Gift cards have their own search instead: it looks at every record.
+2. Pick a value in a filter, such as Owner or Status. The number beside each value says how many rows have it.
+3. Change the order with the last box: **Newest first**, **Oldest first** or **A to Z**. The site remembers it for you, on every device.
+4. Press **Show all** to clear the filters. They stay on this device until you do.
+5. A long list opens with 50 rows. Press the line at the foot of the list to see the rest.
+
+> Good to know: when the line above a list says that only the first rows are loaded, older ones exist. Use **Search** in the menu to find those.
+
 ## Read your alerts {#alerts}
 > blurb: New requests, waiting leads and hot visitors.
 
@@ -144,7 +157,7 @@ A client can ask for a closed quote again with one tap. You get a To-do: reopen 
 
 CleanGuys does no work in house: every job is done by a subcontractor company. **Subcontractors** lists them, newest first, with a filter for **Applications**, **Setting up**, **Active** and **Paused**. Sales and Finance can read it; Dispatch answer.
 
-1. A new application opens a To-do. Open the company and press **Approve to onboard**, or write the reason and press **Decline**. Either way the company is emailed.
+1. A company applies on the public page **Become a subcontractor**, which opens a To-do. Open the company and press **Approve to onboard**, or write the reason and press **Decline**. Either way the company is emailed.
 2. An approved company signs in to its own portal and finishes five steps: business details, services and areas, insurance proof, WSIB proof, a bank account for payouts and the agreement signed online. The onboarding card shows which are left.
 3. Each uploaded document opens a To-do. Press **Open the file**, check the name and the expiry date, then **Approve**, or write what to fix and press **Send back**.
 4. When every step is done the company becomes active by itself and starts getting offers.

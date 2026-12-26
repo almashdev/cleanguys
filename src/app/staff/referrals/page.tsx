@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { ActionForm } from '@/features/staff/ActionForm';
 import { CopyTag } from '@/features/checks/CopyTag';
 import { Card, Empty, PageTitle, Pill, when } from '@/features/staff/ui';
+import { Listed } from '@almash/kit/list/listed';
 import { door, Refusal } from '@/lib/db';
 import { dollars } from '@/lib/money';
 import { addReferralPartner, changeReferralPartner, prepareReferralPayout } from '@/server/actions/referrals';
@@ -24,7 +25,7 @@ export default async function Referrals({ searchParams }: { searchParams: Promis
   const sales = me.role === 'sales' || me.role === 'admin', finance = me.role === 'finance' || me.role === 'admin', o = d.one;
   return (
     <>
-      <PageTitle title="Referral partners" sub={`Realtors, property managers and cleaners who send clients. They earn ${d.rate_bp / 100}% of a new client's job before tax, once it is done and paid.`} />
+      <PageTitle title="Referral partners" sub={`They earn ${d.rate_bp / 100}% of a new client's job before tax, once it is done and paid.`} />
       <div className="space-y-6">
         {o ? (
           <Card title={o.name} action={<Pill value={o.active ? 'active' : 'paused'} />}>
@@ -44,10 +45,10 @@ export default async function Referrals({ searchParams }: { searchParams: Promis
             </div>
           </Card>) : id ? <Empty>That partner was not found.</Empty> : null}
         <Card title={`Partners (${d.rows.length})`}>
-          {d.rows.length ? <ul className="divide-y divide-slate-100 text-sm" data-testid="referral-list">{d.rows.map((r) => (
+          {d.rows.length ? <Listed id="referral-partners" filters={['Kind', 'Status']} by={d.rows.map((r) => ({ Name: r.name, Kind: KIND[r.kind], Status: r.active ? 'Active' : 'Paused' }))}><ul className="divide-y divide-slate-100 text-sm" data-testid="referral-list">{d.rows.map((r) => (
             <li key={r.id}><Link href={`/staff/referrals?id=${r.id}`} aria-current={r.id === id ? 'true' : undefined} className="flex min-h-11 flex-wrap items-center justify-between gap-x-4 gap-y-1 py-3 hover:underline">
               <span><span className="font-semibold">{r.name}</span> · {KIND[r.kind]} · {r.code}{r.active ? '' : ' · paused'}</span>
-              <span>{r.leads === 1 ? '1 lead' : `${r.leads} leads`} · {r.jobs === 1 ? '1 paid job' : `${r.jobs} paid jobs`} · owed <span className="font-semibold">{signed(r.owed_cents)}</span></span></Link></li>))}</ul> : <Empty>No partner yet. Add the first one below.</Empty>}
+              <span>{r.leads === 1 ? '1 lead' : `${r.leads} leads`} · {r.jobs === 1 ? '1 paid job' : `${r.jobs} paid jobs`} · owed <span className="font-semibold">{signed(r.owed_cents)}</span></span></Link></li>))}</ul></Listed> : <Empty>No partner yet. Add the first one below.</Empty>}
         </Card>
         {sales ? <Card title="Add a partner">
           <p className="mb-3 text-sm text-slate-700">Add someone who agreed to take part. They get their link, code and private page by email.</p>

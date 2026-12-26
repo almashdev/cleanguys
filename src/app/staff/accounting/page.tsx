@@ -26,7 +26,7 @@ export default async function Accounting({ searchParams }: { searchParams: Promi
   const acct: Record<string, string> = sp.account && /^\d{4}$/.test(sp.account) ? { account: sp.account } : {};
   return (
     <>
-      <PageTitle title="Accounting" sub="CleanGuys keeps its own books. Every payment, refund, payout, tip, card fee, chargeback and expense is posted as a balanced entry within five minutes, once. Amounts in CAD." />
+      <PageTitle title="Accounting" sub="Every payment, payout, fee and expense, posted once within five minutes. Amounts in CAD." />
       <nav aria-label="Accounting views" className="mb-4 flex flex-wrap gap-2">{Object.entries(VIEWS).map(([k, label]) => (
         <Link key={k} href={`/staff/accounting?${qs(k)}`} aria-current={k === view ? 'page' : undefined} className={`inline-flex min-h-11 items-center rounded-md px-3 text-sm font-semibold ${k === view ? 'bg-slate-900 text-white' : 'border border-slate-300 bg-white text-slate-800'}`}>{label}</Link>))}</nav>
       <form method="get" action="/staff/accounting" className="mb-6 flex flex-wrap items-end gap-3">

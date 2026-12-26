@@ -2,6 +2,12 @@ import type { ReleaseNote } from '@almash/kit/whatsnew';
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the release name is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
+  { release: 'p2026-12-26-lists', date: '2026-12-26', summary: 'Every long list can be searched, filtered and sorted.',
+    items: [
+      'Everyone: a list with 8 rows or more has a box to find a row, filters such as Status, Service or Crew, and a sort.',
+      'Your sort stays yours, on every device. Your filters stay on this device until you press Show all.',
+      'A long list opens with 50 rows. Press the line at its foot to see the rest.'
+    ] },
   { release: 'p2026-12-26d', date: '2026-12-26', summary: 'Say it instead of typing it, in the phone app.',
     items: [
       'Everyone: under each long box in the app, press Speak instead of typing and read the words before you save. This needs the next version from the store.',

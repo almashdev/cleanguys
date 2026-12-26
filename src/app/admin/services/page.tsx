@@ -4,6 +4,7 @@ import { adminServices } from '@/features/admin/legacy';
 import { QuoteRates, type QuoteRate } from '@/features/admin/QuoteRates';
 import { ActionForm } from '@/features/staff/ActionForm';
 import { Empty, PageTitle, Pill } from '@/features/staff/ui';
+import { Listed } from '@almash/kit/list/listed';
 import { door } from '@/lib/db';
 import { dollars } from '@/lib/money';
 import { saveDeskService } from '@/server/actions/admin-desk';
@@ -18,7 +19,7 @@ export default async function AdminServicesPage() {
     <>
       <PageTitle title={C.title} sub={C.sub} />
       {rows.length ? (
-        <ul className="space-y-4" data-testid="desk-services">{rows.map((s) => (
+        <Listed id="desk-services" filters={['Status']} by={rows.map((s) => ({ Service: s.name, Status: s.active ? C.active : C.inactive }))}><ul className="space-y-4" data-testid="desk-services">{rows.map((s) => (
           <li key={s.id} className="rounded-xl border border-slate-200 bg-white p-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-base font-bold text-slate-900">{s.name}</h2><Pill value={s.active ? C.active : C.inactive} />
@@ -34,7 +35,7 @@ export default async function AdminServicesPage() {
                 </ActionForm>
               </div>
             </details>
-          </li>))}</ul>
+          </li>))}</ul></Listed>
       ) : <Empty>{C.empty}</Empty>}
       <div className="mt-6"><QuoteRates rates={rates} /></div>
     </>

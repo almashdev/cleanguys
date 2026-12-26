@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { BUG_SEVERITY_LABEL, BUG_STATUS_LABEL } from '@almash/kit/bug-report';
 import { Card, Empty, PageTitle, Pill, when } from '@/features/staff/ui';
+import { Listed } from '@almash/kit/list/listed';
 import { server } from '@/lib/db';
 import { requireStaff } from '@/server/session';
 import { COPY } from '@/features/staff-ops/copy';
@@ -62,9 +63,9 @@ export default async function BugReports({ searchParams }: { searchParams: Promi
     <>
       <PageTitle title={COPY.bugReports.title} sub={admin ? COPY.bugReports.subAdmin : COPY.bugReports.subStaff} />
       <Card title={`${r.reports.length} reports`}>
-        {r.reports.length ? <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Bug reports"><table className="rows-on-phone w-full text-sm"><thead><tr className="text-left"><th className="p-2">Report</th><th className="p-2">How bad</th><th className="p-2">What happened</th><th className="p-2">Status</th><th className="p-2">Sent</th></tr></thead><tbody>
+        {r.reports.length ? <Listed id="bug-reports" order="newest" filters={['How bad', 'Status', 'By']} by={r.reports.map((b) => ({ Report: b.number, Sent: when(b.created_at), 'How bad': BUG_SEVERITY_LABEL[b.severity], Status: b.status, By: b.reporter?.name }))}><div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Bug reports"><table className="rows-on-phone w-full text-sm"><thead><tr className="text-left"><th className="p-2">Report</th><th className="p-2">How bad</th><th className="p-2">What happened</th><th className="p-2">Status</th><th className="p-2">Sent</th></tr></thead><tbody>
           {r.reports.map((b) => <tr key={b.id} className="border-t border-slate-100"><td className="p-2"><Link href={`/staff/bug-reports?id=${b.id}`} className="font-semibold underline" data-guide="bug-report-row">{b.number}</Link></td><td className="p-2" data-th="How bad">{BUG_SEVERITY_LABEL[b.severity]}</td><td className="break-words p-2">{b.happened}</td><td className="p-2"><Pill value={b.status} /></td><td className="whitespace-nowrap p-2" data-th="Sent">{when(b.created_at)}</td></tr>)}
-        </tbody></table></div> : <Empty>{COPY.bugReports.empty}</Empty>}
+        </tbody></table></div></Listed> : <Empty>{COPY.bugReports.empty}</Empty>}
       </Card>
     </>
   );
