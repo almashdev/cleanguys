@@ -38,7 +38,7 @@ export async function hands({ kind, id, demo, out, people, photo, sim, duo, open
     const stored = async () => {
       const { store } = await (await fetch(`${demo}/__person?who=crew`)).json();
       const r = await fetch(`${SITE}/crew/job-page/${crewJob.split('/').pop()}`, { headers: { authorization: `Bearer ${store['cleanguys.token.crew']}` } });
-      return (await r.json()).job.photos.length;
+      const { data } = await r.json(); if (!data?.job) throw new Error(`the site did not show the job: ${r.status}`); return data.job.photos.length;
     };
     const before = await stored(); await become('crew');
     try { sim('addmedia', id, photo); } catch { console.log('photo: simctl could not add ours, one of the phone\'s own sample photos is sent'); }
@@ -63,7 +63,7 @@ export async function hands({ kind, id, demo, out, people, photo, sim, duo, open
   for (const tone of ['light', 'dark']) {
     await dress(tone);
     await step(`form ${tone}`, async () => { await become('client'); await open('account/request'); finger(['type', 'Notes (optional)', 'The gate is on the left side', `form-${tone}`]); });
-    await step(`chat ${tone}`, async () => { await become('client'); await open('account/settings'); finger(['tap', 'Chat'], ['wait', 2], ['type', 'Write a message', 'Do you clean gutters in winter', `chat-${tone}`], ['tap', 'Send'], ['wait', 4], ['shot', `chat-${tone}-answer`]); });
+    await step(`chat ${tone}`, async () => { await become('client'); await open('account/settings'); finger(['tap', 'Chat'], ['wait', 2], ['type', 'Your message', 'Do you clean gutters in winter', `chat-${tone}`], ['tap', 'Send'], ['wait', 4], ['shot', `chat-${tone}-answer`]); });
     let was = null; for (const [who, page] of LISTS) await step(`${page} ${tone}`, async () => { if (who !== was) await become(who); was = who; await open(page); finger(['shot', `list-${tone}-${page.replace(/\W/g, '_')}`]); });
   }
   if (kind === 'duo') {
