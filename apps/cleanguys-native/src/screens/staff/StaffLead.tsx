@@ -65,6 +65,7 @@ export function StaffLead({ params }: ScreenProps) {
           ['Email', l.email ? <Button kind="quiet" title={l.email} onPress={() => Linking.openURL(`mailto:${l.email}`)} /> : 'Not given'],
           ['City', [l.city, l.postal].filter(Boolean).join(', ') || 'Not given'],
           ['Service area', l.in_service_area === true ? 'Inside' : l.in_service_area === false ? 'Outside the service area' : 'Not known yet'], ...(l.rewards ? [['Rewards', staffTierLine(l.rewards)] as [string, string]] : [])]} />
+        {!l.email && (me?.role === 'sales' || me?.role === 'admin') ? <ActForm name="addLeadEmail" label="Save email address" kind="quiet" hidden={{ id: l.id }} onDone={done} fields={[{ k: 'email', label: 'Their email address', type: 'email', max: 254, need: 'their email address' }]} /> : null}
         {l.message ? <Card><P>{l.message}</P></Card> : null}
       </Section>
       {l.quote_services && (me?.role === 'sales' || me?.role === 'admin') ? (
@@ -72,7 +73,7 @@ export function StaffLead({ params }: ScreenProps) {
           {l.email ? <ActForm name="quoteLead" label="Build the quote" hidden={{ id: l.id }} onDone={(d) => { done(); if (d.id) go('StaffQuote', { id: d.id }); }} fields={[
             { k: 'service', label: 'Service', type: 'select', init: '', need: 'a service', options: [['', 'Choose a service'], ...l.quote_services.map((s) => [s.slug, s.name] as const)] },
             { k: 'property_type', label: 'Property', type: 'select', init: 'house', options: [['house', 'House'], ['townhouse', 'Townhouse'], ['condo', 'Condo'], ['commercial', 'Commercial'], ['other', 'Other']] }]} />
-            : <P>Ask for their email address first: the quote is sent by email.</P>}
+            : <P>The quote is sent by email. Save their email address above first.</P>}
           <P quiet>The quote opens as a draft. The client gets it when you send it.</P>
         </Section>) : null}
       {l.requests.map((q, i) => (
