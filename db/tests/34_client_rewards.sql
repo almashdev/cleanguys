@@ -168,18 +168,17 @@ insert into app.job_issue (job_id, by_kind, kind, body) values (test.id('gj:upse
 insert into public.cleanguys_quotes (customer_email, status, site_id) values ('partner@greet.example', 'accepted', test.id('fleet:a'));
 select test.eq('only a client who owes nothing and has no open complaint: no staff, no test address, no client of a partner only',
   (select string_agg(email, ',' order by email) from app.greeting_people() where email like '%greet.example' or email = 'gtest@example.test'), 'ana@greet.example,cap@greet.example,nora@greet.example');
-select test.eq('it is off as it ships, with no points', app.greeting_list() #>> '{settings,enabled}' || ':' || (app.greeting_list() #>> '{settings,points}'), 'false:0');
+select test.eq('it is on (0207), with no points', app.greeting_list() #>> '{settings,enabled}' || ':' || (app.greeting_list() #>> '{settings,points}'), 'true:0');
+update app.greeting_settings set enabled = false where id;
 select test.throws('Sales cannot change it', $$select pg_temp.d('rs', 'admin_do', 'greeting_save', '{"enabled":true}')$$, 'administrators');
 select test.throws('a discount over the limit is refused in plain words', $$select pg_temp.d('ra', 'admin_do', 'greeting_save', '{"discount_bps":5000}')$$, 'outside its limits');
 select pg_temp.d('ra', 'admin_do', 'greeting_save', '{"enabled":true}');
 select test.eq('the audit log keeps the values before and after', (select (detail #>> '{old,enabled}') || '>' || (detail #>> '{new,enabled}') from app.audit_log where action = 'greeting_save' order by id desc limit 1), 'false>true');
 create temp table gt as select '2027-07-01 12:00-04'::timestamptz as t;
 select app.text_stops_set('[]');   -- the hub sent the STOP list: greetings wait for it (0178)
-select test.eq('no mailing address and offer emails off: nothing opens', app.greeting_open((select t from gt)) || ':' || (select count(*) from app.greeting_run), 'held:0');
+select test.eq('no mailing address: nothing opens', app.greeting_open((select t from gt)) || ':' || (select count(*) from app.greeting_run), 'held:0');
 update app.settings set value = '"1 Test Street, Toronto"' where key = 'mailing_address';
-select test.eq('the address alone opens nothing', app.greeting_open((select t from gt)) || ':' || (select count(*) from app.greeting_run), 'held:0');
-update app.settings set value = 'true' where key = 'marketing_on';
-select app.greeting_open((select t from gt));
+select test.ok('the address is enough: Send offer emails is another switch (0207)', app.greeting_open((select t from gt)) like 'canada_day: %' and not app.setting_bool('marketing_on', false));
 -- half of the day's sending limit is kept for sign-in links, invoices and job notices
 create function pg_temp.mail_today() returns integer language sql as $$ select count(*)::integer from app.notification_outbox where status = 'queued' and send_after < date_trunc('day', now()) + interval '1 day' or status = 'sent' and provider = 'ses' and sent_at >= date_trunc('day', now()) $$;
 create temp table cap0 as select value from app.settings where key = 'ses_daily_cap';
@@ -199,11 +198,18 @@ select test.eq('only who agreed is greeted, with the code and no points', (selec
 select test.ok('each email has its one-click unsubscribe link and the mailing address', (select bool_and(r ->> 'unsubscribe' ~ '/api/unsubscribe\?t=[0-9a-f-]{36}$' and r ->> 'mailing_address' = '1 Test Street, Toronto') from gn));
 create function pg_temp.gq() returns text language sql as $$ select public.server('greeting_queue', (select jsonb_build_object('run', r ->> 'run_id', 'email', r ->> 'email', 'subject', 'Happy Canada Day', 'html', '<p>Hi</p>', 'text', 'Hi', 'unsubscribe', r ->> 'unsubscribe') from gn where r ->> 'email' = 'ana@greet.example'))::text $$;
 select test.eq('queued once, never twice', pg_temp.gq() || ':' || pg_temp.gq(), 'true:false');
+-- Send offer emails is off: the greeting leaves, an offer email waits. Taken back after the look.
+begin;
+insert into app.notification_outbox (to_address, category, template, unsubscribe_url) values ('offer@example.test', 'marketing', 'client_birthday_code', 'https://example.test/u');
+update app.notification_outbox set status = 'suppressed' where status = 'queued' and coalesce(template, '') not in ('holiday_greeting', 'client_birthday_code');
+select string_agg(x ->> 'template', ',') as left_now from jsonb_array_elements(app.outbox_claim(50) -> 'rows') x \gset
+rollback;
+select test.eq('with offer emails off a greeting leaves and an offer waits', :'left_now', 'holiday_greeting');
 update app.notification_outbox set created_at = now() - interval '1 day' where template = 'holiday_greeting';
-update app.settings set value = 'false' where key = 'marketing_on';
-select test.eq('with offer emails off nothing opens', public.server('greeting_open') #>> '{}', 'held');
+update app.settings set value = '""' where key = 'mailing_address';
+select test.eq('with no address nothing opens', public.server('greeting_open') #>> '{}', 'held');
 select test.eq('and what was held past its day is dropped', (select status from app.notification_outbox where template = 'holiday_greeting'), 'suppressed');
-select test.eq('switched off in between: nobody more is taken', app.greeting_tick_next(200, (select t from gt)), '[]'::jsonb);
+select test.eq('the address taken away in between: nobody more is taken', app.greeting_tick_next(200, (select t from gt)), '[]'::jsonb);
 -- the code at the quote
 select app.greeting_code('TESTDAYGIFT', 'Test Day greeting', 1000, 5000, now(), now() + interval '14 days');
 select test.eq('a name that is taken gives no code', app.greeting_code('HOLIDAY10', 'Test', 1000, 5000, now(), now() + interval '14 days'), false);
@@ -229,4 +235,8 @@ update app.settings set value = (select value from cap0) where key = 'ses_daily_
 update app.staff set email = 'ra@example.test' where id = test.id('staff:ra');
 update app.greeting_settings set enabled = false where id;
 update app.settings set value = '""' where key = 'mailing_address';
+-- a deleted account leaves the greetings too (0207)
+select test.ok('she was greeted', exists (select 1 from app.greeting_send where email = 'cap@greet.example'));
+select public.server('client_delete', '{"email":"cap@greet.example"}');
+select test.ok('deleted: no greeting row is left', not exists (select 1 from app.greeting_send where email = 'cap@greet.example'));
 update public.cleanguys_quotes set status = 'withdrawn' where customer_email = 'partner@greet.example';
