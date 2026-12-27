@@ -46,8 +46,10 @@ import XCTest
     }
   }
   private func write(_ label: String, _ words: String, _ name: String) {
-    let box = field(label); reach(box); box.tap(); wait(2)
-    let keys = app.keyboards.firstMatch; let up = keys.waitForExistence(timeout: 10); shot("\(name)-keyboard")
+    let box = field(label), keys = app.keyboards.firstMatch
+    if !box.isHittable || box.frame.maxY > app.frame.height - 30 { reach(box) } // not for the box of a sheet: a drag beside a sheet closes it
+    box.tap(); if !keys.waitForExistence(timeout: 10) { box.tap() } // the first touch on a page that is still settling can go lost
+    let up = keys.waitForExistence(timeout: 10); wait(1); shot("\(name)-keyboard")
     XCTAssertTrue(up, "\(name): no keyboard came up")
     for letter in words { app.typeText(String(letter)) }; wait(1.5); shot("\(name)-typed")
     let now = field(label), said = now.value as? String ?? ""
@@ -65,7 +67,7 @@ import XCTest
     // the phone's own picker is another program: its photos show as images named by their date
     let all = app.images.matching(NSPredicate(format: "label BEGINSWITH[c] 'Photo' OR label BEGINSWITH[c] 'Screenshot' OR identifier CONTAINS 'PXGGridLayout'"))
     let there = all.firstMatch.waitForExistence(timeout: 60); wait(3); shot("\(name)-picker"); XCTAssertTrue(there, "the photo library shows no photo")
-    let h = app.frame.height; let one = all.allElementsBoundByIndex.map { $0.frame }.first { $0.minY > h * 0.2 && $0.maxY < h * 0.9 } ?? all.firstMatch.frame
+    let h = app.frame.height; let one = all.allElementsBoundByIndex.map { $0.frame }.first { $0.width > 50 && $0.minY > h * 0.2 && $0.maxY < h * 0.9 } ?? all.firstMatch.frame // on a wide window the picker's side list has small signs named Photos
     at(one.midX, one.midY).tap(); wait(2); shot("\(name)-chosen")
     let add = app.buttons.matching(NSPredicate(format: "label == 'Add' OR label == 'Done' OR label BEGINSWITH 'Add ('")).firstMatch
     if add.waitForExistence(timeout: 5) { add.tap() }
