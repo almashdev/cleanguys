@@ -1,0 +1,8 @@
+name: Hand
+options: { bundleIdPrefix: ca.cleanguys.hand, deploymentTarget: { iOS: '17.0' } }
+settings: { GENERATE_INFOPLIST_FILE: YES, SWIFT_VERSION: '5.9' }
+targets:
+  Host: { type: application, platform: iOS, sources: [Host.swift] }
+  Hand: { type: bundle.ui-testing, platform: iOS, sources: [Hand.swift], dependencies: [{ target: Host }] }
+schemes:
+  Hand: { build: { targets: { Host: all, Hand: [test] } }, test: { targets: [Hand] } }

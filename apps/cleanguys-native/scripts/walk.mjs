@@ -278,7 +278,10 @@ const FLOWS = {
   'a client signs a quote and comes back to it to pay the deposit': ['visitor', async (t) => {
     await t.goto(`http://127.0.0.1:${STATIC}/q/${ids.quote_token}`); await press(t, /^The date you would like us to come/); await press(t, 'Next month');
     await t.getByRole('button', { name: / 6, 20\d\d$/ }).locator('visible=true').first().click(); await press(t, /^I accept the service terms/); await press(t, 'Continue to the agreement');
-    await press(t, 'Type my name only'); await t.getByLabel('Type your full name to sign').fill('Nia Test'); await press(t, /^I agree to sign/); await press(t, 'Sign the agreement'); await says(t, /^Last step: the/);
+    const pad = t.getByLabel('Signature area. Draw your signature with your finger.').locator('visible=true').first(); await pad.scrollIntoViewIfNeeded(); const b = await pad.boundingBox();
+    for (const [x, y, x2, y2] of [[0.1, 0.8, 0.3, 0.2], [0.3, 0.5, 0.9, 0.5]]) { await t.mouse.move(b.x + b.width * x, b.y + b.height * y); await t.mouse.down(); await t.mouse.move(b.x + b.width * x2, b.y + b.height * y2, { steps: 12 }); await t.mouse.up(); }
+    await t.getByLabel('Type your full name to sign').fill('Nia Test'); await press(t, /^I agree to sign/); await press(t, 'Sign the agreement'); await says(t, /^Last step: the/);
+    const held = sh('psql', ['-X', '-q', '-At', DB, '-c', 'select method from app.signature order by signed_at desc limit 1']).trim(); if (held !== 'drawn') throw new Error(`the site holds the signature as "${held}", not as drawn`);
   }],
   'a crew takes an offer and says it is on the way': ['crew', async (t) => {
     await t.goto(`http://127.0.0.1:${STATIC}/subcontractor/jobs/${ids.offer}`); await press(t, 'Accept the job'); await says(t, 'Where and when');
