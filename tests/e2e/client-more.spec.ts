@@ -186,10 +186,10 @@ test('an Admin sees the friends sent and who would get a seasonal reminder, befo
   await expect(page.getByText('Off: nothing is sent. This is who would get one.')).toBeVisible();
   await expect(page.getByTestId('season')).toContainText('Gutter Cleaning');
   await expectAccessible(page, 'Promo codes');
-  // the greetings of every holiday (0170): off, 25 of them, and a refusal keeps what was typed
+  // the greetings of every holiday (0170): on, 25 of them, and a refusal keeps what was typed
   await page.getByRole('link', { name: 'Holiday greetings' }).click();
   await expect(page.locator('.hgr__list > li')).toHaveCount(25);
-  await expect(page.locator('.hgr__state')).toHaveText('Off');
+  await expect(page.locator('.hgr__state')).toHaveText('On');
   await page.getByText('Change the gift').click();
   await expectAccessible(page, 'Holiday greetings');
   const row = page.locator('[data-holiday="canada_day"]');
