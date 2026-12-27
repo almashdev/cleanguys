@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { PanResponder, View, type LayoutChangeEvent } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { holdPage, noSwipeBack } from '@almash/kit/native-app/hold-page';
@@ -9,8 +9,9 @@ import type { ViewRef } from '../../rn-types';
 export type Strokes = Array<Array<[number, number]>>;
 const W = 1000; const H = 400; // the saved signature is on a 1000 by 400 sheet, whatever the phone's size
 
-/** Draw a signature with a finger. Strokes are kept as points on a 1000 by 400 sheet; the parent saves them with the signature. */
-export function SignaturePad({ strokes, onChange }: { strokes: Strokes; onChange: (s: Strokes) => void }) {
+/** Draw a signature with a finger. Strokes are kept as points on a 1000 by 400 sheet; the parent saves them with the signature.
+ *  A letter typed in the name below does not draw the signature again. */
+export const SignaturePad = memo(function SignaturePad({ strokes, onChange }: { strokes: Strokes; onChange: (s: Strokes) => void }) {
   const { c } = useTheme();
   const [size, setSize] = useState({ w: 300, h: 120 });
   // while the finger draws, a screen drawn late with older strokes takes no points away
@@ -49,4 +50,4 @@ export function SignaturePad({ strokes, onChange }: { strokes: Strokes; onChange
       <Button kind="quiet" title="Clear the signature" onPress={() => onChange([])} disabled={strokes.length === 0} />
     </View>
   );
-}
+});

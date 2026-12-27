@@ -49,7 +49,7 @@ import XCTest
     let box = field(label); reach(box); box.tap(); wait(2)
     let keys = app.keyboards.firstMatch; let up = keys.waitForExistence(timeout: 10); shot("\(name)-keyboard")
     XCTAssertTrue(up, "\(name): no keyboard came up")
-    app.typeText(words); wait(1.5); shot("\(name)-typed")
+    for letter in words { app.typeText(String(letter)) }; wait(1.5); shot("\(name)-typed")
     let now = field(label), said = now.value as? String ?? ""
     print("SEEN \(name): field \(now.frame), keyboard \(keys.frame), words \(said)")
     XCTAssertTrue(said.contains(words), "\(name): the words are not in the field")
