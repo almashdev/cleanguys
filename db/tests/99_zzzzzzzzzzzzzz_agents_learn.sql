@@ -53,3 +53,10 @@ select pg_temp.chatmsg('staff', :'bot', now() - interval '5 minutes') as chat \g
 select test.ok('an agent''s own chat words stop nobody', not app._agent_person_has(:'chat'));
 select pg_temp.chatmsg('staff', :'pia', now() - interval '4 minutes', :'chat');
 select test.ok('a person''s do', app._agent_person_has(:'chat'));
+
+-- the messages of a job count too
+insert into public.cleanguys_jobs (customer_email, service_address, service_type, status) values ('joan.job@example.test', '{}', 'windows', 'requested') returning id as job \gset
+insert into public.cleanguys_messages (job_id, sender_type, sender_email, message, created_at) values (:'job', 'admin', 'staff', 'We come at ten.', now() - interval '10 minutes');
+select test.ok('a person of ours wrote on the job: the agent stays silent', app._agent_person_has(:'job'));
+insert into app.agent_call (item_id, tool, hash, target, state, at) values (:'item', 'crew_message', md5('job'), :'job', 'done', now() - interval '10 minutes');
+select test.ok('a message of the agent itself is not a person''s', not app._agent_person_has(:'job'));

@@ -4,10 +4,11 @@ Before: every email to a desk became a free lead. When somebody answered a colle
 
 Now:
 
-- An email from somebody a colleague already talks to is that colleague's lead for an hour. Without an answer by then it is free, and an agent answers it: nobody waits for a person who is away.
+- An email from somebody a colleague already talks to is that colleague's lead for an hour. A To do says so. Without an answer by then it is free, and an agent answers it: nobody waits for a person who is away. It stays theirs when they answered this person on an older lead, and it is not taken from somebody else who picked it up.
 - An emailed question from somebody with something open with us, and one to the privacy desk, gets its answer and no follow-up.
 - While a colleague holds any open lead of a person, no agent follows that person up.
 
 The emails arrive when the mail worker of this domain is switched on.
 
 With it kit 0.121.2: the "Cookie choices" button no longer lies over the Chat button on a phone.
+- A job that is done and paid is no open business, so a new question of that client is followed up.

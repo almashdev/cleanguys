@@ -12,11 +12,14 @@ begin
   execute replace(d, p_old, p_new);
 end $$;
 
--- who wrote what since then: the live chats, the leads and their emails, and the texts of the shared line
+-- who wrote what since then: the live chats, the messages of a job, the leads and their emails, and the texts of the shared line
 create function app._agent_talk(p_from timestamptz) returns table (key text, ref text, email text, at timestamptz, ours boolean, body text, name text)
 language sql stable security definer set search_path = pg_catalog, pg_temp as $$
   select 'chat:' || m.id, c.id::text, lower(c.email), m.at, m.sender = 'staff', m.body, c.name from app.chat_message m join app.chat_conversation c on c.id = m.conversation_id
    where m.at > p_from and (m.sender = 'visitor' or m.sender = 'staff' and m.staff_id is not null and not exists (select 1 from app.agent_role g where g.staff_id = m.staff_id))
+  union all select 'job:' || m.id, j.id::text, lower(case when m.sender_type = 'fleet' then f.owner_email else j.customer_email end), m.created_at, m.sender_type = 'admin', m.message, case when m.sender_type = 'fleet' then f.name else k.name end
+    from public.cleanguys_messages m join public.cleanguys_jobs j on j.id = m.job_id left join public.cleanguys_fleets f on f.id = j.fleet_id left join public.cleanguys_customers k on k.id = j.customer_id
+   where m.created_at > p_from and not (m.sender_type = 'admin' and exists (select 1 from app.agent_call a where a.tool = 'crew_message' and a.target = m.job_id::text and a.state = 'done' and a.at between m.created_at - interval '1 minute' and m.created_at + interval '1 minute'))
   union all select 'lead:' || l.id, l.id::text, lower(l.email), l.created_at, false, l.message, l.name from app.lead l where l.created_at > p_from
   union all select 'in:' || m.id, l.id::text, lower(l.email), m.created_at, false, m.body, l.name from app.inbound_mail m join app.lead l on l.id = m.lead_id where m.created_at > p_from
   union all select 'mail:' || e.id, l.id::text, lower(l.email), e.sent_at, true,
@@ -29,7 +32,9 @@ $$;
 
 create function app._agent_person_has(p_target text, p_now timestamptz default now()) returns boolean
 language sql stable security definer set search_path = pg_catalog, pg_temp as $$
-  with who as (select lower(l.email) as email from app.lead l where l.id::text = p_target union select lower(c.email) from app.chat_conversation c where c.id::text = p_target)
+  with who as (select lower(l.email) as email from app.lead l where l.id::text = p_target union select lower(c.email) from app.chat_conversation c where c.id::text = p_target
+      union select lower(j.customer_email) from app.job_change h join public.cleanguys_jobs j on j.id = h.job_id where h.id::text = p_target
+      union select lower(f.owner_email) from app.job_issue i join public.cleanguys_fleets f on f.id = i.fleet_id where i.id::text = p_target)
   select coalesce((select t.ours from app._agent_talk(p_now - interval '2 hours') t
                     where t.at <= p_now and (t.ref = p_target or t.email in (select w.email from who w where w.email <> '')) order by t.at desc, t.ours limit 1), false)
 $$;

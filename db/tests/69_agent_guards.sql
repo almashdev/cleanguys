@@ -277,6 +277,7 @@ select test.eq('one look is enough', pg_temp.listed('todo:' || :'lone' || '@%'),
 -- a daily check names one record
 select test.eq('each daily check is one record', (select string_agg(w.ref, ',') from app.agent_role r, app._agent_work(r.role) w where w.source = 'routine' and (w.ref !~ '^(lead|job|todo|company):[0-9a-f-]{36}@' or cardinality(app._agent_people(w.ref)) > 2
   or exists (select 1 from regexp_matches(w.detail, '(?:lead|job|company|todo), id ([0-9a-f-]{36})', 'g') m where strpos(w.ref, m[1]) = 0))), null);
+delete from app.agent_item where source = 'routine' and source_ref like 'lead:' || :'val' || '@follow-%';   -- between 9 am and 8 pm the work list above took it already
 insert into app.agent_item (role, source, source_ref, title, detail, status, claimed_at) select 'sales', source, ref, title, detail, 'running', now() from app._agent_follow_work('sales', (((now() at time zone 'America/Toronto')::date + time '12:00') at time zone 'America/Toronto')) where ref like 'lead:' || :'val' || '@%' returning id as item \gset
 select test.ok('it opens its own lead and no other', pg_temp.use('sales', :'item', 'lead', pg_temp.j(:'val')) ? 'result' and pg_temp.use('sales', :'item', 'lead', pg_temp.j(:'hue')) ->> 'message' like 'This item is about somebody else%');
 select pg_temp.use('sales', :'item', 'facts');
