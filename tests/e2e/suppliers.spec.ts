@@ -17,6 +17,7 @@ test('the page of a company shows its step, and the first choice is offered a ne
   await steps.getByRole('button', { name: 'Email a reminder' }).click();
   await expect(page.getByText('Reminder sent.')).toBeVisible();
   expect(sql(`select count(*) from app.notification_outbox where to_address = '${email}' and template = 'subcontractor_step'`)).toBe('1');
+  await page.waitForTimeout(600); // a real second try: a press within half a second is a double press and is never sent (kit ui/one-press)
   await steps.getByRole('button', { name: 'Email a reminder' }).click();
   await expect(page.getByText(/went out in the last day/)).toBeVisible();
   await expect(page.getByRole('button', { name: 'Make it the first choice' })).toHaveCount(0);
