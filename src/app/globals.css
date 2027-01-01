@@ -4,6 +4,7 @@
 @import '@almash/kit/uploads/uploads.css';
 @import '@almash/kit/ready/ready.css';
 @import '@almash/kit/greetings/greetings.css';
+@import '@almash/kit/answers/answers.css';
 
 @custom-variant dark (&:is(.dark *));
 

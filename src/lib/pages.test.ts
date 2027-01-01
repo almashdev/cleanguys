@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { readdirSync, readFileSync } from 'node:fs';
 import { places } from '@almash/kit/places';
 import { checkMeta } from '@almash/kit/seo';
+import { answerPath, answerProblems } from '@almash/kit/answers';
+import { ANSWERS } from './answers';
 import { locations } from './locations';
 import { PAGES } from './pages';
 import { QUOTE_SERVICES } from './quote-options';
@@ -12,6 +14,7 @@ import { SITE } from './site';
 const all = [
   ...Object.values(PAGES).map((p) => ({ path: p.path as string, title: p.title as string, description: p.description as string })),
   ...services.map((s) => ({ path: `/services/${s.slug}`, title: s.metaTitle, description: s.metaDescription })),
+  ...ANSWERS.map((a) => ({ path: answerPath(a), title: a.title, description: a.description })),
   ...locations.map((l) => ({ path: `/locations/${l.slug}`, title: l.metaTitle, description: l.metaDescription }))
 ];
 describe('page metadata', () => {
@@ -22,6 +25,9 @@ describe('page metadata', () => {
     expect(new Set(all.map((p) => p.title)).size).toBe(all.length);
     expect(new Set(all.map((p) => p.description)).size).toBe(all.length);
   });
+});
+describe('answer pages (almash REQ-152)', () => {
+  it('ten, each with a whole answer, its facts and a way to act', () => { expect(ANSWERS).toHaveLength(10); expect(answerProblems(SITE, ANSWERS)).toEqual([]); });
 });
 describe('schema marker', () => {
   it('equals the highest migration number', () => {

@@ -23,7 +23,7 @@ export default function Faq() {
           </div>
         ))}
       </dl>
-      <p className="mt-12 text-lg">Still have a question? <Link href="/contact" className="text-primary underline">Contact CleanGuys</Link> or <Link href="/quote" className="text-primary underline">ask for a free estimate</Link>.</p>
+      <p className="mt-12 text-lg">See who does what, and what moves the price, in our <Link href="/answers" className="text-primary underline">answers before you book</Link>. Still have a question? <Link href="/contact" className="text-primary underline">Contact CleanGuys</Link> or <Link href="/quote" className="text-primary underline">ask for a free estimate</Link>.</p>
       <JsonLd nodes={[faq(items)]} />
     </PageShell>
   );
