@@ -14,6 +14,8 @@ import { takePhoto, takePhotos } from '../crew/files';
 // The work and the property of a quote request: one set of fields for the public form, the forms inside the pages and the
 // client's own form, with the words and the questions of the website's form. The server keeps only the answers it asked for.
 export const HOMES = [['house', 'House'], ['townhouse', 'Townhouse'], ['condo', 'Condo'], ['commercial', 'Commercial']].map(([value, label]) => ({ value: value!, label: label! }));
+/** Extra work in the details is not in a set price (the site's hasExtra). */
+export const hasExtra = (message: string): boolean => message.replace(/prize code CG[A-Z0-9]{6}/gi, '').trim() !== '';
 const EMPTY: QuoteWork = { services: [], details: {}, property_type: 'house', address: '', city: '', postal: '', preferred_date: '', access_notes: '' };
 
 /** What is typed about the work, the photos beside it, and the price range for the answers so far. */
@@ -44,10 +46,11 @@ export function ServiceTiles({ w, opt }: { w: Work; opt: QuoteOptions }) {
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>{opt.services.map((s) => {
         const yes = on.includes(s.slug);
         return (
-          <Pressy key={s.slug} label={yes ? `${s.name}, chosen` : s.name} onPress={() => w.set({ services: yes ? on.filter((x) => x !== s.slug) : [...on, s.slug] })} style={{ flexGrow: 1, flexBasis: 200 }}>
+          <Pressy key={s.slug} label={`${s.name}${s.from ? `, ${s.from}` : ''}${yes ? ', chosen' : ''}`} onPress={() => w.set({ services: yes ? on.filter((x) => x !== s.slug) : [...on, s.slug] })} style={{ flexGrow: 1, flexBasis: 200 }}>
             <View accessibilityState={{ checked: yes }} style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: space.m, paddingHorizontal: space.m, paddingVertical: space.s, borderRadius: radius.inner, borderWidth: 1, borderColor: yes ? c.ink : c.line, backgroundColor: yes ? c.surface : c.card }}>
               <View style={{ width: 24, height: 24, borderRadius: 6, borderWidth: 2, borderColor: c.ink, backgroundColor: yes ? c.ink : 'transparent', alignItems: 'center', justifyContent: 'center' }}>{yes ? <Icon name="check" size={16} color={c.onInk} /> : null}</View>
               <Text style={{ flex: 1, fontSize: type.body, color: c.text, fontWeight: yes ? '700' : '400' }}>{s.name}</Text>
+              {s.from ? <Text style={{ fontSize: type.small, color: c.text2 }}>{s.from}</Text> : null}
             </View>
           </Pressy>
         );
@@ -77,16 +80,16 @@ export function PropertyFields({ w, opt, children }: { w: Work; opt: QuoteOption
 }
 
 /** The price range, or the answers it still needs. Nothing when an Admin has set no rates. */
-export function EstimateBox({ w }: { w: Work }) {
+export function EstimateBox({ w, extra }: { w: Work; extra?: boolean }) {
   const { c } = useTheme(); const e = w.estimate;
   if (!e) return null;
-  if (!e.lines.length) return <P>{`Answer ${askWords(w.asks, e.needs)} to see a price range.`}</P>;
+  if (!e.lines.length) return <P>{`Answer ${askWords(w.asks, e.needs)} to see a price.`}</P>;
   return (
     <View accessibilityLiveRegion="polite" style={{ gap: space.xs, padding: space.l, borderRadius: radius.inner, backgroundColor: c.surface }}>
-      <Text style={{ fontSize: type.small, fontWeight: '600', color: c.text2 }}>Estimate before HST</Text>
+      <Text style={{ fontSize: type.small, fontWeight: '600', color: c.text2 }}>{e.set ? 'Your price before HST' : 'Estimate before HST'}</Text>
       <Text style={{ fontSize: type.h2, fontWeight: '700', color: c.text }}>{rangeText(e.low_cents, e.high_cents)}</Text>
       {e.lines.length > 1 ? e.lines.map((l) => <P key={l.service}>{`${l.service}: ${rangeText(l.low_cents, l.high_cents)}`}</P>) : null}
-      <P>{`This is an estimate. Your written quote is the price.${e.later.length ? ` Priced in the written quote only: ${e.later.join(', ')}.` : ''}`}</P>
+      <P>{e.set ? extra ? 'You wrote extra details, so we check the price first and send your quote by email.' : 'For an address in our area and with your email, you pick your day and sign on the next page. Nothing is booked until you sign.' : `This is an estimate. Your written quote is the price.${e.later.length ? ` Priced in the written quote only: ${e.later.join(', ')}.` : ''}`}</P>
     </View>
   );
 }

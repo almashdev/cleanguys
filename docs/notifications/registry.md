@@ -170,7 +170,7 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 - Done (Dec 25): phone alerts, and the map of what every event shows on a phone (map.json)
 - Done (Jan 1): bounces and complaints from Amazon SES reach us (`api/webhooks/ses`), stop email to the address and open a To do
 - Open: staff have no phone alerts (email and the Alerts list only)
-- Checked in code: the review request exists (`client_review_request`, 0066) next to `client_tip_thanks`. A message from the website is answered by `client_message_received` (0212); chat hand-over alerts exist (0067).
+- Checked in code: the review request exists (`client_review_request`, 0066) next to `client_tip_thanks`. A message from the website is answered by `client_message_received` (0214); chat hand-over alerts exist (0067).
 - Verified: Every brand vendors kit 0.2.1 (cleanguys 0.1.7). Kit 0.3.0 (almash packages/kit, SES for every category, no Resend) is not in any brand. PiggyBank still sends marketing through Resend only (piggybank/src/integrations/mail/index.ts:17). Fix: re-vendor 0.3.0 and apply sql/upgrade-email-ses-only.sql.tmpl per brand.
 - Verified: Texts leave through the hub gateway on the shared line in six brands (AdRunners, BuyBack, CleanGuys, Boook, Ajar, Zillions). TokenRocket and PiggyBank have no text queue. The shared Quo/Twilio line itself is REQ-065, not started: it needs the Quo key and a Twilio account from the owner, so texts cannot reach phones yet.
 - Verified: No brand has the CarmaCars staff alert rule table (who, tier, topic, enabled) or per-role routing; staff mail goes to a generic staff list.

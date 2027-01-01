@@ -11,6 +11,12 @@ export const STAFF_NOTES: ReleaseNote[] = [
       'Admin: announce a change of the terms to every crew company on Old crew list. See Emails that do not arrive on Logs.',
       'Crew companies get one email on Monday with their week. Clients get the crew and the address in their reminder, and a second one on the morning.'
     ] },
+  { release: 'p2027-01-01-book-by-service', date: '2027-01-01', summary: 'Clients can book a service with a set price by themselves.',
+    items: [
+      'Admins: under Services, a starting price with a spread of 0 is a set price. The client sees it, picks the day and signs.',
+      'You get a notice that says "Priced and sent by itself". There is nothing to price and no follow-up To do.',
+      'Every other request comes to you as before.'
+    ] },
   { release: 'p2026-12-27-greetings-on', date: '2026-12-27', summary: 'Holiday greetings are on, with a small code.',
     items: [
       'Clients who agreed to our emails get one greeting on the day of each holiday. The code works once for each client.',

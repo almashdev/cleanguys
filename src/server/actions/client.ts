@@ -1,5 +1,6 @@
 'use server';
 import { dateAnswered } from '@/features/client/labels';
+import type { SetQuote } from '@/server/capture';
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
@@ -183,12 +184,14 @@ export async function askQuote(_: ClientState, f: FormData): Promise<ClientState
   const v = (k: string, n: number) => String(f.get(k) ?? '').trim().slice(0, n);
   if (!v('service', 60)) return { ok: false, message: 'Choose a service.' };
   if (!v('address', 200)) return { ok: false, message: 'Write the address of the property.' };
+  let priced: string | null = null;
   try {
     const me = await server<{ customer: { name: string | null; phone: string | null } | null }>('client_account', { email });
-    await server('submit_quote_request', { service: v('service', 60), email, name: me.customer?.name ?? '', phone: me.customer?.phone ?? '', address: v('address', 200), city: v('city', 80),
-      preferred_date: v('preferred_date', 10), message: v('notes', 2000), path: '/account/request', source: 'account', rate_key: (await rateKey()) ?? '' });
+    const r = await server<{ quote: SetQuote | null }>('submit_quote_request', { service: v('service', 60), email, name: me.customer?.name ?? '', phone: me.customer?.phone ?? '', address: v('address', 200), city: v('city', 80),
+      preferred_date: v('preferred_date', 10), message: v('notes', 2000), path: '/account/request', source: 'account', verified: true, rate_key: (await rateKey()) ?? '' });
+    priced = r.quote?.token ?? null;
   } catch (e) { return { ok: false, message: showable(e) }; }
-  redirect('/account?requested=true');
+  redirect(priced ? `/q/${priced}` : '/account?requested=true');
 }
 export async function askChange(_: ClientState, f: FormData): Promise<ClientState> {
   const email = await mine();

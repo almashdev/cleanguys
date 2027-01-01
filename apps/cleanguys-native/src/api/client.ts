@@ -48,7 +48,7 @@ export interface PartnerView { first_name: string; code: string; link: string; a
 export type AskKey = 'storeys' | 'property' | 'yard' | 'driveway' | 'load';
 export interface Ask { key: AskKey; label: string; options: Array<{ value: string; label: string }> }
 export type Details = Partial<Record<AskKey, string>>;
-export interface Estimate { lines: Array<{ service: string; low_cents: number; high_cents: number }>; low_cents: number; high_cents: number; needs: AskKey[]; later: string[] }
+export interface Estimate { lines: Array<{ service: string; low_cents: number; high_cents: number }>; low_cents: number; high_cents: number; needs: AskKey[]; later: string[]; set?: boolean }
 export interface QuoteView {
   gift_cents?: number; gift_ok?: boolean; asked_again: boolean; day_passed: boolean; told: boolean;
   number: string; status: string; name: string | null; service: string; address: { line1?: string; city?: string; postal?: string } | null; open: boolean; min_date: string; chosen_date: string | null; preferred_date: string | null;
@@ -80,7 +80,7 @@ export type GuideBlock =
   | { t: 'flow'; items: Array<{ title: string; detail: string }> }
   | { t: 'table'; head: string[]; rows: string[][] }
   | { t: 'img'; src: string; alt: string; phone: boolean; caption: string };
-export interface QuoteOptions { services: Array<{ slug: string; name: string; asks?: AskKey[] }>; asks?: Ask[]; photos_max?: number; copy: { title: string; intro: string; trust: string[]; callTitle: string; callBody: string; offers: string }; phone: string; phone_display: string }
+export interface QuoteOptions { services: Array<{ slug: string; name: string; asks?: AskKey[]; from?: string }>; asks?: Ask[]; photos_max?: number; copy: { title: string; intro: string; trust: string[]; callTitle: string; callBody: string; offers: string }; phone: string; phone_display: string }
 /** The work and the property: the part of a quote request a signed-in client fills in too. */
 export interface QuoteWork { services: string[]; details: Details; property_type: string; address: string; city: string; postal: string; preferred_date: string; access_notes: string }
 export interface QuoteForm extends QuoteWork { name: string; phone: string; email: string; message: string; ref: string; friend: string; consent_marketing: boolean }
@@ -95,7 +95,7 @@ export function makeClientApi(call: Call) {
     emailCode: (email: string) => pub<Message>('POST', '/auth/email-code', { email }),
     emailCodeFinish: (code: string) => pub<Tokens>('POST', '/auth/email-code/finish', { code }),
     quoteOptions: () => pub<QuoteOptions>('GET', '/client/quote-options'),
-    quoteRequest: (f: QuoteForm) => pub<{ number: string; token: string; in_service_area: boolean | null; message: string }>('POST', '/client/quote-request', f),
+    quoteRequest: (f: QuoteForm) => pub<{ number: string; token: string; in_service_area: boolean | null; message: string; quote?: { token?: string; total_cents?: number } | null }>('POST', '/client/quote-request', f),
     estimate: (b: Pick<QuoteWork, 'services' | 'details' | 'property_type'>) => pub<{ estimate: Estimate | null }>('POST', '/client/estimate', b),
     friend: (code: string) => pub<{ percent: number } | null>('GET', `/client/friend/${e(code)}`),
     request: (token: string) => pub<RequestView>('GET', `/client/request/${e(token)}`),
@@ -134,7 +134,7 @@ export function makeClientApi(call: Call) {
     refer: () => me<Refer | null>('GET', '/client/refer'),
     papers: () => me<{ papers: Paper[]; labels: Labels }>('GET', '/client/papers'),
     paper: (kind: string, id: string) => me<{ filename: string; data: string }>('GET', `/client/papers/${e(kind)}/${e(id)}`),
-    accountRequest: (b: QuoteWork & { notes: string }) => me<Message & { number?: string; token?: string }>('POST', '/client/request', b),
+    accountRequest: (b: QuoteWork & { notes: string }) => me<Message & { number?: string; token?: string; quote?: { token?: string; total_cents?: number } | null }>('POST', '/client/request', b),
     profile: (b: { name: string; phone: string; address: string; city: string; texts_on: boolean; birthday?: string }) => me<Message>('POST', '/client/profile', b),
     repeat: (id: string, status: 'active' | 'paused' | 'ended') => me<Message>('POST', '/client/repeat', { id, status }),
     deleteAccount: (confirm: string) => me<Message>('POST', '/client/delete', { confirm }),
@@ -171,7 +171,7 @@ export const answersFor = (asks: readonly Ask[], d: Details): Details => Object.
 /** The answers of a request in words. */
 export const detailRows = (asks: readonly Ask[], d: Details | undefined): Array<[string, string]> => asks.flatMap((q) => { const o = q.options.find((x) => x.value === d?.[q.key]); return o ? [[q.label, o.label] as [string, string]] : []; });
 /** "$180 to $240" */
-export const rangeText = (low: number, high: number): string => { const d = (c: number) => `$${(c / 100).toLocaleString('en-CA', { minimumFractionDigits: c % 100 ? 2 : 0, maximumFractionDigits: 2 })}`; return `${d(low)} to ${d(high)}`; };
+export const rangeText = (low: number, high: number): string => { const d = (c: number) => `$${(c / 100).toLocaleString('en-CA', { minimumFractionDigits: c % 100 ? 2 : 0, maximumFractionDigits: 2 })}`; return low === high ? d(low) : `${d(low)} to ${d(high)}`; };
 /** "Answer the size of the yard to see a price range." */
 export const askWords = (asks: readonly Ask[], needs: readonly AskKey[]): string => { const l = asks.filter((q) => needs.includes(q.key)).map((q) => q.label.toLowerCase()); return l.length > 1 ? `${l.slice(0, -1).join(', ')} and ${l[l.length - 1]}` : l[0] ?? ''; };
 /** Who sent this client, from a link the app was opened with: a referral partner's code (?ref=) or a friend's (?friend=). */

@@ -108,7 +108,7 @@ export default async function JobPage({ params, searchParams }: { params: Promis
             {!j.site && j.date && ['quote_accepted', 'scheduled', 'assigned'].includes(j.status) && can('dispatch') && !j.proposals.some((d) => d.status === 'waiting') ? (
               <details className="mb-4 text-sm"><summary className="inline-flex min-h-11 cursor-pointer items-center font-semibold text-teal-800 underline">Ask the client for another day</summary>
                 <div className="mt-2"><ActionForm action={proposeDate} label="Ask the client" hidden={{ job_id: j.id }}>
-                  <label className="text-sm font-semibold">New date<input type="date" name="date" required className={input} /></label>
+                  <label className="text-sm font-semibold">New date<input type="date" name="new_date" required className={input} /></label>
                   <label className="text-sm font-semibold">Why (the client reads it)<input name="note" maxLength={500} className={`${input} w-72 max-w-full`} /></label>
                 </ActionForm></div></details>) : null}
             {j.changes.length === 0 ? <Empty>The client has not asked for a change.</Empty> : (

@@ -1,4 +1,4 @@
--- 0212: the emails people expect. Each one goes once, to the right person, and not when a switch or the person says no.
+-- 0214: the emails people expect. Each one goes once, to the right person, and not when a switch or the person says no.
 select test.suite('emails and leads');
 \ir _jobs.psql
 create function pg_temp.sent(p_code text, p_to text) returns integer language sql as $$ select count(*)::integer from app.notification_outbox where template = p_code and to_address = p_to $$;

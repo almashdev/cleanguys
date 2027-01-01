@@ -23,7 +23,7 @@ export function QuoteRates({ rates }: { rates: QuoteRate[] }) {
               <label className="w-full text-sm font-semibold sm:w-44">{text}<input name={name} defaultValue={value} inputMode="decimal" maxLength={10} className={box} />{hint ? <span className="block text-xs font-normal text-slate-700">{hint}</span> : null}</label>);
             return (
               <li key={r.slug} className="py-4" data-testid={`rate-${r.slug}`}>
-                <h3 className="mb-2 text-sm font-bold text-slate-900">{r.name} <span className={`ml-2 rounded-full px-2.5 py-0.5 text-xs font-semibold ${r.on ? 'bg-emerald-100 text-emerald-900' : 'bg-slate-200 text-slate-800'}`}>{r.on ? C.on : C.off}</span></h3>
+                <h3 className="mb-2 text-sm font-bold text-slate-900">{r.name} <span className={`ml-2 rounded-full px-2.5 py-0.5 text-xs font-semibold ${r.on ? 'bg-emerald-100 text-emerald-900' : 'bg-slate-200 text-slate-800'}`}>{r.on ? (r.spread_pct === 0 ? C.set : C.on) : C.off}</span></h3>
                 <ActionForm action={saveQuoteRate} label={C.save} tone="quiet" hidden={{ slug: r.slug }}>
                   {field('base', C.base, dollars(r.base_cents), [size ? label('small') : null, r.asks.includes('storeys') ? '1 storey' : null].filter(Boolean).join(', '))}
                   {r.asks.includes('storeys') ? field('storey', C.storey, dollars(r.storey_cents), C.storeyHint) : null}
