@@ -77,11 +77,12 @@ export function DocScreen({ path }: { path: string }) {
       ListEmptyComponent={<Empty title="Nothing here yet" body="Pull down to refresh." />}
     />
   );
-  const page = <>{first?.type === 'hero' ? <HeroTitle title={first.title} /> : null}{view}</>;
+  const page = <>{first?.type === 'hero' ? <HeroTitle title={first.accent ? brand.name : first.title} /> : null}{view}</>;
   return d.brand ? <ThemeProvider theme={partnerTheme(d.brand.color, d.brand.name)}>{page}</ThemeProvider> : page;
 }
 
-/** A page that opens with a banner has its title there: the bar says it once the banner has scrolled away. */
+/** A page that opens with a banner has its title there: the bar says it once the banner has scrolled away. The home banner is a
+ *  slogan in two halves, too long for the bar, so the bar says the business name there. */
 function HeroTitle({ title }: { title: string }) { useBarTitle(title, true); return null; }
 
 /** The breadcrumb row: Home / Services / Window Cleaning. */
