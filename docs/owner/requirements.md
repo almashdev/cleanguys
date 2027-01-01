@@ -125,7 +125,7 @@
 
 ### e-Transfers find the job they pay (platform REQ-150)
 - Status: in progress
-- Proof: db/migrations/0221_etransfer_match.sql (bank_receipt, payment_fix, etransfer_declined), src/app/staff/payments/page.tsx, src/features/staff/BankBox.tsx, src/app/pay/[token]/page.tsx, apps/cleanguys-native/src/screens/staff/StaffPayments.tsx
+- Proof: db/migrations/0223_etransfer_match.sql (bank_receipt, payment_fix, etransfer_declined), src/app/staff/payments/page.tsx, src/features/staff/BankBox.tsx, src/app/pay/[token]/page.tsx, apps/cleanguys-native/src/screens/staff/StaffPayments.tsx
 - Test: db/tests/99_zzzzzzzzzzzzzzzzzzzzzzzzzz_etransfer_match.sql, src/emails/templates.test.ts, src/features/mobile/slices/staff.test.ts
 - Asked: Jan 1 2027 (through the coordinator)
 - Rule: a bank email is recorded by itself only when the amount, the person and the open balance are beyond doubt and an owner switched it on. Everything else waits for Finance. Nothing is deleted and no money is sent. A crew company's pay never changes because of a client's corrected payment; Finance sees it first.

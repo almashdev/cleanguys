@@ -21,7 +21,7 @@ test('a client reviews a finished job from the emailed link; Sales read it on th
   await page.locator('label', { hasText: '5 stars' }).click();
   await page.getByLabel(/What should we know/).fill('Spotless gutters');
   await page.getByRole('button', { name: 'Send my review' }).click();
-  await expect(page.getByRole('status')).toContainText('Your review is saved');
+  await expect(page.getByRole('status').filter({ hasText: 'Your review is saved' })).toBeVisible();
   expect(sql(`select stars || ':' || note from app.sub_rating where job_id = '${job}' and by_kind = 'client'`)).toBe('5:Spotless gutters');
 
   expect((await page.request.get('/review/00000000-0000-0000-0000-000000000000')).status()).toBe(404);

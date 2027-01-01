@@ -3,7 +3,7 @@ import { GoodToGo } from '@almash/kit/ready';
 import type { ReadyLine } from '@almash/kit/ready/model';
 import { notFound } from 'next/navigation';
 import { ActionForm } from '@/features/staff/ActionForm';
-import { Card, Empty, PageTitle, Pill, when } from '@/features/staff/ui';
+import { Card, Empty, PageTitle, Refused, Pill, when } from '@/features/staff/ui';
 import { door, Refusal } from '@/lib/db';
 import { hhmm } from '@/lib/clock';
 import { dollars, longDay } from '@/lib/money';
@@ -50,7 +50,7 @@ export default async function JobPage({ params, searchParams }: { params: Promis
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
   let j: Job | null = null;
-  try { j = await door<Job | null>(me, 'staff_read', 'job', { id }); } catch (e) { if (e instanceof Refusal) return <Empty>{e.message}</Empty>; throw e; }
+  try { j = await door<Job | null>(me, 'staff_read', 'job', { id }); } catch (e) { if (e instanceof Refusal) return <Refused why={e.message} />; throw e; }
   if (!j) notFound();
   // the day "Offer another day" put in the form; it is only saved when Dispatch press the button
   const asked = (await searchParams).day, draftDay = asked && /^\d{4}-\d{2}-\d{2}$/.test(asked) && asked !== j.date ? asked : null;

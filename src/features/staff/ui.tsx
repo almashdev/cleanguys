@@ -33,6 +33,10 @@ export function Tile({ label, value, href }: { label: string; value: number | st
   const body = <><p className={`${String(value).length > 6 ? 'text-lg leading-8 sm:text-xl xl:text-2xl' : 'text-2xl sm:text-3xl'} font-bold text-slate-900`}>{value}</p><p className="mt-1 break-words text-xs text-slate-700 sm:text-sm">{label}</p></>;
   return href ? <Link href={href} className="block rounded-xl border border-slate-200 bg-white p-3 sm:p-5 hover:border-teal-600">{body}</Link> : <div className="rounded-xl border border-slate-200 bg-white p-3 sm:p-5">{body}</div>;
 }
+/** A page the person may not open, or a refusal of the database: a title, the reason and a way back, never a bare sentence. */
+export function Refused({ why }: { why: string }) {
+  return <><PageTitle title="This page cannot be opened" /><Empty>{why} Go to <Link href="/staff" className="underline">your overview</Link> or ask an Admin.</Empty></>;
+}
 export function Empty({ children }: { children: React.ReactNode }) { return <p className="rounded-lg bg-slate-50 p-4 text-sm text-slate-700">{children}</p>; }
 export function PageTitle({ title, sub }: { title: string; sub?: string }) {
   return <header className="mb-6"><h1 className="text-2xl font-bold text-slate-900">{title}</h1>{sub ? <p className="mt-1 text-sm text-slate-700">{sub}</p> : null}</header>;

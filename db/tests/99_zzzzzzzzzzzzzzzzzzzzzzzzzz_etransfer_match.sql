@@ -1,4 +1,4 @@
--- 0221: a bank email finds what a client owes, a person decides what is not certain, and a payment is put right without touching the crew's pay.
+-- 0223: a bank email finds what a client owes, a person decides what is not certain, and a payment is put right without touching the crew's pay.
 set timezone to 'America/Toronto';
 select test.suite('e-transfer match');
 \ir _jobs.psql
@@ -305,6 +305,32 @@ select pg_temp.d('jf', 'staff_do', 'payment_fix', jsonb_build_object('payment_id
 select test.eq('taken back: only the part that is paid', pg_temp.com(), 1250::bigint);
 select pg_temp.d('jf', 'staff_do', 'payment_manual', jsonb_build_object('job_id', j, 'amount', '847.50', 'method', 'cash', 'anyway', true)) from rj;
 select test.eq('paid again: whole again', pg_temp.com(), 5000::bigint);
+
+-- a payment raised and then taken back: all of it is missing, the rise does not count against it
+select pg_temp.d('jf', 'staff_do', 'payment_fix', jsonb_build_object('payment_id', y.id, 'do', 'amount', 'amount', '500', 'reason', 'It was 500.')) from rj, app.payment y where y.reference = pg_temp.inv(rj.j) and y.status = 'succeeded';
+select pg_temp.d('jf', 'staff_do', 'payment_fix', jsonb_build_object('payment_id', y.id, 'do', 'amount', 'amount', '847.50', 'reason', 'It was all of it.')) from rj, app.payment y where y.reference = pg_temp.inv(rj.j) and y.status = 'succeeded';
+delete from app.payment_fix f using rj where f.job_id = rj.j and f.kind <> 'amount';
+delete from app.payment_fix f using rj where f.job_id = rj.j and f.new_amount_cents = 50000;
+select pg_temp.d('jf', 'staff_do', 'payment_fix', jsonb_build_object('payment_id', y.id, 'do', 'take_back', 'reason', 'It never came in.')) from rj, app.payment y where y.reference = pg_temp.inv(rj.j) and y.status = 'succeeded';
+select test.eq('a rise does not hide what was taken back', pg_temp.com(), 1250::bigint);
+-- the old and the new amount are never counted together, and never both missing
+create temp table rk as select pg_temp.due('rp2@example.test', 'Ralf Meadow') as j;
+update app.lead set referral_partner_id = rp.id from rp, rk, public.cleanguys_quotes q join app.quote_request x on x.id = q.quote_request_id where q.job_id = rk.j and lead.id = x.lead_id;
+create function pg_temp.earned() returns text language sql as $$ select count(*) || ' ' || coalesce(sum(e.cents), 0) from app.referral_earning e, rk where e.job_id = rk.j $$;
+create function pg_temp.fixk(p_amount text) returns jsonb language sql as $$ select pg_temp.d('jf', 'staff_do', 'payment_fix', jsonb_build_object('payment_id', y.id, 'do', 'amount', 'amount', p_amount, 'anyway', true, 'reason', 'Typed wrong.')) from rk, app.payment y where y.reference = pg_temp.inv(rk.j) and y.status = 'succeeded' $$;
+select pg_temp.d('jf', 'staff_do', 'payment_manual', jsonb_build_object('job_id', j, 'amount', '500', 'method', 'cash')) from rk;
+select pg_temp.fixk('600');
+select test.eq('an amount put right on a job that still owes makes no commission', pg_temp.earned(), '0 0');
+select pg_temp.fixk('847.50');
+select test.eq('the whole amount does, once', pg_temp.earned(), '1 5000');
+select pg_temp.fixk('900');
+select test.eq('and a later change of a paid job does not take it away in between', pg_temp.earned(), '1 5000');
+
+-- ---- the first reminder of a deposit a gift card paid in part
+select public.server('gift_use', jsonb_build_object('on', 'quote', 'token', (pg_temp.dq(9)).view_token, 'code', :'gc', 'amount', '100'));
+update public.cleanguys_quotes set signed_at = now() - interval '21 hours' where id = (pg_temp.dq(9)).id;
+select pg_temp.sv('job_quote_followups');
+select test.ok('it asks for what is left', (select vars ->> 'deposit' = '$182.50' and vars ->> 'paid' = '$100.00' from app.notification_outbox where template = 'client_deposit_waiting' and to_address = 'de9@example.test'));
 
 -- ---- the books: a payment on a job number
 create temp table lj as select pg_temp.booked('lj1@example.test', 10) as j;

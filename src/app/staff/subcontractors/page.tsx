@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { plainWord } from '@/features/admin/words';
-import { Card, Empty, PageTitle, Pill, when } from '@/features/staff/ui';
+import { Card, Empty, PageTitle, Refused, Pill, when } from '@/features/staff/ui';
 import { Listed } from '@almash/kit/list/listed';
 import { STATUS_WORDS, STEP_LABEL } from '@/features/subs/labels';
 import { door, Refusal } from '@/lib/db';
@@ -18,7 +18,7 @@ export default async function Subcontractors({ searchParams }: { searchParams: P
   const asked = (await searchParams).filter;
   const filter = FILTERS.some(([k]) => k === asked) ? asked! : 'all';
   let rows: Row[];
-  try { rows = await door<Row[]>(me, 'staff_read', 'subs', { filter }); } catch (e) { if (e instanceof Refusal) return <Empty>{e.message}</Empty>; throw e; }
+  try { rows = await door<Row[]>(me, 'staff_read', 'subs', { filter }); } catch (e) { if (e instanceof Refusal) return <Refused why={e.message} />; throw e; }
   return (
     <>
       <PageTitle title="Subcontractors" sub="The companies that do our jobs. Active once every onboarding step is done." />

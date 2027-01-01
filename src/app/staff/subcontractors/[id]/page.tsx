@@ -4,7 +4,7 @@ import type { Track } from '@almash/kit/steps';
 import { StepsCard } from '@almash/kit/steps/StepsCard';
 import { notFound } from 'next/navigation';
 import { ActionForm } from '@/features/staff/ActionForm';
-import { Card, Empty, PageTitle, Pill, when } from '@/features/staff/ui';
+import { Card, Empty, PageTitle, Refused, Pill, when } from '@/features/staff/ui';
 import { Listed } from '@almash/kit/list/listed';
 import { docLabel, FIRST_WORDS, FLAG_KINDS, staffFile, STATUS_WORDS, STEP_LABEL } from '@/features/subs/labels';
 import { door, Refusal } from '@/lib/db';
@@ -33,7 +33,7 @@ export default async function SubPage({ params }: { params: Promise<{ id: string
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
   let s: Sub | null;
-  try { s = await door<Sub | null>(me, 'staff_read', 'sub', { id }); } catch (e) { if (e instanceof Refusal) return <Empty>{e.message}</Empty>; throw e; }
+  try { s = await door<Sub | null>(me, 'staff_read', 'sub', { id }); } catch (e) { if (e instanceof Refusal) return <Refused why={e.message} />; throw e; }
   if (!s) notFound();
   const dispatch = me.role === 'admin' || me.role === 'dispatch';
   return (

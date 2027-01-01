@@ -212,6 +212,8 @@ describe('reads and actions', () => {
     expect((await ask('settleETransfer', { id: 'b1', do: 'record', item: 'invoice:2' })).status).toBe(400);
     expect((await ask('settleETransfer', { id: 'gone', do: 'record', item: 'invoice:1' })).status).toBe(404);
     expect((await ask('fixPayment', { job_id: 'j', payment_id: 'p1', do: 'take_back', reason: 'typed twice' })).json.data!.confirm).toMatchObject({ amount: '113.00' });
+    expect((await ask('fixPayment', { job_id: 'j', payment_id: 'p1', do: 'amount', amount: '100', reason: 'typed wrong' })).json.data!.confirm).toMatchObject({ amount: '100.00', message: 'Change the payment of $113.00 to $100.00? The client gets one email.' });
+    expect((await ask('fixPayment', { job_id: 'j', payment_id: 'p1', amount: '100', reason: 'typed wrong' })).status).toBe(400); // nothing chosen is never read as taking it back
     expect((await ask('fixPayment', { job_id: 'j', payment_id: 'p1', do: 'amount', amount: '', reason: 'typed wrong' })).status).toBe(400);
     expect((await ask('fixPayment', { payment_id: 'p3', do: 'gave_back', reason: 'sent it back' })).json.data!.confirm).toMatchObject({ amount: '50.00', message: 'Write down that $50.00 went back to the client? They get an email.' });
     expect((await ask('fixPayment', { job_id: 'j', payment_id: 'p2', do: 'take_back', reason: 'typed twice' })).status).toBe(404);

@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ActionForm } from '@/features/staff/ActionForm';
-import { Card, Empty, PageTitle, Pill, when } from '@/features/staff/ui';
+import { Card, Empty, PageTitle, Refused, Pill, when } from '@/features/staff/ui';
 import { door, Refusal } from '@/lib/db';
 import { dollars, longDay } from '@/lib/money';
 import { bookQuoteNow, reopenQuote, saveQuote, sendQuote, withdrawQuote } from '@/server/actions/staff';
@@ -32,7 +32,7 @@ export default async function QuotePage({ params }: { params: Promise<{ id: stri
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
   let q: Quote | null = null;
-  try { q = await door<Quote | null>(me, 'staff_read', 'quote', { id }); } catch (e) { if (e instanceof Refusal) return <Empty>{e.message}</Empty>; throw e; }
+  try { q = await door<Quote | null>(me, 'staff_read', 'quote', { id }); } catch (e) { if (e instanceof Refusal) return <Refused why={e.message} />; throw e; }
   if (!q) notFound();
   const editable = q.status === 'pending' || q.status === 'sent';
   const rows = [...q.lines, ...Array.from({ length: 3 }, () => null)];

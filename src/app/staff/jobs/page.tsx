@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { Card, Empty, PageTitle, Pill } from '@/features/staff/ui';
+import { Card, Empty, PageTitle, Refused, Pill } from '@/features/staff/ui';
 import { Listed } from '@almash/kit/list/listed';
 import { door, Refusal } from '@/lib/db';
 import { dollars, longDay } from '@/lib/money';
@@ -15,7 +15,7 @@ export default async function Jobs({ searchParams }: { searchParams: Promise<{ f
   const filter = FILTERS.some(([k]) => k === sp.filter) ? sp.filter! : 'unscheduled';
   const q = (sp.q ?? '').trim().slice(0, 80);
   let rows: Row[];
-  try { rows = await door<Row[]>(me, 'staff_read', 'jobs', { filter, q }); } catch (e) { if (e instanceof Refusal) return <Empty>{e.message}</Empty>; throw e; }
+  try { rows = await door<Row[]>(me, 'staff_read', 'jobs', { filter, q }); } catch (e) { if (e instanceof Refusal) return <Refused why={e.message} />; throw e; }
   return (
     <>
       <PageTitle title="Jobs" sub="A quote the client accepts lands here to schedule, with a To-do for Dispatch." />

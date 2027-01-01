@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { ActionForm } from '@/features/staff/ActionForm';
-import { Card, Empty, PageTitle, Pill, when } from '@/features/staff/ui';
+import { Card, Empty, PageTitle, Refused, Pill, when } from '@/features/staff/ui';
 import { Listed } from '@almash/kit/list/listed';
 import { door, Refusal } from '@/lib/db';
 import { dollars } from '@/lib/money';
@@ -17,7 +17,7 @@ const input = 'mt-1 block min-h-11 rounded-md border border-slate-300 bg-white p
 export default async function Payouts() {
   const me = await requireStaff('/staff/payouts');
   let d: { limit_cents: number; rows: Row[] };
-  try { d = await door(me, 'staff_read', 'sub_payouts'); } catch (e) { if (e instanceof Refusal) return <Empty>{e.message}</Empty>; throw e; }
+  try { d = await door(me, 'staff_read', 'sub_payouts'); } catch (e) { if (e instanceof Refusal) return <Refused why={e.message} />; throw e; }
   const waiting = d.rows.filter((r) => r.status === 'waiting' || r.status === 'held');
   const done = d.rows.filter((r) => r.status !== 'waiting' && r.status !== 'held');
   return (

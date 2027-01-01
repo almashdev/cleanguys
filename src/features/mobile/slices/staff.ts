@@ -347,7 +347,8 @@ export const CONFIRMS: Record<string, (me: AppStaff, p: P) => Promise<Ask>> = {
     const all = v(p, 'job_id', 40) ? (await door<{ money: { payments: Fix[] } }>(me, 'staff_read', 'job', { id: v(p, 'job_id', 40) })).money.payments : (await door<{ loose: Fix[] }>(me, 'staff_read', 'bank_receipts')).loose;
     const y = all.find((x) => x.id === v(p, 'payment_id', 40) && x.can_fix); if (!y) return fail('That payment cannot be put right here.', 'not_found', 404);
     if (v(p, 'do') === 'amount') return typed(p, (to) => `Change the payment of ${dollars(y.amount_cents)} to ${to}? The client gets one email.`);
-    return { value: echo(y.amount_cents), words: v(p, 'do') === 'move' ? `Move ${dollars(y.amount_cents)} to ${v(p, 'to', 40)}? Both clients get an email.` : v(p, 'do') === 'gave_back' ? `Write down that ${dollars(y.amount_cents)} went back to the client? They get an email.` : `Take back the payment of ${dollars(y.amount_cents)}? The client owes it again and gets an email.` };
+    const words = { move: `Move ${dollars(y.amount_cents)} to ${v(p, 'to', 40)}? Both clients get an email.`, gave_back: `Write down that ${dollars(y.amount_cents)} went back to the client? They get an email.`, take_back: `Take back the payment of ${dollars(y.amount_cents)}? The client owes it again and gets an email.` }[v(p, 'do')];
+    return words ? { value: echo(y.amount_cents), words } : fail('Choose what to do.', 'bad_request', 400);
   },
   decideRefund: async (me, p) => {
     const rows = await door<Array<{ id: string; amount_cents: number; status: string }>>(me, 'staff_read', 'approvals', {});

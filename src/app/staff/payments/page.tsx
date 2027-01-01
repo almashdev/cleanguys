@@ -4,7 +4,7 @@ import { ActionForm } from '@/features/staff/ActionForm';
 import { BankBox } from '@/features/staff/BankBox';
 import { Anyway, PaidHow } from '@/features/staff/pay-fields';
 import { PutRight } from '@/features/staff/PutRight';
-import { Card, Empty, PageTitle, Pill, when, Numbers } from '@/features/staff/ui';
+import { Card, Empty, PageTitle, Refused, Pill, when, Numbers } from '@/features/staff/ui';
 import { Listed } from '@almash/kit/list/listed';
 import { door, Refusal } from '@/lib/db';
 import { dollars, longDay } from '@/lib/money';
@@ -23,7 +23,7 @@ const HAND: Record<string, string> = { etransfer: 'e-Transfer', gift_card: 'gift
 export default async function Payments() {
   const me = await requireStaff('/staff/payments');
   let d: Data, bank: Bank;
-  try { [d, bank] = await Promise.all([door<Data>(me, 'staff_read', 'payments'), door<Bank>(me, 'staff_read', 'bank_receipts')]); } catch (e) { if (e instanceof Refusal) return <Empty>{e.message}</Empty>; throw e; }
+  try { [d, bank] = await Promise.all([door<Data>(me, 'staff_read', 'payments'), door<Bank>(me, 'staff_read', 'bank_receipts')]); } catch (e) { if (e instanceof Refusal) return <Refused why={e.message} />; throw e; }
   return (
     <>
       <PageTitle title="Payments" sub="Newest first. A past-due invoice is chased by email, then text, then a To-do." />

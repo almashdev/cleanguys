@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { expectAccessible, signInAs, sql, unique } from './helpers';
 
-// Money that comes by e-Transfer (0221): the client reads how to send it and says it is sent, Finance says it did not work, records it from
+// Money that comes by e-Transfer (0223): the client reads how to send it and says it is sent, Finance says it did not work, records it from
 // the bank's email, takes it back with a reason, and the client owes it again.
 test('an e-Transfer deposit: sent, did not work, recorded from the bank email, taken back', async ({ page, browser }, info) => {
   const tag = unique('tess'), email = `${tag}@example.test`, name = `Tess ${tag.split('-')[1]}`;

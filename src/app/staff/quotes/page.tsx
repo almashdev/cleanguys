@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { Card, Empty, PageTitle, Pill, when } from '@/features/staff/ui';
+import { Card, Empty, PageTitle, Refused, Pill, when } from '@/features/staff/ui';
 import { Listed } from '@almash/kit/list/listed';
 import { door, Refusal } from '@/lib/db';
 import { dollars } from '@/lib/money';
@@ -13,7 +13,7 @@ export default async function Quotes({ searchParams }: { searchParams: Promise<{
   const asked = (await searchParams).status;
   const status = FILTERS.some(([k]) => k === asked) ? asked! : 'open';
   let rows: Row[];
-  try { rows = await door<Row[]>(me, 'staff_read', 'quotes', { status }); } catch (e) { if (e instanceof Refusal) return <Empty>{e.message}</Empty>; throw e; }
+  try { rows = await door<Row[]>(me, 'staff_read', 'quotes', { status }); } catch (e) { if (e instanceof Refusal) return <Refused why={e.message} />; throw e; }
   return (
     <>
       <PageTitle title="Quotes" sub="Build one from a lead. A sent quote expires by itself, after one reminder." />

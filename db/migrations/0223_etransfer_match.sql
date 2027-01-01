@@ -1,4 +1,4 @@
--- 0221 e-Transfers are matched to what a client owes: by the code, then the site's AI, then a person (REQ-150).
+-- 0223 e-Transfers are matched to what a client owes: by the code, then the site's AI, then a person (REQ-150).
 -- It records by itself only when an owner turns that on. Also: a deposit can be recorded before the quote is booked, Finance says when an
 -- e-Transfer did not work, and puts a payment right, moves it or takes it back. The crew's pay never changes with it.
 -- Test: db/tests/99_zzzzzzzzzzzzzzzzzzzzzzzzzz_etransfer_match.sql.
@@ -635,6 +635,9 @@ begin
   return new;
 end $$;
 create trigger quote_deposit_over after update of status on public.cleanguys_quotes for each row when (new.status is distinct from old.status) execute function app.deposit_quote_over();
+-- the first reminder asks for what is left: a gift card may have paid a part
+select pg_temp.patch_fn('app.job_quote_followups()'::regprocedure, $old$'deposit', app.money(q.deposit_cents),$old$, $new$'deposit', app.money(app.payreq_due(q.number)), 'paid', case when app.deposit_in(q.number) > 0 then app.money(app.deposit_in(q.number)) end,$new$);
+select pg_temp.patch_fn('app.job_quote_followups()'::regprocedure, $old$expires_at > now() and not app.deposit_started(number) loop$old$, $new$expires_at > now() and not app.deposit_started(number) and app.payreq_due(number) > 0 loop$new$);
 -- part of a deposit is in: the client is asked for the rest after a day and after four, then Finance decides once
 create function app.deposit_rest_chase() returns void
 language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
@@ -788,7 +791,7 @@ select pg_temp.patch_fn('app.fleet_app(jsonb)'::regprocedure, $old$x.status = 'p
 -- a commission is for money that came in: what was taken back counts as missing until the job is paid again
 select pg_temp.patch_fn('app.referral_sync(uuid)'::regprocedure, $old$  if e.id is null then
     if j.status$old$, $new$  v_gross := v_gross + greatest(least((app.job_money(j.id) ->> 'balance_cents')::bigint,
-    (select coalesce(sum(f.amount_cents - case f.kind when 'amount' then f.new_amount_cents else 0 end), 0) from app.payment_fix f where f.job_id = j.id)), 0);
+    (select coalesce(sum(greatest(f.amount_cents - case f.kind when 'amount' then f.new_amount_cents else 0 end, 0)), 0) from app.payment_fix f where f.job_id = j.id)), 0);
   if e.id is null then
     if j.status$new$);
 -- the books: a payment written on a job number belongs to that job, not to Unallocated
@@ -908,16 +911,16 @@ begin
     if y.amount_cents > v_open then raise exception 'Only % is open on %.', app.money(v_open), coalesce(tj.job_number, tq.number) using errcode = 'P0001'; end if;
   end if;
 
-  -- the right one first, then the old one is taken back: work that was earned on a paid job is not undone in between
+  -- both change in one statement: what follows from a payment never sees the two together, and never neither of them
   v_bank := y.bank_reference;
   if v_kind in ('amount', 'move') then
     insert into app.payment (reference, party_id, kind, method, status, amount_cents, captured_cents, currency, note, recorded_by, created_at)
-    values (case v_kind when 'move' then v_to else y.reference end, case when v_kind = 'move' then coalesce(tj.customer_id, tq.customer_id, app.customer_for(tq.customer_email, tq.customer_name, tq.phone)) else y.party_id end, 'manual', y.method, 'succeeded', coalesce(v_new, y.amount_cents), coalesce(v_new, y.amount_cents), y.currency,
+    values (case v_kind when 'move' then v_to else y.reference end, case when v_kind = 'move' then coalesce(tj.customer_id, tq.customer_id, app.customer_for(tq.customer_email, tq.customer_name, tq.phone)) else y.party_id end, 'manual', y.method, 'pending', coalesce(v_new, y.amount_cents), coalesce(v_new, y.amount_cents), y.currency,
       left(case v_kind when 'move' then 'Moved from ' || coalesce(j.job_number, q.number) else 'Put right, it said ' || app.money(y.amount_cents) end || ': ' || v_reason || coalesce('. ' || y.note, ''), 500), app.actor(), y.created_at) returning * into n;
   end if;
   insert into app.payment_fix (staff_id, payment_id, new_payment_id, kind, from_ref, to_ref, job_id, to_job_id, quote_id, amount_cents, new_amount_cents, was_paid, reason)
   values (app.actor(), y.id, n.id, v_kind, y.reference, case v_kind when 'move' then v_to end, j.id, tj.id, q.id, y.amount_cents, v_new, coalesce(j.status = 'paid', false), v_reason) returning * into f;
-  update app.payment set status = 'canceled', error = left(case v_kind when 'move' then 'Moved to ' || v_to when 'amount' then 'Put right to ' || app.money(v_new) when 'gave_back' then 'Given back' else 'Taken back' end || ': ' || v_reason, 300), updated_at = now() where id = y.id;
+  update app.payment set updated_at = now(), status = case id when y.id then 'canceled' else 'succeeded' end, error = case id when y.id then left(case v_kind when 'move' then 'Moved to ' || v_to when 'amount' then 'Put right to ' || app.money(v_new) when 'gave_back' then 'Given back' else 'Taken back' end || ': ' || v_reason, 300) end where id in (y.id, n.id);
   if n.id is not null and v_bank is not null then update app.payment set bank_reference = v_bank where id = n.id; end if;
   update app.notification_outbox set status = 'suppressed' where dedupe_key = 'client_payment_receipt:' || y.id and status = 'queued';
   -- the books: what was posted is turned round today, in the open month. Somebody may have reversed it by hand already
@@ -1022,4 +1025,4 @@ begin
   end loop;
 end $$;
 
-update app.schema_marker set version = 221, applied_at = now();
+update app.schema_marker set version = 223, applied_at = now();

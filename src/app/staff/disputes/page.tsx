@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { Card, Empty, PageTitle, Pill, when } from '@/features/staff/ui';
+import { Card, Empty, PageTitle, Refused, Pill, when } from '@/features/staff/ui';
 import { Listed } from '@almash/kit/list/listed';
 import { door, Refusal } from '@/lib/db';
 import { dollars } from '@/lib/money';
@@ -12,7 +12,7 @@ const KIND: Record<string, string> = { card: 'Card dispute', etransfer_cash: 'E-
 export default async function Disputes() {
   const me = await requireStaff('/staff/disputes');
   let rows: Row[];
-  try { rows = await door<Row[]>(me, 'staff_read', 'disputes'); } catch (e) { if (e instanceof Refusal) return <Empty>{e.message}</Empty>; throw e; }
+  try { rows = await door<Row[]>(me, 'staff_read', 'disputes'); } catch (e) { if (e instanceof Refusal) return <Refused why={e.message} />; throw e; }
   return (
     <>
       <PageTitle title="Disputes" sub="Each has an evidence pack built from the job. Open a dispute from the job page." />
