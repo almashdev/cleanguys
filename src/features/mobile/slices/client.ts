@@ -11,7 +11,7 @@ import { QUOTE_ASKS, QUOTE_SERVICES } from '@/lib/quote-options';
 import { quoteExtras } from '@/server/capture';
 import { Refusal, server } from '@/lib/db';
 import { createServiceClient } from '@/lib/supabase/server';
-import { INVOICE_STATUS, JOB_STATUS, JOB_STEPS, QUOTE_STATUS } from '@/features/client/labels';
+import { dateAnswered, INVOICE_STATUS, JOB_STATUS, JOB_STEPS, QUOTE_STATUS } from '@/features/client/labels';
 import { QUOTE_COPY } from '@/features/client/quote-copy';
 import { learn } from '@/features/learn/server';
 import { dollars } from '@/lib/money';
@@ -418,8 +418,8 @@ async function handle(ctx: MobileCtx): Promise<Response> {
     case 'POST /client/jobs/:id/date': {
       if (!UUID_TOKEN.test(id)) return notFound('That job');
       if (typeof o.accept !== 'boolean' || !UUID_TOKEN.test(str(o.id, 40))) return bad('Say yes or no to the new date.');
-      return jobAnswer(ctx, () => server('job_date_answer', { email: mine, job_id: id, id: str(o.id, 40), accept: o.accept, note: str(o.note, 500) }),
-        o.accept ? 'Thank you. Your visit has moved, and the new day is on its way by email.' : 'Thank you. We call you to agree a better day.');
+      const r = await server<{ status?: string } | null>('job_date_answer', { email: mine, job_id: id, id: str(o.id, 40), accept: o.accept, note: str(o.note, 500) });
+      return done({ message: dateAnswered(r?.status) });
     }
     // the nearest days the crew is free, when the asked day is taken
     case 'POST /client/jobs/:id/free-days': {

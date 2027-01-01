@@ -5,12 +5,12 @@ import { longDay } from '@/lib/money';
 import { answerDate } from '@/server/actions/client';
 
 export interface DateAsk { id: string; new_date: string; note: string | null; ends_at: string }
-/** A new date Dispatch asked for (0209): yes or no. The booked day stays until the client says yes. */
-export function DateProposal({ job, booked, ask }: { job: string; booked: string | null; ask: DateAsk }) {
+/** A new date Dispatch asked for (0211): yes or no. The booked day stays until the client says yes. */
+export function DateProposal({ job, booked, ask }: { job: string; booked: string; ask: DateAsk }) {
   return (
     <Card title={`Can we come on ${longDay(ask.new_date)}?`}>
       <div data-testid="date-proposal" className="space-y-4 text-sm text-slate-900">
-        <p>{booked ? `Your visit is booked for ${longDay(booked)}. That day stays until you say yes.` : 'Nothing is set until you say yes.'} Please answer by {when(ask.ends_at).replace(/\.$/, '')}.</p>
+        <p>Your visit is booked for {longDay(booked)}. That day stays until you say yes. Please answer by {when(ask.ends_at).replace(/\.$/, '')}.</p>
         {ask.note ? <p className="whitespace-pre-wrap rounded-lg bg-slate-50 p-3">{ask.note}</p> : null}
         <ClientForm action={answerDate} label="Yes, that day works" hidden={{ job_id: job, id: ask.id, accept: '1' }} />
         <details><summary className="inline-flex min-h-11 cursor-pointer items-center font-semibold text-teal-800 underline">That day does not work</summary>

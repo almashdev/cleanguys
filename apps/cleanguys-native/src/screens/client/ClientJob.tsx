@@ -46,7 +46,7 @@ function Proposal({ j, d, reload }: { j: JobView; d: NonNullable<JobView['propos
   return (
     <Card>
       <H2>{`Can we come on ${longDay(d.new_date)}?`}</H2>
-      <P>{j.date ? `Your visit is booked for ${longDay(j.date)}. That day stays until you say yes.` : 'Nothing is set until you say yes.'}</P>
+      <P>{`Your visit is booked for ${longDay(j.date)}. That day stays until you say yes.`}</P>
       {d.note ? <P quiet>{d.note}</P> : null}
       <Button title="Yes, that day works" busy={act.busy} onPress={() => act.run(() => cl.jobDate(j.id, { id: d.id, accept: true }), reload)} />
       <Field label="Which days suit you? (optional)" value={note} onChangeText={setNote} maxLength={500} />

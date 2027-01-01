@@ -88,7 +88,7 @@ An active subcontractor can turn on its own booking site, in its name, logo and 
 1. **Settings** groups every value an Admin may change: the business details, email, leads and follow-up, limits, visitors, services and prices, search pages, careers, privacy and reviews. Change a value and press **Save**. Changes apply at once and are recorded in the audit log. **Send offer emails** (email) is off: birthday codes, prize reminders and seasonal reminders go only to clients who agreed, and only after you switch it on.
 2. **Logs** shows what the site did by itself, newest first: **Emails**, **Scheduled tasks**, **Site checks**, **Page errors** and **Bug reports**.
 3. **Audit** shows who did what. Entries cannot be changed or removed.
-4. **Emails that do not arrive** on **Logs** lists each address that sent our email back or marked it as spam. We stop writing to it, and a To do asks Dispatch or Sales to call the person. Works again? Press **Allow again**. An address that marked us as spam stays off.
+4. **Emails that do not arrive** on **Logs** lists each address that sent our email back or marked it as spam. We stop writing to it, and a To do asks Dispatch or Sales to call the person. Works again? Press **Allow again**. An address that marked us as spam stays off. A To do says we could not send some emails? Then the reason is on our side: open **Logs** and read it under **Emails**.
 5. **Settings** also holds the times of the newer emails: the morning reminder, the deposit reminder, how long a new date stays open, and the days before the book again email. That last one is an offer email: it goes only while offer emails are on, to people who agreed.
 
 ## Reply channels {#reply-channels}

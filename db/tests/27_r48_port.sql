@@ -151,7 +151,7 @@ update app.text_outbox set status = 'dropped' where status = 'queued' and id <> 
 select test.eq('the text is taken', jsonb_array_length(pg_temp.sv('text_claim')), 1);
 select pg_temp.sv('text_result', jsonb_build_object('outcomes', jsonb_build_array(jsonb_build_object('id', (select id from tx), 'status', 'paused', 'error', 'no credits'))));
 select test.eq('out of credits: the text falls back to its email', (select status || ':' || (outcome like '%the email of the same notice went') from app.text_outbox where id = (select id from tx)), 'fell_back:true');
-select test.ok('texts pause and every Admin is told once', (select paused_at is not null and alerted_on = current_date from app.text_line_state)
+select test.ok('texts pause and every Admin is told once', (select paused_at is not null and alerted_on = (now() at time zone 'America/Toronto')::date from app.text_line_state)
   and (select count(*) from app.alert where code = 'staff_texts_not_sending') = (select count(*) from app.staff where active and suspended_at is null and role = 'admin'));
 insert into app.text_outbox (to_phone, template, vars) values ('+14165550142', 'client_job_en_route', '{}');
 create temp table tp as select jsonb_array_length(pg_temp.sv('text_claim')) as n;

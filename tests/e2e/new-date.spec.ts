@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { expectAccessible, signInAs, signInClient, sql } from './helpers';
 
-// 0209: Dispatch asks for another day, the client says yes on the job page, and the job moves. Then what Sales and Admins got:
+// 0211: Dispatch asks for another day, the client says yes on the job page, and the job moves. Then what Sales and Admins got:
 // a request declined with a reason, the change of the terms, and the address that does not work.
 test('a new date: asked, answered, moved', async ({ page, browser }, info) => {
   const t = `ND${info.project.name.slice(0, 1).toUpperCase()}${Date.now() % 100000}`, email = `${t.toLowerCase()}@example.test`;
@@ -32,7 +32,7 @@ test('a new date: asked, answered, moved', async ({ page, browser }, info) => {
 
 test('a request declined, the terms and a bounced address', async ({ page }, info) => {
   const t = `dr${info.project.name.slice(0, 1)}${Date.now() % 100000}`;
-  sql(`select public.server('submit_quote_request', '{"service":"gutter-cleaning","email":"${t}@example.test","name":"Rae Request","city":"Ajax"}'); select public.server('mail_event', '{"events":[{"kind":"bounce","email":"${t}-gone@example.test"}]}')`);
+  sql(`select public.server('submit_quote_request', '{"service":"gutter-cleaning","email":"${t}@example.test","name":"Rae Request","city":"Ajax"}'); insert into app.notification_outbox (to_address, category, template, vars, status, sent_at) values ('${t}-gone@example.test', 'transactional', 'client_message_received', '{}', 'sent', now()); select public.server('mail_event', '{"events":[{"kind":"bounce","email":"${t}-gone@example.test"}]}')`);
   await signInAs(page, 'sales', `/staff/leads/${sql(`select lead_id from app.quote_request where email = '${t}@example.test'`)}`);
   await page.getByText('We cannot do this one', { exact: true }).click();
   await page.getByLabel('Reason (the client reads it)').fill('The roof is too steep for our ladders.');

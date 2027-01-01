@@ -49,7 +49,7 @@ export default async function ClientJob({ params }: { params: Promise<{ id: stri
       <p className="mb-2 text-sm"><Link href="/account" className="inline-flex min-h-11 items-center text-teal-800 underline">Your account</Link></p>
       <PageTitle title={j.service} sub={`Job ${j.job_number}, ${(JOB_STATUS[j.status] ?? j.status).toLowerCase()}`} />
       <div className="space-y-6">
-      {j.proposal ? <DateProposal job={j.id} booked={j.date} ask={j.proposal} /> : null}
+      {j.proposal && j.date ? <DateProposal job={j.id} booked={j.date} ask={j.proposal} /> : null}
       <OwedList rows={owed} money={dollars} day={longDay} look={OWED_LOOK} />
       <Card title="Your visit">
         <JobSteps status={j.status} />

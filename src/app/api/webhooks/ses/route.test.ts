@@ -20,7 +20,7 @@ it('is shut without a topic, and refuses what is not signed for it', async () =>
 });
 it('a fresh bounce reaches the database, an old one does not', async () => {
   expect(await send({ Type: 'Notification', Timestamp: new Date().toISOString(), Message: bounce })).toBe(200);
-  expect(m.server.mock.calls).toEqual([['mail_event', { events: [{ kind: 'bounce', email: 'gone@example.test' }] }]]);
+  expect(m.server.mock.calls).toEqual([['mail_event', { events: [{ kind: 'bounce', email: 'gone@example.test', message_id: 'm' }] }]]);
   expect(await send({ Type: 'Notification', Timestamp: new Date(Date.now() - 2 * 3_600_000).toISOString(), Message: bounce })).toBe(403);
   expect(await send({ Type: 'Notification', Message: bounce })).toBe(403);
   expect(m.server).toHaveBeenCalledTimes(1);

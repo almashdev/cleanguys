@@ -1,4 +1,5 @@
 'use server';
+import { dateAnswered } from '@/features/client/labels';
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
@@ -208,10 +209,11 @@ export async function answerDate(_: ClientState, f: FormData): Promise<ClientSta
   const email = await mine();
   if (!email) return { ok: false, message: 'Sign in again to continue.' };
   const id = String(f.get('job_id') ?? ''), accept = f.get('accept') === '1';
-  try { await server('job_date_answer', { email, job_id: id, id: String(f.get('id') ?? ''), accept, note: String(f.get('note') ?? '').slice(0, 500) }); }
+  let r: { status?: string } | null;
+  try { r = await server('job_date_answer', { email, job_id: id, id: String(f.get('id') ?? ''), accept, note: String(f.get('note') ?? '').slice(0, 500) }); }
   catch (e) { return { ok: false, message: showable(e) }; }
   revalidatePath(`/account/jobs/${id}`);
-  return { ok: true, message: accept ? 'Thank you. Your visit has moved, and the new day is on its way by email.' : 'Thank you. We call you to agree a better day.' };
+  return { ok: true, message: dateAnswered(r?.status) };
 }
 export async function cancelJob(_: ClientState, f: FormData): Promise<ClientState> {
   const email = await mine();

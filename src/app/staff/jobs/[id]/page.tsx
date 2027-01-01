@@ -105,7 +105,7 @@ export default async function JobPage({ params, searchParams }: { params: Promis
                   {d.status === 'waiting' ? <p className="text-slate-700">Open until {when(d.ends_at)}</p> : null}
                   {d.status === 'waiting' && can('dispatch') ? <div className="mt-2"><ActionForm action={withdrawDate} label="Take it back" tone="quiet" hidden={{ job_id: j.id }} /></div> : null}
                 </li>))}</ul>) : null}
-            {!j.site && ['quote_accepted', 'scheduled', 'assigned'].includes(j.status) && can('dispatch') && !j.proposals.some((d) => d.status === 'waiting') ? (
+            {!j.site && j.date && ['quote_accepted', 'scheduled', 'assigned'].includes(j.status) && can('dispatch') && !j.proposals.some((d) => d.status === 'waiting') ? (
               <details className="mb-4 text-sm"><summary className="inline-flex min-h-11 cursor-pointer items-center font-semibold text-teal-800 underline">Ask the client for another day</summary>
                 <div className="mt-2"><ActionForm action={proposeDate} label="Ask the client" hidden={{ job_id: j.id }}>
                   <label className="text-sm font-semibold">New date<input type="date" name="date" required className={input} /></label>

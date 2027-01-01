@@ -157,7 +157,7 @@ export function StaffJob({ params }: ScreenProps) {
             {d.note ? <P quiet>{d.note}</P> : null}{d.answer ? <P quiet>They wrote: {d.answer}</P> : null}
             {d.status === 'waiting' && ok('dispatch') ? <ActForm name="withdrawDate" label="Take it back" kind="quiet" hidden={{ job_id: j.id }} onDone={done} /> : null}
           </View>))}
-        {!j.site && ['quote_accepted', 'scheduled', 'assigned'].includes(j.status) && ok('dispatch') && !(j.proposals ?? []).some((d) => d.status === 'waiting') ? <ActForm name="proposeDate" label="Ask the client for another day" kind="quiet" hidden={{ job_id: j.id }} onDone={done} fields={[
+        {!j.site && j.date && ['quote_accepted', 'scheduled', 'assigned'].includes(j.status) && ok('dispatch') && !(j.proposals ?? []).some((d) => d.status === 'waiting') ? <ActForm name="proposeDate" label="Ask the client for another day" kind="quiet" hidden={{ job_id: j.id }} onDone={done} fields={[
           { k: 'date', label: 'New date', type: 'date', need: 'the new date' }, { k: 'note', label: 'Why (the client reads it)', max: 500 }]} /> : null}
         {j.changes.length === 0 ? <Empty title="The client has not asked for a change." /> : j.changes.map((c) => (
           <View key={c.id} style={{ gap: space.s }}>

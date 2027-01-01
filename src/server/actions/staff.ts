@@ -3,6 +3,7 @@ import { revalidatePath } from 'next/cache';
 import { socialDecideInput } from '@almash/kit/social/model';
 import { door, Refusal, showable, type DoorCall } from '@/lib/db';
 import type { DoorNames } from '@/lib/db/types';
+import { declinedWords } from '@/features/client/labels';
 import { staff } from '@/server/session';
 import { redirect } from 'next/navigation';
 import { requestHubCall } from '@almash/kit/comms';
@@ -21,18 +22,19 @@ import { freeTimes } from '@/server/free-times';
 /** Offered after a refusal: a button that fills these fields of the form (features/staff/ActionForm). */
 export interface FormChoice { label: string; set: Record<string, string> }
 export interface ActionState { ok: boolean; message: string; choices?: FormChoice[] }
-async function act<C extends DoorCall>(call: C, name: DoorNames[C], p: Record<string, unknown>, done: string, paths: string[]): Promise<ActionState> {
+async function act<C extends DoorCall>(call: C, name: DoorNames[C], p: Record<string, unknown>, done: string | ((r: unknown) => string), paths: string[]): Promise<ActionState> {
   const s = await staff();
   if (!s) return { ok: false, message: 'Your session has ended. Sign in again.' };
-  try { await door(s, call, name, p); } catch (e) { return { ok: false, message: showable(e) }; }
+  let r: unknown;
+  try { r = await door(s, call, name, p); } catch (e) { return { ok: false, message: showable(e) }; }
   for (const path of paths) revalidatePath(path);
-  return { ok: true, message: done };
+  return { ok: true, message: typeof done === 'string' ? done : done(r) };
 }
 const id = (f: FormData) => String(f.get('id') ?? '');
 
 export async function claimLead(_: ActionState, f: FormData) { return act('staff_do', 'lead_claim', { id: id(f) }, 'This lead is yours.', ['/staff/leads', `/staff/leads/${id(f)}`]); }
 export async function setLeadStatus(_: ActionState, f: FormData) { return act('staff_do', 'lead_status', { id: id(f), status: String(f.get('status') ?? ''), next_step: String(f.get('next_step') ?? '') }, 'Status saved.', ['/staff/leads', `/staff/leads/${id(f)}`, '/staff/todos']); }
-export async function declineRequest(_: ActionState, f: FormData) { return act('staff_do', 'quote_request_decline', { id: str(f, 'request_id'), message: str(f, 'message') }, 'Declined. The client gets your reason by email.', ['/staff/leads', `/staff/leads/${id(f)}`]); }
+export async function declineRequest(_: ActionState, f: FormData) { return act('staff_do', 'quote_request_decline', { id: str(f, 'request_id'), message: str(f, 'message') }, declinedWords, ['/staff/leads', `/staff/leads/${id(f)}`]); }
 export async function sendFinishLink(_: ActionState, f: FormData) { return act('staff_do', 'lead_finish_link', { id: id(f) }, 'Sent. Call them in two days if the request did not come.', ['/staff/leads', `/staff/leads/${id(f)}`]); }
 export async function addLeadNote(_: ActionState, f: FormData) { return act('staff_do', 'lead_note', { id: id(f), body: String(f.get('body') ?? '') }, 'Note saved.', [`/staff/leads/${id(f)}`]); }
 /** What came of a call, in one tap (kit leads/call). */
