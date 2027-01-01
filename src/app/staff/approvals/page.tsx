@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { ActionForm } from '@/features/staff/ActionForm';
-import { Card, Empty, PageTitle, Pill, when } from '@/features/staff/ui';
+import { Card, Empty, PageTitle, Refused, Pill, when } from '@/features/staff/ui';
 import { Listed } from '@almash/kit/list/listed';
 import { door, Refusal } from '@/lib/db';
 import { dollars } from '@/lib/money';
@@ -15,7 +15,7 @@ interface Ask { id: string; job_id: string; job_number: string; amount_cents: nu
 export default async function Approvals() {
   const me = await requireStaff('/staff/approvals');
   let rows: Ask[];
-  try { rows = await door<Ask[]>(me, 'staff_read', 'approvals'); } catch (e) { if (e instanceof Refusal) return <Empty>{e.message}</Empty>; throw e; }
+  try { rows = await door<Ask[]>(me, 'staff_read', 'approvals'); } catch (e) { if (e instanceof Refusal) return <Refused why={e.message} />; throw e; }
   const waiting = rows.filter((r) => r.status === 'waiting');
   const toCheck = rows.filter((r) => r.status === 'approved').length;
   return (

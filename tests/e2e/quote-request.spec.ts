@@ -86,6 +86,6 @@ test('the contact form saves a message as a lead', async ({ page }) => {
   await page.locator('#c_email').fill(email);
   await page.locator('#c_message').fill('Do you clean condo windows?');
   await page.getByRole('button', { name: 'Send message' }).click();
-  await expect(page.getByRole('status')).toContainText('We got your message');
+  await expect(page.getByRole('status').filter({ hasText: 'We got your message' })).toBeVisible();
   expect(sql(`select form from app.lead where email = '${email}'`)).toBe('contact');
 });

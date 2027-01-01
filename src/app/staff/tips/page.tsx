@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { ActionForm } from '@/features/staff/ActionForm';
-import { Card, Empty, PageTitle, when } from '@/features/staff/ui';
+import { Card, Empty, PageTitle, Refused, when } from '@/features/staff/ui';
 import { Listed } from '@almash/kit/list/listed';
 import { door, Refusal } from '@/lib/db';
 import { dollars } from '@/lib/money';
@@ -21,7 +21,7 @@ const input = 'mt-1 block min-h-11 rounded-md border border-slate-300 bg-white p
 export default async function TipsPage() {
   const me = await requireStaff('/staff/tips');
   let t: Tips;
-  try { t = await door<Tips>(me, 'staff_read', 'tips'); } catch (e) { if (e instanceof Refusal) return <Empty>{e.message}</Empty>; throw e; }
+  try { t = await door<Tips>(me, 'staff_read', 'tips'); } catch (e) { if (e instanceof Refusal) return <Refused why={e.message} />; throw e; }
   return (
     <>
       <PageTitle title="Tips" sub="Split between the salesperson and the crew. Crews get theirs on a payout, staff with pay." />

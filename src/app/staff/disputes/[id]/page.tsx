@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ActionForm } from '@/features/staff/ActionForm';
-import { Card, Empty, PageTitle, Pill, when } from '@/features/staff/ui';
+import { Card, Empty, PageTitle, Refused, Pill, when } from '@/features/staff/ui';
 import { PrintButton } from '@/features/checks/PrintButton';
 import { door, Refusal } from '@/lib/db';
 import { dollars } from '@/lib/money';
@@ -32,7 +32,7 @@ export default async function DisputePage({ params }: { params: Promise<{ id: st
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
   let p: Pack | null = null;
-  try { p = await door<Pack | null>(me, 'staff_read', 'dispute_pack', { id }); } catch (e) { if (e instanceof Refusal) return <Empty>{e.message}</Empty>; throw e; }
+  try { p = await door<Pack | null>(me, 'staff_read', 'dispute_pack', { id }); } catch (e) { if (e instanceof Refusal) return <Refused why={e.message} />; throw e; }
   if (!p) notFound();
   const c = p.case; const j = p.job;
   return (

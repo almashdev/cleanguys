@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { ActionForm } from '@/features/staff/ActionForm';
-import { Card, Empty, PageTitle, Pill, when, Numbers } from '@/features/staff/ui';
+import { Card, Empty, PageTitle, Refused, Pill, when, Numbers } from '@/features/staff/ui';
 import { Listed } from '@almash/kit/list/listed';
 import { door, Refusal } from '@/lib/db';
 import { dollars, longDay } from '@/lib/money';
@@ -16,7 +16,7 @@ const HAND: Record<string, string> = { etransfer: 'e-Transfer', gift_card: 'gift
 export default async function Payments() {
   const me = await requireStaff('/staff/payments');
   let d: Data;
-  try { d = await door<Data>(me, 'staff_read', 'payments'); } catch (e) { if (e instanceof Refusal) return <Empty>{e.message}</Empty>; throw e; }
+  try { d = await door<Data>(me, 'staff_read', 'payments'); } catch (e) { if (e instanceof Refusal) return <Refused why={e.message} />; throw e; }
   return (
     <>
       <PageTitle title="Payments" sub="Newest first. A past-due invoice is chased by email, then text, then a To-do." />
