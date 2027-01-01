@@ -22,5 +22,14 @@ select test.eq('a crawler problem is never money', (select money::text from app.
 select test.ok('the fixes are in the library', (select count(*) from app.heal_playbook where key in ('server.crawler-down', 'server.crawler-slow')) = 2);
 select test.ok('the Admin status carries the crawlers', pg_get_functiondef('app.heal_status(uuid, jsonb)'::regprocedure) like '%app.heal_crawlers()%');
 select test.ok('and the card reads the failing pages', (app.heal_crawlers() -> 'failing') @> '[{"path": "/services/x", "status": 502}]'::jsonb);
+-- a week of Google that fell under a fifth of an earlier one: told while it lasts, and not for a small site or a normal dip
+insert into app.crawler_minute (minute, engine, hits) values (date_trunc('minute', now()) - interval '16 days', 'google', 690);
+create function pg_temp.gone() returns text language sql as $$ select string_agg(p ->> 'detail', '') from jsonb_array_elements(app.heal_agent_crawl('[]'::jsonb) -> 'problems') p where p ->> 'key' = 'crawler_gone' $$;
+select test.ok('a small site is left alone', pg_temp.gone() is null);
+update app.crawler_minute set hits = 9000 where hits = 690;
+select test.ok('a site Google stopped reading is told, with both numbers', pg_temp.gone() like '% pages in the last 7 days, and 9000 in the best%');
+insert into app.crawler_minute (minute, engine, hits) values (date_trunc('minute', now()) - interval '2 days', 'google', 1800);
+select test.ok('a normal dip is not', pg_temp.gone() is null);
+delete from app.crawler_minute where hits in (1800, 9000);
 select test.eq('the table has row level security and no browser grant', (select relrowsecurity and not has_table_privilege('anon', 'app.crawler_minute', 'select') and not has_table_privilege('authenticated', 'app.crawler_minute', 'select') from pg_class where oid = 'app.crawler_minute'::regclass), true);
 select test.eq('no browser role can call the agent''s function', has_function_privilege('anon', 'app.heal_agent_crawl(jsonb, timestamptz)', 'execute') or has_function_privilege('authenticated', 'app.heal_agent_crawl(jsonb, timestamptz)', 'execute'), false);
