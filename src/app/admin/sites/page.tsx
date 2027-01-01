@@ -1,5 +1,5 @@
 import { ActionForm } from '@/features/staff/ActionForm';
-import { Card, Empty, PageTitle, Pill, when } from '@/features/staff/ui';
+import { Card, Empty, PageTitle, Refused, Pill, when } from '@/features/staff/ui';
 import { Listed } from '@almash/kit/list/listed';
 import { door, Refusal } from '@/lib/db';
 import { dollars } from '@/lib/money';
@@ -18,7 +18,7 @@ const input = 'mt-1 block min-h-11 rounded-md border border-slate-300 bg-white p
 export default async function Sites() {
   const me = await requireAdmin('/admin/sites');
   let d: Data;
-  try { d = await door<Data>(me, 'admin_read', 'wl_sites'); } catch (e) { if (e instanceof Refusal) return <Empty>{e.message}</Empty>; throw e; }
+  try { d = await door<Data>(me, 'admin_read', 'wl_sites'); } catch (e) { if (e instanceof Refusal) return <Refused why={e.message} />; throw e; }
   return (
     <>
       <PageTitle title={C.title} sub={sitesSub(d.fee_pct, d.root, dollars(d.domain_price_cents), d.grace_days)} />

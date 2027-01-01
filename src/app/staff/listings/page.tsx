@@ -1,5 +1,5 @@
 import { ActionForm } from '@/features/staff/ActionForm';
-import { Card, Empty, PageTitle, Pill, when } from '@/features/staff/ui';
+import { Card, Empty, PageTitle, Refused, Pill, when } from '@/features/staff/ui';
 import { Listed } from '@almash/kit/list/listed';
 import { door, Refusal } from '@/lib/db';
 import { draftListing, saveListing } from '@/server/actions/staff';
@@ -17,7 +17,7 @@ const name = (c: string) => CHANNELS.find(([k]) => k === c)?.[1] ?? c;
 export default async function Listings() {
   const me = await requireStaff('/staff/listings');
   let d: Data;
-  try { d = await door<Data>(me, 'staff_read', 'listings'); } catch (e) { if (e instanceof Refusal) return <Empty>{e.message}</Empty>; throw e; }
+  try { d = await door<Data>(me, 'staff_read', 'listings'); } catch (e) { if (e instanceof Refusal) return <Refused why={e.message} />; throw e; }
   const need = d.services.filter((s) => s.needs_contractors);
   return (
     <>

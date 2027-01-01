@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { ActionForm } from '@/features/staff/ActionForm';
-import { Card, Empty, PageTitle } from '@/features/staff/ui';
+import { Card, Empty, PageTitle, Refused } from '@/features/staff/ui';
 import { Listed } from '@almash/kit/list/listed';
 import type { Issue } from '@/features/checks/DataCheckPopup';
 import { door, Refusal } from '@/lib/db';
@@ -25,7 +25,7 @@ function Answer({ issue, subject }: { issue: Issue; subject: string }) {
 export default async function DataChecks() {
   const me = await requireStaff('/staff/data-checks');
   let d: Data;
-  try { d = await door<Data>(me, 'staff_read', 'data_issues'); } catch (e) { if (e instanceof Refusal) return <Empty>{e.message}</Empty>; throw e; }
+  try { d = await door<Data>(me, 'staff_read', 'data_issues'); } catch (e) { if (e instanceof Refusal) return <Refused why={e.message} />; throw e; }
   const can = me.role === 'admin' || me.role === 'dispatch' || me.role === 'finance';
   return (
     <>

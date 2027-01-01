@@ -4,7 +4,7 @@ import type { QuoteBoard, QuoteStart, QuoteWords } from '@almash/kit/supplier-qu
 import { SupplierQuotes } from '@almash/kit/supplier-quotes/SupplierQuotes';
 import { COPY } from '@/features/staff-ops/copy';
 import { Live } from '@/features/staff/Live';
-import { Empty, PageTitle } from '@/features/staff/ui';
+import { PageTitle, Refused } from '@/features/staff/ui';
 import { door, Refusal } from '@/lib/db';
 import { requireStaff } from '@/server/session';
 
@@ -14,7 +14,7 @@ const WORDS: QuoteWords = { api: '/api/staff/supplier-quotes', kinds: [['crew', 
 export default async function SupplierPrices({ searchParams }: { searchParams: Promise<{ job?: string }> }) {
   const me = await requireStaff('/staff/supplier-prices'), id = String((await searchParams).job ?? '');
   let board: QuoteBoard;
-  try { board = await door<QuoteBoard>(me, 'staff_read', 'sourcing'); } catch (e) { if (e instanceof Refusal) return <Empty>{e.message}</Empty>; throw e; }
+  try { board = await door<QuoteBoard>(me, 'staff_read', 'sourcing'); } catch (e) { if (e instanceof Refusal) return <Refused why={e.message} />; throw e; }
   const j = /^[0-9a-f-]{36}$/.test(id) ? await door<{ id: string; job_number: string; service: string; lines: Array<{ label: string; quantity: number }> } | null>(me, 'staff_read', 'job', { id }) : null;
   // a job that is compared already is in the list below: the form opens for a job we have no prices for yet
   const known = j && board.items.some((i) => !i.closed && i.about?.href === `/staff/jobs/${j.id}`);
