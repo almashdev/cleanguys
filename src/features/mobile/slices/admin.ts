@@ -1,5 +1,6 @@
 import { amountText } from '@almash/kit/native-app/typing';
 import { adminArchive, adminRead, adminSaveDocument, adminSaveInvestor, adminSendLink, adminVersionGet, longDate, shownKinds, versionLine, type AdminResult } from '@almash/kit/investor';
+import { auditQuiet, auditWho, auditWords } from '@almash/kit/audit';
 import { isoDay } from '@almash/kit/time';
 import { learnError, parseAdminChange, scenesText, type DeckUpdate } from '@almash/kit/learn';
 import { crawlerVerdict, healSections, type HealStatus } from '@almash/kit/heal';
@@ -20,6 +21,8 @@ import type { MobileRoute } from '../contract';
 import { done, fail, type MobileCtx, type MobileModule } from '../respond';
 import { staffDoor, type AppStaff } from './staff';
 import { confirmStep, echo } from './confirm';
+
+interface AuditRow { id: number; at: string; actor: string; action: string; subject: string | null }
 
 // The Admin portal in the native app (REQ-094; site: /admin/**). Every route is for a signed-in Admin with the second
 // step (staffDoor with admin: true, as the site's requireAdmin). Reads and writes are the site pages' own: the door reads
@@ -61,7 +64,8 @@ export const READS: Record<string, (me: AppStaff, p: P) => Promise<unknown>> = {
   invoices: async (me) => ({ rows: await adminInvoices(me), copy: ADMIN_COPY.invoices }),
   services: async (me) => ({ rows: await adminServices(me), copy: ADMIN_COPY.services, rates: await door(me, 'admin_read', 'quote_rates') }),
   audit: async (me, p) => {
-    const [rows, people] = await Promise.all([door(me, 'admin_read', 'audit', { actor: id(p, 'actor') }), door(me, 'admin_read', 'staff')]);
+    const [all, people] = await Promise.all([door<AuditRow[]>(me, 'admin_read', 'audit', { actor: id(p, 'actor') }), door(me, 'admin_read', 'staff')]);
+    const rows = all.filter((r) => !auditQuiet(r.action, r.subject)).map((r) => { const w = auditWords(r.action, r.subject); return { ...r, actor: auditWho(r.actor), action: w.what, subject: w.on || null }; });
     return { rows, people, copy: ADMIN_COPY.audit };
   },
   logs: async (me) => ({ ...(await door<P>(me, 'admin_read', 'logs')), copy: ADMIN_COPY.logs }),

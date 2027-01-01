@@ -10,8 +10,12 @@ begin
   execute replace(d, p_old, p_new);
 end $$;
 
--- a comma with one or two digits after it at the end is the point of a phone that writes 12,50; any other comma parts the thousands
+-- the same rule as amountText of the kit: a comma with three digits after it parts the thousands, any other single comma is the
+-- point of a phone that writes 12,50, and in 1.250,00 the comma is the point because it comes last
 select pg_temp.patch_fn('app.cents(text)'::regprocedure, $o$  begin v := replace(replace(btrim(coalesce(p, '')), '$', ''), ',', '')::numeric;$o$,
-  $n$  begin v := replace(regexp_replace(regexp_replace(coalesce(p, ''), '[$[:space:]]', '', 'g'), '^(\d+),(\d{1,2})$', '\1.\2'), ',', '')::numeric;$n$);
+  $n$  begin v := (select case when x.t ~ '\.[^.]*,[^.,]*$' then replace(replace(x.t, '.', ''), ',', '.')
+      when x.t ~ '^[^,.]*,[^,.]*$' and x.t !~ '^[1-9]\d{0,2},\d{3}$' then replace(x.t, ',', '.')
+      else replace(x.t, ',', '') end
+    from (select regexp_replace(coalesce(p, ''), '[$[:space:]]', '', 'g') as t) x)::numeric;$n$);
 
 update app.schema_marker set version = 227, applied_at = now();

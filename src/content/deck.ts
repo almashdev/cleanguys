@@ -24,10 +24,10 @@ export const deck: Deck = {
       'Staff: leads, quotes, the schedule with who is free, weather warnings, payments, payouts, accounting, disputes, a live visitor map and a guide and academy for each role.',
       'An agent for each staff role that prepares work and never moves money. Each one is off until an Admin turns it on.',
       'An iPhone, iPad and Android app for clients, crews and staff, with a widget and a live job card on the Lock Screen: built, not in the stores yet.'
-    ], note: 'Sources: docs/releases/r1.md to r4-3.md, docs/changes/0099_role_agents.md, apps/cleanguys-native.' },
+    ] },
     { kind: 'figures', title: 'What we offer, where', figures: [
-      { label: 'Services on the site', value: '9', source: 'src/lib/services.ts' },
-      { label: 'City pages in the Greater Toronto Area', value: '10', source: 'src/lib/locations.ts' }
+      { label: 'Services on the site', value: '9', source: 'Our own records' },
+      { label: 'City pages in the Greater Toronto Area', value: '10', source: 'Our own records' }
     ] },
     { kind: 'points', title: 'How it makes money', points: [
       'Customers pay for each job, from a quote.',
@@ -36,16 +36,16 @@ export const deck: Deck = {
       'Prices per service: to confirm (set per quote and in the services catalogue).'
     ] },
     { kind: 'figures', title: 'Fees and plans', figures: [
-      { label: 'Kept on a CleanGuys job, before tax, by default', value: '30%', source: 'db/migrations/0037_subcontractors.sql (sub_margin_pct)' },
-      { label: 'Platform fee on a crew company\'s own booking site, by default', value: '10%', source: 'db/migrations/0038_partner_sites.sql (wl_platform_fee_pct)' },
-      { label: 'Pro plan for a crew company\'s own site', value: 'CA$15 a month', source: 'docs/changes/0131_plans.md' }
+      { label: 'Kept on a CleanGuys job, before tax, by default', value: '30%', source: 'Our own records' },
+      { label: 'Platform fee on a crew company\'s own booking site, by default', value: '10%', source: 'Our own records' },
+      { label: 'Pro plan for a crew company\'s own site', value: 'CA$15 a month', source: 'Our own records' }
     ], note: 'All three are settings an Admin can change.' },
     { kind: 'text', title: 'The market', body: 'Homes and businesses across the Greater Toronto Area need windows, gutters, driveways, yards and snow handled every season, which brings customers back year after year. Market size: to confirm.' },
     { kind: 'points', title: 'Traction', points: [
       'Releases 1 to 4 are built: quotes and booked jobs, the client portal, crews and scheduling, invoices, payouts, accounting and partners.',
       'Release 4.3: one menu for every portal, a new quote form, gift cards, referral partners, crew plans and an app laid out for iPhone Duo, iPhone and iPad.',
       'Clients, jobs and revenue to date: to confirm.'
-    ], note: 'Sources: docs/releases/r1.md to r4-3.md.' },
+    ] },
     { kind: 'points', title: 'Team and operations', points: [
       'Staff roles: Admin, Sales, Dispatch and Finance, each with its own academy path.',
       'Work is done by independent crew companies through the crew portal.',
@@ -57,7 +57,7 @@ export const deck: Deck = {
       'Crew growth: more companies for each service and city, and more crew companies on their own booking sites.',
       'Clients who come back: friend links, referral partners and repeat visits through the seasons.',
       'R6: hiring, training and pay for crews. R7: hardening and a full security audit.'
-    ], note: 'Sources: docs/handoff/BUILD_PLAN.md, Releases at a glance, and docs/releases/r4-3.md.' },
+    ] },
     { kind: 'text', title: 'The ask', body: 'Amount, terms and use of funds: to confirm with the owner. Funds would go to signing more crew companies, marketing in each city we serve, and the roadmap above.' },
     { kind: 'updates', title: 'Latest updates', count: 3 }
   ]

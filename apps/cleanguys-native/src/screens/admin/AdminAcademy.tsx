@@ -38,7 +38,7 @@ export function AdminAcademy() {
   const r = useAdminRead<Data>('academy'); const d = r.data;
   const home = open('/staff/academy');
   return (
-    <Page title="Academy setup" sub="The lessons and quizzes come from the repository (docs/academy). An edit here is kept when new content arrives; the section then shows Edited here." {...r}>
+    <Page title="Academy setup" sub="The lessons and quizzes of each section. What you change here is kept when new lessons arrive, and the section says Edited here." {...r}>
       {d ? <>
         {home ? <Row title="Academy" onPress={home} /> : null}
         <Section title="Pass mark and gate" i={0}>
@@ -51,7 +51,7 @@ export function AdminAcademy() {
             detail={`${p.role} · passed ${p.passed} of ${p.total} · ${p.attempts} attempts${p.last_at ? ` · last try ${isoDay(p.last_at)}` : ''}`} />)}
         </Section>
         <Section title="Paths" i={2}>
-          {d.paths.length === 0 ? <P quiet>No path yet. Paths come from docs/academy/paths.json.</P> : d.paths.map((p) => <Row key={p.code} title={p.title}
+          {d.paths.length === 0 ? <P quiet>No path yet. Paths come with each release.</P> : d.paths.map((p) => <Row key={p.code} title={p.title}
             detail={`for ${p.roles.join(', ')}: ${p.sections.length ? p.sections.join(', ') : 'no sections yet'}`} />)}
         </Section>
         {d.sections.map((s, i) => (
