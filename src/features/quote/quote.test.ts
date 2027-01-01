@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { asksFor, detailLines, QUOTE_ASKS, QUOTE_SERVICES, rangeText, fromPrices } from '@/lib/quote-options';
+import { asksFor, detailLines, QUOTE_ASKS, QUOTE_SERVICES, rangeText, fromPrices, estimateLines } from '@/lib/quote-options';
 import { readDraft } from './draft';
 import { postalProblem } from './postal';
 
@@ -44,5 +44,9 @@ it('a typed postal code is whole, its first half, or empty', () => {
 it('a set price reads as one number, and only a set price is shown by service (REQ-148)', () => {
   expect(rangeText(15000, 15000)).toEqual('$150');
   expect(fromPrices([{ code: 'window-cleaning', from_cents: 15000 }, { code: 'landscaping', from_cents: null }])).toEqual({ 'window-cleaning': 'From $150' });
+  expect(fromPrices([{ code: 'snow-removal', from_cents: 6000, covers: 'one visit' }])).toEqual({ 'snow-removal': 'From $60 (one visit)' });
+  const e = { lines: [{ service: 'Window Cleaning', low_cents: 15000, high_cents: 15000, covers: 'outside only' }], low_cents: 15000, high_cents: 15000, needs: [], later: [], set: true };
+  expect(estimateLines(e)).toEqual(['Window Cleaning (outside only): $150']);
+  expect(estimateLines({ ...e, lines: [{ service: 'Gutter Cleaning', low_cents: 15000, high_cents: 15000 }] })).toEqual([]);
   expect(fromPrices(undefined)).toEqual({});
 });

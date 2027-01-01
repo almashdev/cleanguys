@@ -12,7 +12,7 @@ sort: 12
 2. Under **Work**, tick every service you need and press **Next**.
 3. Under **Property**, choose the **Property type** and answer what you can. Write the **Street address**, the **City** and the **Postal code**, and a **Preferred date** if you have one. Add up to six photos.
 4. A gate code goes under **Getting in**. Only the crew that does your job sees it.
-5. A service with **From** and a price on our website has a set price. **Book it** opens this form with the service chosen, and you see your price as soon as you answer the questions about size. Other services show a price range or no price: then we confirm the price first.
+5. A service with **From** and a price on our website has a set price. **Book it** opens this form with the service chosen, and you see your price as soon as you answer the questions about size. Words beside the price, like "outside only" or "one visit", say what it covers; for more, write it under **Details** and we send you a quote. Other services show a price range or no price: then we confirm the price first.
 6. Under **Contact**, write your **Full name** and a **Phone number** or an **Email address** (or both). Press **Send My Request**. You see your request number and a link to **See your request**.
 7. With a set price the button says **Continue to Booking**. Give us the street address, the city and your email: the next page shows the total with HST, and you pick your day and sign there. Nothing is booked until you sign, and no one has to call you first. We know your email already and you are not signed in? Then the link is in your email only. Extra work written under **Details** makes us check the price first.
 
@@ -31,7 +31,7 @@ The link in your confirmation email opens a page only you can see. It lists what
 | Quote sent | Your quote is in your email. Reply to it with any question |
 | Accepted | You are booked. We confirm the crew and the date by email |
 | Expired | Ask for a new quote any time |
-| Closed | Ask for a new quote any time |
+| Closed | We could not take this one on; the reason is in your email. Ask for a new quote any time |
 
 ## Book your quote online {#book}
 > blurb: Pick a date, sign the agreement, pay any deposit.
@@ -45,6 +45,7 @@ Your quote comes by email with a button to see and book it. The page is private 
 5. We changed the quote? You get one email with the old and the new amount, and the same link shows the new version. An older payment link never takes an old amount.
 6. The day you picked passed before the deposit was paid? Pick a new day on the quote. Your price and your signature stay.
 7. You are booked. We email you the crew and the arrival window, and a reminder the evening before.
+8. Signed, but the deposit is still open? We remind you once the next day. The job is booked when the deposit is paid.
 
 > Tip: The quote is closed? Press **Send me a fresh quote** on it. One tap is enough.
 
@@ -84,6 +85,8 @@ Your quote comes by email with a button to see and book it. The page is private 
 8. **Rewards** shows your tier, what is left to the next one and any code of your own. Paid jobs of the last 12 months count. Your tier's discount is on every new quote by itself. Gave us your birthday? Your own code shows here that day, works once and ends on the date beside it. One discount per quote: the larger one applies.
 9. **Send a friend** has your own link. Your friend gets a percent off a first job, and you get a code by email once that job is paid.
 10. **All documents and receipts** lists your agreements, quotes, invoices and receipts, each with a **Download**.
+11. Sometimes we ask for another day. Open the job from the email and press **Yes, that day works**, or open **That day does not work** and press **No, find another day**. Your booked day stays until you say yes.
+12. When the phone number on your account changes, we tell you by email. Was it not you? Reply to that email at once.
 
 ## After the job {#after}
 > blurb: Book it again, or tell us something is not right.

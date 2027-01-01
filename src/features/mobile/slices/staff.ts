@@ -11,6 +11,7 @@ import { giveBackGiftCard } from '@/server/gift-refund';
 import { sendRefund } from '@/server/refund';
 import { documents } from '@/integrations/esign';
 import { ledgerCsv, ledgerTables, VIEWS } from '@/features/staff/ledger';
+import { declinedWords } from '@/features/client/labels';
 import { dollars } from '@/lib/money';
 import { rateHit, rateKeyOf } from '@/server/request';
 import { bearerToken, readSignIn, type MobileRoute } from '../contract';
@@ -212,7 +213,7 @@ type P = Record<string, unknown>;
 const str = (p: P, k: string, n = 4000) => (typeof p[k] === 'string' ? (p[k] as string).slice(0, n) : typeof p[k] === 'number' ? String(p[k]) : '');
 const v = (p: P, k: string, n = 300) => str(p, k, n).trim();
 const on = (p: P, k: string) => p[k] === true || p[k] === 'on' || p[k] === 'true';
-interface Act { call: DoorCall; name: string; params: (p: P) => P; done: string | ((p: P) => string); money?: 'grace' | 'refund' | 'gift'; returns?: 'id' }
+interface Act { call: DoorCall; name: string; params: (p: P) => P; done: string | ((p: P, r: unknown) => string); money?: 'grace' | 'refund' | 'gift'; returns?: 'id' }
 const a = (call: DoorCall, name: string, params: (p: P) => P, done: Act['done'], more: Partial<Act> = {}): Act => ({ call, name, params, done, ...more });
 const linesOf = (p: P) => (Array.isArray(p.lines) ? (p.lines as unknown[]) : []).slice(0, 30).map(obj)
   .map((l) => ({ label: v(l, 'label', 120), kind: v(l, 'kind', 20) || 'service', quantity: v(l, 'quantity', 20) || '1', unit: v(l, 'unit', 20), service_slug: v(l, 'service_slug', 60) }))
@@ -225,6 +226,8 @@ export const ACTS: Record<string, Act> = {
   claimLead: a('staff_do', 'lead_claim', (p) => ({ id: v(p, 'id') }), 'This lead is yours.'),
   setLeadStatus: a('staff_do', 'lead_status', (p) => ({ id: v(p, 'id'), status: str(p, 'status'), next_step: str(p, 'next_step') }), 'Status saved.'),
   addLeadEmail: a('staff_do', 'lead_email_add', (p) => ({ id: v(p, 'id'), email: str(p, 'email') }), 'Saved.'),
+  declineRequest: a('staff_do', 'quote_request_decline', (p) => ({ id: str(p, 'request_id'), message: str(p, 'message') }), (_, r) => declinedWords(r)),
+  sendFinishLink: a('staff_do', 'lead_finish_link', (p) => ({ id: v(p, 'id') }), 'Sent. Call them in two days if the request did not come.'),
   addLeadNote: a('staff_do', 'lead_note', (p) => ({ id: v(p, 'id'), body: str(p, 'body') }), 'Note saved.'),
   callResult: a('staff_do', 'lead_outcome', (p) => callTap({ get: (k) => p[k] }) ?? {}, 'Saved. The next step is set.'),
   closeTodo: a('staff_do', 'todo_close', (p) => ({ id: v(p, 'id') }), 'Done.'),
@@ -258,6 +261,8 @@ export const ACTS: Record<string, Act> = {
   tellJob: a('staff_do', 'job_tell', (p) => ({ job_id: str(p, 'job_id') }), 'Emailed to the client.'),
   gaveBack: a('staff_do', 'refund_hand_done', (p) => ({ job_id: str(p, 'job_id'), amount: str(p, 'amount') }), 'Recorded. The client has a receipt by email.', { money: 'grace' }),
   answerChange: a('staff_do', 'job_change_decide', (p) => ({ id: v(p, 'id'), approve: str(p, 'answer') === 'approve', answer: str(p, 'note') }), 'Answered. The client was emailed.'),
+  proposeDate: a('staff_do', 'job_date_propose', (p) => ({ job_id: str(p, 'job_id'), date: str(p, 'date'), note: str(p, 'note') }), 'Sent. The client answers from the email. The booked day stays until they say yes.'),
+  withdrawDate: a('staff_do', 'job_date_withdraw', (p) => ({ job_id: str(p, 'job_id') }), 'Taken back. The booked day stays.'),
   cancelJobStaff: a('staff_do', 'job_cancel', (p) => ({ id: str(p, 'job_id'), reason: str(p, 'reason') }), 'Cancelled. The client was told and any refund is on Approvals.'),
   askRefund: a('staff_do', 'refund_ask', (p) => ({ job_id: str(p, 'job_id'), payment_id: str(p, 'payment_id'), amount: str(p, 'amount'), reason: str(p, 'reason') }), 'Refund asked. {waiting}', { money: 'refund' }),
   decideRefund: a('staff_do', 'refund_decide', (p) => ({ id: v(p, 'id'), approve: str(p, 'answer') === 'approve', amount: str(p, 'amount') }), 'Saved.', { money: 'refund' }),
@@ -380,7 +385,7 @@ async function act(me: AppStaff, name: string, raw: unknown): Promise<Response> 
   if (ask) { const stop = await confirmStep({ action: name, staff: me.id, params: p, value: ask.value, words: ask.words }); if (stop) return stop; }
   if (spec.money === 'gift') { const out = await giveBackGiftCard(me, v(p, 'id', 40)); return out.ok ? done({ message: out.message }) : fail(out.message, 'refused', 502); }
   const r = await door<Record<string, unknown> | null>(me, spec.call, spec.name as DoorNames[typeof spec.call], spec.params(p));
-  const words = typeof spec.done === 'function' ? spec.done(p) : spec.done;
+  const words = typeof spec.done === 'function' ? spec.done(p, r) : spec.done;
   if (spec.money === 'refund') {
     if (r?.ready !== true) return done({ message: r?.declined ? 'Declined.' : words.replace('{waiting}', 'It waits for an Admin who did not ask for it.') });
     const out = await sendRefund(r);

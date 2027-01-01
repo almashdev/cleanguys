@@ -2,6 +2,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ClientForm } from '@/features/client/ClientForm';
+import { DateProposal, type DateAsk } from '@/features/client/DateProposal';
 import { field, labelCls } from '@/features/client/fields';
 import { JobSteps } from '@/features/client/JobSteps';
 import { INVOICE_STATUS, JOB_STATUS } from '@/features/client/labels';
@@ -23,6 +24,7 @@ interface Job {
   id: string; job_number: string; status: string; service: string; address: { line1?: string; city?: string; postal?: string } | null; date: string | null; start: string | null; end: string | null;
   preferred_date: string | null; crew: string | null; cancel_reason: string | null; alt_contact: { name: string | null; phone: string | null }; ics_token: string | null; tip_token: string | null; tipped_cents: number; lines: Array<{ label: string; quantity: number; total_cents: number }>;
   photos: Array<{ id: string; type: string; url: string | null; storage_key: string | null }>; messages: Array<{ id: string; from: string; body: string; at: string }>;
+  proposal: DateAsk | null;
   changes: Array<{ kind: string; new_date: string | null; hours: number | null; status: string; answer: string | null; created_at: string }>;
   money: { total_cents: number; paid_cents: number; balance_cents: number | null; invoices: Array<{ number: string; amount_cents: number; status: string; token: string }>; charges: Array<{ label: string; amount_cents: number; tax_cents: number }> };
   owed: OwedData[]; refunds: Array<{ cents: number; done: boolean; at: string }>;
@@ -47,6 +49,7 @@ export default async function ClientJob({ params }: { params: Promise<{ id: stri
       <p className="mb-2 text-sm"><Link href="/account" className="inline-flex min-h-11 items-center text-teal-800 underline">Your account</Link></p>
       <PageTitle title={j.service} sub={`Job ${j.job_number}, ${(JOB_STATUS[j.status] ?? j.status).toLowerCase()}`} />
       <div className="space-y-6">
+      {j.proposal && j.date ? <DateProposal job={j.id} booked={j.date} ask={j.proposal} /> : null}
       <OwedList rows={owed} money={dollars} day={longDay} look={OWED_LOOK} />
       <Card title="Your visit">
         <JobSteps status={j.status} />

@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation';
 import { ActionForm } from '@/features/staff/ActionForm';
 import { Card, Empty, PageTitle, Refused, Pill, when } from '@/features/staff/ui';
 import { door, Refusal } from '@/lib/db';
-import { addLeadNote, callLead, callResult, claimLead, draftQuote, addLeadAddress, emailLead, mergeLead, quoteLead, referLeadAsSub, setLeadStatus } from '@/server/actions/staff';
+import { addLeadNote, callLead, callResult, claimLead, declineRequest, draftQuote, sendFinishLink, addLeadAddress, emailLead, mergeLead, quoteLead, referLeadAsSub, setLeadStatus } from '@/server/actions/staff';
 import { tagReferral } from '@/server/actions/referrals';
 import { LeadEmailBox } from '@almash/kit/ui/lead-email-box';
 import '@almash/kit/ui/lead-email.css';
@@ -46,6 +46,7 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
       <PageTitle title={l.name ?? 'No name given'} sub={`${l.form === 'quote' ? 'Quote request' : l.form === 'unfinished' ? 'Unfinished form' : 'Message'} received ${when(l.created_at)}`} />
       {(await searchParams).call === 'no' ? <p role="alert" className="mb-6 text-sm font-semibold text-red-700">The call result was not saved. The lead may have changed: look at its status, then try again.</p> : null}
       {open && l.form === 'unfinished' ? <p className="mb-6 text-sm" data-testid="unfinished">They left their contact in a form and did not send it. Reach out once: say who you are, ask if something was unclear, and offer to finish it with them.</p> : null}
+      {open && l.form === 'unfinished' && l.email && l.status !== 'quoted' && (me.role === 'sales' || me.role === 'admin') ? <div className="mb-6"><ActionForm action={sendFinishLink} label="Email the link to finish" tone="quiet" hidden={{ id: l.id }} /></div> : null}
       {l.duplicate_of && !l.merged_into ? (
         <div role="status" data-testid="lead-repeat" className="mb-6 rounded-xl border-2 border-amber-400 bg-amber-50 p-5 text-sm">
           <p className="font-semibold">This looks like a repeat of <Link className="underline" href={`/staff/leads/${l.duplicate_of.id}`}>{l.duplicate_of.name ?? 'an earlier lead'}, received {when(l.duplicate_of.created_at)}</Link> (same email or phone).</p>
@@ -97,6 +98,11 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
               {r.notes ? <p className="mt-4 whitespace-pre-wrap rounded-lg bg-slate-50 p-3 text-sm">{r.notes}</p> : null}
               <div className="mt-4">{r.quote ? <p className="text-sm">Quote: <Link href={`/staff/quotes/${r.quote.id}`} className="font-semibold underline">{r.quote.status === 'pending' ? 'draft' : r.quote.status}{r.quote.total_cents ? `, ${dollars(r.quote.total_cents)}` : ''}</Link></p>
                 : <ActionForm action={draftQuote} label="Build the quote" hidden={{ request_id: r.id }} />}</div>
+              {!r.quote && r.status === 'requested' && (me.role === 'sales' || me.role === 'admin') ? (
+                <details className="mt-3 text-sm"><summary className="inline-flex min-h-11 cursor-pointer items-center font-semibold text-teal-800 underline">We cannot do this one</summary>
+                  <div className="mt-2"><ActionForm action={declineRequest} label="Decline the request" tone="quiet" hidden={{ id: l.id, request_id: r.id }}>
+                    <label className="w-full text-sm font-semibold">Reason (the client reads it)<textarea name="message" required rows={2} maxLength={1000} className="mt-1 block w-full rounded-md border border-slate-300 p-2" /></label>
+                  </ActionForm></div></details>) : null}
             </Card>
           ))}
           <Card title="Notes">

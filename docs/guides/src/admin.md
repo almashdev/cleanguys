@@ -35,8 +35,10 @@ An Admin has every staff page plus the **Admin** and **System** groups of the me
 > blurb: Who does the work and what we sell.
 
 1. **Subcontractors** is where the companies that do our jobs are approved, onboarded, paused and rated (see the staff guide). **Old crew list** keeps the crew list of the old site until it moves over.
-2. **Services** lists what the website sells. Press **Edit** to change the price it starts from, its unit or whether it is **On the website**, then **Save**. **Instant estimate rates** below set the price range on the quote form: a service shows one once it has a **Starting price** and a **Spread**. A spread of 0 is a set price: the client sees one price, and the quote goes to them by itself, so they pick the day and sign without waiting for staff. Use it only for a price we stand behind for every ordinary home. A commercial site, four storeys or more and a size without a percent always come to staff as a request. A service with no starting price opens one To do for an Admin.
+2. **Services** lists what the website sells. Press **Edit** to change the price it starts from, its unit or whether it is **On the website**, then **Save**. **Instant estimate rates** below set the price range on the quote form: a service shows one once it has a **Starting price** and a **Spread**. A spread of 0 is a set price: the client sees one price, and the quote goes to them by itself, so they pick the day and sign without waiting for staff. Use it only for a price we stand behind for every ordinary home. A commercial site, four storeys or more and a size without a percent always come to staff as a request. **What it covers** is shown with the price and on the quote, for example "outside only"; leave it empty when the price is for the whole service. Outside windows, gutters and snow have a set price since January 2027. A service with no starting price opens one To do for an Admin.
 3. **Financials** shows **Received, all time**, **Invoiced and not paid**, **Our share this month**, **Crew payouts this month** and **Latest payments**.
+4. Do the terms for crew companies change? On **Old crew list**, open **Announce a change**, write what changes and the change in full, choose the first day (14 days ahead or later) and press **Tell every company**. Each company gets an email and sees it on its first page. **Take it back** tells them it is off, until that day comes.
+5. Every active company gets one email on Monday morning: the jobs it finished, the pay that was approved and the week ahead. Turn it off in **Settings**, under subcontractors.
 
 ## Payouts to banks {#payouts-to-banks}
 > blurb: Verify a company's bank account; approved payouts go through Airwallex.
@@ -58,7 +60,7 @@ An active subcontractor can turn on its own booking site, in its name, logo and 
 
 1. In **Settings**, section partner sites: the platform fee (percent of the price before tax), the address root (cleanguys.ca), the Pro price per month, the number of services on the free plan and the grace days after a failed payment. Each site sends its emails from no-reply@name.cleanguys.ca in the company's name.
 2. Open **Partner sites**. Under minimum prices, set the lowest price before tax each service may be sold at, and press **Save**. A service with no minimum cannot be sold on partner sites. A To-do reminds you when a company asks for one.
-3. Each site shows its address, status, requests, jobs and the fees kept. Give one site its own fee, or press **Pause the site** with a reason; the company is told. **Unpause (back to draft)** lets the company put it live again.
+3. Each site shows its address, status, requests, jobs and the fees kept. Give one site its own fee (the company gets an email with the new and the old fee), or press **Pause the site** with a reason; the company is told. **Unpause (back to draft)** lets the company put it live again.
 4. Each site shows its plan: Free, Pro, payment failed with the grace date, or stopped with its last day. After the grace the site is back on its free address and the company is told. An Admin can press **Include Pro** to give Pro at no charge until a date, and **Take Pro back**.
 5. Partner jobs show on **Jobs** like any other, marked as the company's own: they get no offer round and no scheduling To-do. Payouts are approved on **Payouts** as usual.
 
@@ -86,6 +88,8 @@ An active subcontractor can turn on its own booking site, in its name, logo and 
 1. **Settings** groups every value an Admin may change: the business details, email, leads and follow-up, limits, visitors, services and prices, search pages, careers, privacy and reviews. Change a value and press **Save**. Changes apply at once and are recorded in the audit log. **Send offer emails** (email) is off: birthday codes, prize reminders and seasonal reminders go only to clients who agreed, and only after you switch it on.
 2. **Logs** shows what the site did by itself, newest first: **Emails**, **Scheduled tasks**, **Site checks**, **Page errors** and **Bug reports**.
 3. **Audit** shows who did what. Entries cannot be changed or removed.
+4. **Emails that do not arrive** on **Logs** lists each address that sent our email back or marked it as spam. We stop writing to it, and a To do asks Dispatch or Sales to call the person. Works again? Press **Allow again**. An address that marked us as spam stays off. A To do says we could not send some emails? Then the reason is on our side: open **Logs** and read it under **Emails**.
+5. **Settings** also holds the times of the newer emails: the morning reminder, the deposit reminder, how long a new date stays open, and the days before the book again email. That last one is an offer email: it goes only while offer emails are on, to people who agreed.
 
 ## Reply channels {#reply-channels}
 > blurb: Each way customers write to us, and who waits too long.

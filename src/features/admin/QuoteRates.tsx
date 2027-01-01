@@ -4,7 +4,7 @@ import { QUOTE_ASKS, type Ask } from '@/lib/quote-options';
 import { saveQuoteRate } from '@/server/actions/staff';
 import { ADMIN_COPY } from './copy';
 
-export interface QuoteRate { slug: string; name: string; asks: Ask[]; base_cents: number | null; storey_cents: number | null; medium_pct: number | null; large_pct: number | null; xlarge_pct: number | null; spread_pct: number | null; on: boolean }
+export interface QuoteRate { slug: string; name: string; asks: Ask[]; base_cents: number | null; storey_cents: number | null; medium_pct: number | null; large_pct: number | null; xlarge_pct: number | null; spread_pct: number | null; covers: string | null; on: boolean }
 const C = ADMIN_COPY.quoteRates;
 const box = 'mt-1 block min-h-11 w-full rounded-md border border-slate-300 bg-white px-2';
 const dollars = (c: number | null) => (c === null ? '' : (c / 100).toFixed(2));
@@ -29,6 +29,7 @@ export function QuoteRates({ rates }: { rates: QuoteRate[] }) {
                   {r.asks.includes('storeys') ? field('storey', C.storey, dollars(r.storey_cents), C.storeyHint) : null}
                   {size ? (['medium', 'large', 'xlarge'] as const).map((k) => <span key={k} className="contents">{field(`${k}_pct`, C.size, r[`${k}_pct`] === null ? '' : String(r[`${k}_pct`]), label(k))}</span>) : null}
                   {field('spread_pct', C.spread, r.spread_pct === null ? '' : String(r.spread_pct), C.spreadHint)}
+                  <label className="w-full text-sm font-semibold sm:w-44">{C.covers}<input name="covers" defaultValue={r.covers ?? ''} maxLength={40} className={box} /><span className="block text-xs font-normal text-slate-700">{C.coversHint}</span></label>
                 </ActionForm>
               </li>);
           })}

@@ -81,6 +81,10 @@ Every form on the site lands in **Leads**, newest first.
 7. Choose the new status under **Move to**, add a **Next step** if there is one, and press **Save status**.
 8. They sent a message and no quote request? Under **Make a quote**, choose the service and the property and press **Build the quote**. It opens as a draft: the client gets it when you send it.
 9. Press **Dashboard** at the top of Leads to see where leads come from and what became of them: today, 7, 30 or 90 days, or all time.
+10. A request we cannot do? On the lead, open **We cannot do this one**, write the reason the client reads and press **Decline the request**. They get it by email, and if no email can reach them the page tells you to call. To ask for a detail first, write to them from **Contact**.
+11. A lead from an unfinished form with an email address has **Email the link to finish**. It sends one friendly email with the quote form, once. The lead comes back to you in two days: call them then. Nothing is sent to these people by itself.
+12. A lead nobody has taken is announced again every hour in the daytime, and from the second time to Admins too. Press **Take this lead** to stop it.
+13. A To do says an email does not arrive? The address is wrong or the mailbox is closed. Call the person, tell them what they missed and ask for an address that works.
 
 > Good to know: **Unfinished form** means that the person typed their contact in a form and left without sending it. The lead comes ten minutes later. Nothing is sent to them by itself. Reach out once: say who you are, ask if something was unclear, and offer to finish it with them.
 
@@ -130,6 +134,8 @@ A client can ask for a closed quote again with one tap. You get a To-do: reopen 
 5. When the job is done, press the invoice button: it bills what is left to pay, by email with a pay link. The client sees it under **Still to pay** from then on, not before: money taken by hand may not be written down yet. A job that is fully paid needs no invoice.
 6. A client reports a problem after the job? It is on **Problems on jobs** with their photos. Write the answer, or open **Come back and make it right**, choose the day and the crew and press **Book the free visit**. Nothing can be charged on that visit.
 7. Need to cancel? Write the reason the client reads and press **Cancel the job**. Everything they paid goes to Finance to refund.
+8. Need to move a booked job yourself? Open **Ask the client for another day** under **Change requests**, choose the **New date**, say why and press **Ask the client**. They answer yes or no from the email. The booked day stays until they say yes, and if the crew took another job by then you get a To do to call; then the job moves and the crew company is told. With no answer the question closes after three days, or the evening before the visit, and you get a To do to call. **Take it back** ends it sooner.
+9. The client gets the crew, the address and the window the evening before, and a second email on the morning of the visit.
 
 ## The schedule (Dispatch) {#schedule}
 > blurb: The week board, who is free, clashes, repeat visits.

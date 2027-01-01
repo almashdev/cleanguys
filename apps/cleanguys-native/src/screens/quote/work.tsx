@@ -88,8 +88,8 @@ export function EstimateBox({ w, extra }: { w: Work; extra?: boolean }) {
     <View accessibilityLiveRegion="polite" style={{ gap: space.xs, padding: space.l, borderRadius: radius.inner, backgroundColor: c.surface }}>
       <Text style={{ fontSize: type.small, fontWeight: '600', color: c.text2 }}>{e.set ? 'Your price before HST' : 'Estimate before HST'}</Text>
       <Text style={{ fontSize: type.h2, fontWeight: '700', color: c.text }}>{rangeText(e.low_cents, e.high_cents)}</Text>
-      {e.lines.length > 1 ? e.lines.map((l) => <P key={l.service}>{`${l.service}: ${rangeText(l.low_cents, l.high_cents)}`}</P>) : null}
-      <P>{e.set ? extra ? 'You wrote extra details, so we check the price first and send your quote by email.' : 'For an address in our area and with your email, you pick your day and sign on the next page. Nothing is booked until you sign.' : `This is an estimate. Your written quote is the price.${e.later.length ? ` Priced in the written quote only: ${e.later.join(', ')}.` : ''}`}</P>
+      {e.lines.length > 1 || e.lines.some((l) => l.covers) ? e.lines.map((l) => <P key={l.service}>{`${l.service}${l.covers ? ` (${l.covers})` : ''}: ${rangeText(l.low_cents, l.high_cents)}`}</P>) : null}
+      <P>{e.set ? extra ? 'You wrote extra details, so we check the price first and send your quote by email.' : `For an address in our area and with your email, you pick your day and sign on the next page. Nothing is booked until you sign.${e.lines.some((l) => l.covers) ? ' Want more than that? Write it in the details and we send you a quote.' : ''}` : `This is an estimate. Your written quote is the price.${e.later.length ? ` Priced in the written quote only: ${e.later.join(', ')}.` : ''}`}</P>
     </View>
   );
 }
