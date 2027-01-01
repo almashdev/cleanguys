@@ -16,7 +16,7 @@ export const APP_PATHS: readonly string[] = [
   // fleet and investor
   '/fleet', '/fleet/jobs', '/fleet/jobs/:id', '/fleet/earnings', '/fleet/account', '/investor', '/investor/documents', '/investor/updates',
   // public pages
-  '/services', '/services/:service', '/services/:service/:place', '/locations/:city', '/commercial', '/about', '/careers', '/contact', '/faq',
+  '/services', '/services/:service', '/services/:service/:place', '/locations/:city', '/commercial', '/about', '/careers', '/contact', '/faq', '/answers', '/answers/:slug',
   '/how-it-works', '/guide', '/privacy', '/terms', '/cancellation-policy', '/blog', '/blog/:slug', '/notes', '/notes/:slug', '/in', '/in/:place',
   '/get/*', '/versus/*', '/become-a-subcontractor', '/link-expired', '/unsubscribe', '/search', '/areas',
   '/wl/:host', '/wl/:host/quote', '/wl/:host/privacy', '/wl/:host/services/:slug', '/wl/:host/missing',

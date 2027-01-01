@@ -5,7 +5,7 @@ import { longDay } from '@/lib/money';
 import { answerDate } from '@/server/actions/client';
 
 export interface DateAsk { id: string; new_date: string; note: string | null; ends_at: string }
-/** A new date Dispatch asked for (0211): yes or no. The booked day stays until the client says yes. */
+/** A new date Dispatch asked for (0212): yes or no. The booked day stays until the client says yes. */
 export function DateProposal({ job, booked, ask }: { job: string; booked: string; ask: DateAsk }) {
   return (
     <Card title={`Can we come on ${longDay(ask.new_date)}?`}>

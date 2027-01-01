@@ -5,7 +5,7 @@ import { QUOTE_SERVICES } from '@/lib/quote-options';
 
 // What on-site search finds: public pages, services, sign-in doors and FAQ answers. Built from the same lists the pages use.
 export const GROUPS = { pages: 'Pages', services: 'Services', help: 'Questions', portals: 'Sign in' } as const;
-const PUBLIC_PAGES: Array<keyof typeof PAGES> = ['home', 'services', 'commercial', 'about', 'quote', 'contact', 'faq', 'howItWorks', 'cancellation', 'guide', 'blog', 'subcontract', 'careers', 'privacy', 'terms'];
+const PUBLIC_PAGES: Array<keyof typeof PAGES> = ['home', 'services', 'commercial', 'about', 'quote', 'contact', 'faq', 'answers', 'howItWorks', 'cancellation', 'guide', 'blog', 'subcontract', 'careers', 'privacy', 'terms'];
 
 /** A line of at most 90 letters, cut between two words. */
 const short = (s: string) => (s.length <= 90 ? s : `${s.slice(0, 88).replace(/[\s,.;:]+\S*$/, '')}...`);

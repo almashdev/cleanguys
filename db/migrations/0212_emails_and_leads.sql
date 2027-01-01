@@ -1,4 +1,4 @@
--- 0211 Emails and leads: the emails people expect and did not get (REQ-150).
+-- 0212 Emails and leads: the emails people expect and did not get (REQ-150).
 -- Clients: a welcome at the first sign-in, a notice when the phone number on the account changes, an answer to a message from the
 -- website, a polite no to a request we cannot do, the link to finish a form, the deposit reminder after signing, the crew and the address in
 -- the visit reminder, a second reminder on the morning of the visit, a new date we ask for that the client accepts or declines, and a
@@ -542,4 +542,4 @@ select pg_temp.patch_fn('public.server(text, jsonb)'::regprocedure, $old$    whe
     when 'job_crew_week' then return app.job_crew_week();
     when 'job_change_ask' then$new$);
 
-update app.schema_marker set version = 211, applied_at = now();
+update app.schema_marker set version = 212, applied_at = now();
