@@ -33,10 +33,10 @@ $$;
 create function app._agent_person_has(p_target text, p_now timestamptz default now()) returns boolean
 language sql stable security definer set search_path = pg_catalog, pg_temp as $$
   with who as (select lower(l.email) as email from app.lead l where l.id::text = p_target union select lower(c.email) from app.chat_conversation c where c.id::text = p_target
-      union select lower(j.customer_email) from app.job_change h join public.cleanguys_jobs j on j.id = h.job_id where h.id::text = p_target
+      union select lower(j.customer_email) from public.cleanguys_jobs j where j.id::text = p_target
       union select lower(f.owner_email) from app.job_issue i join public.cleanguys_fleets f on f.id = i.fleet_id where i.id::text = p_target)
   select coalesce((select t.ours from app._agent_talk(p_now - interval '2 hours') t
-                    where t.at <= p_now and (t.ref = p_target or t.email in (select w.email from who w where w.email <> '')) order by t.at desc, t.ours limit 1), false)
+                    where t.at <= p_now and (t.ref = p_target or t.ref = (select i.job_id::text from app.job_issue i where i.id::text = p_target) or t.email in (select w.email from who w where w.email <> '')) order by t.at desc, t.ours limit 1), false)
 $$;
 select pg_temp.patch_fn('app._agent_call(app.agent_role, app.agent_item, text, jsonb, boolean)'::regprocedure, $o$ limit 1), app._agent_text_error(e.id, v_body));$o$,
   $n$ limit 1),
