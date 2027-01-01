@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Share } from 'react-native';
+import { isoDay } from '@almash/kit/time';
 import { Button, Field, Note, P } from '@almash/kit/native-app/ui';
 import { Empty, Lined, LinkRow } from '../../ui/rows';
 import type { ScreenProps } from '../../slice';
@@ -60,7 +61,7 @@ export function StaffAccounting({ params }: Partial<ScreenProps>) {
         <Section title="Close a month">
           <P quiet>A closed month takes no manual entry or expense; anything posted for it by itself lands on the first open day after. Close a month once the bank and Airwallex statements match.</P>
           <ActForm name="closeMonth" label="Close the month" onDone={r.reload} fields={[{ k: 'month', label: 'Month (any day in it)', type: 'date', need: 'the month' }]} />
-          {periods.length ? periods.map((p) => <P key={p.month}>{`${String(p.month).slice(0, 7)} closed ${String(p.closed_at).slice(0, 10)}${p.by ? ` by ${p.by}` : ''}`}</P>) : <P quiet>No month is closed yet.</P>}
+          {periods.length ? periods.map((p) => <P key={p.month}>{`${String(p.month).slice(0, 7)} closed ${isoDay(p.closed_at)}${p.by ? ` by ${p.by}` : ''}`}</P>) : <P quiet>No month is closed yet.</P>}
           {me?.role === 'admin' && periods.length ? <ActForm name="closeMonth" label="Reopen" kind="quiet" hidden={{ action: 'reopen' }} onDone={r.reload} fields={[{ k: 'month', label: 'Month', type: 'select', options: periods.map((p) => [p.month, String(p.month).slice(0, 7)] as const) }]} /> : null}
         </Section>
       </> : null}
