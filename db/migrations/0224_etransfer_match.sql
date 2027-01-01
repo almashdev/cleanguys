@@ -1,4 +1,4 @@
--- 0223 e-Transfers are matched to what a client owes: by the code, then the site's AI, then a person (REQ-150).
+-- 0224 e-Transfers are matched to what a client owes: by the code, then the site's AI, then a person (REQ-150).
 -- It records by itself only when an owner turns that on. Also: a deposit can be recorded before the quote is booked, Finance says when an
 -- e-Transfer did not work, and puts a payment right, moves it or takes it back. The crew's pay never changes with it.
 -- Test: db/tests/99_zzzzzzzzzzzzzzzzzzzzzzzzzz_etransfer_match.sql.
@@ -1025,4 +1025,4 @@ begin
   end loop;
 end $$;
 
-update app.schema_marker set version = 223, applied_at = now();
+update app.schema_marker set version = 224, applied_at = now();

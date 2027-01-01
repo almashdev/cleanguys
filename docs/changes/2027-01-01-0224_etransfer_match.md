@@ -1,4 +1,4 @@
-# 0223: e-Transfers matched with what is owed (almash REQ-150)
+# 0224: e-Transfers matched with what is owed (almash REQ-150)
 
 - **Bank emails.** `app.bank_receipt` and its functions are the kit's (bank-receipt), with this business's hooks: an invoice, a deposit of a booked job or a deposit of a signed quote. A bank email is recorded by itself only when the switch is on (it ships off) and the sender's signature, the amount, the person and one open balance all agree. The rest waits for Finance.
 - **Receipts and deposits.** `payment_manual` also takes a deposit of a quote, and refuses money that is on a bank email already or more than is open, unless the person says so (`anyway`).

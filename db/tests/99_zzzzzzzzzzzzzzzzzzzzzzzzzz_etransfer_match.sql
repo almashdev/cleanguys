@@ -1,4 +1,4 @@
--- 0223: a bank email finds what a client owes, a person decides what is not certain, and a payment is put right without touching the crew's pay.
+-- 0224: a bank email finds what a client owes, a person decides what is not certain, and a payment is put right without touching the crew's pay.
 set timezone to 'America/Toronto';
 select test.suite('e-transfer match');
 \ir _jobs.psql
