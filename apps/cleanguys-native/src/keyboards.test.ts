@@ -24,3 +24,8 @@ test('no field with number keys asks for a colon or a dash', () => {
 test('a price or a count has number keys', () => {
   assert.deepEqual(fields.filter((f) => /label=(?:"|\{`)[^"`]*(\(\$\)|quantity|amount|how many|number of|years in)/i.test(f.text) && !numberKeys.test(f.text)).map((f) => f.at), []);
 });
+test('one tap works while the keyboard is up, on every page and list', () => {
+  for (const f of ['ui/pull-list.tsx', 'guide-scroll.tsx']) assert.match(readFileSync(path.join(dir, f), 'utf8'), /keyboardShouldPersistTaps: 'handled', \.\.\.props/, f);
+  const bare = (readdirSync(dir, { recursive: true }) as string[]).filter((f) => f.endsWith('.tsx')).flatMap((f) => [...readFileSync(path.join(dir, f), 'utf8').matchAll(/<(?:Animated\.)?(?:ScrollView|FlatList|SectionList)\s(?!\{\.\.\.)[^\n]*/g)].filter((m) => !m[0].includes('keyboardShouldPersistTaps')).map((m) => `${f}: ${m[0].slice(0, 80)}`));
+  assert.deepEqual(bare, []);
+});

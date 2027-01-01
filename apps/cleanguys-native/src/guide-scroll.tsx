@@ -28,7 +28,7 @@ export const GuideScroll = forwardRef<ScrollRef, ScrollViewProps>(function Guide
   const set = useCallback((n: ScrollRef | null) => { inner.current = n; if (typeof outer === 'function') outer(n); else if (outer) outer.current = n; }, [outer]);
   const own = [contentContainerStyle, { paddingBottom: Number(StyleSheet.flatten(contentContainerStyle)?.padding ?? 0) + CLEAR }];
   const all: ScrollViewProps = {
-    automaticallyAdjustKeyboardInsets: true, keyboardDismissMode: 'interactive', ...props, scrollEventThrottle: props.scrollEventThrottle ?? 16,
+    automaticallyAdjustKeyboardInsets: true, keyboardDismissMode: 'interactive', keyboardShouldPersistTaps: 'handled', ...props, scrollEventThrottle: props.scrollEventThrottle ?? 16,
     contentContainerStyle: head ? READING : [READING, own],
     children: head ? <><BarTitle /><View style={own}>{children}</View></> : children,
     onScroll: (e: NativeSyntheticEvent<NativeScrollEvent>) => { const { y } = e.nativeEvent.contentOffset; h.current?.set({ y }); onY(y); props.onScroll?.(e); },
