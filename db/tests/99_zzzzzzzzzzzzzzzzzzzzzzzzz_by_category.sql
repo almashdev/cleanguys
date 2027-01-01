@@ -1,9 +1,19 @@
 -- REQ-148: book by service. A set price is the quote; everything else stays a request.
 select test.suite('99 book by service');
+-- the owner's prices of Jan 1 2027 (0216), worked by hand: windows (149 + 50) x 1.25 = 248.75, gutters (149 + 40) x 1.2 = 226.80, snow 60 x 1.35 = 81, each up to the 5 dollar step
+create function pg_temp.price(p_slug text, p_details text) returns jsonb language sql as $$ select e -> 'low_cents' || coalesce(e -> 'set', 'null') || coalesce(e -> 'lines' -> 0 -> 'covers', 'null') from public.server('quote_estimate', jsonb_build_object('services', jsonb_build_array(p_slug), 'details', p_details::jsonb, 'property_type', 'house')) e $$;
+select test.eq('outside windows, 2 storeys, medium', pg_temp.price('window-cleaning', '{"storeys":"2","property":"medium"}'), '[25000,true,"outside only"]'::jsonb);
+select test.eq('outside windows, the smallest home', pg_temp.price('window-cleaning', '{"storeys":"1","property":"small"}'), '[15000,true,"outside only"]'::jsonb);
+select test.eq('outside windows, the largest home with a price: (149 + 100) x 1.6 = 398.40', pg_temp.price('window-cleaning', '{"storeys":"3","property":"large"}'), '[40000,true,"outside only"]'::jsonb);
+select test.eq('gutters, 2 storeys, medium', pg_temp.price('gutter-cleaning', '{"storeys":"2","property":"medium"}'), '[23000,true,null]'::jsonb);
+select test.eq('snow, one car', pg_temp.price('snow-removal', '{"driveway":"small"}'), '[6000,true,"one visit"]'::jsonb);
+select test.eq('snow, two cars', pg_temp.price('snow-removal', '{"driveway":"medium"}'), '[8500,true,"one visit"]'::jsonb);
+select test.ok('over 4,000 sq ft waits for a quote', public.server('quote_estimate', '{"services":["window-cleaning"],"details":{"storeys":"1","property":"xlarge"},"property_type":"house"}') is null);
+select test.eq('nothing else has a price', (select array_agg(service_slug order by service_slug) from app.quote_rate where base_cents is not null), array['gutter-cleaning', 'snow-removal', 'window-cleaning']);
 create temp table keep_rates as select * from app.quote_rate;
 delete from app.quote_rate where true;
-insert into app.quote_rate (service_slug, base_cents, storey_cents, medium_pct, large_pct, spread_pct) values
-  ('window-cleaning', 14900, 6000, 25, 60, 0), ('gutter-cleaning', 12000, 5000, 20, 50, 15), ('junk-removal', 9900, null, 100, 200, 0);
+insert into app.quote_rate (service_slug, base_cents, storey_cents, medium_pct, large_pct, spread_pct, covers) values
+  ('window-cleaning', 14900, 6000, 25, 60, 0, 'outside only'), ('gutter-cleaning', 12000, 5000, 20, 50, 15, null), ('junk-removal', 9900, null, 100, 200, 0, null);
 create function pg_temp.req(p_email text, p jsonb default '{}') returns jsonb language sql as $$
   select public.server('submit_quote_request', '{"services":["window-cleaning"],"details":{"storeys":"2","property":"medium"},"property_type":"house","name":"Ada Window","phone":"+15550100188","city":"Toronto","address":"9 Test Road"}'::jsonb
     || jsonb_build_object('email', p_email) || p) $$;
@@ -18,6 +28,7 @@ select test.eq('an unanswered size is not a set price', (select public.server('q
 create temp table a as select pg_temp.req('ada.window@example.test', jsonb_build_object('preferred_date', (now() at time zone 'America/Toronto')::date + 5)) as j;
 create temp table aq as select q.* from public.cleanguys_quotes q, a where q.view_token::text = j -> 'quote' ->> 'token';
 select test.eq('the quote is with the client at once', (select status from aq), 'sent');
+select test.eq('the quote they sign says what the price covers', (select array_agg(l.label) from app.quote_line l, aq where l.quote_id = aq.id), array['Window Cleaning (outside only)']);
 select test.eq('its price is the one shown, with tax: 265.00 + 13 percent', (select array[subtotal_cents, tax_cents, total_cents] from aq), array[26500, 3445, 29945]);
 select test.eq('the answer says the same total', (select (j -> 'quote' ->> 'total_cents')::integer from a), 29945);
 select test.eq('the client gets the quote email and no second one', (select array_agg(template order by template) from app.notification_outbox where to_address = 'ada.window@example.test'), array['client_quote_ready']);
