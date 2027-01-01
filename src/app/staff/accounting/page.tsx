@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { isoDay } from '@almash/kit/time';
 import { ActionForm } from '@/features/staff/ActionForm';
-import { Card, Empty, PageTitle } from '@/features/staff/ui';
+import { Card, Empty, PageTitle, Refused } from '@/features/staff/ui';
 import { VIEWS, isDay, isView, ledgerTables } from '@/features/staff/ledger';
 import { door, Refusal } from '@/lib/db';
 import { addExpense, closeMonth, postEntry } from '@/server/actions/staff';
@@ -19,7 +19,7 @@ export default async function Accounting({ searchParams }: { searchParams: Promi
   const view = isView(sp.view ?? '') ? sp.view! : 'tb';
   const q = { view, ...(isDay(sp.from ?? '') ? { from: sp.from } : {}), ...(isDay(sp.to ?? '') ? { to: sp.to } : {}), ...(sp.account && /^\d{4}$/.test(sp.account) ? { account: sp.account } : {}) };
   let d: R;
-  try { d = await door<R>(me, 'staff_read', 'accounting', q); } catch (e) { if (e instanceof Refusal) return <Empty>{e.message}</Empty>; throw e; }
+  try { d = await door<R>(me, 'staff_read', 'accounting', q); } catch (e) { if (e instanceof Refusal) return <Refused why={e.message} />; throw e; }
   const qs = (k: string, more: Record<string, string> = {}) => new URLSearchParams({ view: k, from: String(d.from ?? ''), to: String(d.to ?? ''), ...more }).toString();
   const accounts = Array.isArray(d.accounts) ? (d.accounts as Array<{ code: string; name: string; expense: boolean }>) : [];
   const periods = Array.isArray(d.periods) ? (d.periods as Array<{ month: string; closed_at: string; by: string | null }>) : [];

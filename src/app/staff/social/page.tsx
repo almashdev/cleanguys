@@ -1,7 +1,7 @@
 import '@almash/kit/social/social.css';
 import { SocialPlanView, SOCIAL_INTRO, monthName, type SocialFormProps, type SocialPlan } from '@almash/kit/social';
 import { ActionForm } from '@/features/staff/ActionForm';
-import { Empty, PageTitle } from '@/features/staff/ui';
+import { PageTitle, Refused } from '@/features/staff/ui';
 import { door, Refusal } from '@/lib/db';
 import { decideSocialPost } from '@/server/actions/staff';
 import { requireStaff } from '@/server/session';
@@ -18,7 +18,7 @@ export default async function SocialPlanPage({ searchParams }: { searchParams: P
   const me = await requireStaff('/staff/social');
   const sp = await searchParams;
   let d: SocialPlan;
-  try { d = await door<SocialPlan>(me, 'staff_read', 'social', /^\d{4}-\d{2}-\d{2}$/.test(sp.month ?? '') ? { month: sp.month } : {}); } catch (e) { if (e instanceof Refusal) return <Empty>{e.message}</Empty>; throw e; }
+  try { d = await door<SocialPlan>(me, 'staff_read', 'social', /^\d{4}-\d{2}-\d{2}$/.test(sp.month ?? '') ? { month: sp.month } : {}); } catch (e) { if (e instanceof Refusal) return <Refused why={e.message} />; throw e; }
   return (
     <>
       <PageTitle title={`Social plan: ${monthName(d.month)}`} sub={SOCIAL_INTRO} />

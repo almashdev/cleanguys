@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { ActionForm } from '@/features/staff/ActionForm';
 import { CopyTag } from '@/features/checks/CopyTag';
-import { Card, Empty, PageTitle, Pill, when } from '@/features/staff/ui';
+import { Card, Empty, PageTitle, Refused, Pill, when } from '@/features/staff/ui';
 import { Listed } from '@almash/kit/list/listed';
 import { door, Refusal } from '@/lib/db';
 import { dollars } from '@/lib/money';
@@ -21,7 +21,7 @@ export default async function Referrals({ searchParams }: { searchParams: Promis
   const me = await requireStaff('/staff/referrals');
   const { id } = await searchParams;
   let d: { rate_bp: number; min_cents: number; limit_cents: number; rows: Row[]; one: One | null };
-  try { d = await door(me, 'staff_read', 'referrals', id ? { id } : {}); } catch (e) { if (e instanceof Refusal) return <Empty>{e.message}</Empty>; throw e; }
+  try { d = await door(me, 'staff_read', 'referrals', id ? { id } : {}); } catch (e) { if (e instanceof Refusal) return <Refused why={e.message} />; throw e; }
   const sales = me.role === 'sales' || me.role === 'admin', finance = me.role === 'finance' || me.role === 'admin', o = d.one;
   return (
     <>

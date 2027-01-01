@@ -1,7 +1,7 @@
 import { isoDay } from '@almash/kit/time';
 import Link from 'next/link';
 import { ActionForm } from '@/features/staff/ActionForm';
-import { Card, Empty, PageTitle, Pill } from '@/features/staff/ui';
+import { Card, Empty, PageTitle, Refused, Pill } from '@/features/staff/ui';
 import { Listed } from '@almash/kit/list/listed';
 import { door, Refusal } from '@/lib/db';
 import { longDay } from '@/lib/money';
@@ -22,7 +22,7 @@ export default async function Schedule({ searchParams }: { searchParams: Promise
   const me = await requireStaff('/staff/schedule');
   const asked = (await searchParams).from;
   let b: Board;
-  try { b = await door<Board>(me, 'staff_read', 'sched_board', /^\d{4}-\d{2}-\d{2}$/.test(asked ?? '') ? { from: asked } : {}); } catch (e) { if (e instanceof Refusal) return <Empty>{e.message}</Empty>; throw e; }
+  try { b = await door<Board>(me, 'staff_read', 'sched_board', /^\d{4}-\d{2}-\d{2}$/.test(asked ?? '') ? { from: asked } : {}); } catch (e) { if (e instanceof Refusal) return <Refused why={e.message} />; throw e; }
   const today = isoDay();
   const dispatch = me.role === 'admin' || me.role === 'dispatch';
   return (
