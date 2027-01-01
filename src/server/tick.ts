@@ -275,7 +275,7 @@ export async function sendAdminDigests(): Promise<number> {
 export async function runTick(now = new Date()) {
   // self-healing (0063): each result is reported, a job a fix asked for runs again once, then the engine runs
   const results = await tickWithHeal(JOBS, {
-    // the names of all jobs first: a failed job that left the plan is forgotten, every other one stays until its next good run (0228)
+    // the names of all jobs first: a failed job that left the plan is forgotten, every other one stays until its next good run (0229)
     report: (r) => server<string[]>('kit_heal_tick_report', { p: [{ plan: JOBS.map((j) => j.name) }, ...r.map((x) => ({ name: x.name, ok: x.ok, error: x.error }))] }),
     heal: () => server('kit_job_heal')
   }, now, torontoOffsetMinutes(now), 'cleanguys');

@@ -1,4 +1,5 @@
 'use server';
+import { amountText } from '@almash/kit/native-app/typing';
 import { revalidatePath } from 'next/cache';
 import { ADMIN_COPY } from '@/features/admin/copy';
 import { adminFleetFee, adminInvoiceStatus, adminJobMessage, adminJobSave, adminServiceSave } from '@/features/admin/legacy';
@@ -28,7 +29,7 @@ export async function sendDeskMessage(_: State, f: FormData) {
 export async function cancelDeskInvoice(_: State, f: FormData) { return save(['/admin/invoices'], ADMIN_COPY.invoices.cancelled, (me) => adminInvoiceStatus(me, v(f, 'id', 40), 'void')); }
 export async function saveDeskFee(_: State, f: FormData) { return save(['/admin/fleets'], 'Saved.', (me) => adminFleetFee(me, v(f, 'id', 40), v(f, 'fee_pct', 6))); }
 export async function saveDeskService(_: State, f: FormData) {
-  const raw = v(f, 'price', 12).replace(/[$,\s]/g, '');
+  const raw = amountText(v(f, 'price', 12));
   if (raw && !/^\d{1,6}(\.\d{1,2})?$/.test(raw)) return no('Write the price in dollars, like 150.');
   return save(['/admin/services', '/services', `/services/${v(f, 'slug', 60)}`, '/'], ADMIN_COPY.services.saved, (me) => adminServiceSave(me, v(f, 'slug', 60), { price: Number(raw) || null, unit: v(f, 'unit', 40), active: f.get('active') === 'on' }));
 }

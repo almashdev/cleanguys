@@ -1,3 +1,4 @@
+import { amountText } from '@almash/kit/native-app/typing';
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { env } from '@/lib/env';
 import { server } from '@/lib/db';
@@ -39,7 +40,7 @@ export function openConfirm(v: unknown, nowS = Math.floor(Date.now() / 1000)): S
 
 /** Dollars as the person typed them ("25", "25.5", "$1,130.00") to cents, or null. */
 export function typedCents(raw: unknown): number | null {
-  const s = (typeof raw === 'string' ? raw : typeof raw === 'number' ? String(raw) : '').replace(/[$,\s]/g, '');
+  const s = amountText(typeof raw === 'string' ? raw : typeof raw === 'number' ? String(raw) : '');
   if (!/^\d{1,7}(\.\d{1,2})?$/.test(s)) return null;
   const c = Math.round(Number(s) * 100);
   return c > 0 ? c : null;

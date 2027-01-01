@@ -1,3 +1,4 @@
+import { amountText } from '@almash/kit/native-app/typing';
 import { adminArchive, adminRead, adminSaveDocument, adminSaveInvestor, adminSendLink, adminVersionGet, longDate, shownKinds, versionLine, type AdminResult } from '@almash/kit/investor';
 import { auditQuiet, auditWho, auditWords } from '@almash/kit/audit';
 import { isoDay } from '@almash/kit/time';
@@ -205,7 +206,7 @@ export const ACTS: Record<string, (me: AppStaff, p: P) => Promise<Out>> = {
     return doorAct(me, 'admin_do', 'wl_plan', { fleet_id: str(p, 'fleet_id', 40), do: on ? 'grant' : 'end', until: str(p, 'until', 10), note: str(p, 'note', 300) }, on ? ADMIN_COPY.sites.proOn : ADMIN_COPY.sites.proOff);
   },
   saveFloor: async (me, p) => {
-    const raw = str(p, 'floor', 12).replace(/[$,\s]/g, '');
+    const raw = amountText(str(p, 'floor', 12));
     if (raw && !/^\d{1,6}(\.\d{1,2})?$/.test(raw)) return { refused: 'Write the minimum price in dollars, like 150.' };
     return doorAct(me, 'admin_do', 'service_save', { slug: str(p, 'slug', 60), wl_floor_cents: raw ? String(Math.round(Number(raw) * 100)) : '' }, 'Minimum price saved.');
   },
