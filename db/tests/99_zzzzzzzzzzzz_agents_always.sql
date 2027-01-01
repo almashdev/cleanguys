@@ -52,6 +52,7 @@ select test.eq('so does a call to the lead', pg_temp.todo('lead:' || :'lead'), 0
 -- a promise is refused, an answer goes out
 update app.chat_message set at = now() - interval '40 minutes' where conversation_id = test.id('aa:chat');
 update app.chat_conversation set visitor_seen_at = now(), status = 'waiting', assigned_to = null where id = test.id('aa:chat');
+update app.chat_message set at = now() - interval '45 minutes' where conversation_id = test.id('aa:chat') and sender = 'staff'; -- before the new question, so the clock cannot overtake it
 insert into app.chat_message (conversation_id, sender, body, at) values (test.id('aa:chat'), 'visitor', 'And gutters?', now() - interval '10 minutes');
 select pg_temp.start('sales', 'chat:' || test.id('aa:chat')) as i \gset
 create function pg_temp.say(p_item uuid, p_text text, p_yes boolean default false) returns jsonb language sql as $$ select pg_temp.op('sales', 'call', jsonb_build_object('id', p_item, 'tool', 'chat_reply', 'args', jsonb_build_object('id', test.id('aa:chat'), 'body', p_text), 'confirm', p_yes)) $$;

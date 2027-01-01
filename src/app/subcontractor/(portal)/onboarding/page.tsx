@@ -58,7 +58,7 @@ export default async function Onboarding({ searchParams }: { searchParams: Promi
                 <label className="text-sm font-semibold sm:col-span-2">Name on the account<input name="holder" required minLength={2} maxLength={120} autoComplete="organization" className={input} /></label>
                 <label className="text-sm font-semibold">Institution number (3 digits)<input name="institution_no" required inputMode="numeric" pattern="\d{3}" className={input} /></label>
                 <label className="text-sm font-semibold">Transit number (5 digits)<input name="transit_no" required inputMode="numeric" pattern="\d{5}" className={input} /></label>
-                <label className="text-sm font-semibold sm:col-span-2">Account number (7 to 12 digits)<input name="account_no" required inputMode="numeric" pattern="[0-9 -]{7,16}" autoComplete="off" className={input} /></label>
+                <label className="text-sm font-semibold sm:col-span-2">Account number (7 to 12 digits)<input name="account_no" required inputMode="numeric" pattern="[0-9 \-]{7,16}" autoComplete="off" className={input} /></label>
               </div>
             </ActionForm>) : <p className="text-sm">{COPY.account.bankClosed}</p>}
           <p className="mt-3 text-sm text-slate-600">{COPY.account.bankNote}</p>
