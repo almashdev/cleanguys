@@ -42,7 +42,7 @@ update app.settings set value = 'false' where key = 'seo_family_cg1_index';
 select test.eq('the Admin switch of the family keeps its pages out', pg_temp.pg('gutter-cleaning', 'oakville') ->> 'indexable', 'false');
 update app.settings set value = 'true' where key = 'seo_family_cg1_index';
 
--- IndexNow: a changed page is queued; the queue is handed out with no setting to fill in (0210); a refusal backs off
+-- IndexNow: a changed page is queued; the queue is handed out with no setting to fill in (0211); a refusal backs off
 update app.seo_place_stats set updated_at = now() where service_slug = 'gutter-cleaning' and area_slug = 'oakville';
 insert into public.cleanguys_jobs (customer_email, service_address, service_type, status, quoted_amount_cad) values ('m6@example.test', '{"city":"Oakville"}', 'Gutter Cleaning', 'paid', 400);
 select public.server('job_seo_stats');

@@ -1,4 +1,4 @@
--- 0210 (almash REQ-151): Bing hears of new and changed pages. The queue (0014) waited for the setting 'indexnow_key', which was never
+-- 0211 (almash REQ-151): Bing hears of new and changed pages. The queue (0014) waited for the setting 'indexnow_key', which was never
 -- filled in, and no page served the key. The key now comes from the site's own address (src/app/indexnow.txt), so the setting goes.
 create or replace function app.indexnow_claim(p jsonb) returns jsonb language sql security definer set search_path = pg_catalog, pg_temp as $$
   select jsonb_build_object('origin', app.setting_text('site_origin'),
@@ -21,4 +21,4 @@ select app.setting_text('site_origin') || x from unnest(array['/', '/services', 
 union select app.setting_text('site_origin') || '/services/' || slug from app.service
 on conflict (url) do nothing;
 
-update app.schema_marker set version = 210, applied_at = now();
+update app.schema_marker set version = 211, applied_at = now();

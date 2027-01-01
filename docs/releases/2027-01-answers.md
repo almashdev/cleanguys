@@ -8,4 +8,4 @@ Investor update: The site now answers the ten questions people ask before they h
 Guide: none, clients and staff do nothing differently.
 What's new: none, no portal changed.
 
-Change record: `docs/changes/2027-01-01-0210_indexnow_on.md`.
+Change record: `docs/changes/2027-01-01-0211_indexnow_on.md`.
