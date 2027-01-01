@@ -1,4 +1,5 @@
 'use server';
+import { amountText } from '@almash/kit/native-app/typing';
 import { revalidatePath } from 'next/cache';
 import { door, showable, type DoorCall } from '@/lib/db';
 import type { DoorNames } from '@/lib/db/types';
@@ -84,7 +85,7 @@ export async function setSitePlan(_: State, f: FormData) {
   return act('admin_do', 'wl_plan', { fleet_id: v(f, 'fleet_id', 40), do: on ? 'grant' : 'end', until: v(f, 'until', 10), note: v(f, 'note', 300) }, on ? ADMIN_COPY.sites.proOn : ADMIN_COPY.sites.proOff, ['/admin/sites']);
 }
 export async function saveFloor(_: State, f: FormData) {
-  const raw = v(f, 'floor', 12).replace(/[$,\s]/g, '');
+  const raw = amountText(v(f, 'floor', 12));
   if (raw && !/^\d{1,6}(\.\d{1,2})?$/.test(raw)) return { ok: false, message: 'Write the minimum price in dollars, like 150.' };
   return act('admin_do', 'service_save', { slug: v(f, 'slug', 60), wl_floor_cents: raw ? String(Math.round(Number(raw) * 100)) : '' }, 'Minimum price saved.', ['/admin/sites']);
 }
