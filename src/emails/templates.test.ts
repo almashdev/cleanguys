@@ -14,6 +14,14 @@ describe('email templates', () => {
     expect(catalogue.length).toBe(150);
     expect(Object.keys(TEMPLATES).sort()).toEqual([...catalogue].sort());
   });
+  it('reads as a person would write it: one day, a window in a row, a typed reason, money taken off (almash REQ-156)', () => {
+    const t = (code: string, more: Record<string, unknown>) => renderEmail(code, { ...SAMPLE, ...more }, brand)!.text;
+    expect(t('staff_company_document_due', { days: 1 })).toContain('(1 day away)');
+    expect(t('client_date_proposed', { window: '10:00 a.m. and 12:00 p.m.' })).toContain('Arrival window: 10:00 a.m. to 12:00 p.m.');
+    expect(t('client_request_declined', { reason: 'We do not clean roofs' })).toContain('We do not clean roofs.');
+    expect(t('client_request_declined', { reason: 'We do not clean roofs.' })).not.toContain('roofs..');
+    expect(t('staff_subcontractor_application', { services: 'gutter-cleaning, Window washing' })).toContain('Services: Gutter cleaning, Window washing');
+  });
   for (const code of Object.keys(TEMPLATES)) {
     it(`${code} renders in the CleanGuys theme only`, () => {
       const m = renderEmail(code, SAMPLE, brand)!;

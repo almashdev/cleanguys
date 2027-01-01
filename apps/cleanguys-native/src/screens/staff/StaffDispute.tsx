@@ -1,3 +1,4 @@
+import { stop } from '@almash/kit/time';
 import { Share, View } from 'react-native';
 import { Button, P } from '@almash/kit/native-app/ui';
 import { Empty } from '../../ui/rows';
@@ -34,12 +35,12 @@ function packLines(p: Pack): Array<[string, string[]]> {
     ['1. The client and the agreement', [
       `${p.client?.name ?? 'Client'} · ${p.client?.email ?? ''} · ${p.client?.phone ? phoneText(p.client.phone) : 'no phone'}`,
       ...(p.request ? [`Quote request ${p.request.number}, sent ${when(p.request.created_at)}${p.request.source ? ` (came from ${p.request.source})` : ''}.`] : []),
-      p.quote ? `Quote ${p.quote.number} for ${dollars(p.quote.total_cents)}${p.quote.signed_at ? `, signed ${when(p.quote.signed_at)}` : ', not signed'}${p.quote.deposit_paid_at ? `; deposit ${dollars(p.quote.deposit_cents)} paid ${when(p.quote.deposit_paid_at)}` : ''}.` : 'No quote on this job.',
+      p.quote ? `Quote ${p.quote.number} for ${dollars(p.quote.total_cents)}${p.quote.signed_at ? `, signed ${when(p.quote.signed_at)}` : ', not signed'}${p.quote.deposit_paid_at ? `; deposit ${dollars(p.quote.deposit_cents)} paid ${stop(when(p.quote.deposit_paid_at))}` : '.'}` : 'No quote on this job.',
       'Signing proof:', ...(p.signatures.length ? p.signatures.map((s) => `${when(s.signed_at)} · ${s.name ?? 'signed'} (${s.method}) · network address ${s.ip ?? 'not kept'} · ${s.device ?? 'device not kept'} · document fingerprint ${s.content_sha256.slice(0, 16)}`) : ['No signature on file.']),
       'What was agreed:', ...p.lines.map((l) => `${l.label} · ${l.quantity} · ${dollars(l.total_cents)}`),
       `Earlier jobs for this client: ${p.history.jobs}, paid in full: ${p.history.paid}.`]],
     ['2. The work', [
-      `${j.service} at ${[j.address?.line1, j.address?.city, j.address?.postal].filter(Boolean).join(', ') || 'no address'} on ${j.date ?? 'no date'}${j.crew ? `, by ${j.crew}` : ''}${j.done_at ? `; marked done ${when(j.done_at)}` : ''}. Status: ${j.status.replace(/_/g, ' ')}.`,
+      `${j.service} at ${[j.address?.line1, j.address?.city, j.address?.postal].filter(Boolean).join(', ') || 'no address'} on ${j.date ?? 'no date'}${j.crew ? `, by ${j.crew}` : ''}${j.done_at ? `; marked done ${stop(when(j.done_at))}` : '.'} Status: ${j.status.replace(/_/g, ' ')}.`,
       'Clock record:', ...(p.clock.length ? p.clock.map((t) => `In ${when(t.in)}${t.place_in ? ' (at the place)' : ''} · out ${t.out ? when(t.out) : 'open'}${t.place_out ? ' (at the place)' : ''}${t.minutes ? ` · ${t.minutes} minutes` : ''}`) : ['No clock record.']),
       `Photos (${p.photos.length}):`, ...(p.photos.length ? p.photos.map((x) => `${x.kind} photo, ${when(x.at)}`) : ['No photo on this job.']),
       ...(p.notes.length ? ['Notes:', ...p.notes.map((n) => `${when(n.at)} · ${n.crew ? 'crew' : 'staff'}: ${n.body}`)] : []),
