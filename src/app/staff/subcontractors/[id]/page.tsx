@@ -43,9 +43,9 @@ export default async function SubPage({ params }: { params: Promise<{ id: string
       {s.source || s.referred_by ? <p className="mb-4 text-sm text-slate-700" data-testid="sub-source">Came from: {s.source ?? 'not known'}{s.source_campaign ? ` (listing ${s.source_campaign})` : ''}{s.referred_by ? ` · referred by ${s.referred_by}` : ''}</p> : null}
       <DataCheckPopup issues={s.data_checks ?? []} who={s.name}>
         {(s.data_checks ?? []).filter((i) => i.severity === 'warning').map((i) => (
-          <div key={i.key} className="flex flex-wrap gap-3">
-            <ActionForm action={answerDataCheck} label={`Remind me later: ${i.label.toLowerCase()}`} tone="quiet" hidden={{ key: i.key, subject_id: s.id, answer: 'later' }} />
+          <div key={i.key} className="flex flex-wrap items-end gap-3">
             <ActionForm action={answerDataCheck} label="It is correct" tone="quiet" hidden={{ key: i.key, subject_id: s.id, answer: 'correct' }}><label className="text-sm font-semibold">Why it is correct<input name="reason" maxLength={300} className={`${input} w-56 max-w-full`} /></label></ActionForm>
+            <ActionForm action={answerDataCheck} label={`Remind me later: ${i.label.toLowerCase()}`} tone="quiet" hidden={{ key: i.key, subject_id: s.id, answer: 'later' }} />
           </div>))}
         {dispatch || me.role === 'finance' ? <ActionForm action={remindDataCheck} label="Email the company what to fix" hidden={{ subject_id: s.id }} /> : null}
       </DataCheckPopup>

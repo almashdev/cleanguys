@@ -14,9 +14,9 @@ const input = 'mt-1 block min-h-11 rounded-md border border-slate-300 bg-white p
 function Answer({ issue, subject }: { issue: Issue; subject: string }) {
   if (issue.severity === 'blocking') return <p className="text-sm font-semibold text-red-800">Must be fixed: it cannot be put off.</p>;
   return (
-    <div className="flex flex-wrap gap-3">
-      <ActionForm action={answerDataCheck} label="Remind me later" tone="quiet" hidden={{ key: issue.key, subject_id: subject, answer: 'later' }} />
+    <div className="flex flex-wrap items-end gap-3">
       <ActionForm action={answerDataCheck} label="It is correct" tone="quiet" hidden={{ key: issue.key, subject_id: subject, answer: 'correct' }}><label className="text-sm font-semibold">Why it is correct<input name="reason" maxLength={300} className={`${input} w-64 max-w-full`} /></label></ActionForm>
+      <ActionForm action={answerDataCheck} label="Remind me later" tone="quiet" hidden={{ key: issue.key, subject_id: subject, answer: 'later' }} />
     </div>
   );
 }
