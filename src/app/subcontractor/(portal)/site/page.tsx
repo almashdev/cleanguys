@@ -80,7 +80,7 @@ export default async function MySite() {
           <ActionForm action={saveSite} label="Save the site">
             <div className="grid w-full gap-3 sm:grid-cols-2">
               <label className="text-sm font-semibold">Name clients know you by<input name="brand_name" required maxLength={60} defaultValue={s?.brand_name ?? ''} className={input} /></label>
-              <label className="text-sm font-semibold">Site name (small letters and dashes){d.root ? <span className="font-normal"> for name.{d.root}</span> : null}<input name="slug" required maxLength={40} pattern="[a-z0-9-]+" defaultValue={s?.slug ?? ''} className={input} /></label>
+              <label className="text-sm font-semibold">Site name (small letters and dashes){d.root ? <span className="font-normal"> for name.{d.root}</span> : null}<input name="slug" required maxLength={40} pattern="[a-z0-9\-]+" defaultValue={s?.slug ?? ''} className={input} /></label>
               <label className="text-sm font-semibold">Main colour<input name="color" type="color" defaultValue={s?.color ?? '#1e40af'} className={`${input} h-11 w-24`} /></label>
               <label className="text-sm font-semibold">Phone on the site<input name="phone" type="tel" defaultValue={phoneDisplay(s?.phone ?? '')} className={input} /></label>
               <label className="text-sm font-semibold">Email clients write to<input name="email" type="email" required defaultValue={s?.email ?? ''} className={input} /></label>
