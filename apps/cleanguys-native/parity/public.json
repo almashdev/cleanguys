@@ -1,6 +1,8 @@
 {
   "/": "Home",
   "/about": "About",
+  "/answers": "Answers",
+  "/answers/[slug]": "Answer",
   "/become-a-subcontractor": "BecomeSubcontractor",
   "/blog": "Blog",
   "/blog/[slug]": "BlogPost",
