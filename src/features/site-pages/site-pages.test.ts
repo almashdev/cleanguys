@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { PAGES } from '@/lib/pages';
+import { ANSWERS } from '@/lib/answers';
 import { services } from '@/lib/services';
 import { locations } from '@/lib/locations';
 import { QUOTE_SERVICES } from '@/lib/quote-options';
@@ -7,7 +8,7 @@ import { FALLBACK_FACTS } from '@/server/facts';
 import type { Block, Blk, PageDoc } from './doc';
 import { readPublicForm } from './forms';
 import { htmlToBlocks, safeHref } from './html';
-import { aboutDoc, areasDoc, blogDoc, blogPostDoc, cancellationDoc, careersDoc, commercialDoc, contactDoc, ctxOf, faqDoc, guideDoc, homeDoc, howItWorksDoc, legalDoc, linkExpiredDoc, locationDoc, moreDoc, notePostDoc, notesDoc, quoteDoc, serviceDoc, servicesDoc, subcontractorDoc, unsubscribeDoc } from './pages';
+import { aboutDoc, answerDoc, answersDoc, areasDoc, blogDoc, blogPostDoc, cancellationDoc, careersDoc, commercialDoc, contactDoc, ctxOf, faqDoc, guideDoc, homeDoc, howItWorksDoc, legalDoc, linkExpiredDoc, locationDoc, moreDoc, notePostDoc, notesDoc, quoteDoc, serviceDoc, servicesDoc, subcontractorDoc, unsubscribeDoc } from './pages';
 import { POLICY_FALLBACK } from './policy';
 import { hubDoc, partnerHomeDoc, partnerPrivacyDoc, partnerQuoteDoc, partnerServiceDoc, placesIndexDoc, versusDoc, vizToBlocks } from './seo-doc';
 import { hubContent, placesContent, versusContent } from './seo';
@@ -20,7 +21,7 @@ const sv = { slug: 'window-cleaning', name: 'Window Cleaning', summary: 'Clear w
 const partner = { id: 'p1', brand_name: 'Pro Clean', tagline: 'We clean', about: 'About text', color: '#336699', logo_key: null, phone: '+16475550000', email: 'hi@pro.example.ca', origin: 'https://pro.example.ca', slug: 'pro', services: [{ slug: 'windows', name: 'Windows', summary: 'Glass.', from_cents: 9000, price_unit: 'per visit' }], areas: ['Toronto'], tax_rate_bp: 1300, badge: false };
 
 const every = (): Array<[string, PageDoc]> => [
-  ['home', homeDoc(c)], ['services', servicesDoc(c)], ['about', aboutDoc(c)], ['commercial', commercialDoc(c)], ['how', howItWorksDoc()], ['faq', faqDoc()], ['contact', contactDoc(c)],
+  ['home', homeDoc(c)], ['services', servicesDoc(c)], ['about', aboutDoc(c)], ['commercial', commercialDoc(c)], ['how', howItWorksDoc()], ['faq', faqDoc()], ['answers', answersDoc()], ...ANSWERS.map((a) => [a.slug, answerDoc(a.slug)!] as [string, PageDoc]), ['contact', contactDoc(c)],
   ['careers', careersDoc([{ id: '1', title: 'Crew lead', type: 'Full time', location: 'Toronto', summary: 'Lead a crew.', applyUrl: 'https://almash.ca/careers/1' }], true, 'https://almash.ca/careers')], ['careers empty', careersDoc([], false, 'https://almash.ca/careers')],
   ['cancel', cancellationDoc(POLICY_FALLBACK)], ['expired', linkExpiredDoc()], ['unsub ok', unsubscribeDoc(true)], ['unsub fail', unsubscribeDoc(false)],
   ['sub', subcontractorDoc([{ slug: 'a', name: 'A' }], [{ slug: 'b', name: 'B' }])], ['areas', areasDoc()], ['more', moreDoc()], ['quote', quoteDoc(c)],

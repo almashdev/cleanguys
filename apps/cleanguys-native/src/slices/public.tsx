@@ -36,6 +36,8 @@ import { ServicePlace } from '../screens/public/ServicePlace';
 import { Services } from '../screens/public/Services';
 import { Terms } from '../screens/public/Terms';
 import { Unsubscribe } from '../screens/public/Unsubscribe';
+import { Answer } from '../screens/public/Answer';
+import { Answers } from '../screens/public/Answers';
 import { VersusPage } from '../screens/public/VersusPage';
 
 // The public pages of the site, native (REQ-094). The public tabs are what a visitor came for: Home, Services, a quote and
@@ -51,7 +53,7 @@ export const slice: Slice = {
   ] }],
   screens: {
     Home: screen('CleanGuys', Home), About: screen('About', About), Services: screen('Services', Services), ServiceDetail: screen('Service', ServiceDetail), ServicePlace: screen('Service', ServicePlace),
-    Location: screen('Area', Location), Commercial: screen('Commercial', Commercial), Careers: screen('Careers', Careers), Contact: screen('Contact', Contact), Faq: screen('FAQ', Faq),
+    Location: screen('Area', Location), Commercial: screen('Commercial', Commercial), Careers: screen('Careers', Careers), Contact: screen('Contact', Contact), Faq: screen('FAQ', Faq), Answers: screen('Answers', Answers), Answer: screen('Answer', Answer),
     HowItWorks: screen('How it works', HowItWorks), Guide: screen('Client guide', Guide), Privacy: screen('Privacy', Privacy), Terms: screen('Terms', Terms), Cancellation: screen('Cancellation policy', Cancellation),
     Blog: screen('Blog', Blog), BlogPost: screen('Blog', BlogPost), Notes: screen('Notes', Notes), NotePost: screen('Notes', NotePost), Places: screen('Where we work', Places), PlaceHub: screen('Place', PlaceHub),
     GetPage: screen('Service', GetPage), VersusPage: screen('Compare services', VersusPage), BecomeSubcontractor: screen('Become a subcontractor', BecomeSubcontractor), LinkExpired: screen('Link expired', LinkExpired),
@@ -62,7 +64,7 @@ export const slice: Slice = {
   // site paths this slice opens (the client's /quote, /account and the sign-in pages belong to their own slices)
   links: {
     '/services': 'Services', '/services/:service': 'ServiceDetail', '/services/:service/:place': 'ServicePlace', '/locations/:city': 'Location', '/commercial': 'Commercial', '/about': 'About',
-    '/careers': 'Careers', '/contact': 'Contact', '/faq': 'Faq', '/how-it-works': 'HowItWorks', '/guide': 'Guide', '/privacy': 'Privacy', '/terms': 'Terms', '/cancellation-policy': 'Cancellation',
+    '/careers': 'Careers', '/contact': 'Contact', '/faq': 'Faq', '/answers': 'Answers', '/answers/:slug': 'Answer', '/how-it-works': 'HowItWorks', '/guide': 'Guide', '/privacy': 'Privacy', '/terms': 'Terms', '/cancellation-policy': 'Cancellation',
     '/blog': 'Blog', '/blog/:slug': 'BlogPost', '/notes': 'Notes', '/notes/:slug': 'NotePost', '/in': 'Places', '/in/:place': 'PlaceHub', '/get/*': 'GetPage', '/versus/*': 'VersusPage',
     '/become-a-subcontractor': 'BecomeSubcontractor', '/link-expired': 'LinkExpired', '/unsubscribe': 'Unsubscribe', '/search': 'Search', '/areas': 'Areas',
     '/wl/:host': 'PartnerHome', '/wl/:host/quote': 'PartnerQuote', '/wl/:host/privacy': 'PartnerPrivacy', '/wl/:host/services/:slug': 'PartnerService', '/wl/:host/missing': 'NotFound'

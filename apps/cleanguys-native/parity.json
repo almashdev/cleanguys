@@ -33,6 +33,8 @@
   "/admin/settings": "AdminSettings",
   "/admin/sites": "AdminSites",
   "/admin/staff-access": "AdminStaffAccess",
+  "/answers": "Answers",
+  "/answers/[slug]": "Answer",
   "/become-a-subcontractor": "BecomeSubcontractor",
   "/blog": "Blog",
   "/blog/[slug]": "BlogPost",

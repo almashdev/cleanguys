@@ -37,9 +37,9 @@ export interface SearchItem { t: string; s: string; h: string; g: string; w?: st
 export interface FormDone { message: string; number?: string | null; token?: string | null; in_service_area?: boolean | null }
 
 /** The first segment of a page with more than one segment. */
-const NESTED = new Set(['services', 'locations', 'blog', 'notes', 'in']);
+const NESTED = new Set(['answers', 'services', 'locations', 'blog', 'notes', 'in']);
 const seg = (s: string) => encodeURIComponent(s);
-const STATIC = new Set(['home', 'services', 'about', 'commercial', 'how-it-works', 'faq', 'contact', 'careers', 'guide', 'privacy', 'terms', 'cancellation-policy', 'blog', 'notes', 'link-expired', 'unsubscribe', 'become-a-subcontractor', 'in', 'areas', 'more', 'quote']);
+const STATIC = new Set(['home', 'services', 'about', 'commercial', 'how-it-works', 'faq', 'answers', 'contact', 'careers', 'guide', 'privacy', 'terms', 'cancellation-policy', 'blog', 'notes', 'link-expired', 'unsubscribe', 'become-a-subcontractor', 'in', 'areas', 'more', 'quote']);
 
 /** The API path of a page document for a site path: '/services/window-cleaning' to '/pages/services/window-cleaning'.
  *  /get and /versus carry their address in `p` (it has too many parts for one path). Null for a path that is no page. */

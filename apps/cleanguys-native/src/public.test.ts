@@ -9,6 +9,7 @@ test('a site path becomes its page request', () => {
   assert.equal(pageRequest('/services/window-cleaning/toronto'), '/pages/services/window-cleaning/toronto');
   assert.equal(pageRequest('/get/window-cleaning/house/in/toronto'), '/pages/get?p=window-cleaning%2Fhouse%2Fin%2Ftoronto');
   assert.equal(pageRequest('/versus/gutter-cleaning/window-cleaning'), '/pages/versus?p=gutter-cleaning%2Fwindow-cleaning');
+  assert.equal(pageRequest('/answers/house-cleaner-etobicoke'), '/pages/answers/house-cleaner-etobicoke');
   assert.equal(pageRequest('/unsubscribe?done=1'), '/pages/unsubscribe?done=1');
   assert.equal(pageRequest('/wl/pro.example.ca/services/windows'), '/pages/wl/pro.example.ca/services/windows');
 });
