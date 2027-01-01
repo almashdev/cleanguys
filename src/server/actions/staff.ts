@@ -32,6 +32,8 @@ const id = (f: FormData) => String(f.get('id') ?? '');
 
 export async function claimLead(_: ActionState, f: FormData) { return act('staff_do', 'lead_claim', { id: id(f) }, 'This lead is yours.', ['/staff/leads', `/staff/leads/${id(f)}`]); }
 export async function setLeadStatus(_: ActionState, f: FormData) { return act('staff_do', 'lead_status', { id: id(f), status: String(f.get('status') ?? ''), next_step: String(f.get('next_step') ?? '') }, 'Status saved.', ['/staff/leads', `/staff/leads/${id(f)}`, '/staff/todos']); }
+export async function declineRequest(_: ActionState, f: FormData) { return act('staff_do', 'quote_request_decline', { id: str(f, 'request_id'), message: str(f, 'message') }, 'Declined. The client gets your reason by email.', ['/staff/leads', `/staff/leads/${id(f)}`]); }
+export async function sendFinishLink(_: ActionState, f: FormData) { return act('staff_do', 'lead_finish_link', { id: id(f) }, 'Sent. Call them in two days if the request did not come.', ['/staff/leads', `/staff/leads/${id(f)}`]); }
 export async function addLeadNote(_: ActionState, f: FormData) { return act('staff_do', 'lead_note', { id: id(f), body: String(f.get('body') ?? '') }, 'Note saved.', [`/staff/leads/${id(f)}`]); }
 /** What came of a call, in one tap (kit leads/call). */
 export async function callResult(f: FormData): Promise<void> {
@@ -55,6 +57,9 @@ export async function saveQuoteRate(_: ActionState, f: FormData) {
   return act('admin_do', 'quote_rate_save', { slug: str(f, 'slug'), base: str(f, 'base'), storey: str(f, 'storey'), medium_pct: str(f, 'medium_pct'), large_pct: str(f, 'large_pct'), xlarge_pct: str(f, 'xlarge_pct'), spread_pct: str(f, 'spread_pct') },
     'Saved. The quote form uses these rates now.', ['/admin/services']);
 }
+export async function announceTerms(_: ActionState, f: FormData) { return act('admin_do', 'sub_terms_announce', { title: str(f, 'title'), detail: str(f, 'detail'), effective_on: str(f, 'effective_on') }, 'Sent to every crew company.', ['/admin/fleets']); }
+export async function cancelTerms(_: ActionState, f: FormData) { return act('admin_do', 'sub_terms_cancel', { id: id(f) }, 'Taken back. Every crew company was told.', ['/admin/fleets']); }
+export async function allowEmail(_: ActionState, f: FormData) { return act('admin_do', 'email_allow', { address: str(f, 'address') }, 'Emails go to this address again.', ['/admin/logs']); }
 export async function approveLegal(_: ActionState, f: FormData) { return act('admin_do', 'legal_approve', { slug: String(f.get('slug') ?? ''), version: Number(f.get('version') ?? 0) }, 'Approved.', ['/admin/settings']); }
 export async function useGameCode(_: ActionState, f: FormData) { return act('staff_do', 'game_code_use', { code: String(f.get('code') ?? '') }, 'Code marked as used.', ['/staff/games']); }
 export async function saveGamePrize(_: ActionState, f: FormData) {
@@ -147,6 +152,8 @@ export async function tellJob(_: ActionState, f: FormData) { return act('staff_d
 /** Finance sent money back by e-Transfer or cash: written down here, never sent from here. */
 export async function gaveBack(_: ActionState, f: FormData) { return money('staff_do', 'refund_hand_done', { job_id: str(f, 'job_id'), amount: str(f, 'amount') }, 'Recorded. The client has a receipt by email.', jobPaths(f)); }
 export async function answerChange(_: ActionState, f: FormData) { return act('staff_do', 'job_change_decide', { id: id(f), approve: str(f, 'answer') === 'approve', answer: str(f, 'note') }, 'Answered. The client was emailed.', jobPaths(f)); }
+export async function proposeDate(_: ActionState, f: FormData) { return act('staff_do', 'job_date_propose', { job_id: str(f, 'job_id'), date: str(f, 'date'), note: str(f, 'note') }, 'Sent. The client answers from the email. The booked day stays until they say yes.', jobPaths(f)); }
+export async function withdrawDate(_: ActionState, f: FormData) { return act('staff_do', 'job_date_withdraw', { job_id: str(f, 'job_id') }, 'Taken back. The booked day stays.', jobPaths(f)); }
 export async function cancelJobStaff(_: ActionState, f: FormData) { return act('staff_do', 'job_cancel', { id: str(f, 'job_id'), reason: str(f, 'reason') }, 'Cancelled. The client was told and any refund is on Approvals.', jobPaths(f)); }
 
 async function money<C extends DoorCall>(call: C, name: DoorNames[C], p: Record<string, unknown>, done: string, paths: string[]): Promise<ActionState> {

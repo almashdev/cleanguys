@@ -40,6 +40,21 @@ function Contact({ j, reload }: { j: JobView; reload: () => Promise<void> }) {
     </Card>
   );
 }
+/** A new date Dispatch asked for: yes or no. */
+function Proposal({ j, d, reload }: { j: JobView; d: NonNullable<JobView['proposal']>; reload: () => Promise<void> }) {
+  const act = useAct(); const [note, setNote] = useState('');
+  return (
+    <Card>
+      <H2>{`Can we come on ${longDay(d.new_date)}?`}</H2>
+      <P>{j.date ? `Your visit is booked for ${longDay(j.date)}. That day stays until you say yes.` : 'Nothing is set until you say yes.'}</P>
+      {d.note ? <P quiet>{d.note}</P> : null}
+      <Button title="Yes, that day works" busy={act.busy} onPress={() => act.run(() => cl.jobDate(j.id, { id: d.id, accept: true }), reload)} />
+      <Field label="Which days suit you? (optional)" value={note} onChangeText={setNote} maxLength={500} />
+      <Button kind="quiet" title="No, find another day" busy={act.busy} onPress={() => act.run(() => cl.jobDate(j.id, { id: d.id, accept: false, note }), reload)} />
+      <Msg m={act.msg} />
+    </Card>
+  );
+}
 function Change({ j, reload }: { j: JobView; reload: () => Promise<void> }) {
   const act = useAct(); const [open, setOpen] = useState<'' | 'date' | 'hours' | 'cancel'>(''); const [date, setDate] = useState(''); const [note, setNote] = useState(''); const [hours, setHours] = useState('1'); const [reason, setReason] = useState(''); const [ok, setOk] = useState(false);
   const [free, setFree] = useState<Array<{ label: string; set: { date: string; anyway?: '1' } }>>([]);
@@ -91,6 +106,7 @@ export function ClientJob({ id }: { id: string }) {
             {addr ? <Button kind="quiet" title="Open in maps" onPress={() => Linking.openURL(`https://maps.google.com/?q=${encodeURIComponent(addr)}`)} /> : null}
             {j.ics_url ? <Button kind="quiet" title="Add the job to your calendar" onPress={() => Linking.openURL(j.ics_url!)} /> : null}
           </Card>
+          {j.proposal ? <Proposal j={j} d={j.proposal} reload={s.load} /> : null}
           {j.owed.length ? <Section title={j.owed.length > 1 ? `Still to pay: ${money(j.owed.reduce((n, r) => n + r.cents, 0))}` : 'Still to pay'}>{j.owed.map((r) => <OwedCard key={r.key} r={r} />)}</Section> : null}
           <Card>
             <H2>The work and the money</H2>

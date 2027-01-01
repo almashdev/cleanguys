@@ -43,6 +43,7 @@ export function StaffLead({ params }: ScreenProps) {
   return (
     <Page title={l.name ?? 'No name given'} sub={`${l.form === 'quote' ? 'Quote request' : l.form === 'unfinished' ? 'Unfinished form' : 'Message'} received ${when(l.created_at)}`}>
       {open && l.form === 'unfinished' ? <P>They left their contact in a form and did not send it. Reach out once: say who you are, ask if something was unclear, and offer to finish it with them.</P> : null}
+      {open && l.form === 'unfinished' && l.email && l.status !== 'quoted' && (me?.role === 'sales' || me?.role === 'admin') ? <ActForm name="sendFinishLink" label="Email the link to finish" kind="quiet" hidden={{ id: l.id }} onDone={done} /> : null}
       {l.duplicate_of && !l.merged_into ? (
         <Card>
           <Note kind="warn">This looks like a repeat of an earlier lead (same email or phone).</Note>
@@ -83,6 +84,8 @@ export function StaffLead({ params }: ScreenProps) {
           {q.notes ? <Card><P>{q.notes}</P></Card> : null}
           {q.quote ? <Go title={`Quote: ${q.quote.status === 'pending' ? 'draft' : q.quote.status}${q.quote.total_cents ? `, ${dollars(q.quote.total_cents)}` : ''}`} onPress={() => go('StaffQuote', { id: q.quote!.id })} />
             : <ActForm name="draftQuote" label="Build the quote" hidden={{ request_id: q.id }} onDone={(d) => { done(); if (d.id) go('StaffQuote', { id: d.id }); }} />}
+          {!q.quote && q.status === 'requested' && (me?.role === 'sales' || me?.role === 'admin') ? <ActForm name="declineRequest" label="Decline the request" kind="quiet" hidden={{ request_id: q.id }} onDone={done} fields={[
+            { k: 'message', label: 'Reason (the client reads it)', type: 'area', max: 1000, need: 'the reason' }]} /> : null}
         </Section>))}
       <Section title="Notes" i={8}>
         <ActForm name="addLeadNote" label="Save note" hidden={{ id: l.id }} onDone={done} fields={[{ k: 'body', label: 'Add a note', type: 'area', max: 2000, need: 'the note' }]} />

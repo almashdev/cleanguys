@@ -28,6 +28,7 @@ interface Job {
   quote: { id: string; number: string; signed_at: string | null; deposit_cents: number; deposit_paid_at: string | null; booked_by: string | null; book_reason: string | null } | null;
   lines: Array<{ label: string; quantity: number; total_cents: number }>;
   changes: Array<{ id: string; kind: string; new_date: string | null; hours: number | null; note: string | null; status: string; answer: string | null; created_at: string }>;
+  proposals?: Array<{ id: string; new_date: string; note: string | null; status: string; answer: string | null; ends_at: string; created_at: string }>;
   todos: Array<{ id: string; title: string; done_at: string | null }>;
   money: { total_cents: number; paid_cents: number; balance_cents: number; payments: Pay[]; charges: Array<{ id: string; kind: string; label: string; amount_cents: number; tax_cents: number; invoiced: boolean; emailed: boolean; evidence_status: string; override_reason: string | null;
       evidence: { photos: number; photos_needed: number; how: string; missing: string[]; items: Ev[] } | null }>;
@@ -150,6 +151,14 @@ export function StaffJob({ params }: ScreenProps) {
       </Section>
       <JobSubs job={j} dispatch={ok('dispatch')} reload={done} />
       <Section title="Change requests" i={1}>
+        {(j.proposals ?? []).map((d) => (
+          <View key={d.id} style={{ gap: space.s }}>
+            <P>{`We asked for ${longDay(d.new_date)} · ${when(d.created_at)}`}</P><Pill value={d.status} />
+            {d.note ? <P quiet>{d.note}</P> : null}{d.answer ? <P quiet>They wrote: {d.answer}</P> : null}
+            {d.status === 'waiting' && ok('dispatch') ? <ActForm name="withdrawDate" label="Take it back" kind="quiet" hidden={{ job_id: j.id }} onDone={done} /> : null}
+          </View>))}
+        {!j.site && ['quote_accepted', 'scheduled', 'assigned'].includes(j.status) && ok('dispatch') && !(j.proposals ?? []).some((d) => d.status === 'waiting') ? <ActForm name="proposeDate" label="Ask the client for another day" kind="quiet" hidden={{ job_id: j.id }} onDone={done} fields={[
+          { k: 'date', label: 'New date', type: 'date', need: 'the new date' }, { k: 'note', label: 'Why (the client reads it)', max: 500 }]} /> : null}
         {j.changes.length === 0 ? <Empty title="The client has not asked for a change." /> : j.changes.map((c) => (
           <View key={c.id} style={{ gap: space.s }}>
             <P>{`${c.kind === 'reschedule' ? `New date: ${longDay(c.new_date)}` : `${c.hours} added hours`} · ${when(c.created_at)}`}</P><Pill value={c.status} />

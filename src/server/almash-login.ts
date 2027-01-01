@@ -30,6 +30,7 @@ export async function provenSession(email: string, client: Pick<SupabaseClient, 
       }
       const v = await client.auth.verifyOtp({ type: type === 'signup' ? 'signup' : 'magiclink', token_hash: hashed_token });
       if (v.error) return { ok: false, reason: v.error.code === 'user_banned' ? 'closed' : 'switched_off' };
+      await server('client_welcome', { email }).catch(() => undefined);   // the first sign-in gets a welcome, once (0209)
       return { ok: true, session: v.data.session };
     }
   } catch { /* the sign-in service is away: nobody is signed in */ }

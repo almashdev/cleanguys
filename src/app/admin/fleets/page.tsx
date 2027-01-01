@@ -6,16 +6,21 @@ import { areaWord, plainWord } from '@/features/admin/words';
 import { ActionForm } from '@/features/staff/ActionForm';
 import { Card, Empty, PageTitle, Pill } from '@/features/staff/ui';
 import { Listed } from '@almash/kit/list/listed';
+import { door } from '@/lib/db';
+import { longDay } from '@/lib/money';
 import { saveDeskFee } from '@/server/actions/admin-desk';
+import { announceTerms, cancelTerms } from '@/server/actions/staff';
 import { decideApplication, setSubStatus } from '@/server/actions/subs-staff';
 import { requireAdmin } from '@/server/session';
 import { dateTo } from '@/lib/clock';
 import { phoneDisplay } from '@/server/facts';
 
 const C = ADMIN_COPY.fleets;
+interface Terms { first_day: string; rows: Array<{ id: string; title: string; detail: string; effective_on: string; by: string | null; cancelled: boolean; open: boolean }> }
 
 export default async function AdminFleetsPage() {
-  const { fleets, applications } = await adminFleets(await requireAdmin('/admin/fleets'));
+  const me = await requireAdmin('/admin/fleets');
+  const [{ fleets, applications }, terms] = await Promise.all([adminFleets(me), door<Terms>(me, 'admin_read', 'sub_terms')]);
   const crews = fleets.filter((f) => f.status !== 'applied' && f.status !== 'pending');
   return (
     <>
@@ -67,6 +72,20 @@ export default async function AdminFleetsPage() {
                 </details>
               </li>))}</ul></Listed>
           ) : <Empty>{C.empty}</Empty>}
+        </Card>
+        <Card title={C.terms}>
+          <details><summary className="inline-flex min-h-11 cursor-pointer items-center text-sm font-semibold text-teal-800 underline">{C.termsNew}</summary>
+            <div className="mt-2"><ActionForm action={announceTerms} label={C.termsSend}>
+              <label className="w-full text-sm font-semibold">{C.termsWhat}<input name="title" required maxLength={120} className={deskInput} /></label>
+              <label className="w-full text-sm font-semibold">{C.termsDetail}<textarea name="detail" required rows={4} maxLength={2000} className={`${deskInput} py-2`} /></label>
+              <label className="text-sm font-semibold">{C.termsFrom}<input type="date" name="effective_on" required min={terms.first_day} className={deskInput} /></label>
+            </ActionForm></div></details>
+          {terms.rows.length ? <ul className="mt-3 divide-y divide-slate-200 text-sm" data-testid="desk-terms">{terms.rows.map((t) => (
+            <li key={t.id} className="space-y-2 py-3">
+              <p><span className="font-semibold">{t.title}</span> · {C.termsFrom.toLowerCase()} {longDay(t.effective_on)}{t.cancelled ? ` · ${C.termsOff}` : ''}</p>
+              <details><summary className="inline-flex min-h-11 cursor-pointer items-center text-teal-800 underline">{C.termsRead}</summary><p className="whitespace-pre-wrap">{t.detail}</p></details>
+              {t.open ? <ActionForm action={cancelTerms} label={C.termsCancel} tone="quiet" hidden={{ id: t.id }} /> : null}
+            </li>))}</ul> : null}
         </Card>
       </div>
     </>

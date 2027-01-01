@@ -200,6 +200,11 @@ export const JOBS: readonly Job[] = [
   { name: 'quote_uploads', every: 60, run: () => sweepQuoteUploads() },
   { name: 'quote_followups', every: 60, run: () => server('job_quote_followups') },
   { name: 'lead_follow', every: 5, run: () => server('job_lead_follow') },   // forms left unfinished (0176)
+  // 0209: new dates that wait for an answer, the morning of a visit, the week of a crew company, book again (an offer email)
+  { name: 'date_watch', every: 15, run: () => server('job_date_watch') },
+  { name: 'today_reminders', every: 15, run: () => server('job_today_reminders') },
+  { name: 'crew_week', every: 30, run: () => server('job_crew_week') },
+  { name: 'book_again', dailyAt: '10:20', run: () => server('job_book_again') },
   { name: 'staff_digest', every: 30, run: () => server('job_staff_digest') },
   { name: 'balance_chase', dailyAt: '10:05', run: () => server('job_balance_chase') },
   // before the outbox: a greeting held past its day is dropped before anything is sent

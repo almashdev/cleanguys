@@ -13,6 +13,7 @@ export const COPY = {
     finishButton: 'Continue setting up',
     applicationTitle: 'Your application',
     application: 'Dispatch is reviewing your application. You get an email as soon as it is answered, usually within two business days.',
+    termsTitle: 'Changes to the terms',
     pausedTitle: 'Offers are paused',
     paused: (reason: string | null) => reason === 'documents' ? 'Your insurance or WSIB proof has expired. Upload the current copy on the Account page and offers come back once it is approved.'
       : reason === 'quality' ? 'Quality concerns are being reviewed with Dispatch. Jobs you accepted stay yours.' : `Offers are paused: ${reason ?? 'ask Dispatch why'}.`,

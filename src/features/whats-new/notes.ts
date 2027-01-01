@@ -2,6 +2,15 @@ import type { ReleaseNote } from '@almash/kit/whatsnew';
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the release name is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
+  { release: 'p2027-01-01-emails-and-leads', date: '2027-01-01', summary: 'Clients and crews hear from us at every step, and you can ask for another day.',
+    items: [
+      'Dispatch: open Ask the client for another day on a job. They answer yes or no from the email, and the job moves when they say yes.',
+      'Sales: Decline the request sends your reason to the client. Email the link to finish helps somebody with a form they did not send.',
+      'Sales and Dispatch: a To do tells you when an email to a client, a crew company or a lead does not arrive. Call them.',
+      'Sales and Admin: a lead nobody has taken is announced again every hour in the daytime.',
+      'Admin: announce a change of the terms to every crew company on Old crew list. See Emails that do not arrive on Logs.',
+      'Crew companies get one email on Monday with their week. Clients get the crew and the address in their reminder, and a second one on the morning.'
+    ] },
   { release: 'p2026-12-27-greetings-on', date: '2026-12-27', summary: 'Holiday greetings are on, with a small code.',
     items: [
       'Clients who agreed to our emails get one greeting on the day of each holiday. The code works once for each client.',

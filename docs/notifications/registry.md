@@ -13,11 +13,10 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 
 | Code | Goes to | Category | Moment | Wired in code |
 | --- | --- | --- | --- | --- |
-| `account_password_reset` | account | account | Reset your CleanGuys password | yes |
 | `account_sign_in_link` | account | account | Your CleanGuys sign-in link | yes |
-| `account_security_notice` | account | account | A change to your CleanGuys account | yes |
-| `client_account_created` | client | transactional | Welcome to CleanGuys | yes |
-| `client_continue_request` | client | transactional | Finish your CleanGuys quote request | yes |
+| `account_security_notice` | account | account | A change to your CleanGuys account (the phone number on it changed; app.client_profile_save) | yes |
+| `client_account_created` | client | transactional | Welcome to CleanGuys (the first sign-in; app.client_welcome) | yes |
+| `client_continue_request` | client | transactional | Finish your CleanGuys quote request (Sales press Email the link to finish on a lead from an unfinished form, once; app.lead_finish_link) | yes |
 | `client_request_received` | client | transactional | We got your quote request | yes |
 | `client_game_code` | client | transactional | Your CleanGuys prize code | yes |
 | `client_game_code_reminder` | client | marketing | Your CleanGuys prize code ends soon | yes |
@@ -90,6 +89,20 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `client_referral_earned` | client | transactional | Thank you for sending a friend: a one-use code once the friend's first job is paid (app.referral_paid) | yes |
 | `holiday_greeting` | client | marketing | On the day of a holiday, 10:00 to 18:00, once per client and holiday, only with marketing consent, off by default (kit greetings, the minute tick) | yes |
 | `client_season_reminder` | client | marketing | Time for a yearly service (once per service per year, only with marketing consent, off by default; app.job_season, daily at 10:00) | yes |
+| `client_message_received` | client | transactional | We got your message (a message from the contact form or the chat; one a day for each address, never the words of the message; app.submit_contact) | yes |
+| `client_request_declined` | client | transactional | About your quote request (Sales declines it with a reason; app.quote_request_decline) | yes |
+| `client_deposit_waiting` | client | transactional | One step left to book (signed, deposit not paid after 20 hours, once; app.job_quote_followups) | yes |
+| `client_job_today` | client | transactional | Your crew comes today (the morning of the visit; app.job_today_reminders) | yes |
+| `client_date_proposed` | client | transactional | Can we come on another day (Dispatch asks for a new date; app.job_date_propose) | yes |
+| `client_date_reminder` | client | transactional | Your new date waits for an answer (after 24 hours, once; app.job_date_watch) | yes |
+| `client_date_expired` | client | transactional | The new date we asked for is closed (no answer in 72 hours; app.job_date_watch) | yes |
+| `client_change_expired` | client | transactional | The day you asked for has passed (we gave no answer in time; app.job_date_watch) | yes |
+| `client_book_again` | client | marketing | Ready for the next clean (60 days after a finished job, once per job, only with marketing consent and the switch for offer emails; app.job_book_again, daily at 10:20) | yes |
+| `subcontractor_week` | subcontractor | transactional | Your week with CleanGuys (Monday morning, nothing when there is nothing to say; app.job_crew_week) | yes |
+| `subcontractor_terms_change` | subcontractor | transactional | A change to your terms (an Admin announces it at least 14 days ahead; app.sub_terms_announce) | yes |
+| `subcontractor_terms_cancelled` | subcontractor | transactional | A terms change is off (app.sub_terms_cancel) | yes |
+| `subcontractor_fee_change` | subcontractor | transactional | The fee of your CleanGuys site changed (app.wl_site_admin) | yes |
+| `staff_date_answered` | staff | staff | A client answered a new date, or the time ran out (app.date_proposal_over) | yes |
 | `client_problem_received` | client | transactional | We got your report on a finished job (app.client_problem_add) | yes |
 | `client_problem_answered` | client | transactional | Our answer to that report (app.job_issue_close) | yes |
 | `client_review_request` | client | transactional | How did we do? (once, 24 h after a job is done; app.job_reviews, hourly tick) | yes |
@@ -155,8 +168,9 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 ## Gaps against the CarmaCars standard
 
 - Done (Dec 25): phone alerts, and the map of what every event shows on a phone (map.json)
+- Done (Jan 1): bounces and complaints from Amazon SES reach us (`api/webhooks/ses`), stop email to the address and open a To do
 - Open: staff have no phone alerts (email and the Alerts list only)
-- Checked in code: the review request exists (`client_review_request`, 0066) next to `client_tip_thanks`. The contact page has no form that sends mail, so there is no contact acknowledgement to send; chat hand-over alerts exist (0067).
+- Checked in code: the review request exists (`client_review_request`, 0066) next to `client_tip_thanks`. A message from the website is answered by `client_message_received` (0209); chat hand-over alerts exist (0067).
 - Verified: Every brand vendors kit 0.2.1 (cleanguys 0.1.7). Kit 0.3.0 (almash packages/kit, SES for every category, no Resend) is not in any brand. PiggyBank still sends marketing through Resend only (piggybank/src/integrations/mail/index.ts:17). Fix: re-vendor 0.3.0 and apply sql/upgrade-email-ses-only.sql.tmpl per brand.
 - Verified: Texts leave through the hub gateway on the shared line in six brands (AdRunners, BuyBack, CleanGuys, Boook, Ajar, Zillions). TokenRocket and PiggyBank have no text queue. The shared Quo/Twilio line itself is REQ-065, not started: it needs the Quo key and a Twilio account from the owner, so texts cannot reach phones yet.
 - Verified: No brand has the CarmaCars staff alert rule table (who, tier, topic, enabled) or per-role routing; staff mail goes to a generic staff list.

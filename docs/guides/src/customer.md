@@ -30,7 +30,7 @@ The link in your confirmation email opens a page only you can see. It lists what
 | Quote sent | Your quote is in your email. Reply to it with any question |
 | Accepted | You are booked. We confirm the crew and the date by email |
 | Expired | Ask for a new quote any time |
-| Closed | Ask for a new quote any time |
+| Closed | We could not take this one on; the reason is in your email. Ask for a new quote any time |
 
 ## Book your quote online {#book}
 > blurb: Pick a date, sign the agreement, pay any deposit.
@@ -44,6 +44,7 @@ Your quote comes by email with a button to see and book it. The page is private 
 5. We changed the quote? You get one email with the old and the new amount, and the same link shows the new version. An older payment link never takes an old amount.
 6. The day you picked passed before the deposit was paid? Pick a new day on the quote. Your price and your signature stay.
 7. You are booked. We email you the crew and the arrival window, and a reminder the evening before.
+8. Signed, but the deposit is still open? We remind you once the next day. The job is booked when the deposit is paid.
 
 > Tip: The quote is closed? Press **Send me a fresh quote** on it. One tap is enough.
 
@@ -83,6 +84,8 @@ Your quote comes by email with a button to see and book it. The page is private 
 8. **Rewards** shows your tier, what is left to the next one and any code of your own. Paid jobs of the last 12 months count. Your tier's discount is on every new quote by itself. Gave us your birthday? Your own code shows here that day, works once and ends on the date beside it. One discount per quote: the larger one applies.
 9. **Send a friend** has your own link. Your friend gets a percent off a first job, and you get a code by email once that job is paid.
 10. **All documents and receipts** lists your agreements, quotes, invoices and receipts, each with a **Download**.
+11. Sometimes we ask for another day. Open the job from the email and press **Yes, that day works**, or open **That day does not work** and press **No, find another day**. Your booked day stays until you say yes.
+12. When the phone number on your account changes, we tell you by email. Was it not you? Reply to that email at once.
 
 ## After the job {#after}
 > blurb: Book it again, or tell us something is not right.

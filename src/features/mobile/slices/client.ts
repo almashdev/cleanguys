@@ -76,6 +76,7 @@ export const routes: readonly MobileRoute[] = [
   r('GET', '/client/account', 'client', 120, 'The account: quotes, jobs, invoices, documents, updates, repeat visits'),
   r('GET', '/client/jobs/:id', 'client', 120, 'One of my jobs with its money, photos and messages'),
   r('POST', '/client/jobs/:id/change', 'client', 20, 'Ask to move the date or add hours'),
+  r('POST', '/client/jobs/:id/date', 'client', 20, 'Yes or no to a new date we asked for'),
   r('POST', '/client/jobs/:id/cancel', 'client', 10, 'Cancel a job'),
   r('POST', '/client/jobs/:id/contact', 'client', 20, 'Someone else lets the crew in'),
   r('POST', '/client/jobs/:id/rate', 'client', 20, 'Rate a finished job'),
@@ -413,6 +414,12 @@ async function handle(ctx: MobileCtx): Promise<Response> {
       const kind = str(o.kind, 20);
       if (!(CHANGE_KINDS as readonly string[]).includes(kind)) return bad('Choose what to change.');
       return jobAnswer(ctx, () => server('job_change_ask', { email: mine, job_id: id, kind, date: str(o.date, 10), hours: str(o.hours, 3), note: str(o.note, 500), anyway: o.anyway === true ? '1' : '' }), 'Request sent. Our dispatch team answers by email within one business day.');
+    }
+    case 'POST /client/jobs/:id/date': {
+      if (!UUID_TOKEN.test(id)) return notFound('That job');
+      if (typeof o.accept !== 'boolean' || !UUID_TOKEN.test(str(o.id, 40))) return bad('Say yes or no to the new date.');
+      return jobAnswer(ctx, () => server('job_date_answer', { email: mine, job_id: id, id: str(o.id, 40), accept: o.accept, note: str(o.note, 500) }),
+        o.accept ? 'Thank you. Your visit has moved, and the new day is on its way by email.' : 'Thank you. We call you to agree a better day.');
     }
     // the nearest days the crew is free, when the asked day is taken
     case 'POST /client/jobs/:id/free-days': {
