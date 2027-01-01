@@ -38,7 +38,7 @@ export function AdminAcademy() {
   const r = useAdminRead<Data>('academy'); const d = r.data;
   const home = open('/staff/academy');
   return (
-    <Page title="Academy setup" sub="The lessons and quizzes come from the repository (docs/academy). An edit here is kept when new content arrives; the section then shows Edited here." {...r}>
+    <Page title="Academy setup" sub="The lessons and quizzes of each section. What you change here is kept when new lessons arrive, and the section says Edited here." {...r}>
       {d ? <>
         {home ? <Row title="Academy" onPress={home} /> : null}
         <Section title="Pass mark and gate" i={0}>

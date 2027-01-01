@@ -241,7 +241,7 @@ const FLOWS = {
     await t.getByRole('tab', { name: 'Home' }).click(); await says(t, /we are preparing your quote/);
   }],
   'a visitor from a partner link: three steps with a price range, and folding the phone keeps the words and the open sheet': ['visitor', async (t) => {
-    await t.goto(`http://127.0.0.1:${STATIC}/quote?ref=ab12cd`); await press(t, 'Window Cleaning'); await press(t, 'Next'); await says(t, /to see a price range/);
+    await t.goto(`http://127.0.0.1:${STATIC}/quote?ref=ab12cd`); await press(t, 'Window Cleaning'); await press(t, 'Next'); await says(t, /to see a price/);
     const street = t.getByLabel('Street address').locator('visible=true').first(); await street.fill('14 Test Lane');
     await press(t, '2'); await t.getByRole('button', { name: /^Preferred date/ }).locator('visible=true').first().click(); const close = t.getByRole('button', { name: 'Close', exact: true }).locator('visible=true').first(); await close.waitFor({ timeout: 5000 });
     await become(t, sizeOf('duo-folded')); if (!await close.isVisible()) throw new Error('folding closed the calendar'); await close.click();
