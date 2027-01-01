@@ -264,6 +264,14 @@ select pg_temp.use('sales', :'item', 'lead', pg_temp.j(:'hue'));
 select test.eq('its own client is written to, and the To do closes', pg_temp.does('sales', :'item', 'lead_reply', pg_temp.j(:'hue') || :'say'::jsonb) || ' ' || pg_temp.does('sales', :'item', 'todo_close', pg_temp.j(:'trap')), 'done done');
 select test.eq('with a To do for a person about that lead', pg_temp.does('sales', :'item', 'todo_add', jsonb_build_object('title', 'Reopen the quote', 'detail', 'The client may still want it.', 'for_role', 'sales', 'about', :'hue')) , 'done');
 select test.eq('which carries the lead', (select lead_id::text from app.todo where title = 'Reopen the quote'), :'hue');
+-- a To do nobody has: what the agent found goes on it, no second To do opens, and it is looked at once (0209)
+insert into app.todo (title, kind, role, detail, created_at) values ('Read the new notice', 'manual', 'admin', 'It came by post.', now() - interval '5 days') returning id as lone \gset
+select pg_temp.take('admin', 'todo:' || :'lone' || '@%') as item \gset
+select pg_temp.op('admin', 'finish', jsonb_build_object('id', :'item', 'result', 'hand_back', 'summary', 'Nobody has it: give it to Dispatch.'));
+select test.eq('what the agent found is on the To do itself', (select detail from app.todo where id = :'lone' and done_at is null), E'What the agent found: Nobody has it: give it to Dispatch.\nIt came by post.');
+select test.eq('and no second To do is open', (select count(*) from app.todo where source like 'agent\_handback:%:todo:%' and done_at is null), 0::bigint);
+update app.agent_item set created_at = now() - interval '9 days', finished_at = now() - interval '9 days' where id = :'item';
+select test.eq('one look is enough', pg_temp.listed('todo:' || :'lone' || '@%'), 'nobody');
 -- a daily check names one record
 select test.eq('each daily check is one record', (select string_agg(w.ref, ',') from app.agent_role r, app._agent_work(r.role) w where w.source = 'routine' and (w.ref !~ '^(lead|job|todo|company):[0-9a-f-]{36}@' or cardinality(app._agent_people(w.ref)) > 2
   or exists (select 1 from regexp_matches(w.detail, '(?:lead|job|company|todo), id ([0-9a-f-]{36})', 'g') m where strpos(w.ref, m[1]) = 0))), null);
