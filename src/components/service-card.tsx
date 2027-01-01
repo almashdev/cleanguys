@@ -62,7 +62,7 @@ export function ServiceCard({ service, compact = false, headingLevel: Title = "h
       <div className="flex flex-wrap items-center justify-between gap-3 px-8 pb-6">
         <span className={from ? "text-lg font-semibold text-foreground" : "text-base text-muted-foreground"}>{from ?? "We confirm the price first"}</span>
         <Button asChild size="lg" variant={from ? "default" : "outline"} className="min-h-12 text-lg">
-          <Link href={`/quote?service=${service.slug}`} aria-label={`${from ? "Book" : "Get a price for"} ${service.name}`}>{from ? "Book it" : "Get a price"}</Link>
+          <Link href={`/quote?service=${service.slug}`} aria-label={`${from ? "Book it" : "Get a price"}: ${service.name}`}>{from ? "Book it" : "Get a price"}</Link>
         </Button>
       </div>
     </div>

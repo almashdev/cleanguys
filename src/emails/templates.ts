@@ -209,9 +209,11 @@ export const TEMPLATES: Record<string, Template> = {
   },
   staff_quote_request_new: (v, b) => {
     const url = safeUrl(v.url ?? '/staff/leads', b);
-    return { kind: 'staff', subject: s(v.title, 'New quote request'), preheader: 'Open it and take it. First reply within the hour.', heading: s(v.title, 'New quote request'),
-      bodyHtml: (s(v.number) ? facts([['Request', s(v.number)], ['Service', s(v.service)], ['Area', s(v.area, v.in_service_area === false ? 'Outside the service area' : 'Not given')]]) : '') + p('Take it in the staff portal and reply within the hour.') + button('Open the lead', url),
-      bodyText: `${s(v.number) ? `Request: ${s(v.number)}\nService: ${s(v.service)}\nArea: ${s(v.area, v.in_service_area === false ? 'Outside the service area' : 'Not given')}\n\n` : ''}Take it in the staff portal and reply within the hour:\n${url}` };
+    // a set price went out by itself (0210): nothing to price and nobody to call
+    const todo = v.priced === true ? 'The client has the quote and picks the day and signs by themselves. You have nothing to price.' : 'Take it in the staff portal and reply within the hour.';
+    return { kind: 'staff', subject: s(v.title, 'New quote request'), preheader: v.priced === true ? todo : 'Open it and take it. First reply within the hour.', heading: s(v.title, 'New quote request'),
+      bodyHtml: (s(v.number) ? facts([['Request', s(v.number)], ['Service', s(v.service)], ['Area', s(v.area, v.in_service_area === false ? 'Outside the service area' : 'Not given')]]) : '') + p(todo) + button('Open the lead', url),
+      bodyText: `${s(v.number) ? `Request: ${s(v.number)}\nService: ${s(v.service)}\nArea: ${s(v.area, v.in_service_area === false ? 'Outside the service area' : 'Not given')}\n\n` : ''}${todo}\n\nOpen the lead: ${url}` };
   },
   staff_request_waiting: (v, b) => {
     const url = safeUrl(v.url ?? '/staff/leads', b);

@@ -26,6 +26,15 @@ select test.eq('the page opens on the day they asked for', (select (public.serve
 select test.lives('and takes the day and the terms', (select format($$select public.server('quote_accept_begin', '{"token":"%s","date":"%s","terms":true}')$$, view_token, (now() at time zone 'America/Toronto')::date + 5) from aq));
 select test.eq('two set prices add up', (select (pg_temp.req('two.jobs@example.test', '{"services":["window-cleaning","junk-removal"],"details":{"storeys":"1","property":"small","load":"small"}}') -> 'quote' ->> 'total_cents')::integer), round((15000 + 10000) * 1.13)::integer);
 
+-- sent twice, or by somebody who only knows the address
+select test.eq('the same request again is the same quote, and its link stays in the inbox', (select (x ->> 'number') || ' ' || (x -> 'quote') || ' ' || coalesce(x ->> 'token', 'none') from pg_temp.req('ada.window@example.test', jsonb_build_object('preferred_date', (now() at time zone 'America/Toronto')::date + 5)) x), (select number || ' {} none' from aq));
+select test.eq('another request for an email we know: a quote by email, no link on the page', (select x -> 'quote' from pg_temp.req('ada.window@example.test', '{"address":"44 Other Street"}') x), '{}'::jsonb);
+select test.ok('the signed-in client gets the link at once', (select (x -> 'quote' ->> 'token') is not null from pg_temp.req('ada.window@example.test', '{"address":"45 Third Street","verified":true}') x));
+select test.eq('each of those was emailed', (select count(*) from app.notification_outbox where to_address = 'ada.window@example.test' and template = 'client_quote_ready'), 3::bigint);
+select test.ok('extra work in the details is priced by a person', (select pg_temp.req('extra@example.test', '{"message":"Also six skylights"}') -> 'quote') = 'null');
+select test.ok('a prize code the form wrote is not extra work', (select pg_temp.req('prize@example.test', '{"message":"Prize code CGABC123"}') -> 'quote') ? 'token');
+select test.ok('staff read that it was priced by itself, at normal urgency', exists (select 1 from app.notification_outbox where template = 'staff_quote_request_new' and vars ->> 'priced' = 'true') or not exists (select 1 from app.staff where active and role = 'sales'));
+
 -- everything else stays a request
 select test.ok('no address', (select pg_temp.req('no.address@example.test', '{"address":""}') -> 'quote') = 'null');
 select test.ok('outside the area', (select pg_temp.req('far.away@example.test', '{"city":"Vancouver"}') -> 'quote') = 'null');

@@ -11,7 +11,7 @@ import { keepSentBy, keptSentBy } from '../../local';
 import type { ViewRef } from '../../rn-types';
 import { unsent } from '../../unsent';
 import { Check, cl } from '../client/parts';
-import { EstimateBox, PropertyFields, Sent, ServiceTiles, sendPhotos, useWork } from './work';
+import { EstimateBox, hasExtra, PropertyFields, Sent, ServiceTiles, sendPhotos, useWork } from './work';
 
 const STEPS = ['Work', 'Property', 'Contact'];
 const HEADS = ['What do you need done?', 'Tell us about the property', 'How do we reach you?'];
@@ -23,7 +23,7 @@ export function QuoteSteps({ opt, service, city, property, message = '', open }:
   const w = useWork(opt, { ...(service && opt.services.some((s) => s.slug === service) ? { services: [service] } : {}), ...(city ? { city } : {}), ...(property ? { property_type: property } : {}) });
   const [step, setStep] = useState(w.work.services.length ? 1 : 0); const [f, setF] = useState({ name: '', phone: '', email: '', message, ref: '', consent_marketing: false });
   const [friend, setFriend] = useState<{ code: string; percent: number } | null>(null); const [busy, setBusy] = useState(false); const [problems, setProblems] = useState<string[]>([]);
-  const [sent, setSent] = useState<{ number: string; token: string; message: string; area: boolean | null; quote?: string } | null>(null); const [count, setCount] = useState(0);
+  const [sent, setSent] = useState<{ number: string; token: string; message: string; area: boolean | null; quote?: string; mailed?: boolean } | null>(null); const [count, setCount] = useState(0);
   const set = (k: 'name' | 'phone' | 'email' | 'message' | 'ref') => (v: string) => setF((x) => ({ ...x, [k]: v }));
   const keep = useUnsentForm(unsent, 'quote', '/quote', f);
   // the code of the link that opened the app, or of an earlier one kept on this phone
@@ -50,13 +50,13 @@ export function QuoteSteps({ opt, service, city, property, message = '', open }:
     if (!r.ok) { setProblems([r.error]); return; }
     keep.sent(); success(); keepSentBy(null);
     // the photos go behind the person, who may leave this page
-    sendPhotos(r.data.token, w.photos); setCount(w.photos.length); setSent({ number: r.data.number, token: r.data.token, message: r.data.message, area: r.data.in_service_area, quote: r.data.quote?.token });
-    if (r.data.quote) { open(`/q/${r.data.quote.token}`); return; } setTimeout(toTop, 50);
+    if (r.data.token) { sendPhotos(r.data.token, w.photos); setCount(w.photos.length); } setSent({ number: r.data.number, token: r.data.token, message: r.data.message, area: r.data.in_service_area, quote: r.data.quote?.token, mailed: !!r.data.quote });
+    if (r.data.quote?.token) { open(`/q/${r.data.quote.token}`); return; } setTimeout(toTop, 50);
   }
 
   if (sent) return (
     <View ref={top} collapsable={false}>
-      <Sent title={sent.quote ? 'One step left' : sent.area === false ? 'Request saved' : 'Thanks for your request'} message={sent.message} number={sent.number} token={sent.token} count={count}>{sent.quote ? <Button title="Pick my day and book" onPress={() => open(`/q/${sent.quote}`)} /> : null}<Button kind={sent.quote ? 'quiet' : undefined} title="See your request" onPress={() => open(`/my-request/${sent.token}`)} /></Sent>
+      <Sent title={sent.quote ? 'One step left' : sent.mailed ? 'Your quote is in your email' : sent.area === false ? 'Request saved' : 'Thanks for your request'} message={sent.message} number={sent.number} token={sent.token} count={count}>{sent.quote ? <Button title="Pick my day and book" onPress={() => open(`/q/${sent.quote}`)} /> : null}{sent.token ? <Button kind={sent.quote ? 'quiet' : undefined} title="See your request" onPress={() => open(`/my-request/${sent.token}`)} /> : null}</Sent>
     </View>
   );
   return (
@@ -85,9 +85,9 @@ export function QuoteSteps({ opt, service, city, property, message = '', open }:
         <Field label="Referral code (optional)" value={f.ref} onChangeText={set('ref')} autoCapitalize="characters" autoComplete="off" autoCorrect={false} maxLength={6} />
         <Check on={f.consent_marketing} onChange={(v) => setF((x) => ({ ...x, consent_marketing: v }))}>{opt.copy.offers}</Check>
       </> : null}
-      {step > 0 ? <EstimateBox w={w} /> : null}
+      {step > 0 ? <EstimateBox w={w} extra={hasExtra(f.message)} /> : null}
       {problems.length ? <View style={{ gap: space.xs }}>{problems.map((p) => <Note key={p} kind="bad">{p}</Note>)}</View> : null}
-      <Button title={step < 2 ? 'Next' : w.estimate?.set ? 'Continue to booking' : 'Send my request'} busy={busy} onPress={next} />
+      <Button title={step < 2 ? 'Next' : w.estimate?.set && !hasExtra(f.message) && w.work.address.trim() && w.work.city.trim() && f.email.trim() ? 'Continue to booking' : 'Send my request'} busy={busy} onPress={next} />
       {step > 0 ? <Button kind="quiet" title="Back" onPress={() => go(step - 1)} /> : null}
       {step === 2 ? <><P quiet>We use your details to prepare your quote. See our privacy policy.</P><Button kind="quiet" title="Privacy policy" onPress={() => open('/privacy')} /></> : null}
     </View>

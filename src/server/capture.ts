@@ -5,16 +5,20 @@ import { rangeText } from '@/lib/quote-options';
 import { isHuman } from '@/server/human';
 import { env } from '@/lib/env';
 import { Refusal, server } from '@/lib/db';
+import { clientEmail } from './client';
 import { rateKey } from './request';
 
 // The one path every public form takes into leads. Input is cleaned here, then one database call does the rest
 // (the rules are checked again there). A refusal comes back in plain words with the field it is about.
 export interface FormResult { ok: boolean; message: string; field?: string; number?: string; token?: string; inServiceArea?: boolean | null; area?: string | null; service?: string; quote?: SetQuote | null }
-/** The quote of a request whose services all have a set price: it is already with the client (0210). */
-export interface SetQuote { token: string; total_cents: number }
+/** The quote of a request whose services all have a set price: it is already in the client's email (0210). The token is there only
+ *  for a signed-in client or an email we do not know yet; for any other the link in the email is the only way in. */
+export interface SetQuote { token?: string; total_cents?: number }
 /** What a sent quote request answers, for the site and the app. */
-export const requestMessage = (r: { in_service_area?: boolean | null; quote?: SetQuote | null }): string => r.quote
+export const requestMessage = (r: { in_service_area?: boolean | null; quote?: SetQuote | null }): string => r.quote?.token && r.quote.total_cents !== undefined
   ? `Your price is ${rangeText(r.quote.total_cents, r.quote.total_cents)}, tax included. Pick your day and sign, and we show up.`
+  : r.quote
+  ? 'Your quote is in your email. Open it to pick your day and sign, and we show up.'
   : r.in_service_area === false
     ? 'Thanks. That address is outside the area our crews cover today. We saved your request and will contact you if we can help.'
     : 'Thanks. We got your request and will send your quote within one business day.';
@@ -52,7 +56,9 @@ export async function captureForm(kind: 'quote' | 'contact', body: Record<string
     name: l.name, email: l.email, phone: l.phone, message: l.message, consent_marketing: l.consent_marketing, form: kind,
     service: str(body.service, 60), ...(kind === 'quote' ? quoteExtras(body) : {}), property_type: str(body.property_type, 20), address: str(body.address, 200), city: str(body.city, 80), postal: str(body.postal, 10),
     preferred_date: str(body.preferred_date, 10), path: pageField(body.path) ?? '', visitor: UUID.test(str(body.visitor, 40)) ? str(body.visitor, 40) : null,
-    friend: /^[A-Za-z0-9]{8}$/.test(str(body.friend, 8)) ? str(body.friend, 8) : '', rate_key: await rateKey(headers), ref: str(body.ref, 12)
+    friend: /^[A-Za-z0-9]{8}$/.test(str(body.friend, 8)) ? str(body.friend, 8) : '', rate_key: await rateKey(headers), ref: str(body.ref, 12),
+    // a signed-in client using their own address: the page may open their quote at once
+    verified: !!l.email && (opts.signedIn === true || (await clientEmail().catch(() => null))?.toLowerCase() === l.email.toLowerCase())
   };
   try {
     if (kind === 'contact') {

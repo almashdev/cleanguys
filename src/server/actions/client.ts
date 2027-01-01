@@ -187,7 +187,7 @@ export async function askQuote(_: ClientState, f: FormData): Promise<ClientState
   try {
     const me = await server<{ customer: { name: string | null; phone: string | null } | null }>('client_account', { email });
     const r = await server<{ quote: SetQuote | null }>('submit_quote_request', { service: v('service', 60), email, name: me.customer?.name ?? '', phone: me.customer?.phone ?? '', address: v('address', 200), city: v('city', 80),
-      preferred_date: v('preferred_date', 10), message: v('notes', 2000), path: '/account/request', source: 'account', rate_key: (await rateKey()) ?? '' });
+      preferred_date: v('preferred_date', 10), message: v('notes', 2000), path: '/account/request', source: 'account', verified: true, rate_key: (await rateKey()) ?? '' });
     priced = r.quote?.token ?? null;
   } catch (e) { return { ok: false, message: showable(e) }; }
   redirect(priced ? `/q/${priced}` : '/account?requested=true');

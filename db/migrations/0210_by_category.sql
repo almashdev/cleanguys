@@ -23,12 +23,16 @@ select pg_temp.patch_fn('app.quote_estimate(text[], jsonb, text)'::regprocedure,
 select pg_temp.patch_fn('app.quote_estimate(text[], jsonb, text)'::regprocedure, $old$'later', to_jsonb(v_later));$old$, $new$'later', to_jsonb(v_later)) || case when v_set then '{"set": true}'::jsonb else '{}'::jsonb end;$new$);
 
 -- The quote of a request whose every service has a set price: drafted with those prices and sent. Null when it cannot be: no
--- email to send it to, no street address, an address outside the area or unknown, or a price that is not set.
-create function app.quote_at_set_price(r app.quote_request) returns jsonb
+-- email to send it to, no street address, an address outside the area or unknown, a price that is not set, or extra work written
+-- in the details (a prize code the form wrote there is not extra work).
+-- p_open: the page may open the quote at once. Otherwise only the email has the link: an address we know gets its own discounts
+-- and details on that page, and nobody may see them or book in that name by typing somebody else's email.
+create function app.quote_at_set_price(r app.quote_request, p_open boolean) returns jsonb
 language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
 declare v_id uuid; q public.cleanguys_quotes; v_code text;
 begin
-  if r.email is null or r.address_line is null or r.in_service_area is not true or not coalesce((r.estimate ->> 'set')::boolean, false) then return null; end if;
+  if r.email is null or r.address_line is null or r.in_service_area is not true or not coalesce((r.estimate ->> 'set')::boolean, false)
+     or btrim(regexp_replace(coalesce(r.notes, ''), 'prize code CG[A-Z0-9]{6}', '', 'gi')) <> '' then return null; end if;
   begin
     v_id := (app.quote_draft(jsonb_build_object('request_id', r.id)) ->> 'id')::uuid;
     update app.quote_line l set unit_cents = (x.v ->> 'low_cents')::integer, total_cents = (x.v ->> 'low_cents')::integer
@@ -40,25 +44,42 @@ begin
     end if;
     perform app.quote_send(jsonb_build_object('id', v_id));
     select * into q from public.cleanguys_quotes where id = v_id;
-    return jsonb_build_object('token', q.view_token, 'total_cents', q.total_cents);
+    return case when p_open then jsonb_build_object('token', q.view_token, 'total_cents', q.total_cents) else '{}'::jsonb end;
   exception when raise_exception then
     -- a rule of the quote refused it: the request itself is safe and staff price it as before
     return null;
   end;
 end $$;
-revoke all on function app.quote_at_set_price(app.quote_request) from public, anon, authenticated, service_role;
+revoke all on function app.quote_at_set_price(app.quote_request, boolean) from public, anon, authenticated, service_role;
 
 select pg_temp.patch_fn('app.submit_quote_request(jsonb)'::regprocedure, $old$  v_all text;
 begin$old$, $new$  v_all text;
   v_quote jsonb;
+  v_mail text := lower(nullif(btrim(p ->> 'email'), ''));
+  v_open boolean := coalesce((p ->> 'verified')::boolean, false);
 begin$new$);
+-- the same request sent twice (a second press, a lost answer) is the same quote, never two that can both be booked
+select pg_temp.patch_fn('app.submit_quote_request(jsonb)'::regprocedure, $old$  v_lead := app.lead_upsert(p, 'quote');$old$, $new$  if v_mail is not null then
+    perform pg_advisory_xact_lock(hashtextextended('quote_request:' || v_mail, 0));
+    select r.* into v_q from app.quote_request r join public.cleanguys_quotes c on c.quote_request_id = r.id and c.status = 'sent' and c.expires_at > now()
+     where lower(r.email) = v_mail and r.created_at > now() - interval '1 day' and r.service_slugs = v_slugs and (r.estimate ->> 'set')::boolean
+       and r.details = app.quote_details(v_slugs, p -> 'details') and lower(r.address_line) = lower(left(btrim(p ->> 'address'), 200)) and r.preferred_date is not distinct from v_pref
+     order by r.created_at desc limit 1;
+    if found then
+      return jsonb_build_object('ok', true, 'number', v_q.number, 'token', case when v_open then v_q.view_token end, 'lead_id', v_q.lead_id, 'in_service_area', true, 'area', v_q.city, 'service', v_all, 'again', true,
+        'quote', (select case when v_open then jsonb_build_object('token', c.view_token, 'total_cents', c.total_cents) else '{}'::jsonb end from public.cleanguys_quotes c where c.quote_request_id = v_q.id));
+    end if;
+    v_open := v_open or not (exists (select 1 from app.lead where lower(email) = v_mail) or exists (select 1 from public.cleanguys_customers where lower(email) = v_mail)
+      or exists (select 1 from public.cleanguys_quotes where lower(customer_email) = v_mail) or exists (select 1 from public.cleanguys_jobs where lower(customer_email) = v_mail));
+  end if;
+  v_lead := app.lead_upsert(p, 'quote');$new$);
 -- a request with its quote out needs nobody to price it
 select pg_temp.patch_fn('app.submit_quote_request(jsonb)'::regprocedure, $old$  insert into app.todo (title, detail, priority, source, kind, role, due_at, due, lead_id, quote_request_id, url)
   values ('Follow up quote request ' || v_q.number, v_title, 1, 'quote_request', 'quote_followup', 'sales',
           now() + make_interval(mins => app.setting_int('quote_followup_minutes', 60)), (now() at time zone 'America/Toronto')::date, v_lead, v_q.id, '/staff/leads/' || v_lead::text);
   insert into app.status_history (kind, subject_id, to_status) values ('quote', v_q.id, 'requested');
 $old$, $new$  insert into app.status_history (kind, subject_id, to_status) values ('quote', v_q.id, 'requested');
-  v_quote := app.quote_at_set_price(v_q);
+  v_quote := app.quote_at_set_price(v_q, v_open);
   if v_quote is null then
   insert into app.todo (title, detail, priority, source, kind, role, due_at, due, lead_id, quote_request_id, url)
   values ('Follow up quote request ' || v_q.number, v_title, 1, 'quote_request', 'quote_followup', 'sales',
@@ -68,6 +89,8 @@ $new$);
 -- the quote email says it all: no "we got your request" beside it
 select pg_temp.patch_fn('app.submit_quote_request(jsonb)'::regprocedure, $old$  perform app.notify('client_request_received', v_q.email,$old$, $new$  perform app.notify('client_request_received', case when v_quote is null then v_q.email end,$new$);
 select pg_temp.patch_fn('app.submit_quote_request(jsonb)'::regprocedure, $old$array['sales'], 'New quote request: ' || v_title,$old$, $new$array['sales'], case when v_quote is null then 'New quote request: ' else 'Priced and sent by itself: ' end || v_title,$new$);
+select pg_temp.patch_fn('app.submit_quote_request(jsonb)'::regprocedure, $old$'in_service_area', v_q.in_service_area), 'urgent', 'staff_quote$old$, $new$'in_service_area', v_q.in_service_area) || case when v_quote is null then '{}'::jsonb else '{"priced": true}'::jsonb end,
+    case when v_quote is null then 'urgent' else 'normal' end, 'staff_quote$new$);
 select pg_temp.patch_fn('app.submit_quote_request(jsonb)'::regprocedure, $old$'area', v_area_name, 'service', v_all);
 end$old$, $new$'area', v_area_name, 'service', v_all, 'quote', v_quote);
 end$new$);

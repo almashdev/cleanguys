@@ -460,7 +460,7 @@ async function handle(ctx: MobileCtx): Promise<Response> {
       const postal = postalProblem(o.postal); if (postal) return bad(postal);
       const me = await server<{ customer: { name: string | null; phone: string | null } | null }>('client_account', { email: mine });
       const x = await server<{ number: string; token: string; quote: SetQuote | null }>('submit_quote_request', { service, ...extras, services, property_type: home(o.property_type), postal: str(o.postal, 10), email: mine, name: me.customer?.name ?? '', phone: me.customer?.phone ?? '', address: str(o.address, 200), city: str(o.city, 80), preferred_date: date,
-        message: str(o.notes, 2000), path: '/account/request', source: 'account', rate_key: (await rateKey(req.headers)) ?? '' });
+        message: str(o.notes, 2000), path: '/account/request', source: 'account', verified: true, rate_key: (await rateKey(req.headers)) ?? '' });
       return done({ number: x.number, token: x.token, quote: x.quote, message: requestMessage(x) });
     }
     case 'POST /client/profile': return jobAnswer(ctx, () => server('client_profile_save', { email: mine, name: str(o.name, 120), phone: str(o.phone, 30), address: str(o.address, 200), city: str(o.city, 80), texts_on: o.texts_on === true, ...(typeof o.birthday === 'string' ? { birthday: str(o.birthday, 10) } : {}) }), 'Saved.');
