@@ -15,7 +15,7 @@ import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { visitorIds } from "@/features/track/ids"
 import { Turnstile } from "@/features/forms/Turnstile"
-import { asksFor, QUOTE_ASKS, QUOTE_SERVICES, rangeText, SET_PRICE_NOTE, EXTRA_NOTE, hasExtra, type Details, type Estimate } from "@/lib/quote-options"
+import { asksFor, QUOTE_ASKS, QUOTE_SERVICES, rangeText, SET_PRICE_NOTE, EXTRA_NOTE, MORE_NOTE, estimateLines, hasExtra, type Details, type Estimate } from "@/lib/quote-options"
 import { QUOTE_COPY } from "@/features/client/quote-copy"
 import { clearDraft, DRAFT_FIELDS, loadDraft, saveDraft } from "./draft"
 import { guestKey, useUploads } from "@almash/kit/uploads"
@@ -443,14 +443,14 @@ function EstimateBox({ e, extra }: { e: Estimate; extra: boolean }) {
   if (e.set) return (
     <div className="rounded-lg border border-primary/30 bg-primary/10 p-4 text-lg text-foreground" role="status" data-testid="quote-estimate">
       <p>Your price: <strong className="text-xl">{rangeText(e.low_cents, e.high_cents)}</strong> plus HST</p>
-      {e.lines.length > 1 ? <ul className="mt-2 text-base">{e.lines.map((l) => <li key={l.service}>{l.service}: {rangeText(l.low_cents, l.high_cents)}</li>)}</ul> : null}
-      <p className="mt-2 text-base">{extra ? EXTRA_NOTE : SET_PRICE_NOTE}</p>
+      {estimateLines(e).length ? <ul className="mt-2 text-base">{estimateLines(e).map((l) => <li key={l}>{l}</li>)}</ul> : null}
+      <p className="mt-2 text-base">{extra ? EXTRA_NOTE : `${SET_PRICE_NOTE}${e.lines.some((l) => l.covers) ? ` ${MORE_NOTE}` : ""}`}</p>
     </div>
   )
   return (
     <div className="rounded-lg border border-primary/30 bg-primary/10 p-4 text-lg text-foreground" role="status" data-testid="quote-estimate">
       <p>Estimate: <strong className="text-xl">{rangeText(e.low_cents, e.high_cents)}</strong> before HST</p>
-      {e.lines.length > 1 ? <ul className="mt-2 text-base">{e.lines.map((l) => <li key={l.service}>{l.service}: {rangeText(l.low_cents, l.high_cents)}</li>)}</ul> : null}
+      {estimateLines(e).length ? <ul className="mt-2 text-base">{estimateLines(e).map((l) => <li key={l}>{l}</li>)}</ul> : null}
       <p className="mt-2 text-base">This is an estimate. Your written quote is the price.{e.later.length ? ` Priced in the written quote only: ${e.later.join(", ")}.` : ""}</p>
     </div>
   )

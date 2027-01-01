@@ -2,6 +2,12 @@ import type { ReleaseNote } from '@almash/kit/whatsnew';
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the release name is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
+  { release: 'p2027-01-01-set-prices', date: '2027-01-01', summary: 'Outside windows, gutters and snow have a set price.',
+    items: [
+      'Clients book these three by themselves: outside windows and gutters from $150, snow from $60 a visit, before HST.',
+      'Inside windows, other services, homes over 4,000 sq ft and commercial sites still come to you for a quote.',
+      'Admins: change a price, or the words that say what it covers, under Services.'
+    ] },
   { release: 'p2027-01-01-book-by-service', date: '2027-01-01', summary: 'Clients can book a service with a set price by themselves.',
     items: [
       'Admins: under Services, a starting price with a spread of 0 is a set price. The client sees it, picks the day and signs.',

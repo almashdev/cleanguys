@@ -6,7 +6,7 @@ import { server } from '@/lib/db';
 import { pageMeta } from '@/lib/meta';
 import { SITE } from '@/lib/site';
 import { RequestPhotos } from '@/features/quote/RequestPhotos';
-import { detailLines, rangeText, type Details, type Estimate } from '@/lib/quote-options';
+import { detailLines, rangeText, estimateLines, type Details, type Estimate } from '@/lib/quote-options';
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = pageMeta(SITE, { title: 'Your quote request with CleanGuys', description: 'The status of your CleanGuys quote request. This page is private to the link in your confirmation email.', path: '/my-request', noindex: true });
@@ -35,7 +35,7 @@ export default async function MyRequest({ params }: { params: Promise<{ token: s
         {r.city ? <div><dt className="text-muted-foreground">City</dt><dd className="font-semibold text-foreground">{r.city}</dd></div> : null}
         {r.preferred_date ? <div><dt className="text-muted-foreground">Preferred date</dt><dd className="font-semibold text-foreground">{r.preferred_date}</dd></div> : null}
         {detailLines(r.details).map((d) => <div key={d.key}><dt className="text-muted-foreground">{d.label}</dt><dd className="font-semibold text-foreground">{d.value}</dd></div>)}
-        {r.estimate ? <div><dt className="text-muted-foreground">Estimate</dt><dd className="font-semibold text-foreground">{rangeText(r.estimate.low_cents, r.estimate.high_cents)} before HST<span className="block text-base font-normal">Your written quote is the price.{r.estimate.later.length ? ` Not in this range: ${r.estimate.later.join(', ')}.` : ''}</span></dd></div> : null}
+        {r.estimate ? <div><dt className="text-muted-foreground">Estimate</dt><dd className="font-semibold text-foreground">{rangeText(r.estimate.low_cents, r.estimate.high_cents)} before HST<span className="block text-base font-normal">{estimateLines(r.estimate).map((l) => <span key={l} className="block">{l}</span>)}Your written quote is the price.{r.estimate.later.length ? ` Not in this range: ${r.estimate.later.join(', ')}.` : ''}</span></dd></div> : null}
         {r.access_saved ? <div><dt className="text-muted-foreground">Getting in</dt><dd className="font-semibold text-foreground">Saved for the crew only</dd></div> : null}
       </dl>
       <p className="mt-8 text-lg text-foreground">{r.in_service_area === false && r.status === 'requested' ? 'Your address looks to be outside the area our crews cover today. We saved your request and will contact you if we can help.' : s.next}</p>
