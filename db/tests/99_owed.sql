@@ -4,7 +4,7 @@ update app.settings set value = '100' where key = 'price_drop_max_pct';
 -- 0168: every open amount in one list, a changed price that the offer and the invoice follow, quiet changes, no dead ends
 \ir _jobs.psql
 create function pg_temp.mails(p_to text, p_code text) returns bigint language sql as $$ select count(*) from app.notification_outbox where to_address = p_to and template = p_code $$;
-create function pg_temp.last(p_to text, p_code text) returns jsonb language sql as $$ select vars from app.notification_outbox where to_address = p_to and template = p_code order by ctid desc limit 1 $$;
+create function pg_temp.last(p_to text, p_code text) returns jsonb language sql as $$ select vars from app.notification_outbox where to_address = p_to and template = p_code order by created_at desc, ctid desc limit 1 $$;
 create function pg_temp.owed(p_to text) returns text language sql as $$ select coalesce(string_agg((x ->> 'kind') || ':' || (x ->> 'cents'), ',' order by x ->> 'kind', (x ->> 'cents')::int), 'none') from jsonb_array_elements(app.client_owed(p_to)) x $$;
 create function pg_temp.today() returns date language sql as $$ select (now() at time zone 'America/Toronto')::date $$;
 create function pg_temp.credit(p_job uuid) returns text language sql as $$ select coalesce(string_agg(amount_cents::text, ',' order by amount_cents), 'none') from app.refund_ask where job_id = p_job and kind = 'price' and status = 'waiting' $$;

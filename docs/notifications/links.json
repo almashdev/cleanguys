@@ -1,0 +1,9 @@
+{
+  "under": [
+    "/subcontractor"
+  ],
+  "ignore": {
+    "/account/jobs": "the form a request came from, kept with the lead, not a link"
+  },
+  "datesAfter": "0227"
+}
