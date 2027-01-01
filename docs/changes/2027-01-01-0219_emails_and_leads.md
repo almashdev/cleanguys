@@ -1,4 +1,4 @@
-# 0214: the emails people expect
+# 0219: the emails people expect
 
 Before, several moments passed in silence: a message from the website, a request we could not do, a signed quote with no deposit, an email that came back. Four emails had a template that nothing sent. Now every email in the list is raised by something, once.
 
@@ -23,7 +23,7 @@ Before, several moments passed in silence: a message from the website, a request
 **Fixed:** a visit whose crew or time changed on the same day lost its reminder.
 
 - The password reset email is gone: clients sign in with a link or a code.
-- Migrations 0214 (the emails) and 0215 (the guides). New settings: deposit reminder, repeat of a waiting lead, morning reminder, book again, new date reminder and end, weekly email, notice of terms.
+- Migrations 0219 (the emails) and 0220 (the guides). New settings: deposit reminder, repeat of a waiting lead, morning reminder, book again, new date reminder and end, weekly email, notice of terms.
 - Needs one step on the server: the SNS topic of Amazon SES in `SES_EVENTS_TOPIC_ARN` (or the shared `SES_SNS_TOPIC_ARN`). Until then the route is shut and bounces stay unknown, as before.
 - Left as it is: **Our fee (percent)** on Old crew list is used by no payout, so a change there tells nobody. The fee that counts is on Partner sites.
 - Test: db/tests/99_zzzzzzzzzzzzzzzzzzzzzzzzz_emails_and_leads.sql, src/app/api/webhooks/ses/route.test.ts, src/emails/templates.test.ts
