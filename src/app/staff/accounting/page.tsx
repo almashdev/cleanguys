@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { isoDay } from '@almash/kit/time';
 import { ActionForm } from '@/features/staff/ActionForm';
 import { Card, Empty, PageTitle } from '@/features/staff/ui';
 import { VIEWS, isDay, isView, ledgerTables } from '@/features/staff/ledger';
@@ -81,7 +82,7 @@ export default async function Accounting({ searchParams }: { searchParams: Promi
             <Card title="Close a month">
               <p className="mb-3 text-sm text-slate-700">A closed month takes no manual entry or expense; anything posted for it by itself lands on the first open day after. Close a month once the bank and Airwallex statements match.</p>
               <ActionForm action={closeMonth} label="Close the month"><label className="text-sm font-semibold">Month (any day in it)<input type="date" name="month" required className={input} /></label></ActionForm>
-              {periods.length ? <ul className="mt-4 space-y-1 text-sm">{periods.map((p) => <li key={p.month}>{String(p.month).slice(0, 7)} closed {String(p.closed_at).slice(0, 10)}{p.by ? ` by ${p.by}` : ''}</li>)}</ul> : <p className="mt-3 text-sm text-slate-700">No month is closed yet.</p>}
+              {periods.length ? <ul className="mt-4 space-y-1 text-sm">{periods.map((p) => <li key={p.month}>{String(p.month).slice(0, 7)} closed {isoDay(p.closed_at)}{p.by ? ` by ${p.by}` : ''}</li>)}</ul> : <p className="mt-3 text-sm text-slate-700">No month is closed yet.</p>}
               {me.role === 'admin' && periods.length ? <div className="mt-4"><ActionForm action={closeMonth} label="Reopen" tone="quiet" hidden={{ action: 'reopen' }}>
                 <label className="text-sm font-semibold">Month<select name="month" className={input}>{periods.map((p) => <option key={p.month} value={p.month}>{String(p.month).slice(0, 7)}</option>)}</select></label></ActionForm></div> : null}
             </Card>

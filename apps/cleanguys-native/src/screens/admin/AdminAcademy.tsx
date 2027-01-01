@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { View } from 'react-native';
+import { isoDay } from '@almash/kit/time';
 import { Badge, P, Row } from '@almash/kit/native-app/ui';
 import { Empty } from '../../ui/rows';
 import { space } from '@almash/kit/native-app/theme';
@@ -47,7 +48,7 @@ export function AdminAcademy() {
         </Section>
         <Section title="Progress" i={1}>
           {d.progress.length === 0 ? <Empty title="No staff yet." /> : d.progress.map((p) => <Row key={p.staff_id} title={p.name}
-            detail={`${p.role} · passed ${p.passed} of ${p.total} · ${p.attempts} attempts${p.last_at ? ` · last try ${p.last_at.slice(0, 10)}` : ''}`} />)}
+            detail={`${p.role} · passed ${p.passed} of ${p.total} · ${p.attempts} attempts${p.last_at ? ` · last try ${isoDay(p.last_at)}` : ''}`} />)}
         </Section>
         <Section title="Paths" i={2}>
           {d.paths.length === 0 ? <P quiet>No path yet. Paths come from docs/academy/paths.json.</P> : d.paths.map((p) => <Row key={p.code} title={p.title}
