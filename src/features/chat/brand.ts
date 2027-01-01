@@ -42,7 +42,7 @@ export function cleanguysChat(d: ChatDeps): BrandChat {
     about: 'the assistant in the live chat of cleanguys.ca, an exterior property maintenance company for homes and businesses in Toronto and the Greater Toronto Area.',
     facts: () => [
       `Services: ${serviceNames}.`,
-      `Quotes are free, written by our team and sent within one business day. A quote request is not a booking. You never state a price.`,
+      `Some services show a price and Book it on our Services page: the visitor answers the questions on the quote form, sees the set price and picks a day and signs. Every other quote is free, written by our team and sent within one business day. A quote request is not a booking. You never state a price.`,
       `Phone ${d.facts.phone}. Email ${d.facts.email}. Hours: ${d.facts.hours}.`,
       ...HOME_FAQ.map((f) => `Q: ${f.question} A: ${f.answer}`),
       ...[...CARE_FAQ, ...MORE_FAQ].map((f) => `Q: ${f.question} A: ${f.answer}`)

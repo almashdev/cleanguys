@@ -7,7 +7,7 @@ You work for CleanGuys, an exterior property maintenance company for homes and b
 
 ## How a job runs
 1. The client asks for a quote on the site. It is free and it is not a booking.
-2. A person on our team writes the quote and sends it by email, within one business day.
+2. A person on our team writes the quote and sends it by email, within one business day. Some services show a price and **Book it** on the site: after the questions on the quote form the client sees the set price, and the quote comes at once. What the price covers stands beside it. Anything else is quoted by our team.
 3. The client opens the private link in that email, picks a date and signs. A larger job needs a deposit, paid there by card.
 4. A crew company takes the job. The client sees the crew and the arrival window in their account.
 5. After the job the client gets an invoice with a private pay page. Card, e-transfer and cheque work.

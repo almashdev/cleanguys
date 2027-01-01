@@ -29,6 +29,7 @@ create temp table a as select pg_temp.req('ada.window@example.test', jsonb_build
 create temp table aq as select q.* from public.cleanguys_quotes q, a where q.view_token::text = j -> 'quote' ->> 'token';
 select test.eq('the quote is with the client at once', (select status from aq), 'sent');
 select test.eq('the quote they sign says what the price covers', (select array_agg(l.label) from app.quote_line l, aq where l.quote_id = aq.id), array['Window Cleaning (outside only)']);
+select test.eq('so does the email, and the job and agreement after it', (select (select vars ->> 'service' from app.notification_outbox where to_address = 'ada.window@example.test' and template = 'client_quote_ready') || ', ' || app.services_of(id, service_type) from aq), 'Window Cleaning (outside only), Window Cleaning (outside only)');
 select test.eq('its price is the one shown, with tax: 265.00 + 13 percent', (select array[subtotal_cents, tax_cents, total_cents] from aq), array[26500, 3445, 29945]);
 select test.eq('the answer says the same total', (select (j -> 'quote' ->> 'total_cents')::integer from a), 29945);
 select test.eq('the client gets the quote email and no second one', (select array_agg(template order by template) from app.notification_outbox where to_address = 'ada.window@example.test'), array['client_quote_ready']);
@@ -43,6 +44,7 @@ select test.eq('another request for an email we know: a quote by email, no link 
 select test.ok('the signed-in client gets the link at once', (select (x -> 'quote' ->> 'token') is not null from pg_temp.req('ada.window@example.test', '{"address":"45 Third Street","verified":true}') x));
 select test.eq('each of those was emailed', (select count(*) from app.notification_outbox where to_address = 'ada.window@example.test' and template = 'client_quote_ready'), 3::bigint);
 select test.ok('extra work in the details is priced by a person', (select pg_temp.req('extra@example.test', '{"message":"Also six skylights"}') -> 'quote') = 'null');
+select test.eq('and the quote that person opens says what it covers', (select string_agg(l ->> 'label', ',') from app.quote_request r, jsonb_array_elements(app.quote_draft(jsonb_build_object('request_id', r.id)) -> 'lines') l where r.email = 'extra@example.test'), 'Window Cleaning (outside only)');
 select test.ok('a prize code the form wrote is not extra work', (select pg_temp.req('prize@example.test', '{"message":"Prize code CGABC123"}') -> 'quote') ? 'token');
 select test.ok('staff read that it was priced by itself, at normal urgency', exists (select 1 from app.notification_outbox where template = 'staff_quote_request_new' and vars ->> 'priced' = 'true') or not exists (select 1 from app.staff where active and role = 'sales'));
 

@@ -10,4 +10,6 @@
 - A price can say what it covers (new box **What it covers** under Services, Instant estimate rates). It shows on the service card, in the form, in the app and on the quote the client signs, so nobody books inside windows by mistake. Extra work written in the details is quoted as before.
 - A price an Admin already saved is not changed. An Admin can change any of these.
 
+The same words reach the quote email, the agreement, the job and the invoice, and a quote a person finishes. The chat and the agents know that some services book at once.
+
 Test: `db/tests/99_zzzzzzzzzzzzzzzzzzzzzzzzz_by_category.sql` (the prices worked by hand), `db/tests/99_quote_details.sql`, `src/features/quote/quote.test.ts`.
