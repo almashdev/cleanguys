@@ -99,7 +99,7 @@ test('a friend uses a client link and gets the percent on the quote', async ({ p
   await expect(page.getByTestId('friend-offer')).toContainText('10% off your first job');
   await expect(page.getByLabel('Gutter Cleaning', { exact: true })).toBeChecked();
   await expectAccessible(page, 'the quote form from a friend');
-  await nextStep(page, 'Property');
+  // a link that names the service starts at the property (REQ-148)
   await nextStep(page, 'Contact');
   await page.locator('#name').fill('Fran Friend');
   await page.locator('#email').fill(`${tag}@example.test`);

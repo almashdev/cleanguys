@@ -10,7 +10,7 @@ import { readPublicForm } from '@/features/site-pages/forms';
 import { kitText } from '@/features/kit/engine';
 import { getServiceBySlug } from '@/lib/services';
 import { parse, pathOf } from '@/lib/seo/grid';
-import { catalogue, facts } from '@/server/facts';
+import { catalogue, facts, servicePrices } from '@/server/facts';
 import { cache } from 'react';
 import { post, posts } from '@/server/blog';
 import { CAREERS_HOME, openRoles } from '@/server/careers';
@@ -64,7 +64,7 @@ const routes: readonly MobileRoute[] = [
 const notFound = () => fail('That page was not found.', 'not_found', 404);
 const SLUG = /^[a-z0-9][a-z0-9-]{0,119}$/;
 const HOST = /^[a-z0-9.-]{3,253}$/;
-const site = cache(async (): Promise<Ctx> => ctxOf(await facts(), env.siteOrigin));
+const site = cache(async (): Promise<Ctx> => ({ ...ctxOf(await facts(), env.siteOrigin), from: await servicePrices() }));
 const partner = async (host: string): Promise<PartnerSite | null> => (HOST.test(host) ? server<PartnerSite | null>('wl_site_public', { host }).catch(() => null) : null);
 
 async function staticPage(slug: string, ctx: MobileCtx): Promise<Response> {
@@ -180,7 +180,7 @@ async function handleForm(ctx: MobileCtx): Promise<Response> {
     case 'contact': case 'quote': {
       // the phone check of this `attest` route stands in for the website's Turnstile
       const out = await captureForm(v.kind, { ...v.fields, path: '/app' }, ctx.req.headers, { appForm: true });
-      return out.ok ? done({ message: out.message, number: out.number ?? null, token: out.token ?? null, in_service_area: out.inServiceArea ?? null }) : fail(out.message, 'refused', 422);
+      return out.ok ? done({ message: out.message, number: out.number ?? null, token: out.token ?? null, in_service_area: out.inServiceArea ?? null, quote: out.quote ?? null }) : fail(out.message, 'refused', 422);
     }
     case 'apply': {
       await server('sub_apply', { ...v.fields, rate_key: key, from: v.fields.from, referrer: v.fields.referrer, utm: v.fields.utm });

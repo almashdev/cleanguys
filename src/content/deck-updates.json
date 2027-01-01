@@ -1,5 +1,17 @@
 [
   {
+    "id": "r4-6",
+    "title": "January 1, 2027: book a service at a set price",
+    "date": "2027-01-01",
+    "summary": "Clients can book a service at a fixed price online, without waiting for a quote.",
+    "points": [
+      "Set prices: an Admin gives a service a starting price with a spread of 0. The client picks the service, answers the size questions and sees one price.",
+      "Booking: the quote goes to the client by itself at that price, and they pick the day and sign on the next page.",
+      "Everything else: a service without a set price says that we confirm the price first, and the request comes to staff as before.",
+      "App: the same steps and the same prices."
+    ]
+  },
+  {
     "id": "r4-5",
     "title": "December 26, 2026: nobody waits in silence, phones rest at night",
     "date": "2026-12-26",

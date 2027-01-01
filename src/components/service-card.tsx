@@ -1,14 +1,17 @@
 import Link from "next/link"
 import { ArrowRight } from "lucide-react"
+import { Button } from "@/components/ui/button"
 import type { Service } from "@/lib/services"
 
 interface ServiceCardProps {
   service: Service
   compact?: boolean
   headingLevel?: "h2" | "h3"
+  /** "From $150": a set price, so the service can be booked without waiting for a quote */
+  from?: string
 }
 
-export function ServiceCard({ service, compact = false, headingLevel: Title = "h3" }: ServiceCardProps) {
+export function ServiceCard({ service, compact = false, headingLevel: Title = "h3", from }: ServiceCardProps) {
   const IconComponent = service.icon
 
   if (compact) {
@@ -33,10 +36,8 @@ export function ServiceCard({ service, compact = false, headingLevel: Title = "h
   }
 
   return (
-    <Link
-      href={`/services/${service.slug}`}
-      className="group block p-8 bg-card border-2 border-border rounded-xl hover:border-primary hover:shadow-xl transition-all duration-300 hover:-translate-y-1"
-    >
+    <div className="group flex flex-col bg-card border-2 border-border rounded-xl hover:border-primary hover:shadow-xl transition-all duration-300 hover:-translate-y-1">
+    <Link href={`/services/${service.slug}`} className="block flex-grow p-8 pb-4">
       <div className="flex flex-col h-full">
         {/* Icon */}
         <div className="w-16 h-16 bg-primary/10 rounded-xl flex items-center justify-center group-hover:bg-primary/20 transition-colors mb-6">
@@ -58,5 +59,12 @@ export function ServiceCard({ service, compact = false, headingLevel: Title = "h
         </div>
       </div>
     </Link>
+      <div className="flex flex-wrap items-center justify-between gap-3 px-8 pb-6">
+        <span className={from ? "text-lg font-semibold text-foreground" : "text-base text-muted-foreground"}>{from ?? "We confirm the price first"}</span>
+        <Button asChild size="lg" variant={from ? "default" : "outline"} className="min-h-12 text-lg">
+          <Link href={`/quote?service=${service.slug}`} aria-label={`${from ? "Book it" : "Get a price"}: ${service.name}`}>{from ? "Book it" : "Get a price"}</Link>
+        </Button>
+      </div>
+    </div>
   )
 }

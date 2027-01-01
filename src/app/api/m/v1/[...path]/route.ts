@@ -129,7 +129,7 @@ async function handle(req: Request, path: string[]): Promise<Response> {
         const acct = await server<{ customer: { name: string | null; phone: string | null } | null }>('client_account', { email });
         // a signed-in client has a verified email, so the bot check of the website form is not needed; the rate limit above stands
         const r = await captureForm('quote', { ...b.v, name: acct.customer?.name || String(email).split('@')[0], email, phone: acct.customer?.phone ?? '', path: '/app' }, req.headers, { signedIn: true });
-        return r.ok ? done({ number: r.number, message: r.message, in_service_area: r.inServiceArea ?? null }) : fail(r.message, 'refused', 422);
+        return r.ok ? done({ number: r.number, message: r.message, in_service_area: r.inServiceArea ?? null, quote: r.quote ?? null }) : fail(r.message, 'refused', 422);
       }
       case 'GET /jobs/:id': { if (!id || !UUID.test(id)) return fail('That job was not found.', 'not_found', 404); const j = await server('client_job', { email, id }); return j ? done(j) : fail('That job was not found.', 'not_found', 404); }
       case 'GET /crew/home': return done(await crew('sub_home'));

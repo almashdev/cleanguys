@@ -122,3 +122,12 @@
 - Owner: "Send an email blast on every holiday that says Merry Christmas or Happy New Year, stuff like that, and offers them a small discount, as well as points on their profile." Then: "Implement that across all businesses and for all holidays."
 - Rule: on the day of each holiday a client who agreed to offers gets one greeting with a code: 5 percent off, at most $50, for 14 days, once a client, never added to another discount. A day of remembrance has the words only. Client rewards here are a tier read from paid jobs with no points on file, so no points are given or named. Off until an Admin fills the mailing address and turns on Send offer emails and the greetings.
 - Done when: merged and deployed, an Admin sees the 25 holidays under Promo codes, Holiday greetings, and with all three switches on a client who agreed gets one greeting on the next holiday.
+
+### Book by service: pick a service, see the price, we show up (platform REQ-148, CarmaCars REQ-1515)
+- Status: in progress
+- Proof: db/migrations/0212_by_category.sql (a rate with no spread is a set price; the request answers with a quote to approve; app.kinds; job_kind_watch), src/components/service-card.tsx, src/features/quote/QuoteFormClient.tsx, apps/cleanguys-native/src/screens/quote/QuoteSteps.tsx
+- Test: db/tests/99_zzzzzzzzzzzzzzzzzzzzzzzzz_by_category.sql, src/features/quote/quote.test.ts, tests/e2e/quote-details.spec.ts
+- Asked: Dec 31 2026 (owner, 12:10 pm Toronto)
+- Owner: "And also, we need a feature across all Almash builds and even Karma Cars to have a book or purchase by category." "For Clean Guys, it would just be like just window cleaning, and then we'll just show up." "These are all things that need to be built out like ASAP."
+- Rule: a service with a starting price and a spread of 0 has a set price. The client picks the service, answers its size questions, sees the price before giving any contact details, and goes straight to the page where they pick the day, sign and pay. The set price is the quote: staff do not touch it. A commercial site, a size without a percent, an address outside the area extra work written in the details, or a request without an email stays a normal request, and the site says the price is confirmed first. A service with no price at all opens one To do for an Admin.
+- Done when: live, a service with a set price can be booked from the site and the app without a staff member, and one without says that we confirm the price first.
