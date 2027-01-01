@@ -166,6 +166,11 @@ type Vars = Record<string, unknown>;
 const s = (v: unknown, fallback = ''): string => (typeof v === 'string' && v.trim() ? v.trim() : typeof v === 'number' ? String(v) : fallback);
 /** The full stop after a time: "11:00 a.m." already ends in one. */
 const stop = (v: unknown): string => (s(v).endsWith('.') ? '' : '.');
+// words somebody typed read as a sentence; "1 day", "2 days"; the window in a row reads "10:00 a.m. to 12:00 p.m."; "gutter-cleaning" is a code, not a name (almash REQ-156)
+const sentence = (v: unknown): string => (s(v) ? `${s(v)}${/[.!?]$/.test(s(v)) ? '' : '.'}` : '');
+const days = (v: unknown, fallback = '') => `${s(v, fallback)} ${s(v, fallback) === '1' ? 'day' : 'days'}`;
+const fromTo = (v: unknown): string => s(v).replace(' and ', ' to ');
+const names = (v: unknown): string => s(v).split(/,\s*/).filter(Boolean).map((x) => (/^[a-z0-9-]+$/.test(x) ? x.charAt(0).toUpperCase() + x.slice(1).replace(/-/g, ' ') : x)).join(', ');
 const hello = (v: Vars) => (s(v.first_name) ? `Hi ${esc(s(v.first_name))},` : 'Hi,');
 const helloText = (v: Vars) => (s(v.first_name) ? `Hi ${s(v.first_name)},` : 'Hi,');
 
@@ -249,14 +254,14 @@ export const TEMPLATES: Record<string, Template> = {
   },
   client_job_scheduled: (v, b) => {
     if (v.redo === true || v.redo === 'true') return simple({ kind: 'client', v, b, subject: 'We are coming back to make it right', preheader: `${s(v.date, 'The date follows')}. There is nothing to pay.`, heading: 'We are coming back',
-      lines: ['We are coming back to put your job right. There is nothing to pay for this visit.'], rows: rowsOf([['Date', v.date], ['Arrival window', v.window], ['Visit', v.job_number]]), cta: ['See the visit', '/account'], after: ['Does the day not work? Reply to this email and we will find another.'] });
-    const rows: Array<[string, string]> = [['Job', s(v.job_number)], ['Service', s(v.service, 'Exterior cleaning')], ['Date', s(v.date, 'We will confirm the date')], ...(s(v.window) ? [['Arrival window', s(v.window)] as [string, string]] : [])];
+      lines: ['We are coming back to put your job right. There is nothing to pay for this visit.'], rows: rowsOf([['Date', v.date], ['Arrival window', fromTo(v.window)], ['Visit', v.job_number]]), cta: ['See the visit', '/account'], after: ['Does the day not work? Reply to this email and we will find another.'] });
+    const rows: Array<[string, string]> = [['Job', s(v.job_number)], ['Service', s(v.service, 'Exterior cleaning')], ['Date', s(v.date, 'We will confirm the date')], ...(s(v.window) ? [['Arrival window', fromTo(v.window)] as [string, string]] : [])];
     return { kind: 'client', subject: 'Your CleanGuys job is booked', preheader: s(v.date) ? `Your crew comes on ${s(v.date)}.` : 'A crew is assigned to your job.', heading: 'Your job is booked',
       bodyHtml: p(hello(v)) + p('A CleanGuys crew is assigned to your job.') + facts(rows) + p('Please leave gates unlocked and move cars, furniture and planters away from the areas we clean.') + button('See your job', safeUrl('/account/jobs', b)) + (s(v.ics_url) ? p(`<a href="${esc(safeUrl(v.ics_url, b))}">Add it to your calendar</a>`) : ''),
       bodyText: `${helloText(v)}\n\nA CleanGuys crew is assigned to your job.\n${rows.map(([k, x]) => `${k}: ${x}`).join('\n')}\n\nPlease leave gates unlocked and move cars, furniture and planters away from the areas we clean.\n${b.origin}/account/jobs${s(v.ics_url) ? `\n\nAdd it to your calendar: ${safeUrl(v.ics_url, b)}` : ''}` };
   },
   client_job_reminder: (v, b) => simple({ kind: 'client', v, b, subject: 'Your CleanGuys crew comes tomorrow', preheader: `${s(v.date, 'Tomorrow')}${s(v.window) ? `, ${s(v.window)}` : ''}${stop(v.window)}`, heading: 'See you tomorrow',
-    lines: [`Your CleanGuys crew comes tomorrow, ${s(v.date)}${s(v.window) ? `, between ${s(v.window)}` : ''}${stop(v.window)}`], rows: visitRows(v),
+    lines: [`Your CleanGuys crew comes tomorrow${s(v.date) ? `, ${s(v.date)}` : ''}${s(v.window) ? `, between ${s(v.window)}` : ''}${stop(v.window)}`], rows: visitRows(v),
     cta: ['See your job', '/account/jobs'], after: ['Please leave gates unlocked and clear the areas we clean. You do not need to be home.', 'Need to change the date? Reply to this email today.'] }),
   client_job_today: (v, b) => simple({ kind: 'client', v, b, subject: 'Your CleanGuys crew comes today', preheader: `${s(v.window) ? `Between ${s(v.window)}` : 'Today'}${stop(v.window)}`, heading: 'See you today',
     lines: [`Your CleanGuys crew comes today${s(v.window) ? `, between ${s(v.window)}` : ''}${stop(v.window)}`], rows: visitRows(v),
@@ -287,7 +292,7 @@ export const TEMPLATES: Record<string, Template> = {
 // R2 (0032, 0033): quotes, bookings, payments, changes and the digest. One shape for most of them: a greeting,
 // a few lines, the facts, a button. Text and HTML say the same thing.
 type Row = [string, string];
-const rowsOf = (list: Array<[string, unknown]>): Row[] => list.filter(([, x]) => s(x)).map(([k, x]) => [k, s(x)]);
+const rowsOf = (list: Array<[string, unknown]>): Row[] => list.filter(([, x]) => s(x)).map(([k, x]) => [k, s(x).replace(/^\$-/, '-$')]);
 /** Who comes, and where. */
 const visitRows = (v: Vars): Row[] => rowsOf([['Job', v.job_number], ['Service', v.service], ['Crew', v.crew], ['Address', v.address]]);
 function simple(o: { kind: Part['kind']; subject: string; preheader: string; heading: string; v: Vars; b: Brand; lines: string[]; rows?: Row[]; cta?: [string, unknown]; after?: string[]; greet?: boolean }): Part {
@@ -313,7 +318,7 @@ function putRight(v: Vars, of: string): string {
 const gift = (v: Vars) => v.gift === true || v.gift === 'true';
 /** How money went back that no card company sent; empty for a card or a gift card. */
 const backByHand = (v: Vars): string => ({ cash: 'in cash', etransfer: 'by e-Transfer', cheque: 'by cheque', bank: 'by bank transfer', other: 'by hand' } as Record<string, string>)[s(v.method)] ?? '';
-const changeWhat = (v: Vars) => (s(v.kind) === 'add_hours' ? `${s(v.hours, 'More')} added hours` : `a new date${s(v.date) ? `, ${s(v.date)}` : ''}`);
+const changeWhat = (v: Vars) => (s(v.kind) === 'add_hours' ? `${s(v.hours, 'More')} added hours` : `a new date${s(v.date) ? ` (${s(v.date)})` : ''}`);
 const DIGEST: Record<string, Array<[string, string]>> = {
   admin: [['todos', 'Open To-dos'], ['new_leads', 'New leads'], ['quotes_ending', 'Quotes ending in 2 days'], ['unscheduled', 'Jobs to schedule'], ['jobs_today', 'Jobs today'], ['refunds', 'Refunds to approve'], ['overdue', 'Invoices past due']],
   sales: [['todos', 'Your open To-dos'], ['new_leads', 'New leads'], ['quotes_open', 'Quotes waiting for a yes'], ['quotes_ending', 'Quotes ending in 2 days']],
@@ -329,14 +334,14 @@ Object.assign(TEMPLATES, {
     lines: ['Thank you for writing to CleanGuys. A person on our team reads your message and answers within one business day.'],
     cta: ['Ask for a quote', '/quote'], after: ['Anything to add? Reply to this email. Did you not write to us? Then you can ignore it.'] }),
   client_request_declined: (v, b) => simple({ kind: 'client', v, b, subject: 'About your CleanGuys quote request', preheader: 'We cannot take this one on. The reason is inside.', heading: 'About your request',
-    lines: [`Thank you for asking us${s(v.service) ? ` about ${s(v.service)}` : ''}. We cannot take on request ${s(v.number)}.`, s(v.reason)], cta: ['See what we do', '/services'], after: ['Did we get something wrong, or can it be done another way? Reply to this email and we will look again.'] }),
+    lines: [`Thank you for asking us${s(v.service) ? ` about ${s(v.service)}` : ''}. We cannot take on request ${s(v.number)}.`, sentence(v.reason)], cta: ['See what we do', '/services'], after: ['Did we get something wrong, or can it be done another way? Reply to this email and we will look again.'] }),
   // the whole deposit, or the rest of it when a part is in
   client_deposit_waiting: (v, b) => simple({ kind: 'client', v, b, subject: s(v.paid) ? 'The rest of your CleanGuys deposit' : 'One step left to book your CleanGuys job', preheader: s(v.paid) ? `${s(v.paid)} is in. The other ${s(v.deposit)} books your job.` : `Your agreement is signed. The ${s(v.deposit)} deposit books your job.`, heading: 'One step left',
     lines: [s(v.paid) ? `We have ${s(v.paid)} of the deposit for ${s(v.service, 'your job')}. Thank you. The other ${s(v.deposit)} is the last step, and then your job is booked.` : `You signed the agreement for ${s(v.service, 'your job')}. Thank you. The ${s(v.deposit)} deposit is the last step, and then your job is booked.`],
     rows: rowsOf([['Quote', v.number], ['Already in', v.paid], [s(v.paid) ? 'Left of the deposit' : 'Deposit', v.deposit], ['Open until', v.valid_until]]), cta: [s(v.paid) ? 'Pay the rest' : 'Pay the deposit', v.quote_url ?? '/account'], after: ['Paid in the last few minutes? Then you are set. Any questions? Reply to this email.'] }),
   client_date_proposed: (v, b) => simple({ kind: 'client', v, b, subject: 'Can we come on another day?', preheader: `${s(v.date)} for job ${s(v.job_number)}. Say yes or no with one tap.`, heading: 'Can we come on another day?',
     lines: [`Your visit is booked for ${s(v.old_date)}. We would like to move it to ${s(v.date)}.`, ...(s(v.note) ? [s(v.note)] : [])],
-    rows: rowsOf([['Job', v.job_number], ['Service', v.service], ['New date', v.date], ['Arrival window', v.window]]), cta: ['Answer now', v.url ?? '/account/jobs'],
+    rows: rowsOf([['Job', v.job_number], ['Service', v.service], ['New date', v.date], ['Arrival window', fromTo(v.window)]]), cta: ['Answer now', v.url ?? '/account/jobs'],
     after: [`Please answer by ${s(v.until, 'tomorrow')}${stop(v.until)} Until you say yes, the booked day stays.`] }),
   client_date_reminder: (v, b) => simple({ kind: 'client', v, b, subject: 'Your new date waits for an answer', preheader: `Does ${s(v.date)} work for job ${s(v.job_number)}?`, heading: `Does ${s(v.date, 'the new date')} work?`,
     lines: [`We asked to move your visit from ${s(v.old_date)} to ${s(v.date)}. A yes or no is all we need.`],
@@ -355,7 +360,7 @@ Object.assign(TEMPLATES, {
     lines: [`Your quote ${s(v.number)} for ${s(v.service, 'your job')} has passed its date, so we closed it.`, 'Still want the work done? Reply to this email or ask again online and we will send a fresh quote within one business day.'],
     cta: ['Ask for a new quote', '/quote'] }),
   client_quote_withdrawn: (v, b) => simple({ kind: 'client', v, b, subject: 'Your CleanGuys quote was withdrawn', preheader: `Quote ${s(v.number)} is no longer open.`, heading: 'Your quote was withdrawn',
-    lines: [`We withdrew quote ${s(v.number)} for ${s(v.service, 'your job')}.${s(v.reason) ? ` ${s(v.reason)}` : ''}`, 'A member of our team will be in touch with the next step. Questions? Reply to this email.'] }),
+    lines: [`We withdrew quote ${s(v.number)} for ${s(v.service, 'your job')}.${s(v.reason) ? ` ${sentence(v.reason)}` : ''}`, 'A member of our team will be in touch with the next step. Questions? Reply to this email.'] }),
   client_agreement_signed: (v, b) => simple({ kind: 'client', v, b, subject: 'Your CleanGuys service agreement is signed', preheader: s(v.deposit) ? `One step left: pay the ${s(v.deposit)} deposit.` : 'Thank you. Your job is booked.', heading: 'Agreement signed',
     lines: [`Thank you for signing the service agreement for quote ${s(v.number)}. A copy is in your account.`, ...(s(v.deposit) ? [`One step left: pay the ${s(v.deposit)} deposit and your job is booked.`] : ['Your job is booked. We email you when your crew and arrival window are set.'])],
     cta: s(v.deposit) ? ['Pay the deposit', v.quote_url] : ['See your quote', v.quote_url ?? '/account'] }),
@@ -385,16 +390,16 @@ Object.assign(TEMPLATES, {
       rows: rowsOf([['For', v.label], [less ? 'Taken off, with HST' : 'Added, with HST', v.amount], ['New total with HST', v.total], ['Left to pay', v.left]]), cta: pay ? [`Pay ${s(v.left)}`, s(v.pay_url)] : ['See your job', '/account'], after: ['Something not right? Reply to this email and we will look at it right away.'] }); },
   client_change_received: (v, b) => simple({ kind: 'client', v, b, subject: 'We got your change request', preheader: `You asked for ${changeWhat(v)} on job ${s(v.job_number)}.`, heading: 'We got your request',
     lines: [`You asked for ${changeWhat(v)} on job ${s(v.job_number)}. Our dispatch team answers within one business day.`], cta: ['See your job', '/account'] }),
-  client_change_approved: (v, b) => simple({ kind: 'client', v, b, subject: 'Your change is approved', preheader: `Job ${s(v.job_number)}: ${changeWhat(v)} is approved.`, heading: 'Your change is approved',
-    lines: [`Good news: ${changeWhat(v)} on job ${s(v.job_number)} is approved.`, ...(s(v.amount) ? [`The added time is ${s(v.amount)} with HST.${s(v.total) ? ` Your new total is ${s(v.total)}${s(v.left) ? `, with ${s(v.left)} left to pay` : ''}.` : ''}`] : []), ...(s(v.answer) ? [s(v.answer)] : [])], cta: ['See your job', '/account'] }),
+  client_change_approved: (v, b) => simple({ kind: 'client', v, b, subject: 'Your change is approved', preheader: `Job ${s(v.job_number)}: we approved ${changeWhat(v)}.`, heading: 'Your change is approved',
+    lines: [`Good news: we approved ${changeWhat(v)} for job ${s(v.job_number)}.`, ...(s(v.amount) ? [`The added time is ${s(v.amount)} with HST.${s(v.total) ? ` Your new total is ${s(v.total)}${s(v.left) ? `, with ${s(v.left)} left to pay` : ''}.` : ''}`] : []), ...(s(v.answer) ? [sentence(v.answer)] : [])], cta: ['See your job', '/account'] }),
   client_change_declined: (v, b) => simple({ kind: 'client', v, b, subject: 'About your change request', preheader: `We could not make that change on job ${s(v.job_number)}.`, heading: 'About your change request',
-    lines: [`We could not approve ${changeWhat(v)} on job ${s(v.job_number)}.`, ...(s(v.answer) ? [s(v.answer)] : []), 'Your booking stays as it was. Reply to this email and we will find something that works.'], cta: ['See your job', '/account'] }),
+    lines: [`We could not approve ${changeWhat(v)} on job ${s(v.job_number)}.`, ...(s(v.answer) ? [sentence(v.answer)] : []), 'Your booking stays as it was. Reply to this email and we will find something that works.'], cta: ['See your job', '/account'] }),
   client_job_cancelled: (v, b) => simple({ kind: 'client', v, b, subject: 'Your CleanGuys job is cancelled', preheader: `Job ${s(v.job_number)} is cancelled.`, heading: 'Your job is cancelled',
     lines: [`Job ${s(v.job_number)} for ${s(v.service, 'your service')} is cancelled.`, s(v.refund) ? `We are sending ${s(v.refund)} back the way you paid. You get an email when it is on its way.` : 'There is nothing to refund on this job.',
       ...(s(v.fee) ? [`As set out in your service agreement, ${s(v.fee)} of your deposit is kept for the late cancellation.`] : [])],
     cta: ['Book another date', '/quote'], after: ['We hope to see you again soon.'] }),
   client_job_cancelled_by_us: (v, b) => simple({ kind: 'client', v, b, subject: 'We had to cancel your CleanGuys job', preheader: `Job ${s(v.job_number)} is cancelled. Everything you paid comes back.`, heading: 'We had to cancel your job',
-    lines: [`We are sorry: we had to cancel job ${s(v.job_number)} for ${s(v.service, 'your service')}.`, ...(s(v.reason) ? [s(v.reason)] : []), s(v.refund) ? `Everything you paid, ${s(v.refund)}, comes back the way you paid.` : 'Nothing was charged.'],
+    lines: [`We are sorry: we had to cancel job ${s(v.job_number)} for ${s(v.service, 'your service')}.`, ...(s(v.reason) ? [sentence(v.reason)] : []), s(v.refund) ? `Everything you paid, ${s(v.refund)}, comes back the way you paid.` : 'Nothing was charged.'],
     after: ['Reply to this email and we will book you on the next free date first.'] }),
   client_balance_overdue: (v, b) => simple({ kind: 'client', v, b, subject: 'Your CleanGuys invoice is past due', preheader: `Invoice ${s(v.number)}, ${s(v.amount)}, was due ${s(v.due)}.`, heading: 'A friendly reminder',
     lines: [`Invoice ${s(v.number)} for job ${s(v.job_number)} was due on ${s(v.due)}. If you have paid in the last day or two, thank you, and please ignore this.`],
@@ -455,7 +460,7 @@ Object.assign(TEMPLATES, {
   subcontractor_paused: (v, b) => sub({ v, b, subject: 'Your CleanGuys job offers are paused', preheader: 'See why and what brings them back.', heading: 'Offers are paused',
     lines: [s(v.reason) === 'documents' ? 'Your insurance or WSIB proof has expired, so new job offers are paused. Upload the current copy and offers come back as soon as it is approved.'
       : s(v.reason) === 'quality' ? 'Several quality concerns are open on your company, so new job offers are paused while Dispatch reviews them with you.'
-      : `New job offers are paused.${s(v.reason) ? ` ${s(v.reason)}` : ''}`, 'Jobs you already accepted stay yours unless Dispatch tell you otherwise.'], after: ['Questions? Reply to this email.'] }),
+      : `New job offers are paused.${s(v.reason) ? ` ${sentence(v.reason)}` : ''}`, 'Jobs you already accepted stay yours unless Dispatch tells you otherwise.'], after: ['Questions? Reply to this email.'] }),
   subcontractor_week: (v, b) => sub({ v, b, subject: 'Your week with CleanGuys', preheader: `${s(v.done, '0')} finished last week, ${s(v.ahead, '0')} booked this week.`, heading: 'Your week with CleanGuys',
     lines: [`Here is how ${s(v.week, 'last week')} went, and what is booked for you this week.`], rows: rowsOf([['Jobs finished', v.done], ['Pay approved last week', v.approved], ['Pay still to be reviewed', v.waiting], ['Jobs booked this week', v.ahead]]),
     cta: 'See your earnings', after: ['Something does not add up? Reply to this email and we will check it with you.'] }),
@@ -513,16 +518,16 @@ Object.assign(TEMPLATES, {
     lines: ['A client asked for a quote on your site. Send the quote from your portal; the client gets it in your name.'], rows: rowsOf([['Request', v.number], ['Service', v.service], ['City', v.city]]), cta: 'Quote it now' }),
   subcontractor_site_booking: (v, b) => sub({ v, b, subject: `Booked from your site: job ${s(v.job_number)}`, preheader: `${s(v.service)} on ${s(v.date)}.`, heading: 'A booking from your site',
     lines: ['A client accepted your quote. The job is yours for the date they chose.'], rows: rowsOf([['Job', v.job_number], ['Service', v.service], ['Date', v.date], ['Total with HST', v.total]]), cta: 'Open the job' }),
-  staff_subcontractor_application: (v, b) => simple({ kind: 'staff', v, b, greet: false, subject: s(v.title, 'New subcontractor application'), preheader: `${s(v.company)}: ${s(v.services)}.`, heading: 'A new subcontractor application',
-    lines: ['Approve it to let the company onboard, or decline it with a reason.'], rows: rowsOf([['Company', v.company], ['Services', v.services]]), cta: ['Open the application', v.url ?? '/staff/subcontractors'] }),
+  staff_subcontractor_application: (v, b) => simple({ kind: 'staff', v, b, greet: false, subject: s(v.title, 'New subcontractor application'), preheader: `${s(v.company)}: ${names(v.services)}.`, heading: 'A new subcontractor application',
+    lines: ['Approve it to let the company onboard, or decline it with a reason.'], rows: rowsOf([['Company', v.company], ['Services', names(v.services)]]), cta: ['Open the application', v.url ?? '/staff/subcontractors'] }),
   staff_subcontractor_document: (v, b) => simple({ kind: 'staff', v, b, greet: false, subject: s(v.title, 'A subcontractor document'), preheader: s(v.company), heading: 'A subcontractor document',
-    lines: ['Check the file and its expiry date, then approve it or say what to fix.'], rows: rowsOf([['Company', v.company], ['Document', v.kind]]), cta: ['Open the company', v.url ?? '/staff/subcontractors'] }),
+    lines: ['Check the file and its expiry date, then approve it or say what to fix.'], rows: rowsOf([['Company', v.company], ['Document', ({ wsib: 'WSIB proof', insurance: 'Insurance proof' } as Record<string, string>)[s(v.kind)] ?? v.kind]]), cta: ['Open the company', v.url ?? '/staff/subcontractors'] }),
   staff_offer_accepted: (v, b) => simple({ kind: 'staff', v, b, greet: false, subject: s(v.title, 'A subcontractor took a job'), preheader: s(v.job_number), heading: 'A job was taken',
     lines: ['The client is told the job is booked.'], rows: rowsOf([['Job', v.job_number], ['Company', v.company]]), cta: ['Open the job', v.url ?? '/staff/jobs'] }),
   staff_offer_unfilled: (v, b) => simple({ kind: 'staff', v, b, greet: false, subject: s(v.title, 'No subcontractor took a job'), preheader: 'Offer it again or assign a company.', heading: 'A job has no company',
     lines: ['Every offer was declined or ran out. Offer it again with another payout, or assign a company by hand.'], rows: rowsOf([['Job', v.job_number]]), cta: ['Open the job', v.url ?? '/staff/jobs'] }),
   staff_job_issue: (v, b) => simple({ kind: 'staff', v, b, greet: false, subject: s(v.title, 'A subcontractor reports a problem'), preheader: s(v.kind), heading: 'A problem on a job',
-    lines: [s(v.body)], rows: rowsOf([['Job', v.job_number], ['Company', v.company], ['About', v.kind]]), cta: ['Answer it', v.url ?? '/staff/jobs'] }),
+    lines: [s(v.body)], rows: rowsOf([['Job', v.job_number], ['Reported by', v.company], ['About', v.kind]]), cta: ['Answer it', v.url ?? '/staff/jobs'] }),
   staff_job_done: (v, b) => simple({ kind: 'staff', v, b, greet: false, subject: s(v.title, 'A subcontractor finished a job'), preheader: s(v.job_number), heading: 'A job is done',
     lines: ['Check the before and after photos and rate the work.'], rows: rowsOf([['Job', v.job_number], ['Company', v.company]]), cta: ['Open the job', v.url ?? '/staff/jobs'] }),
   staff_payout_approval: (v, b) => simple({ kind: 'staff', v, b, greet: false, subject: s(v.title, 'A payout to approve'), preheader: `${s(v.amount)} for ${s(v.job_number)}.`, heading: 'A payout to approve',
@@ -535,7 +540,7 @@ Object.assign(TEMPLATES, {
   staff_job_not_ready: (v, b) => simple({ kind: 'staff', v, b, greet: false, subject: s(v.title, 'A job is near its start and not ready'), preheader: s(v.detail), heading: 'A job is near its start and not ready',
     lines: [s(v.detail), 'The To do closes by itself when the job is ready. Close it yourself when somebody has it in hand, and the alerts stop.'], cta: ['Open the job', v.url ?? '/staff/jobs'] }),
   staff_job_late: (v, b) => simple({ kind: 'staff', v, b, greet: false, subject: s(v.title, 'A crew has not started'), preheader: s(v.detail), heading: 'A crew has not started',
-    lines: [s(v.detail), 'Call the crew, then tell the client when they arrive.'], cta: ['Open the job', v.url ?? '/staff/jobs'] }),
+    lines: [s(v.detail), ...(s(v.detail).includes('Call the crew') ? [] : ['Call the crew, then tell the client when they arrive.'])], cta: ['Open the job', v.url ?? '/staff/jobs'] }),
   staff_job_here: (v, b) => simple({ kind: 'staff', v, b, greet: false, subject: s(v.title, 'Somebody is at the door'), preheader: s(v.detail), heading: 'Somebody is at the door',
     lines: [s(v.detail), 'Answer them now. Close the To do when somebody has it in hand, and the alerts stop.'], cta: ['Open the job', v.url ?? '/staff/jobs'] }),
   staff_calendar_conflict: (v, b) => simple({ kind: 'staff', v, b, greet: false, subject: s(v.title, 'A calendar clash'), preheader: s(v.reason), heading: 'A calendar clash',
@@ -560,13 +565,13 @@ Object.assign(TEMPLATES, {
   document_withdrawn: signMail('document_withdrawn'),
   staff_document_signed: signMail('staff_document_signed'),
   staff_company_document_due: (v, b) => simple({ kind: 'staff', v, b, subject: `Company document due: ${s(v.title)}`, preheader: `${s(v.title)} is due ${s(v.on)}.`, heading: 'A company document is due',
-    lines: [`${s(v.title)} is due on ${s(v.on)} (${s(v.days)} days away). Upload the new version in Company documents.`], cta: ['Open Company documents', '/staff/company-documents'] }),
+    lines: [`${s(v.title)} is due on ${s(v.on)} (${days(v.days)} away). Upload the new version in Company documents.`], cta: ['Open Company documents', '/staff/company-documents'] }),
   client_review_request: (v, b) => simple({ kind: 'client', v, b, subject: `How did we do on job ${s(v.job_number)}?`, preheader: 'Two clicks tell us and the crew how it went.', heading: 'How did we do?',
     lines: [`Your ${s(v.service, 'job').toLowerCase()} (job ${s(v.job_number)}) is done. Tell us how it went: pick 1 to 5 stars and add a note if you like. It takes a minute and the crew reads it.`], cta: ['Review your job', v.url ?? '/account'] }),
   client_birthday_code: (v, b) => simple({ kind: 'client', v, b, subject: `Happy birthday: ${s(v.percent)}% off your next job`, preheader: `Your own code, good until ${s(v.until)}.`, heading: 'Happy birthday from CleanGuys',
     lines: [`Here is ${s(v.percent)}% off your next job. The code is yours, works once and is good until ${s(v.until)}. Add it to your quote before you sign. The larger of this and your rewards discount applies.`], rows: rowsOf([['Code', v.code], ['Good until', v.until]]), cta: ['Ask for a quote', '/account/request'] }),
-  client_gift_card: (v, b) => simple({ kind: 'client', v, b, subject: s(v.from) ? `${s(v.from).slice(0, 40)} sent you a CleanGuys gift card` : 'A CleanGuys gift card for you', preheader: `${s(v.amount)} toward a clean home. It never expires.`, heading: 'A gift card for you',
-    lines: [`${s(v.from, 'Someone')} sent you a gift card of ${s(v.amount)}.`, ...(s(v.message) ? [`"${s(v.message)}"`] : [])], rows: rowsOf([['Your code', v.code], ['Amount', v.amount]]), cta: ['Ask for a quote', '/quote'],
+  client_gift_card: (v, b) => simple({ kind: 'client', v, b, subject: s(v.from) && s(v.from) !== 'CleanGuys' ? `${s(v.from).slice(0, 40)} sent you a CleanGuys gift card` : 'A CleanGuys gift card for you', preheader: `${s(v.amount)} toward a clean home. It never expires.`, heading: 'A gift card for you',
+    lines: [`${s(v.from) === 'CleanGuys' ? 'We' : s(v.from, 'Someone')} sent you a gift card of ${s(v.amount)}.`, ...(s(v.message) ? [`"${s(v.message)}"`] : [])], rows: rowsOf([['Your code', v.code], ['Amount', v.amount]]), cta: ['Ask for a quote', '/quote'],
     after: ['Keep this email: the code is the gift card. Type it on your quote after you sign, or on your invoice. Use it all at once or a part at a time. It never expires.'] }),
   client_gift_card_bought: (v, b) => simple({ kind: 'client', v, b, subject: 'Your CleanGuys gift card order', preheader: `${s(v.amount)} for ${s(v.to)}. Thank you.`, heading: 'Thank you for your order',
     lines: ['Your gift card is paid. The person it is for gets it by email with the code.'], rows: rowsOf([['Amount', v.amount], ['For', v.to], ['Emailed on', v.on], ['Reference', v.number]]), after: ['HST is charged when the card is used, so there is none on this receipt. Something to change? Reply to this email.'] }),
@@ -599,7 +604,7 @@ Object.assign(TEMPLATES, {
 } satisfies Record<string, Template>);
 
 Object.assign(TEMPLATES, {
-  staff_ledger_statement: (v, b) => simple({ kind: 'staff', v, b, greet: false, subject: `The books for ${s(v.month, 'last month')}`, preheader: `Net income ${s(v.net)}. GST/HST to remit ${s(v.net_tax)}.`, heading: `The books for ${s(v.month, 'last month')}`,
+  staff_ledger_statement: (v, b) => simple({ kind: 'staff', v, b, greet: false, subject: `The books for ${s(v.month, 'last month')}`, preheader: `Net income ${s(v.net).replace(/^\$-/, '-$')}. GST/HST to remit ${s(v.net_tax)}.`, heading: `The books for ${s(v.month, 'last month')}`,
     lines: ['Here is last month in the books. Close the month on Accounting once the bank and Airwallex statements match, then file the GST/HST return.'],
     rows: rowsOf([['Revenue', v.revenue], ['Expenses', v.expenses], ['Net income', v.net], ['GST/HST net tax (line 109)', v.net_tax], ['Owed to companies and staff', v.owed]]), cta: ['Open Accounting', v.url ?? '/staff/accounting'] }),
 } satisfies Record<string, Template>);
@@ -652,13 +657,13 @@ Object.assign(TEMPLATES, {
     lines: [`The shared phone line refused a text: ${s(v.reason, 'out of text credits')}. Until it is topped up, clients get the email of each notice and no text. One text tries the line again every ${s(v.retry_minutes, '30')} minutes, and texts start again by themselves when it goes.`],
     cta: ['Open Settings', v.url ?? '/admin/settings'] }),
   staff_suspended: (v, b) => simple({ kind: 'staff', v, b, subject: 'You no longer have access to the CleanGuys portal', preheader: 'Ask for it back in one tap.', heading: 'Your portal access is suspended',
-    lines: [`You have not used the staff portal for ${s(v.days, '5')} days in a row, so your access is suspended. Nothing of your work is lost.`, 'To get it back, open the page below and press Ask for my access back. An Admin restores it.'],
+    lines: [`You have not used the staff portal for ${days(v.days, '5')} in a row, so your access is suspended. Nothing of your work is lost.`, 'To get it back, open the page below and press Ask for my access back. An Admin restores it.'],
     cta: ['Ask for my access back', v.restore_url ?? '/staff-restore'] }),
-  staff_inactive_warning: (v, b) => simple({ kind: 'staff', v, b, subject: 'Your CleanGuys portal access ends soon', preheader: `Sign in within ${s(v.days_left, '2')} days to keep it.`, heading: 'Sign in to keep your access',
-    lines: [`You have not used the staff portal for a few days. An account that is not used for ${s(v.days, '5')} days in a row is suspended. Sign in within ${s(v.days_left, '2')} days and nothing changes.`],
+  staff_inactive_warning: (v, b) => simple({ kind: 'staff', v, b, subject: 'Your CleanGuys portal access ends soon', preheader: `Sign in within ${days(v.days_left, '2')} to keep it.`, heading: 'Sign in to keep your access',
+    lines: [`You have not used the staff portal for a few days. An account that is not used for ${days(v.days, '5')} in a row is suspended. Sign in within ${days(v.days_left, '2')} and nothing changes.`],
     cta: ['Open the portal', v.url ?? '/staff'] }),
   staff_member_suspended: (v, b) => simple({ kind: 'staff', v, b, greet: false, subject: s(v.title, 'A staff member was suspended'), preheader: s(v.staff_name), heading: 'A staff account was suspended',
-    lines: [`${s(v.staff_name, 'A staff member')} did not use the portal for ${s(v.days, '5')} days in a row and is suspended. Restore the access on Staff access when they are back.`], cta: ['Open Staff access', v.url ?? '/admin/staff-access'] }),
+    lines: [`${s(v.staff_name, 'A staff member')} did not use the portal for ${days(v.days, '5')} in a row and is suspended. Restore the access on Staff access when they are back.`], cta: ['Open Staff access', v.url ?? '/admin/staff-access'] }),
   staff_restore_requested: (v, b) => simple({ kind: 'staff', v, b, greet: false, subject: s(v.title, 'A staff member asks for access back'), preheader: s(v.staff_name), heading: 'Access asked back',
     lines: [`${s(v.staff_name, 'A suspended staff member')} asks for portal access back.`], cta: ['Open Staff access', v.url ?? '/admin/staff-access'] }),
   staff_access_restored: (v, b) => simple({ kind: 'staff', v, b, subject: 'Your CleanGuys portal access is back', preheader: 'Sign in as before.', heading: 'Your access is back',
@@ -671,7 +676,7 @@ Object.assign(TEMPLATES, {
     lines: ['The evidence pack is ready: the signed agreement, the photos, the clock record, every charge with its evidence and the notices sent. Read it, print it and send it before the due date.'],
     rows: rowsOf([['Dispute', v.number], ['Job', v.job_number], ['Amount', v.amount], ['Due', v.due]]), cta: ['Open the pack', v.url ?? '/staff/disputes'] }),
   staff_dispute_due: (v, b) => simple({ kind: 'staff', v, b, greet: false, subject: s(v.title, 'A dispute answer is due'), preheader: `Due ${s(v.due, 'soon')}`, heading: 'A dispute answer is due',
-    lines: [`Dispute ${s(v.number)} on job ${s(v.job_number)} is due in ${s(v.days, '1')} days and is not marked as sent.`], rows: rowsOf([['Dispute', v.number], ['Job', v.job_number], ['Due', v.due]]), cta: ['Open the pack', v.url ?? '/staff/disputes'] }),
+    lines: [`Dispute ${s(v.number)} on job ${s(v.job_number)} is due in ${days(v.days, '1')} and is not marked as sent.`], rows: rowsOf([['Dispute', v.number], ['Job', v.job_number], ['Due', v.due]]), cta: ['Open the pack', v.url ?? '/staff/disputes'] }),
   staff_fee_evidence: (v, b) => simple({ kind: 'staff', v, b, greet: false, subject: s(v.title, 'A fee waits for its evidence'), preheader: s(v.missing, 'Attach its evidence to bill it.'), heading: 'A fee waits for its evidence',
     lines: ['The fee is blocked: it is on no invoice and the client has not been told. Attach what is missing and it is released by itself.'], rows: rowsOf([['Job', v.job_number], ['Fee', v.fee], ['Amount', v.amount], ['Still needed', v.missing]]), cta: ['Open the job', v.url ?? '/staff/jobs'] }),
   staff_damage_claim: (v, b) => simple({ kind: 'staff', v, b, greet: false, subject: s(v.title, 'A damage claim to decide'), preheader: s(v.description, 'Add its photos, then decide it.'), heading: 'A damage claim was opened',

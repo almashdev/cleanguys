@@ -1,3 +1,4 @@
+import { stop } from '@almash/kit/time';
 import { useState } from 'react';
 import { Linking, Share } from 'react-native';
 import { Badge, Button, Card, Field, H2, Note, P, Photo, Reveal, Row } from '@almash/kit/native-app/ui';
@@ -95,7 +96,7 @@ export function CrewSite() {
   const items = [
     <Title key="t">{c.title}</Title>, <P key="s" quiet>{c.sub}</P>,
     ...(site ? [<Card key="st"><H2>{c.statusTitle ?? ''}</H2><Badge>{words(site.status)}</Badge>
-      {site.status === 'live' ? <><P>{`Live at ${site.origin}${site.live_at ? ` since ${when(site.live_at)}` : ''}.`}</P><Button kind="quiet" title="Open your site" onPress={() => Linking.openURL(site.origin)} /></> : site.status === 'paused' ? <P>{`Paused: ${site.paused_reason}`}</P> : <P>{c.draft}</P>}
+      {site.status === 'live' ? <><P>{`Live at ${site.origin}${site.live_at ? ` since ${stop(when(site.live_at))}` : '.'}`}</P><Button kind="quiet" title="Open your site" onPress={() => Linking.openURL(site.origin)} /></> : site.status === 'paused' ? <P>{`Paused: ${site.paused_reason}`}</P> : <P>{c.draft}</P>}
       {site.status === 'live' ? <Button kind="quiet" title={c.offline ?? ''} busy={a.busy === 'pub'} onPress={() => a.run('pub', () => crewApi.publish(false), reload)} /> : site.status === 'draft' ? <Button title={c.live ?? ''} busy={a.busy === 'pub'} onPress={() => a.run('pub', () => crewApi.publish(true), reload)} /> : null}
       <Result ok={a.ok} bad={a.bad} /></Card>, <Plan key="plan" d={d} done={reload} />, <Domain key="dom" d={d} done={reload} />] : []),
     <Brand key="brand" d={d} done={reload} />,

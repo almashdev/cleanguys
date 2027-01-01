@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { cookies, headers } from 'next/headers';
 import { env } from '@/lib/env';
 
-// Which device a client or a crew signs in from (0229): a random value this browser keeps, and a few words for the email about a
+// Which device a client or a crew signs in from (0230): a random value this browser keeps, and a few words for the email about a
 // new one. The database keeps a hash of it. It opens nothing: a sign-in works the same without it.
 export interface Device { device: string; label: string }
 const COOKIE = 'cg_device';

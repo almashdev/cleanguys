@@ -1,3 +1,4 @@
+import { stop } from '@almash/kit/time';
 import { View } from 'react-native';
 import { Card, Note, P, Row } from '@almash/kit/native-app/ui';
 import { Empty } from '../../ui/rows';
@@ -21,7 +22,7 @@ export function StaffSeo() {
         <Section title="Google Search Console">
           {s.link.status === 'connected' ? <>
             <Tiles items={[{ label: 'Clicks', value: num(s.link.clicks) }, { label: 'Shown', value: num(s.link.impressions) }, { label: 'Click rate', value: pct(s.link.ctr) || '0' }, { label: 'Average position', value: pos(s.link.position) || '0' }]} />
-            <P quiet>{`${s.link.property ?? 'Property not picked yet'}, connected as ${s.link.account_email ?? 'a Google account'}. ${s.link.last_sync_at ? `Last read ${when(s.link.last_sync_at)}, for ${s.link.window_start} to ${s.link.window_end}.` : 'Not read yet: the first read happens within an hour.'} ${s.link.sitemap_at ? `Sitemap sent ${when(s.link.sitemap_at)}.` : ''}`}</P>
+            <P quiet>{`${s.link.property ?? 'Property not picked yet'}, connected as ${s.link.account_email ?? 'a Google account'}. ${s.link.last_sync_at ? `Last read ${when(s.link.last_sync_at)}, for ${s.link.window_start} to ${s.link.window_end}.` : 'Not read yet: the first read happens within an hour.'} ${s.link.sitemap_at ? `Sitemap sent ${stop(when(s.link.sitemap_at))}` : ''}`}</P>
             {s.link.last_error ? <Note kind="bad">{s.link.last_error}</Note> : null}
             {admin ? <OpsForm name="disconnectGsc" label="Disconnect Google" kind="quiet" onDone={() => r.reload()} /> : null}
           </> : <>
