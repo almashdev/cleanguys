@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Card, Field, H2, P, Reveal, Row, Button } from '@almash/kit/native-app/ui';
 import { DAY_NAMES, isClock, isDay, longDay, type Calendar } from '../../api/crew';
 import { useGo } from '../../nav';
-import { DateField, ScrollSheet } from '../../ui/fields';
+import { DateField, ScrollSheet, TimeField } from '../../ui/fields';
 import { space } from '@almash/kit/native-app/theme';
 import { torontoToday, shortDay, slot } from '../../ui/month';
 import { JobCard } from './JobCard';
@@ -33,7 +33,7 @@ export function CrewCalendar() {
     <Card key="hours"><H2>{c.copy.hoursTitle}</H2><P quiet>{c.copy.hours}</P>
       {DAY_NAMES.map((n, d) => (
         <Card key={n}><Tick label={n} on={h[String(d)]!.on} onChange={(v) => set(d, { on: v })} />
-          {h[String(d)]!.on ? <><Field label={`${n} from`} value={h[String(d)]!.start} onChangeText={(v) => set(d, { start: v })} placeholder="08:00" inputMode="numeric" maxLength={5} /><Field label={`${n} to`} value={h[String(d)]!.end} onChangeText={(v) => set(d, { end: v })} placeholder="18:00" inputMode="numeric" maxLength={5} /></> : null}</Card>))}
+          {h[String(d)]!.on ? <><TimeField label={`${n} from`} value={h[String(d)]!.start} onChange={(v) => set(d, { start: v })} /><TimeField label={`${n} to`} value={h[String(d)]!.end} onChange={(v) => set(d, { end: v })} /></> : null}</Card>))}
       <Field label="Teams working at once" value={t} onChangeText={setTeams} inputMode="numeric" maxLength={2} />
       <Missing list={badTimes} />
       <Button title="Save the hours" disabled={badTimes.length > 0 || !/^\d{1,2}$/.test(t)} busy={a.busy === 'hours'}

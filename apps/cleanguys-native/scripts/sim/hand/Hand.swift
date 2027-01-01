@@ -5,6 +5,7 @@ import XCTest
 //   wait SECONDS
 //   tap LABEL, press LABEL       a button that stands still, a button further down the page
 //   type FIELD WORDS NAME        words in a field: a picture with the keyboard up and one with the words; the keyboard must not cover it
+//   holds FIELD WORDS NAME       the field still has exactly these words
 //   enter                        the return key
 //   stroke NAME X Y X2 Y2        a line in the signature box, in parts of the box; the page must stand still
 //   photo NAME                   the first photo in the phone's own picker
@@ -57,7 +58,7 @@ import XCTest
     for letter in words { app.typeText(String(letter)) }; wait(1.5); shot("\(name)-typed")
     let now = field(label), said = now.value as? String ?? ""
     print("SEEN \(name): field \(now.frame), keyboard \(keys.frame), words \(said)")
-    XCTAssertTrue(said.contains(words), "\(name): the words are not in the field")
+    XCTAssertEqual(said, words, "\(name): the words are not in the field")
     XCTAssertLessThanOrEqual(now.frame.maxY, keys.frame.minY + 1, "\(name): the keyboard covers the field")
   }
   private func stroke(_ name: String, _ p: [CGFloat]) {
@@ -98,6 +99,9 @@ import XCTest
       case "tap": button(s[1]).tap(); wait(1.5)
       case "press": let b = button(s[1]); reach(b); b.tap(); wait(1.5)
       case "type": write(s[1], s[2], s[3])
+      case "holds":
+        let said = field(s[1]).value as? String ?? ""; shot(s[3]); print("SEEN \(s[3]): words \(said)")
+        XCTAssertEqual(said, s[2], "\(s[3]): the words are not the ones that were written")
       case "enter": app.typeText("\n"); wait(1.5)
       case "stroke": stroke(s[1], s[2...].map { CGFloat(Double($0) ?? 0) })
       case "photo": photo(s[1])
