@@ -62,7 +62,7 @@ export const ADMIN_COPY = {
   replyChannels: { title: 'Reply channels', sub: 'Every message gets a reply within its window. A late one opens a To do.' },
   lens: { title: 'Lens', sub: 'Where people click, where they get stuck and how far they read on the public pages. Watch a live visitor\'s page.' },
   logs: { title: 'Logs', undelivered: 'Emails that do not arrive', undeliveredEmpty: 'Every address we wrote to works.', bounced: 'came back', complained: 'marked as spam', allow: 'Allow again', sub: 'What the site did by itself, newest first.', emails: 'Emails', emailsEmpty: 'No email has been queued yet.', tasks: 'Scheduled tasks',
-    tasksEmpty: 'No task has run yet. The server calls the tick every minute.', checks: 'Site checks', checksEmpty: 'No check has run yet.', errors: 'Page errors',
+    tasksEmpty: 'No task has run yet. Jobs start within a minute of the server.', checks: 'Site checks', checksEmpty: 'No check has run yet.', errors: 'Page errors',
     errorsEmpty: 'No page error has been reported.', bugs: 'Bug reports', bugsEmpty: 'No bug has been reported.', custom: 'custom', staff: 'Staff', seen: 'seen' },
   payouts: { title: 'Payouts to banks', sub: 'Verify a company\'s bank account, then payouts Finance approves go through Airwallex after the hold. Nothing is sent without an approval.',
     sending: 'Sending', on: 'On: approved payouts are sent through Airwallex.', off: 'Off: nothing is sent through Airwallex; every payout is paid by hand.', turnOn: 'Turn on', turnOff: 'Turn off',
