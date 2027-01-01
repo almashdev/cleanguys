@@ -41,7 +41,7 @@ export async function chatBrand(lead: Lead = async () => ({ ok: false })) {
 }
 
 /** One visitor request, answered in plain code (kit rulesAgent, REQ-086), then through the website's AI (REQ-142); what neither can answer goes to an agent or staff.
- *  A chat of a client answers only to that client, signed in (0227): anybody else with its key hears "not found", and the page lets go of the key. */
+ *  A chat of a client answers only to that client, signed in (0228): anybody else with its key hears "not found", and the page lets go of the key. */
 export async function chatVisitor(body: J, headers: Headers, client: string | null): Promise<J> {
   if (body.token && body.action !== 'open' && body.action !== 'hello' && !(await server<boolean>('chat_mine', { token: String(body.token), client }).catch(() => false))) return { ok: false, error: 'not_found' };
   const rk = await rateKey(headers);

@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { expectAccessible, lastSignInLink, noOverflow, signInAs, signInClient, sql, unique } from './helpers';
 
-// 0227 (REQ-150) at 375 and 1440 with axe: a problem while the crew is at work, a new device, the chat's name, Unanswered, and a job paid twice.
+// 0228 (REQ-150) at 375 and 1440 with axe: a problem while the crew is at work, a new device, the chat's name, Unanswered, and a job paid twice.
 test('a client reports a problem while the crew is at work, and the desk sees who waits and what was paid twice', async ({ page, browser }) => {
   test.setTimeout(120_000);
   const tag = unique('gap'), email = `${tag}@example.test`;

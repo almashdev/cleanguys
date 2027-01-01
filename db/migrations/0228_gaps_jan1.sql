@@ -1,4 +1,4 @@
--- 0227 Six gaps closed (REQ-150): money that came in twice makes one Finance To do; a client can say what is wrong while the crew is at
+-- 0228 Six gaps closed (REQ-150): money that came in twice makes one Finance To do; a client can say what is wrong while the crew is at
 -- work; a sign-in from a new device is told by email; what staff write to a client carries no address or number of somebody else;
 -- Unanswered also lists chats, problems and crew messages.
 -- locks-ok: heal_tick_run holds one row for each job (a few dozen), so its delete takes milliseconds.
@@ -386,4 +386,4 @@ delete from app.heal_tick_run where not ok and at < now() - interval '8 days';
 
 revoke all on function app.job_refunds_other(uuid, text), app.job_over_raw(uuid), app.job_over_going(uuid), app.job_hand_back(uuid), app.paid_over_keep_add(jsonb), app.chat_mine(jsonb), app.job_paid_over(uuid), app.job_paid_over_sync(uuid), app.paid_over_watch(), app.job_running(public.cleanguys_jobs), app.sign_in_seen(text, text, text, text, text, text), app.client_signed_in(jsonb),
   app.contact_out_error(text, text), app.contact_out_check(text, text, text), app.contact_given(text) from public, anon, authenticated, service_role;
-update app.schema_marker set version = 227, applied_at = now();
+update app.schema_marker set version = 228, applied_at = now();

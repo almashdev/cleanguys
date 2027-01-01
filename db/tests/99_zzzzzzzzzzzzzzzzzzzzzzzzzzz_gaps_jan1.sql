@@ -1,4 +1,4 @@
--- 0227: paid twice makes one Finance To do; a problem while the crew works; a new device; contact details; who waits; the chat's name.
+-- 0228: paid twice makes one Finance To do; a problem while the crew works; a new device; contact details; who waits; the chat's name.
 set timezone to 'America/Toronto';
 select test.suite('gaps of january 1');
 \ir _jobs.psql
