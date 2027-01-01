@@ -1,3 +1,4 @@
+import { stop } from '@almash/kit/time';
 import { ActionForm } from '@/features/staff/ActionForm';
 import { Card, Empty, PageTitle, when } from '@/features/staff/ui';
 import { CopyTag } from '@/features/checks/CopyTag';
@@ -19,7 +20,7 @@ export default async function WorkChats() {
         <Card title="Your member tag"><p className="mb-3 text-sm text-slate-700">{COPY.workChats.tagHelp}</p><CopyTag tag={c.tag} /></Card>
         {c.groups.map((g) => (
           <Card key={g.grp} title={g.title}>
-            {g.joined_at ? <p className="text-sm text-emerald-800" data-saved>Joined and tagged {when(g.joined_at)}.</p> : null}
+            {g.joined_at ? <p className="text-sm text-emerald-800" data-saved>Joined and tagged {stop(when(g.joined_at))}</p> : null}
             {g.url ? <p className="mb-4 text-sm"><a className="font-semibold text-teal-800 underline" href={g.url} target="_blank" rel="noopener noreferrer">Open the {g.title.toLowerCase()} invite</a></p>
               : <Empty>{c.admin ? COPY.workChats.noLinkAdmin : COPY.workChats.noLinkStaff}</Empty>}
             {g.url && !g.joined_at ? (
