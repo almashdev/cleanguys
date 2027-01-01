@@ -40,6 +40,8 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `client_agreement_signed` | client | transactional | Your CleanGuys service agreement is signed | yes |
 | `client_booking_confirmed` | client | transactional | You are booked with CleanGuys | yes |
 | `client_payment_receipt` | client | transactional | Your CleanGuys receipt | yes |
+| `client_etransfer_declined` | client | transactional | Your e-Transfer did not work | yes |
+| `client_payment_corrected` | client | transactional | We put a payment right | yes |
 | `client_payment_failed` | client | transactional | Your card did not go through | yes |
 | `client_refund_issued` | client | transactional | Your CleanGuys refund is on its way | yes |
 | `client_extra_charge` | client | transactional | The price of your CleanGuys job changed | yes |

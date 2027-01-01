@@ -49,6 +49,8 @@ export const CATALOGUE = defineTemplates({
   client_quote_withdrawn: { category: 'transactional', subject: 'Your CleanGuys quote was withdrawn' },
   client_agreement_signed: { category: 'transactional', subject: 'Your CleanGuys service agreement is signed' },
   client_booking_confirmed: { category: 'transactional', subject: 'You are booked with CleanGuys' },
+  client_etransfer_declined: { category: 'transactional', subject: 'Your e-Transfer did not work' },
+  client_payment_corrected: { category: 'transactional', subject: 'We put a payment right' },
   client_payment_receipt: { category: 'transactional', subject: 'Your CleanGuys receipt' },
   client_payment_failed: { category: 'transactional', subject: 'Your card did not go through' },
   client_refund_issued: { category: 'transactional', subject: 'Your CleanGuys refund is on its way' },
@@ -299,6 +301,13 @@ const signMail = (code: SignMailCode): Template => (v, b) => {
   const m = signMailWords(code, Object.fromEntries(['name', 'number', 'title', 'due_on', 'note', 'url'].map((k) => [k, s(v[k])])));
   return simple({ kind: code === 'staff_document_signed' ? 'staff' : 'client', v, b, greet: false, subject: m.subject, preheader: m.preheader, heading: m.heading, lines: m.paragraphs, rows: m.rows, cta: m.button ? [m.button.label, m.button.url] : undefined, after: m.note ? [m.note] : [] });
 };
+/** What was put right about a recorded payment, by what Finance did. */
+function putRight(v: Vars, of: string): string {
+  if (s(v.kind) === 'amount') return `We had written down ${s(v.amount)} on ${of}. The right amount is ${s(v.new_amount)}, and that is what it says now.`;
+  if (s(v.kind) === 'move') return `We had written down a payment of ${s(v.amount)} on ${of} that belongs somewhere else. We moved it there.`;
+  if (s(v.kind) === 'gave_back') return `We gave you back the ${s(v.amount)} you paid on ${of}. Not there yet? Reply to this email and we look at it right away.`;
+  return `We had written down a payment of ${s(v.amount)} on ${of}, but that money did not come in. We took it off.`;
+}
 const gift = (v: Vars) => v.gift === true || v.gift === 'true';
 /** How money went back that no card company sent; empty for a card or a gift card. */
 const backByHand = (v: Vars): string => ({ cash: 'in cash', etransfer: 'by e-Transfer', cheque: 'by cheque', bank: 'by bank transfer', other: 'by hand' } as Record<string, string>)[s(v.method)] ?? '';
@@ -319,9 +328,10 @@ Object.assign(TEMPLATES, {
     cta: ['Ask for a quote', '/quote'], after: ['Anything to add? Reply to this email. Did you not write to us? Then you can ignore it.'] }),
   client_request_declined: (v, b) => simple({ kind: 'client', v, b, subject: 'About your CleanGuys quote request', preheader: 'We cannot take this one on. The reason is inside.', heading: 'About your request',
     lines: [`Thank you for asking us${s(v.service) ? ` about ${s(v.service)}` : ''}. We cannot take on request ${s(v.number)}.`, s(v.reason)], cta: ['See what we do', '/services'], after: ['Did we get something wrong, or can it be done another way? Reply to this email and we will look again.'] }),
-  client_deposit_waiting: (v, b) => simple({ kind: 'client', v, b, subject: 'One step left to book your CleanGuys job', preheader: `Your agreement is signed. The ${s(v.deposit)} deposit books your job.`, heading: 'One step left',
-    lines: [`You signed the agreement for ${s(v.service, 'your job')}. Thank you. The ${s(v.deposit)} deposit is the last step, and then your job is booked.`],
-    rows: rowsOf([['Quote', v.number], ['Deposit', v.deposit], ['Open until', v.valid_until]]), cta: ['Pay the deposit', v.quote_url ?? '/account'], after: ['Paid in the last few minutes? Then you are set. Any questions? Reply to this email.'] }),
+  // the whole deposit, or the rest of it when a part is in
+  client_deposit_waiting: (v, b) => simple({ kind: 'client', v, b, subject: s(v.paid) ? 'The rest of your CleanGuys deposit' : 'One step left to book your CleanGuys job', preheader: s(v.paid) ? `${s(v.paid)} is in. The other ${s(v.deposit)} books your job.` : `Your agreement is signed. The ${s(v.deposit)} deposit books your job.`, heading: 'One step left',
+    lines: [s(v.paid) ? `We have ${s(v.paid)} of the deposit for ${s(v.service, 'your job')}. Thank you. The other ${s(v.deposit)} is the last step, and then your job is booked.` : `You signed the agreement for ${s(v.service, 'your job')}. Thank you. The ${s(v.deposit)} deposit is the last step, and then your job is booked.`],
+    rows: rowsOf([['Quote', v.number], ['Already in', v.paid], [s(v.paid) ? 'Left of the deposit' : 'Deposit', v.deposit], ['Open until', v.valid_until]]), cta: [s(v.paid) ? 'Pay the rest' : 'Pay the deposit', v.quote_url ?? '/account'], after: ['Paid in the last few minutes? Then you are set. Any questions? Reply to this email.'] }),
   client_date_proposed: (v, b) => simple({ kind: 'client', v, b, subject: 'Can we come on another day?', preheader: `${s(v.date)} for job ${s(v.job_number)}. Say yes or no with one tap.`, heading: 'Can we come on another day?',
     lines: [`Your visit is booked for ${s(v.old_date)}. We would like to move it to ${s(v.date)}.`, ...(s(v.note) ? [s(v.note)] : [])],
     rows: rowsOf([['Job', v.job_number], ['Service', v.service], ['New date', v.date], ['Arrival window', v.window]]), cta: ['Answer now', v.url ?? '/account/jobs'],
@@ -353,6 +363,12 @@ Object.assign(TEMPLATES, {
     cta: ['See your job', '/account'], after: ['You get an email with your crew and arrival window before the day. Need to change something? You can ask from your account.'] }),
   client_payment_receipt: (v, b) => simple({ kind: 'client', v, b, subject: 'Your CleanGuys receipt', preheader: `${s(v.amount)} received. Thank you.`, heading: 'Payment received',
     lines: ['Thank you. Here is your receipt.'], rows: rowsOf([['Amount', v.amount], ['For', v.what], ['Reference', v.reference], ['Job', v.job_number], ['Card', v.card]]), cta: ['See your account', '/account'] }),
+  client_etransfer_declined: (v, b) => simple({ kind: 'client', v, b, subject: 'Your e-Transfer did not work', preheader: `${s(v.amount)} is still to pay. What went wrong is inside.`, heading: 'Your e-Transfer did not work',
+    lines: [`We could not take in your e-Transfer for ${s(v.job_number) ? `job ${s(v.job_number)}` : `quote ${s(v.number)}`}.`, s(v.reason), 'Please send it again, or pay another way. The page shows how.'],
+    rows: rowsOf([['Still to pay', v.amount], ['For', v.number]]), cta: ['See how to pay', v.pay_url ?? '/account'], after: ['Did your bank say it went through? Reply to this email with its reference and we will look again.'] }),
+  client_payment_corrected: (v, b) => { const of = `${s(v.job_number) ? 'job' : 'quote'} ${s(v.number)}`; return simple({ kind: 'client', v, b, subject: 'We put a payment right', preheader: s(v.left) ? `${s(v.left)} is left to pay on ${of}.` : `Nothing for you to do on ${of}.`, heading: 'We put a payment right',
+    lines: [putRight(v, of), ...(s(v.left) ? [] : ['There is nothing for you to do.'])], rows: rowsOf([['Payment', v.amount], ['Right amount', v.new_amount], ['Left to pay', v.left]]),
+    ...(s(v.pay_url) ? { cta: ['See what is left', v.pay_url] as [string, unknown] } : b.partner ? {} : { cta: ['See your account', '/account'] as [string, unknown] }), after: ['Does this look wrong to you? Reply to this email and a person checks it with you.'] }); },
   client_payment_failed: (v, b) => simple({ kind: 'client', v, b, subject: 'Your card did not go through', preheader: 'Nothing was charged. Try again with the link inside.', heading: 'Your card did not go through',
     lines: [`Your payment of ${s(v.amount)} for ${s(v.reference)} did not go through, so nothing was charged.`, 'Try again with the same card or another one. If your bank asks you to confirm, approve it in your banking app first.'],
     cta: ['Try again', v.pay_url ?? '/account'], after: ['Stuck? Reply to this email and we will sort it out with you.'] }),

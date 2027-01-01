@@ -20,6 +20,9 @@
   --card-foreground: oklch(0 0 0);
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0 0 0);
+  /* the kit's lead email block (ui/lead-email.css) in our colour */
+  --lem-accent: var(--primary);
+  --lem-accent-fg: var(--primary-foreground);
   --primary: oklch(0.52 0.11 193);
   --primary-foreground: oklch(1 0 0);
   --secondary: oklch(0.96 0.012 193);

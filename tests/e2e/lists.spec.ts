@@ -32,7 +32,8 @@ test('a staff list is found, filtered and sorted, and the sort is there on the n
   await expect(list.getByTestId('list-sort')).toHaveValue('oldest');
   await expect(rows.first()).toContainText('Listed Person 70');
   await list.getByTestId('list-sort').selectOption('newest');
-  await expect(rows.first()).toContainText('Listed Person 01');
+  // newest first among these 70: another file may have left a lost lead of today above them
+  await expect(rows.filter({ hasText: 'Listed Person' }).first()).toContainText('Listed Person 01');
 });
 
 test('words typed before the page is ready still filter the list (a slow phone)', async ({ page }) => {

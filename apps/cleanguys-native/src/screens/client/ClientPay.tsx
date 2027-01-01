@@ -2,10 +2,11 @@ import { Linking } from 'react-native';
 import { Button, Card, H2, P } from '@almash/kit/native-app/ui';
 import { Screen } from '../../guide-scroll';
 import { money } from '../../api';
+import { apiBase } from '../../session';
 import { Facts, Loaded, Msg, cl, useAct, useBack, useLoad } from './parts';
 import { Title } from '../../ui/title';
 
-/** The pay page. Cards are off on the site, so this shows the Interac e-Transfer steps, exactly as the website's pay page does. */
+/** The pay page: the Interac e-Transfer steps, exactly as the website's pay page shows them. A card is typed on the website only. */
 export function ClientPay({ token }: { token: string }) {
   const s = useLoad(() => cl.pay(token), [token]); const back = useBack(); const act = useAct();
   return (
@@ -26,12 +27,12 @@ export function ClientPay({ token }: { token: string }) {
           ) : (
             <Card>
               <H2>Interac e-Transfer</H2>
-              <P>{`Card payments are paused for a short while. Pay ${what} by Interac e-Transfer instead.`}</P>
+              {v.cards_off ? <P>{`Card payments are paused for a short while. Pay ${what} by Interac e-Transfer instead.`}</P> : <Button title={`Pay ${total} by card on our website`} onPress={() => Linking.openURL(`${new URL(apiBase).origin}/pay/${token}`)} />}
               {v.etransfer ? <>{v.etransfer.steps.map((t, i) => <P key={i}>{`${i + 1}. ${t}`}</P>)}<Facts rows={[['Send to', v.etransfer.email], ['Message', v.etransfer.message], ['Amount', v.etransfer.amount]]} /></>
                 : <><P>{`Write to ${v.support_email} with ${v.job_number ?? v.reference} and we will send you a way to pay. Nothing has been charged.`}</P><Button kind="quiet" title={`Write to ${v.support_email}`} onPress={() => Linking.openURL(`mailto:${v.support_email}`)} /></>}
               {v.what !== 'deposit' && v.what !== 'invoice' ? <Button kind="quiet" title="I have paid: check again" onPress={s.load} />
                 : v.told ? <P>You told us it is sent. We check the bank and email you a receipt. There is nothing more to do.</P>
-                : <><Msg m={act.msg} /><Button title="I sent the e-Transfer" busy={act.busy} onPress={() => act.run(() => cl.paySent(token), s.load)} /></>}
+                : !v.etransfer ? null : <><Msg m={act.msg} /><Button title="I sent the e-Transfer" busy={act.busy} onPress={() => act.run(() => cl.paySent(token), s.load)} /></>}
             </Card>
           )}
         </Screen>

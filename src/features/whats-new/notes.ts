@@ -2,6 +2,15 @@ import type { ReleaseNote } from '@almash/kit/whatsnew';
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the release name is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
+  { release: 'p2027-01-01-etransfers', date: '2027-01-01', summary: 'e-Transfers find the job they pay, and a payment written down wrong can be put right.',
+    items: [
+      'Finance: Payments starts with the e-Transfers from the bank. Each shows the job it most likely pays. Record it, or close it with a reason.',
+      'Finance: record a deposit on a quote on Payments. The job is booked when the deposit is complete.',
+      'Finance: a quote with part of its deposit in stays open and the client is asked for the rest. When such a quote is taken back or declined, a To do asks you to give the money back or move it.',
+      'Finance: The e-Transfer did not work tells the client why and what is still to pay.',
+      'Finance: Put it right under a payment moves it, changes it or takes it back. The crew\'s pay stays as it is, and a To do asks you to look at it.',
+      'Admin: every e-Transfer waits for a person until an owner presses Record proven ones by itself on Payments.'
+    ] },
   { release: 'p2027-01-01-emails-and-leads', date: '2027-01-01', summary: 'Clients and crews hear from us at every step, and you can ask for another day.',
     items: [
       'Dispatch: open Ask the client for another day on a job. They answer yes or no from the email, and the job moves when they say yes.',

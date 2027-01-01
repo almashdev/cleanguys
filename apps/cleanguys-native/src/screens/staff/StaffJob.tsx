@@ -11,6 +11,7 @@ import { useGo } from '../../nav';
 import { Flag, upper, WeatherSource } from '../../ui/flag';
 import { ActForm, Facts, FilePhoto, Go, Page, Pill, Section, useMe, useOpen, useRead, when, type F } from './parts';
 import { FLAG_KINDS, SEVERITY } from './labels';
+import { ANYWAY, FixPayment, METHODS, NoTransfer, whichInvoice, type FixPay } from './PayFix';
 import { DataChecks, type Issue } from './DataCheckPopup';
 import { shortDay, slot } from '../../ui/month';
 import { Ready } from '../../ui/ready';
@@ -19,7 +20,7 @@ import type { ReadyLine } from '@almash/kit/ready/model';
 // The site's /staff/jobs/[id]: one job for Dispatch, Finance and Sales. Booking and schedule, the subcontractor side,
 // change requests, money (invoice, charges, payments by hand, refunds), repeat visits, tips, crew notes and hours,
 // fees with their evidence, damage claims, disputes and cancelling. Each form is the site's action of the same name.
-interface Pay { id: string; reference: string; kind: string; method: string; status: string; amount_cents: number; captured_cents: number; refunded_cents: number; card: string | null; error: string | null; note: string | null; created_at: string }
+interface Pay extends FixPay { id: string; reference: string; kind: string; method: string; status: string; amount_cents: number; captured_cents: number; refunded_cents: number; card: string | null; error: string | null; note: string | null }
 interface Ev { id: string; kind: string; key: string | null; note: string | null }
 interface Job {
   rewards: RewardStatus | null;
@@ -52,7 +53,6 @@ interface Subs {
   photos: Array<{ kind: string; key: string }>; rating: { stars: number; note: string | null } | null; client_rating: { stars: number; note: string | null } | null;
   payout: { payout_cents: number; status: string; kept_cents: number } | null; checklist: string[]; ticked: Record<string, boolean>;
 }
-const METHODS = [['etransfer', 'E-transfer'], ['cash', 'Cash'], ['cheque', 'Cheque'], ['bank', 'Bank transfer'], ['other', 'Other']] as const;
 
 /** The site's JobSubs: offer the job, see the answers, take it back, answer the company's problems, check the photos
  *  and checklist, rate the work, record a quality flag. */
@@ -113,6 +113,7 @@ export function StaffJob({ params }: ScreenProps) {
   if (!j) return <Page title="Job" loading={r.loading} error={r.error ?? (r.loading ? null : 'That job was not found.')} reload={r.reload} />;
   const role = me?.role ?? null;
   const ok = (...roles: Array<'sales' | 'dispatch' | 'finance'>) => can(role, ...roles);
+  const owed = j.money.invoices.filter((i) => !['paid', 'void'].includes(i.status));
   const cards = j.money.payments.filter((p) => p.kind === 'charge' && p.status === 'succeeded' && p.captured_cents > p.refunded_cents);
   const where = [j.address?.line1, j.address?.city, j.address?.postal].filter(Boolean).join(', ');
   const done = () => r.reload();
@@ -171,7 +172,8 @@ export function StaffJob({ params }: ScreenProps) {
         <Facts rows={[['Total with HST', dollars(j.money.total_cents)], ['Paid', dollars(j.money.paid_cents)], ['Left to pay', j.money.balance_cents < 0 ? `Nothing: ${dollars(-j.money.balance_cents)} too much was paid` : dollars(j.money.balance_cents)]]} />
         {j.not_emailed && j.status !== 'cancelled' && ok('dispatch', 'finance') ? <><P>A change of this job was not emailed to the client.</P><ActForm name="tellJob" label="Email it now" hidden={{ job_id: j.id }} onDone={done} /></> : null}
         <P>Payments</P>
-        {j.money.payments.length ? j.money.payments.map((p) => <P key={p.id} quiet>{[when(p.created_at), dollars(p.amount_cents), p.kind === 'manual' ? p.method : p.card ?? 'card', p.status.replace(/_/g, ' '), p.refunded_cents ? `refunded ${dollars(p.refunded_cents)}` : null, p.error, p.reference].filter(Boolean).join(' · ')}</P>) : <Empty title="No payment yet." />}
+        {j.money.payments.length ? j.money.payments.map((p) => <P key={p.id} quiet>{[when(p.created_at), dollars(p.amount_cents), p.kind === 'manual' ? p.method : p.card ?? 'card', p.status.replace(/_/g, ' '), p.refunded_cents ? `refunded ${dollars(p.refunded_cents)}` : null, p.error, p.reference, p.from_bank ? 'from its bank email' : null].filter(Boolean).join(' · ')}</P>) : <Empty title="No payment yet." />}
+        {ok('finance') ? <FixPayment job={j.id} payments={j.money.payments.filter((p) => p.can_fix)} onDone={done} /> : null}
         <P>Invoices</P>
         {j.money.invoices.length ? j.money.invoices.map((i) => <P key={i.id} quiet>{[i.number, dollars(i.amount_cents), i.status.replace(/_/g, ' '), i.due_date ? `due ${shortDay(i.due_date)}` : null].filter(Boolean).join(' · ')}</P>) : <Empty title="No invoice yet." />}
         {j.money.charges.length ? <><P>Price changes</P>{j.money.charges.map((c) => <P key={c.id} quiet>{`${c.label} · ${c.amount_cents < 0 ? `minus ${dollars(-c.amount_cents)} and ${dollars(-c.tax_cents)} HST` : `${dollars(c.amount_cents)} plus ${dollars(c.tax_cents)} HST`}${c.invoiced ? ' · invoiced' : ''}${c.emailed ? '' : ' · not emailed'}${c.evidence_status === 'needs_evidence' ? ' · blocked: waiting for evidence' : c.evidence_status === 'overridden' ? ' · evidence overridden by an Admin' : ''}`}</P>)}</> : null}
@@ -182,7 +184,8 @@ export function StaffJob({ params }: ScreenProps) {
           { k: 'kind', label: 'Change', type: 'select', options: [['extra', 'Add to the price'], ['less', 'Take off the price']] }, { k: 'label', label: 'What for (the client reads it)', max: 120, need: 'what it is for' }, { k: 'amount', label: 'Price before tax ($)', type: 'money', need: 'the price' }, { k: 'tell', label: 'Tell the client by email', type: 'switch', init: true }]} /> : null}
         {j.status !== 'cancelled' && ok('finance') && j.money.balance_cents > 0 ? <>
           <ActForm name="recordPayment" label="Record the payment" kind="quiet" hidden={{ job_id: j.id }} onDone={done} fields={[
-            { k: 'amount', label: 'Received ($)', type: 'money', need: 'the amount' }, { k: 'method', label: 'How', type: 'select', options: METHODS }, { k: 'note', label: 'Note', max: 200 }]} />
+            { k: 'amount', label: 'Received ($)', type: 'money', need: 'the amount' }, ...whichInvoice('invoice_id', owed), { k: 'method', label: 'How', type: 'select', options: METHODS }, { k: 'note', label: 'Note', max: 200 }, ANYWAY]} />
+          <NoTransfer hidden={{ job_id: j.id }} open={owed} onDone={done} />
           {j.manual_limit_cents ? <P quiet>Your role can record up to {dollars(j.manual_limit_cents)} at a time.</P> : null}
         </> : null}
         {ok('finance') && cards.length ? <>

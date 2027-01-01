@@ -62,7 +62,7 @@ Your quote comes by email with a button to see and book it. The page is private 
 
 1. Open the invoice email and press **Pay your invoice**. The page shows every line, what is paid and what is left.
 2. Press the pay button and pay by card. Your receipt comes by email.
-3. Paying by Interac e-Transfer? The payment page shows the address, the message to write and the amount. Press **I sent the e-Transfer** when it is done: your account then says it is on its way, and a receipt follows by email.
+3. Paying by Interac e-Transfer? The payment page shows the address, the message to write and the amount. Press **I sent the e-Transfer** when it is done: your account then says it is on its way, and a receipt follows by email. If it does not work, an email says why and what is still to pay.
 4. The price changed after the work? One email says what changed, the new total and what is left. When the price went down after you paid, the difference comes back to you, and the job says so.
 5. Got a gift card? Open **Have a gift card?** on the invoice, or on your quote once it is signed, type the code and press **Use my gift card**. Use all of it or a part; what is left stays on the card. The CleanGuys app has the same button, and **Gift cards** and **Documents** in its menu.
 
