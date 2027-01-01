@@ -14,66 +14,101 @@ end $$;
 -- ------------------------------------------------------------------ 1. paid twice, or too much
 -- MONEY RULE. This only tells Finance. It sends no money, and a payment is booked whether or not it works.
 -- What came in above the price and has not gone back. A lower price has its own refund (app.job_credit) and is not counted twice.
--- Money back for another reason (a goodwill refund) is not this money: paid_over_base keeps how much of it there is for each job.
--- Worked example: the price is $1,130.00. $282.50 deposit, $847.50 by card and $847.50 by e-Transfer came in: $847.50 too much. Of it $400.00
--- went back on the card: $447.50. The client keeps $100.00 as credit: $347.50.
-create table app.paid_over_base (
-  job_id     uuid primary key references public.cleanguys_jobs(id) on delete cascade,
-  base_cents bigint not null default 0 check (base_cents >= 0)
+-- Each card or gift refund is written down once, when it went: how much of it was money paid too much. The rest was for another reason (goodwill)
+-- and is never owed again. What was paid too much and went back is no longer money on the job, so a later extra is invoiced in full.
+-- Worked example: the price is $1,130.00. $282.50 deposit, $847.50 by card and $847.50 by e-Transfer came in, $1,977.50: $847.50 too much.
+-- $847.50 goes back on the card: $0.00 too much, balance $0.00. An extra of $113.00 is then owed in full. The e-Transfer is taken back:
+-- $847.50 is owed again. Recorded again: $0.00, and nothing is asked twice.
+create table app.paid_over_back (
+  refund_id  uuid primary key references app.payment(id) on delete cascade,
+  over_cents bigint not null check (over_cents >= 0)
 );
-comment on table app.paid_over_base is 'Money refunded on a job for another reason than paying too much: never taken off what was paid too much.';
--- What the client keeps for a next job: a person records it, with a note.
+comment on table app.paid_over_back is 'How much of a refund was money paid too much. Written once, when the refund went.';
+-- What the client keeps for a next job: a person records it, with a note. It can only be money that is still too much: a higher price, a payment
+-- taken back, a refund or a cancelled job lowers left_cents and says why. Lowered stays lowered: money that comes in later is a new To do.
 create table app.paid_over_keep (
   id           uuid primary key default gen_random_uuid(),
   job_id       uuid not null references public.cleanguys_jobs(id) on delete cascade,
   amount_cents integer not null check (amount_cents > 0),
+  left_cents   integer not null check (left_cents between 0 and amount_cents),
   note         text not null check (length(note) between 3 and 300),
   by_staff     uuid references app.staff(id) on delete set null,
-  created_at   timestamptz not null default now()
+  created_at   timestamptz not null default now(),
+  changed_at   timestamptz,
+  changed_by   uuid references app.staff(id) on delete set null,
+  changed_why  text check (length(changed_why) <= 300)
 );
 create index paid_over_keep_job on app.paid_over_keep (job_id);
 create index paid_over_keep_by on app.paid_over_keep (by_staff);
+create index paid_over_keep_changed_by on app.paid_over_keep (changed_by);
 comment on table app.paid_over_keep is 'Money a client paid too much and keeps with us as credit, recorded by Finance or an Admin.';
-alter table app.paid_over_base enable row level security; alter table app.paid_over_keep enable row level security;
-revoke all on app.paid_over_base, app.paid_over_keep from public, anon, authenticated, service_role;
+alter table app.paid_over_back enable row level security; alter table app.paid_over_keep enable row level security;
+revoke all on app.paid_over_back, app.paid_over_keep from public, anon, authenticated, service_role;
 
 -- Refunds of a job that are not for a lower price (those are in job_money) and not recorded with "I gave back" (also there).
-create function app.job_refunds_other(p_job uuid, p_status text) returns bigint
+create function app.job_refunds_other(p_job uuid, p_status text) returns setof app.payment
 language sql stable security definer set search_path = pg_catalog, pg_temp as $$
-  select coalesce(sum(y.amount_cents), 0)::bigint from app.payment y where y.reference = any (app.job_refs(p_job)) and y.kind = 'refund' and y.status = p_status and y.refund_id not like 'hand:%'
+  select y.* from app.payment y where y.reference = any (app.job_refs(p_job)) and y.kind = 'refund' and y.status = p_status and y.refund_id not like 'hand:%'
     and not exists (select 1 from app.refund_ask a where a.job_id = p_job and a.kind = 'price' and y.refund_id in (a.refund_id, 'gift-refund:' || a.id)) $$;
--- Above the price, before what went back. Null: a cancelled job, or one without a price.
-create function app.job_over_raw(p_job uuid) returns bigint
+create function app.job_over_sent(p_job uuid) returns integer
+language sql stable security definer set search_path = pg_catalog, pg_temp as $$
+  select coalesce(sum(b.over_cents), 0)::integer from app.paid_over_back b join app.payment y on y.id = b.refund_id where y.reference = any (app.job_refs(p_job)) and y.status = 'succeeded' $$;
+select pg_temp.patch_fn('app.job_money(uuid)'::regprocedure, '- app.job_price_sent(p_job) +', '- app.job_price_sent(p_job) - app.job_over_sent(p_job) +');
+-- Above the price now, with what the client keeps. Null: a cancelled job, or one without a price.
+create function app.job_over_all(p_job uuid) returns bigint
 language sql stable security definer set search_path = pg_catalog, pg_temp as $$
   select case when j.status <> 'cancelled' and (m.m ->> 'total_cents')::integer > 0 then greatest(-(m.m ->> 'balance_cents')::bigint - app.job_credit(p_job)
-      - coalesce((select sum(a.amount_cents) from app.refund_ask a where a.job_id = p_job and a.kind = 'price' and a.status = 'declined'), 0)
-      - coalesce((select sum(k.amount_cents) from app.paid_over_keep k where k.job_id = p_job), 0), 0) end
+      - coalesce((select sum(a.amount_cents) from app.refund_ask a where a.job_id = p_job and a.kind = 'price' and a.status = 'declined'), 0), 0) end
   from public.cleanguys_jobs j, (select app.job_money(p_job) m) m where j.id = p_job $$;
+-- A card payment that the client disputes is with the card company: given back here too, it would go back twice.
+create function app.job_disputed(p_job uuid) returns bigint
+language sql stable security definer set search_path = pg_catalog, pg_temp as $$
+  select coalesce(sum(greatest(y.captured_cents - y.refunded_cents - app.payment_tip_cents(y.id), 0)), 0)::bigint from app.payment y where y.reference = any (app.job_refs(p_job)) and y.kind = 'charge' and y.status = 'succeeded' and y.disputed $$;
 create function app.job_paid_over(p_job uuid) returns integer
 language sql stable security definer set search_path = pg_catalog, pg_temp as $$
-  select greatest(coalesce(app.job_over_raw(p_job), 0) - greatest(app.job_refunds_other(p_job, 'succeeded') - coalesce((select b.base_cents from app.paid_over_base b where b.job_id = p_job), 0), 0), 0)::integer $$;
+  select greatest(coalesce(app.job_over_all(p_job), 0) - app.job_disputed(p_job) - coalesce((select sum(k.left_cents) from app.paid_over_keep k where k.job_id = p_job), 0), 0)::integer $$;
+-- The refunds that went and are not written down yet, oldest first. A payment that came after a refund was not what it gave back.
+create function app.paid_over_sort(p_job uuid) returns void
+language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
+declare r app.payment;
+begin
+  for r in select y.* from app.job_refunds_other(p_job, 'succeeded') y where not exists (select 1 from app.paid_over_back b where b.refund_id = y.id) order by y.created_at, y.id loop
+    insert into app.paid_over_back (refund_id, over_cents) values (r.id, greatest(least(r.amount_cents, coalesce(app.job_over_all(p_job), 0)
+      - coalesce((select sum(greatest(y.captured_cents - app.payment_tip_cents(y.id), 0)) from app.payment y where y.reference = any (app.job_refs(p_job)) and y.kind in ('charge', 'manual') and y.status = 'succeeded' and y.created_at > r.created_at), 0)), 0));
+  end loop;
+end $$;
+-- What the client keeps is never more than what is still too much. On a cancelled job all of it is in the refund.
+create function app.paid_over_keep_fit(p_job uuid) returns void
+language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
+declare k app.paid_over_keep; v_all bigint := coalesce(app.job_over_all(p_job), 0); v_cut bigint; v_take integer; v_why text; v_num text;
+begin
+  v_cut := (select coalesce(sum(left_cents), 0) from app.paid_over_keep where job_id = p_job) - greatest(v_all - app.job_disputed(p_job), 0);
+  if v_cut <= 0 then return; end if;
+  select job_number, case when status = 'cancelled' then 'The job was cancelled: the money is in its refund' when app.job_disputed(p_job) > 0 then 'The client disputes a card payment' else 'The price or a payment of the job changed' end into v_num, v_why from public.cleanguys_jobs where id = p_job;
+  for k in select * from app.paid_over_keep where job_id = p_job and left_cents > 0 order by created_at desc, id for update loop
+    v_take := least(k.left_cents, v_cut);
+    update app.paid_over_keep set left_cents = left_cents - v_take, changed_at = now(), changed_by = null, changed_why = v_why where id = k.id;
+    insert into app.activity (kind, summary, url) values ('payment', 'The credit of ' || app.money(k.left_cents) || ' on ' || v_num || ' is now ' || app.money(k.left_cents - v_take) || '. ' || v_why, '/staff/jobs/' || p_job);
+    v_cut := v_cut - v_take;
+    exit when v_cut <= 0;
+  end loop;
+end $$;
 -- Money that is on its way back already: asked, approved, or with the card company.
 create function app.job_over_going(p_job uuid) returns bigint
 language sql stable security definer set search_path = pg_catalog, pg_temp as $$
   select coalesce((select sum(a.amount_cents) from app.refund_ask a where a.job_id = p_job and a.kind <> 'price' and a.status in ('waiting', 'approved')
-      and not exists (select 1 from app.payment y where y.refund_id = a.refund_id and y.kind = 'refund')), 0) + app.job_refunds_other(p_job, 'pending') $$;
+      and not exists (select 1 from app.payment y where y.refund_id = a.refund_id and y.kind = 'refund')), 0) + coalesce((select sum(y.amount_cents) from app.job_refunds_other(p_job, 'pending') y), 0) $$;
 
 -- One open To do a job. It follows the amount and closes when the money went back or the price took it in. One a person closed
 -- (the client keeps it as credit) stays closed until more comes in.
 create function app.job_paid_over_sync(p_job uuid) returns void
 language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
-declare v_over integer; v_raw bigint; v_back bigint; t app.todo; v_num text; v_title text; v_key text := 'paid_over:' || p_job || ':';
+declare v_over integer; t app.todo; v_num text; v_title text; v_key text := 'paid_over:' || p_job || ':';
 begin
   if p_job is null then return; end if;
   perform pg_advisory_xact_lock(hashtextextended('paid_over:' || p_job, 0));
-  v_raw := app.job_over_raw(p_job); v_over := coalesce(app.job_paid_over(p_job), 0);
-  -- more went back than was paid too much: the rest was for another reason, and stays out of the next count
-  if v_raw is not null and v_over = 0 then
-    v_back := app.job_refunds_other(p_job, 'succeeded');
-    if v_back > v_raw then
-      insert into app.paid_over_base as b (job_id, base_cents) values (p_job, v_back - v_raw) on conflict (job_id) do update set base_cents = greatest(b.base_cents, excluded.base_cents);
-    end if;
-  end if;
+  perform app.paid_over_sort(p_job); perform app.paid_over_keep_fit(p_job);
+  v_over := coalesce(app.job_paid_over(p_job), 0);
   select * into t from app.todo where job_id = p_job and kind = 'paid_over' order by (done_at is null) desc, created_at desc, id limit 1;
   if v_over = 0 or exists (select 1 from app.todo x where x.job_id = p_job and x.kind = 'paid_over' and x.done_at is not null and x.closed_by is distinct from 'rule' and split_part(x.source, ':', 3)::integer >= v_over) then
     if t.id is not null and t.done_at is null then
@@ -101,7 +136,7 @@ language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
 declare n jsonb := to_jsonb(new); o jsonb := case when tg_op = 'UPDATE' then to_jsonb(old) end;
 begin
   if tg_table_name = 'payment' then
-    if o is not null and (select bool_and(n -> k is not distinct from o -> k) from unnest(array['status', 'amount_cents', 'captured_cents', 'refunded_cents', 'reference']) k) then return null; end if;
+    if o is not null and (select bool_and(n -> k is not distinct from o -> k) from unnest(array['status', 'amount_cents', 'captured_cents', 'refunded_cents', 'reference', 'disputed']) k) then return null; end if;
     perform app.job_paid_over_sync(app.job_of_ref(n ->> 'reference'));
     if o ->> 'reference' is distinct from n ->> 'reference' and o is not null then perform app.job_paid_over_sync(app.job_of_ref(o ->> 'reference')); end if;
   elsif tg_table_name = 'cleanguys_jobs' then
@@ -147,26 +182,46 @@ begin
   if v_max = 0 then raise exception 'Nothing was paid too much on this job.' using errcode = 'P0001'; end if;
   if v_cents is null or v_cents <= 0 or v_cents > v_max then raise exception 'Enter an amount up to %.', app.money(v_max) using errcode = 'P0001'; end if;
   if length(v_note) < 3 then raise exception 'Write what the client agreed to.' using errcode = 'P0001'; end if;
-  insert into app.paid_over_keep (job_id, amount_cents, note, by_staff) values (v_job, v_cents, v_note, app.actor());
+  insert into app.paid_over_keep (job_id, amount_cents, left_cents, note, by_staff) values (v_job, v_cents, v_cents, v_note, app.actor());
   insert into app.audit_log (actor, action, subject, detail) values (app.actor()::text, 'paid_over.keep', v_job::text, jsonb_build_object('amount_cents', v_cents));
   insert into app.activity (kind, summary, url) values ('payment', app.money(v_cents) || ' kept as credit on ' || v_num, '/staff/jobs/' || v_job);
   perform app.job_paid_over_sync(v_job);
   perform app.live_bump(array['jobs', 'activity']);
   return jsonb_build_object('ok', true, 'amount_cents', v_cents);
 end $$;
+-- The client wants the money after all, or it was used: the credit ends, and what is still too much is asked for again.
+create function app.paid_over_keep_end(p jsonb) returns jsonb
+language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
+declare k app.paid_over_keep; v_why text := btrim(left(coalesce(p ->> 'note', ''), 300));
+begin
+  perform 1 from public.cleanguys_jobs where id = (p ->> 'job_id')::uuid for update;
+  select * into k from app.paid_over_keep where id = (p ->> 'id')::uuid and job_id = (p ->> 'job_id')::uuid for update;
+  if k.id is null or k.left_cents = 0 then raise exception 'This credit has ended already.' using errcode = 'P0001'; end if;
+  if length(v_why) < 3 then raise exception 'Write why the credit ends.' using errcode = 'P0001'; end if;
+  update app.paid_over_keep set left_cents = 0, changed_at = now(), changed_by = app.actor(), changed_why = v_why where id = k.id;
+  insert into app.audit_log (actor, action, subject, detail) values (app.actor()::text, 'paid_over.keep_end', k.job_id::text, jsonb_build_object('amount_cents', k.left_cents, 'why', v_why));
+  insert into app.activity (kind, summary, url) select 'payment', 'The credit of ' || app.money(k.left_cents) || ' on ' || job_number || ' ended', '/staff/jobs/' || id from public.cleanguys_jobs where id = k.job_id;
+  perform app.job_paid_over_sync(k.job_id);
+  perform app.live_bump(array['jobs', 'activity']);
+  return jsonb_build_object('ok', true, 'amount_cents', k.left_cents);
+end $$;
 select pg_temp.patch_fn('app.door(uuid, text, text, text, jsonb)'::regprocedure, $old$    when 'staff_do:refund_hand_done' then$old$, $new$    when 'staff_do:paid_over_keep' then perform app.require_role('finance'); return app.paid_over_keep_add(p);
+    when 'staff_do:paid_over_keep_end' then perform app.require_role('finance'); return app.paid_over_keep_end(p);
     when 'staff_do:refund_hand_done' then$new$);
 select pg_temp.patch_fn('app.job_get(jsonb)'::regprocedure, $old$where role = current_setting('app.staff_role', true)))
   from public.cleanguys_jobs j$old$, $new$where role = current_setting('app.staff_role', true)))
     || jsonb_build_object('over_cents', greatest(app.job_paid_over(j.id) - app.job_over_going(j.id), 0),
-      'kept', (select coalesce(jsonb_agg(jsonb_build_object('cents', k.amount_cents, 'note', k.note, 'at', k.created_at) order by k.created_at desc), '[]'::jsonb) from app.paid_over_keep k where k.job_id = j.id))
+      'kept', (select coalesce(jsonb_agg(jsonb_build_object('id', k.id, 'cents', k.amount_cents, 'left_cents', k.left_cents, 'note', k.note, 'at', k.created_at, 'changed_at', k.changed_at, 'changed_why', k.changed_why) order by k.created_at desc), '[]'::jsonb) from app.paid_over_keep k where k.job_id = j.id))
   from public.cleanguys_jobs j$new$);
 
--- First run. What went back on a job before today and was not above its price was for another reason. Then jobs with a payment in the last
--- 30 days are looked at once: all that went back on them counts, whenever it went.
-insert into app.paid_over_base (job_id, base_cents)
-  select x.id, x.back - x.raw from (select r.id, app.job_refunds_other(r.id, 'succeeded') back, app.job_over_raw(r.id) raw
-    from (select distinct app.job_of_ref(y.reference) id from app.payment y where y.kind = 'refund' and y.status = 'succeeded') r where r.id is not null) x where x.back > x.raw;
+-- First run. Every refund of before today is written down in the order it went. Then jobs with a payment in the last 30 days are looked at once.
+do $$
+declare r record;
+begin
+  for r in select distinct app.job_of_ref(y.reference) id from app.payment y where y.kind = 'refund' and y.status = 'succeeded' loop
+    begin perform app.paid_over_sort(r.id) where r.id is not null; exception when others then raise warning 'paid_over: % on job %', sqlerrm, r.id; end;
+  end loop;
+end $$;
 do $$
 declare r record;
 begin
@@ -384,6 +439,6 @@ select pg_temp.patch_fn('app.heal_tick_report(jsonb,timestamptz)'::regprocedure,
 -- failures from before the longest pace (a week) belong to jobs that are gone: no alarm about them on the first run
 delete from app.heal_tick_run where not ok and at < now() - interval '8 days';
 
-revoke all on function app.job_refunds_other(uuid, text), app.job_over_raw(uuid), app.job_over_going(uuid), app.job_hand_back(uuid), app.paid_over_keep_add(jsonb), app.chat_mine(jsonb), app.job_paid_over(uuid), app.job_paid_over_sync(uuid), app.paid_over_watch(), app.job_running(public.cleanguys_jobs), app.sign_in_seen(text, text, text, text, text, text), app.client_signed_in(jsonb),
+revoke all on function app.job_refunds_other(uuid, text), app.job_over_sent(uuid), app.job_over_all(uuid), app.job_disputed(uuid), app.paid_over_sort(uuid), app.paid_over_keep_fit(uuid), app.paid_over_keep_end(jsonb), app.job_over_going(uuid), app.job_hand_back(uuid), app.paid_over_keep_add(jsonb), app.chat_mine(jsonb), app.job_paid_over(uuid), app.job_paid_over_sync(uuid), app.paid_over_watch(), app.job_running(public.cleanguys_jobs), app.sign_in_seen(text, text, text, text, text, text), app.client_signed_in(jsonb),
   app.contact_out_error(text, text), app.contact_out_check(text, text, text), app.contact_given(text) from public, anon, authenticated, service_role;
 update app.schema_marker set version = 230, applied_at = now();

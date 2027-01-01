@@ -260,6 +260,7 @@ export const ACTS: Record<string, Act> = {
   addCharge: a('staff_do', 'job_charge_add', (p) => ({ job_id: str(p, 'job_id'), label: str(p, 'label'), amount: str(p, 'amount'), kind: str(p, 'kind') === 'less' ? 'less' : 'extra', tell: tells(p) }), (p) => `Price changed. ${tells(p) ? 'The client was told in one email.' : 'The client was not emailed.'}`),
   tellJob: a('staff_do', 'job_tell', (p) => ({ job_id: str(p, 'job_id') }), 'Emailed to the client.'),
   keepCredit: a('staff_do', 'paid_over_keep', (p) => ({ job_id: str(p, 'job_id'), amount: str(p, 'amount'), note: str(p, 'note') }), 'Recorded as credit. It shows on this job.', { money: 'grace' }),
+  endCredit: a('staff_do', 'paid_over_keep_end', (p) => ({ job_id: str(p, 'job_id'), id: str(p, 'id'), note: str(p, 'note') }), 'The credit ended. What is still too much is a To do again.', { money: 'grace' }),
   gaveBack: a('staff_do', 'refund_hand_done', (p) => ({ job_id: str(p, 'job_id'), amount: str(p, 'amount') }), 'Recorded. The client has a receipt by email.', { money: 'grace' }),
   answerChange: a('staff_do', 'job_change_decide', (p) => ({ id: v(p, 'id'), approve: str(p, 'answer') === 'approve', answer: str(p, 'note') }), 'Answered. The client was emailed.'),
   proposeDate: a('staff_do', 'job_date_propose', (p) => ({ job_id: str(p, 'job_id'), date: str(p, 'date'), note: str(p, 'note') }), 'Sent. The client answers from the email. The booked day stays until they say yes.'),

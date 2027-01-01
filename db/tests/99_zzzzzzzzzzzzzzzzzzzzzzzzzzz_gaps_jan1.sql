@@ -82,6 +82,54 @@ delete from app.todo where job_id = (select h from o3) and kind = 'paid_over';
 set session_replication_role = replica; select pg_temp.back(two, 44750) from y6; set session_replication_role = origin;
 select app.job_paid_over_sync(h) from o3;
 select test.eq('all refunded before: no To do', pg_temp.over(h), '0:none:0') from o3;
+-- the worked example: price $1,130.00, $1,977.50 in, $847.50 back on the card
+create function pg_temp.bal(p uuid) returns text language sql as $$ select (app.job_money(p) ->> 'balance_cents') || ':' || app.job_paid_over(p) $$;
+create function pg_temp.fix(p_payment uuid, p jsonb) returns jsonb language sql as $$ select pg_temp.d('ja', 'staff_do', 'payment_fix', jsonb_build_object('payment_id', p_payment, 'reason', 'It never arrived') || p) $$;
+create temp table ow as select pg_temp.booked('ow1@example.test', 10) a, pg_temp.booked('ow2@example.test', 10) b, pg_temp.booked('ow3@example.test', 10) c, pg_temp.booked('ow4@example.test', 10) d, pg_temp.booked('ow5@example.test', 10) e, pg_temp.booked('ow6@example.test', 10) f;
+create temp table w1 as select pg_temp.card(a, 84750) card, pg_temp.hand(a, 84750) hand from ow;
+select test.eq('paid twice', pg_temp.over(a) || ' ' || pg_temp.bal(a), '1:$847.50:1 -84750:84750') from ow;
+select pg_temp.back(card, 84750) from w1;
+select test.eq('refunded on the card: the balance is zero too', pg_temp.over(a) || ' ' || pg_temp.bal(a), '0:none:1 0:0') from ow;
+select pg_temp.d('ja', 'staff_do', 'job_charge_add', jsonb_build_object('job_id', a, 'kind', 'extra', 'label', 'Downspouts', 'amount', '100')) from ow;
+select test.eq('an extra of $113.00 is owed in full, and the next invoice asks for it', pg_temp.bal(a) || ' ' || app.job_to_invoice(a), '11300:0 11300') from ow;
+-- taken back and recorded again
+create temp table w2 as select pg_temp.card(b, 84750) card, pg_temp.hand(b, 84750) hand from ow; select pg_temp.over(b) from ow; select pg_temp.back(card, 84750) from w2; select pg_temp.over(b) from ow;
+select pg_temp.fix(hand, '{"do": "take_back"}') from w2;
+select test.eq('the e-Transfer never arrived: $847.50 is owed again', pg_temp.over(b) || ' ' || pg_temp.bal(b), '0:none:1 84750:0') from ow;
+select pg_temp.hand(b, 84750) from ow;
+select test.eq('recorded again: nothing is asked a second time', pg_temp.over(b) || ' ' || pg_temp.bal(b), '0:none:1 0:0') from ow;
+-- what the client keeps follows the job: $1,330.00 on $1,130.00, $200.00 kept
+create function pg_temp.kept(p uuid) returns text language sql as $$ select string_agg(left_cents || coalesce(' ' || changed_why, ''), ', ' order by created_at, id) from app.paid_over_keep where job_id = p $$;
+create temp table w3 as select pg_temp.card(c, 84750) c1, pg_temp.hand(c, 20000) c2, pg_temp.card(d, 84750) d1, pg_temp.hand(d, 20000) d2, pg_temp.card(e, 84750) e1, pg_temp.card(e, 20000) e2 from ow;
+select pg_temp.keep(c, '200'), pg_temp.keep(d, '200'), pg_temp.keep(e, '200') from ow; select pg_temp.over(c), pg_temp.over(d), pg_temp.over(e) from ow;
+select pg_temp.d('ja', 'staff_do', 'job_cancel', jsonb_build_object('id', c, 'reason', 'The ladder truck broke down')) from ow;
+select test.eq('cancelled: $1,330.00 goes back, so the credit ends', pg_temp.over(c) || ' ' || pg_temp.kept(c) || ' ' || (select string_agg(substring(title from '[$][0-9,.]+'), '') from app.todo where job_id = c and source = 'cancel'), '0:none:1 0 The job was cancelled: the money is in its refund $1,330.00') from ow;
+select pg_temp.d('ja', 'staff_do', 'job_charge_add', jsonb_build_object('job_id', d, 'kind', 'extra', 'label', 'Downspouts', 'amount', '100')) from ow;
+select test.eq('an extra of $113.00 uses it: $87.00 is left', pg_temp.over(d) || ' ' || pg_temp.bal(d) || ' ' || pg_temp.kept(d), '0:none:1 -8700:0 8700 The price or a payment of the job changed') from ow;
+select pg_temp.fix(d2, '{"do": "take_back"}') from w3;
+select test.eq('the $200.00 never arrived: no credit, and $113.00 is owed', pg_temp.over(d) || ' ' || pg_temp.bal(d) || ' ' || left(pg_temp.kept(d), 2), '0:none:1 11300:0 0 ') from ow;
+select pg_temp.back(e2, 5000) from w3;
+select test.eq('$50.00 of it is refunded: $150.00 is kept', pg_temp.over(e) || ' ' || pg_temp.bal(e) || ' ' || left(pg_temp.kept(e), 5), '0:none:1 -15000:0 15000') from ow;
+create function pg_temp.unkeep(p uuid, p_note text, p_who text default 'jf') returns jsonb language sql as $$ select pg_temp.d(p_who, 'staff_do', 'paid_over_keep_end', jsonb_build_object('job_id', p, 'id', (select id from app.paid_over_keep where job_id = p), 'note', p_note)) $$;
+select test.throws('ending a credit needs a reason', format($$select pg_temp.unkeep(%L, '')$$, e), 'Write why the credit ends.') from ow;
+select test.throws('and Finance', format($$select pg_temp.unkeep(%L, 'Wants it back', 'jd')$$, e), 'Your role does not include this.') from ow;
+select pg_temp.unkeep(e, 'The client wants it back') from ow;
+select test.eq('ended by Finance: the To do asks for the $150.00', pg_temp.over(e), '1:$150.00:2') from ow;
+select test.throws('once', format($$select pg_temp.unkeep(%L, 'Wants it back')$$, e), 'This credit has ended already.') from ow;
+-- a card payment in dispute is with the card company
+create temp table w4 as select pg_temp.card(f, 84750) card, pg_temp.hand(f, 84750) hand, pg_temp.hand(f, 10000) more from ow;
+select test.eq('$947.50 too much', pg_temp.over(f), '1:$947.50:1') from ow;
+update app.payment set disputed = true where id = (select card from w4);
+select test.eq('$847.50 of it is disputed: $100.00 to give back', pg_temp.over(f) || ':' || app.job_hand_back(f), '1:$100.00:1:10000') from ow;
+update app.payment set disputed = false where id = (select card from w4);
+select test.eq('the dispute is won: all of it again', pg_temp.over(f), '1:$947.50:1') from ow;
+-- the first run puts each refund in the order it went: goodwill of before the double payment is not taken off
+create temp table wg as select pg_temp.booked('ow7@example.test', 10) g; create temp table wg1 as select pg_temp.card(g, 84750) card from wg;
+set session_replication_role = replica; update app.payment set created_at = now() - interval '9 days' where reference = (select job_number from public.cleanguys_jobs, wg where id = g) or id = (select card from wg1);
+select pg_temp.back(card, 5000) from wg1; update app.payment set created_at = now() - interval '8 days' where kind = 'refund' and parent_id = (select card from wg1);
+select pg_temp.hand(g, 84750) from wg; set session_replication_role = origin;
+select app.job_paid_over_sync(g) from wg;
+select test.eq('all $847.50 of the second payment is asked back', pg_temp.over(g), '1:$847.50:1') from wg;
 -- a lower price has its own refund: not twice
 create temp table o2 as select pg_temp.booked('ov4@example.test', 10) d, pg_temp.booked('ov5@example.test', 10) e;
 select pg_temp.card(d, 84750) from o2;

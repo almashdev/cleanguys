@@ -63,7 +63,10 @@ test('a client reports a problem while the crew is at work, and the desk sees wh
   await finance.screenshot({ path: test.info().outputPath('paid-twice.png'), fullPage: true });
   await finance.getByRole('button', { name: 'Keep it as credit' }).click();
   await expect(finance.getByTestId('kept')).toContainText('kept as credit');
-  await finance.getByRole('button', { name: /^I gave back \$100/ }).click();
+  await finance.getByLabel('Why it ends').fill('The client wants it back');
+  await finance.getByRole('button', { name: 'End the credit of $13' }).click();
+  await expect(finance.getByTestId('kept')).toContainText('ended: The client wants it back');
+  await finance.getByRole('button', { name: /^I gave back \$113/ }).click();
   await expect.poll(() => sql(`select count(*) from app.todo where job_id = '${job}' and kind = 'paid_over' and done_at is null`)).toBe('0');
 
   const dctx = await browser.newContext({ viewport: page.viewportSize()! });
