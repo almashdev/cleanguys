@@ -10,6 +10,7 @@ import '@almash/kit/ui/lead-email.css';
 import { CallResult } from '@almash/kit/leads/call';
 import { nextLine } from '@almash/kit/leads';
 import '@almash/kit/leads/leads.css';
+import { dateTo } from '@/lib/clock';
 import { dollars } from '@/lib/money';
 import { requireStaff } from '@/server/session';
 import { RequestBits, type RequestInfo } from '@/features/quote/RequestBits';
@@ -63,7 +64,7 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
             {l.phone && open && (me.role === 'sales' || me.role === 'admin') ? <div className="mb-4"><CallResult id={l.id} act={callResult} /></div> : null}
             {next.length ? (
               <ActionForm action={setLeadStatus} label="Save status" hidden={{ id: l.id }}>
-                <label className="text-sm font-semibold">Move to<select name="status" className="mt-1 block min-h-11 rounded-md border border-slate-300 bg-white px-2">{next.map((s) => <option key={s} value={s}>{s}</option>)}</select></label>
+                <label className="text-sm font-semibold">Move to<select name="status" className="mt-1 block min-h-11 rounded-md border border-slate-300 bg-white px-2">{next.map((s) => <option key={s} value={s}>{s.charAt(0).toUpperCase() + s.slice(1)}</option>)}</select></label>
                 <label className="text-sm font-semibold">Next step (optional)<input name="next_step" maxLength={200} defaultValue={l.next_step ?? ''} className="mt-1 block min-h-11 w-64 max-w-full rounded-md border border-slate-300 px-2" /></label>
               </ActionForm>
             ) : <p className="text-sm text-slate-700">This lead is closed as {l.status}.</p>}
@@ -90,9 +91,9 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
           {l.requests.map((r) => (
             <Card key={r.id} title={`Quote request ${r.number}`} action={<Pill value={r.status} />}>
               <dl className="grid gap-3 text-sm sm:grid-cols-2">
-                <div><dt className="text-slate-700">Property</dt><dd className="font-semibold">{r.property_type}</dd></div>
+                <div><dt className="text-slate-700">Property</dt><dd className="font-semibold">{HOMES.find(([v]) => v === r.property_type)?.[1] ?? r.property_type}</dd></div>
                 <div><dt className="text-slate-700">Address</dt><dd className="font-semibold">{[r.address, r.city, r.postal].filter(Boolean).join(', ') || 'Not given'}</dd></div>
-                <div><dt className="text-slate-700">Preferred date</dt><dd className="font-semibold">{r.preferred_date ?? 'Not given'}</dd></div>
+                <div><dt className="text-slate-700">Preferred date</dt><dd className="font-semibold">{r.preferred_date ? dateTo(`${r.preferred_date}T12:00:00-05:00`) : 'Not given'}</dd></div>
               </dl>
               <div className="mt-4"><RequestBits r={r} /></div>
               {r.notes ? <p className="mt-4 whitespace-pre-wrap rounded-lg bg-slate-50 p-3 text-sm">{r.notes}</p> : null}
