@@ -1,3 +1,4 @@
+import { indexNowKey } from '@almash/kit/seo';
 import 'server-only';
 import { FakeSender, isMessageCategory, runOutbox, sesConfig, sesSender, type OutboxRow, type Senders } from '@almash/kit/email';
 import { runNotes } from '@/server/notes';
@@ -121,13 +122,13 @@ export async function syncSearchConsole() {
 }
 
 async function indexNow(): Promise<void> {
-  const q = await server<{ key: string; origin: string; urls: string[] }>('indexnow_claim');
-  if (!q.key || !q.urls.length) return;
+  const q = await server<{ origin: string; urls: string[] }>('indexnow_claim');
+  if (!q.urls.length) return;
   const host = new URL(q.origin).host;
   let ok = false, retry: string | null = null, why = 'no answer';
   try {
     const r = await fetch('https://api.indexnow.org/indexnow', { method: 'POST', headers: { 'content-type': 'application/json; charset=utf-8' }, signal: AbortSignal.timeout(8000),
-      body: JSON.stringify({ host, key: q.key, keyLocation: `${q.origin}/indexnow-key.txt`, urlList: q.urls }) });
+      body: JSON.stringify({ host, key: indexNowKey(q.origin), keyLocation: `${q.origin}/indexnow.txt`, urlList: q.urls }) });
     ok = r.status === 200 || r.status === 202;
     retry = r.headers.get('retry-after'); why = `answered ${r.status}`;
   } catch { ok = false; }

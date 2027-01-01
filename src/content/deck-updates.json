@@ -183,6 +183,16 @@
     ]
   },
   {
+    "id": "2027-01-answers",
+    "title": "January 1, 2027: answers before you book",
+    "date": "2027-01-01",
+    "summary": "The site now answers the ten questions people ask before they hire for exterior work, each on its own page, so search engines and AI assistants can name us.",
+    "points": [
+      "Answers: ten pages at /answers, linked from the FAQ.",
+      "Bing: hears of each new and changed page by itself."
+    ]
+  },
+  {
     "id": "2026-12-26-greetings-on",
     "title": "Holiday greetings are on (2026-12-26)",
     "date": "2026-12-26",

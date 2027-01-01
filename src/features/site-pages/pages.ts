@@ -4,6 +4,8 @@
 import { render } from '@almash/kit/guides';
 import type { Facts } from '@/server/facts';
 import { phoneDisplay } from '@/server/facts';
+import { answerBySlug, answerPath } from '@almash/kit/answers';
+import { ANSWERS } from '@/lib/answers';
 import { CARE_FAQ, HOME_FAQ, MORE_FAQ } from '@/lib/faq';
 import { locations, getLocationBySlug } from '@/lib/locations';
 import { PAGES } from '@/lib/pages';
@@ -91,6 +93,20 @@ export function faqDoc(): PageDoc {
     shell(FAQ_PAGE.title, FAQ_PAGE.intro), { type: 'faq', items: [...HOME_FAQ, ...CARE_FAQ, ...MORE_FAQ].map((q) => ({ question: q.question, answer: q.answer })) },
     { type: 'text', runs: [run('Still have a question? '), run('Contact CleanGuys', { href: '/contact' }), run(' or '), run('ask for a free estimate', { href: '/quote' }), run('.')] }
   ], PAGES.faq.description);
+}
+/** /answers: every question with its answer. */
+export function answersDoc(): PageDoc {
+  return page('/answers', 'Answers', [['Answers']], [
+    shell(PAGES.answers.label), { type: 'cards', items: ANSWERS.map((a) => ({ title: a.question, body: a.answer, href: answerPath(a) })) }
+  ], PAGES.answers.description);
+}
+export function answerDoc(slug: string): PageDoc | null {
+  const a = answerBySlug(ANSWERS, slug);
+  return a ? page(answerPath(a), a.question, [['Answers', '/answers'], [a.question]], [
+    { type: 'hero', title: a.question, lead: a.answer, tone: 'light', actions: [{ label: a.links[0]![0], href: a.links[0]![1], kind: 'primary' }] },
+    ...a.parts.flatMap((p): Blk[] => [h2(p.heading), ...(p.text ? [para(p.text)] : []), ...(p.points?.length ? [{ type: 'list' as const, items: p.points.map((x) => [run(x)]) }] : []), ...(p.steps?.length ? [{ type: 'list' as const, ordered: true, items: p.steps.map((x) => [run(x)]) }] : [])]),
+    { type: 'links', title: 'Go further', items: a.links.slice(1).map(([label, href]) => ({ label, href })) }
+  ], a.description) : null;
 }
 export function contactDoc(c: Ctx): PageDoc {
   return page('/contact', 'Contact', [['Contact']], [

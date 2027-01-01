@@ -407,6 +407,16 @@
             {
               "scheme": "https",
               "host": "cleanguys.ca",
+              "path": "/answers"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
+              "pathPattern": "/answers/.*"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
               "path": "/how-it-works"
             },
             {

@@ -14,6 +14,7 @@ const navLinks = [
   { href: "/quote", label: "Get a Quote" },
   { href: "/blog", label: "Blog" },
   { href: "/faq", label: "FAQ" },
+  { href: "/answers", label: "Answers before you book" },
   { href: "/guide", label: "Client guide" },
   { href: "/contact", label: "Contact" },
   { href: "/careers", label: "Careers" },

@@ -1,5 +1,7 @@
 import 'server-only';
 import type { SitemapUrl } from '@almash/kit/seo';
+import { answerPaths } from '@almash/kit/answers';
+import { ANSWERS } from '@/lib/answers';
 import { locations } from '@/lib/locations';
 import { PAGES } from '@/lib/pages';
 import { services } from '@/lib/services';
@@ -12,7 +14,7 @@ import { NOTES_PATH } from '@/features/notes/config';
  *  posts, and the service in place pages. The grid has its own index (/sitemap-grid.xml). */
 export async function sitemapUrls(): Promise<SitemapUrl[]> {
   const fixed: SitemapUrl[] = Object.values(PAGES).map((p) => ({ path: p.path }));
-  const hand: SitemapUrl[] = [...services.map((s) => ({ path: `/services/${s.slug}` })), ...locations.map((l) => ({ path: `/locations/${l.slug}` }))];
+  const hand: SitemapUrl[] = [...answerPaths(ANSWERS).slice(1).map((path) => ({ path })), ...services.map((s) => ({ path: `/services/${s.slug}` })), ...locations.map((l) => ({ path: `/locations/${l.slug}` }))];
   const [posts, places, notes] = await Promise.all([
     // a failed read answers with the last good list; with none kept the file says busy, never a list with pages missing
     sharedRead('sitemap_blog', () => server<Array<{ slug: string; updated_at: string }>>('blog_list')),

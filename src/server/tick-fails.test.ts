@@ -35,9 +35,11 @@ describe('a job that did nothing says so', () => {
     expect(JSON.stringify(calls.find((k) => k.name === 'outbox_result')?.p)).toContain('at its limit for the day');
   });
   it('IndexNow: refused is a failure, stored first', async () => {
-    answers = { indexnow_claim: { key: 'k', origin: 'https://example.test', urls: ['https://example.test/'] } };
-    vi.stubGlobal('fetch', async () => new Response('', { status: 403 }));
+    answers = { indexnow_claim: { origin: 'https://example.test', urls: ['https://example.test/'] } };
+    let sent: { key?: string; keyLocation?: string } = {};
+    vi.stubGlobal('fetch', async (_: string, o: RequestInit) => { sent = JSON.parse(String(o.body)); return new Response('', { status: 403 }); });
     await expect(run('indexnow')).rejects.toThrow('IndexNow: answered 403');
+    expect(sent).toMatchObject({ key: 'example-test-indexnow', keyLocation: 'https://example.test/indexnow.txt' });
     expect(calls.at(-1)).toMatchObject({ name: 'indexnow_result', p: { ok: false } });
   });
   it('the forecast: no answer is a failure', async () => {

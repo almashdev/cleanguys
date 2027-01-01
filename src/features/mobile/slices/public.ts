@@ -4,7 +4,7 @@ import { server } from '@/lib/db';
 import { NOTES } from '@/features/notes/config';
 import { searchItems } from '@/features/search/items';
 import { learn } from '@/features/learn/server';
-import { ctxOf, aboutDoc, areasDoc, moreDoc, quoteDoc, blogDoc, blogPostDoc, cancellationDoc, careersDoc, commercialDoc, contactDoc, faqDoc, guideDoc, homeDoc, howItWorksDoc, legalDoc, linkExpiredDoc, locationDoc, notePostDoc, notesDoc, serviceDoc, servicesDoc, subcontractorDoc, unsubscribeDoc, type Ctx, type LegalIn } from '@/features/site-pages/pages';
+import { ctxOf, aboutDoc, answerDoc, answersDoc, areasDoc, moreDoc, quoteDoc, blogDoc, blogPostDoc, cancellationDoc, careersDoc, commercialDoc, contactDoc, faqDoc, guideDoc, homeDoc, howItWorksDoc, legalDoc, linkExpiredDoc, locationDoc, notePostDoc, notesDoc, serviceDoc, servicesDoc, subcontractorDoc, unsubscribeDoc, type Ctx, type LegalIn } from '@/features/site-pages/pages';
 import { hubDoc, partnerHomeDoc, partnerPrivacyDoc, partnerQuoteDoc, partnerServiceDoc, placeDoc, placesIndexDoc, gridDoc, versusDoc } from '@/features/site-pages/seo-doc';
 import { readPublicForm } from '@/features/site-pages/forms';
 import { kitText } from '@/features/kit/engine';
@@ -41,6 +41,7 @@ const routes: readonly MobileRoute[] = [
   page('/pages/services/:service', 'One service page'),
   page('/pages/services/:service/:place', 'A service in a place'),
   page('/pages/locations/:city', 'One city page'),
+  page('/pages/answers/:slug', 'One answer page'),
   page('/pages/blog/:slug', 'One blog post'),
   page('/pages/notes/:slug', 'One note'),
   page('/pages/in/:place', 'A place hub'),
@@ -78,6 +79,7 @@ async function staticPage(slug: string, ctx: MobileCtx): Promise<Response> {
     case 'commercial': return done(commercialDoc(c));
     case 'how-it-works': return done(howItWorksDoc());
     case 'faq': return done(faqDoc());
+    case 'answers': return done(answersDoc());
     case 'contact': return done(contactDoc(c));
     case 'cancellation-policy': return done(cancellationDoc(await policy()));
     case 'link-expired': return done(linkExpiredDoc());
@@ -116,6 +118,7 @@ async function handlePage(ctx: MobileCtx): Promise<Response> {
   const c = await site();
   switch (ctx.route.path) {
     case '/pages/:slug': return staticPage(p.slug!, ctx);
+    case '/pages/answers/:slug': { const d = answerDoc(p.slug!); return d ? done(d) : notFound(); }
     case '/pages/services/:service': { const cat = await catalogue().catch(() => null); const d = serviceDoc(c, p.service!, cat?.services.find((s) => s.slug === p.service)?.from_price_cents); return d ? done(d) : notFound(); }
     case '/pages/services/:service/:place': {
       if (!SLUG.test(p.service!) || !SLUG.test(p.place!)) return notFound();
