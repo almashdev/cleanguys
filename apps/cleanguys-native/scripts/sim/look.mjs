@@ -6,7 +6,8 @@
 // duoctl (DUOCTL) folds and turns the iPhone Duo Simulator; Apple's simctl cannot. The run fails when the app stopped, a fold was
 // refused or a picture is missing.
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { homedir } from 'node:os';
 import { join } from 'node:path';
 
 const arg = (n, d) => { const i = process.argv.indexOf(`--${n}`); return i < 0 ? d : process.argv[i + 1]; };
@@ -17,7 +18,7 @@ const BUNDLE = 'ca.cleanguys.app'; const SCHEME = 'cleanguys';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const sh = (cmd, args, o = {}) => execFileSync(cmd, args, { encoding: 'utf8', timeout: 180_000, stdio: ['ignore', 'pipe', 'pipe'], ...o });
 const sim = (...a) => sh('xcrun', ['simctl', ...a]);
-const faults = []; const pictures = [];
+const faults = []; const pictures = []; const began = Date.now();
 const fault = (m) => { faults.push(m); console.log(`::error::${kind}: ${m}`); };
 
 /** The newest Simulator of this kind on the Mac, made when there is none. */
@@ -82,5 +83,11 @@ for (const w of who) {
 }
 if (!byHand) await step('dark', async () => { sim('ui', id, 'appearance', 'dark'); for (const w of who) await tour(w, 'dark'); });
 for (const e of await (await fetch(`${demo}/__errors`)).json()) fault(`the app reported ${JSON.stringify(e).slice(0, 700)}`); // an error page is drawn like any other page
+// an app that closed by itself leaves a crash report on the Mac, also when it was opened again right after
+await sleep(8000); const reports = join(homedir(), 'Library/Logs/DiagnosticReports');
+for (const f of existsSync(reports) ? readdirSync(reports).filter((n) => n.endsWith('.ips') && statSync(join(reports, n)).mtimeMs > began) : []) {
+  const text = readFileSync(join(reports, f), 'utf8'); if (!text.includes(BUNDLE)) continue;
+  writeFileSync(join(out, f), text); fault(`the app closed by itself: ${f}`);
+}
 writeFileSync(join(out, 'result.json'), JSON.stringify({ kind, pictures, faults }, null, 1));
 console.log(`${pictures.length} pictures, ${faults.length} faults`); process.exit(faults.length ? 1 : 0);

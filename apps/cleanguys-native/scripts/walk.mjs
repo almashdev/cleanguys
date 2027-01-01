@@ -295,6 +295,12 @@ const FLOWS = {
     await t.goto(`http://127.0.0.1:${STATIC}/subcontractor/jobs/${ids.offer}`); await press(t, 'Accept the job'); await says(t, 'Where and when');
     await t.goto(`http://127.0.0.1:${STATIC}/subcontractor/jobs/${ids.today}`); await press(t, 'On my way'); await says(t, 'En route');
   }],
+  'a crew chooses its working hours from a list, and the day a paper expires a year away from a calendar': ['crew', async (t) => {
+    await t.goto(`http://127.0.0.1:${STATIC}/subcontractor/calendar`); await t.getByRole('button', { name: /^Monday from/ }).locator('visible=true').first().click(); await t.getByText('7:30 a.m.', { exact: true }).locator('visible=true').last().click(); await press(t, 'Save the hours'); await t.waitForTimeout(1500);
+    await t.goto(`http://127.0.0.1:${STATIC}/subcontractor/calendar`); await t.getByRole('button', { name: /^Monday from.*7:30/ }).locator('visible=true').first().waitFor({ timeout: 10000 });
+    await t.goto(`http://127.0.0.1:${STATIC}/subcontractor/onboarding`); await t.getByRole('button', { name: /^Expires on/ }).locator('visible=true').first().click(); await press(t, 'A year later'); const next = String(new Date().getFullYear() + 1);
+    await says(t, new RegExp(`${next}$`)); await t.getByRole('button', { name: new RegExp(` 15, ${next}$`) }).or(t.getByRole('button', { name: new RegExp(`15.*${next}`) })).locator('visible=true').first().click(); await t.getByRole('button', { name: new RegExp(`^Expires on.*${next}`) }).locator('visible=true').first().waitFor({ timeout: 5000 });
+  }],
   'staff finish a To do, and the list gets shorter': ['sales', async (t) => {
     await t.getByRole('tab', { name: 'To do' }).click(); await says(t, /^\d+ open$/); const count = async () => parseInt(await t.getByText(/^\d+ open$/).locator('visible=true').first().innerText(), 10);
     const was = await count(); await press(t, 'Done'); await t.waitForTimeout(1500); if (await count() !== was - 1) throw new Error(`still ${await count()} of ${was} open`);

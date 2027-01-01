@@ -20,7 +20,7 @@ export async function hands({ kind, id, demo, out, people, photo, sim, duo, open
   /** Runs the steps and reads what each page said: a page that did not open is a fault although it was drawn. */
   function finger(...steps) {
     const r = xcode('test-without-building', ['-only-testing:Hand/Hand/testSteps'], { TEST_RUNNER_OUT: OUT, TEST_RUNNER_STEPS: JSON.stringify(steps.map((s) => s.map(String))) }); console.log(said(r));
-    const shots = steps.flatMap(([verb, a, , name]) => verb === 'shot' || verb === 'stroke' ? [a] : verb === 'type' ? [`${name}-keyboard`, `${name}-typed`] : verb === 'photo' ? [`${a}-picker`, `${a}-chosen`, `${a}-sending`] : verb === 'picker' ? [`${a}-picker`] : verb === 'add' ? [`${a}-chosen`, `${a}-sending`] : []);
+    const shots = steps.flatMap(([verb, a, , name]) => verb === 'shot' || verb === 'stroke' ? [a] : verb === 'holds' ? [name] : verb === 'type' ? [`${name}-keyboard`, `${name}-typed`] : verb === 'photo' ? [`${a}-picker`, `${a}-chosen`, `${a}-sending`] : verb === 'picker' ? [`${a}-picker`] : verb === 'add' ? [`${a}-chosen`, `${a}-sending`] : []);
     for (const s of shots) {
       if (!existsSync(join(OUT, `${s}.png`))) continue; pictures.push(s); if (wide) spawnSync('sips', ['-r', '90', join(OUT, `${s}.png`)]); const txt = join(OUT, `${s}.txt`);
       const bad = existsSync(txt) && readFileSync(txt, 'utf8').split('\n').find((l) => WRONG.test(l)); if (bad) fault(`${s} says "${bad.trim().slice(0, 160)}"`); else rmSync(txt, { force: true });
@@ -82,7 +82,14 @@ export async function hands({ kind, id, demo, out, people, photo, sim, duo, open
     await step('form folded', async () => { duo('close'); wide = false; await sleep(2500); await become('client'); await open('account/request'); finger(['type', 'Notes (optional)', 'The gate is on the left side', 'form-folded']); });
     await step('a list with a page beside it, unfolded', async () => { await become('sales'); await open(people.sales.find((p) => /^staff\/leads\/./.test(p)) ?? 'staff/leads'); await picture('fold-1-folded'); duo('open', '--duration', 1); await sleep(2500); await picture('fold-2-opened'); duo('rotate', 'portrait'); await sleep(2000); await picture('fold-3-turned'); });
     duo('open', '--duration', 1); await sleep(1500); duo('rotate', 'landscape'); await sleep(1500); wide = true;
+    // a half written form while the phone is folded and opened again: the app stays up and the words stay
+    await step('folding', async () => {
+      const words = 'Please ring the bell twice, the dog is friendly'; await become('client'); await open('account/request'); finger(['type', 'Notes (optional)', words, 'folding-written']);
+      for (const now of ['close', 'open', 'close', 'open']) { if (now === 'open') duo('open', '--duration', 1); else duo('close'); wide = now === 'open'; await sleep(3000); await picture(`folding-${pictures.length}-${now}`); }
+      finger(['holds', 'Notes (optional)', words, 'folding-after']);
+    });
   }
+  await step('map', async () => { await become('admin'); await open('staff/visitors'); finger(['wait', 15], ['shot', 'visitors-map']); });
   // the pages are opened once with the site there, then the site is gone and the app starts again: last, nothing works after it
   await step('no signal', async () => {
     const saved = [crewJob, 'subcontractor/jobs', 'subcontractor/calendar'];
