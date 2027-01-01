@@ -130,4 +130,4 @@ insert into app.todo_rule (src, role, admin_only, url) values ('kind_empty', 'ad
 select pg_temp.patch_fn('public.server(text, jsonb)'::regprocedure, $old$    when 'job_photo_watch' then return app.job_photo_watch();$old$, $new$    when 'job_photo_watch' then return app.job_photo_watch();
     when 'job_kind_watch' then return app.job_kind_watch();$new$);
 
-update app.schema_marker set version = 210, applied_at = now();
+update app.schema_marker set version = 212, applied_at = now();

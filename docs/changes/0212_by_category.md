@@ -1,4 +1,4 @@
-# 0210 Book by service: pick it, see the price, pick the day (REQ-148)
+# 0212 Book by service: pick it, see the price, pick the day (REQ-148)
 
 - Before, every request waited for staff to write a quote. Instant estimate rates could only show a range.
 - Now a rate with a spread of 0 is a set price. When every chosen service has one, the home is an ordinary one, and the client gives the address and an email, the request answers with the quote itself at that price: already sent, ready to pick the day and sign. Tax, client tiers, a friend's code and a prize code work as on any quote.

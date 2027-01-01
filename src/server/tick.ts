@@ -222,7 +222,7 @@ export const JOBS: readonly Job[] = [
   // near the start of a job (0162): not ready, a crew that has not started, somebody at the door
   { name: 'job_start_watch', every: 1, run: () => server('job_start_watch') },
   { name: 'photo_watch', every: 60, run: () => server('job_photo_watch') },
-  // a service with no price can be asked for, not booked: one To do for an Admin (0210)
+  // a service with no price can be asked for, not booked: one To do for an Admin (0212)
   { name: 'kind_watch', every: 60, run: () => server('job_kind_watch') },
   // the forecast for outdoor jobs (0128), before the day starts and in the afternoon before the next one
   { name: 'weather_morning', dailyAt: '06:10', run: () => readWeather() },

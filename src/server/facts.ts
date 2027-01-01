@@ -27,7 +27,7 @@ export const facts = cache(async (): Promise<Facts> => {
 
 export interface CatalogueService { slug: string; name: string; summary: string; seasonal: boolean; has_page: boolean; from_price_cents: number | null; price_unit: string | null }
 export interface CatalogueArea { slug: string; name: string; region: string; kind: string; has_page: boolean }
-/** A service a client can pick (app.kinds, 0210); from_cents only when it has a set price. */
+/** A service a client can pick (app.kinds, 0212); from_cents only when it has a set price. */
 export interface Kind { code: string; label: string; open: boolean; line: string; href: string; from_cents: number | null }
 export interface Catalogue { kinds?: Kind[]; services: CatalogueService[]; areas: CatalogueArea[]; terms: Array<{ slug: string; canonical: string | null }> }
 export const catalogue = cache(async (): Promise<Catalogue> => sharedRead('catalogue', () => server<Catalogue>('catalogue')));

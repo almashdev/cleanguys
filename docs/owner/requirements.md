@@ -125,7 +125,7 @@
 
 ### Book by service: pick a service, see the price, we show up (platform REQ-148, CarmaCars REQ-1515)
 - Status: in progress
-- Proof: db/migrations/0210_by_category.sql (a rate with no spread is a set price; the request answers with a quote to approve; app.kinds; job_kind_watch), src/components/service-card.tsx, src/features/quote/QuoteFormClient.tsx, apps/cleanguys-native/src/screens/quote/QuoteSteps.tsx
+- Proof: db/migrations/0212_by_category.sql (a rate with no spread is a set price; the request answers with a quote to approve; app.kinds; job_kind_watch), src/components/service-card.tsx, src/features/quote/QuoteFormClient.tsx, apps/cleanguys-native/src/screens/quote/QuoteSteps.tsx
 - Test: db/tests/99_zzzzzzzzzzzzzzzzzzzzzzzzz_by_category.sql, src/features/quote/quote.test.ts, tests/e2e/quote-details.spec.ts
 - Asked: Dec 31 2026 (owner, 12:10 pm Toronto)
 - Owner: "And also, we need a feature across all Almash builds and even Karma Cars to have a book or purchase by category." "For Clean Guys, it would just be like just window cleaning, and then we'll just show up." "These are all things that need to be built out like ASAP."

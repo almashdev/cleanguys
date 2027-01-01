@@ -11,7 +11,7 @@ import { rateKey } from './request';
 // The one path every public form takes into leads. Input is cleaned here, then one database call does the rest
 // (the rules are checked again there). A refusal comes back in plain words with the field it is about.
 export interface FormResult { ok: boolean; message: string; field?: string; number?: string; token?: string; inServiceArea?: boolean | null; area?: string | null; service?: string; quote?: SetQuote | null }
-/** The quote of a request whose services all have a set price: it is already in the client's email (0210). The token is there only
+/** The quote of a request whose services all have a set price: it is already in the client's email (0212). The token is there only
  *  for a signed-in client or an email we do not know yet; for any other the link in the email is the only way in. */
 export interface SetQuote { token?: string; total_cents?: number }
 /** What a sent quote request answers, for the site and the app. */

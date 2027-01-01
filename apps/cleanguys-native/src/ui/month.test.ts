@@ -1,5 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { isoDay } from '@almash/kit/time';
 import { clock, dayTitle, monthTitle, monthWeeks, shiftMonth, times, torontoToday, meridiem, shortDay } from './month.ts';
 
 test('a month is whole weeks, Sunday first', () => {
@@ -19,4 +22,12 @@ test('times: every quarter hour once, morning first, an odd time kept', () => {
   assert.equal(times().length, 96); assert.equal(clock('00:00'), '12:00 a.m.'); assert.equal(clock('12:30'), '12:30 p.m.');
   assert.equal(shortDay('2026-12-21'), 'Mon, Dec\u00a021'); assert.equal(shortDay('2026-12-25T00:11:00Z'), 'Thu, Dec\u00a024'); assert.equal(shortDay(null), '');
   assert.equal(meridiem('Dec 24, 10:58\u202fPM'), 'Dec 24, 10:58\u00a0p.m.'); assert.equal(meridiem('Dec 24, 9:05 a.m.'), 'Dec 24, 9:05\u00a0a.m.');
+});
+// a moment cut to its first ten characters is the day in Greenwich: from 7 or 8 in the evening that is tomorrow
+test('9 in the evening in Toronto is still that day, and no page or file cuts a moment to a day', () => {
+  assert.equal(isoDay('2026-12-05T02:00:00Z'), '2026-12-04'); assert.equal(isoDay('2026-07-05T01:00:00+00:00'), '2026-07-04');
+  const app = join(import.meta.dirname, '..');
+  for (const dir of [app, join(app, '../../../src')]) for (const f of readdirSync(dir, { recursive: true, encoding: 'utf8' })) {
+    if (/\.tsx?$/.test(f) && !f.includes('.test.')) assert.doesNotMatch(readFileSync(join(dir, f), 'utf8'), /_at\)?\??\.slice\(0, ?10\)/, `${f}: use isoDay`);
+  }
 });
