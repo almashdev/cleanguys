@@ -105,6 +105,8 @@ test('a friend uses a client link and gets the percent on the quote', async ({ p
   await page.getByRole('button', { name: 'Send My Request' }).click();
   await expect(page.getByTestId('quote-result')).toBeVisible();
   expect(sql(`select status from app.referral where friend_key = '${tag}@example.test'`)).toBe('open');
+  // the service the link named is on the request
+  expect(sql(`select array_to_string(service_slugs, ',') from app.quote_request where email = '${tag}@example.test'`)).toBe('gutter-cleaning');
   await page.goto('/quote?friend=ZZZZZZZZ');
   await expect(page.getByTestId('friend-offer')).toHaveCount(0);
 });

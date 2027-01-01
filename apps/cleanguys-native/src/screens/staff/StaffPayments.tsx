@@ -4,7 +4,7 @@ import { P } from '@almash/kit/native-app/ui';
 import { Empty } from '../../ui/rows';
 import { dollars } from '../../api/staff';
 import { useGo } from '../../nav';
-import { ANYWAY, METHODS, NoTransfer } from './PayFix';
+import { ANYWAY, FixPayment, METHODS, NoTransfer, type FixPay } from './PayFix';
 import { ActForm, Go, Page, Section, useRead, when } from './parts';
 import { shortDay } from '../../ui/month';
 
@@ -19,7 +19,8 @@ interface Bank {
   by_itself: boolean; owner: boolean;
   waiting: Array<{ id: string; amount_cents: number; sender: string | null; memo: string | null; bank_reference: string | null; at: string; verified: boolean; why: string | null; item: string | null }>;
   open: Array<{ item: string; number: string; name: string | null; owed_cents: number }>;
-  said: Array<{ ref: string; number: string; name: string | null; cents: number; what: string; said_at: string | null; quote_id: string | null; job_id: string | null }>;
+  said: Array<{ ref: string; number: string; name: string | null; cents: number; what: string; said_at: string | null; quote_id: string | null; job_id: string | null; invoice_id: string | null }>;
+  loose: Array<FixPay & { name: string | null; status: string }>;
 }
 const HAND: Record<string, string> = { etransfer: 'e-Transfer', gift_card: 'gift card' };
 export function StaffPayments() {
@@ -43,9 +44,12 @@ export function StaffPayments() {
         {k.said.length ? <Section title="e-Transfers and deposits to come">{k.said.map((x) => <View key={x.ref} style={{ gap: space.s, paddingVertical: space.s }}>
           <P>{[x.number, x.name, `${x.what} ${dollars(x.cents)}`].filter(Boolean).join(' · ')}</P>
           <P quiet>{x.said_at ? `The client said it is sent, ${when(x.said_at)}` : 'Not paid yet'}</P>
-          <ActForm name="recordPayment" label="Record the payment" kind="quiet" hidden={x.quote_id ? { quote_id: x.quote_id } : { job_id: x.job_id ?? '' }} onDone={done} fields={[
+          <ActForm name="recordPayment" label="Record the payment" kind="quiet" hidden={x.quote_id ? { quote_id: x.quote_id } : { job_id: x.job_id ?? '', invoice_id: x.invoice_id ?? '' }} onDone={done} fields={[
             { k: 'amount', label: 'Received ($)', type: 'money', init: (x.cents / 100).toFixed(2), need: 'the amount' }, { k: 'method', label: 'How', type: 'select', options: METHODS }, { k: 'note', label: 'Note', max: 200 }, ANYWAY]} />
           <NoTransfer hidden={{ ref: x.ref }} onDone={done} />
+        </View>)}</Section> : null}
+        {k.loose.length ? <Section title="Paid on a quote with no job">{k.loose.map((x) => <View key={x.id} style={{ gap: space.s, paddingVertical: space.s }}>
+          <P>{[x.reference, x.name, dollars(x.amount_cents), x.status].filter(Boolean).join(' · ')}</P><FixPayment payments={[x]} onDone={done} />
         </View>)}</Section> : null}
       </> : b.error ? <P>{b.error}</P> : null}
       {d ? <>

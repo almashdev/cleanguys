@@ -191,7 +191,7 @@ export async function matchPayment(_: ActionState, f: FormData) {
 export async function recordPayment(_: ActionState, f: FormData) {
   const s = await staff();
   if (s?.grace) return { ok: false, message: 'Money actions wait until the sign-in service answers again.' };
-  return act('staff_do', 'payment_manual', { job_id: str(f, 'job_id'), quote_id: str(f, 'quote_id'), amount: str(f, 'amount'), method: str(f, 'method'), note: str(f, 'note'), anyway: f.get('anyway') === 'on' }, 'Payment recorded and a receipt emailed.', jobPaths(f));
+  return act('staff_do', 'payment_manual', { job_id: str(f, 'job_id'), quote_id: str(f, 'quote_id'), invoice_id: str(f, 'invoice_id'), amount: str(f, 'amount'), method: str(f, 'method'), note: str(f, 'note'), anyway: f.get('anyway') === 'on' }, 'Payment recorded and a receipt emailed.', jobPaths(f));
 }
 /** A bank email about an e-Transfer (REQ-150): recorded on what it pays, or put aside with a reason. */
 export async function settleETransfer(_: ActionState, f: FormData) {

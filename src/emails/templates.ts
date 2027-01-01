@@ -305,6 +305,7 @@ const signMail = (code: SignMailCode): Template => (v, b) => {
 function putRight(v: Vars, of: string): string {
   if (s(v.kind) === 'amount') return `We had written down ${s(v.amount)} on ${of}. The right amount is ${s(v.new_amount)}, and that is what it says now.`;
   if (s(v.kind) === 'move') return `We had written down a payment of ${s(v.amount)} on ${of} that belongs somewhere else. We moved it there.`;
+  if (s(v.kind) === 'gave_back') return `We gave you back the ${s(v.amount)} you paid on ${of}. Not there yet? Reply to this email and we look at it right away.`;
   return `We had written down a payment of ${s(v.amount)} on ${of}, but that money did not come in. We took it off.`;
 }
 const gift = (v: Vars) => v.gift === true || v.gift === 'true';
@@ -327,9 +328,10 @@ Object.assign(TEMPLATES, {
     cta: ['Ask for a quote', '/quote'], after: ['Anything to add? Reply to this email. Did you not write to us? Then you can ignore it.'] }),
   client_request_declined: (v, b) => simple({ kind: 'client', v, b, subject: 'About your CleanGuys quote request', preheader: 'We cannot take this one on. The reason is inside.', heading: 'About your request',
     lines: [`Thank you for asking us${s(v.service) ? ` about ${s(v.service)}` : ''}. We cannot take on request ${s(v.number)}.`, s(v.reason)], cta: ['See what we do', '/services'], after: ['Did we get something wrong, or can it be done another way? Reply to this email and we will look again.'] }),
-  client_deposit_waiting: (v, b) => simple({ kind: 'client', v, b, subject: 'One step left to book your CleanGuys job', preheader: `Your agreement is signed. The ${s(v.deposit)} deposit books your job.`, heading: 'One step left',
-    lines: [`You signed the agreement for ${s(v.service, 'your job')}. Thank you. The ${s(v.deposit)} deposit is the last step, and then your job is booked.`],
-    rows: rowsOf([['Quote', v.number], ['Deposit', v.deposit], ['Open until', v.valid_until]]), cta: ['Pay the deposit', v.quote_url ?? '/account'], after: ['Paid in the last few minutes? Then you are set. Any questions? Reply to this email.'] }),
+  // the whole deposit, or the rest of it when a part is in
+  client_deposit_waiting: (v, b) => simple({ kind: 'client', v, b, subject: s(v.paid) ? 'The rest of your CleanGuys deposit' : 'One step left to book your CleanGuys job', preheader: s(v.paid) ? `${s(v.paid)} is in. The other ${s(v.deposit)} books your job.` : `Your agreement is signed. The ${s(v.deposit)} deposit books your job.`, heading: 'One step left',
+    lines: [s(v.paid) ? `We have ${s(v.paid)} of the deposit for ${s(v.service, 'your job')}. Thank you. The other ${s(v.deposit)} is the last step, and then your job is booked.` : `You signed the agreement for ${s(v.service, 'your job')}. Thank you. The ${s(v.deposit)} deposit is the last step, and then your job is booked.`],
+    rows: rowsOf([['Quote', v.number], ['Already in', v.paid], [s(v.paid) ? 'Left of the deposit' : 'Deposit', v.deposit], ['Open until', v.valid_until]]), cta: [s(v.paid) ? 'Pay the rest' : 'Pay the deposit', v.quote_url ?? '/account'], after: ['Paid in the last few minutes? Then you are set. Any questions? Reply to this email.'] }),
   client_date_proposed: (v, b) => simple({ kind: 'client', v, b, subject: 'Can we come on another day?', preheader: `${s(v.date)} for job ${s(v.job_number)}. Say yes or no with one tap.`, heading: 'Can we come on another day?',
     lines: [`Your visit is booked for ${s(v.old_date)}. We would like to move it to ${s(v.date)}.`, ...(s(v.note) ? [s(v.note)] : [])],
     rows: rowsOf([['Job', v.job_number], ['Service', v.service], ['New date', v.date], ['Arrival window', v.window]]), cta: ['Answer now', v.url ?? '/account/jobs'],

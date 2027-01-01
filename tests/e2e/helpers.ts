@@ -8,6 +8,12 @@ const DB = process.env.E2E_DATABASE_URL ?? `postgresql://postgres@127.0.0.1:${pr
 /** One value from the test database (checks what the page cannot show, such as the outbox). */
 export const sql = (query: string): string => execFileSync('psql', ['-X', '-At', DB, '-c', query], { encoding: 'utf8' }).trim();
 
+/** The set prices as they are now. Give back what comes out: a test that changes them leaves them as it found them. */
+export const keepRates = (): (() => void) => {
+  const was = sql("select coalesce(jsonb_agg(to_jsonb(r)), '[]') from app.quote_rate r");
+  return () => { sql(`delete from app.quote_rate; insert into app.quote_rate select * from jsonb_populate_recordset(null::app.quote_rate, $r$${was}$r$)`); };
+};
+
 /** The What's new pop-up opens over the desk until it was read to its end: scroll it and close it when it shows, as a person does. */
 export const closeNews = (page: Page) => page.addLocatorHandler(page.getByTestId('whats-new'), async () => {
   await page.getByTestId('whats-new-body').evaluate((e) => { e.scrollTop = e.scrollHeight; });

@@ -268,7 +268,7 @@ export const ACTS: Record<string, Act> = {
   decideRefund: a('staff_do', 'refund_decide', (p) => ({ id: v(p, 'id'), approve: str(p, 'answer') === 'approve', amount: str(p, 'amount') }), 'Saved.', { money: 'refund' }),
   sentByEtransfer: a('staff_do', 'refund_etransfer', (p) => ({ id: v(p, 'id') }), 'Recorded. The client has a receipt by email.', { money: 'grace' }),
   retryRefund: a('staff_do', 'refund_retry', (p) => ({ id: v(p, 'id') }), 'Saved.', { money: 'refund' }),
-  recordPayment: a('staff_do', 'payment_manual', (p) => ({ job_id: str(p, 'job_id'), quote_id: str(p, 'quote_id'), amount: str(p, 'amount'), method: str(p, 'method'), note: str(p, 'note'), anyway: on(p, 'anyway') }), 'Payment recorded and a receipt emailed.', { money: 'grace' }),
+  recordPayment: a('staff_do', 'payment_manual', (p) => ({ job_id: str(p, 'job_id'), quote_id: str(p, 'quote_id'), invoice_id: str(p, 'invoice_id'), amount: str(p, 'amount'), method: str(p, 'method'), note: str(p, 'note'), anyway: on(p, 'anyway') }), 'Payment recorded and a receipt emailed.', { money: 'grace' }),
   settleETransfer: a('staff_do', 'bank_receipt_settle', (p) => ({ id: v(p, 'id', 40), do: v(p, 'do', 10), item: v(p, 'item', 60), note: v(p, 'note', 500) }), (p) => (v(p, 'do') === 'record' ? 'Recorded. The client gets a receipt by email.' : 'Put aside. Nothing was recorded.'), { money: 'grace' }),
   switchETransfer: a('staff_do', 'bank_receipt_switch', (p) => ({ on: on(p, 'on') }), (p) => (on(p, 'on') ? 'Proven e-Transfers are recorded by themselves now.' : 'Every e-Transfer waits for a person now.'), { money: 'grace' }),
   fixPayment: a('staff_do', 'payment_fix', (p) => ({ payment_id: v(p, 'payment_id', 40), do: v(p, 'do', 10), amount: v(p, 'amount', 20), to: v(p, 'to', 40), reason: v(p, 'reason'), anyway: on(p, 'anyway') }), 'Put right. The client was told by email.', { money: 'grace' }),
@@ -342,10 +342,12 @@ export const CONFIRMS: Record<string, (me: AppStaff, p: P) => Promise<Ask>> = {
     return { value: echo(r.amount_cents), words: `Record ${dollars(r.amount_cents)} on ${o.number}? The client gets a receipt by email.` };
   },
   fixPayment: async (me, p) => {
-    const d = await door<{ money: { payments: Array<{ id: string; amount_cents: number; can_fix: boolean }> } }>(me, 'staff_read', 'job', { id: v(p, 'job_id', 40) });
-    const y = d.money.payments.find((x) => x.id === v(p, 'payment_id', 40) && x.can_fix); if (!y) return fail('That payment cannot be put right here.', 'not_found', 404);
+    type Fix = { id: string; amount_cents: number; can_fix: boolean };
+    // a payment on a quote with no job is on Payments only
+    const all = v(p, 'job_id', 40) ? (await door<{ money: { payments: Fix[] } }>(me, 'staff_read', 'job', { id: v(p, 'job_id', 40) })).money.payments : (await door<{ loose: Fix[] }>(me, 'staff_read', 'bank_receipts')).loose;
+    const y = all.find((x) => x.id === v(p, 'payment_id', 40) && x.can_fix); if (!y) return fail('That payment cannot be put right here.', 'not_found', 404);
     if (v(p, 'do') === 'amount') return typed(p, (to) => `Change the payment of ${dollars(y.amount_cents)} to ${to}? The client gets one email.`);
-    return { value: echo(y.amount_cents), words: v(p, 'do') === 'move' ? `Move ${dollars(y.amount_cents)} to ${v(p, 'to', 40)}? Both clients get an email.` : `Take back the payment of ${dollars(y.amount_cents)}? The client owes it again and gets an email.` };
+    return { value: echo(y.amount_cents), words: v(p, 'do') === 'move' ? `Move ${dollars(y.amount_cents)} to ${v(p, 'to', 40)}? Both clients get an email.` : v(p, 'do') === 'gave_back' ? `Write down that ${dollars(y.amount_cents)} went back to the client? They get an email.` : `Take back the payment of ${dollars(y.amount_cents)}? The client owes it again and gets an email.` };
   },
   decideRefund: async (me, p) => {
     const rows = await door<Array<{ id: string; amount_cents: number; status: string }>>(me, 'staff_read', 'approvals', {});

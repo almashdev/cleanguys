@@ -456,7 +456,7 @@ create table app.payment_fix (
   staff_id         uuid not null references app.staff(id),
   payment_id       uuid not null unique references app.payment(id),
   new_payment_id   uuid references app.payment(id),
-  kind             text not null check (kind in ('take_back', 'amount', 'move')),
+  kind             text not null check (kind in ('take_back', 'gave_back', 'amount', 'move')),
   from_ref         text not null,
   to_ref           text,
   job_id           uuid references public.cleanguys_jobs(id),
@@ -475,10 +475,10 @@ create index payment_fix_staff on app.payment_fix (staff_id);
 alter table app.payment_fix enable row level security;
 revoke all on app.payment_fix from public, anon, authenticated;
 
--- what is paid on a deposit: gift cards and payments by hand on the quote, or on its job
+-- what is paid on a deposit: by card, by gift card and by hand, on the quote or on its job
 create function app.deposit_in(p_quote text) returns integer
 language sql stable security definer set search_path = pg_catalog, pg_temp as $$
-  select coalesce(sum(y.captured_cents - y.refunded_cents), 0)::integer from app.payment y where y.kind = 'manual' and y.status = 'succeeded'
+  select coalesce(sum(y.captured_cents - y.refunded_cents), 0)::integer from app.payment y where y.kind in ('manual', 'charge') and y.status = 'succeeded'
     and y.reference in (p_quote, (select j.job_number from public.cleanguys_quotes q join public.cleanguys_jobs j on j.id = q.job_id where q.number = p_quote)) $$;
 -- the deposit of a booked job whose payment was taken back: it is owed again, and the client can pay it again
 create function app.deposit_back(q public.cleanguys_quotes) returns boolean
@@ -488,6 +488,14 @@ language sql stable security definer set search_path = pg_catalog, pg_temp as $$
 create function app.etransfer_told_lately(p_refs text[]) returns boolean
 language sql stable security definer set search_path = pg_catalog, pg_temp as $$
   select exists (select 1 from app.todo where kind = 'etransfer_sent' and done_at is null and created_at > now() - interval '3 days' and source = any (select 'etransfer:' || r from unnest(p_refs) r)) $$;
+-- a signed quote whose deposit is paid in part, or whose client says it is sent for as long as Finance looks for it: it does not run out
+create function app.deposit_held(p_number text) returns boolean
+language sql stable security definer set search_path = pg_catalog, pg_temp as $$
+  select app.etransfer_told(array[p_number]) or exists (select 1 from public.cleanguys_quotes where number = p_number and signed_at is not null) and app.deposit_in(p_number) > app.gift_on(p_number) $$;
+-- a quote the client can still act on: inside its days, or past them while its deposit is held. A card page that was open at the end does not open it again
+create function app.quote_open(q public.cleanguys_quotes) returns boolean
+language sql stable security definer set search_path = pg_catalog, pg_temp as $$
+  select q.status = 'sent' and (q.expires_at > now() or q.signed_at is not null and q.deposit_paid_at is null and q.deposit_cents > 0 and app.deposit_held(q.number)) $$;
 
 create or replace function app._bank_owed() returns table (item text, number text, names text[], owed_cents bigint, parts bigint[], url text)
 language sql stable set search_path = app, pg_temp as $$
@@ -503,7 +511,7 @@ language sql stable set search_path = app, pg_temp as $$
   union all
   select 'quote:' || q.id, q.number, array_remove(array[c.name, q.customer_name], null), app.payreq_due(q.number)::bigint, null, '/staff/payments'
     from public.cleanguys_quotes q left join public.cleanguys_customers c on c.id = q.customer_id
-   where q.status = 'sent' and q.job_id is null and q.signed_at is not null and q.deposit_paid_at is null and q.deposit_cents > 0 and (q.expires_at > now() or app.deposit_started(q.number)) and app.payreq_due(q.number) > 0 $$;
+   where q.status = 'sent' and q.job_id is null and q.signed_at is not null and q.deposit_paid_at is null and q.deposit_cents > 0 and app.quote_open(q) and app.payreq_due(q.number) > 0 $$;
 
 -- tips and gift cards have numbers of their own and never count here
 create or replace function app._bank_paid(p_since date) returns table (item text, number text, names text[], amount_cents bigint, paid_on date, bank_ref text, payment_ref text)
@@ -525,7 +533,7 @@ begin
   perform set_config('app.bank_reference', coalesce(p_bank_reference, ''), true);
   v := app.payment_manual(jsonb_build_object('anyway', true, 'amount', to_char(p_amount_cents / 100.0, 'FM999999990.00'), 'method', 'etransfer', 'note', 'e-Transfer ' || coalesce(p_bank_reference, 'with no reference') || ', sent ' || p_day)
     || case when p_item like 'quote:%' then jsonb_build_object('quote_id', v_id) when p_item like 'job:%' then jsonb_build_object('job_id', v_id)
-            else jsonb_build_object('job_id', (select i.job_id from public.cleanguys_invoices i where i.id = v_id)) end);
+            else jsonb_build_object('invoice_id', v_id, 'job_id', (select i.job_id from public.cleanguys_invoices i where i.id = v_id)) end);
   perform set_config('app.bank_reference', '', true);
   return v ->> 'id';
 end $$;
@@ -564,18 +572,25 @@ end $$;
 
 -- ---- a deposit: payments by hand on it count, a deposit paid in two parts is not asked for twice
 select pg_temp.patch_fn('app.payreq_due(text)'::regprocedure, $old$q.deposit_cents - app.gift_on(q.number)$old$, $new$q.deposit_cents - app.deposit_in(q.number)$new$);
-select pg_temp.patch_fn('app.deposit_begin(jsonb)'::regprocedure, $old$  if q.status <> 'sent' or q.expires_at <= now() then$old$, $new$  if not app.deposit_back(q) and (q.status <> 'sent' or q.expires_at <= now()) then$new$);
+select pg_temp.patch_fn('app.deposit_begin(jsonb)'::regprocedure, $old$  if q.status <> 'sent' or q.expires_at <= now() then$old$, $new$  if not app.deposit_back(q) and not app.quote_open(q) then$new$);
 select pg_temp.patch_fn('app.deposit_begin(jsonb)'::regprocedure, $old$  if q.chosen_date < (now()$old$, $new$  if q.job_id is null and q.chosen_date < (now()$new$);
+select pg_temp.patch_fn('app.deposit_begin(jsonb)'::regprocedure, $old$  if app.gift_on(q.number) >= q.deposit_cents then raise exception 'Your gift card covers the deposit. Call or email us and we book your day.' using$old$, $new$  if app.deposit_in(q.number) >= q.deposit_cents then raise exception '% covers the deposit. Call or email us and we book your day.', case when app.gift_on(q.number) >= q.deposit_cents then 'Your gift card' else 'What you paid' end using$new$);
 select pg_temp.patch_fn('app.deposit_begin(jsonb)'::regprocedure, $old$q.deposit_cents - app.gift_on(q.number)$old$, $new$app.payreq_due(q.number)$new$);
 select pg_temp.patch_fn('app.quote_view(jsonb)'::regprocedure, $old$    'gift_cents', app.gift_on(q.number),$old$, $new$    'deposit_back', app.deposit_back(q), 'deposit_left_cents', case when q.deposit_paid_at is null and q.deposit_cents > 0 then app.payreq_due(q.number) else 0 end,
     'gift_cents', app.gift_on(q.number),$new$);
+select pg_temp.patch_fn('app.quote_view(jsonb)'::regprocedure, $old$    'open', q.status = 'sent' and q.expires_at > now(),$old$, $new$    'open', app.quote_open(q), 'expires_at', case when q.expires_at > now() or q.status <> 'sent' then q.expires_at end,$new$);
+select pg_temp.patch_fn('app.client_account(jsonb)'::regprocedure, $old$'expires_at', q.expires_at, 'created_at', q.created_at, 'open', q.status = 'sent' and q.expires_at > now())$old$, $new$'expires_at', case when q.expires_at > now() or q.status <> 'sent' then q.expires_at end, 'created_at', q.created_at, 'open', app.quote_open(q))$new$);
+select pg_temp.patch_fn('app.quote_day(jsonb)'::regprocedure, $old$q.status <> 'sent' or q.signed_at is null or q.expires_at <= now() then$old$, $new$q.signed_at is null or not app.quote_open(q) then$new$);
+-- a gift card after a part payment: never more than is left, and the quote is booked when the two cover the deposit
+select pg_temp.patch_fn('app.gift_use(jsonb)'::regprocedure, $old$if q.status = 'sent' and q.expires_at <= now() or$old$, $new$if q.status = 'sent' and not app.quote_open(q) or$new$);
+select pg_temp.patch_fn('app.gift_use(jsonb)'::regprocedure, $old$v_due := q.total_cents - app.gift_on(q.number);$old$, $new$v_due := q.total_cents - app.deposit_in(q.number);$new$);
+select pg_temp.patch_fn('app.quote_signed()'::regprocedure, $old$app.gift_on(q.number) >= q.deposit_cents$old$, $new$app.deposit_in(q.number) >= q.deposit_cents$new$);
 select pg_temp.patch_fn('app.client_owed(text, uuid)'::regprocedure, $old$        case when q.chosen_date < $old$, $new$        case when q.job_id is null and q.chosen_date < $new$);
-select pg_temp.patch_fn('app.client_owed(text, uuid)'::regprocedure, $old$        greatest(q.deposit_cents - app.gift_on(q.number), 0) as cents, (q.expires_at at time zone 'America/Toronto')::date as due_on,$old$, $new$        app.payreq_due(q.number) as cents, case when q.job_id is null then (q.expires_at at time zone 'America/Toronto')::date end as due_on,$new$);
+select pg_temp.patch_fn('app.client_owed(text, uuid)'::regprocedure, $old$        greatest(q.deposit_cents - app.gift_on(q.number), 0) as cents, (q.expires_at at time zone 'America/Toronto')::date as due_on,$old$, $new$        app.payreq_due(q.number) as cents, case when q.job_id is null and q.expires_at > now() then (q.expires_at at time zone 'America/Toronto')::date end as due_on,$new$);
 select pg_temp.patch_fn('app.client_owed(text, uuid)'::regprocedure, $old$ and p_job is null and q.status = 'sent' and q.signed_at is not null and q.deposit_paid_at is null and q.expires_at > now()$old$, $new$
-       and (p_job is null and q.status = 'sent' and q.signed_at is not null and q.deposit_paid_at is null and q.expires_at > now() or (p_job is null or q.job_id = p_job) and app.deposit_back(q))$new$);
--- a quote with part of its deposit paid, or whose client says it is sent, does not run out while Finance looks
+       and (p_job is null and q.status = 'sent' and q.signed_at is not null and q.deposit_paid_at is null and app.quote_open(q) or (p_job is null or q.job_id = p_job) and app.deposit_back(q))$new$);
 select pg_temp.patch_fn('app.deposit_started(text)'::regprocedure, $old$and expires_at > now())$old$, $new$and expires_at > now())
-    or app.etransfer_told_lately(array[p_number]) or app.deposit_in(p_number) > app.gift_on(p_number)$new$);
+    or app.deposit_held(p_number)$new$);
 select pg_temp.patch_fn('app.job_balance_chase()'::regprocedure, $old$or app.payreq_due(i.number) = 0;$old$, $new$or app.payreq_due(i.number) = 0 or app.etransfer_told_lately(array[i.number]);$new$);
 
 -- ---- recording by hand
@@ -603,6 +618,46 @@ begin
   if v_amount > p_open then raise exception 'Only % is open on %. If the client paid more, tick "Record it anyway".', app.money(p_open), p_number using errcode = 'P0001'; end if;
 end $$;
 
+-- money of a deposit that waits for a person: the rest did not come, or the quote ended with part of it paid
+create function app.deposit_todos_done(p_quote uuid) returns void
+language sql security definer set search_path = pg_catalog, pg_temp as $$
+  update app.todo set done_at = now(), closed_by = 'rule' where done_at is null and kind in ('deposit_part', 'deposit_give_back') and (source = 'deposit_give_back:' || p_quote or source like 'deposit_part:' || p_quote || ':%') $$;
+create function app.deposit_quote_over() returns trigger
+language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
+declare v_cents integer := app.deposit_in(new.number) - app.gift_on(new.number);
+begin
+  perform app.deposit_todos_done(new.id);
+  if new.job_id is null and new.status in ('expired', 'declined', 'withdrawn') and v_cents > 0 then
+    insert into app.todo (title, detail, priority, source, kind, role, due_at, due, url)
+    values ('Give back or move ' || app.money(v_cents) || ': quote ' || new.number || case new.status when 'withdrawn' then ' was taken back' when 'declined' then ' was declined' else ' ran out' end,
+      coalesce(new.customer_name, 'The client') || ' paid this on the deposit. Send it back or move it to another job, then say so on Payments, under Paid on a quote with no job.', 1, 'deposit_give_back:' || new.id, 'deposit_give_back', 'finance', now() + interval '1 day', (now() at time zone 'America/Toronto')::date, '/staff/payments');
+  end if;
+  return new;
+end $$;
+create trigger quote_deposit_over after update of status on public.cleanguys_quotes for each row when (new.status is distinct from old.status) execute function app.deposit_quote_over();
+-- part of a deposit is in: the client is asked for the rest after a day and after four, then Finance decides once
+create function app.deposit_rest_chase() returns void
+language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
+declare q public.cleanguys_quotes; v_in integer; v_last timestamptz;
+begin
+  for q in select * from public.cleanguys_quotes where status = 'sent' and job_id is null and signed_at is not null and deposit_paid_at is null and deposit_cents > 0 and app.deposit_in(number) > app.gift_on(number) and not app.etransfer_told(array[number]) loop
+    v_in := app.deposit_in(q.number);
+    select max(y.updated_at) into v_last from app.payment y where y.reference = q.number and y.status = 'succeeded' and y.kind in ('manual', 'charge');
+    if v_last <= now() - interval '7 days' then
+      insert into app.todo (title, detail, priority, source, kind, role, due_at, due, url)
+      select 'Quote ' || q.number || ': ' || app.money(app.payreq_due(q.number)) || ' of the deposit did not come', app.money(v_in) || ' is in from ' || coalesce(q.customer_name, 'the client') || ', and two reminders went out. Call the client, or give it back on Payments. The quote stays open until then.', 2,
+             'deposit_part:' || q.id || ':' || v_in, 'deposit_part', 'finance', now() + interval '1 day', (now() at time zone 'America/Toronto')::date, '/staff/payments'
+       where not exists (select 1 from app.todo where source = 'deposit_part:' || q.id || ':' || v_in);
+    elsif app.setting_int('deposit_reminder_hours', 20) > 0 and app.hour_between(9, 19) and v_last <= now() - make_interval(hours => app.setting_int('deposit_reminder_hours', 20)) then
+      perform app.notify('client_deposit_waiting', q.customer_email, jsonb_strip_nulls(jsonb_build_object('first_name', split_part(coalesce(q.customer_name, ''), ' ', 1), 'number', q.number, 'service', app.services_of(q.id, q.service_type),
+        'deposit', app.money(app.payreq_due(q.number)), 'paid', app.money(v_in), 'quote_url', app.setting_text('site_origin') || '/q/' || q.view_token, 'valid_until', case when q.expires_at > now() then to_char(q.expires_at at time zone 'America/Toronto', 'FMMonth FMDD') end)),
+        'client_deposit_waiting:' || q.id || ':part:' || v_in || case when v_last <= now() - interval '4 days' then ':2' else ':1' end);
+    end if;
+  end loop;
+end $$;
+select pg_temp.patch_fn('app.job_quote_followups()'::regprocedure, $old$  for q in select * from public.cleanguys_quotes where status = 'sent' and expires_at <= now()$old$, $new$  perform app.deposit_rest_chase();
+  for q in select * from public.cleanguys_quotes where status = 'sent' and expires_at <= now()$new$);
+
 -- the deposit is paid in full: say so on the quote, and book it when it was waiting for that
 create function app.deposit_mark(p_quote uuid) returns void
 language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
@@ -612,7 +667,12 @@ begin
   if q.id is null or q.deposit_cents <= 0 or q.deposit_paid_at is not null or app.deposit_in(q.number) < q.deposit_cents then return; end if;
   update public.cleanguys_quotes set deposit_paid_at = now() where id = q.id;
   if q.job_id is null and q.signed_at is not null and q.status = 'sent' then perform app.quote_book(q.id); end if;
+  perform app.deposit_todos_done(q.id);
 end $$;
+select pg_temp.patch_fn('app.gift_use(jsonb)'::regprocedure, $old$  elsif q.job_id is null and app.gift_on(q.number) >= q.deposit_cents then
+    update public.cleanguys_quotes set deposit_paid_at = now() where id = q.id;
+    perform app.quote_book(q.id);
+  end if;$old$, $new$  else perform app.deposit_mark(q.id); end if;$new$);
 -- money was written down on a job or a deposit: everything that follows from it
 create function app.payment_landed(p_job uuid, p_quote uuid, p_ref text) returns void
 language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
@@ -625,7 +685,9 @@ begin
   end if;
   if exists (select 1 from public.cleanguys_invoices where number = p_ref) then perform app.payreq_close(array[p_ref]); perform app.invoice_settle(p_ref); else perform app.gift_job_paid(p_job); end if;
   perform app.deposit_mark((select quote_id from public.cleanguys_jobs where id = p_job));
-  perform app.etransfer_arrived(p_job);
+  -- "I sent it" of another open invoice stays: that money is not here yet
+  update app.todo set done_at = now(), closed_by = 'rule' where kind = 'etransfer_sent' and done_at is null and source in (select 'etransfer:' || x from unnest(app.job_refs(p_job)) x
+    where x = p_ref or not exists (select 1 from public.cleanguys_invoices o where o.number = x and o.status not in ('paid', 'void')));
   perform app.job_credit_sync(p_job);
 end $$;
 
@@ -654,6 +716,9 @@ select pg_temp.patch_fn('app.payment_manual(jsonb)'::regprocedure, $old$begin
   select * into j from$old$, $new$begin
   if coalesce(p ->> 'quote_id', '') <> '' then return app.deposit_manual(p); end if;
   select * into j from$new$);
+select pg_temp.patch_fn('app.payment_manual(jsonb)'::regprocedure, $old$  select * into i from public.cleanguys_invoices where job_id = j.id and status not in ('paid', 'void') order by created_at desc limit 1;$old$, $new$  -- the invoice that is named, or the newest open one
+  select * into i from public.cleanguys_invoices where job_id = j.id and status not in ('paid', 'void') and (coalesce(p ->> 'invoice_id', '') = '' or id::text = p ->> 'invoice_id') order by created_at desc limit 1;
+  if i.id is null and coalesce(p ->> 'invoice_id', '') <> '' then raise exception 'That invoice has nothing open. Load the page again.' using errcode = 'P0001'; end if;$new$);
 select pg_temp.patch_fn('app.payment_manual(jsonb)'::regprocedure, $old$  v_id := app.manual_payment_record($old$, $new$  -- a job with no price yet takes any amount
   perform app.payment_hand_check(p, coalesce('invoice:' || i.id, 'job:' || j.id), j.job_number, app.job_refs(j.id), case when i.id is not null then app.invoice_left(i) when (app.job_money(j.id) ->> 'total_cents')::integer = 0 then 2147483647 else app.job_to_invoice(j.id) end);
   v_id := app.manual_payment_record($new$);
@@ -663,6 +728,8 @@ select pg_temp.patch_fn('app.payment_manual(jsonb)'::regprocedure, $old$  if i.i
 $old$, $new$  perform app.payment_landed(j.id, null, v_ref);
 $new$);
 select pg_temp.patch_fn('app.payment_manual(jsonb)'::regprocedure, $old$' recorded by hand on '$old$, $new$case when app.actor() is null then ' recorded from its bank email on ' else ' recorded by hand on ' end$new$);
+
+drop function app.etransfer_arrived(uuid); -- app.payment_landed does it, invoice by invoice
 
 -- ---- the client says it is sent, Finance says it did not work
 select pg_temp.patch_fn('app.etransfer_sent(jsonb)'::regprocedure, $old$When it is there, record it on the job. For a deposit, book the quote first.'$old$, $new$When it is there, record it on Payments or on the job. When it did not work, say so there and the client is told.'$new$);
@@ -676,9 +743,12 @@ begin
   if length(v_reason) < 5 then raise exception 'Say what went wrong. The client reads it.' using errcode = 'P0001'; end if;
   if length(v_reason) > 300 then raise exception 'Keep what went wrong under 300 letters.' using errcode = 'P0001'; end if;
   perform pg_advisory_xact_lock(hashtext('app.bank_receipt'));
-  if coalesce(p ->> 'job_id', '') <> '' then
-    select * into j from public.cleanguys_jobs where id = (p ->> 'job_id')::uuid;
-    select * into i from public.cleanguys_invoices where job_id = j.id and status not in ('paid', 'void') order by created_at desc limit 1;
+  if v_ref = '' then
+    select * into j from public.cleanguys_jobs where id = nullif(p ->> 'job_id', '')::uuid;
+    -- the one the client said is sent; with two open and nothing said, a person names it
+    if (select count(*) > 1 and count(*) filter (where app.etransfer_told(array[x.number])) <> 1 from public.cleanguys_invoices x where x.job_id = j.id and x.status not in ('paid', 'void')) then
+      raise exception 'Job % has more than one open invoice. Choose the one the e-Transfer was for.', j.job_number using errcode = 'P0001'; end if;
+    select * into i from public.cleanguys_invoices where job_id = j.id and status not in ('paid', 'void') order by app.etransfer_told(array[number]) desc, created_at desc limit 1;
     if i.id is null then select * into q from public.cleanguys_quotes x where x.id = j.quote_id and app.payreq_payable(x.number) and app.payreq_due(x.number) > 0; end if;
   else
     select * into i from public.cleanguys_invoices where number = v_ref;
@@ -689,13 +759,15 @@ begin
   if v_ref is null then raise exception 'Nothing is open to pay here, so there is no e-Transfer to send again.' using errcode = 'P0001'; end if;
   v_due := app.payreq_due(v_ref);
   if coalesce(v_due, 0) = 0 or not app.payreq_payable(v_ref) then raise exception 'Nothing is open to pay on %, so there is no e-Transfer to send again.', v_ref using errcode = 'P0001'; end if;
-  if q.id is not null and q.job_id is null and (q.signed_at is null or q.expires_at <= now() and not app.deposit_started(q.number)) then raise exception 'Quote % is not open any more. Sales sends a fresh one.', q.number using errcode = 'P0001'; end if;
+  if q.id is not null and q.job_id is null and (q.signed_at is null or not app.quote_open(q)) then raise exception 'Quote % is not open any more. Sales sends a fresh one.', q.number using errcode = 'P0001'; end if;
   -- the money may be here: a client told to send it again would pay twice. The number, the client's name, or the amount when no number is named
   v_item := case when i.id is not null then 'invoice:' || i.id when q.job_id is not null then 'job:' || q.job_id else 'quote:' || q.id end;
   if exists (select 1 from app.bank_receipt b cross join lateral app._bank_candidates(b) k where b.status = 'new' and k.item = v_item and (k.by_number or k.name_full or k.fits and cardinality(app._bank_numbers(b.memo)) = 0)) then
     raise exception 'An e-Transfer that may be for % waits on Payments. Settle that one first, so the client does not pay twice.', coalesce(j.job_number, v_ref) using errcode = 'P0001'; end if;
   if not app.rate_check('etransfer_no:' || v_ref, 1, '10 minutes') then raise exception 'The client was just told. Wait ten minutes before you tell them again.' using errcode = 'P0001'; end if;
   update app.todo set done_at = now(), closed_by = app.actor()::text where kind = 'etransfer_sent' and done_at is null and source = 'etransfer:' || v_ref;
+  -- time to send it again: the page in the email stays open
+  if q.id is not null and q.job_id is null then update public.cleanguys_quotes set expires_at = greatest(expires_at, now() + interval '5 days') where id = q.id; end if;
   perform app.notify('client_etransfer_declined', coalesce(i.customer_email, q.customer_email), jsonb_strip_nulls(jsonb_build_object('first_name', split_part(coalesce((select c.name from public.cleanguys_customers c where c.id = j.customer_id), q.customer_name, ''), ' ', 1),
     'number', v_ref, 'job_number', j.job_number, 'reason', v_reason, 'amount', app.money(v_due), 'pay_url', app.setting_text('site_origin') || case when i.id is not null then '/invoice/' || i.view_token else '/q/' || q.view_token end)),
     'client_etransfer_declined:' || v_ref || ':' || extract(epoch from now())::bigint);
@@ -712,6 +784,15 @@ select pg_temp.patch_fn('app.invoice_paid_stays()'::regprocedure, $old$new.statu
 select pg_temp.patch_fn('app.invoice_settle(text)'::regprocedure, $old$set status = 'paid', updated_at = now() where id = i.job_id$old$, $new$set status = 'paid', updated_at = case when exists (select 1 from app.payment_fix f where f.job_id = i.job_id and f.was_paid) then updated_at else now() end where id = i.job_id$new$);
 select pg_temp.patch_fn('app.gift_job_paid(uuid)'::regprocedure, $old$set status = 'paid', updated_at = now() where id = p_job$old$, $new$set status = 'paid', updated_at = case when exists (select 1 from app.payment_fix f where f.job_id = p_job and f.was_paid) then updated_at else now() end where id = p_job$new$);
 select pg_temp.patch_fn('app.fleet_app(jsonb)'::regprocedure, $old$x.status = 'paid' and (x.updated_at$old$, $new$(x.status = 'paid' or x.status in ('completed', 'invoiced') and exists (select 1 from app.payment_fix pf where pf.job_id = x.id and pf.was_paid)) and (x.updated_at$new$);
+
+-- a commission is for money that came in: what was taken back counts as missing until the job is paid again
+select pg_temp.patch_fn('app.referral_sync(uuid)'::regprocedure, $old$  if e.id is null then
+    if j.status$old$, $new$  v_gross := v_gross + greatest(least((app.job_money(j.id) ->> 'balance_cents')::bigint,
+    (select coalesce(sum(f.amount_cents - case f.kind when 'amount' then f.new_amount_cents else 0 end), 0) from app.payment_fix f where f.job_id = j.id)), 0);
+  if e.id is null then
+    if j.status$new$);
+-- the books: a payment written on a job number belongs to that job, not to Unallocated
+select pg_temp.patch_fn('app.ledger_parts_of(app.payment, bigint)'::regprocedure, $old$where ii.number = x.reference));$old$, $new$where ii.number = x.reference), (select jb.id from public.cleanguys_jobs jb where jb.job_number = x.reference));$new$);
 
 -- After a payment of a job was taken back or changed: the job owes what it owes now, everywhere. Its invoice opens again (or carries the
 -- difference, or a new one is made), with a new due date, and the reminders count from today.
@@ -775,13 +856,13 @@ begin
   if p ? 'do' then
     if p ->> 'do' = 'move' and v_to = '' then raise exception 'Write the job, invoice or quote number it belongs to.' using errcode = 'P0001'; end if;
     if p ->> 'do' = 'amount' and coalesce(btrim(p ->> 'amount'), '') = '' then raise exception 'Enter the right amount, in dollars.' using errcode = 'P0001'; end if;
-    if coalesce(p ->> 'do', '') not in ('take_back', 'amount', 'move') then raise exception 'Choose what to do.' using errcode = 'P0001'; end if;
+    if coalesce(p ->> 'do', '') not in ('take_back', 'gave_back', 'amount', 'move') then raise exception 'Choose what to do.' using errcode = 'P0001'; end if;
     if p ->> 'do' <> 'move' then v_to := ''; end if;
     if p ->> 'do' <> 'amount' then p := p - 'amount'; v_new := null; end if;
   end if;
   if v_to <> '' and coalesce(btrim(p ->> 'amount'), '') <> '' then raise exception 'Change the amount or move it, one at a time.' using errcode = 'P0001'; end if;
   if coalesce(btrim(p ->> 'amount'), '') <> '' and coalesce(v_new, 0) <= 0 then raise exception 'Enter the right amount, in dollars.' using errcode = 'P0001'; end if;
-  v_kind := case when v_to <> '' then 'move' when v_new is not null then 'amount' else 'take_back' end;
+  v_kind := case when v_to <> '' then 'move' when v_new is not null then 'amount' when p ->> 'do' = 'gave_back' then 'gave_back' else 'take_back' end;
   perform pg_advisory_xact_lock(hashtext('app.bank_receipt')); -- before any job, like the matching of bank emails
   select * into y from app.payment where id = (p ->> 'payment_id')::uuid;
   if y.id is null then raise exception 'That payment was not found.' using errcode = 'P0001'; end if;
@@ -797,6 +878,7 @@ begin
   if y.kind <> 'manual' or y.method = 'gift_card' or j.id is null and q.id is null then raise exception 'Only a payment that was recorded by hand or from a bank email is put right here. A card payment is refunded.' using errcode = 'P0001'; end if;
   if y.status <> 'succeeded' then raise exception 'This payment was taken back already.' using errcode = 'P0001'; end if;
   if y.refunded_cents > 0 or app.payment_tip_cents(y.id) > 0 then raise exception 'Part of this money was given back or is a tip, so it stays as it is. Ask an Admin to put it right in Accounting.' using errcode = 'P0001'; end if;
+  if v_kind = 'gave_back' and j.id is not null then raise exception 'This payment is on job %. Give money back from the job.', j.job_number using errcode = 'P0001'; end if;
   if j.status = 'cancelled' then raise exception 'Job % is cancelled. Ask an Admin to put it right in Accounting.', j.job_number using errcode = 'P0001'; end if;
   if app.being_paid(coalesce(app.job_refs(j.id), '{}') || coalesce(app.job_refs(tj.id), '{}') || array[y.reference]) then raise exception 'The client is paying right now. Try again in a minute.' using errcode = 'P0001'; end if;
   select * into s from app.staff where id = app.actor();
@@ -813,7 +895,11 @@ begin
     if tj.id = j.id or j.id is null and tq.id = q.id then raise exception 'It is on % already.', coalesce(j.job_number, q.number) using errcode = 'P0001'; end if;
     if tj.status = 'cancelled' then raise exception 'Job % is cancelled.', tj.job_number using errcode = 'P0001'; end if;
     if tj.id is not null then
-      select * into ti from public.cleanguys_invoices where job_id = tj.id and status not in ('paid', 'void') order by created_at desc limit 1;
+      -- an invoice that is named is the one that gets it; a job with two open needs the invoice number
+      select * into ti from public.cleanguys_invoices where number = v_to;
+      if ti.status in ('paid', 'void') then raise exception 'Nothing is open to pay on %.', v_to using errcode = 'P0001'; end if;
+      if ti.id is null and (select count(*) > 1 from public.cleanguys_invoices where job_id = tj.id and status not in ('paid', 'void')) then raise exception 'Job % has more than one open invoice. Write the invoice number.', tj.job_number using errcode = 'P0001'; end if;
+      if ti.id is null then select * into ti from public.cleanguys_invoices where job_id = tj.id and status not in ('paid', 'void'); end if;
       v_open := case when ti.id is not null then app.invoice_left(ti) else app.job_to_invoice(tj.id) end; v_to := coalesce(ti.number, tj.job_number);
     else
       if tq.status <> 'sent' or tq.signed_at is null or tq.deposit_cents <= 0 or tq.deposit_paid_at is not null then raise exception 'Quote % is not waiting for a deposit.', tq.number using errcode = 'P0001'; end if;
@@ -824,14 +910,14 @@ begin
 
   -- the right one first, then the old one is taken back: work that was earned on a paid job is not undone in between
   v_bank := y.bank_reference;
-  if v_kind <> 'take_back' then
+  if v_kind in ('amount', 'move') then
     insert into app.payment (reference, party_id, kind, method, status, amount_cents, captured_cents, currency, note, recorded_by, created_at)
     values (case v_kind when 'move' then v_to else y.reference end, case when v_kind = 'move' then coalesce(tj.customer_id, tq.customer_id, app.customer_for(tq.customer_email, tq.customer_name, tq.phone)) else y.party_id end, 'manual', y.method, 'succeeded', coalesce(v_new, y.amount_cents), coalesce(v_new, y.amount_cents), y.currency,
       left(case v_kind when 'move' then 'Moved from ' || coalesce(j.job_number, q.number) else 'Put right, it said ' || app.money(y.amount_cents) end || ': ' || v_reason || coalesce('. ' || y.note, ''), 500), app.actor(), y.created_at) returning * into n;
   end if;
   insert into app.payment_fix (staff_id, payment_id, new_payment_id, kind, from_ref, to_ref, job_id, to_job_id, quote_id, amount_cents, new_amount_cents, was_paid, reason)
   values (app.actor(), y.id, n.id, v_kind, y.reference, case v_kind when 'move' then v_to end, j.id, tj.id, q.id, y.amount_cents, v_new, coalesce(j.status = 'paid', false), v_reason) returning * into f;
-  update app.payment set status = 'canceled', error = left(case v_kind when 'move' then 'Moved to ' || v_to when 'amount' then 'Put right to ' || app.money(v_new) else 'Taken back' end || ': ' || v_reason, 300), updated_at = now() where id = y.id;
+  update app.payment set status = 'canceled', error = left(case v_kind when 'move' then 'Moved to ' || v_to when 'amount' then 'Put right to ' || app.money(v_new) when 'gave_back' then 'Given back' else 'Taken back' end || ': ' || v_reason, 300), updated_at = now() where id = y.id;
   if n.id is not null and v_bank is not null then update app.payment set bank_reference = v_bank where id = n.id; end if;
   update app.notification_outbox set status = 'suppressed' where dedupe_key = 'client_payment_receipt:' || y.id and status = 'queued';
   -- the books: what was posted is turned round today, in the open month. Somebody may have reversed it by hand already
@@ -845,9 +931,13 @@ begin
     update app.bank_receipt set payment_ref = n.id::text, item = coalesce('invoice:' || ti.id, 'job:' || tj.id, 'quote:' || tq.id), how = 'by a person', settled_by = app.actor(),
       payer_of = app._bank_name(coalesce((select c.name from public.cleanguys_customers c where c.id = tj.customer_id), tq.customer_name)) where id = r.id;
   elsif r.id is not null then
-    update app.bank_receipt set status = 'ignored', payment_ref = null, payer_of = null, how = 'by a person', settled_by = app.actor(), settled_at = now(), note = left('Taken back from ' || coalesce(j.job_number, q.number) || ': ' || v_reason, 500) where id = r.id;
+    update app.bank_receipt set status = 'ignored', payment_ref = null, payer_of = null, how = 'by a person', settled_by = app.actor(), settled_at = now(), note = left(case v_kind when 'gave_back' then 'Given back from ' else 'Taken back from ' end || coalesce(j.job_number, q.number) || ': ' || v_reason, 500) where id = r.id;
   end if;
-  if j.id is not null then perform app.payment_resettle(j.id, y.reference); else perform app.payreq_close(array[q.number]); perform app.deposit_mark(q.id); end if;
+  if j.id is not null then perform app.payment_resettle(j.id, y.reference); 
+  else
+    perform app.payreq_close(array[q.number]); perform app.deposit_mark(q.id);
+    if app.deposit_in(q.number) <= app.gift_on(q.number) then perform app.deposit_todos_done(q.id); end if;
+  end if;
   if v_kind = 'move' then
     perform app.payment_landed(tj.id, tq.id, v_to);
     perform app.notify('client_payment_receipt', coalesce(tj.customer_email, tq.customer_email), jsonb_strip_nulls(jsonb_build_object('first_name', split_part(coalesce((select c.name from public.cleanguys_customers c where c.id = tj.customer_id), tq.customer_name, ''), ' ', 1),
@@ -856,19 +946,24 @@ begin
 
   select * into q from public.cleanguys_quotes where id = q.id;
   v_email := coalesce(j.customer_email, q.customer_email);
-  select i.number, app.invoice_left(i), '/invoice/' || i.view_token into v_what, v_left, v_url from public.cleanguys_invoices i where i.job_id = j.id and i.status not in ('paid', 'void') order by i.created_at desc limit 1;
-  if v_url is null and q.id is not null and (q.job_id is null and q.signed_at is not null and q.deposit_paid_at is null or app.deposit_back(q)) then v_what := q.number; v_left := app.payreq_due(q.number); v_url := '/q/' || q.view_token; end if;
+  select i.number, app.invoice_left(i), '/invoice/' || i.view_token into v_what, v_left, v_url from public.cleanguys_invoices i where i.job_id = j.id and i.status not in ('paid', 'void') order by i.number = y.reference desc, i.created_at desc limit 1;
+  -- a page to pay on only where it can really be paid
+  if v_url is null and v_kind <> 'gave_back' and q.id is not null and (q.job_id is null and q.signed_at is not null and q.deposit_paid_at is null and app.quote_open(q) or app.deposit_back(q)) then v_what := q.number; v_left := app.payreq_due(q.number); v_url := '/q/' || q.view_token; end if;
   perform app.notify('client_payment_corrected', v_email, jsonb_strip_nulls(jsonb_build_object('first_name', split_part(coalesce((select c.name from public.cleanguys_customers c where c.id = j.customer_id), q.customer_name, ''), ' ', 1),
     'number', coalesce(j.job_number, q.number), 'job_number', j.job_number, 'kind', v_kind, 'amount', app.money(y.amount_cents), 'new_amount', app.money(v_new), 'left', case when v_left > 0 then app.money(v_left) end,
     'pay_url', case when v_left > 0 then app.setting_text('site_origin') || v_url end)), 'client_payment_corrected:' || y.id);
   insert into app.audit_log (actor, action, subject, detail) values (app.actor()::text, 'payment.' || v_kind, y.id::text, jsonb_strip_nulls(jsonb_build_object('reference', y.reference, 'to', f.to_ref, 'amount_cents', y.amount_cents, 'new_amount_cents', v_new, 'reason', v_reason)));
-  insert into app.activity (kind, summary, url) values ('payment', case v_kind when 'move' then app.money(y.amount_cents) || ' moved from ' || y.reference || ' to ' || v_to when 'amount' then 'A payment on ' || y.reference || ' put right from ' || app.money(y.amount_cents) || ' to ' || app.money(v_new) else app.money(y.amount_cents) || ' taken back on ' || y.reference end || ': ' || v_reason,
+  insert into app.activity (kind, summary, url) values ('payment', case v_kind when 'move' then app.money(y.amount_cents) || ' moved from ' || y.reference || ' to ' || v_to when 'amount' then 'A payment on ' || y.reference || ' put right from ' || app.money(y.amount_cents) || ' to ' || app.money(v_new) else app.money(y.amount_cents) || case v_kind when 'gave_back' then ' given back on ' else ' taken back on ' end || y.reference end || ': ' || v_reason,
     coalesce('/staff/jobs/' || j.id, '/staff/payments'));
-  -- the crew's pay stays as it is. Finance looks at it before it goes out
-  for k in select x.job_id, o.job_number, g.name, x.payout_cents from app.sub_payout x join public.cleanguys_jobs o on o.id = x.job_id join public.cleanguys_fleets g on g.id = x.fleet_id left join app.payout w on w.id = x.payout_id
-            where x.job_id in (j.id, tj.id) and x.status in ('waiting', 'held', 'approved') and coalesce(w.status, 'pending') not in ('sent', 'canceled', 'reversed') loop
+  -- the crew's pay stays as it is. Finance looks at it, before it goes out or after
+  for k in select x.job_id, o.job_number, g.name, x.payout_cents, coalesce(w.status, '') in ('sent', 'sending') as gone,
+                  case when w.status = 'sent' then 'It went out on ' || to_char(w.sent_at at time zone 'America/Toronto', 'FMMonth FMDD') || '.' when w.status = 'sending' then 'It is on its way to the bank now.'
+                       when x.status = 'held' or w.status = 'held' then 'It is on hold.' when x.status = 'waiting' then 'It waits for approval, so it has not gone.'
+                       when w.eligible_at > now() then 'It goes out on ' || to_char(w.eligible_at at time zone 'America/Toronto', 'FMMonth FMDD') || '.' else 'It goes out with the next payouts, today.' end as words
+             from app.sub_payout x join public.cleanguys_jobs o on o.id = x.job_id join public.cleanguys_fleets g on g.id = x.fleet_id left join app.payout w on w.id = x.payout_id
+            where x.job_id in (j.id, tj.id) and x.status <> 'cancelled' and coalesce(w.status, 'pending') not in ('canceled', 'reversed') loop
     insert into app.todo (title, detail, priority, source, kind, role, due_at, due, job_id, url)
-    select 'Look at the crew''s pay for job ' || k.job_number || ' before it goes out', k.name || ' is due ' || app.money(k.payout_cents) || '. A client payment on this job was put right. The crew''s pay did not change.', 1, 'crew_pay_look:' || k.job_id, 'crew_pay_look', 'finance', now() + interval '4 hours', (now() at time zone 'America/Toronto')::date, k.job_id, '/staff/payouts'
+    select 'Look at the crew''s pay for job ' || k.job_number || case when k.gone then ': it went out already' else ' before it goes out' end, k.name || case when k.gone then ' got ' else ' is due ' end || app.money(k.payout_cents) || '. ' || k.words || ' A client payment on this job was put right. The crew''s pay did not change.', 1, 'crew_pay_look:' || k.job_id, 'crew_pay_look', 'finance', now() + interval '4 hours', (now() at time zone 'America/Toronto')::date, k.job_id, '/staff/payouts'
      where not exists (select 1 from app.todo where source = 'crew_pay_look:' || k.job_id and done_at is null);
   end loop;
   perform app.live_bump(array['jobs', 'quotes', 'todos', 'activity', 'accounting']);
@@ -885,14 +980,17 @@ select pg_temp.patch_fn('app.job_money_client(uuid)'::regprocedure, $old$(m - 'r
 create function app.bank_receipts(p_staff uuid) returns jsonb
 language plpgsql stable security definer set search_path = app, pg_temp as $$
 begin
-  return app.bank_receipt_list(p_staff) || jsonb_build_object('said', (select coalesce(jsonb_agg(jsonb_build_object('ref', x.ref, 'number', x.number, 'name', x.name, 'cents', x.cents, 'what', x.what, 'said_at', x.said_at, 'quote_id', x.quote_id, 'job_id', x.job_id) order by x.said_at nulls last, x.ref), '[]'::jsonb) from (
-    select i.number as ref, j.job_number as number, c.name, app.invoice_left(i) as cents, 'Invoice' as what, t.created_at as said_at, null::uuid as quote_id, j.id as job_id
+  return app.bank_receipt_list(p_staff) || jsonb_build_object('said', (select coalesce(jsonb_agg(jsonb_build_object('ref', x.ref, 'number', x.number, 'name', x.name, 'cents', x.cents, 'what', x.what, 'said_at', x.said_at, 'quote_id', x.quote_id, 'job_id', x.job_id, 'invoice_id', x.invoice_id) order by x.said_at nulls last, x.ref), '[]'::jsonb) from (
+    select i.number as ref, j.job_number as number, c.name, app.invoice_left(i) as cents, 'Invoice' as what, t.created_at as said_at, null::uuid as quote_id, j.id as job_id, i.id as invoice_id
       from app.todo t join public.cleanguys_invoices i on t.source = 'etransfer:' || i.number join public.cleanguys_jobs j on j.id = i.job_id left join public.cleanguys_customers c on c.id = j.customer_id
      where t.kind = 'etransfer_sent' and t.done_at is null and i.status not in ('paid', 'void') and j.status <> 'cancelled'
     union all
-    select q.number, coalesce(j.job_number, q.number), q.customer_name, app.payreq_due(q.number), 'Deposit', (select t.created_at from app.todo t where t.kind = 'etransfer_sent' and t.done_at is null and t.source = 'etransfer:' || q.number limit 1), case when q.job_id is null then q.id end, q.job_id
+    select q.number, coalesce(j.job_number, q.number), q.customer_name, app.payreq_due(q.number), 'Deposit', (select t.created_at from app.todo t where t.kind = 'etransfer_sent' and t.done_at is null and t.source = 'etransfer:' || q.number limit 1), case when q.job_id is null then q.id end, q.job_id, null
       from public.cleanguys_quotes q left join public.cleanguys_jobs j on j.id = q.job_id
-     where q.deposit_cents > 0 and q.deposit_paid_at is null and q.signed_at is not null and (q.status = 'sent' and (q.expires_at > now() or app.deposit_started(q.number)) or app.deposit_back(q)) and app.payreq_due(q.number) > 0) x));
+     where q.deposit_cents > 0 and q.deposit_paid_at is null and q.signed_at is not null and (app.quote_open(q) or app.deposit_back(q)) and app.payreq_due(q.number) > 0) x),
+    -- paid on a quote that has no job: put right, moved or given back here
+    'loose', (select coalesce(jsonb_agg(jsonb_build_object('id', y.id, 'reference', y.reference, 'name', q.customer_name, 'amount_cents', y.amount_cents, 'created_at', y.created_at, 'from_bank', y.bank_reference is not null, 'status', q.status, 'can_fix', true) order by y.created_at desc), '[]'::jsonb)
+      from app.payment y join public.cleanguys_quotes q on q.number = y.reference and q.job_id is null where y.kind = 'manual' and y.method <> 'gift_card' and y.status = 'succeeded' and y.refunded_cents = 0));
 end $$;
 
 -- ---- the emails
@@ -919,7 +1017,7 @@ do $$
 declare f regprocedure;
 begin
   for f in select p.oid::regprocedure from pg_proc p where p.pronamespace = 'app'::regnamespace and (p.proname like '\_bank\_%' or p.proname like 'bank\_receipt%'
-      or p.proname in ('deposit_in', 'deposit_back', 'etransfer_told_lately', 'payment_hand_check', 'deposit_mark', 'payment_landed', 'deposit_manual', 'etransfer_declined', 'payment_resettle', 'payment_fix')) loop
+      or p.proname in ('deposit_in', 'deposit_back', 'quote_open', 'deposit_held', 'deposit_todos_done', 'deposit_quote_over', 'deposit_rest_chase', 'etransfer_told_lately', 'payment_hand_check', 'deposit_mark', 'payment_landed', 'deposit_manual', 'etransfer_declined', 'payment_resettle', 'payment_fix')) loop
     execute format('revoke all on function %s from public, anon, authenticated, service_role', f);
   end loop;
 end $$;

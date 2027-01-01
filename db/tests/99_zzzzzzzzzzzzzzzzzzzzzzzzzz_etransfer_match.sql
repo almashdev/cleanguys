@@ -182,6 +182,155 @@ update app.todo set created_at = now() - interval '4 days' from two where source
 select pg_temp.sv('job_balance_chase');
 select test.eq('after three days the reminder goes', pg_temp.sent('client_balance_overdue', 'em8@example.test'), 1);
 
+-- ---- two open invoices on one job: the one that is named gets the money
+update app.bank_receipt set status = 'ignored', how = 'by a person', settled_at = now(), note = 'test' where status = 'new';
+create function pg_temp.split(p uuid) returns void language plpgsql as $$ begin -- $500.00 on the first, $347.50 on a newer one
+  update public.cleanguys_invoices set amount_cad = 500 where job_id = p;
+  insert into public.cleanguys_invoices (job_id, customer_email, amount_cad, status, due_date, kind) select id, customer_email, 347.50, 'sent', current_date + 14, 'extra' from public.cleanguys_jobs where id = p;
+  update public.cleanguys_invoices set created_at = now() - interval '2 days' where job_id = p and amount_cad = 500; end $$;
+create function pg_temp.of(p uuid, p_amount numeric) returns public.cleanguys_invoices language sql as $$ select * from public.cleanguys_invoices where job_id = p and amount_cad = p_amount $$;
+create temp table iv as select pg_temp.due('iv1@example.test', 'Vera Long') as a, pg_temp.due('iv2@example.test', 'Karl Short') as b, pg_temp.due('iv3@example.test', 'Lena Wide') as c;
+select pg_temp.split(a), pg_temp.split(b), pg_temp.split(c) from iv;
+insert into app.todo (title, source, kind, role, url, job_id) select 'Check the bank', 'etransfer:' || n, 'etransfer_sent', 'finance', '/staff/payments', a from iv, lateral (values ((pg_temp.of(a, 500)).number), ((pg_temp.of(a, 347.50)).number)) v(n);
+select pg_temp.take('iv-1', 50000, 'Vera Long', null, 'IVREF0001', '{"verified":false}');
+select pg_temp.settle('iv-1', 'invoice:' || (pg_temp.of(a, 500)).id) from iv;
+select test.eq('a bank email pays the invoice that was chosen, not the newest', pg_temp.st(a), 'invoiced/paid 500.00,sent 347.50/34750') from iv;
+select test.ok('"I sent it" of the other invoice stays', (select not app.etransfer_told(array[(pg_temp.of(a, 500)).number]) and app.etransfer_told(array[(pg_temp.of(a, 347.50)).number]) from iv));
+select test.ok('Payments knows which invoice each line is', exists (select 1 from jsonb_array_elements(pg_temp.d('jf', 'staff_read', 'bank_receipts') -> 'said') x, iv where x ->> 'invoice_id' = (pg_temp.of(iv.a, 347.50)).id::text));
+select test.throws('a paid invoice takes nothing more', format($$select pg_temp.d('jf', 'staff_do', 'payment_manual', '{"job_id":"%s","invoice_id":"%s","amount":"10","method":"cash"}')$$, a, (pg_temp.of(a, 500)).id), 'That invoice has nothing open. Load the page again.') from iv;
+select test.throws('an invoice of another job is refused', format($$select pg_temp.d('jf', 'staff_do', 'payment_manual', '{"job_id":"%s","invoice_id":"%s","amount":"10","method":"cash"}')$$, a, (pg_temp.of(b, 500)).id), 'That invoice has nothing open. Load the page again.') from iv;
+create temp table ivp as select y.id from app.payment y where y.bank_reference = 'IVREF0001';
+select test.throws('a move to a job with two open asks which', format($$select pg_temp.d('jf', 'staff_do', 'payment_fix', '{"payment_id":"%s","do":"move","to":"%s","reason":"wrong job"}')$$, (select id from ivp), pg_temp.num(b)), 'has more than one open invoice. Write the invoice number.') from iv;
+select pg_temp.d('jf', 'staff_do', 'payment_fix', jsonb_build_object('payment_id', ivp.id, 'do', 'move', 'to', (pg_temp.of(b, 500)).number, 'reason', 'It was for the other client.')) from ivp, iv;
+select test.eq('it is on the invoice that was written', pg_temp.st(b), 'invoiced/paid 500.00,sent 347.50/34750') from iv;
+select test.ok('the email shows what is open on the invoice it came from', (select vars ->> 'left' = '$500.00' and vars ->> 'pay_url' like '%/invoice/' || (pg_temp.of(iv.a, 500)).view_token from app.notification_outbox, iv where template = 'client_payment_corrected' and to_address = 'iv1@example.test'));
+select test.throws('a paid invoice is no place to move to', format($$select pg_temp.d('jf', 'staff_do', 'payment_fix', '{"payment_id":"%s","do":"move","to":"%s","reason":"wrong job"}')$$, (select y.id from app.payment y where y.reference = pg_temp.inv(s.d) and y.status = 'succeeded'), (pg_temp.of(iv.b, 500)).number), 'Nothing is open to pay on') from iv, s;
+select test.throws('a decline with two open and nothing said asks which', format($$select pg_temp.d('jf', 'staff_do', 'etransfer_declined', '{"job_id":"%s","reason":"The answer was wrong"}')$$, c), 'has more than one open invoice. Choose the one the e-Transfer was for.') from iv;
+insert into app.todo (title, source, kind, role, url) select 'Check the bank', 'etransfer:' || (pg_temp.of(c, 500)).number, 'etransfer_sent', 'finance', '/staff/payments' from iv;
+select pg_temp.d('jf', 'staff_do', 'etransfer_declined', jsonb_build_object('job_id', c, 'reason', 'The answer was wrong.')) from iv;
+select test.ok('the one the client said is sent', (select vars ->> 'amount' = '$500.00' and vars ->> 'pay_url' like '%/invoice/' || (pg_temp.of(iv.c, 500)).view_token from app.notification_outbox, iv where template = 'client_etransfer_declined' and to_address = 'iv3@example.test'));
+select pg_temp.d('jf', 'staff_do', 'etransfer_declined', jsonb_build_object('job_id', c, 'ref', (pg_temp.of(c, 347.50)).number, 'reason', 'The answer was wrong.')) from iv;
+select test.ok('or the one that is named', exists (select 1 from app.notification_outbox, iv where template = 'client_etransfer_declined' and to_address = 'iv3@example.test' and vars ->> 'amount' = '$347.50' and vars ->> 'pay_url' like '%/invoice/' || (pg_temp.of(iv.c, 347.50)).view_token));
+
+-- ---- a deposit in two kinds of money
+create or replace function app.hour_between(p_from integer, p_until integer) returns boolean language sql stable as $$ select true $$;
+create temp table de as select n, pg_temp.dep('de' || n || '@example.test', 'Dee ' || (array['One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'])[n]) as id from generate_series(1, 9) n;
+create function pg_temp.dq(p_n integer) returns public.cleanguys_quotes language sql as $$ select q.* from public.cleanguys_quotes q join de on de.id = q.id where de.n = p_n $$;
+create function pg_temp.hand(p_n integer, p_amount text) returns jsonb language sql as $$ select pg_temp.d('jf', 'staff_do', 'payment_manual', jsonb_build_object('quote_id', (select id from de where n = p_n), 'amount', p_amount, 'method', 'etransfer')) $$;
+create function pg_temp.back(p_n integer, p_do text) returns jsonb language sql as $$ select pg_temp.d('jf', 'staff_do', 'payment_fix', jsonb_build_object('payment_id', (select y.id from app.payment y where y.reference = (pg_temp.dq(p_n)).number and y.kind = 'manual' and y.method = 'etransfer' and y.status = 'succeeded'), 'do', p_do, 'reason', 'Put right in the test.')) $$;
+-- part by e-Transfer, the rest by card; then the e-Transfer turns out wrong
+select pg_temp.hand(1, '100');
+select pg_temp.sv('deposit_begin', jsonb_build_object('token', (pg_temp.dq(1)).view_token, 'token_sha256', pg_temp.sha('de1')));
+select pg_temp.pay((pg_temp.dq(1)).number);
+select test.ok('the two together book it', (pg_temp.dq(1)).job_id is not null);
+select pg_temp.back(1, 'take_back');
+select test.eq('the card part still counts: only the rest is asked for again', app.payreq_due((pg_temp.dq(1)).number), 10000);
+select test.ok('the quote page says the same', pg_temp.sv('quote_view', jsonb_build_object('token', (pg_temp.dq(1)).view_token)) ->> 'deposit_left_cents' = '10000');
+-- part by e-Transfer, the rest by gift card
+select pg_temp.d('ja', 'staff_do', 'gift_free', '{"amount":"500","to_email":"de-gift@example.test","reason":"Test"}') ->> 'number' as g \gset
+select code as gc from app.gift_card where number = :'g' \gset
+update public.cleanguys_quotes set deposit_cents = 90000 where id = (pg_temp.dq(2)).id;
+select pg_temp.hand(2, '800');
+select test.throws('a gift card never takes more than is left of the price', format($$select public.server('gift_use', jsonb_build_object('on', 'quote', 'token', %L, 'code', %L, 'amount', '500'))$$, (pg_temp.dq(2)).view_token, :'gc'), 'You can use up to $330.00 here.');
+select public.server('gift_use', jsonb_build_object('on', 'quote', 'token', (pg_temp.dq(2)).view_token, 'code', :'gc', 'amount', '100'));
+select test.ok('an e-Transfer and a gift card that cover the deposit book the job', (pg_temp.dq(2)).job_id is not null and (pg_temp.dq(2)).deposit_paid_at is not null);
+-- paid before it is signed again: signing books it
+select pg_temp.hand(3, '100');
+update public.cleanguys_quotes set signed_at = null, deposit_cents = 10000, sign_request_id = null where id = (pg_temp.dq(3)).id;
+update public.cleanguys_quotes set signed_at = now() where id = (pg_temp.dq(3)).id;
+select test.throws('a covered deposit is not charged again', format($$select public.server('deposit_begin', jsonb_build_object('token', %L, 'token_sha256', pg_temp.sha('de3')))$$, (pg_temp.dq(3)).view_token), 'What you paid covers the deposit. Call or email us and we book your day.');
+update public.cleanguys_quotes set signed_at = null where id = (pg_temp.dq(3)).id;
+with sr as (insert into app.sign_request select (jsonb_populate_record(x, jsonb_build_object('id', gen_random_uuid(), 'token_sha256', pg_temp.sha('de3s'), 'subject', 'quote:' || (pg_temp.dq(3)).id, 'status', 'open', 'signed_at', null))).* from app.sign_request x limit 1 returning id)
+update public.cleanguys_quotes set sign_request_id = sr.id from sr where cleanguys_quotes.id = (pg_temp.dq(3)).id;
+update app.sign_request set status = 'signed' where token_sha256 = pg_temp.sha('de3s');
+select test.ok('signing a quote whose deposit is in books it', (pg_temp.dq(3)).job_id is not null);
+
+-- ---- part of a deposit, and the quote runs past its day
+select pg_temp.hand(4, '100');
+update public.cleanguys_quotes set expires_at = now() - interval '1 hour' where id = (pg_temp.dq(4)).id;
+select pg_temp.sv('job_quote_followups');
+select test.ok('it stays open, with no end day', (select v ->> 'open' = 'true' and v ->> 'expires_at' is null and v ->> 'status' = 'sent' from pg_temp.sv('quote_view', jsonb_build_object('token', (pg_temp.dq(4)).view_token)) v));
+select test.eq('the client''s list still asks for the rest', app.client_owed('de4@example.test') #>> '{0,cents}', '18250');
+select test.eq('and it can be paid', pg_temp.sv('deposit_begin', jsonb_build_object('token', (pg_temp.dq(4)).view_token, 'token_sha256', pg_temp.sha('de4'))) ->> 'amount_cents', '18250');
+select test.eq('no reminder on the same day', pg_temp.sent('client_deposit_waiting', 'de4@example.test'), 0);
+update app.payment set updated_at = now() - interval '21 hours' where reference = (pg_temp.dq(4)).number;
+select pg_temp.sv('job_quote_followups'); select pg_temp.sv('job_quote_followups');
+select test.ok('a day later: once, for the rest', (select count(*) = 1 and bool_and(vars ->> 'deposit' = '$182.50' and vars ->> 'paid' = '$100.00' and not vars ? 'valid_until') from app.notification_outbox where template = 'client_deposit_waiting' and to_address = 'de4@example.test'));
+update app.payment set updated_at = now() - interval '5 days' where reference = (pg_temp.dq(4)).number;
+select pg_temp.sv('job_quote_followups'); select pg_temp.sv('job_quote_followups');
+select test.eq('and once more', pg_temp.sent('client_deposit_waiting', 'de4@example.test'), 2);
+update app.payment set updated_at = now() - interval '8 days' where reference = (pg_temp.dq(4)).number;
+select pg_temp.sv('job_quote_followups'); select pg_temp.sv('job_quote_followups');
+select test.eq('then Finance, once, and no third email', (select count(*) || ' ' || max(role) || ' ' || max(url) || ' ' || pg_temp.sent('client_deposit_waiting', 'de4@example.test') from app.todo where source like 'deposit_part:' || (pg_temp.dq(4)).id || ':%' and done_at is null), '1 finance /staff/payments 2');
+select pg_temp.hand(4, '182.50');
+select test.ok('the rest books it and closes the To do', (pg_temp.dq(4)).job_id is not null and not exists (select 1 from app.todo where kind = 'deposit_part' and done_at is null and source like 'deposit_part:' || (pg_temp.dq(4)).id || ':%'));
+
+-- ---- a quote that ends with part of its deposit paid
+select pg_temp.hand(5, '100'); select pg_temp.hand(6, '100');
+select pg_temp.d('js', 'staff_do', 'quote_withdraw', jsonb_build_object('id', (pg_temp.dq(5)).id, 'reason', 'We cannot come'));
+select pg_temp.sv('quote_decline', jsonb_build_object('token', (pg_temp.dq(6)).view_token, 'reason', 'Changed my mind'));
+select test.eq('Finance has to give it back or move it', (select string_agg(title || ' ' || role, ', ' order by title) from app.todo where kind = 'deposit_give_back' and done_at is null), 'Give back or move $100.00: quote ' || (pg_temp.dq(5)).number || ' was taken back finance, Give back or move $100.00: quote ' || (pg_temp.dq(6)).number || ' was declined finance');
+select test.eq('Payments shows both', (select count(*)::integer from jsonb_array_elements(pg_temp.d('jf', 'staff_read', 'bank_receipts') -> 'loose') x where x ->> 'reference' in ((pg_temp.dq(5)).number, (pg_temp.dq(6)).number)), 2);
+select pg_temp.back(5, 'gave_back');
+select test.ok('given back: the email says so, with nothing to pay and no page', (select vars ->> 'kind' = 'gave_back' and not vars ? 'left' and not vars ? 'pay_url' from app.notification_outbox where template = 'client_payment_corrected' and to_address = 'de5@example.test'));
+select pg_temp.back(6, 'take_back');
+select test.ok('a payment that was never there, on a closed quote: no amount and no page either', (select not vars ? 'left' and not vars ? 'pay_url' from app.notification_outbox where template = 'client_payment_corrected' and to_address = 'de6@example.test'));
+select test.eq('both To dos are closed', (select count(*)::integer from app.todo where kind = 'deposit_give_back' and done_at is null), 0);
+select test.throws('money on a job is given back from the job', format($$select pg_temp.d('jf', 'staff_do', 'payment_fix', '{"payment_id":"%s","do":"gave_back","reason":"wrong job"}')$$, y.id), 'Give money back from the job.') from app.payment y where y.reference = (pg_temp.dq(4)).number and y.status = 'succeeded' limit 1;
+select pg_temp.hand(7, '100'); select pg_temp.back(7, 'take_back');
+select test.ok('on an open quote the email still says what is left, with the page', (select vars ->> 'left' = '$282.50' and vars ->> 'pay_url' like '%/q/%' from app.notification_outbox where template = 'client_payment_corrected' and to_address = 'de7@example.test'));
+
+-- ---- "I sent it" on a quote past its day
+select pg_temp.sv('deposit_begin', jsonb_build_object('token', (pg_temp.dq(8)).view_token, 'token_sha256', pg_temp.sha('de8')));
+select pg_temp.sv('etransfer_sent', jsonb_build_object('token_sha256', pg_temp.sha('de8')));
+update app.payment_request set status = 'canceled' where token_sha256 = pg_temp.sha('de8');
+update public.cleanguys_quotes set expires_at = now() - interval '4 days' where id = (pg_temp.dq(8)).id;
+update app.todo set created_at = now() - interval '5 days' where source = 'etransfer:' || (pg_temp.dq(8)).number;
+select pg_temp.sv('job_quote_followups');
+select test.eq('it does not end while Finance still looks, five days on', (pg_temp.dq(8)).status, 'sent');
+select pg_temp.d('jf', 'staff_do', 'etransfer_declined', jsonb_build_object('ref', (pg_temp.dq(8)).number, 'reason', 'The answer was wrong.'));
+select pg_temp.sv('job_quote_followups');
+select test.ok('told to send it again: the page is open for five more days', (pg_temp.dq(8)).expires_at > now() + interval '4 days' and pg_temp.sv('quote_view', jsonb_build_object('token', (pg_temp.dq(8)).view_token)) ->> 'open' = 'true');
+update public.cleanguys_quotes set expires_at = now() - interval '1 minute' where id = (pg_temp.dq(8)).id;
+select test.throws('a quote that really ended is not declined into a closed page', format($$select pg_temp.d('jf', 'staff_do', 'etransfer_declined', '{"ref":"%s","reason":"The answer was wrong"}')$$, (pg_temp.dq(8)).number), 'is not open any more. Sales sends a fresh one.');
+
+-- ---- a commission counts money that was taken back as missing
+create temp table rp as select (pg_temp.d('js', 'staff_do', 'referral_add', '{"name":"Rory Realtor","kind":"realtor","email":"rory@example.test","phone":"+14165550182"}') ->> 'id')::uuid as id;
+create temp table rj as select pg_temp.due('rp1@example.test', 'Rita Field') as j;
+update app.lead set referral_partner_id = rp.id from rp, rj, public.cleanguys_quotes q join app.quote_request x on x.id = q.quote_request_id where q.job_id = rj.j and lead.id = x.lead_id;
+create function pg_temp.com() returns bigint language sql as $$ select coalesce(sum(e.cents), 0)::bigint from app.referral_earning e, rj where e.job_id = rj.j $$;
+select pg_temp.d('jf', 'staff_do', 'payment_manual', jsonb_build_object('job_id', j, 'amount', '847.50', 'method', 'etransfer')) from rj;
+select test.eq('paid: the whole commission', pg_temp.com(), 5000::bigint);
+select pg_temp.d('jf', 'staff_do', 'payment_fix', jsonb_build_object('payment_id', y.id, 'do', 'take_back', 'reason', 'It never came in.')) from rj, app.payment y where y.reference = pg_temp.inv(rj.j) and y.status = 'succeeded';
+select test.eq('taken back: only the part that is paid', pg_temp.com(), 1250::bigint);
+select pg_temp.d('jf', 'staff_do', 'payment_manual', jsonb_build_object('job_id', j, 'amount', '847.50', 'method', 'cash', 'anyway', true)) from rj;
+select test.eq('paid again: whole again', pg_temp.com(), 5000::bigint);
+
+-- ---- the books: a payment on a job number
+create temp table lj as select pg_temp.booked('lj1@example.test', 10) as j;
+select pg_temp.d('jf', 'staff_do', 'payment_manual', jsonb_build_object('job_id', j, 'amount', '100', 'method', 'cash')) from lj;
+select app.ledger_sweep('{"no_statement":true}');
+select test.ok('it is posted on the job, not on Unallocated', (select count(*) > 0 and bool_and(l.account_code <> '2400') from app.journal g join app.journal_line l on l.journal_id = g.id, app.payment y, lj where g.source_key = 'pay:' || y.id and y.reference = pg_temp.num(lj.j)));
+
+-- ---- the crew's pay: when it goes, or that it went
+create temp table cp as select pg_temp.due('cp1@example.test', 'Cora Bell') as a, pg_temp.due('cp2@example.test', 'Cody Hill') as b, pg_temp.due('cp3@example.test', 'Cleo Park') as c;
+create function pg_temp.crew(p_job uuid, p_status text, p_days integer) returns text language plpgsql as $$
+declare v uuid; f uuid := (select f from crew);
+begin
+  if p_status is not null then insert into app.payout (party_id, reference, amount_cents, eligible_at, status, transfer_id, sent_at) values (f, 'test ' || p_job, 70000, now() + make_interval(days => p_days), p_status, case p_status when 'sent' then 'manual:test' end, case p_status when 'sent' then now() + make_interval(days => p_days) end) returning id into v; end if;
+  insert into app.sub_payout (job_id, fleet_id, gross_cents, payout_cents, kept_cents, rule, status, payout_id) values (p_job, f, 100000, 70000, 30000, 'margin', case when v is null then 'waiting' else 'approved' end, v);
+  perform pg_temp.d('jf', 'staff_do', 'payment_manual', jsonb_build_object('job_id', p_job, 'amount', '847.50', 'method', 'cash'));
+  perform pg_temp.d('jf', 'staff_do', 'payment_fix', jsonb_build_object('payment_id', y.id, 'do', 'take_back', 'reason', 'It never came in.')) from app.payment y where y.reference = pg_temp.inv(p_job) and y.status = 'succeeded';
+  return (select title || ' | ' || detail from app.todo where source = 'crew_pay_look:' || p_job and done_at is null);
+end $$;
+select test.ok('not approved yet', pg_temp.crew(a, null, 0) like '%before it goes out | %is due $700.00. It waits for approval, so it has not gone. %') from cp;
+select test.ok('approved: the day it goes', pg_temp.crew(b, 'pending', 3) like '%before it goes out | %It goes out on ' || to_char((now() + interval '3 days') at time zone 'America/Toronto', 'FMMonth FMDD') || '. %') from cp;
+select test.ok('gone: Finance hears it too', pg_temp.crew(c, 'sent', -2) like '%: it went out already | %got $700.00. It went out on ' || to_char((now() - interval '2 days') at time zone 'America/Toronto', 'FMMonth FMDD') || '. %') from cp;
+create or replace function app.hour_between(p_from integer, p_until integer) returns boolean
+language sql stable security definer set search_path = app, pg_temp as $$ select extract(hour from now() at time zone 'America/Toronto') between p_from and p_until $$;
+revoke all on function app.hour_between(integer, integer) from public, anon, authenticated, service_role;
+
+
 -- ---- who may
 select test.ok('an agent is never asked', not exists (select 1 from app.agent_role r where app._bank_may(r.staff_id)));
 update app.bank_receipt_setting set by_itself = false where true;

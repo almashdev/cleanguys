@@ -11,7 +11,7 @@ import { useGo } from '../../nav';
 import { Flag, upper, WeatherSource } from '../../ui/flag';
 import { ActForm, Facts, FilePhoto, Go, Page, Pill, Section, useMe, useOpen, useRead, when, type F } from './parts';
 import { FLAG_KINDS, SEVERITY } from './labels';
-import { ANYWAY, FixPayment, METHODS, NoTransfer, type FixPay } from './PayFix';
+import { ANYWAY, FixPayment, METHODS, NoTransfer, whichInvoice, type FixPay } from './PayFix';
 import { DataChecks, type Issue } from './DataCheckPopup';
 import { shortDay, slot } from '../../ui/month';
 import { Ready } from '../../ui/ready';
@@ -113,6 +113,7 @@ export function StaffJob({ params }: ScreenProps) {
   if (!j) return <Page title="Job" loading={r.loading} error={r.error ?? (r.loading ? null : 'That job was not found.')} reload={r.reload} />;
   const role = me?.role ?? null;
   const ok = (...roles: Array<'sales' | 'dispatch' | 'finance'>) => can(role, ...roles);
+  const owed = j.money.invoices.filter((i) => !['paid', 'void'].includes(i.status));
   const cards = j.money.payments.filter((p) => p.kind === 'charge' && p.status === 'succeeded' && p.captured_cents > p.refunded_cents);
   const where = [j.address?.line1, j.address?.city, j.address?.postal].filter(Boolean).join(', ');
   const done = () => r.reload();
@@ -183,8 +184,8 @@ export function StaffJob({ params }: ScreenProps) {
           { k: 'kind', label: 'Change', type: 'select', options: [['extra', 'Add to the price'], ['less', 'Take off the price']] }, { k: 'label', label: 'What for (the client reads it)', max: 120, need: 'what it is for' }, { k: 'amount', label: 'Price before tax ($)', type: 'money', need: 'the price' }, { k: 'tell', label: 'Tell the client by email', type: 'switch', init: true }]} /> : null}
         {j.status !== 'cancelled' && ok('finance') && j.money.balance_cents > 0 ? <>
           <ActForm name="recordPayment" label="Record the payment" kind="quiet" hidden={{ job_id: j.id }} onDone={done} fields={[
-            { k: 'amount', label: 'Received ($)', type: 'money', need: 'the amount' }, { k: 'method', label: 'How', type: 'select', options: METHODS }, { k: 'note', label: 'Note', max: 200 }, ANYWAY]} />
-          <NoTransfer hidden={{ job_id: j.id }} onDone={done} />
+            { k: 'amount', label: 'Received ($)', type: 'money', need: 'the amount' }, ...whichInvoice('invoice_id', owed), { k: 'method', label: 'How', type: 'select', options: METHODS }, { k: 'note', label: 'Note', max: 200 }, ANYWAY]} />
+          <NoTransfer hidden={{ job_id: j.id }} open={owed} onDone={done} />
           {j.manual_limit_cents ? <P quiet>Your role can record up to {dollars(j.manual_limit_cents)} at a time.</P> : null}
         </> : null}
         {ok('finance') && cards.length ? <>

@@ -146,6 +146,10 @@ it('a payment put right says what changed and what is left, and has no button wh
   expect(at({ kind: 'amount', new_amount: '$131.00' }).text).toContain('The right amount is $131.00');
   const moved = at({ kind: 'move' }, { ...brand, partner: { color: '#1e40af' } }).text;
   expect(moved).toContain('belongs somewhere else'); expect(moved).toContain('There is nothing for you to do.'); expect(moved).not.toContain('/account');
+  const gone = at({ kind: 'gave_back', number: 'Q-9', job_number: null }).text;
+  expect(gone).toContain('We gave you back the $113.00 you paid'); expect(gone).toContain('There is nothing for you to do.'); expect(gone).not.toContain('did not come in');
+  const rest = renderEmail('client_deposit_waiting', { first_name: 'Dana', number: 'Q-9', service: 'Gutter Cleaning', deposit: '$182.50', paid: '$100.00', quote_url: 'https://cleanguys.ca/q/x' }, brand)!;
+  expect(rest.subject).toBe('The rest of your CleanGuys deposit'); expect(rest.text).toContain('We have $100.00 of the deposit for Gutter Cleaning'); expect(rest.text).toContain('Left of the deposit: $182.50'); expect(rest.text).not.toContain('Open until');
   const no = renderEmail('client_etransfer_declined', { first_name: 'Dana', number: 'INV-9', job_number: 'J-5001', reason: 'The security answer was wrong.', amount: '$113.00', pay_url: 'https://cleanguys.ca/invoice/x' }, brand)!.text;
   expect(no).toContain('The security answer was wrong.'); expect(no).toContain('Still to pay: $113.00');
 });

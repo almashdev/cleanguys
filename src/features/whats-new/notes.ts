@@ -6,6 +6,7 @@ export const STAFF_NOTES: ReleaseNote[] = [
     items: [
       'Finance: Payments starts with the e-Transfers from the bank. Each shows the job it most likely pays. Record it, or close it with a reason.',
       'Finance: record a deposit on a quote on Payments. The job is booked when the deposit is complete.',
+      'Finance: a quote with part of its deposit in stays open and the client is asked for the rest. When such a quote is taken back or declined, a To do asks you to give the money back or move it.',
       'Finance: The e-Transfer did not work tells the client why and what is still to pay.',
       'Finance: Put it right under a payment moves it, changes it or takes it back. The crew\'s pay stays as it is, and a To do asks you to look at it.',
       'Admin: every e-Transfer waits for a person until an owner presses Record proven ones by itself on Payments.'
