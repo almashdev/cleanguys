@@ -145,6 +145,29 @@ test('an Admin sets rates and the form shows a range, which stays on the request
   }
 });
 
+// REQ-148: a set price is booked without staff: pick the service, see the price, pick the day
+test('a service with a set price goes from Book it to the quote page', async ({ page }) => {
+  const email = `${unique('setprice')}@example.test`;
+  sql("insert into app.quote_rate (service_slug, base_cents, medium_pct, spread_pct) values ('pressure-washing', 20000, 50, 0) on conflict (service_slug) do update set base_cents = 20000, storey_cents = null, medium_pct = 50, spread_pct = 0");
+  try {
+    await page.goto('/quote?service=pressure-washing');
+    // the link named the work, so the form starts at what sets the price
+    await expect(page.getByRole('heading', { name: 'Tell us about the property' })).toBeVisible();
+    await expect(page.getByTestId('quote-estimate-ask')).toContainText('to see a price');
+    await page.getByLabel('1,500 to 2,500 sq ft').check();
+    await expect(page.getByTestId('quote-estimate')).toContainText('Your price: $300 plus HST');
+    await expectAccessible(page, 'quote form with a set price');
+    await page.locator('#address').fill('9 Test Road'); await page.locator('#city').fill('Toronto');
+    await nextStep(page, 'Contact');
+    await page.locator('#name').fill('Sage Price'); await page.locator('#email').fill(email);
+    await page.getByRole('button', { name: 'Continue to Booking' }).click();
+    await page.waitForURL(/\/q\/[0-9a-f-]{36}$/);
+    await expect(page.getByText('$339.00').first()).toBeVisible();
+    await expect(page.getByLabel('The date you would like us to come')).toBeVisible();
+    expect(sql(`select string_agg(template, ',') from app.notification_outbox where to_address = '${email}'`)).toBe('client_quote_ready');
+  } finally { sql("delete from app.quote_rate where service_slug = 'pressure-washing'"); }
+});
+
 test('the crew with the job reads how to get in, only while the job is open', async ({ page }) => {
   const tag = unique('gate'); const email = `${tag}@example.test`; const code = `Lockbox ${tag.split('-')[1]}`;
   sql(`select public.server('submit_quote_request', '{"services":["gutter-cleaning","window-cleaning"],"email":"${email}","name":"Gia Gate","city":"Ajax","access_notes":"${code}"}')`);

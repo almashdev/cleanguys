@@ -17,12 +17,12 @@ import { FOR_WHO, seasonCalendar, serviceSections } from './service-sections';
 import { vizToBlocks } from './viz-blocks';
 import { CANCEL, cancelItems, type Policy } from './policy';
 
-export interface Ctx { origin: string; phone: string; phoneDisplay: string; email: string; hours: string; googleUrl: string; homestarsUrl: string }
+export interface Ctx { origin: string; phone: string; phoneDisplay: string; email: string; hours: string; googleUrl: string; homestarsUrl: string; /** "From $150" by service, for the ones with a set price */ from?: Record<string, string> }
 export const ctxOf = (f: Facts, origin: string): Ctx => ({ origin, phone: f.support_phone, phoneDisplay: phoneDisplay(f.support_phone), email: f.support_email, hours: f.hours_line, googleUrl: f.reviews_google_url || REVIEWS.googleDefault, homestarsUrl: f.reviews_homestars_url || REVIEWS.homestarsDefault });
 
 const page = (path: string, title: string, trail: Array<readonly [string, string?]>, blocks: Blk[], description?: string): PageDoc => ({ path, title, trail: trailOf(trail), blocks, seo: description ? { description } : undefined });
 const estimate = (label = HERO.estimate, href = '#quote'): Action => ({ label, href, kind: 'primary' });
-const serviceCard = (c: Ctx, s: (typeof services)[number], compact = false): Card => compact ? { title: s.name, href: `/services/${s.slug}` } : { title: s.name, body: s.description, image: img(c.origin, s.heroImage), href: `/services/${s.slug}`, cta: SERVICES_HEAD.more };
+const serviceCard = (c: Ctx, s: (typeof services)[number], compact = false): Card => compact ? { title: s.name, href: `/services/${s.slug}` } : { title: s.name, body: s.description, image: img(c.origin, s.heroImage), href: `/services/${s.slug}`, badge: c.from?.[s.slug] ?? 'We confirm the price first', cta: SERVICES_HEAD.more };
 
 // ---- the sections the home page and others share ---------------------------------------------------------------------
 // the services page has no quote form of its own (the site's button there points at #quote, which that page lacks), so its button opens the quote page

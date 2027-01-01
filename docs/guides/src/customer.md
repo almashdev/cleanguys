@@ -12,8 +12,9 @@ sort: 12
 2. Under **Work**, tick every service you need and press **Next**.
 3. Under **Property**, choose the **Property type** and answer what you can. Write the **Street address**, the **City** and the **Postal code**, and a **Preferred date** if you have one. Add up to six photos.
 4. A gate code goes under **Getting in**. Only the crew that does your job sees it.
-5. Some services show a price range. It is an estimate: the written quote is the price.
+5. A service with **From** and a price on our website has a set price. **Book it** opens this form with the service chosen, and you see your price as soon as you answer the questions about size. Other services show a price range or no price: then we confirm the price first.
 6. Under **Contact**, write your **Full name** and a **Phone number** or an **Email address** (or both). Press **Send My Request**. You see your request number and a link to **See your request**.
+7. With a set price the button says **Continue to Booking**. Give us the street address, the city and your email: the next page shows the total with HST, and you pick your day and sign there. Nothing is booked until you sign, and no one has to call you first.
 
 > Tip: The seasonal reminders box is optional. Leaving it empty never stops us answering you.
 

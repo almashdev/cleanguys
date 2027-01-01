@@ -2,6 +2,7 @@ import Link from "next/link"
 import { Button } from "@/components/ui/button"
 import { ServiceCard } from "@/components/service-card"
 import { services } from "@/lib/services"
+import { servicePrices } from "@/server/facts"
 import { SERVICES_HEAD } from "@/features/site-pages/copy"
 
 interface ServiceGridProps {
@@ -12,7 +13,8 @@ interface ServiceGridProps {
   quoteHref?: string
 }
 
-export function ServiceGrid({ compact = false, showCTA = true, headingAs: Heading = "h2", quoteHref = "#quote" }: ServiceGridProps) {
+export async function ServiceGrid({ compact = false, showCTA = true, headingAs: Heading = "h2", quoteHref = "#quote" }: ServiceGridProps) {
+  const from = await servicePrices()
   const CtaHeading = Heading === "h1" ? "h2" : "h3"
   return (
     <section id="services" className="py-20 md:py-28 bg-background">
@@ -36,7 +38,7 @@ export function ServiceGrid({ compact = false, showCTA = true, headingAs: Headin
           }`}
         >
           {services.map((service) => (
-            <ServiceCard key={service.slug} service={service} compact={compact} headingLevel={Heading === "h1" ? "h2" : "h3"} />
+            <ServiceCard key={service.slug} service={service} compact={compact} headingLevel={Heading === "h1" ? "h2" : "h3"} from={from[service.slug]} />
           ))}
         </div>
 

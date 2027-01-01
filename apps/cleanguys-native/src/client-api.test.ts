@@ -61,6 +61,7 @@ test('a request asks once for what its services need, and drops an answer nothin
 });
 test('a price range and the gift card amounts read in dollars', () => {
   assert.equal(rangeText(18000, 124050), '$180 to $1,240.50');
+  assert.equal(rangeText(15000, 15000), '$150', 'a set price is one number');
   assert.deepEqual(giftChoices({ min_cents: 5000, max_cents: 10000 } as never), [50, 100]);
 });
 test('a link that opens the app keeps who sent the client', () => {

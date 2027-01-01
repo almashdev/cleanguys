@@ -8,7 +8,7 @@ import { THEME } from '@/emails/theme';
 import { env } from '@/lib/env';
 import { appTokens, tokenClient } from '@/lib/supabase/token';
 import { QUOTE_ASKS, QUOTE_SERVICES } from '@/lib/quote-options';
-import { quoteExtras } from '@/server/capture';
+import { quoteExtras, requestMessage, type SetQuote } from '@/server/capture';
 import { Refusal, server } from '@/lib/db';
 import { createServiceClient } from '@/lib/supabase/server';
 import { INVOICE_STATUS, JOB_STATUS, JOB_STEPS, QUOTE_STATUS } from '@/features/client/labels';
@@ -21,7 +21,7 @@ import { provenSession } from '@/server/almash-login';
 import { storeFile } from '@/server/sub';
 import type { OwedData } from '@/features/pay/owed';
 import { cardsOff, owedList } from '@/server/owed';
-import { facts, phoneDisplay } from '@/server/facts';
+import { facts, phoneDisplay, servicePrices } from '@/server/facts';
 import { withSignedUrls, signedUrl } from '@/server/legacy-portal';
 import { clientIp, rateKey, rateKeyOf } from '@/server/request';
 import { bearerToken, type MobileRoute } from '../contract';
@@ -180,11 +180,10 @@ async function publicQuote(req: Request, body: unknown): Promise<Response> {
   const postal = postalProblem(o.postal); if (postal) return bad(postal);
   if (await busy(req, 'app-quote', 10)) return slow();
   try {
-    const x = await server<{ number: string; token: string; in_service_area: boolean | null }>('submit_quote_request', {
+    const x = await server<{ number: string; token: string; in_service_area: boolean | null; quote: SetQuote | null }>('submit_quote_request', {
       name: l.name, email: l.email, phone: l.phone, message: l.message, consent_marketing: l.consent_marketing, form: 'quote', service, ...extras, ...sentBy(o),
       property_type: home(o.property_type), address: str(o.address, 200), city: str(o.city, 80), postal: str(o.postal, 10), preferred_date: date, path: '/app', visitor: null, rate_key: await rateKey(req.headers) });
-    return done({ number: x.number, token: x.token, in_service_area: x.in_service_area ?? null,
-      message: x.in_service_area === false ? 'Thanks. That address is outside the area our crews cover today. We saved your request and will contact you if we can help.' : 'Thanks. We got your request and will send your quote within one business day.' });
+    return done({ number: x.number, token: x.token, in_service_area: x.in_service_area ?? null, quote: x.quote, message: requestMessage(x) });
   } catch (e) { return e instanceof Refusal ? fail(e.message, 'refused', 422) : fail('Something went wrong and nothing was saved. Check your connection and try again, or call us.', 'refused', 500); }
 }
 
@@ -242,7 +241,8 @@ async function handle(ctx: MobileCtx): Promise<Response> {
     // ------------------------------------------------------------------ the quote form and the request's status
     case 'GET /client/quote-options': {
       const f = await facts();
-      return done({ services: QUOTE_SERVICES, asks: QUOTE_ASKS, copy: QUOTE_COPY, photos_max: f.quote_photos_max, phone: f.support_phone, phone_display: phoneDisplay(f.support_phone) });
+      const from = await servicePrices();
+      return done({ services: QUOTE_SERVICES.map((s) => ({ ...s, ...(from[s.slug] ? { from: from[s.slug] } : {}) })), asks: QUOTE_ASKS, copy: QUOTE_COPY, photos_max: f.quote_photos_max, phone: f.support_phone, phone_display: phoneDisplay(f.support_phone) });
     }
     case 'POST /client/quote-request': return publicQuote(req, body);
     case 'POST /client/estimate': {
@@ -459,9 +459,9 @@ async function handle(ctx: MobileCtx): Promise<Response> {
       if (date && !DAY.test(date)) return bad('Choose a day.');
       const postal = postalProblem(o.postal); if (postal) return bad(postal);
       const me = await server<{ customer: { name: string | null; phone: string | null } | null }>('client_account', { email: mine });
-      const x = await server<{ number: string; token: string }>('submit_quote_request', { service, ...extras, services, property_type: home(o.property_type), postal: str(o.postal, 10), email: mine, name: me.customer?.name ?? '', phone: me.customer?.phone ?? '', address: str(o.address, 200), city: str(o.city, 80), preferred_date: date,
+      const x = await server<{ number: string; token: string; quote: SetQuote | null }>('submit_quote_request', { service, ...extras, services, property_type: home(o.property_type), postal: str(o.postal, 10), email: mine, name: me.customer?.name ?? '', phone: me.customer?.phone ?? '', address: str(o.address, 200), city: str(o.city, 80), preferred_date: date,
         message: str(o.notes, 2000), path: '/account/request', source: 'account', rate_key: (await rateKey(req.headers)) ?? '' });
-      return done({ number: x.number, token: x.token, message: 'Thanks. We got your request and will send your quote by email within one business day.' });
+      return done({ number: x.number, token: x.token, quote: x.quote, message: requestMessage(x) });
     }
     case 'POST /client/profile': return jobAnswer(ctx, () => server('client_profile_save', { email: mine, name: str(o.name, 120), phone: str(o.phone, 30), address: str(o.address, 200), city: str(o.city, 80), texts_on: o.texts_on === true, ...(typeof o.birthday === 'string' ? { birthday: str(o.birthday, 10) } : {}) }), 'Saved.');
     case 'POST /client/repeat': return jobAnswer(ctx, () => server('client_series_set', { email: mine, id: str(o.id, 40), status: str(o.status, 12), reason: str(o.reason, 300) }), 'Saved. Our dispatch team was told.');

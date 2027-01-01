@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { asksFor, detailLines, QUOTE_ASKS, QUOTE_SERVICES, rangeText } from '@/lib/quote-options';
+import { asksFor, detailLines, QUOTE_ASKS, QUOTE_SERVICES, rangeText, fromPrices } from '@/lib/quote-options';
 import { readDraft } from './draft';
 import { postalProblem } from './postal';
 
@@ -39,4 +39,10 @@ describe('quote draft', () => {
 it('a typed postal code is whole, its first half, or empty', () => {
   for (const ok of ['', ' ', null, 'L1S 1A1', 'l1s1a1', 'L1S-1A1', 'L1S']) expect(postalProblem(ok)).toBeNull();
   for (const no of ['99', 'L1S 1A', '90210', 'L1S 1A1 2']) expect(postalProblem(no)).toMatch(/L1S 1A1/);
+});
+
+it('a set price reads as one number, and only a set price is shown by service (REQ-148)', () => {
+  expect(rangeText(15000, 15000)).toEqual('$150');
+  expect(fromPrices([{ code: 'window-cleaning', from_cents: 15000 }, { code: 'landscaping', from_cents: null }])).toEqual({ 'window-cleaning': 'From $150' });
+  expect(fromPrices(undefined)).toEqual({});
 });

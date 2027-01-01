@@ -2,6 +2,7 @@ import 'server-only';
 import { cache } from 'react';
 import { sharedRead } from '@almash/kit/db';
 import { server } from '@/lib/db';
+import { fromPrices } from '@/lib/quote-options';
 
 export interface Facts {
   business_name: string; legal_name: string; tagline: string; founded_year: number; site_origin: string; support_phone: string; support_email: string;
@@ -26,8 +27,13 @@ export const facts = cache(async (): Promise<Facts> => {
 
 export interface CatalogueService { slug: string; name: string; summary: string; seasonal: boolean; has_page: boolean; from_price_cents: number | null; price_unit: string | null }
 export interface CatalogueArea { slug: string; name: string; region: string; kind: string; has_page: boolean }
-export interface Catalogue { services: CatalogueService[]; areas: CatalogueArea[]; terms: Array<{ slug: string; canonical: string | null }> }
+/** A service a client can pick (app.kinds, 0210); from_cents only when it has a set price. */
+export interface Kind { code: string; label: string; open: boolean; line: string; href: string; from_cents: number | null }
+export interface Catalogue { kinds?: Kind[]; services: CatalogueService[]; areas: CatalogueArea[]; terms: Array<{ slug: string; canonical: string | null }> }
 export const catalogue = cache(async (): Promise<Catalogue> => sharedRead('catalogue', () => server<Catalogue>('catalogue')));
+
+/** "From $150" by service, or nothing while the database cannot be read: a page never waits for a price. */
+export const servicePrices = cache(async (): Promise<Record<string, string>> => (process.env.NEXT_PHASE === 'phase-production-build' || !process.env.DATABASE_URL ? {} : fromPrices((await catalogue().catch(() => null))?.kinds)));
 
 export const phoneDisplay = (e164: string): string => {
   const d = e164.replace(/\D/g, '').replace(/^1(?=\d{10}$)/, '');

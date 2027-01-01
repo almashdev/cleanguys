@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react"
 import Link from "next/link"
+import { useRouter } from "next/navigation"
 import { AppleRelayNote } from "@almash/kit/forms/relay-note"
 import { Camera, MessageCircle, Phone, X } from "lucide-react"
 import { emitTrack } from "@almash/kit/track/emit"
@@ -14,7 +15,7 @@ import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { visitorIds } from "@/features/track/ids"
 import { Turnstile } from "@/features/forms/Turnstile"
-import { asksFor, QUOTE_ASKS, QUOTE_SERVICES, rangeText, type Details, type Estimate } from "@/lib/quote-options"
+import { asksFor, QUOTE_ASKS, QUOTE_SERVICES, rangeText, SET_PRICE_NOTE, type Details, type Estimate } from "@/lib/quote-options"
 import { QUOTE_COPY } from "@/features/client/quote-copy"
 import { clearDraft, DRAFT_FIELDS, loadDraft, saveDraft } from "./draft"
 import { guestKey, useUploads } from "@almash/kit/uploads"
@@ -24,7 +25,7 @@ import { shrinkPhoto, UNREADABLE } from "./photos-client"
 // Three short steps in one form: the work, the property, how to reach you. Every step stays in the page, so nothing typed
 // is lost going back and forth; a draft on this device covers a refresh. It posts to /api/quote-request, which saves a lead
 // and a quote request; the photos then go behind the visitor with the private token the answer carries, on any page they open.
-interface Result { ok: boolean; message: string; field?: string; number?: string; token?: string; inServiceArea?: boolean | null }
+interface Result { ok: boolean; message: string; field?: string; number?: string; token?: string; inServiceArea?: boolean | null; quote?: { token: string; total_cents: number } | null }
 interface Pic { id: number; file: File; url: string }
 const LABELS: Record<string, string> = { name: "your name", contact: "a phone number or an email address", service: "the service you need" }
 const STEPS = ["Work", "Property", "Contact"] as const
@@ -38,8 +39,10 @@ const same = (a: Snap, b: Snap) => JSON.stringify(a) === JSON.stringify(b)
 const startProperty = (again: QuoteFormProps["again"], page: QuoteFormProps["defaultPropertyType"]) =>
   HOMES.find(([v]) => v === again?.property_type)?.[0] ?? (page === "commercial" ? "commercial" : "house")
 
-export function QuoteFormClient({ defaultPropertyType, defaultService, defaultCity, prizeCode, friend, again, known, phone = "", phoneDisplay = "", standalone, photosMax }: QuoteFormProps & { photosMax: number }) {
-  const [step, setStep] = useState(0)
+export function QuoteFormClient({ defaultPropertyType, defaultService, defaultCity, prizeCode, friend, again, known, phone = "", phoneDisplay = "", standalone, photosMax, from }: QuoteFormProps & { photosMax: number; from: Record<string, string> }) {
+  // a link that names the service ("Book it") starts at the questions that set its price
+  const [step, setStep] = useState(standalone && defaultService && !again ? 1 : 0)
+  const router = useRouter()
   const [snap, setSnap] = useState<Snap>({ services: defaultService ? [defaultService] : [], property: startProperty(again, defaultPropertyType), details: {} })
   const [estimate, setEstimate] = useState<Estimate | null>(null)
   const [pics, setPics] = useState<Pic[]>([])
@@ -193,6 +196,7 @@ export function QuoteFormClient({ defaultPropertyType, defaultService, defaultCi
     captureSent("quote"); clearDraft()
     setDone(r)
     emitTrack({ k: "step", d: { step: "sent", topic: "quote" } })
+    if (r.quote) router.push(`/q/${r.quote.token}`)
     if (!r.token || !pics.length) return
     // the request is already in; the photos follow behind the visitor
     await outbox.setUser(guestKey("cg"))
@@ -208,9 +212,10 @@ export function QuoteFormClient({ defaultPropertyType, defaultService, defaultCi
         <div className="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
           <div className="bg-primary/10 border border-primary/20 rounded-2xl p-6 sm:p-12 text-center" role="status">
             <h2 className="font-heading text-3xl md:text-4xl font-bold text-foreground mb-4">
-              {done.inServiceArea === false ? "Request saved" : "Thanks for your request"}
+              {done.quote ? "One step left" : done.inServiceArea === false ? "Request saved" : "Thanks for your request"}
             </h2>
             <p className="text-xl text-muted-foreground" data-testid="quote-result">{done.message}</p>
+            {done.quote ? <p className="mt-6"><Button asChild size="lg" className="min-h-14 px-8 text-xl font-semibold"><Link href={`/q/${done.quote.token}`}>Pick my day and book</Link></Button></p> : null}
             {done.number ? <p className="mt-4 text-lg text-foreground">Your request number is <strong>{done.number}</strong>.</p> : null}
             {done.token && pics.length ? (
               <p className="mt-4 text-lg text-foreground" data-testid="quote-photos">
@@ -274,6 +279,7 @@ export function QuoteFormClient({ defaultPropertyType, defaultService, defaultCi
                       <label key={s.slug} className={tile}>
                         <input type="checkbox" name="services" value={s.slug} defaultChecked={s.slug === defaultService} className="h-6 w-6 shrink-0 accent-primary" />
                         <span>{s.name}</span>
+                        {from[s.slug] ? <span className="ml-auto shrink-0 text-base text-muted-foreground">{from[s.slug]}</span> : null}
                       </label>
                     ))}
                   </div>
@@ -398,7 +404,7 @@ export function QuoteFormClient({ defaultPropertyType, defaultService, defaultCi
               <div className="flex flex-col-reverse gap-3 sm:flex-row">
                 {step > 0 ? <Button type="button" variant="outline" size="lg" onClick={() => go(step - 1)} className="min-h-14 px-8 text-lg">Back</Button> : null}
                 <Button type="submit" size="lg" className="min-h-14 flex-1 text-xl font-semibold" disabled={sending} title={sending ? 'One moment: this is still working.' : undefined}>
-                  {step < 2 ? "Next" : sending ? "Sending your request" : "Send My Request"}
+                  {step < 2 ? "Next" : sending ? "Sending your request" : estimate?.set ? "Continue to Booking" : "Send My Request"}
                 </Button>
               </div>
               {step === 2 ? <p className="text-sm text-muted-foreground">We use your details to prepare your quote. See our <Link href="/privacy" className="underline">privacy policy</Link>.</p> : null}
@@ -427,7 +433,14 @@ export function QuoteFormClient({ defaultPropertyType, defaultService, defaultCi
 
 /** The range before the request is sent. It appears only for services an Admin has set rates for. */
 function EstimateBox({ e }: { e: Estimate }) {
-  if (!e.lines.length) return <p className="rounded-lg bg-secondary p-4 text-lg text-secondary-foreground" data-testid="quote-estimate-ask">Answer {e.needs.map((k) => QUOTE_ASKS.find((q) => q.key === k)!.label.toLowerCase()).join(" and ")} to see a price range.</p>
+  if (!e.lines.length) return <p className="rounded-lg bg-secondary p-4 text-lg text-secondary-foreground" data-testid="quote-estimate-ask">Answer {e.needs.map((k) => QUOTE_ASKS.find((q) => q.key === k)!.label.toLowerCase()).join(" and ")} to see a price.</p>
+  if (e.set) return (
+    <div className="rounded-lg border border-primary/30 bg-primary/10 p-4 text-lg text-foreground" role="status" data-testid="quote-estimate">
+      <p>Your price: <strong className="text-xl">{rangeText(e.low_cents, e.high_cents)}</strong> plus HST</p>
+      {e.lines.length > 1 ? <ul className="mt-2 text-base">{e.lines.map((l) => <li key={l.service}>{l.service}: {rangeText(l.low_cents, l.high_cents)}</li>)}</ul> : null}
+      <p className="mt-2 text-base">{SET_PRICE_NOTE}</p>
+    </div>
+  )
   return (
     <div className="rounded-lg border border-primary/30 bg-primary/10 p-4 text-lg text-foreground" role="status" data-testid="quote-estimate">
       <p>Estimate: <strong className="text-xl">{rangeText(e.low_cents, e.high_cents)}</strong> before HST</p>

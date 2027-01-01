@@ -1,6 +1,7 @@
 import { postalProblem } from '@/features/quote/postal';
 import 'server-only';
 import { cleanLead, pageField } from '@almash/kit/track';
+import { rangeText } from '@/lib/quote-options';
 import { isHuman } from '@/server/human';
 import { env } from '@/lib/env';
 import { Refusal, server } from '@/lib/db';
@@ -8,7 +9,15 @@ import { rateKey } from './request';
 
 // The one path every public form takes into leads. Input is cleaned here, then one database call does the rest
 // (the rules are checked again there). A refusal comes back in plain words with the field it is about.
-export interface FormResult { ok: boolean; message: string; field?: string; number?: string; token?: string; inServiceArea?: boolean | null; area?: string | null; service?: string }
+export interface FormResult { ok: boolean; message: string; field?: string; number?: string; token?: string; inServiceArea?: boolean | null; area?: string | null; service?: string; quote?: SetQuote | null }
+/** The quote of a request whose services all have a set price: it is already with the client (0210). */
+export interface SetQuote { token: string; total_cents: number }
+/** What a sent quote request answers, for the site and the app. */
+export const requestMessage = (r: { in_service_area?: boolean | null; quote?: SetQuote | null }): string => r.quote
+  ? `Your price is ${rangeText(r.quote.total_cents, r.quote.total_cents)}, tax included. Pick your day and sign, and we show up.`
+  : r.in_service_area === false
+    ? 'Thanks. That address is outside the area our crews cover today. We saved your request and will contact you if we can help.'
+    : 'Thanks. We got your request and will send your quote within one business day.';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const str = (v: unknown, n: number): string => (typeof v === 'string' ? v.trim().slice(0, n) : '');
 
@@ -50,13 +59,8 @@ export async function captureForm(kind: 'quote' | 'contact', body: Record<string
       await server('submit_contact', p);
       return { ok: true, message: 'Thanks. We got your message and will reply within one business day.' };
     }
-    const r = await server<{ number: string; token: string; in_service_area: boolean | null; area: string | null; service: string }>('submit_quote_request', p);
-    return {
-      ok: true, number: r.number, token: r.token, inServiceArea: r.in_service_area, area: r.area, service: r.service,
-      message: r.in_service_area === false
-        ? 'Thanks. That address is outside the area our crews cover today. We saved your request and will contact you if we can help.'
-        : 'Thanks. We got your request and will send your quote within one business day.'
-    };
+    const r = await server<{ number: string; token: string; in_service_area: boolean | null; area: string | null; service: string; quote: SetQuote | null }>('submit_quote_request', p);
+    return { ok: true, number: r.number, token: r.token, inServiceArea: r.in_service_area, area: r.area, service: r.service, quote: r.quote, message: requestMessage(r) };
   } catch (e) {
     if (e instanceof Refusal) return { ok: false, message: e.message };
     return { ok: false, message: 'Something went wrong and nothing was saved. Check your connection and try again, or call us.' };
