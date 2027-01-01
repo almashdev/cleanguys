@@ -7,6 +7,12 @@ export const JOB_STATUS: Record<string, string> = {
   in_progress: 'In progress', completed: 'Done', invoiced: 'Invoice sent', paid: 'Paid', cancelled: 'Cancelled'
 };
 export const JOB_STEPS = ['quote_accepted', 'scheduled', 'en_route', 'in_progress', 'completed', 'paid'] as const;
+/** What Sales read after a decline: a lead with no address, or one email cannot reach, has to be called. */
+export const declinedWords = (r: unknown): string => (r as { emailed?: boolean } | null)?.emailed === true
+  ? 'Declined. The client gets your reason by email.' : 'Declined. No email could be sent to this person. Call them and tell them why.';
+/** What the client reads after a yes or a no to a new date we asked for (app.job_date_answer). */
+export const dateAnswered = (status?: string): string => status === 'accepted' ? 'Thank you. Your visit has moved, and the new day is on its way by email.'
+  : status === 'clash' ? 'Thank you. The crew took another job that day in the meantime, so your visit stays where it was. We call you to agree the day.' : 'Thank you. We call you to agree a better day.';
 export const QUOTE_STATUS: Record<string, string> = { sent: 'Waiting for your yes', accepted: 'Booked', declined: 'Declined', expired: 'Ended', withdrawn: 'Withdrawn', pending: 'Being prepared' };
 export const INVOICE_STATUS: Record<string, string> = { sent: 'To pay', pending: 'To pay', overdue: 'Past due', paid: 'Paid', void: 'Cancelled' };
 export const card = 'block rounded-xl border bg-white p-4';

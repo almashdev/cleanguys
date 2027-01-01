@@ -12,6 +12,7 @@ sort: 13
 2. Dispatch answers within two business days by email. Once you are approved, open the subcontractor portal, type your **Email address** and press **Email me a sign-in link**.
 3. Open the link in the email and press **Sign in**. The link works once, for 15 minutes. Your sign-in then lasts 30 days on that device.
 4. **Home** shows the one thing to do now, why, and how long it takes. Press **Do it now** to open it on the **Account** page. **All steps** shows the whole list. If a step waits, we send you a reminder by email after 2, 5 and 10 days.
+5. Later on, a change to how we work together is announced at least 14 days ahead, by email and under **Changes to the terms** on **Home**. Tap it to read the whole change.
 
 | Step | What to do |
 | --- | --- |
@@ -68,6 +69,7 @@ sort: 13
 1. Open **Earnings**: what is on its way and what was sent, one line per job.
 2. A finished job's payout waits for approval. Once approved it is deposited to your bank account after the hold days; you get an email when it is approved and when it is sent.
 3. A payout waits while a problem or a serious quality concern on that job is open.
+4. On Monday morning you get one email: the jobs you finished last week, the pay that was approved and the jobs booked for the week.
 
 ## Tips {#tips}
 > blurb: Tips from clients, paid out in full.

@@ -7,7 +7,7 @@ import { Card, Empty, PageTitle, Pill, when } from '@/features/staff/ui';
 import { door, Refusal } from '@/lib/db';
 import { hhmm } from '@/lib/clock';
 import { dollars, longDay } from '@/lib/money';
-import { addFee, decideClaim, openClaim, openDispute, overrideEvidence, removeFee, addCharge, addJobNote, gaveBack, tellJob, recordTip, answerChange, askRefund, cancelJobStaff, makeInvoice, recordPayment, repeatJob, scheduleJob, setSeries } from '@/server/actions/staff';
+import { addFee, decideClaim, openClaim, openDispute, overrideEvidence, removeFee, addCharge, addJobNote, gaveBack, tellJob, recordTip, answerChange, proposeDate, withdrawDate, askRefund, cancelJobStaff, makeInvoice, recordPayment, repeatJob, scheduleJob, setSeries } from '@/server/actions/staff';
 import { requireStaff } from '@/server/session';
 import { staffTierLine, type RewardStatus } from '@/features/client/rewards';
 import { TellClient } from '@/features/staff/TellClient';
@@ -25,6 +25,7 @@ interface Job {
   quote: { id: string; number: string; signed_at: string | null; deposit_cents: number; deposit_paid_at: string | null; booked_by: string | null; book_reason: string | null } | null;
   lines: Array<{ label: string; quantity: number; total_cents: number }>;
   changes: Array<{ id: string; kind: string; new_date: string | null; hours: number | null; note: string | null; status: string; answer: string | null; created_at: string }>;
+  proposals: Array<{ id: string; new_date: string; note: string | null; status: string; answer: string | null; ends_at: string; created_at: string }>;
   todos: Array<{ id: string; title: string; done_at: string | null }>;
   money: { total_cents: number; paid_cents: number; balance_cents: number; payments: Pay[]; charges: Array<{ id: string; kind: string; label: string; amount_cents: number; tax_cents: number; invoiced: boolean; emailed: boolean; evidence_status: string; override_reason: string | null;
       evidence: { photos: number; photos_needed: number; how: string; missing: string[]; items: Array<{ id: string; kind: string; key: string | null; note: string | null }> } | null }>;
@@ -96,6 +97,20 @@ export default async function JobPage({ params, searchParams }: { params: Promis
           </Card>
           <JobSubs me={me} job={{ id: j.id, status: j.status, fleet_id: j.fleet_id, crew: j.crew, site: j.site }} />
           <Card title="Change requests">
+            {j.proposals.length ? (
+              <ul className="mb-4 space-y-3 text-sm" data-testid="date-proposals">{j.proposals.map((d) => (
+                <li key={d.id}>
+                  <p><span className="font-semibold">We asked for {longDay(d.new_date)}</span> · {when(d.created_at)} · <Pill value={d.status} /></p>
+                  {d.note ? <p className="text-slate-700">{d.note}</p> : null}{d.answer ? <p className="text-slate-700">They wrote: {d.answer}</p> : null}
+                  {d.status === 'waiting' ? <p className="text-slate-700">Open until {when(d.ends_at)}</p> : null}
+                  {d.status === 'waiting' && can('dispatch') ? <div className="mt-2"><ActionForm action={withdrawDate} label="Take it back" tone="quiet" hidden={{ job_id: j.id }} /></div> : null}
+                </li>))}</ul>) : null}
+            {!j.site && j.date && ['quote_accepted', 'scheduled', 'assigned'].includes(j.status) && can('dispatch') && !j.proposals.some((d) => d.status === 'waiting') ? (
+              <details className="mb-4 text-sm"><summary className="inline-flex min-h-11 cursor-pointer items-center font-semibold text-teal-800 underline">Ask the client for another day</summary>
+                <div className="mt-2"><ActionForm action={proposeDate} label="Ask the client" hidden={{ job_id: j.id }}>
+                  <label className="text-sm font-semibold">New date<input type="date" name="new_date" required className={input} /></label>
+                  <label className="text-sm font-semibold">Why (the client reads it)<input name="note" maxLength={500} className={`${input} w-72 max-w-full`} /></label>
+                </ActionForm></div></details>) : null}
             {j.changes.length === 0 ? <Empty>The client has not asked for a change.</Empty> : (
               <ul className="space-y-4">{j.changes.map((c) => (
                 <li key={c.id} className="text-sm">

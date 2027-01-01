@@ -45,6 +45,8 @@ export interface SubHome {
   payouts_account: { payouts_enabled: boolean; details_submitted: boolean; currently_due: string[] } | null;
   offers: Array<SubJobRow & { offer_id: string; mode: string; offer_payout_cents: number; expires_at: string }>;
   today: SubDayJob[]; upcoming: SubJobRow[];
+  /** Announced changes of the terms, with their words (0219). */
+  terms: Array<{ title: string; detail: string; from: string }>;
   notices: Array<{ id: number; title: string; url: string; at: string; read: boolean }>; unread: number;
   options: { services: Array<{ slug: string; name: string }>; areas: Array<{ slug: string; name: string }> };
 }

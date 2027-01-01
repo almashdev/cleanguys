@@ -30,6 +30,7 @@ export interface JobView {
   preferred_date: string | null; crew: string | null; cancel_reason: string | null; alt_contact: { name: string | null; phone: string | null }; ics_url: string | null; tip_token: string | null; tipped_cents: number;
   lines: Array<{ label: string; quantity: number; total_cents: number }>; photos: Array<{ id: string; type: string; url: string }>;
   messages: Array<{ id: string; from: string; body: string; at: string }>;
+  proposal?: { id: string; new_date: string; note: string | null; ends_at: string } | null;
   changes: Array<{ kind: string; new_date: string | null; hours: number | null; status: string; answer: string | null; created_at: string }>;
   money: { total_cents: number; paid_cents: number; balance_cents: number | null; invoices: Array<{ number: string; amount_cents: number; status: string; token: string }>; charges: Array<{ label: string; amount_cents: number; tax_cents: number }> };
   more?: JobMore | null; my_rating: { stars: number; note: string | null } | null; can_rate: boolean; review_url: string | null;
@@ -123,6 +124,7 @@ export function makeClientApi(call: Call) {
     account: () => me<Account>('GET', '/client/account'),
     job: (id: string) => me<JobView>('GET', `/client/jobs/${e(id)}`),
     jobChange: (id: string, b: { kind: 'reschedule' | 'add_hours'; date?: string; hours?: string; note?: string; anyway?: boolean }) => me<Message>('POST', `/client/jobs/${e(id)}/change`, b),
+    jobDate: (id: string, b: { id: string; accept: boolean; note?: string }) => me<Message>('POST', `/client/jobs/${e(id)}/date`, b),
     freeDays: (id: string, date: string) => me<Array<{ label: string; set: { date: string; anyway?: '1' } }>>('POST', `/client/jobs/${e(id)}/free-days`, { date }),
     jobCancel: (id: string, fee: number, reason: string) => me<Message>('POST', `/client/jobs/${e(id)}/cancel`, { fee, reason, confirm: true }),
     jobContact: (id: string, name: string, phone: string) => me<Message>('POST', `/client/jobs/${e(id)}/contact`, { name, phone }),

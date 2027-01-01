@@ -24,6 +24,9 @@ export default async function SubHomePage() {
         {h.track ? <StepsCard t={h.track} viewer="owner" brand="CleanGuys" /> : null}
         {h.company.status === 'paused' ? (
           <Card title={COPY.home.pausedTitle}><p className="text-sm" role="status">{COPY.home.paused(h.company.paused_reason)}</p></Card>) : null}
+        {h.terms.length ? (
+          <Card title={COPY.home.termsTitle}><ul className="divide-y divide-slate-100 text-sm" data-testid="sub-terms">{h.terms.map((t, i) => (
+            <li key={i} className="py-2"><details><summary className="inline-flex min-h-11 cursor-pointer items-center font-semibold underline">From {longDay(t.from)}: {t.title}</summary><p className="mt-1 whitespace-pre-wrap text-slate-700">{t.detail}</p></details></li>))}</ul></Card>) : null}
         <Card title={COPY.home.offersTitle(h.offers.length)}>
           {h.offers.length === 0 ? <Empty>{COPY.home.offersEmpty}</Empty> : (
             <ul className="divide-y divide-slate-100" data-testid="sub-offers">{h.offers.map((o) => (
