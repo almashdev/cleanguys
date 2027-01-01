@@ -21,6 +21,9 @@ select app.notify('client_continue_request', 'pat@example.test', '{}', 'pa:2');
 select app.notify('staff_quote_request_new', 'pat@example.test', '{}', 'pa:3');
 select app.notify('account_security_notice', 'pat@example.test', '{}', 'pa:4');
 select test.eq('continue, staff and account emails are not phone alerts', (select count(*) from app.push_outbox where token = repeat('c', 40)), 1::bigint);
+select app.notify('client_request_received', 'pat@example.test', '{"request_url": "https://cleanguys.example.test/my-request/tok-1?utm=x"}', 'pa:4b');
+select test.eq('the alert opens the request it is about (0227)', (select payload ->> 'url' from app.push_outbox where token = repeat('c', 40) order by id desc limit 1), '/my-request/tok-1');
+delete from app.push_outbox where id = (select max(id) from app.push_outbox where token = repeat('c', 40));
 select app.notify('client_request_received', 'someone-else@example.test', '{}', 'pa:5');
 select test.eq('another client''s email does not reach this phone', (select count(*) from app.push_outbox), 1::bigint);
 

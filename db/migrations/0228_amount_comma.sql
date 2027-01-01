@@ -1,4 +1,4 @@
--- 0227_amount_comma: an amount typed as 12,50 is $12.50, not $1,250 (platform REQ-120). See docs/changes/0227_amount_comma.md.
+-- 0228_amount_comma: an amount typed as 12,50 is $12.50, not $1,250 (platform REQ-120). See docs/changes/0228_amount_comma.md.
 create function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) returns void
 language plpgsql as $$
 declare
@@ -18,4 +18,4 @@ select pg_temp.patch_fn('app.cents(text)'::regprocedure, $o$  begin v := replace
       else replace(x.t, ',', '') end
     from (select regexp_replace(coalesce(p, ''), '[$[:space:]]', '', 'g') as t) x)::numeric;$n$);
 
-update app.schema_marker set version = 227, applied_at = now();
+update app.schema_marker set version = 228, applied_at = now();
