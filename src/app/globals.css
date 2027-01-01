@@ -20,6 +20,9 @@
   --card-foreground: oklch(0 0 0);
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0 0 0);
+  /* the kit's lead email block (ui/lead-email.css) in our colour */
+  --lem-accent: var(--primary);
+  --lem-accent-fg: var(--primary-foreground);
   --primary: oklch(0.52 0.11 193);
   --primary-foreground: oklch(1 0 0);
   --secondary: oklch(0.96 0.012 193);
@@ -324,7 +327,7 @@ dialog, [role="dialog"], [data-slot="dialog-content"], [data-slot="sheet-content
   table.quote-lines td :is(input, select) { width: 100%; margin-top: 0; }
 }
 /* what is chosen has one colour in every portal: the tabs of the live chat, Lens and the live map take the brand's */
-.akch-tabs { --brand: var(--primary); --on-brand: var(--primary-foreground); }
+.akch, .akch-launch, .akch-nudge, .akch-tabs { --brand: var(--primary); --on-brand: var(--primary-foreground); }
 .lm { --lm-accent: var(--primary); --lm-accent-ink: var(--primary-foreground); }
 .lens-seg.lens-seg { border-radius: 1.25rem; }
 button.lens-seg__b.is-on, button.lens-btn--main { background: var(--primary); border-color: var(--primary); color: var(--primary-foreground); box-shadow: none; }

@@ -47,8 +47,9 @@ test('the next visit is the one under way, else the soonest from today', () => {
 });
 
 test('the pay button asks for what the card is charged: less what a gift card paid', () => {
-  assert.equal(toPay(28250, 7500), 20750);
-  assert.equal(toPay(28250), 28250);
+  assert.equal(toPay({ deposit_cents: 28250, gift_cents: 7500 }), 20750);
+  assert.equal(toPay({ deposit_cents: 28250 }), 28250);
+  assert.equal(toPay({ deposit_cents: 28250, gift_cents: 7500, deposit_left_cents: 10000 }), 10000);
 });
 const ASKS = [{ key: 'storeys', label: 'Storeys', options: [{ value: '2', label: '2 storeys' }] }, { key: 'lot', label: 'Size of the yard', options: [{ value: 'small', label: 'Small' }] }] as never;
 test('a request asks once for what its services need, and drops an answer nothing asks for', () => {

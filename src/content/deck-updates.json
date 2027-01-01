@@ -1,5 +1,17 @@
 [
   {
+    "id": "r4-8",
+    "title": "January 1, 2027: e-Transfers find the job they pay",
+    "date": "2027-01-01",
+    "summary": "Money that arrives by e-Transfer is matched with the job it pays, so clients get a receipt sooner and nobody types it in twice.",
+    "points": [
+      "Clients: the payment page shows how to send an e-Transfer with the number to write, also under the card. They press \"I sent the e-Transfer\", get a receipt that says how the money came in, and an...",
+      "Finance: the bank's emails wait on Payments with the likely job. Deposits are recorded there too. A payment written down wrong is moved, changed or taken back with a reason, and the history keeps...",
+      "Crew companies: their pay does not change when a client's payment is put right. Finance gets a To do to look at it before it goes out, or after when it went already.",
+      "Owner: nothing is recorded by itself until an owner presses \"Record proven ones by itself\" on Payments."
+    ]
+  },
+  {
     "id": "r4-7",
     "title": "January 1, 2027: outside windows, gutters and snow have a set price",
     "date": "2027-01-01",

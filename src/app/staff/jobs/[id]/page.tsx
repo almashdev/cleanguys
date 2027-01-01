@@ -7,7 +7,9 @@ import { Card, Empty, PageTitle, Refused, Pill, when } from '@/features/staff/ui
 import { door, Refusal } from '@/lib/db';
 import { hhmm } from '@/lib/clock';
 import { dollars, longDay } from '@/lib/money';
-import { addFee, decideClaim, openClaim, openDispute, overrideEvidence, removeFee, addCharge, addJobNote, gaveBack, tellJob, recordTip, answerChange, proposeDate, withdrawDate, askRefund, cancelJobStaff, makeInvoice, recordPayment, repeatJob, scheduleJob, setSeries } from '@/server/actions/staff';
+import { Anyway, PaidHow, WhichInvoice } from '@/features/staff/pay-fields';
+import { PutRight } from '@/features/staff/PutRight';
+import { declineETransfer, addFee, decideClaim, openClaim, openDispute, overrideEvidence, removeFee, addCharge, addJobNote, gaveBack, tellJob, recordTip, answerChange, proposeDate, withdrawDate, askRefund, cancelJobStaff, makeInvoice, recordPayment, repeatJob, scheduleJob, setSeries } from '@/server/actions/staff';
 import { requireStaff } from '@/server/session';
 import { staffTierLine, type RewardStatus } from '@/features/client/rewards';
 import { TellClient } from '@/features/staff/TellClient';
@@ -17,7 +19,7 @@ import { SaveWithPhotos } from '@/features/uploads/parts';
 import { DataCheckPopup, type Issue } from '@/features/checks/DataCheckPopup';
 import { phoneDisplay } from '@/server/facts';
 
-interface Pay { id: string; reference: string; kind: string; method: string; status: string; amount_cents: number; captured_cents: number; refunded_cents: number; card: string | null; error: string | null; note: string | null; created_at: string }
+interface Pay { id: string; reference: string; kind: string; method: string; status: string; amount_cents: number; captured_cents: number; refunded_cents: number; card: string | null; error: string | null; note: string | null; created_at: string; from_bank: boolean; can_fix: boolean }
 interface Job {
   rewards: RewardStatus | null;
   id: string; job_number: string; status: string; service: string; address: { line1?: string; city?: string; postal?: string } | null; date: string | null; preferred_date: string | null; notes: string | null;
@@ -53,6 +55,7 @@ export default async function JobPage({ params, searchParams }: { params: Promis
   // the day "Offer another day" put in the form; it is only saved when Dispatch press the button
   const asked = (await searchParams).day, draftDay = asked && /^\d{4}-\d{2}-\d{2}$/.test(asked) && asked !== j.date ? asked : null;
   const can = (...roles: string[]) => me.role === 'admin' || roles.includes(me.role);
+  const owed = j.money.invoices.filter((i) => !['paid', 'void'].includes(i.status));
   const cards = j.money.payments.filter((p) => p.kind === 'charge' && p.status === 'succeeded' && p.captured_cents > p.refunded_cents);
   return (
     <>
@@ -132,7 +135,8 @@ export default async function JobPage({ params, searchParams }: { params: Promis
             </dl>
             {j.not_emailed && j.status !== 'cancelled' && can('dispatch', 'finance') ? <div className="mt-4 rounded-md border border-amber-300 bg-amber-50 p-3" data-testid="not-emailed"><p className="mb-2 text-sm text-amber-950">A change of this job was not emailed to the client.</p><ActionForm action={tellJob} label="Email it now" hidden={{ job_id: j.id }} /></div> : null}
             <h3 className="mt-4 text-sm font-bold">Payments</h3>
-            {j.money.payments.length ? <ul className="mt-1 space-y-1 text-sm">{j.money.payments.map((p) => <li key={p.id}>{when(p.created_at)} · {dollars(p.amount_cents)} · {p.kind === 'manual' ? p.method : p.card ?? 'card'} · <Pill value={p.status} />{p.refunded_cents ? ` · refunded ${dollars(p.refunded_cents)}` : ''}{p.error ? ` · ${p.error}` : ''} · {p.reference}</li>)}</ul> : <Empty>No payment yet.</Empty>}
+            {j.money.payments.length ? <ul className="mt-1 space-y-1 text-sm">{j.money.payments.map((p) => <li key={p.id}>{when(p.created_at)} · {dollars(p.amount_cents)} · {p.kind === 'manual' ? p.method : p.card ?? 'card'} · <Pill value={p.status} />{p.refunded_cents ? ` · refunded ${dollars(p.refunded_cents)}` : ''}{p.error ? ` · ${p.error}` : ''} · {p.reference}{p.from_bank ? ' · from its bank email' : ''}
+              {p.can_fix && can('finance') ? <PutRight p={p} job={j.id} /> : null}</li>)}</ul> : <Empty>No payment yet.</Empty>}
             <h3 className="mt-4 text-sm font-bold">Invoices</h3>
             {j.money.invoices.length ? <ul className="mt-1 space-y-1 text-sm">{j.money.invoices.map((i) => <li key={i.id}>{i.number} · {dollars(i.amount_cents)} · <Pill value={i.status} />{i.due_date ? ` · due ${longDay(i.due_date)}` : ''} · <a className="underline" href={`/invoice/${i.token}`}>client page</a></li>)}</ul> : <Empty>No invoice yet.</Empty>}
             {j.money.charges.length ? <><h3 className="mt-4 text-sm font-bold">Price changes</h3><ul className="mt-1 space-y-1 text-sm">{j.money.charges.map((c) => <li key={c.id}>{c.label} · {c.amount_cents < 0 ? `minus ${dollars(-c.amount_cents)} and ${dollars(-c.tax_cents)} HST` : `${dollars(c.amount_cents)} plus ${dollars(c.tax_cents)} HST`}{c.invoiced ? ' · invoiced' : ''}{c.emailed ? '' : ' · not emailed'}{c.evidence_status === 'needs_evidence' ? ' · blocked: waiting for evidence' : c.evidence_status === 'overridden' ? ' · evidence overridden by an Admin' : ''}</li>)}</ul></> : null}
@@ -151,10 +155,16 @@ export default async function JobPage({ params, searchParams }: { params: Promis
               {j.status !== 'cancelled' && can('finance') && j.money.balance_cents > 0 ? (
                 <ActionForm action={recordPayment} label="Record the payment" tone="quiet" hidden={{ job_id: j.id }}>
                   <label className="text-sm font-semibold">Received ($)<input name="amount" inputMode="decimal" className={`${input} w-28`} /></label>
-                  <label className="text-sm font-semibold">How<select name="method" className={input}><option value="etransfer">E-transfer</option><option value="cash">Cash</option><option value="cheque">Cheque</option><option value="bank">Bank transfer</option><option value="other">Other</option></select></label>
-                  <label className="text-sm font-semibold">Note<input name="note" maxLength={200} className={`${input} w-48`} /></label>
+                  <WhichInvoice name="invoice_id" open={owed} className={input} /><PaidHow className={input} />
+                  <label className="text-sm font-semibold">Note<input name="note" maxLength={200} className={`${input} w-48`} /></label><Anyway />
                   {j.manual_limit_cents ? <p className="w-full text-xs text-slate-700">Your role can record up to {dollars(j.manual_limit_cents)} at a time.</p> : null}
                 </ActionForm>) : null}
+              {j.status !== 'cancelled' && can('finance') && j.money.balance_cents > 0 ? (
+                <details><summary className="inline-flex min-h-11 cursor-pointer items-center text-sm font-semibold underline">The e-Transfer did not work</summary>
+                  <ActionForm action={declineETransfer} label="Tell the client" tone="quiet" hidden={{ job_id: j.id }}>
+                    <WhichInvoice name="ref" open={owed} className={input} />
+                    <label className="text-sm font-semibold">What went wrong (the client reads it)<input name="reason" required minLength={5} maxLength={300} className={`${input} w-72 max-w-full`} /></label>
+                  </ActionForm></details>) : null}
               {can('finance') && cards.length ? (
                 <ActionForm action={askRefund} label="Refund" tone="quiet" hidden={{ job_id: j.id }}>
                   <label className="text-sm font-semibold">Card payment<select name="payment_id" className={input}>{cards.map((p) => <option key={p.id} value={p.id}>{p.reference} · {dollars(p.captured_cents - p.refunded_cents)} left</option>)}</select></label>

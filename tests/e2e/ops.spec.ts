@@ -66,7 +66,7 @@ test('a referral partner: added, sends a client, earns, and Finance prepare the 
   await expect(page.getByLabel('Referral code (optional)')).toHaveValue(code);
   await page.goto('/quote');
   await expect(page.getByLabel('Referral code (optional)')).toHaveValue(code);
-  await page.getByLabel('Gutter Cleaning', { exact: true }).check();
+  await page.getByRole('checkbox', { name: /^Gutter Cleaning/ }).check();
   await nextStep(page, 'Property');
   await nextStep(page, 'Contact');
   await page.locator('#name').fill('Casey Client');

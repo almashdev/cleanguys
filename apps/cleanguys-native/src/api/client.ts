@@ -50,15 +50,15 @@ export interface Ask { key: AskKey; label: string; options: Array<{ value: strin
 export type Details = Partial<Record<AskKey, string>>;
 export interface Estimate { lines: Array<{ service: string; low_cents: number; high_cents: number; covers?: string }>; low_cents: number; high_cents: number; needs: AskKey[]; later: string[]; set?: boolean }
 export interface QuoteView {
-  gift_cents?: number; gift_ok?: boolean; asked_again: boolean; day_passed: boolean; told: boolean;
+  gift_cents?: number; gift_ok?: boolean; deposit_back?: boolean; deposit_left_cents?: number; asked_again: boolean; day_passed: boolean; told: boolean;
   number: string; status: string; name: string | null; service: string; address: { line1?: string; city?: string; postal?: string } | null; open: boolean; min_date: string; chosen_date: string | null; preferred_date: string | null;
   subtotal_cents: number; rush: boolean; rush_cents: number; rush_pct: number; discount_code: string | null; discount_cents: number; discount_label: string | null; override_cents: number | null; tax_cents: number; tax_rate_bp: number;
   total_cents: number; deposit_cents: number; needs_deposit: boolean; note: string | null; expires_at: string | null; signed_at: string | null; deposit_paid_at: string | null; job_number: string | null;
   decline_reason: string | null; lines: Array<{ label: string; quantity: number; unit_cents: number; total_cents: number; kind: string }>;
   cancel: { free_hours: number; late_hours: number; mid_pct: number; late_pct: number }; updates: Array<{ label: string; at: string }>;
 }
-/** What a deposit still asks for: the part a gift card paid already is off it, as on the website. */
-export const toPay = (cents: number, gift?: number) => cents - (gift ?? 0);
+/** What a deposit still asks for: what a gift card or a part payment brought in already is off it, as on the website. */
+export const toPay = (q: Pick<QuoteView, 'deposit_cents' | 'gift_cents' | 'deposit_left_cents'>) => q.deposit_left_cents ?? q.deposit_cents - (q.gift_cents ?? 0);
 export interface InvoiceView {
   gift_cents?: number; gift_ok?: boolean;
   number: string; status: string; kind: string; amount_cents: number; left_cents: number; due_date: string | null; paid_at: string | null; job_number: string | null; service: string; date: string | null; first_name: string | null;

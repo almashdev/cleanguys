@@ -1,6 +1,12 @@
 import { expect, test } from '@playwright/test';
-import { expectAccessible, signInAs, sql, unique } from './helpers';
+import { expectAccessible, keepRates, signInAs, sql, unique } from './helpers';
 import { nextStep, picture } from './quote-form';
+
+// Every test here sets its own prices, from none at all, and the ones the site is delivered with come back after it. Windows, gutters and snow
+// have set prices since REQ-148; before, the tests that want no price only passed when another file had deleted them first.
+let giveBack = () => {};
+test.beforeEach(() => { giveBack = keepRates(); sql('delete from app.quote_rate'); });
+test.afterEach(() => giveBack());
 
 // REQ-068: several services, answers, photos, a gate code and the instant price range on the quote form.
 test('several services, answers, photos and a gate code each reach the right people only', async ({ page, browser }) => {
@@ -8,8 +14,8 @@ test('several services, answers, photos and a gate code each reach the right peo
   await page.goto('/quote');
   await expect(page.getByRole('heading', { name: 'Get Your Free Estimate' })).toHaveCount(1);
   const pic = await picture(page);
-  await page.getByLabel('Window Cleaning', { exact: true }).check();
-  await page.getByLabel('Gutter Cleaning', { exact: true }).check();
+  await page.getByRole('checkbox', { name: /^Window Cleaning/ }).check();
+  await page.getByRole('checkbox', { name: /^Gutter Cleaning/ }).check();
   await expectAccessible(page, 'quote form, work');
   await nextStep(page, 'Property');
   // only what these services need is asked
@@ -115,7 +121,7 @@ test('an Admin sets rates and the form shows a range, which stays on the request
     await expectAccessible(admin, 'instant estimate rates');
 
     await page.goto('/services/window-cleaning');
-    await expect(page.getByLabel('Window Cleaning', { exact: true })).toBeChecked();
+    await expect(page.getByRole('checkbox', { name: /^Window Cleaning/ })).toBeChecked();
     await page.getByLabel('Junk Removal', { exact: true }).check();
     await nextStep(page, 'Property');
     await expect(page.getByTestId('quote-estimate-ask')).toContainText('storeys');
@@ -140,7 +146,6 @@ test('an Admin sets rates and the form shows a range, which stays on the request
     await admin.goto(`/staff/leads/${sql(`select id from app.lead where email = '${email}'`)}`);
     await expect(admin.getByTestId('request-bits')).toContainText('$275 to $375 before HST');
   } finally {
-    sql('delete from app.quote_rate');
     await ctx.close();
   }
 });
@@ -149,23 +154,21 @@ test('an Admin sets rates and the form shows a range, which stays on the request
 test('a service with a set price goes from Book it to the quote page', async ({ page }) => {
   const email = `${unique('setprice')}@example.test`;
   sql("insert into app.quote_rate (service_slug, base_cents, medium_pct, spread_pct) values ('pressure-washing', 20000, 50, 0) on conflict (service_slug) do update set base_cents = 20000, storey_cents = null, medium_pct = 50, spread_pct = 0");
-  try {
-    await page.goto('/quote?service=pressure-washing');
-    // the link named the work, so the form starts at what sets the price
-    await expect(page.getByRole('heading', { name: 'Tell us about the property' })).toBeVisible();
-    await expect(page.getByTestId('quote-estimate-ask')).toContainText('to see a price');
-    await page.getByLabel('1,500 to 2,500 sq ft').check();
-    await expect(page.getByTestId('quote-estimate')).toContainText('Your price: $300 plus HST');
-    await expectAccessible(page, 'quote form with a set price');
-    await page.locator('#address').fill('9 Test Road'); await page.locator('#city').fill('Toronto');
-    await nextStep(page, 'Contact');
-    await page.locator('#name').fill('Sage Price'); await page.locator('#email').fill(email);
-    await page.getByRole('button', { name: 'Continue to Booking' }).click();
-    await page.waitForURL(/\/q\/[0-9a-f-]{36}$/);
-    await expect(page.getByText('$339.00').first()).toBeVisible();
-    await expect(page.getByLabel('The date you would like us to come')).toBeVisible();
-    expect(sql(`select string_agg(template, ',') from app.notification_outbox where to_address = '${email}'`)).toBe('client_quote_ready');
-  } finally { sql("delete from app.quote_rate where service_slug = 'pressure-washing'"); }
+  await page.goto('/quote?service=pressure-washing');
+  // the link named the work, so the form starts at what sets the price
+  await expect(page.getByRole('heading', { name: 'Tell us about the property' })).toBeVisible();
+  await expect(page.getByTestId('quote-estimate-ask')).toContainText('to see a price');
+  await page.getByLabel('1,500 to 2,500 sq ft').check();
+  await expect(page.getByTestId('quote-estimate')).toContainText('Your price: $300 plus HST');
+  await expectAccessible(page, 'quote form with a set price');
+  await page.locator('#address').fill('9 Test Road'); await page.locator('#city').fill('Toronto');
+  await nextStep(page, 'Contact');
+  await page.locator('#name').fill('Sage Price'); await page.locator('#email').fill(email);
+  await page.getByRole('button', { name: 'Continue to Booking' }).click();
+  await page.waitForURL(/\/q\/[0-9a-f-]{36}$/);
+  await expect(page.getByText('$339.00').first()).toBeVisible();
+  await expect(page.getByLabel('The date you would like us to come')).toBeVisible();
+  expect(sql(`select string_agg(template, ',') from app.notification_outbox where to_address = '${email}'`)).toBe('client_quote_ready');
 });
 
 test('the crew with the job reads how to get in, only while the job is open', async ({ page }) => {

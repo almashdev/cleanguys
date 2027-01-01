@@ -14,7 +14,7 @@ test('a quote request from a city page reaches staff within 2 seconds and queues
 
   await page.goto('/locations/oakville');
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Oakville');
-  await page.getByLabel('Gutter Cleaning', { exact: true }).check();
+  await page.getByRole('checkbox', { name: /^Gutter Cleaning/ }).check();
   await nextStep(page, 'Property');
   await expect(page.locator('#city')).toHaveValue('Oakville');
   await page.locator('#address').fill('12 Test Lane');
@@ -52,7 +52,7 @@ test('a quote request from a city page reaches staff within 2 seconds and queues
 test('an address outside the service area is told so in plain words and still saved as a lead', async ({ page }) => {
   const email = `${unique('far')}@example.test`;
   await page.goto('/quote');
-  await page.getByLabel('Snow Removal', { exact: true }).check();
+  await page.getByRole('checkbox', { name: /^Snow Removal/ }).check();
   await nextStep(page, 'Property');
   await page.locator('#city').fill('Ottawa');
   await nextStep(page, 'Contact');

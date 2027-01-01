@@ -86,7 +86,7 @@ select test.eq('two presses: the yes wins over the no', (select status || ':' ||
 
 -- manual payments
 select test.throws('Dispatch cannot record payments', format($$select pg_temp.d('md', 'staff_do', 'payment_manual', '{"job_id":"%s","amount":"10","method":"cash"}')$$, (select id from jb)), 'role does not include');
-select test.throws('Finance is held to its limit', format($$select pg_temp.d('mf', 'staff_do', 'payment_manual', '{"job_id":"%s","amount":"6000","method":"cash"}')$$, (select id from jb)), 'up to $5000.00');
+select test.throws('Finance is held to its limit', format($$select pg_temp.d('mf', 'staff_do', 'payment_manual', '{"job_id":"%s","amount":"6000","method":"cash","anyway":true}')$$, (select id from jb)), 'up to $5000.00');
 select test.throws('the method must be named', format($$select pg_temp.d('mf', 'staff_do', 'payment_manual', '{"job_id":"%s","amount":"10","method":"gold"}')$$, (select id from jb)), 'how the payment was made');
 
 -- extra charge, invoice, settled by hand
@@ -98,7 +98,7 @@ create temp table inv as select pg_temp.d('mf', 'staff_do', 'invoice_make', json
 select test.eq('the invoice is the balance with the charge and its tax', (select i ->> 'amount_cents' from inv), (113000 + 11300 - 28250)::text);
 select test.ok('the invoice email has its own pay link', (select vars ->> 'pay_url' like '%/invoice/%' from app.notification_outbox where template = 'client_invoice_ready' and to_address = 'nia@example.test'));
 select test.throws('one waiting invoice per job', format($$select pg_temp.d('mf', 'staff_do', 'invoice_make', '{"job_id":"%s"}')$$, (select id from jb)), 'already has an invoice');
-select pg_temp.d('mf', 'staff_do', 'payment_manual', jsonb_build_object('job_id', (select id from jb), 'amount', '970.50', 'method', 'etransfer', 'note', 'Interac reference 77'));
+select pg_temp.d('mf', 'staff_do', 'payment_manual', jsonb_build_object('job_id', (select id from jb), 'amount', '970.50', 'method', 'etransfer', 'anyway', true, 'note', 'Interac reference 77'));
 select test.eq('paid by hand in full, the invoice and the job are paid', (select i.status || '/' || j.status from public.cleanguys_invoices i join public.cleanguys_jobs j on j.id = i.job_id where i.number = (select i ->> 'number' from inv)), 'paid/paid');
 select test.eq('and the client gets the receipt', (select count(*) from app.notification_outbox where template = 'client_payment_receipt' and to_address = 'nia@example.test' and vars ->> 'what' like '%e-transfer'), 1::bigint);
 

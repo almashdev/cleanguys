@@ -21,7 +21,7 @@ function Booking({ q, token, reload }: { q: QuoteView; token: string; reload: ()
   const go = useGo(); const act = useAct(); const code = useAct(); const no = useAct();
   const [date, setDate] = useState(q.chosen_date ?? (q.preferred_date && q.preferred_date >= q.min_date ? q.preferred_date : '')); const [terms, setTerms] = useState(false);
   const [promo, setPromo] = useState(''); const [open, setOpen] = useState<'' | 'code' | 'decline'>(''); const [why, setWhy] = useState('');
-  const step = q.signed_at ? 3 : 1;
+  const step = q.signed_at ? 3 : 1; const part = q.deposit_cents - toPay(q); const other = part - (q.gift_cents ?? 0);
   return (
     <Card>
       <H2>{`Book it in ${q.deposit_cents ? 'three' : 'two'} steps`}</H2>
@@ -43,12 +43,12 @@ function Booking({ q, token, reload }: { q: QuoteView; token: string; reload: ()
           <Button title="Save the new day" busy={act.busy} onPress={() => isDay(date) && date !== q.chosen_date ? act.run(() => cl.quoteDay(token, date), reload) : act.say('Choose the new day.')} />
         </>
       ) : q.told ? (
-        <P>{`You told us the ${money(toPay(q.deposit_cents, q.gift_cents))} e-Transfer is sent. We check the bank, then book your day and email you.`}</P>
+        <P>{`You told us the ${money(toPay(q))} e-Transfer is sent. We check the bank, then book your day and email you.`}</P>
       ) : q.needs_deposit ? (
         <>
-          <P>{`Last step: the ${money(q.deposit_cents)} deposit${q.gift_cents ? `, with ${money(q.gift_cents)} already paid by gift card` : ''}. It counts toward your total; the balance is invoiced when the job is done.`}</P>
+          <P>{`Last step: the ${money(q.deposit_cents)} deposit${q.gift_cents ? `, with ${money(q.gift_cents)} already paid by gift card` : ''}${other > 0 ? `, with ${money(other)} already received` : ''}. It counts toward your total; the balance is invoiced when the job is done.`}</P>
           <Msg m={act.msg} />
-          <Button title={q.gift_cents ? `Pay the other ${money(toPay(q.deposit_cents, q.gift_cents))}` : `Pay the ${money(q.deposit_cents)} deposit`} busy={act.busy} onPress={() => act.run(() => cl.quoteDeposit(token), (d) => go('ClientPay', { token: d.pay_token }))} />
+          <Button title={part > 0 ? `Pay the other ${money(toPay(q))}` : `Pay the ${money(q.deposit_cents)} deposit`} busy={act.busy} onPress={() => act.run(() => cl.quoteDeposit(token), (d) => go('ClientPay', { token: d.pay_token }))} />
         </>
       ) : null}
       {!q.signed_at && !q.override_cents ? <>
@@ -61,6 +61,13 @@ function Booking({ q, token, reload }: { q: QuoteView; token: string; reload: ()
       </> : null}
     </Card>
   );
+}
+
+/** A booked job whose deposit was taken back: it still has to come in. */
+function DepositBack({ q, token }: { q: QuoteView; token: string }) {
+  const go = useGo(); const act = useAct(); const left = money(toPay(q));
+  if (q.told) return <P>{`You told us the ${left} e-Transfer is sent. We check the bank and email you a receipt.`}</P>;
+  return <><P>{`Your day is kept. The ${left} deposit still has to come in.`}</P><Msg m={act.msg} /><Button title={`Pay the ${left} deposit`} busy={act.busy} onPress={() => act.run(() => cl.quoteDeposit(token), (d) => go('ClientPay', { token: d.pay_token }))} /></>;
 }
 
 /** A quote that is not open: what happened, and one tap to ask for it again. */
@@ -100,7 +107,7 @@ export function ClientQuote({ token }: { token: string }) {
             {q.note ? <View style={{ padding: space.m, borderRadius: radius.inner, backgroundColor: c.surface }}><P>{q.note}</P></View> : null}
             {q.open && q.expires_at ? <P quiet>This quote is open until {dateTo(q.expires_at)}.</P> : null}
           </Card>
-          {q.status === 'accepted' ? <Card><H2>You are booked</H2><P>{`Job ${q.job_number} is booked${q.chosen_date ? ` for ${shortDay(q.chosen_date)}` : ''}. We email you the crew and the arrival window before the day.`}</P><P>Follow it, ask for changes and pay the balance in your account.</P>{q.job_number ? <Button kind="quiet" title="Open your account" onPress={() => go('ClientHome')} /> : null}</Card>
+          {q.status === 'accepted' ? <Card><H2>You are booked</H2><P>{`Job ${q.job_number} is booked${q.chosen_date ? ` for ${shortDay(q.chosen_date)}` : ''}. We email you the crew and the arrival window before the day.`}</P><P>Follow it, ask for changes and pay the balance in your account.</P>{q.deposit_back ? <DepositBack q={q} token={token} /> : null}{q.job_number ? <Button kind="quiet" title="Open your account" onPress={() => go('ClientHome')} /> : null}</Card>
             : !q.open ? <Closed q={q} token={token} reload={s.load} />
             : <Booking q={q} token={token} reload={s.load} />}
           {q.gift_ok ? <GiftUse on="quote" token={token} reload={s.load} /> : null}

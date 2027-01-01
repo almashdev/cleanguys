@@ -13,6 +13,7 @@ import { pageMeta } from '@/lib/meta';
 import { dollars } from '@/lib/money';
 import { ClientForm } from '@/features/client/ClientForm';
 import { sentETransfer, settlePayment } from '@/server/actions/client';
+import { facts } from '@/server/facts';
 import { brandName, pageBrand, privateSeo } from '@/server/partner';
 
 export const dynamic = 'force-dynamic';
@@ -41,6 +42,9 @@ export default async function PayPage({ params, searchParams }: { params: Promis
   const v = await server<View | null>('pay_view', { token_sha256: await linkTokenHash(token) });
   if (!v) notFound();
   const total = dollars(v.amount_cents);
+  const off = !setup || setup.provider === 'off';
+  // a deposit or an invoice can come by e-Transfer too, once there is an address to send it to
+  const transfer = (v.what === 'deposit' || v.what === 'invoice') && Boolean((await facts()).etransfer_email.trim());
   const back = v.back ?? (b.partner ? '/' : '/account');
   return (
     <PageShell title={f.status === 'paid' ? 'Thank you, it is paid' : v.what === 'deposit' ? 'Pay your deposit' : v.what === 'tip' ? 'Pay your tip' : v.what === 'gift' ? 'Pay for your gift card' : v.what === 'plan' ? 'Pay for your plan' : 'Pay your invoice'} intro={`${v.reason ?? v.reference}: ${total}`} trail={[['Payment']]} path="/pay" seo={b.seo}>
@@ -55,7 +59,7 @@ export default async function PayPage({ params, searchParams }: { params: Promis
           <Link href={back} className="mt-4 inline-flex min-h-12 items-center rounded-md bg-primary px-6 font-semibold text-primary-foreground">{v.what === 'deposit' ? 'Open your quote' : v.what === 'invoice' ? 'Open your invoice' : 'Go back'}</Link></div>
       ) : (
         <div className="rounded-xl border border-border bg-card p-6">
-          <h2 className="font-heading text-xl font-bold text-foreground">{(!setup || setup.provider === 'off') && v.what !== 'plan' ? 'Interac e-Transfer' : 'Card'}</h2>
+          <h2 className="font-heading text-xl font-bold text-foreground">{off && v.what !== 'plan' ? 'Interac e-Transfer' : 'Card'}</h2>
           <div className="mt-4">
             {setup?.mode === 'fake' ? <TestCard link={token} total={total} />
               : now?.checking ? <p role="status" className="text-foreground">Your payment is being checked. Please do not pay again. We email you when it is done.</p>
@@ -63,10 +67,11 @@ export default async function PayPage({ params, searchParams }: { params: Promis
               : !setup || setup.provider === 'off' ? v.what === 'plan' ? <p role="status">{COPY.plan.cardsOff}</p> : <ETransferPay reference={v.job_number ?? v.reference} amountCents={v.amount_cents} what={v.what === 'deposit' ? 'your deposit' : v.what === 'tip' ? 'your tip' : v.what === 'gift' ? 'for your gift card' : 'your invoice'} />
               : <p role="alert" className="font-semibold text-red-800">The card form could not be shown. Reload the page in a moment.</p>}
           </div>
-          {(!setup || setup.provider === 'off') && (v.what === 'deposit' || v.what === 'invoice') ? <div className="mt-6" data-testid="etransfer-sent">{v.told ? <p role="status" className="font-semibold text-emerald-800">You told us it is sent. We check the bank and email you a receipt. There is nothing more to do.</p>
+          {off ? null : <p className="mt-4 text-sm text-muted-foreground">Your card details go straight to the payment provider. {b.name} never sees or stores the card number.</p>}
+          {transfer && !off && !v.told && !now?.checking ? <div className="mt-8 border-t border-border pt-6"><h2 className="mb-3 font-heading text-xl font-bold text-foreground">Or send an Interac e-Transfer</h2><ETransferPay also reference={v.job_number ?? v.reference} amountCents={v.amount_cents} what="" /></div> : null}
+          {transfer && !now?.checking ? <div className="mt-6" data-testid="etransfer-sent">{v.told ? <p role="status" className="font-semibold text-emerald-800">You told us it is sent. We check the bank and email you a receipt. There is nothing more to do.</p>
             : <ClientForm action={sentETransfer} label="I sent the e-Transfer" tone="quiet" hidden={{ link: token }} />}</div> : null}
           {v.what === 'plan' ? <p className="mt-4 text-sm text-foreground" data-testid="plan-terms">This card is kept by the payment provider and charged {total} each month until you stop Pro on My site. Months already paid are not refunded.</p> : null}
-          {!setup || setup.provider === 'off' ? null : <p className="mt-4 text-sm text-muted-foreground">Your card details go straight to the payment provider. {b.name} never sees or stores the card number.</p>}
         </div>
       )}
     </PageShell>
