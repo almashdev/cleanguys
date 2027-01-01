@@ -20,12 +20,13 @@ export async function hands({ kind, id, demo, out, people, photo, sim, duo, open
   /** Runs the steps and reads what each page said: a page that did not open is a fault although it was drawn. */
   function finger(...steps) {
     const r = xcode('test-without-building', ['-only-testing:Hand/Hand/testSteps'], { TEST_RUNNER_OUT: OUT, TEST_RUNNER_STEPS: JSON.stringify(steps.map((s) => s.map(String))) }); console.log(said(r));
-    const shots = steps.flatMap(([verb, a, , name]) => verb === 'shot' || verb === 'stroke' ? [a] : verb === 'type' ? [`${name}-keyboard`, `${name}-typed`] : verb === 'photo' ? [`${a}-picker`, `${a}-chosen`, `${a}-sending`] : []);
+    const shots = steps.flatMap(([verb, a, , name]) => verb === 'shot' || verb === 'stroke' ? [a] : verb === 'type' ? [`${name}-keyboard`, `${name}-typed`] : verb === 'photo' ? [`${a}-picker`, `${a}-chosen`, `${a}-sending`] : verb === 'picker' ? [`${a}-picker`] : verb === 'add' ? [`${a}-chosen`, `${a}-sending`] : []);
     for (const s of shots) {
       if (!existsSync(join(OUT, `${s}.png`))) continue; pictures.push(s); if (wide) spawnSync('sips', ['-r', '90', join(OUT, `${s}.png`)]); const txt = join(OUT, `${s}.txt`);
       const bad = existsSync(txt) && readFileSync(txt, 'utf8').split('\n').find((l) => WRONG.test(l)); if (bad) fault(`${s} says "${bad.trim().slice(0, 160)}"`); else rmSync(txt, { force: true });
     }
     if (r.status !== 0) throw new Error(said(r).split('\n').filter((l) => l.includes('error:')).join(' ') || 'the finger did not run');
+    return said(r);
   }
   const step = async (name, run) => { if (only.length && !only.includes(name)) return; try { await run(); } catch (e) { fault(`${name}: ${String(e.stderr || e.message).trim().slice(0, 1200)}`); await picture(`${name.replace(/\W+/g, '-')}-stopped`); } };
   const dress = async (look) => { sim('ui', id, 'appearance', look); await sleep(1500); };
@@ -33,8 +34,9 @@ export async function hands({ kind, id, demo, out, people, photo, sim, duo, open
 
   execFileSync('xcodegen', ['-q'], { cwd: HERE }); const built = xcode('build-for-testing', []);
   if (built.status !== 0) { fault(`the finger did not build: ${said(built)}`); return; }
-  // the finger counts points as on an upright screen: a photo and a stroke are touched by their points, so the Duo stands upright for them
-  if (kind === 'duo') { duo('open', '--duration', 1); await sleep(2000); duo('rotate', 'portrait'); await sleep(1500); }
+  // Apple's finger presses a named button on the open Duo, but a touch by its points goes to the closed screen: duoctl makes those
+  if (kind === 'duo') { duo('open', '--duration', 1); await sleep(2000); duo('rotate', 'landscape'); await sleep(1500); wide = true; }
+  const points = (text) => { const m = /SEEN AT ([-\d. ]+)/.exec(text); if (!m) throw new Error('the finger did not say where it stands'); return m[1].trim().split(' ').map(Number); };
   await step('photo', async () => {
     const stored = async () => {
       const { store } = await (await fetch(`${demo}/__person?who=crew`)).json();
@@ -44,7 +46,9 @@ export async function hands({ kind, id, demo, out, people, photo, sim, duo, open
     const before = await stored(); await become('crew');
     try { sim('addmedia', id, photo); } catch { console.log('photo: simctl could not add ours, one of the phone\'s own sample photos is sent'); }
     spawnSync('xcrun', ['simctl', 'privacy', id, 'grant', 'photos', 'ca.cleanguys.app']); await become('crew');
-    await open(crewJob); finger(['press', 'Add before photos'], ['photo', 'photo']);
+    await open(crewJob);
+    if (kind !== 'duo') finger(['press', 'Add before photos'], ['photo', 'photo']);
+    else { duo('tap', ...points(finger(['press', 'Add before photos'], ['picker', 'photo']))); await sleep(2000); finger(['add', 'photo']); }
     let now = before; for (let i = 0; i < 30 && now === before; i++) { await sleep(2000); now = await stored(); }
     if (now !== before + 1) throw new Error(`the site holds ${now} photos of the job, before it was ${before}: the photo was not stored`);
     console.log(`photo: stored, the job has ${now} photos (it had ${before})`);
@@ -56,12 +60,17 @@ export async function hands({ kind, id, demo, out, people, photo, sim, duo, open
     const { data: r = {} } = await (await fetch(`${SITE}/client/quote/${quote}/accept`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ date: day, terms: true }) })).json();
     if (!r.sign_token) throw new Error(`no agreement to sign: ${JSON.stringify(r).slice(0, 200)}`);
     await become('client'); await open(`sign/${r.sign_token}`);
-    finger(['stroke', 'sign-up', 0.2, 0.9, 0.2, 0.1], ['stroke', 'sign-down', 0.4, 0.1, 0.4, 0.9], ['stroke', 'sign-sideways', 0.15, 0.5, 0.9, 0.5],
-      ['type', 'Type your full name to sign', 'Nia Test', 'sign-name'], ['enter'], ['press', 'I agree to sign'], ['shot', 'sign-ready'], ['press', 'Sign the agreement'], ['wait', 4], ['shot', 'sign-done']);
+    const strokes = [['sign-up', 0.2, 0.9, 0.2, 0.1], ['sign-down', 0.4, 0.1, 0.4, 0.9], ['sign-sideways', 0.15, 0.5, 0.9, 0.5]];
+    const name = [['type', 'Type your full name to sign', 'Nia Test', 'sign-name'], ['enter'], ['press', 'I agree to sign']]; const sign = [['shot', 'sign-ready'], ['press', 'Sign the agreement'], ['wait', 4], ['shot', 'sign-done']];
+    if (kind !== 'duo') finger(...strokes.map((l) => ['stroke', ...l]), ...name, ...sign);
+    else { // the name first: pressing its box brings the page down to the signature, whose box is the 160 points over its Clear button
+      const [x, top, w] = points(finger(...name, ['where', 'Clear the signature'])); const y = top - 168;
+      for (const [, a, b, c, d] of strokes) { duo('swipe', x + w * a, y + 160 * b, x + w * c, y + 160 * d, '--duration', 0.5); await sleep(1500); }
+      finger(...sign);
+    }
     const { data: held = {} } = await (await fetch(`${SITE}/client/sign/${r.sign_token}`)).json(); console.log(`signature: the site says ${held.status}`);
     if (held.status !== 'signed') throw new Error(`the site holds the agreement as "${held.status}"`);
   });
-  if (kind === 'duo') { duo('rotate', 'landscape'); await sleep(1500); wide = true; }
   for (const tone of ['light', 'dark']) {
     await dress(tone);
     await step(`form ${tone}`, async () => { await become('client'); await open('account/request'); finger(['type', 'Notes (optional)', 'The gate is on the left side', `form-${tone}`]); });
