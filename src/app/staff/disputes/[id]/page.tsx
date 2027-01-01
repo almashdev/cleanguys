@@ -1,3 +1,4 @@
+import { stop } from '@almash/kit/time';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ActionForm } from '@/features/staff/ActionForm';
@@ -56,7 +57,7 @@ export default async function DisputePage({ params }: { params: Promise<{ id: st
         <Card title="1. The client and the agreement">
           <p className="text-sm">{p.client?.name ?? 'Client'} · {p.client?.email} · {p.client?.phone ? phoneDisplay(p.client.phone) : 'no phone'}</p>
           {p.request ? <p className="text-sm">Quote request {p.request.number}, sent {when(p.request.created_at)}{p.request.source ? ` (came from ${p.request.source})` : ''}.</p> : null}
-          {p.quote ? <p className="text-sm">Quote {p.quote.number} for {dollars(p.quote.total_cents)}{p.quote.signed_at ? `, signed ${when(p.quote.signed_at)}` : ', not signed'}{p.quote.deposit_paid_at ? `; deposit ${dollars(p.quote.deposit_cents)} paid ${when(p.quote.deposit_paid_at)}` : ''}.</p> : <Empty>No quote on this job.</Empty>}
+          {p.quote ? <p className="text-sm">Quote {p.quote.number} for {dollars(p.quote.total_cents)}{p.quote.signed_at ? `, signed ${when(p.quote.signed_at)}` : ', not signed'}{p.quote.deposit_paid_at ? `; deposit ${dollars(p.quote.deposit_cents)} paid ${stop(when(p.quote.deposit_paid_at))}` : '.'}</p> : <Empty>No quote on this job.</Empty>}
           <H>Signing proof</H>
           {p.signatures.length ? <ul className="mt-1 space-y-1 text-sm">{p.signatures.map((s, i) => <li key={i} className="[overflow-wrap:anywhere]">{when(s.signed_at)} · {s.name ?? 'signed'} ({s.method}) · network address {s.ip ?? 'not kept'} · {s.device ?? 'device not kept'} · document fingerprint {s.content_sha256.slice(0, 16)}</li>)}</ul> : <Empty>No signature on file.</Empty>}
           <H>What was agreed</H>
@@ -64,7 +65,7 @@ export default async function DisputePage({ params }: { params: Promise<{ id: st
           <p className="mt-2 text-sm">Earlier jobs for this client: {p.history.jobs}, paid in full: {p.history.paid}.</p>
         </Card>
         <Card title="2. The work">
-          <p className="text-sm">{j.service} at {[j.address?.line1, j.address?.city, j.address?.postal].filter(Boolean).join(', ') || 'no address'} on {j.date ?? 'no date'}{j.crew ? `, by ${j.crew}` : ''}{j.done_at ? `; marked done ${when(j.done_at)}` : ''}. Status: {j.status.replace(/_/g, ' ')}.</p>
+          <p className="text-sm">{j.service} at {[j.address?.line1, j.address?.city, j.address?.postal].filter(Boolean).join(', ') || 'no address'} on {j.date ?? 'no date'}{j.crew ? `, by ${j.crew}` : ''}{j.done_at ? `; marked done ${stop(when(j.done_at))}` : '.'} Status: {j.status.replace(/_/g, ' ')}.</p>
           <H>Clock record</H>
           {p.clock.length ? <ul className="mt-1 space-y-1 text-sm">{p.clock.map((t, i) => <li key={i}>In {when(t.in)}{t.place_in ? ' (at the place)' : ''} · out {t.out ? when(t.out) : 'open'}{t.place_out ? ' (at the place)' : ''}{t.minutes ? ` · ${t.minutes} minutes` : ''}</li>)}</ul> : <Empty>No clock record.</Empty>}
           <H>Photos ({p.photos.length})</H>

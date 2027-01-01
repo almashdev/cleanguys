@@ -1,3 +1,4 @@
+import { stop } from '@almash/kit/time';
 import Link from 'next/link';
 import { ActionForm } from '@/features/staff/ActionForm';
 import { FileForm } from '@/features/staff/FileForm';
@@ -35,7 +36,7 @@ export default async function CompanyDocuments() {
           {d.rows.map((r) => (
             <li key={r.id} className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4">
               <p className="font-semibold text-slate-900">{r.title} <span className="text-sm font-normal text-slate-700">({label(r.kind)})</span> {r.archived ? <Pill value="archived" /> : null}</p>
-              <p className="text-sm text-slate-800">{r.version === 0 || !r.current ? 'No file yet.' : <>Version {r.version}, added {when(r.current.created_at)}. <Link href={`/staff/company-documents/file/${r.current.id}`} className="underline">Download</Link></>}
+              <p className="text-sm text-slate-800">{r.version === 0 || !r.current ? 'No file yet.' : <>Version {r.version}, added {stop(when(r.current.created_at))} <Link href={`/staff/company-documents/file/${r.current.id}`} className="underline">Download</Link></>}
                 {r.expires_on ? <> Ends {r.expires_on}{r.days_left !== null && r.days_left <= 30 ? <strong className="text-red-800">{r.days_left < 0 ? ` (ended ${-r.days_left} days ago)` : r.days_left === 0 ? ' (today)' : ` (${r.days_left} days left)`}</strong> : null}.</> : null}
                 {r.notes ? <> {r.notes}</> : null}</p>
               {!r.archived ? <FileForm action={addCompanyDocumentFile} label="Add as new version" hidden={{ document: r.id }} /> : null}

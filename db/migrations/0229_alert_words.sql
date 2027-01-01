@@ -1,4 +1,4 @@
--- 0228_alert_words: every alert and To do reads as a person would write it (platform REQ-156). See docs/changes.
+-- 0229_alert_words: every alert and To do reads as a person would write it (platform REQ-156). See docs/changes.
 create function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) returns void
 language plpgsql as $$
 declare
@@ -37,4 +37,4 @@ select pg_temp.patch_fn('app.job_change_ask(jsonb)'::regprocedure, $o$c.hours ||
 select pg_temp.patch_fn('app.job_change_ask(jsonb)'::regprocedure, $o$'hours', c.hours)$o$, $n$'hours', trim_scale(c.hours))$n$);
 select pg_temp.patch_fn('app.job_change_ask(jsonb)'::regprocedure, $o$'hours', c.hours, 'note'$o$, $n$'hours', trim_scale(c.hours), 'note'$n$);
 
-update app.schema_marker set version = 228, applied_at = now();
+update app.schema_marker set version = 229, applied_at = now();

@@ -1,3 +1,4 @@
+import { stop } from '@almash/kit/time';
 import Image from 'next/image';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -44,7 +45,7 @@ export default async function SubJob({ params }: { params: Promise<{ id: string 
       <div className="space-y-6">
         {!j.mine ? (
           <Card title="The offer">
-            <p className="text-sm">Payout <span className="font-semibold">{dollars(j.offer_payout_cents)}</span> · {j.mode === 'assigned' ? 'offered to your company' : 'the first company to accept takes it'} · open until {when(j.expires_at)}.</p>
+            <p className="text-sm">Payout <span className="font-semibold">{dollars(j.offer_payout_cents)}</span> · {j.mode === 'assigned' ? 'offered to your company' : 'the first company to accept takes it'} · open until {stop(when(j.expires_at))}</p>
             <p className="mt-2 text-sm text-slate-700">The full address and the client's first name show once you accept.</p>
             {j.checklist.length ? <><h3 className="mt-4 text-sm font-bold">What the job needs</h3><ul className="mt-1 list-disc space-y-1 pl-5 text-sm">{j.checklist.map((c, i) => <li key={i}>{c}</li>)}</ul></> : null}
             <div className="mt-4 flex flex-wrap gap-4">
