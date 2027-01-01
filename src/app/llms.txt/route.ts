@@ -1,4 +1,6 @@
 import { llmsTxt } from '@almash/kit/seo';
+import { answerLinks } from '@almash/kit/answers';
+import { ANSWERS } from '@/lib/answers';
 import { HOME_FAQ } from '@/lib/faq';
 import { locations } from '@/lib/locations';
 import { PAGES } from '@/lib/pages';
@@ -14,6 +16,7 @@ export async function GET() {
     name: f.business_name, url: env.siteOrigin, tagline: f.tagline, summary: PAGES.home.description, phone: phoneDisplay(f.support_phone), email: f.support_email, hours: f.hours_line,
     serviceArea: `Toronto and the Greater Toronto Area: ${locations.map((l) => l.city).join(', ')}`,
     sections: [
+      answerLinks(ANSWERS),
       { title: 'Services', links: services.map((s) => ({ name: s.name, path: `/services/${s.slug}`, note: s.description })) },
       { title: 'Areas', links: locations.map((l) => ({ name: `Exterior services in ${l.city}`, path: `/locations/${l.slug}` })) },
       { title: 'Company', links: [PAGES.about, PAGES.commercial, PAGES.quote, PAGES.contact, PAGES.faq, PAGES.careers].map((p) => ({ name: p.label, path: p.path, note: p.description })) }
