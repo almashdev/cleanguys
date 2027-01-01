@@ -51,7 +51,7 @@ export function AdminAcademy() {
             detail={`${p.role} · passed ${p.passed} of ${p.total} · ${p.attempts} attempts${p.last_at ? ` · last try ${isoDay(p.last_at)}` : ''}`} />)}
         </Section>
         <Section title="Paths" i={2}>
-          {d.paths.length === 0 ? <P quiet>No path yet. Paths come from docs/academy/paths.json.</P> : d.paths.map((p) => <Row key={p.code} title={p.title}
+          {d.paths.length === 0 ? <P quiet>No path yet. Paths come with each release.</P> : d.paths.map((p) => <Row key={p.code} title={p.title}
             detail={`for ${p.roles.join(', ')}: ${p.sections.length ? p.sections.join(', ') : 'no sections yet'}`} />)}
         </Section>
         {d.sections.map((s, i) => (
