@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { expectAccessible, lastSignInLink, noOverflow, signInAs, signInClient, sql, unique } from './helpers';
 
-// 0226 (REQ-150) at 375 and 1440 with axe: a problem while the crew is at work, a new device, the chat's name, Unanswered, and a job paid twice.
+// 0227 (REQ-150) at 375 and 1440 with axe: a problem while the crew is at work, a new device, the chat's name, Unanswered, and a job paid twice.
 test('a client reports a problem while the crew is at work, and the desk sees who waits and what was paid twice', async ({ page, browser }) => {
   test.setTimeout(120_000);
   const tag = unique('gap'), email = `${tag}@example.test`;
@@ -30,6 +30,15 @@ test('a client reports a problem while the crew is at work, and the desk sees wh
   const chat = await page.evaluate(async () => (await (await fetch('/api/chat', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action: 'open', page: '/account', name: 'Somebody', email: 'x@example.test' }) })).json()) as { token: string });
   expect(sql(`select name || ':' || email from app.chat_conversation where token = '${chat.token}'`)).toBe(`Dana ${tag}:${email}`);
 
+  // the browser holds the chat; the client signs out: the key is gone, and it opens nothing for whoever has it
+  const ask = (body: object) => page.evaluate(async (b) => (await (await fetch('/api/chat', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) })).json()) as { ok: boolean }, body);
+  expect((await ask({ action: 'poll', token: chat.token })).ok).toBe(true);
+  await page.evaluate((t) => localStorage.setItem('ak_chat', t), chat.token);
+  if (page.viewportSize()!.width < 1024) await page.getByRole('button', { name: 'Menu' }).filter({ visible: true }).click();
+  await page.getByRole('button', { name: 'Sign out' }).filter({ visible: true }).click(); await page.waitForURL('**/account/login');
+  expect(await page.evaluate(() => localStorage.getItem('ak_chat'))).toBeNull();
+  for (const action of ['poll', 'send', 'contact']) expect((await ask({ action, token: chat.token, text: 'Hi', email: 'next@example.test' })).ok).toBe(false);
+
   // another browser is a new device
   for (let n = 0; n < 2; n++) {
     const other = await browser.newContext(); const p = await other.newPage();
@@ -48,7 +57,13 @@ test('a client reports a problem while the crew is at work, and the desk sees wh
   await finance.getByRole('link', { name: new RegExp(`too much was paid on ${number}`) }).or(finance.getByText(`$113 too much was paid on ${number}`)).or(finance.getByText(`$113.00 too much was paid on ${number}`)).first().waitFor();
   await finance.goto(`/staff/jobs/${job}`);
   await expect(finance.getByTestId('hand-back')).toContainText('Too much was paid');
-  await finance.getByRole('button', { name: /^I gave back \$113/ }).click();
+  await finance.getByLabel('Kept for a next job ($)').fill('13');
+  await finance.getByLabel('What the client agreed to').fill('Keeps it for the spring visit');
+  await expectAccessible(finance, 'a job paid twice'); await noOverflow(finance);
+  await finance.screenshot({ path: test.info().outputPath('paid-twice.png'), fullPage: true });
+  await finance.getByRole('button', { name: 'Keep it as credit' }).click();
+  await expect(finance.getByTestId('kept')).toContainText('kept as credit');
+  await finance.getByRole('button', { name: /^I gave back \$100/ }).click();
   await expect.poll(() => sql(`select count(*) from app.todo where job_id = '${job}' and kind = 'paid_over' and done_at is null`)).toBe('0');
 
   const dctx = await browser.newContext({ viewport: page.viewportSize()! });

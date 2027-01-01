@@ -4,7 +4,7 @@ import type { ReleaseNote } from '@almash/kit/whatsnew';
 export const STAFF_NOTES: ReleaseNote[] = [
   { release: 'p2027-01-01-gaps', date: '2027-01-01', summary: 'You see it when a job is paid twice, and when something is wrong during a job.',
     items: [
-      'Finance: a To do says when more came in than a job costs. Refund it on the job, or press I gave back. It closes by itself.',
+      'Finance: a To do says when more came in than a job costs. Refund it on the job, press I gave back, or Keep it as credit. It closes by itself.',
       'Dispatch: a client can report a problem while the crew is at work. Call the client within 15 minutes. The crew is told too.',
       'Sales and Dispatch: Unanswered also lists live chats and problems on jobs. Texts and calls are in the hub.',
       'A message to a client with somebody else\'s email address or phone number in it is not sent. The page says what to take out.',

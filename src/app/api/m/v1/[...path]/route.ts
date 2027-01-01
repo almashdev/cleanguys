@@ -95,6 +95,7 @@ async function handle(req: Request, path: string[]): Promise<Response> {
         const s = tokenClient(); if (!s) return fail('Sign-in is not available right now.', 'refused', 503);
         const { data, error } = await s.auth.signInWithPassword({ email: b.v.email, password: b.v.password });
         if (error || !data.session) return fail('That email and password do not match. Try again, or get a code by email.', 'auth', 401);
+        await server('client_signed_in', { email: data.user?.email ?? b.v.email, ...appDevice((body as { device?: unknown })?.device) }).catch(() => undefined);   // a phone we have not seen is told by email
         return done(appTokens(data.session));
       }
       case 'POST /auth/refresh': {

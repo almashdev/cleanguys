@@ -9,7 +9,7 @@ import { hhmm } from '@/lib/clock';
 import { dollars, longDay } from '@/lib/money';
 import { Anyway, PaidHow, WhichInvoice } from '@/features/staff/pay-fields';
 import { PutRight } from '@/features/staff/PutRight';
-import { declineETransfer, addFee, decideClaim, openClaim, openDispute, overrideEvidence, removeFee, addCharge, addJobNote, gaveBack, tellJob, recordTip, answerChange, proposeDate, withdrawDate, askRefund, cancelJobStaff, makeInvoice, recordPayment, repeatJob, scheduleJob, setSeries } from '@/server/actions/staff';
+import { declineETransfer, addFee, decideClaim, openClaim, openDispute, overrideEvidence, removeFee, addCharge, addJobNote, gaveBack, keepCredit, tellJob, recordTip, answerChange, proposeDate, withdrawDate, askRefund, cancelJobStaff, makeInvoice, recordPayment, repeatJob, scheduleJob, setSeries } from '@/server/actions/staff';
 import { requireStaff } from '@/server/session';
 import { staffTierLine, type RewardStatus } from '@/features/client/rewards';
 import { TellClient } from '@/features/staff/TellClient';
@@ -33,7 +33,7 @@ interface Job {
       evidence: { photos: number; photos_needed: number; how: string; missing: string[]; items: Array<{ id: string; kind: string; key: string | null; note: string | null }> } | null }>;
     invoices: Array<{ id: string; number: string; amount_cents: number; status: string; due_date: string | null; token: string }>; refunds: Array<{ id: string; amount_cents: number; reason: string; status: string; asked_by: string; error: string | null }> };
   cancel: { fee_cents: number; refund_cents: number; paid_cents: number }; refund_limit_cents: number; manual_limit_cents: number | null;
-  to_invoice_cents: number; hand_back_cents: number; not_emailed: boolean; history: Array<{ summary: string; at: string }>;
+  to_invoice_cents: number; hand_back_cents: number; over_cents: number; kept: Array<{ cents: number; note: string; at: string }>; not_emailed: boolean; history: Array<{ summary: string; at: string }>;
   weather: { why: string; summary: string | null; next: string | null } | null;
   ready: ReadyLine[] | null; clash: string | null; free: Array<{ id: string; name: string; why: string | null; next: { date: string; start: string } | null }> | null;
   notes_crew: Array<{ body: string; at: string; by: string | null; crew: boolean }>; clock: Array<{ in: string; out: string | null; minutes: number | null; at_in: boolean; at_out: boolean }>;
@@ -141,8 +141,13 @@ export default async function JobPage({ params, searchParams }: { params: Promis
             {j.money.invoices.length ? <ul className="mt-1 space-y-1 text-sm">{j.money.invoices.map((i) => <li key={i.id}>{i.number} · {dollars(i.amount_cents)} · <Pill value={i.status} />{i.due_date ? ` · due ${longDay(i.due_date)}` : ''} · <a className="underline" href={`/invoice/${i.token}`}>client page</a></li>)}</ul> : <Empty>No invoice yet.</Empty>}
             {j.money.charges.length ? <><h3 className="mt-4 text-sm font-bold">Price changes</h3><ul className="mt-1 space-y-1 text-sm">{j.money.charges.map((c) => <li key={c.id}>{c.label} · {c.amount_cents < 0 ? `minus ${dollars(-c.amount_cents)} and ${dollars(-c.tax_cents)} HST` : `${dollars(c.amount_cents)} plus ${dollars(c.tax_cents)} HST`}{c.invoiced ? ' · invoiced' : ''}{c.emailed ? '' : ' · not emailed'}{c.evidence_status === 'needs_evidence' ? ' · blocked: waiting for evidence' : c.evidence_status === 'overridden' ? ' · evidence overridden by an Admin' : ''}</li>)}</ul></> : null}
             {j.money.refunds.length ? <><h3 className="mt-4 text-sm font-bold">Refunds</h3><ul className="mt-1 space-y-1 text-sm">{j.money.refunds.map((r) => <li key={r.id}>{dollars(r.amount_cents)} · {r.reason} · {r.asked_by} · <Pill value={r.status} />{r.error ? ` · ${r.error}` : ''}</li>)}</ul></> : null}
+            {j.kept.length ? <ul className="mt-4 space-y-1 text-sm" data-testid="kept">{j.kept.map((k) => <li key={k.at}>{dollars(k.cents)} kept as credit · {k.note} · {when(k.at)}</li>)}</ul> : null}
             <div className="mt-6 space-y-5">
               {j.hand_back_cents > 0 && can('finance') ? <div className="rounded-md border border-amber-300 bg-amber-50 p-3" data-testid="hand-back"><p className="mb-2 text-sm text-amber-950">Too much was paid, or the price went down after a payment by hand. Send {dollars(j.hand_back_cents)} back by e-Transfer or cash, then record it here.</p><ActionForm action={gaveBack} label={`I gave back ${dollars(j.hand_back_cents)}`} hidden={{ job_id: j.id, amount: (j.hand_back_cents / 100).toFixed(2) }} /></div> : null}
+              {j.over_cents > 0 && can('finance') ? <ActionForm action={keepCredit} label="Keep it as credit" tone="quiet" hidden={{ job_id: j.id }}>
+                <label className="text-sm font-semibold">Kept for a next job ($)<input name="amount" inputMode="decimal" defaultValue={(j.over_cents / 100).toFixed(2)} className={`${input} w-28`} /></label>
+                <label className="text-sm font-semibold">What the client agreed to<input name="note" maxLength={300} className={`${input} w-64 max-w-full`} /></label>
+              </ActionForm> : null}
               {j.status !== 'cancelled' && can('dispatch', 'finance') && j.to_invoice_cents > 0 ? <ActionForm action={makeInvoice} label={`Invoice the ${dollars(j.to_invoice_cents)} left`} hidden={{ job_id: j.id }} /> : null}
               {j.status !== 'cancelled' && can('dispatch', 'finance') ? (
                 <ActionForm action={addCharge} label="Change the price" tone="quiet" hidden={{ job_id: j.id }}>

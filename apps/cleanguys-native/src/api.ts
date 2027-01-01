@@ -58,10 +58,10 @@ export function createApi(base: string, build: number, store: TokenStore, f: Fet
     const proof = attest ? await attest(JSON.stringify(body ?? {}), ask).catch(() => null) : null;
     return proof ? { 'x-attest': JSON.stringify(proof) } : undefined;
   }
-  /** A signed-in client opens the chat as themselves: the site reads their name from the sign-in. */
+  /** A signed-in client chats as themselves: their chat answers only to their sign-in. */
   async function asClient(): Promise<Record<string, string>> { const t = await token('client').catch(() => null); return t ? { authorization: `Bearer ${t}` } : {}; }
   async function call<T>(who: Who, method: 'GET' | 'POST', path: string, body?: unknown, /** a save that may be sent twice: the same key is the same save */ key?: string): Promise<Answer<T>> {
-    const header = who === 'public' && method === 'POST' && ATTEST_PATHS.includes(path) ? { ...(await proofHeader(body)), ...(path === '/chat/open' ? await asClient() : {}) } : key ? { 'idempotency-key': key } : undefined;
+    const header = who === 'public' && method === 'POST' && (path === '/chat' || ATTEST_PATHS.includes(path)) ? { ...(path === '/chat' ? {} : await proofHeader(body)), ...(path.startsWith('/chat') ? await asClient() : {}) } : key ? { 'idempotency-key': key } : undefined;
     const token = who === 'public' ? null : await store.get(who);
     const r = await once<T>(token, method, path, body, header);
     // a client token that ran out is renewed once, then the call is tried again
@@ -82,7 +82,7 @@ export function createApi(base: string, build: number, store: TokenStore, f: Fet
     /** The typed call every portal slice builds on: src/api/<slice>.ts wraps it with its own routes. */
     call, token,
     meta: () => call<Meta>('public', 'GET', '/meta'),
-    signIn: (email: string, password: string) => call<Tokens>('public', 'POST', '/auth/sign-in', { email, password }),
+    signIn: (email: string, password: string, device?: string) => call<Tokens>('public', 'POST', '/auth/sign-in', { email, password, device }),
     refresh: (refresh_token: string) => call<Tokens>('public', 'POST', '/auth/refresh', { refresh_token }),
     crewBegin: (email: string) => call<{ message: string }>('public', 'POST', '/auth/crew/begin', { email }),
     crewFinish: (token: string, device?: string) => call<{ token: string; expires_in_days: number }>('public', 'POST', '/auth/crew/finish', { token, device }),

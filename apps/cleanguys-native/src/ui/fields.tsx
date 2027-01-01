@@ -79,8 +79,8 @@ export function PickField({ label, value, options, onChange, empty = 'Choose' }:
 function Arrow({ name, word, off, onPress }: { name: IconName; word: string; off?: boolean; onPress: () => void }) {
   return <Pressy label={word} disabled={off} onPress={onPress}><View style={{ width: HIT, height: HIT, alignItems: 'center', justifyContent: 'center', opacity: off ? 0.3 : 1 }}><Icon name={name} /></View></Pressy>;
 }
-/** A day, kept as 2026-12-04 and chosen on a calendar. `min` is the first day that can be chosen; `optional` adds a way to clear it. */
-export function DateField({ label, value, onChange, min, optional, empty = 'Choose a day' }: { label: string; value: string; onChange: (v: string) => void; min?: string; optional?: boolean; empty?: string }) {
+/** A day, kept as 2026-12-04 and chosen on a calendar. `min` is the first day that can be chosen; `optional` adds a way to clear it, `far` a step of a whole year. */
+export function DateField({ label, value, onChange, min, optional, far, empty = 'Choose a day' }: { label: string; value: string; onChange: (v: string) => void; min?: string; optional?: boolean; far?: boolean; empty?: string }) {
   const { c } = useTheme();
   const [open, setOpen] = useState(false); const today = torontoToday();
   const ok = /^\d{4}-\d{2}-\d{2}$/.test(value);
@@ -114,6 +114,7 @@ export function DateField({ label, value, onChange, min, optional, empty = 'Choo
             })}
           </View>
         ))}
+        {far ? <Button kind="quiet" title="A year later" onPress={() => setMonth(shiftMonth(m, 12))} /> : null}
         {optional && value ? <Button kind="quiet" title="No day" onPress={() => { onChange(''); setOpen(false); }} /> : null}
       </ScrollSheet>
     </>

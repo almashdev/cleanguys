@@ -125,7 +125,7 @@
 
 ### Six gaps closed: paid twice, a problem during the job, new device, contact details, waiting people, chat name (platform REQ-150)
 - Status: in progress
-- Proof: db/migrations/0226_gaps_jan1.sql (job_paid_over, job_running, sign_in_seen, contact_out_error, unanswered_list, chat_open), src/server/sign-in-device.ts, src/server/chat.ts, src/features/client/after/JobMore.tsx, src/app/staff/unanswered/page.tsx, apps/cleanguys-native/src/screens/client/JobMore.tsx
+- Proof: db/migrations/0227_gaps_jan1.sql (job_paid_over, job_running, sign_in_seen, contact_out_error, unanswered_list, chat_open, chat_mine, paid_over_keep_add), src/server/sign-in-device.ts, src/server/chat.ts, src/features/client/after/JobMore.tsx, src/app/staff/unanswered/page.tsx, apps/cleanguys-native/src/screens/client/JobMore.tsx
 - Test: db/tests/99_zzzzzzzzzzzzzzzzzzzzzzzzzzz_gaps_jan1.sql, src/server/chat-client.test.ts, src/emails/templates.test.ts
 - Asked: Jan 1 2027 (through the coordinator)
 - Rule: money that came in twice only makes a To do for Finance; nothing is sent by itself. The crew never gets the client's own words. A sign-in is never stopped by the check of the device. An empty setting refuses no words.

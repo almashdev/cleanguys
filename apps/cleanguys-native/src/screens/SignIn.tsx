@@ -22,7 +22,7 @@ function PasswordSignIn({ onDone, back }: { onDone: () => void; back: () => void
   async function go() {
     const missing = [...(email.trim() ? [] : ['your email address']), ...(password ? [] : ['your password'])];
     if (missing.length) { setErr(`Add ${missing.join(' and ')}.`); return; }
-    setBusy(true); setErr(null); const r = await api.signIn(email.trim(), password); setBusy(false);
+    setBusy(true); setErr(null); const r = await api.signIn(email.trim(), password, await visitorId()); setBusy(false);
     if (!r.ok) { setErr(r.error); return; }
     await saveClient(r.data); success(); onDone();
   }

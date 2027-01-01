@@ -5,9 +5,12 @@ import XCTest
 //   wait SECONDS
 //   tap LABEL, press LABEL       a button that stands still, a button further down the page
 //   type FIELD WORDS NAME        words in a field: a picture with the keyboard up and one with the words; the keyboard must not cover it
+//   holds FIELD WORDS NAME       the field still has exactly these words
 //   enter                        the return key
 //   stroke NAME X Y X2 Y2        a line in the signature box, in parts of the box; the page must stand still
 //   photo NAME                   the first photo in the phone's own picker
+//   picker NAME, add NAME        the two halves of it, for a phone that hands.mjs touches itself in between (the iPhone Duo)
+//   where LABEL                  says where a button stands
 @MainActor final class Hand: XCTestCase {
   private let app = XCUIApplication(bundleIdentifier: "ca.cleanguys.app")
   private let env = ProcessInfo.processInfo.environment
@@ -55,7 +58,7 @@ import XCTest
     for letter in words { app.typeText(String(letter)) }; wait(1.5); shot("\(name)-typed")
     let now = field(label), said = now.value as? String ?? ""
     print("SEEN \(name): field \(now.frame), keyboard \(keys.frame), words \(said)")
-    XCTAssertTrue(said.contains(words), "\(name): the words are not in the field")
+    XCTAssertEqual(said, words, "\(name): the words are not in the field")
     XCTAssertLessThanOrEqual(now.frame.maxY, keys.frame.minY + 1, "\(name): the keyboard covers the field")
   }
   private func stroke(_ name: String, _ p: [CGFloat]) {
@@ -64,23 +67,27 @@ import XCTest
     XCTAssertTrue(under.exists, "\(name): the page went away under the stroke")
     XCTAssertEqual(under.frame.minY, f.minY, accuracy: 3, "\(name): the page moved under the stroke")
   }
-  private func photo(_ name: String) {
+  /// The photos of the picker, and where they stand.
+  private func picker(_ name: String) -> [CGRect] {
     // the phone's own picker is another program: its photos show as images named by their date
     let all = app.images.matching(NSPredicate(format: "label BEGINSWITH[c] 'Photo' OR label BEGINSWITH[c] 'Screenshot' OR identifier CONTAINS 'PXGGridLayout'"))
     let there = all.firstMatch.waitForExistence(timeout: 60); wait(3); shot("\(name)-picker"); XCTAssertTrue(there, "the photo library shows no photo")
     // the page behind the picker and the picker's side list have images named Photo too: the picker's own carry its identifier, or are at least wide
-    let W = app.frame.width, h = app.frame.height, found = all.allElementsBoundByIndex.map { (own: $0.identifier.contains("PXGGridLayout"), at: $0.frame) }
-    let own = (found.contains { $0.own } ? found.filter { $0.own } : found).map { $0.at }.filter { $0.width > 50 && $0.minY > h * 0.1 && $0.maxY < h * 0.95 }
-    let aside = (own.map { $0.minX }.min() ?? 0) < 5 ? max(0, (W - (own.map { $0.maxX }.max() ?? W)) / 2) : 0 // a sheet may count from its own side
+    let found = all.allElementsBoundByIndex.map { (own: $0.identifier.contains("PXGGridLayout"), at: $0.frame) }
+    let own = (found.contains { $0.own } ? found.filter { $0.own } : found).map { $0.at }.filter { $0.width > 50 && $0.minY > 60 }
     print("SEEN \(name): page \(app.frame.size), \(found.prefix(12).map { "\($0.own ? "own" : "other") \($0.at)" })")
-    let add = app.buttons.matching(NSPredicate(format: "label == 'Add' OR label == 'Done' OR label BEGINSWITH 'Add ('")).firstMatch
-    var chosen = false
-    for dx in aside > 5 ? [0, aside] : [0] { for one in own.prefix(3) where !chosen {
-      at(one.midX + dx, one.midY).tap(); wait(2); chosen = !add.exists || add.isEnabled // gone: this picker takes one photo and closes
-    } }
-    shot("\(name)-chosen"); XCTAssertTrue(chosen, "\(name): no photo was chosen")
-    if add.exists { add.tap() }
+    if let one = own.first { print("SEEN AT \(one.midX) \(one.midY)") }
+    return own
+  }
+  /// The picker's tick is live once a photo is chosen; a picker that is gone took its one photo and closed.
+  private var add: XCUIElement { app.buttons.matching(NSPredicate(format: "label == 'Add' OR label == 'Done' OR label BEGINSWITH 'Add ('")).firstMatch }
+  private func send(_ name: String) {
+    shot("\(name)-chosen"); let tick = add; if tick.exists { XCTAssertTrue(tick.isEnabled, "\(name): no photo was chosen"); tick.tap() }
     wait(2.5); shot("\(name)-sending")
+  }
+  private func photo(_ name: String) {
+    for one in picker(name).prefix(3) { at(one.midX, one.midY).tap(); wait(2); if !add.exists || add.isEnabled { break } }
+    send(name)
   }
 
   func testSteps() throws {
@@ -92,9 +99,15 @@ import XCTest
       case "tap": button(s[1]).tap(); wait(1.5)
       case "press": let b = button(s[1]); reach(b); b.tap(); wait(1.5)
       case "type": write(s[1], s[2], s[3])
+      case "holds":
+        let said = field(s[1]).value as? String ?? ""; shot(s[3]); print("SEEN \(s[3]): words \(said)")
+        XCTAssertEqual(said, s[2], "\(s[3]): the words are not the ones that were written")
       case "enter": app.typeText("\n"); wait(1.5)
       case "stroke": stroke(s[1], s[2...].map { CGFloat(Double($0) ?? 0) })
       case "photo": photo(s[1])
+      case "picker": _ = picker(s[1])
+      case "add": send(s[1])
+      case "where": let f = button(s[1]).frame; print("SEEN AT \(f.minX) \(f.minY) \(f.width)")
       default: XCTFail("no such step: \(s[0])")
       }
     }

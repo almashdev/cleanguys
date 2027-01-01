@@ -9,6 +9,8 @@ import { chooseFile, usePrivatePhoto } from './files';
 import { useOpenPath } from './links';
 import { Missing, PageList, Result, Tick, crewApi, useAct, useLoad, Waiting } from './parts';
 import { Title } from '../../ui/title';
+import { DateField } from '../../ui/fields';
+import { torontoToday } from '../../ui/month';
 
 const docLabel = (k: string) => (k === 'wsib' ? 'WSIB proof' : 'Insurance proof');
 function DocShot({ k, alt }: { k: string; alt: string }) {
@@ -48,7 +50,7 @@ function Proof({ kind, company, done }: { kind: 'insurance' | 'wsib'; company: s
   // a paper about the person: one file, never kept on the phone after it is sent
   const o = { group, sender: 'crewFile', args: { role: 'crew', kind }, keep: false, max: 1, maxMb: 15 };
   const pick = async (from: 'photo' | 'file') => setMsg(from === 'photo' ? await uploads.pick('camera', o) : await chooseFile(o));
-  const miss = [...(isDay(exp) ? [] : ['the day it expires (2027-03-31)']), ...(file ? [] : ['the file'])];
+  const miss = [...(isDay(exp) ? [] : ['the day it expires']), ...(file ? [] : ['the file'])];
   const send = () => {
     if (uploads.unsent(group)) { setMsg(uploads.finishWhenSent({ group, kind: 'document', args: { role: 'crew', kind, expires_on: exp }, label: docLabel(kind), href: '/subcontractor/onboarding', keep: false }) ? 'Saves by itself when the file arrives. You can carry on.' : uploads.words.signIn); return; }
     a.run('up', () => crewApi.sentDocument(kind, exp, String(uploads.results(group)[0]?.upload ?? '')), () => { uploads.clear(group); setExp(''); setMsg(null); done(); });
@@ -59,7 +61,7 @@ function Proof({ kind, company, done }: { kind: 'insurance' | 'wsib'; company: s
         {file.state === 'refused' ? <Button kind="quiet" title="Retry" onPress={() => uploads.retry(file.id)} /> : null}<Button kind="quiet" title="Take it off" onPress={() => uploads.remove(file.id)} /></>
         : <><Button kind="quiet" title="Take a photo" onPress={() => pick('photo')} /><Button kind="quiet" title="Choose a PDF or photo" onPress={() => pick('file')} /></>}
       {msg ? <P>{msg}</P> : null}
-      <Field label="Expires on" value={exp} onChangeText={setExp} placeholder="2027-03-31" inputMode="numeric" maxLength={10} />
+      <DateField label="Expires on" value={exp} onChange={setExp} min={torontoToday()} far />
       <Missing list={miss} />
       <Button title={kind === 'wsib' ? 'Upload the WSIB proof' : 'Upload the insurance proof'} disabled={miss.length > 0 || file?.state === 'refused'} busy={a.busy === 'up'} onPress={send} />
       <Result ok={a.ok} bad={a.bad} />

@@ -26,7 +26,7 @@ describe('the session of a proven address', () => {
     s.user = { id: 'known', email_confirmed_at: '2026-01-01T00:00:00Z' };
     expect(await open()).toEqual({ ok: true, session: null });
     expect(s.log).toEqual(['link', 'verify magiclink h-known']);
-    // the database hears which device it was, and a fault there does not stop the sign-in (0226)
+    // the database hears which device it was, and a fault there does not stop the sign-in (0227)
     expect(s.told).toEqual([{ email: 'pat@example.test', device: '00000000-0000-4000-8000-00000000000d', label: 'Chrome on Windows' }]);
   });
   it('makes a sign-in for a new address', async () => {

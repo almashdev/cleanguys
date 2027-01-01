@@ -1,12 +1,13 @@
 #!/usr/bin/env node
 // Opens the main screens of every role in the real app on one Simulator, and keeps a picture of each and a video of the tour.
 // Called by .github/workflows/simulator-look.yml, with the demo stack of scripts/walk.mjs --keep already up on this Mac:
-//   node look.mjs --kind duo|iphone|ipad --app <App.app> --demo http://127.0.0.1:3403 --out <folder> [--only client,crew]
+//   node look.mjs --kind duo|iphone|ipad --app <App.app> --demo http://127.0.0.1:3403 --out <folder> [--only client,crew; with --hands the stops, as photo,signature]
 //   ... --hands --photo <a small .jpg>   a finger instead of the tour: hands.mjs, which needs xcodegen
 // duoctl (DUOCTL) folds and turns the iPhone Duo Simulator; Apple's simctl cannot. The run fails when the app stopped, a fold was
 // refused or a picture is missing.
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { homedir } from 'node:os';
 import { join } from 'node:path';
 
 const arg = (n, d) => { const i = process.argv.indexOf(`--${n}`); return i < 0 ? d : process.argv[i + 1]; };
@@ -17,7 +18,7 @@ const BUNDLE = 'ca.cleanguys.app'; const SCHEME = 'cleanguys';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const sh = (cmd, args, o = {}) => execFileSync(cmd, args, { encoding: 'utf8', timeout: 180_000, stdio: ['ignore', 'pipe', 'pipe'], ...o });
 const sim = (...a) => sh('xcrun', ['simctl', ...a]);
-const faults = []; const pictures = [];
+const faults = []; const pictures = []; const began = Date.now();
 const fault = (m) => { faults.push(m); console.log(`::error::${kind}: ${m}`); };
 
 /** The newest Simulator of this kind on the Mac, made when there is none. */
@@ -68,7 +69,7 @@ if (byHand) {
   const { hands } = await import('./hands.mjs');
   // the first keyboard on a new phone shows a lesson over the keys
   spawnSync('xcrun', ['simctl', 'spawn', id, 'defaults', 'write', 'com.apple.keyboard.preferences', 'DidShowContinuousPathIntroduction', '-bool', 'true']);
-  await hands({ kind, id, demo, out, people, photo: arg('photo'), sim, duo, picture, pictures, fault,
+  await hands({ kind, id, demo, out, people, photo: arg('photo'), sim, duo, picture, pictures, fault, only,
     become: async (w) => { await fetch(`${demo}/__person?who=${w}`); sim('launch', '--terminate-running-process', id, BUNDLE); await sleep(9000); },
     open: async (p) => { sim('openurl', id, `${SCHEME}://${p}`); await sleep(5000); } });
 }
@@ -82,5 +83,11 @@ for (const w of who) {
 }
 if (!byHand) await step('dark', async () => { sim('ui', id, 'appearance', 'dark'); for (const w of who) await tour(w, 'dark'); });
 for (const e of await (await fetch(`${demo}/__errors`)).json()) fault(`the app reported ${JSON.stringify(e).slice(0, 700)}`); // an error page is drawn like any other page
+// an app that closed by itself leaves a crash report on the Mac, also when it was opened again right after
+await sleep(8000); const reports = join(homedir(), 'Library/Logs/DiagnosticReports');
+for (const f of existsSync(reports) ? readdirSync(reports).filter((n) => n.endsWith('.ips') && statSync(join(reports, n)).mtimeMs > began) : []) {
+  const text = readFileSync(join(reports, f), 'utf8'); if (!text.includes(BUNDLE)) continue;
+  writeFileSync(join(out, f), text); fault(`the app closed by itself: ${f}`);
+}
 writeFileSync(join(out, 'result.json'), JSON.stringify({ kind, pictures, faults }, null, 1));
 console.log(`${pictures.length} pictures, ${faults.length} faults`); process.exit(faults.length ? 1 : 0);

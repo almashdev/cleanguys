@@ -5,7 +5,7 @@ import { Refusal } from '@/lib/db';
 const db = vi.hoisted(() => ({ calls: [] as string[], answer: (() => ({})) as (n: string, p: Record<string, unknown>) => unknown }));
 const made = vi.hoisted(() => ({ links: [] as string[], banned: undefined as string | undefined }));
 vi.mock('@/lib/db', async (orig) => ({ ...(await orig<object>()), server: vi.fn(async (name: string, p: Record<string, unknown> = {}) => { db.calls.push(name); return db.answer(name, p); }) }));
-vi.mock('@supabase/supabase-js', () => ({ createClient: () => ({ auth: { verifyOtp: async () => ({ data: { session: { access_token: 'a.b.c', refresh_token: 'again', expires_in: 3600 } }, error: null }), getUser: async () => ({ data: { user: { id: 'u1', email: 'dana@example.test', email_confirmed_at: '2026-11-01T00:00:00Z' } } }) } }) }));
+vi.mock('@supabase/supabase-js', () => ({ createClient: () => ({ auth: { signInWithPassword: async (o: { email: string; password: string }) => (o.password === 'right' ? { data: { user: { email: o.email }, session: { access_token: 'a.b.c', refresh_token: 'again', expires_in: 3600 } }, error: null } : { data: { user: null, session: null }, error: { message: 'no' } }), verifyOtp: async () => ({ data: { session: { access_token: 'a.b.c', refresh_token: 'again', expires_in: 3600 } }, error: null }), getUser: async () => ({ data: { user: { id: 'u1', email: 'dana@example.test', email_confirmed_at: '2026-11-01T00:00:00Z' } } }) } }) }));
 vi.mock('@/lib/runtime-env', () => ({ rt: (n: string) => (n === 'NEXT_PUBLIC_SUPABASE_URL' ? 'https://auth.example.test' : 'anon-key') }));
 vi.mock('@/integrations/payments', () => ({ payments: () => ({ provider: 'off' }), payDb: { rpc: async () => ({}) } }));
 vi.mock('@/integrations/esign', () => ({ esignDb: { rpc: async () => ({}) }, documents: () => ({ put: async () => undefined }) }));
@@ -23,6 +23,20 @@ const call = (method: 'GET' | 'POST', path: string, body: unknown = {}, signedIn
 });
 beforeEach(() => { vi.stubEnv('SUPABASE_SERVICE_ROLE_KEY', 'k'); db.calls = []; db.answer = (n) => (n === 'rate_check' ? { ok: true } : n === 'wl_token_site' ? { site: null } : {}); });
 
+describe('the sign-in with a password', () => {
+  const PHONE = ['1b9c1f7e', '6f5f', '4c52', '8d2f', '5d9f0b7a1c12'].join('-');
+  it('tells the database which phone it was, so a new one is told by email; a wrong password tells nothing', async () => {
+    const seen: unknown[] = []; db.answer = (n, p) => { if (n === 'client_signed_in') seen.push(p); return { ok: true }; };
+    expect((await call('POST', 'auth/sign-in', { email: 'dana@example.test', password: 'wrong', device: PHONE }, false)).status).toBe(401);
+    expect(seen).toEqual([]);
+    expect((await call('POST', 'auth/sign-in', { email: 'dana@example.test', password: 'right', device: PHONE }, false)).status).toBe(200);
+    expect(seen).toEqual([{ email: 'dana@example.test', device: PHONE, label: 'the CleanGuys app on a phone' }]);
+  });
+  it('a fault there does not stop the sign-in', async () => {
+    db.answer = (n) => { if (n === 'client_signed_in') throw new Error('down'); return { ok: true }; };
+    expect((await call('POST', 'auth/sign-in', { email: 'dana@example.test', password: 'right' }, false)).status).toBe(200);
+  });
+});
 describe('the sign-in code', () => {
   const finish = (code: unknown) => call('POST', 'auth/email-code/finish', { code }, false);
   it('opens the session of the address the code was sent to, and no other', async () => {

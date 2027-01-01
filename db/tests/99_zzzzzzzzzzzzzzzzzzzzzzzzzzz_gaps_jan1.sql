@@ -1,4 +1,4 @@
--- 0226: paid twice makes one Finance To do; a problem while the crew works; a new device; contact details; who waits; the chat's name.
+-- 0227: paid twice makes one Finance To do; a problem while the crew works; a new device; contact details; who waits; the chat's name.
 set timezone to 'America/Toronto';
 select test.suite('gaps of january 1');
 \ir _jobs.psql
@@ -26,7 +26,9 @@ select test.eq('for Finance, with the job number, and it opens the job', (select
 select pg_temp.hand(a, 10000) from o;
 select test.eq('more comes in: the same To do, the new amount', pg_temp.over(a), '1:$947.50:1') from o;
 select test.eq('what was paid by hand can be recorded as given back', app.job_hand_back(a), 94750) from o;
-select pg_temp.d('jf', 'staff_do', 'refund_hand_done', jsonb_build_object('job_id', a, 'amount', '947.50')) from o;
+select test.ok('the client does not read that it is coming back: nobody decided that yet', app.job_refunds_client(a)::text not like '%"done": false%') from o;
+select test.throws('above the refund limit Finance cannot record it as given back', format($$select pg_temp.d('jf', 'staff_do', 'refund_hand_done', jsonb_build_object('job_id', %L, 'amount', '947.50'))$$, a), 'A refund this size needs an Admin.') from o;
+select pg_temp.d('ja', 'staff_do', 'refund_hand_done', jsonb_build_object('job_id', a, 'amount', '947.50')) from o;
 select test.eq('given back by hand: it closes by itself', pg_temp.over(a), '0:none:1') from o;
 select test.eq('and nothing is left to give back or to pay', app.job_hand_back(a) || ':' || (app.job_money(a) ->> 'balance_cents'), '0:0') from o;
 select pg_temp.hand(b, 84750) from o; create temp table y3 as select pg_temp.card(b, 84750) card from o;
@@ -47,6 +49,39 @@ update app.payment set status = 'failed' where id = (select id from app.payment 
 select test.ok('closed by a person, the same amount does not open it again', pg_temp.over(c) like '0:none:%') from o;
 select pg_temp.d('jf', 'staff_do', 'job_charge_add', jsonb_build_object('job_id', c, 'kind', 'extra', 'label', 'Downspouts', 'amount', '750')) from o;
 select test.eq('a higher price takes the money in', app.job_paid_over(c), 0) from o;
+-- the client keeps a part as credit: recorded, and the To do follows
+create temp table o3 as select pg_temp.booked('ov6@example.test', 10) f, pg_temp.booked('ov7@example.test', 10) g, pg_temp.booked('ov8@example.test', 10) h;
+select pg_temp.hand(f, 84750), pg_temp.hand(f, 20000) from o3;
+create function pg_temp.keep(p uuid, p_amount text, p_note text default 'Keeps it for the spring visit') returns jsonb language sql as $$ select pg_temp.d('jf', 'staff_do', 'paid_over_keep', jsonb_build_object('job_id', p, 'amount', p_amount, 'note', p_note)) $$;
+select test.throws('no more than was paid too much', format($$select pg_temp.keep(%L, '200.01')$$, f), 'Enter an amount up to $200.00.') from o3;
+select test.throws('with what the client agreed to', format($$select pg_temp.keep(%L, '50', '')$$, f), 'Write what the client agreed to.') from o3;
+select test.throws('Dispatch cannot', format($$select pg_temp.d('jd', 'staff_do', 'paid_over_keep', jsonb_build_object('job_id', %L, 'amount', '50', 'note', 'Keeps it'))$$, f), 'Your role does not include this.') from o3;
+select pg_temp.keep(f, '150') from o3;
+select test.eq('the rest stays on the To do and can go back by hand', pg_temp.over(f) || ':' || app.job_hand_back(f), '1:$50.00:1:5000') from o3;
+select pg_temp.keep(f, '50') from o3;
+select test.eq('all of it kept: closed, and the job shows it', pg_temp.over(f) || ':' || jsonb_array_length(pg_temp.d('ja', 'staff_read', 'job', jsonb_build_object('id', f)) -> 'kept'), '0:none:1:2') from o3;
+-- a card refund on its way is not given back by hand too
+create temp table y5 as select pg_temp.card(g, 84750) card from o3; select pg_temp.hand(g, 20000) from o3;
+insert into app.payment (reference, kind, method, status, amount_cents, refund_id, parent_id) select reference, 'refund', 'card', 'pending', 15000, 're_wait', id from app.payment where id = (select card from y5);
+select test.eq('only what is not on its way', pg_temp.over(g) || ':' || app.job_hand_back(g), '1:$200.00:1:5000') from o3;
+update app.payment set status = 'succeeded' where refund_id = 're_wait'; update app.payment set refunded_cents = 15000 where id = (select card from y5);
+select test.eq('it arrived: the To do says the rest', pg_temp.over(g) || ':' || app.job_hand_back(g), '1:$50.00:1:5000') from o3;
+-- after all is settled, a goodwill refund and then a new double payment: the whole new one is too much
+select pg_temp.back(card, 5000) from y5; select pg_temp.over(g) from o3; select pg_temp.back(card, 3000) from y5; select pg_temp.over(g) from o3; select pg_temp.hand(g, 30000) from o3;
+select test.eq('goodwill is not taken off a later double payment', app.job_paid_over(g), 30000) from o3;
+-- the first run: money that came and went before this was here
+set session_replication_role = replica;
+create temp table y6 as select pg_temp.card(h, 84750) one, pg_temp.card(h, 84750) two from o3; select pg_temp.back(two, 40000) from y6;
+update app.payment set created_at = now() - interval '5 days' where reference = (select job_number from public.cleanguys_jobs, o3 where id = h);
+set session_replication_role = origin;
+select app.job_paid_over_sync(h) from o3;
+select test.eq('partly refunded before: the To do asks for the rest', pg_temp.over(h), '1:$447.50:1') from o3;
+select app.job_paid_over_sync(h) from o3;
+select test.eq('and it says the same the next time', pg_temp.over(h), '1:$447.50:1') from o3;
+delete from app.todo where job_id = (select h from o3) and kind = 'paid_over';
+set session_replication_role = replica; select pg_temp.back(two, 44750) from y6; set session_replication_role = origin;
+select app.job_paid_over_sync(h) from o3;
+select test.eq('all refunded before: no To do', pg_temp.over(h), '0:none:0') from o3;
 -- a lower price has its own refund: not twice
 create temp table o2 as select pg_temp.booked('ov4@example.test', 10) d, pg_temp.booked('ov5@example.test', 10) e;
 select pg_temp.card(d, 84750) from o2;
@@ -113,11 +148,21 @@ select pg_temp.d('jd', 'staff_do', 'job_issue_close', jsonb_build_object('id', r
 select test.eq('with our number it goes', pg_temp.sent('client_problem_answered', 'pr1@example.test'), 1);
 
 -- ---- the chat: the client's name, a reply with a stranger's number, and who waits
-create temp table ch as select pg_temp.sv('kit_chat_open', '{"p":{"vid":"00000000-0000-4000-8000-0000000000a1","page":"/"}}') ->> 'token' tok;
-select pg_temp.sv('kit_chat_open', jsonb_build_object('p', jsonb_build_object('token', tok, 'name', 'Rory Points', 'email', 'rory@example.test'))) from ch;
-select test.eq('signed in after the chat began: the desk sees the name', (select name || ':' || email from app.chat_conversation where token = tok), 'Rory Points:rory@example.test') from ch;
-select pg_temp.sv('kit_chat_open', jsonb_build_object('p', jsonb_build_object('token', tok, 'name', 'Other', 'email', 'other@example.test'))) from ch;
-select test.eq('an address that is there stays', (select email from app.chat_conversation where token = tok), 'rory@example.test') from ch;
+insert into public.cleanguys_customers (email, name, phone) values ('rory@example.test', 'Rory Points', '416-555-0142');
+create function pg_temp.op(p jsonb) returns text language sql as $$ select pg_temp.sv('kit_chat_open', jsonb_build_object('p', p)) ->> 'token' $$;
+create function pg_temp.mine(p_token text, p_client text) returns boolean language sql as $$ select pg_temp.sv('chat_mine', jsonb_build_object('token', p_token, 'client', p_client))::boolean $$;
+create temp table ch as select pg_temp.op('{"page":"/"}') tok, pg_temp.op('{"page":"/","client":"rory@example.test","name":"Somebody","email":"x@example.test"}') own, pg_temp.op('{"page":"/"}') left_by, pg_temp.op('{"page":"/"}') plain;
+select test.eq('a signed-in client opens it as themselves, whatever the page says', (select name || ':' || email || ':' || client_email from app.chat_conversation where token = own), 'Rory Points:rory@example.test:rory@example.test') from ch;
+select test.ok('a chat of nobody answers to whoever holds it', pg_temp.mine(tok, null)) from ch;
+select test.ok('the visitor signs in: the chat goes on', pg_temp.mine(tok, 'Rory@example.test')) from ch;
+select test.eq('and the desk sees the name, with no new opening', (select name || ':' || email from app.chat_conversation where token = tok), 'Rory Points:rory@example.test') from ch;
+select test.ok('signed out: the key opens nothing', not pg_temp.mine(tok, null)) from ch;
+select test.ok('the next client with the same browser: nothing', not pg_temp.mine(tok, 'pr2@example.test')) from ch;
+select test.ok('opening with an old key gives a new chat, without the old words', pg_temp.op(jsonb_build_object('token', tok)) <> tok and pg_temp.op(jsonb_build_object('token', tok, 'client', 'pr2@example.test')) <> tok) from ch;
+select test.ok('the client themselves goes on', pg_temp.op(jsonb_build_object('token', tok, 'client', 'rory@example.test')) = tok) from ch;
+select pg_temp.sv('kit_chat_contact', jsonb_build_object('p_token', left_by, 'p', '{"email":"someone@example.test"}'::jsonb)) from ch;
+select test.ok('a visitor left their address: another client who signs in does not get that chat', not pg_temp.mine(left_by, 'rory@example.test') and pg_temp.mine(left_by, 'someone@example.test')) from ch;
+select test.ok('no key, no chat', not pg_temp.mine('x', null));
 select pg_temp.sv('kit_chat_visitor_message', jsonb_build_object('p_token', tok, 'p_body', 'My number is 416 555 0177, are you there?')) from ch;
 update app.chat_conversation set status = 'waiting', human_requested_at = now() - interval '90 minutes' where token = (select tok from ch);
 create function pg_temp.waits(p_who text, p_kind text) returns text language sql as $$ select coalesce(string_agg((x ->> 'who') || '|' || (x ->> 'url') || '|' || (x ->> 'late'), ',' order by x ->> 'who'), 'none') from jsonb_array_elements(pg_temp.d(p_who, 'staff_read', 'unanswered') -> 'rows') x where x ->> 'kind' = p_kind $$;
@@ -134,5 +179,21 @@ select test.eq('not for Dispatch', pg_temp.waits('jd', 'crew'), 'none');
 
 -- ---- a deleted account leaves no device
 update public.cleanguys_jobs set status = 'paid' where customer_email = 'pr1@example.test'; update public.cleanguys_invoices set status = 'paid' where customer_email = 'pr1@example.test';
+select pg_temp.mine(plain, 'pr1@example.test') from ch;
 select pg_temp.sv('client_delete', '{"email":"pr1@example.test"}');
 select test.eq('the devices go with the account', (select count(*) from app.known_device where who = 'client:pr1@example.test'), 0::bigint);
+select test.eq('their chat stays for the team with no name, and opens for nobody', (select concat_ws(':', name, email, status) from app.chat_conversation where token = plain) || ':' || (pg_temp.mine(plain, 'pr1@example.test') or pg_temp.mine(plain, null)), 'closed:false') from ch;
+
+-- ---- words the client reads on a cancellation and a price change
+create temp table w as select pg_temp.booked('wd1@example.test', 10) a;
+select test.throws('the reason of a cancellation', format($$select pg_temp.d('jd', 'staff_do', 'job_cancel', jsonb_build_object('id', %L, 'reason', 'Call Sam on 416-555-0188 instead'))$$, a), 'Take out 416-555-0188: a message to a client carries our own phone number only.') from w;
+select test.throws('what a price change is for', format($$select pg_temp.d('jd', 'staff_do', 'job_charge_add', jsonb_build_object('job_id', %L, 'kind', 'extra', 'label', 'Gate, ask jo@other.example.test', 'amount', '10'))$$, a), 'Take out jo@other.example.test: a message to a client carries our own address only.') from w;
+select test.eq('neither was done', (select status from public.cleanguys_jobs where id = a) || ':' || (select count(*) from app.job_charge where job_id = a), 'quote_accepted:0') from w;
+
+-- ---- a failed job stays visible until its next good run, and one that left the plan is forgotten
+select pg_temp.sv('kit_heal_tick_report', '{"p":[{"name":"gap_daily","ok":false,"error":"x"},{"name":"gap_gone","ok":false,"error":"x"}]}');
+update app.heal_tick_run set at = now() - interval '20 hours' where job in ('gap_daily', 'gap_gone');
+select test.ok('a daily job that failed 20 hours ago is still a problem', exists (select 1 from app.heal_signals(now()) h where h::text like '%gap_daily%'));
+select pg_temp.sv('kit_heal_tick_report', '{"p":[{"plan":["gap_daily","other"]}]}');
+select test.eq('only the one that is gone is forgotten', (select string_agg(job, ',') from app.heal_tick_run where job like 'gap_%'), 'gap_daily');
+delete from app.heal_tick_run where job like 'gap_%';

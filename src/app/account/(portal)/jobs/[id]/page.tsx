@@ -32,7 +32,8 @@ interface Job {
   cancel: { fee_cents: number; fee_pct: number; refund_cents: number; paid_cents: number; hours_left: number | null }; added_hour_cents: number; can_change: boolean; updates: Array<{ label: string; at: string }>;
 }
 const more = 'rounded-xl border border-slate-200 bg-white px-5 [&[open]]:pb-5';
-const moreTop = 'flex min-h-12 cursor-pointer items-center py-3 font-semibold text-slate-900';
+// the arrow says that the line opens (REQ-149 of the platform)
+const moreTop = "flex min-h-12 cursor-pointer items-center justify-between gap-3 py-3 font-semibold text-slate-900 after:mr-1 after:h-2 after:w-2 after:shrink-0 after:-translate-y-0.5 after:rotate-45 after:border-b-2 after:border-r-2 after:border-current after:content-[''] [details[open]>&]:after:translate-y-0.5 [details[open]>&]:after:-rotate-[135deg]";
 
 export default async function ClientJob({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
