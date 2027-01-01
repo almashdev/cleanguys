@@ -12,8 +12,8 @@ const LISTS = [['admin', 'admin/jobs'], ['admin', 'admin/customers'], ['sales', 
 /** Words of a page that is not right, also when it was drawn. */
 const WRONG = /This page did not open|This part could not be shown|No connection|did not load|Something went wrong|That was not found/;
 
-export async function hands({ kind, id, demo, out, people, photo, sim, duo, open, become, picture, pictures, fault }) {
-  const OUT = resolve(out);
+export async function hands({ kind, id, demo, out, people, photo, sim, duo, open, become, picture, pictures, fault, only = [] }) {
+  const OUT = resolve(out); let wide = false; // the open Duo on its side: its finger's pictures come turned
   const xcode = (action, more, env = {}) => spawnSync('xcodebuild', [action, '-project', 'Hand.xcodeproj', '-scheme', 'Hand', '-destination', `id=${id}`, '-derivedDataPath', 'build', ...more, 'CODE_SIGN_IDENTITY=-'],
     { cwd: HERE, encoding: 'utf8', maxBuffer: 1 << 28, timeout: 900_000, env: { ...process.env, ...env } });
   const said = (r) => [...new Set(`${r.stdout}\n${r.stderr}`.split('\n').filter((l) => /SEEN|error:/.test(l)))].join('\n').slice(0, 2000);
@@ -22,18 +22,19 @@ export async function hands({ kind, id, demo, out, people, photo, sim, duo, open
     const r = xcode('test-without-building', ['-only-testing:Hand/Hand/testSteps'], { TEST_RUNNER_OUT: OUT, TEST_RUNNER_STEPS: JSON.stringify(steps.map((s) => s.map(String))) }); console.log(said(r));
     const shots = steps.flatMap(([verb, a, , name]) => verb === 'shot' || verb === 'stroke' ? [a] : verb === 'type' ? [`${name}-keyboard`, `${name}-typed`] : verb === 'photo' ? [`${a}-picker`, `${a}-chosen`, `${a}-sending`] : []);
     for (const s of shots) {
-      if (!existsSync(join(OUT, `${s}.png`))) continue; pictures.push(s); const txt = join(OUT, `${s}.txt`);
+      if (!existsSync(join(OUT, `${s}.png`))) continue; pictures.push(s); if (wide) spawnSync('sips', ['-r', '90', join(OUT, `${s}.png`)]); const txt = join(OUT, `${s}.txt`);
       const bad = existsSync(txt) && readFileSync(txt, 'utf8').split('\n').find((l) => WRONG.test(l)); if (bad) fault(`${s} says "${bad.trim().slice(0, 160)}"`); else rmSync(txt, { force: true });
     }
     if (r.status !== 0) throw new Error(said(r).split('\n').filter((l) => l.includes('error:')).join(' ') || 'the finger did not run');
   }
-  const step = async (name, run) => { try { await run(); } catch (e) { fault(`${name}: ${String(e.stderr || e.message).trim().slice(0, 1200)}`); await picture(`${name.replace(/\W+/g, '-')}-stopped`); } };
+  const step = async (name, run) => { if (only.length && !only.includes(name)) return; try { await run(); } catch (e) { fault(`${name}: ${String(e.stderr || e.message).trim().slice(0, 1200)}`); await picture(`${name.replace(/\W+/g, '-')}-stopped`); } };
   const dress = async (look) => { sim('ui', id, 'appearance', look); await sleep(1500); };
   const crewJob = people.crew.find((p) => p.startsWith('subcontractor/jobs/'));
 
   execFileSync('xcodegen', ['-q'], { cwd: HERE }); const built = xcode('build-for-testing', []);
   if (built.status !== 0) { fault(`the finger did not build: ${said(built)}`); return; }
-  if (kind === 'duo') { duo('open', '--duration', 1); await sleep(2000); duo('rotate', 'landscape'); await sleep(1500); }
+  // the finger counts points as on an upright screen: a photo and a stroke are touched by their points, so the Duo stands upright for them
+  if (kind === 'duo') { duo('open', '--duration', 1); await sleep(2000); duo('rotate', 'portrait'); await sleep(1500); }
   await step('photo', async () => {
     const stored = async () => {
       const { store } = await (await fetch(`${demo}/__person?who=crew`)).json();
@@ -60,6 +61,7 @@ export async function hands({ kind, id, demo, out, people, photo, sim, duo, open
     const { data: held = {} } = await (await fetch(`${SITE}/client/sign/${r.sign_token}`)).json(); console.log(`signature: the site says ${held.status}`);
     if (held.status !== 'signed') throw new Error(`the site holds the agreement as "${held.status}"`);
   });
+  if (kind === 'duo') { duo('rotate', 'landscape'); await sleep(1500); wide = true; }
   for (const tone of ['light', 'dark']) {
     await dress(tone);
     await step(`form ${tone}`, async () => { await become('client'); await open('account/request'); finger(['type', 'Notes (optional)', 'The gate is on the left side', `form-${tone}`]); });
@@ -68,9 +70,9 @@ export async function hands({ kind, id, demo, out, people, photo, sim, duo, open
   }
   if (kind === 'duo') {
     await dress('light');
-    await step('form folded', async () => { duo('close'); await sleep(2500); await become('client'); await open('account/request'); finger(['type', 'Notes (optional)', 'The gate is on the left side', 'form-folded']); });
+    await step('form folded', async () => { duo('close'); wide = false; await sleep(2500); await become('client'); await open('account/request'); finger(['type', 'Notes (optional)', 'The gate is on the left side', 'form-folded']); });
     await step('a list with a page beside it, unfolded', async () => { await become('sales'); await open(people.sales.find((p) => /^staff\/leads\/./.test(p)) ?? 'staff/leads'); await picture('fold-1-folded'); duo('open', '--duration', 1); await sleep(2500); await picture('fold-2-opened'); duo('rotate', 'portrait'); await sleep(2000); await picture('fold-3-turned'); });
-    duo('open', '--duration', 1); await sleep(1500); duo('rotate', 'landscape'); await sleep(1500);
+    duo('open', '--duration', 1); await sleep(1500); duo('rotate', 'landscape'); await sleep(1500); wide = true;
   }
   // the pages are opened once with the site there, then the site is gone and the app starts again: last, nothing works after it
   await step('no signal', async () => {

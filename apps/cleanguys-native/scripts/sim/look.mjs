@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Opens the main screens of every role in the real app on one Simulator, and keeps a picture of each and a video of the tour.
 // Called by .github/workflows/simulator-look.yml, with the demo stack of scripts/walk.mjs --keep already up on this Mac:
-//   node look.mjs --kind duo|iphone|ipad --app <App.app> --demo http://127.0.0.1:3403 --out <folder> [--only client,crew]
+//   node look.mjs --kind duo|iphone|ipad --app <App.app> --demo http://127.0.0.1:3403 --out <folder> [--only client,crew; with --hands the stops, as photo,signature]
 //   ... --hands --photo <a small .jpg>   a finger instead of the tour: hands.mjs, which needs xcodegen
 // duoctl (DUOCTL) folds and turns the iPhone Duo Simulator; Apple's simctl cannot. The run fails when the app stopped, a fold was
 // refused or a picture is missing.
@@ -68,7 +68,7 @@ if (byHand) {
   const { hands } = await import('./hands.mjs');
   // the first keyboard on a new phone shows a lesson over the keys
   spawnSync('xcrun', ['simctl', 'spawn', id, 'defaults', 'write', 'com.apple.keyboard.preferences', 'DidShowContinuousPathIntroduction', '-bool', 'true']);
-  await hands({ kind, id, demo, out, people, photo: arg('photo'), sim, duo, picture, pictures, fault,
+  await hands({ kind, id, demo, out, people, photo: arg('photo'), sim, duo, picture, pictures, fault, only,
     become: async (w) => { await fetch(`${demo}/__person?who=${w}`); sim('launch', '--terminate-running-process', id, BUNDLE); await sleep(9000); },
     open: async (p) => { sim('openurl', id, `${SCHEME}://${p}`); await sleep(5000); } });
 }
