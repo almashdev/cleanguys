@@ -1,3 +1,4 @@
+import { isoDay } from '@almash/kit/time';
 import { door, showable } from '@/lib/db';
 import { csvRows } from '@/lib/csv';
 import { staff } from '@/server/session';
@@ -11,7 +12,7 @@ export async function GET() {
   try {
     const d = await door<{ payments: Pay[] }>(s, 'staff_read', 'payments', { limit: 5000 });
     const body = csvRows([['Date', 'Reference', 'Kind', 'Method', 'Status', 'Amount', 'Refunded', 'Card'],
-      ...d.payments.map((p) => [p.created_at.slice(0, 10), p.reference, p.kind, p.method, p.status, (p.amount_cents / 100).toFixed(2), (p.refunded_cents / 100).toFixed(2), p.card ?? ''])]);
-    return new Response(body, { headers: { 'content-type': 'text/csv; charset=utf-8', 'content-disposition': `attachment; filename="cleanguys-payments-${new Date().toISOString().slice(0, 10)}.csv"`, 'cache-control': 'no-store', 'x-robots-tag': 'noindex' } });
+      ...d.payments.map((p) => [isoDay(p.created_at), p.reference, p.kind, p.method, p.status, (p.amount_cents / 100).toFixed(2), (p.refunded_cents / 100).toFixed(2), p.card ?? ''])]);
+    return new Response(body, { headers: { 'content-type': 'text/csv; charset=utf-8', 'content-disposition': `attachment; filename="cleanguys-payments-${isoDay()}.csv"`, 'cache-control': 'no-store', 'x-robots-tag': 'noindex' } });
   } catch (e) { return new Response(showable(e), { status: 403 }); }
 }
