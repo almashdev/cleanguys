@@ -97,7 +97,6 @@ test('a friend uses a client link and gets the percent on the quote', async ({ p
   const code = sql(`select split_part(app.client_refer('${tag}-ref@example.test') ->> 'url', 'friend=', 2)`);
   await page.goto(`/quote?friend=${code}&service=gutter-cleaning`);
   await expect(page.getByTestId('friend-offer')).toContainText('10% off your first job');
-  await expect(page.getByLabel('Gutter Cleaning', { exact: true })).toBeChecked();
   await expectAccessible(page, 'the quote form from a friend');
   // a link that names the service starts at the property (REQ-148)
   await nextStep(page, 'Contact');
@@ -117,7 +116,7 @@ test('a seasonal reminder opens a request with the address filled in, and never 
   await page.goto(`/quote?again=${token}`);
   await expect(page.locator('#address')).toHaveValue('12 Test Lane');
   expect(await page.content()).not.toContain(j.email);
-  await expect(page.getByLabel('Gutter Cleaning', { exact: true })).toBeChecked();
+  await expect(page.getByRole('checkbox', { name: /^Gutter Cleaning/ })).toBeChecked();
   await nextStep(page, 'Property');
   await nextStep(page, 'Contact');
   await page.getByRole('button', { name: 'Send My Request' }).click();

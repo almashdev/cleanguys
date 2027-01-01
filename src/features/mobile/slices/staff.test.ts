@@ -204,6 +204,18 @@ describe('reads and actions', () => {
     expect((await call('/staff/act', { name: 'voidGift', params: { id: TOKEN, number: 'GC-7' } })).status).toBe(404);
     expect(db.door).not.toHaveBeenCalledWith(expect.anything(), 'staff_do', expect.anything(), expect.anything());
   });
+  it('an e-Transfer and a payment put right confirm the amount the database has, and a wrong amount is never read as taking it back', async () => {
+    signedIn({ role: 'finance' });
+    db.door.mockResolvedValue({ waiting: [{ id: 'b1', amount_cents: 11300 }], open: [{ item: 'invoice:1', number: 'J-5001' }], money: { payments: [{ id: 'p1', amount_cents: 11300, can_fix: true }, { id: 'p2', amount_cents: 11300, can_fix: false }] } });
+    const ask = async (name: string, params: Record<string, unknown>) => call('/staff/act', { name, params });
+    expect((await ask('settleETransfer', { id: 'b1', do: 'record', item: 'invoice:1' })).json.data!.confirm).toMatchObject({ amount: '113.00', message: 'Record $113.00 on J-5001? The client gets a receipt by email.' });
+    expect((await ask('settleETransfer', { id: 'b1', do: 'record', item: 'invoice:2' })).status).toBe(400);
+    expect((await ask('settleETransfer', { id: 'gone', do: 'record', item: 'invoice:1' })).status).toBe(404);
+    expect((await ask('fixPayment', { job_id: 'j', payment_id: 'p1', do: 'take_back', reason: 'typed twice' })).json.data!.confirm).toMatchObject({ amount: '113.00' });
+    expect((await ask('fixPayment', { job_id: 'j', payment_id: 'p1', do: 'amount', amount: '', reason: 'typed wrong' })).status).toBe(400);
+    expect((await ask('fixPayment', { job_id: 'j', payment_id: 'p2', do: 'take_back', reason: 'typed twice' })).status).toBe(404);
+    expect(db.door).not.toHaveBeenCalledWith(expect.anything(), 'staff_do', expect.anything(), expect.anything());
+  });
   it('refuses a confirm without the amount it showed, and an amount that is not dollars', async () => {
     signedIn();
     const c = (await call('/staff/act', { name: 'recordPayment', params: { job_id: 'j', amount: '40' } })).json.data!.confirm as { confirm_id: string };

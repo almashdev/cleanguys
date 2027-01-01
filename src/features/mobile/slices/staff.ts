@@ -188,7 +188,7 @@ export const READS: Record<string, { call: 'staff_read' | 'admin_read'; name: st
   start_checks: { call: 'staff_read', name: 'start_checks' },
   job_free_times: { call: 'staff_read', name: 'job_free_times', keys: { id: UUID, issue_id: UUID, fleet_id: UUID, date: DAY, start: /^\d{2}:\d{2}$/, end: /^\d{2}:\d{2}$/ } },
   photo_checks: { call: 'staff_read', name: 'photo_checks', keys: { days: 'int' } }, sched_board: { call: 'staff_read', name: 'sched_board', keys: { from: DAY } },
-  payments: { call: 'staff_read', name: 'payments' }, sub_payouts: { call: 'staff_read', name: 'sub_payouts' },
+  payments: { call: 'staff_read', name: 'payments' }, bank_receipts: { call: 'staff_read', name: 'bank_receipts' }, sub_payouts: { call: 'staff_read', name: 'sub_payouts' },
   accounting: { call: 'staff_read', name: 'accounting', keys: { view: new RegExp(`^(${Object.keys(VIEWS).join('|')})$`), from: DAY, to: DAY, account: /^\d{4}$/ } },
   kpis: { call: 'staff_read', name: 'kpis', keys: { days: /^(7|30|90)$/ } }, tips: { call: 'staff_read', name: 'tips' }, reviews: { call: 'staff_read', name: 'reviews', keys: { max_stars: 'int' } },
   approvals: { call: 'staff_read', name: 'approvals' }, listings: { call: 'staff_read', name: 'listings' }, social: { call: 'staff_read', name: 'social', keys: { month: DAY } }, incidents: { call: 'staff_read', name: 'incidents' },
@@ -268,7 +268,11 @@ export const ACTS: Record<string, Act> = {
   decideRefund: a('staff_do', 'refund_decide', (p) => ({ id: v(p, 'id'), approve: str(p, 'answer') === 'approve', amount: str(p, 'amount') }), 'Saved.', { money: 'refund' }),
   sentByEtransfer: a('staff_do', 'refund_etransfer', (p) => ({ id: v(p, 'id') }), 'Recorded. The client has a receipt by email.', { money: 'grace' }),
   retryRefund: a('staff_do', 'refund_retry', (p) => ({ id: v(p, 'id') }), 'Saved.', { money: 'refund' }),
-  recordPayment: a('staff_do', 'payment_manual', (p) => ({ job_id: str(p, 'job_id'), amount: str(p, 'amount'), method: str(p, 'method'), note: str(p, 'note') }), 'Payment recorded and a receipt emailed.', { money: 'grace' }),
+  recordPayment: a('staff_do', 'payment_manual', (p) => ({ job_id: str(p, 'job_id'), quote_id: str(p, 'quote_id'), amount: str(p, 'amount'), method: str(p, 'method'), note: str(p, 'note'), anyway: on(p, 'anyway') }), 'Payment recorded and a receipt emailed.', { money: 'grace' }),
+  settleETransfer: a('staff_do', 'bank_receipt_settle', (p) => ({ id: v(p, 'id', 40), do: v(p, 'do', 10), item: v(p, 'item', 60), note: v(p, 'note', 500) }), (p) => (v(p, 'do') === 'record' ? 'Recorded. The client gets a receipt by email.' : 'Put aside. Nothing was recorded.'), { money: 'grace' }),
+  switchETransfer: a('staff_do', 'bank_receipt_switch', (p) => ({ on: on(p, 'on') }), (p) => (on(p, 'on') ? 'Proven e-Transfers are recorded by themselves now.' : 'Every e-Transfer waits for a person now.'), { money: 'grace' }),
+  fixPayment: a('staff_do', 'payment_fix', (p) => ({ payment_id: v(p, 'payment_id', 40), do: v(p, 'do', 10), amount: v(p, 'amount', 20), to: v(p, 'to', 40), reason: v(p, 'reason'), anyway: on(p, 'anyway') }), 'Put right. The client was told by email.', { money: 'grace' }),
+  declineETransfer: a('staff_do', 'etransfer_declined', (p) => ({ job_id: v(p, 'job_id', 40), ref: v(p, 'ref', 40), reason: v(p, 'reason') }), 'The client was told, with what is still to pay.', { money: 'grace' }),
   savePromo: a('admin_do', 'promo_save', (p) => ({ code: str(p, 'code'), label: str(p, 'label'), percent: str(p, 'percent'), amount: str(p, 'amount'), starts_on: str(p, 'starts_on'), ends_on: str(p, 'ends_on'), max_uses: str(p, 'max_uses'), active: p.active !== 'off' }), 'Code saved.'),
   addFee: a('staff_do', 'job_fee_add', (p) => ({ job_id: str(p, 'job_id'), kind: str(p, 'kind'), amount: str(p, 'amount'), minutes: str(p, 'minutes'), note: str(p, 'note') }), 'Fee added. It is billed once its evidence is attached.'),
   removeFee: a('staff_do', 'job_fee_remove', (p) => ({ charge_id: str(p, 'charge_id') }), 'Fee removed.'),
@@ -330,6 +334,19 @@ const giftNow = async (me: AppStaff, p: P, words: (g: { amount: string; left: st
 export const CONFIRMS: Record<string, (me: AppStaff, p: P) => Promise<Ask>> = {
   askRefund: async (_me, p) => typed(p, (d) => `Ask for a refund of ${d} to the client?`),
   recordPayment: async (_me, p) => typed(p, (d) => `Record a payment of ${d}? The client gets a receipt by email.`),
+  settleETransfer: async (me, p) => {
+    const d = await door<{ waiting: Array<{ id: string; amount_cents: number }>; open: Array<{ item: string; number: string }> }>(me, 'staff_read', 'bank_receipts');
+    const r = d.waiting.find((x) => x.id === v(p, 'id', 40)); if (!r) return fail('That e-Transfer is settled already.', 'not_found', 404);
+    if (v(p, 'do') !== 'record') return { value: echo(r.amount_cents), words: `Put the e-Transfer of ${dollars(r.amount_cents)} aside? Nothing is recorded.` };
+    const o = d.open.find((x) => x.item === v(p, 'item', 60)); if (!o) return fail('Choose an amount that is still owed.', 'bad_request', 400);
+    return { value: echo(r.amount_cents), words: `Record ${dollars(r.amount_cents)} on ${o.number}? The client gets a receipt by email.` };
+  },
+  fixPayment: async (me, p) => {
+    const d = await door<{ money: { payments: Array<{ id: string; amount_cents: number; can_fix: boolean }> } }>(me, 'staff_read', 'job', { id: v(p, 'job_id', 40) });
+    const y = d.money.payments.find((x) => x.id === v(p, 'payment_id', 40) && x.can_fix); if (!y) return fail('That payment cannot be put right here.', 'not_found', 404);
+    if (v(p, 'do') === 'amount') return typed(p, (to) => `Change the payment of ${dollars(y.amount_cents)} to ${to}? The client gets one email.`);
+    return { value: echo(y.amount_cents), words: v(p, 'do') === 'move' ? `Move ${dollars(y.amount_cents)} to ${v(p, 'to', 40)}? Both clients get an email.` : `Take back the payment of ${dollars(y.amount_cents)}? The client owes it again and gets an email.` };
+  },
   decideRefund: async (me, p) => {
     const rows = await door<Array<{ id: string; amount_cents: number; status: string }>>(me, 'staff_read', 'approvals', {});
     const a = (Array.isArray(rows) ? rows : []).find((x) => x.id === v(p, 'id') && x.status === 'waiting');

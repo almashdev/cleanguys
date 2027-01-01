@@ -1,8 +1,11 @@
+import { View } from 'react-native';
+import { space } from '@almash/kit/native-app/theme';
 import { P } from '@almash/kit/native-app/ui';
 import { Empty } from '../../ui/rows';
 import { dollars } from '../../api/staff';
 import { useGo } from '../../nav';
-import { Go, Page, Section, useRead, when } from './parts';
+import { ANYWAY, METHODS, NoTransfer } from './PayFix';
+import { ActForm, Go, Page, Section, useRead, when } from './parts';
 import { shortDay } from '../../ui/month';
 
 // The site's /staff/payments: every deposit, invoice payment and payment by hand, newest first.
@@ -12,12 +15,39 @@ interface Data {
   overdue: Array<{ number: string; job_id: string; amount_cents: number; due_date: string; reminders: number }>;
 }
 
+interface Bank {
+  by_itself: boolean; owner: boolean;
+  waiting: Array<{ id: string; amount_cents: number; sender: string | null; memo: string | null; bank_reference: string | null; at: string; verified: boolean; why: string | null; item: string | null }>;
+  open: Array<{ item: string; number: string; name: string | null; owed_cents: number }>;
+  said: Array<{ ref: string; number: string; name: string | null; cents: number; what: string; said_at: string | null; quote_id: string | null; job_id: string | null }>;
+}
 const HAND: Record<string, string> = { etransfer: 'e-Transfer', gift_card: 'gift card' };
 export function StaffPayments() {
   const go = useGo();
-  const r = useRead<Data>('payments'); const d = r.data;
+  const r = useRead<Data>('payments'); const d = r.data; const b = useRead<Bank>('bank_receipts'); const k = b.data;
+  const done = () => { b.reload(); r.reload(); };
   return (
     <Page title="Payments" sub="Every deposit, invoice payment and payment by hand, newest first. Past-due invoices are chased by email, then text, then a To-do." {...r}>
+      {k ? <>
+        <Section title="e-Transfers from the bank">
+          <P quiet>{k.by_itself ? 'Proven e-Transfers are recorded by themselves. You get a To do only when the site and its AI cannot place one.' : 'Every e-Transfer waits for a person.'}</P>
+          {k.owner ? <ActForm key={String(k.by_itself)} name="switchETransfer" label={k.by_itself ? 'Stop recording by itself' : 'Record proven ones by itself'} kind="quiet" hidden={{ on: k.by_itself ? '' : 'on' }} onDone={done} /> : null}
+          {k.waiting.length ? k.waiting.map((x) => <View key={x.id} style={{ gap: space.s, paddingVertical: space.s }}>
+            <P>{`${dollars(x.amount_cents)}${x.sender ? ` from ${x.sender}` : ''}`}</P>
+            <P quiet>{[when(x.at), x.memo ? `Message: ${x.memo}` : 'No message', x.bank_reference].filter(Boolean).join(' · ')}</P>
+            {x.why ? <P quiet>{`${x.why}${x.verified ? '' : ' Check the bank account first.'}`}</P> : null}
+            <ActForm name="settleETransfer" label={`Record ${dollars(x.amount_cents)}`} hidden={{ id: x.id, do: 'record' }} onDone={done} fields={[{ k: 'item', label: 'For', type: 'select', init: x.item ?? '', need: 'what it pays', options: k.open.map((o) => [o.item, [o.number, o.name, `${dollars(o.owed_cents)} owed`].filter(Boolean).join(', ')] as const) }]} />
+            <ActForm name="settleETransfer" label="Close it without recording" kind="quiet" hidden={{ id: x.id, do: 'ignore' }} onDone={done} fields={[{ k: 'note', label: 'Why', max: 500, need: 'why' }]} />
+          </View>) : <Empty title="No e-Transfer waits." />}
+        </Section>
+        {k.said.length ? <Section title="e-Transfers and deposits to come">{k.said.map((x) => <View key={x.ref} style={{ gap: space.s, paddingVertical: space.s }}>
+          <P>{[x.number, x.name, `${x.what} ${dollars(x.cents)}`].filter(Boolean).join(' · ')}</P>
+          <P quiet>{x.said_at ? `The client said it is sent, ${when(x.said_at)}` : 'Not paid yet'}</P>
+          <ActForm name="recordPayment" label="Record the payment" kind="quiet" hidden={x.quote_id ? { quote_id: x.quote_id } : { job_id: x.job_id ?? '' }} onDone={done} fields={[
+            { k: 'amount', label: 'Received ($)', type: 'money', init: (x.cents / 100).toFixed(2), need: 'the amount' }, { k: 'method', label: 'How', type: 'select', options: METHODS }, { k: 'note', label: 'Note', max: 200 }, ANYWAY]} />
+          <NoTransfer hidden={{ ref: x.ref }} onDone={done} />
+        </View>)}</Section> : null}
+      </> : b.error ? <P>{b.error}</P> : null}
       {d ? <>
         <Section title="Invoices past due" i={0}>{d.overdue.length ? d.overdue.map((i) => <Go key={i.number} title={i.number} detail={`${dollars(i.amount_cents)} · due ${shortDay(i.due_date)} · ${i.reminders} reminder${i.reminders === 1 ? '' : 's'}`} onPress={() => go('StaffJob', { id: i.job_id })} />) : <Empty title="No invoice is past due." />}</Section>
         <Section title="Payments" i={1}>{d.payments.length ? d.payments.map((p) => {

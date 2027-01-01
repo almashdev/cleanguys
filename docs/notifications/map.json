@@ -33,6 +33,8 @@
   "client_agreement_signed": {"roles": ["client"], "channels": ["email", "push"], "surfaces": ["alert"], "opens": "/account"},
   "client_booking_confirmed": {"roles": ["client"], "channels": ["email", "push"], "surfaces": ["alert"], "opens": "/account"},
   "client_payment_receipt": {"roles": ["client"], "channels": ["email", "push"], "surfaces": ["alert"], "opens": "/account"},
+  "client_etransfer_declined": {"roles": ["client"], "channels": ["email", "push"], "surfaces": ["alert"], "opens": "/account"},
+  "client_payment_corrected": {"roles": ["client"], "channels": ["email", "push"], "surfaces": ["alert"], "opens": "/account"},
   "client_payment_failed": {"roles": ["client"], "channels": ["email", "text", "push"], "surfaces": ["alert"], "opens": "/account"},
   "client_refund_issued": {"roles": ["client"], "channels": ["email", "push"], "surfaces": ["alert"], "opens": "/account"},
   "client_extra_charge": {"roles": ["client"], "channels": ["email", "push"], "surfaces": ["alert"], "opens": "/account"},

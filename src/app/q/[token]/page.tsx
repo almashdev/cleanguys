@@ -23,7 +23,7 @@ interface View {
   number: string; status: string; asked_again: boolean; day_passed: boolean; told: boolean; name: string | null; service: string; address: { line1?: string; city?: string; postal?: string } | null; open: boolean; min_date: string; chosen_date: string | null; preferred_date: string | null;
   subtotal_cents: number; rush: boolean; rush_cents: number; rush_pct: number; discount_code: string | null; discount_cents: number; discount_label: string | null; override_cents: number | null; tax_cents: number; tax_rate_bp: number;
   total_cents: number; deposit_cents: number; needs_deposit: boolean; note: string | null; expires_at: string | null; signed_at: string | null; deposit_paid_at: string | null; job_number: string | null;
-  decline_reason: string | null; lines: Line[]; cancel: { free_hours: number; late_hours: number; mid_pct: number; late_pct: number }; updates: Array<{ label: string; at: string }>; gift_cents: number; gift_ok: boolean;
+  decline_reason: string | null; lines: Line[]; cancel: { free_hours: number; late_hours: number; mid_pct: number; late_pct: number }; updates: Array<{ label: string; at: string }>; gift_cents: number; gift_ok: boolean; deposit_back: boolean; deposit_left_cents: number;
 }
 
 // The client's quote, by the private link in the quote email: the work and the price, then three steps to book
@@ -43,6 +43,8 @@ export default async function QuotePage({ params, searchParams }: { params: Prom
     ...(q.override_cents ? [['Your price', dollars(q.override_cents)] as [string, string]] : []),
     [`HST ${q.tax_rate_bp / 100}%`, dollars(q.tax_cents)]
   ];
+  // what of the deposit is in already, by gift card or a part payment
+  const paidPart = q.deposit_cents - q.deposit_left_cents, other = paidPart - q.gift_cents;
   const step = q.status === 'accepted' ? 4 : q.signed_at ? 3 : 1;
   return (
     <PageShell title={`Quote ${q.number}`} intro={first ? `Thanks, ${first}. Here is your quote for ${q.service.toLowerCase()}.` : `Here is your quote for ${q.service.toLowerCase()}.`} trail={[['Your quote']]} path="/q" seo={b.seo}>
@@ -65,6 +67,8 @@ export default async function QuotePage({ params, searchParams }: { params: Prom
             <h2 className="font-heading text-2xl font-bold">You are booked</h2>
             <p className="mt-2">Job {q.job_number} is booked{q.chosen_date ? ` for ${longDay(q.chosen_date)}` : ''}. We email you the crew and the arrival window before the day.</p>
             {b.partner ? <p className="mt-2">Every update comes by email. For a change, reply to any of our emails.</p> : <p className="mt-2">Follow it, ask for changes and pay the balance in <Link href="/account" className="font-semibold underline">your account</Link>.</p>}
+            {q.deposit_back ? <div className="mt-4 space-y-3 text-foreground" data-testid="deposit-back">{q.told ? <p>You told us the {dollars(q.deposit_left_cents)} e-Transfer is sent. We check the bank and email you a receipt.</p>
+              : <><p>Your day is kept. The {dollars(q.deposit_left_cents)} deposit still has to come in.</p><ClientForm action={payDeposit} label={`Pay the ${dollars(q.deposit_left_cents)} deposit`} hidden={{ token }} testId="deposit-form" /></>}</div> : null}
           </section>
         ) : !q.open ? (
           <section role="status" className="rounded-xl border border-border bg-card p-6" data-testid="quote-closed"><h2 className="font-heading text-2xl font-bold">{q.status === 'pending' ? 'We are updating this quote' : 'This quote is closed'}</h2>
@@ -93,11 +97,11 @@ export default async function QuotePage({ params, searchParams }: { params: Prom
                 <ClientForm action={pickNewDay} label="Save the new day" hidden={{ token }}><label className={labelCls}>New day<input type="date" name="date" required min={q.min_date} className={field} /></label></ClientForm>
               </div>
             ) : q.told ? (
-              <p role="status" className="mt-6 text-foreground">You told us the {dollars(q.deposit_cents - q.gift_cents)} e-Transfer is sent. We check the bank, then book your day and email you.</p>
+              <p role="status" className="mt-6 text-foreground">You told us the {dollars(q.deposit_left_cents)} e-Transfer is sent. We check the bank, then book your day and email you.</p>
             ) : q.needs_deposit ? (
               <div className="mt-6 space-y-3">
-                <p className="text-foreground">Last step: the {dollars(q.deposit_cents)} deposit{q.gift_cents ? `, with ${dollars(q.gift_cents)} already paid by gift card` : ''}. It counts toward your total; the balance is invoiced when the job is done.</p>
-                <ClientForm action={payDeposit} label={q.gift_cents ? `Pay the other ${dollars(q.deposit_cents - q.gift_cents)}` : `Pay the ${dollars(q.deposit_cents)} deposit`} hidden={{ token }} testId="deposit-form" />
+                <p className="text-foreground">Last step: the {dollars(q.deposit_cents)} deposit{q.gift_cents ? `, with ${dollars(q.gift_cents)} already paid by gift card` : ''}{other > 0 ? `, with ${dollars(other)} already received` : ''}. It counts toward your total; the balance is invoiced when the job is done.</p>
+                <ClientForm action={payDeposit} label={paidPart > 0 ? `Pay the other ${dollars(q.deposit_left_cents)}` : `Pay the ${dollars(q.deposit_cents)} deposit`} hidden={{ token }} testId="deposit-form" />
               </div>
             ) : null}
             {!q.signed_at && !q.override_cents ? (

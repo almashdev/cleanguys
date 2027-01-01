@@ -123,6 +123,14 @@
 - Rule: on the day of each holiday a client who agreed to offers gets one greeting with a code: 5 percent off, at most $50, for 14 days, once a client, never added to another discount. A day of remembrance has the words only. Client rewards here are a tier read from paid jobs with no points on file, so no points are given or named. Off until an Admin fills the mailing address and turns on Send offer emails and the greetings.
 - Done when: merged and deployed, an Admin sees the 25 holidays under Promo codes, Holiday greetings, and with all three switches on a client who agreed gets one greeting on the next holiday.
 
+### e-Transfers find the job they pay (platform REQ-150)
+- Status: in progress
+- Proof: db/migrations/0221_etransfer_match.sql (bank_receipt, payment_fix, etransfer_declined), src/app/staff/payments/page.tsx, src/features/staff/BankBox.tsx, src/app/pay/[token]/page.tsx, apps/cleanguys-native/src/screens/staff/StaffPayments.tsx
+- Test: db/tests/99_zzzzzzzzzzzzzzzzzzzzzzzzzz_etransfer_match.sql, src/emails/templates.test.ts, src/features/mobile/slices/staff.test.ts
+- Asked: Jan 1 2027 (through the coordinator)
+- Rule: a bank email is recorded by itself only when the amount, the person and the open balance are beyond doubt and an owner switched it on. Everything else waits for Finance. Nothing is deleted and no money is sent. A crew company's pay never changes because of a client's corrected payment; Finance sees it first.
+- Done when: live, a bank email shows on Payments with the job it pays, and a payment taken back makes the job owe again.
+
 ### Book by service: pick a service, see the price, we show up (platform REQ-148, CarmaCars REQ-1515)
 - Status: in progress
 - Proof: db/migrations/0217_set_prices.sql (the first prices and what each covers), db/migrations/0212_by_category.sql (a rate with no spread is a set price; the request answers with a quote to approve; app.kinds; job_kind_watch), src/components/service-card.tsx, src/features/quote/QuoteFormClient.tsx, apps/cleanguys-native/src/screens/quote/QuoteSteps.tsx

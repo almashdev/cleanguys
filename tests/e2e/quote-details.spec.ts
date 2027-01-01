@@ -8,8 +8,8 @@ test('several services, answers, photos and a gate code each reach the right peo
   await page.goto('/quote');
   await expect(page.getByRole('heading', { name: 'Get Your Free Estimate' })).toHaveCount(1);
   const pic = await picture(page);
-  await page.getByLabel('Window Cleaning', { exact: true }).check();
-  await page.getByLabel('Gutter Cleaning', { exact: true }).check();
+  await page.getByRole('checkbox', { name: /^Window Cleaning/ }).check();
+  await page.getByRole('checkbox', { name: /^Gutter Cleaning/ }).check();
   await expectAccessible(page, 'quote form, work');
   await nextStep(page, 'Property');
   // only what these services need is asked
@@ -115,7 +115,7 @@ test('an Admin sets rates and the form shows a range, which stays on the request
     await expectAccessible(admin, 'instant estimate rates');
 
     await page.goto('/services/window-cleaning');
-    await expect(page.getByLabel('Window Cleaning', { exact: true })).toBeChecked();
+    await expect(page.getByRole('checkbox', { name: /^Window Cleaning/ })).toBeChecked();
     await page.getByLabel('Junk Removal', { exact: true }).check();
     await nextStep(page, 'Property');
     await expect(page.getByTestId('quote-estimate-ask')).toContainText('storeys');

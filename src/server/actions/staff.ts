@@ -191,7 +191,32 @@ export async function matchPayment(_: ActionState, f: FormData) {
 export async function recordPayment(_: ActionState, f: FormData) {
   const s = await staff();
   if (s?.grace) return { ok: false, message: 'Money actions wait until the sign-in service answers again.' };
-  return act('staff_do', 'payment_manual', { job_id: str(f, 'job_id'), amount: str(f, 'amount'), method: str(f, 'method'), note: str(f, 'note') }, 'Payment recorded and a receipt emailed.', jobPaths(f));
+  return act('staff_do', 'payment_manual', { job_id: str(f, 'job_id'), quote_id: str(f, 'quote_id'), amount: str(f, 'amount'), method: str(f, 'method'), note: str(f, 'note'), anyway: f.get('anyway') === 'on' }, 'Payment recorded and a receipt emailed.', jobPaths(f));
+}
+/** A bank email about an e-Transfer (REQ-150): recorded on what it pays, or put aside with a reason. */
+export async function settleETransfer(_: ActionState, f: FormData) {
+  const s = await staff();
+  if (s?.grace) return { ok: false, message: 'Money actions wait until the sign-in service answers again.' };
+  const record = str(f, 'do') === 'record';
+  return act('staff_do', 'bank_receipt_settle', { id: id(f), do: str(f, 'do'), item: str(f, 'item'), note: str(f, 'note') }, record ? 'Recorded. The client gets a receipt by email.' : 'Put aside. Nothing was recorded.', ['/staff/payments', '/staff/todos', '/staff/jobs']);
+}
+/** The owner's switch: proven e-Transfers are recorded by themselves, or each one waits for a person. */
+export async function switchETransfer(_: ActionState, f: FormData) {
+  const s = await staff();
+  if (s?.grace) return { ok: false, message: 'Money actions wait until the sign-in service answers again.' };
+  const on = str(f, 'on') === 'on';
+  return act('staff_do', 'bank_receipt_switch', { on }, on ? 'Proven e-Transfers are recorded by themselves now.' : 'Every e-Transfer waits for a person now.', ['/staff/payments']);
+}
+/** A typed or matched payment put right: taken back, another amount, or moved to the number it belongs to. No money moves. */
+export async function fixPayment(_: ActionState, f: FormData) {
+  const s = await staff();
+  if (s?.grace) return { ok: false, message: 'Money actions wait until the sign-in service answers again.' };
+  return act('staff_do', 'payment_fix', { payment_id: str(f, 'payment_id'), do: str(f, 'do'), amount: str(f, 'amount'), to: str(f, 'to'), reason: str(f, 'reason'), anyway: f.get('anyway') === 'on' }, 'Put right. The client was told by email.', jobPaths(f));
+}
+export async function declineETransfer(_: ActionState, f: FormData) {
+  const s = await staff();
+  if (s?.grace) return { ok: false, message: 'Money actions wait until the sign-in service answers again.' };
+  return act('staff_do', 'etransfer_declined', { job_id: str(f, 'job_id'), ref: str(f, 'ref'), reason: str(f, 'reason') }, 'The client was told, with what is still to pay.', jobPaths(f));
 }
 export async function savePromo(_: ActionState, f: FormData) {
   return act('admin_do', 'promo_save', { code: str(f, 'code'), label: str(f, 'label'), percent: str(f, 'percent'), amount: str(f, 'amount'), starts_on: str(f, 'starts_on'), ends_on: str(f, 'ends_on'), max_uses: str(f, 'max_uses'), active: f.get('active') !== 'off' }, 'Code saved.', ['/staff/promos']);

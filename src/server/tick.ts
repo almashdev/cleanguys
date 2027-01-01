@@ -17,6 +17,7 @@ import { queueManualPayouts, runPayouts } from '@almash/kit/payments';
 import { payDb, payments, paymentsReady, sendAirwallexPayouts } from '@/integrations/payments';
 import { planCharge, renewDue } from '@almash/kit/plans/run';
 import { facts } from './facts';
+import { matchEtransfers } from './etransfers';
 import { runPush } from './push';
 import { forecast, type Box } from '@/integrations/weather';
 import { runGlance } from './glance';
@@ -207,6 +208,7 @@ export const JOBS: readonly Job[] = [
   { name: 'crew_week', every: 30, run: () => server('job_crew_week') },
   { name: 'book_again', dailyAt: '10:20', run: () => server('job_book_again') },
   { name: 'staff_digest', every: 30, run: () => server('job_staff_digest') },
+  { name: 'bank_receipts', every: 1, run: () => matchEtransfers() },
   { name: 'balance_chase', dailyAt: '10:05', run: () => server('job_balance_chase') },
   // before the outbox: a greeting held past its day is dropped before anything is sent
   { name: 'greetings', every: 1, run: () => sendGreetings() },
