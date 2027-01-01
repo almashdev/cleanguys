@@ -15,7 +15,8 @@ end $$;
 select pg_temp.patch_fn('app._agent_handback(app.agent_item)'::regprocedure, $o$  if p_item.source = 'todo' then return; end if;
 $o$, $n$  if p_item.source = 'todo' then return; end if;
   if p_item.source = 'routine' and v_kind = 'todo' then
-    update app.todo t set detail = left(concat_ws(E'\n', 'What the agent found: ' || nullif(btrim(p_item.outcome), ''), t.detail), 2000) where t.id::text = v_id and t.done_at is null;
+    update app.todo t set detail = left(concat_ws(E'\n', 'What the agent found: ' || left(nullif(btrim(p_item.outcome), ''), greatest(1970 - coalesce(length(t.detail), 0), 200)), t.detail), 2000)
+     where t.id::text = v_id and t.done_at is null and p_item.status <> 'failed';
     if found then perform app.live_bump(array['todos']); end if;
     return;
   end if;
@@ -24,7 +25,7 @@ select pg_temp.patch_fn('app._agent_work(text)'::regprocedure, $o$and i.created_
   $n$and (x.ref like 'todo:%' and i.status <> 'failed' or i.created_at >= (t.today - case when p_role = 'dispatch' then 0 else 2 end)::timestamp at time zone 'America/Toronto'))) y$n$);
 
 -- the second To dos that are open today: what the agent found goes to the To do they are about
-update app.todo t set detail = left(concat_ws(E'\n', 'What the agent found: ' || nullif(btrim(d.detail), ''), t.detail), 2000)
+update app.todo t set detail = left(concat_ws(E'\n', 'What the agent found: ' || left(nullif(btrim(d.detail), ''), greatest(1970 - coalesce(length(t.detail), 0), 200)), t.detail), 2000)
   from app.todo d where d.done_at is null and d.source like 'agent\_handback:%:todo:%' and t.id::text = split_part(d.source, ':', 4) and t.done_at is null;
 update app.todo set done_at = now() where done_at is null and source like 'agent\_handback:%:todo:%';
 
