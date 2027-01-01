@@ -17,7 +17,7 @@
 // Ports and database: CLEANGUYS_LOCAL_PORT, CLEANGUYS_LOCAL_DIR, PORT (site), FAKE_HUB_PORT; the walk uses its own database
 // cleanguys_walk and drops nothing else. Pictures land in --out (default /tmp/cg-walk), one per screen, person and size.
 import { spawn, spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, openSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
 import path from 'node:path';
@@ -27,7 +27,7 @@ import { accessToken, startFakeAuth } from './walk/fake-auth.mjs';
 const APP = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'); const ROOT = path.resolve(APP, '../..');
 const arg = (n, d) => { const i = process.argv.indexOf(`--${n}`); return i > 0 ? process.argv[i + 1] : d; };
 const flag = (n) => process.argv.includes(`--${n}`);
-const OUT = path.resolve(arg('out', '/tmp/cg-walk')); const WEB = path.join(OUT, 'web');
+const OUT = path.resolve(arg('out', '/tmp/cg-walk')); const WEB = path.join(OUT, 'web'); const SITELOG = path.join(OUT, 'site.log');
 const PORT = Number(process.env.PORT ?? 3103); const HUB = Number(process.env.FAKE_HUB_PORT ?? 3193); const DBPORT = process.env.CLEANGUYS_LOCAL_PORT ?? '54403';
 const AUTH = PORT + 200; const STATIC = PORT + 300;
 const DBNAME = 'cleanguys_walk'; const DB = `postgresql://postgres@127.0.0.1:${DBPORT}/${DBNAME}`;
@@ -79,7 +79,15 @@ const procs = [];
 const stop = () => { for (const p of procs) { try { p.kill(); } catch { /* gone */ } } };
 process.on('exit', stop); for (const s of ['SIGINT', 'SIGTERM']) process.on(s, () => process.exit(1));
 const sh = (cmd, args, o = {}) => { const r = spawnSync(cmd, args, { cwd: ROOT, env, encoding: 'utf8', ...o }); if (r.status !== 0) { console.error(`${cmd} ${args.join(' ')} failed\n${(r.stdout ?? '').slice(-2000)}\n${(r.stderr ?? '').slice(-3000)}`); process.exit(2); } return r.stdout; };
-const waitFor = async (url) => { for (let i = 0; i < 120; i++) { if (await fetch(url).then((r) => r.ok, () => false)) return; await new Promise((r) => setTimeout(r, 500)); } console.error(`no answer from ${url}`); process.exit(2); };
+const waitFor = async (url) => {
+  let last = 'nothing'; const end = Date.now() + 90_000;
+  while (Date.now() < end) {
+    const r = await fetch(url, { signal: AbortSignal.timeout(5000) }).catch((e) => { last = String(e.cause ?? e); return null; });
+    if (r?.ok) return; if (r) last = `${r.status} ${(await r.text()).slice(0, 300)}`; // 503 with two schema numbers: the site was built for another database
+    await new Promise((d) => setTimeout(d, 500));
+  }
+  console.error(`no good answer from ${url}, the last was: ${last}\n${existsSync(SITELOG) ? readFileSync(SITELOG, 'utf8').slice(-3000) : ''}`); process.exit(2);
+};
 
 mkdirSync(OUT, { recursive: true });
 if (!flag('skip-export') || !existsSync(path.join(WEB, 'index.html'))) sh('npx', ['expo', 'export', '-p', 'web', '--output-dir', WEB], { cwd: APP, env: { ...env, CI: '1', EXPO_NO_TELEMETRY: '1' } });
@@ -93,7 +101,7 @@ else {
   ids = JSON.parse(sh('psql', ['-X', '-q', '-At', DB, '-f', path.join(APP, 'scripts/walk/seed.sql')]).trim().split('\n').pop());
   procs.push(spawn('node', ['--experimental-strip-types', '--no-warnings', 'tests/tools/fake-hub.mjs'], { cwd: ROOT, env, stdio: 'ignore' }));
   auth = await startFakeAuth(AUTH, DB);
-  procs.push(spawn('bash', ['scripts/serve-local.sh', String(PORT)], { cwd: ROOT, env, stdio: 'ignore' }));
+  procs.push(spawn('bash', ['scripts/serve-local.sh', String(PORT)], { cwd: ROOT, env, stdio: ['ignore', openSync(SITELOG, 'w'), openSync(SITELOG, 'a')] }));
   await waitFor(`http://127.0.0.1:${PORT}/api/health`);
   const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.png': 'image/png', '.json': 'application/json', '.ico': 'image/x-icon' };
   let person = 'visitor'; const errors = [];

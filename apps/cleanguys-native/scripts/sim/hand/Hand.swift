@@ -16,7 +16,8 @@ import XCTest
   private func wait(_ s: Double) { Thread.sleep(forTimeInterval: s) }
   private func shot(_ name: String) {
     let file = "\(env["OUT"] ?? "/tmp")/\(name)"
-    try? XCUIScreen.main.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: file + ".png"))
+    // the iPhone Duo has two screens and the one not in use is black: the picture with the most in it is the one a person sees
+    try? XCUIScreen.screens.map { $0.screenshot().pngRepresentation }.max { $0.count < $1.count }?.write(to: URL(fileURLWithPath: file + ".png"))
     try? app.debugDescription.write(toFile: file + ".txt", atomically: true, encoding: .utf8)
   }
   private func at(_ x: CGFloat, _ y: CGFloat) -> XCUICoordinate { app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: x, dy: y)) }
@@ -46,8 +47,10 @@ import XCTest
     }
   }
   private func write(_ label: String, _ words: String, _ name: String) {
-    let box = field(label); reach(box); box.tap(); wait(2)
-    let keys = app.keyboards.firstMatch; let up = keys.waitForExistence(timeout: 10); shot("\(name)-keyboard")
+    let box = field(label), keys = app.keyboards.firstMatch
+    if !box.isHittable || box.frame.maxY > app.frame.height - 30 { reach(box) } // not for the box of a sheet: a drag beside a sheet closes it
+    box.tap(); if !keys.waitForExistence(timeout: 10) { box.tap() } // the first touch on a page that is still settling can go lost
+    let up = keys.waitForExistence(timeout: 10); wait(1); shot("\(name)-keyboard")
     XCTAssertTrue(up, "\(name): no keyboard came up")
     for letter in words { app.typeText(String(letter)) }; wait(1.5); shot("\(name)-typed")
     let now = field(label), said = now.value as? String ?? ""
@@ -65,10 +68,18 @@ import XCTest
     // the phone's own picker is another program: its photos show as images named by their date
     let all = app.images.matching(NSPredicate(format: "label BEGINSWITH[c] 'Photo' OR label BEGINSWITH[c] 'Screenshot' OR identifier CONTAINS 'PXGGridLayout'"))
     let there = all.firstMatch.waitForExistence(timeout: 60); wait(3); shot("\(name)-picker"); XCTAssertTrue(there, "the photo library shows no photo")
-    let h = app.frame.height; let one = all.allElementsBoundByIndex.map { $0.frame }.first { $0.minY > h * 0.2 && $0.maxY < h * 0.9 } ?? all.firstMatch.frame
-    at(one.midX, one.midY).tap(); wait(2); shot("\(name)-chosen")
+    // the page behind the picker and the picker's side list have images named Photo too: the picker's own carry its identifier, or are at least wide
+    let W = app.frame.width, h = app.frame.height, found = all.allElementsBoundByIndex.map { (own: $0.identifier.contains("PXGGridLayout"), at: $0.frame) }
+    let own = (found.contains { $0.own } ? found.filter { $0.own } : found).map { $0.at }.filter { $0.width > 50 && $0.minY > h * 0.1 && $0.maxY < h * 0.95 }
+    let aside = (own.map { $0.minX }.min() ?? 0) < 5 ? max(0, (W - (own.map { $0.maxX }.max() ?? W)) / 2) : 0 // a sheet may count from its own side
+    print("SEEN \(name): page \(app.frame.size), \(found.prefix(12).map { "\($0.own ? "own" : "other") \($0.at)" })")
     let add = app.buttons.matching(NSPredicate(format: "label == 'Add' OR label == 'Done' OR label BEGINSWITH 'Add ('")).firstMatch
-    if add.waitForExistence(timeout: 5) { add.tap() }
+    var chosen = false
+    for dx in aside > 5 ? [0, aside] : [0] { for one in own.prefix(3) where !chosen {
+      at(one.midX + dx, one.midY).tap(); wait(2); chosen = !add.exists || add.isEnabled // gone: this picker takes one photo and closes
+    } }
+    shot("\(name)-chosen"); XCTAssertTrue(chosen, "\(name): no photo was chosen")
+    if add.exists { add.tap() }
     wait(2.5); shot("\(name)-sending")
   }
 
