@@ -27,7 +27,7 @@ export const asksFor = (slugs: readonly string[]): Ask[] => QUOTE_ASKS.map((q) =
 export const detailLines = (d: Details | null | undefined): Array<{ key: Ask; label: string; value: string }> =>
   QUOTE_ASKS.flatMap((q) => { const o = q.options.find((x) => x.value === d?.[q.key]); return o ? [{ key: q.key, label: q.label, value: o.label }] : []; });
 
-export interface Estimate { lines: Array<{ service: string; low_cents: number; high_cents: number; /** what the price is for: "outside only" (0216) */ covers?: string }>; low_cents: number; high_cents: number; needs: Ask[]; later: string[]; /** every service has a set price: low is high, and it is the quote (0210) */ set?: boolean }
+export interface Estimate { lines: Array<{ service: string; low_cents: number; high_cents: number; /** what the price is for: "outside only" (0217) */ covers?: string }>; low_cents: number; high_cents: number; needs: Ask[]; later: string[]; /** every service has a set price: low is high, and it is the quote (0210) */ set?: boolean }
 /** What a set price needs to be booked right away; without one of them it is an ordinary request. */
 export const SET_PRICE_NOTE = 'For an address in our area and with your email, you pick your day and sign on the next page. Nothing is booked until you sign.';
 /** Extra work in the details is not in the set price. */

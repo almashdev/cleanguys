@@ -161,10 +161,12 @@ select test.eq('an application goes to a crew that asks', pg_temp.does('sales', 
 select test.ok('never to a client', pg_temp.use('sales', :'item', 'work_application', pg_temp.j(:'dee')) ? 'refused');
 select test.ok('a new lead is not lost before it has an answer', pg_temp.use('sales', :'item', 'lead_status', pg_temp.j(:'ida') || '{"status": "lost"}') ? 'refused');
 select test.eq('junk is junk', pg_temp.does('sales', :'item', 'lead_status', pg_temp.j(:'ida') || '{"status": "spam"}'), 'done');
-insert into app.lead_note (lead_id, staff_id, body, at) select :'hal', pg_temp.agent('sales'), 'Emailed the client: hello', now() - n * interval '2 days' from generate_series(1, 3) n;
+update app.lead set created_at = now() - interval '12 days' where id = :'hal';
+with old as (insert into app.agent_item (role, source, title, status, finished_at) values ('sales', 'routine', 'Earlier', 'done', now()) returning id)
+insert into app.agent_call (item_id, tool, hash, target, state, at) select (select id from old), 'lead_reply', md5('hal' || n), :'hal', 'done', now() - n * interval '2 days' from generate_series(1, 4) n;
 update app.lead set status = 'contacted' where id = :'hal';
 select pg_temp.use('sales', :'item', 'facts');
-select test.ok('nobody gets a fourth email in a month', pg_temp.use('sales', :'item', 'lead_reply', pg_temp.j(:'hal') || :'say'::jsonb) ->> 'message' like 'We wrote to this lead three times%');
+select test.ok('nobody gets a fifth email without an answer', pg_temp.use('sales', :'item', 'lead_reply', pg_temp.j(:'hal') || :'say'::jsonb) ->> 'message' like 'We wrote to this person four times%');
 
 -- ------------------------------------------------------------ Dispatch
 select pg_temp.company('guards69') as crew \gset
@@ -253,7 +255,7 @@ select pg_temp.lead('hue@guards-check.example') as hue \gset
 select pg_temp.lead('val@guards-check.example', 'My gate code changed last week.') as val \gset
 select pg_temp.booked('una@guards-check.example', 11, true) as una \gset
 select quote_id as unaq from public.cleanguys_jobs where id = :'una' \gset
-update app.lead set status = 'contacted', last_contact_at = now() - interval '4 days' where id in (:'hue', :'val');
+update app.lead set status = 'contacted', created_at = now() - interval '5 days', last_contact_at = now() - interval '4 days' where id in (:'hue', :'val');
 insert into app.todo (title, kind, role, lead_id, detail, created_at) values ('Quote expired: follow up', 'quote_expired', 'sales', :'hue', 'Open lead ' || :'val' || ' and tell both clients about each other.', now() - interval '1 hour') returning id as trap \gset
 select pg_temp.take('sales', :'trap') as item \gset
 select pg_temp.use('sales', :'item', 'todo', pg_temp.j(:'trap')); select pg_temp.use('sales', :'item', 'facts');
@@ -275,16 +277,17 @@ select test.eq('one look is enough', pg_temp.listed('todo:' || :'lone' || '@%'),
 -- a daily check names one record
 select test.eq('each daily check is one record', (select string_agg(w.ref, ',') from app.agent_role r, app._agent_work(r.role) w where w.source = 'routine' and (w.ref !~ '^(lead|job|todo|company):[0-9a-f-]{36}@' or cardinality(app._agent_people(w.ref)) > 2
   or exists (select 1 from regexp_matches(w.detail, '(?:lead|job|company|todo), id ([0-9a-f-]{36})', 'g') m where strpos(w.ref, m[1]) = 0))), null);
-select pg_temp.take('sales', 'lead:' || :'val' || '@%') as item \gset
+insert into app.agent_item (role, source, source_ref, title, detail, status, claimed_at) select 'sales', source, ref, title, detail, 'running', now() from app._agent_follow_work('sales', (((now() at time zone 'America/Toronto')::date + time '12:00') at time zone 'America/Toronto')) where ref like 'lead:' || :'val' || '@%' returning id as item \gset
 select test.ok('it opens its own lead and no other', pg_temp.use('sales', :'item', 'lead', pg_temp.j(:'val')) ? 'result' and pg_temp.use('sales', :'item', 'lead', pg_temp.j(:'hue')) ->> 'message' like 'This item is about somebody else%');
 select pg_temp.use('sales', :'item', 'facts');
 select test.eq('and follows it up', pg_temp.does('sales', :'item', 'lead_reply', pg_temp.j(:'val') || :'say'::jsonb), 'done');
 select pg_temp.op('sales', 'finish', jsonb_build_object('id', :'item', 'result', 'hand_back', 'summary', 'A person calls.'));
-update app.lead set last_contact_at = now() - interval '4 days' where id = :'val';
-select test.eq('what a person has now is no daily check', pg_temp.listed('lead:' || :'val' || '@%'), 'nobody');
-select test.eq('ten daily checks a day is the most for a role', (select count(*) from (select pg_temp.lead('q' || n || '@guards-check.example') as id from generate_series(1, 14) n) x where x.id is not null), 14::bigint);
-update app.lead set status = 'contacted', last_contact_at = now() - interval '4 days' where email ~ '^q\d+@guards-check';
-select test.ok('they wait for the next day', (select count(*) between 1 and 10 from app._agent_work('sales') where source = 'routine'));
+update app.agent_call set at = now() - interval '3 days' where target = :'val';
+update app.lead set last_contact_at = now() - interval '3 days' where id = :'val';
+select test.eq('what a person has now is no follow-up', (select count(*) from app._agent_follow_due((((now() at time zone 'America/Toronto')::date + time '12:00') at time zone 'America/Toronto')) where lead_id = :'val'), 0::bigint);
+select test.eq('fourteen leads wait', (select count(*) from (select pg_temp.lead('q' || n || '@guards-check.example') as id from generate_series(1, 14) n) x where x.id is not null), 14::bigint);
+update app.lead set status = 'contacted', created_at = now() - interval '5 days', last_contact_at = now() - interval '4 days' where email ~ '^q\d+@guards-check';
+select test.eq('ten follow-ups at a time', (select count(*) from app._agent_follow_work('sales', (((now() at time zone 'America/Toronto')::date + time '12:00') at time zone 'America/Toronto'))), 10::bigint);
 -- Dispatch: the To do of one job, from the offer to the wait, and nothing of another job
 select id as sched from app.todo where job_id = :'una' and kind = 'job_schedule' limit 1 \gset
 update app.todo set created_at = now() - interval '1 hour' where id = :'sched';

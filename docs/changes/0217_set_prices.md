@@ -1,4 +1,4 @@
-# 0216 The first set prices: outside windows, gutters, snow (REQ-148)
+# 0217 The first set prices: outside windows, gutters, snow (REQ-148)
 
 - Before, no service had a set price, so nobody could book without waiting for a quote.
 - Now three do, as the owner approved on January 1, 2027. Before HST, each worked out and rounded up to the next $5:

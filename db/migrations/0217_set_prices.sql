@@ -14,6 +14,7 @@ begin
 end $$;
 
 -- what the price is for, in a few words: shown with the price before the client books, and on the quote they sign
+-- locks-ok: three rows go into a table of at most nine
 alter table app.quote_rate add column covers text check (length(covers) between 2 and 40);
 
 insert into app.quote_rate (service_slug, base_cents, storey_cents, medium_pct, large_pct, xlarge_pct, spread_pct, covers)
@@ -41,4 +42,4 @@ select pg_temp.patch_fn('app.quote_rate_save(jsonb)'::regprocedure, $old$xlarge_
 select pg_temp.patch_fn('app.quote_rate_save(jsonb)'::regprocedure, $old$          nullif(btrim(p ->> 'spread_pct'), '')::integer, nullif(current$old$, $new$          nullif(btrim(p ->> 'spread_pct'), '')::integer, nullif(btrim(p ->> 'covers'), ''), nullif(current$new$);
 select pg_temp.patch_fn('app.quote_rate_save(jsonb)'::regprocedure, $old$spread_pct = excluded.spread_pct, updated_by$old$, $new$spread_pct = excluded.spread_pct, covers = case when p ? 'covers' then excluded.covers else r.covers end, updated_by$new$);
 
-update app.schema_marker set version = 216, applied_at = now();
+update app.schema_marker set version = 217, applied_at = now();

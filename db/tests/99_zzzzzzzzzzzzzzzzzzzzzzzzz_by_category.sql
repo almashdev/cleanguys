@@ -1,6 +1,6 @@
 -- REQ-148: book by service. A set price is the quote; everything else stays a request.
 select test.suite('99 book by service');
--- the owner's prices of Jan 1 2027 (0216), worked by hand: windows (149 + 50) x 1.25 = 248.75, gutters (149 + 40) x 1.2 = 226.80, snow 60 x 1.35 = 81, each up to the 5 dollar step
+-- the owner's prices of Jan 1 2027 (0217), worked by hand: windows (149 + 50) x 1.25 = 248.75, gutters (149 + 40) x 1.2 = 226.80, snow 60 x 1.35 = 81, each up to the 5 dollar step
 create function pg_temp.price(p_slug text, p_details text) returns jsonb language sql as $$ select e -> 'low_cents' || coalesce(e -> 'set', 'null') || coalesce(e -> 'lines' -> 0 -> 'covers', 'null') from public.server('quote_estimate', jsonb_build_object('services', jsonb_build_array(p_slug), 'details', p_details::jsonb, 'property_type', 'house')) e $$;
 select test.eq('outside windows, 2 storeys, medium', pg_temp.price('window-cleaning', '{"storeys":"2","property":"medium"}'), '[25000,true,"outside only"]'::jsonb);
 select test.eq('outside windows, the smallest home', pg_temp.price('window-cleaning', '{"storeys":"1","property":"small"}'), '[15000,true,"outside only"]'::jsonb);
