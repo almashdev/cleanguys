@@ -20,7 +20,7 @@ import { glance } from './src/glance';
 import { QUICK } from './src/quick';
 import { matchLink } from './src/links';
 import { sentBy } from './src/api/client';
-import { keepSentBy } from './src/local';
+import { keepSentBy, visitorId } from './src/local';
 import { allLinks, allScreens } from './src/slices';
 import { signIns } from './src/screens/AccountTab';
 import { forgetMe } from './src/screens/staff/parts';
@@ -129,7 +129,7 @@ function Root() {
       // a friend's or a referral partner's link: its code waits on this phone for the quote form, whatever page is opened first
       const by = sentBy(url); if (by.ref || by.friend) await keepSentBy(by);
       const t = url ? linkToken(url) : null; if (!t) return;
-      const r = await api.crewFinish(t);
+      const r = await api.crewFinish(t, await visitorId());
       if (!r.ok) { setNote(r.error); return; }
       await saveCrew(r.data.token); setNote(null); check();
     };

@@ -62,9 +62,9 @@ export async function reportProblem(_: ClientState, f: FormData): Promise<Client
       const job = await server<{ photos_max: number } | null>('client_job_more', { email, job_id: id });
       if (!job) return { ok: false, message: 'That job was not found.' };
       const photo_keys = await uploadedKeys(ownerOf.client(email), 'problem-photo', id, sentIds(f), job.photos_max);
-      await server('client_problem_add', { email, job_id: id, kind: v(f, 'kind', 20), body: v(f, 'body', 2000), photo_keys });
+      const r = await server<{ message: string }>('client_problem_add', { email, job_id: id, kind: v(f, 'kind', 20), body: v(f, 'body', 2000), photo_keys });
+      revalidatePath(`/account/jobs/${id}`);
+      return { ok: true, message: r.message };
     } catch (e) { if (e instanceof Refusal) return { ok: false, message: e.message }; throw e; }
-    revalidatePath(`/account/jobs/${id}`);
-    return { ok: true, message: 'Thank you. Our dispatch team looks at it and answers by email within one business day.' };
   });
 }

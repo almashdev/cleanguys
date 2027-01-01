@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Button, Field, Note, P, success } from '@almash/kit/native-app/ui';
 import { Screen } from '../guide-scroll';
 import { api, saveClient } from '../session';
+import { visitorId } from '../local';
 import { stillIn, type AuthMethod } from '../slice';
 import { cl } from './client/parts';
 import { CodeSignIn } from './partners/CodeSignIn';
@@ -13,7 +14,7 @@ function ClientSignIn({ onDone }: { onDone: () => void }) {
   const [byPassword, setByPassword] = useState(false);
   if (byPassword) return <PasswordSignIn onDone={onDone} back={() => setByPassword(false)} />;
   return <CodeSignIn role="client" title="Sign in to CleanGuys" blurb="Book a clean, follow your jobs and pay. Use the email address you gave us: we send you a code. New here? Your account is made with the first code."
-    emailLabel="Email" begin={cl.emailCode} finish={cl.emailCodeFinish} onDone={onDone} other={{ title: 'Use a password', onPress: () => setByPassword(true) }} />;
+    emailLabel="Email" begin={cl.emailCode} finish={async (code) => cl.emailCodeFinish(code, await visitorId())} onDone={onDone} other={{ title: 'Use a password', onPress: () => setByPassword(true) }} />;
 }
 function PasswordSignIn({ onDone, back }: { onDone: () => void; back: () => void }) {
   const [email, setEmail] = useState(''); const [password, setPassword] = useState('');

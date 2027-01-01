@@ -57,4 +57,13 @@ export async function chatVisitor(body: J, headers: Headers): Promise<J> {
   }, body);
 }
 
+/** A signed-in client opens the chat as themselves, so the desk sees who writes, whatever the page sent. */
+export const fromClient = (b: J, me: { email: string; name: string | null } | null): J => (me && b.action === 'open' ? { ...b, name: me.name ?? undefined, email: me.email } : b);
+/** Who a proven address is, for the chat. Their record does not answer: the address alone. */
+export async function chatClient(email: string | null): Promise<{ email: string; name: string | null } | null> {
+  if (!email) return null;
+  const a = await server<{ customer: { name: string | null } | null }>('client_account', { email }).catch(() => null);
+  return { email, name: a?.customer?.name ?? null };
+}
+
 export const chatStaff = (by: string, body: J) => staffAction(staffDb, by, body);

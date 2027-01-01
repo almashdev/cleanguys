@@ -106,6 +106,13 @@ test('an iPhone key is registered through the server once the proof asks for it'
   assert.equal(seen[0]!.url, 'https://x.test/attest/register');
   assert.deepEqual(JSON.parse(seen[0]!.body!), { keyId: 'k', attestation: 'a', challenge: 'c' });
 });
+test('a signed-in client opens the chat with their sign-in; a visitor and every other open call send none', async () => {
+  const seen: Seen[] = [];
+  const api = createApi('https://x.test', 1, store('a.b.c', null), fake([], seen));
+  await api.call('public', 'POST', '/chat/open', { action: 'open' }); await api.call('public', 'POST', '/chat', { action: 'send' });
+  await createApi('https://x.test', 1, store(null, null), fake([], seen)).call('public', 'POST', '/chat/open', { action: 'open' });
+  assert.deepEqual(seen.map((c) => c.headers.authorization ?? null), ['Bearer a.b.c', null, null]);
+});
 test('a phone that cannot give a proof sends the form without one; other calls never ask', async () => {
   const seen: Seen[] = []; let asked = 0;
   const api = createApi('https://x.test', 1, store('a.b.c', null), fake([], seen), async () => { asked++; throw new Error('unsupported'); });

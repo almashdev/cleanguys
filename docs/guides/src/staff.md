@@ -35,6 +35,8 @@ A To-do opens by itself when a request arrives and closes by itself when it is h
 2. Press the title to open the page it belongs to.
 3. When it is finished, press **Done**.
 4. If it cannot be done today, press **Tomorrow**. It comes back the next day.
+5. **Unanswered** lists everyone who waits for a person: new leads, live chats, problems on a job (Dispatch) and crew messages (Admin), oldest first. Texts and calls are in the hub; the link is on the page.
+6. An email, a chat answer or a reason that a client reads carries our own email address and phone number only, or the client's. With somebody else's in it, it is not sent and the page says what to take out.
 
 > Watch out: An overdue To-do is marked overdue and counted on **Overview**. Work those first.
 
@@ -136,6 +138,7 @@ A client can ask for a closed quote again with one tap. You get a To-do: reopen 
 7. Need to cancel? Write the reason the client reads and press **Cancel the job**. Everything they paid goes to Finance to refund.
 8. Need to move a booked job yourself? Open **Ask the client for another day** under **Change requests**, choose the **New date**, say why and press **Ask the client**. They answer yes or no from the email. The booked day stays until they say yes, and if the crew took another job by then you get a To do to call; then the job moves and the crew company is told. With no answer the question closes after three days, or the evening before the visit, and you get a To do to call. **Take it back** ends it sooner.
 9. The client gets the crew, the address and the window the evening before, and a second email on the morning of the visit.
+10. A client can report a problem while the crew is at work. The alert and the To do start with **Right now** and **Call the client now**. The crew is told that something is wrong, not the client's words: you call both.
 
 ## The schedule (Dispatch) {#schedule}
 > blurb: The week board, who is free, clashes, repeat visits.
@@ -255,6 +258,7 @@ This page books nothing and pays nothing. To give the job to a company at its pr
 7. A refund of a gift card payment goes back on the gift card at once. **Payments**, **Gift cards** looks a card up, gives one free with a reason, records an e-transfer for one, sends it again or voids it. In the app both desks are in the menu, and a money action asks you to check the amount first.
 8. **Approvals** lists refunds that wait. You never approve one you asked for. Refunds owed after a cancellation wait here too: send them within your limit. A price that went down after it was paid waits here as a refund for the lower price. You may approve it for a price you lowered yourself up to the Finance limit; above it another person does. If its amount changed since you opened the page, check it again. **No clear answer yet** means the card company did not reply: press **Check again**. It is never sent twice. A card that cannot take the money back shows **I sent ... by e-Transfer** on the refund that failed: send the money, then press it. The client gets a receipt.
 9. Invoices past due are chased by themselves: an email the day after, an email and a text a week later, then a To-do for you to call.
+10. More came in than the job costs, for example a card payment and an e-Transfer for the same invoice? A To do says how much and opens the job. Choose the card payment and press **Refund**, or send it back by hand and press the button that says you gave it back. The To do closes by itself. When the client keeps it for the next job, write a note on the job and close the To do.
 
 > Tip: Part of a deposit is in? The quote stays open and the client is asked for the rest twice. When it does not come you get a To-do after a week. A quote that is taken back or declined with money in opens a To-do too: send the money back or move it, then say so on **Payments**, under **Paid on a quote with no job**.
 

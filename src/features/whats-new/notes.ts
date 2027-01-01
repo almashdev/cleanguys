@@ -2,6 +2,14 @@ import type { ReleaseNote } from '@almash/kit/whatsnew';
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the release name is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
+  { release: 'p2027-01-01-gaps', date: '2027-01-01', summary: 'You see it when a job is paid twice, and when something is wrong during a job.',
+    items: [
+      'Finance: a To do says when more came in than a job costs. Refund it on the job, or press I gave back. It closes by itself.',
+      'Dispatch: a client can report a problem while the crew is at work. Call the client within 15 minutes. The crew is told too.',
+      'Sales and Dispatch: Unanswered also lists live chats and problems on jobs. Texts and calls are in the hub.',
+      'A message to a client with somebody else\'s email address or phone number in it is not sent. The page says what to take out.',
+      'A signed-in client shows by name in Live chat.'
+    ] },
   { release: 'p2027-01-01-etransfers', date: '2027-01-01', summary: 'e-Transfers find the job they pay, and a payment written down wrong can be put right.',
     items: [
       'Finance: Payments starts with the e-Transfers from the bank. Each shows the job it most likely pays. Record it, or close it with a reason.',

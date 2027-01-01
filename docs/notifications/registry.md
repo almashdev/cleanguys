@@ -14,7 +14,7 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | Code | Goes to | Category | Moment | Wired in code |
 | --- | --- | --- | --- | --- |
 | `account_sign_in_link` | account | account | Your CleanGuys sign-in link | yes |
-| `account_security_notice` | account | account | A change to your CleanGuys account (the phone number on it changed; app.client_profile_save) | yes |
+| `account_security_notice` | account | account | A change to your CleanGuys account (the phone number on it changed, app.client_profile_save; a sign-in from a new device, app.sign_in_seen) | yes |
 | `client_account_created` | client | transactional | Welcome to CleanGuys (the first sign-in; app.client_welcome) | yes |
 | `client_continue_request` | client | transactional | Finish your CleanGuys quote request (Sales press Email the link to finish on a lead from an unfinished form, once; app.lead_finish_link) | yes |
 | `client_request_received` | client | transactional | We got your quote request | yes |
@@ -76,6 +76,7 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `subcontractor_job_assigned` | subcontractor | transactional | A job is offered to you | yes |
 | `subcontractor_job_confirmed` | subcontractor | transactional | The job is yours | yes |
 | `subcontractor_job_removed` | subcontractor | transactional | A job was taken back | yes |
+| `subcontractor_client_problem` | subcontractor | transactional | The client reports a problem while the crew is at work (app.client_problem_add) | yes |
 | `subcontractor_issue_answered` | subcontractor | transactional | Dispatch answered your report | yes |
 | `subcontractor_quality_flag` | subcontractor | transactional | A quality concern on your CleanGuys work | yes |
 | `subcontractor_payout_approved` | subcontractor | transactional | Payout approved | yes |
@@ -105,7 +106,7 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `subcontractor_terms_cancelled` | subcontractor | transactional | A terms change is off (app.sub_terms_cancel) | yes |
 | `subcontractor_fee_change` | subcontractor | transactional | The fee of your CleanGuys site changed (app.wl_site_admin) | yes |
 | `staff_date_answered` | staff | staff | A client answered a new date, or the time ran out (app.date_proposal_over) | yes |
-| `client_problem_received` | client | transactional | We got your report on a finished job (app.client_problem_add) | yes |
+| `client_problem_received` | client | transactional | We got your report on a job, also while the crew is at work (app.client_problem_add) | yes |
 | `client_problem_answered` | client | transactional | Our answer to that report (app.job_issue_close) | yes |
 | `client_review_request` | client | transactional | How did we do? (once, 24 h after a job is done; app.job_reviews, hourly tick) | yes |
 | `subcontractor_tip` | subcontractor | transactional | A tip for your crew | yes |

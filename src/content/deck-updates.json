@@ -1,5 +1,18 @@
 [
   {
+    "id": "r4-9",
+    "title": "January 1, 2027: nobody pays twice without us seeing it",
+    "date": "2027-01-01",
+    "summary": "When a client pays twice, we see it the same minute and give it back. A problem during a job reaches us while the crew is still there.",
+    "points": [
+      "Clients: a problem can be reported from the job while the crew is still there, and somebody is on it at once. A sign-in from a new device is told by email. The chat knows their name when they are...",
+      "Finance: when a job is paid twice or too much, one To do says how much and opens the job. It closes when the money went back.",
+      "Dispatch: a problem during a job asks for a call within 15 minutes, and the crew is told.",
+      "Sales and Dispatch: Unanswered also lists live chats and problems on jobs. A message to a client with somebody else's address or phone number in it is not sent.",
+      "Crew companies: an alert when the client reports a problem on the job they are at."
+    ]
+  },
+  {
     "id": "r4-8",
     "title": "January 1, 2027: e-Transfers find the job they pay",
     "date": "2027-01-01",

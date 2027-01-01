@@ -37,7 +37,7 @@ export interface JobView {
   cancel: { fee_cents: number; fee_pct: number; refund_cents: number; paid_cents: number; hours_left: number | null }; added_hour_cents: number; can_change: boolean; updates: Array<{ label: string; at: string }>; labels: Labels;
 }
 /** What a client can do once a job is done: book it again, report a problem, and what became of a report. */
-export interface JobMore { id: string; service: string; can_again: boolean; redo_of: string | null; report_until: string | null; photos_max: number;
+export interface JobMore { id: string; service: string; can_again: boolean; redo_of: string | null; report_until: string | null; running?: boolean; photos_max: number;
   problems: Array<{ id: string; kind: string; body: string; photos: number; status: 'open' | 'closed'; answer: string | null; created_at: string; visit: { id: string; date: string | null; start: string | null; end: string | null; status: string } | null }> }
 export interface Refer { on: boolean; url: string; percent: number; amount_cents: number; year_max: number; waiting: number; earned: number; codes: Array<{ code: string; label: string; ends_on: string }> }
 export interface Paper { kind: 'agreement' | 'quote' | 'invoice' | 'receipt'; id: string; title: string; number: string; amount_cents: number | null; status: string; at: string; link: string | null }
@@ -93,7 +93,7 @@ export function makeClientApi(call: Call) {
   const me = <T>(m: 'GET' | 'POST', p: string, b?: unknown): Promise<Answer<T>> => call<T>('client', m, p, b);
   return {
     emailCode: (email: string) => pub<Message>('POST', '/auth/email-code', { email }),
-    emailCodeFinish: (code: string) => pub<Tokens>('POST', '/auth/email-code/finish', { code }),
+    emailCodeFinish: (code: string, device?: string) => pub<Tokens>('POST', '/auth/email-code/finish', { code, device }),
     quoteOptions: () => pub<QuoteOptions>('GET', '/client/quote-options'),
     quoteRequest: (f: QuoteForm) => pub<{ number: string; token: string; in_service_area: boolean | null; message: string; quote?: { token?: string; total_cents?: number } | null }>('POST', '/client/quote-request', f),
     estimate: (b: Pick<QuoteWork, 'services' | 'details' | 'property_type'>) => pub<{ estimate: Estimate | null }>('POST', '/client/estimate', b),
@@ -180,7 +180,7 @@ export function sentBy(url: string | null | undefined): { ref?: string; friend?:
   const ref = get('ref', 6), friend = get('friend', 8);
   return { ...(ref ? { ref } : {}), ...(friend ? { friend } : {}) };
 }
-export const PROBLEM_KINDS: Array<{ value: string; label: string }> = [{ value: 'missed', label: 'Something was missed' }, { value: 'quality', label: 'Not clean enough' }, { value: 'damage', label: 'Something is damaged' }, { value: 'other', label: 'Something else' }];
+export const PROBLEM_KINDS: Array<{ value: string; label: string }> = [{ value: 'missed', label: 'Something was missed' }, { value: 'quality', label: 'Not clean enough' }, { value: 'damage', label: 'Something is damaged' }, { value: 'safety', label: 'Something is not safe' }, { value: 'other', label: 'Something else' }];
 /** The gift card amounts on offer, as whole dollars. */
 export const giftChoices = (s: GiftShop): number[] => [25, 50, 100, 200].filter((d) => d * 100 >= s.min_cents && d * 100 <= s.max_cents);
 

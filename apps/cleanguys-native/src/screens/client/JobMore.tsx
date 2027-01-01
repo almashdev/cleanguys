@@ -21,10 +21,10 @@ function Problem({ m, reload }: { m: More; reload: () => Promise<void> }) {
   };
   return (
     <Card>
-      <Button kind="quiet" title="Report a problem" onPress={() => setOpen(!open)} />
+      <Button kind="quiet" title={m.running ? 'Something wrong right now?' : 'Report a problem'} onPress={() => setOpen(!open)} />
       {open ? <>
-        <P>{`Tell us by ${longDay(m.report_until)} and we make it right.`}</P>
-        <Choice label="What is it about?" value={kind} options={PROBLEM_KINDS} onChange={setKind} />
+        <P>{m.running ? 'Tell us here. Dispatch sees it at once. If anyone is hurt or in danger, call 911 first.' : `Tell us by ${longDay(m.report_until)} and we make it right.`}</P>
+        <Choice label="What is it about?" value={kind} options={m.running ? PROBLEM_KINDS : PROBLEM_KINDS.filter((k) => k.value !== 'safety')} onChange={setKind} />
         <Field label="What is wrong, and where?" value={body} onChangeText={setBody} multiline maxLength={2000} />
         <MultiPhoto box={uploads} group={group} sender="problem" args={{ role: 'client', id: m.id }} max={m.photos_max} label={`Photos (optional, up to ${m.photos_max})`} />
         <Msg m={act.msg} />
@@ -46,7 +46,7 @@ export function JobMore({ m, reload }: { m: More; reload: () => Promise<void> })
           <P quiet>{[PROBLEM_KINDS.find((k) => k.value === p.kind)?.label ?? p.kind, dateTo(p.created_at), p.photos ? `${p.photos} photo${p.photos === 1 ? '' : 's'}` : ''].filter(Boolean).join(', ')}</P>
           <P>{p.body}</P>
           {p.visit?.date ? <P>{`${p.status === 'closed' ? 'We came back on' : 'We come back on'} ${longDay(p.visit.date)}${p.visit.start ? `, ${slot(p.visit.start, p.visit.end)}` : '.'} There is nothing to pay.`}</P> : null}
-          {p.answer ? <P>{`Our answer: ${p.answer}`}</P> : p.visit ? null : <P quiet>We answer by email within one business day.</P>}
+          {p.answer ? <P>{`Our answer: ${p.answer}`}</P> : p.visit ? null : <P quiet>{m.running ? 'Our dispatch team has it now. If it cannot wait, call us.' : 'We answer by email within one business day.'}</P>}
         </Card>
       ))}
       {m.report_until ? <Problem m={m} reload={reload} /> : null}

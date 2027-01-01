@@ -1,5 +1,6 @@
 import { env } from '@/lib/env';
 import { appTokens, clientOf, tokenClient } from '@/lib/supabase/token';
+import { appDevice } from '@/server/sign-in-device';
 import { Refusal, server } from '@/lib/db';
 import { captureForm } from '@/server/capture';
 import { rateHit, rateKey, rateKeyOf } from '@/server/request';
@@ -119,7 +120,7 @@ async function handle(req: Request, path: string[]): Promise<Response> {
       case 'POST /auth/crew/finish': {
         const t = readLinkToken(body); if (!t) return fail('That sign-in link is not valid. Ask for a new one.', 'auth', 401);
         const next = newToken();
-        const r = await server<{ days: number }>('sub_login_finish', { token_sha256: tokenHash(t), session_sha256: tokenHash(next) });
+        const r = await server<{ days: number }>('sub_login_finish', { token_sha256: tokenHash(t), session_sha256: tokenHash(next), ...appDevice((body as { device?: unknown })?.device) });
         return done({ token: next, expires_in_days: r.days });
       }
       case 'POST /crew/sign-out': await server('sub_logout', { session }); return done({});

@@ -86,6 +86,7 @@ export const CATALOGUE = defineTemplates({
   subcontractor_job_assigned: { category: 'transactional', subject: 'A job is offered to you' },
   subcontractor_job_confirmed: { category: 'transactional', subject: 'The job is yours' },
   subcontractor_job_removed: { category: 'transactional', subject: 'A job was taken back' },
+  subcontractor_client_problem: { category: 'transactional', subject: 'The client reports a problem' },
   subcontractor_issue_answered: { category: 'transactional', subject: 'Dispatch answered your report' },
   subcontractor_quality_flag: { category: 'transactional', subject: 'A quality concern on your CleanGuys work' },
   subcontractor_payout_approved: { category: 'transactional', subject: 'Payout approved' },
@@ -178,9 +179,10 @@ export const TEMPLATES: Record<string, Template> = {
   },
   account_security_notice: (v, b) => {
     const what = s(v.change, 'Your sign-in details changed');
-    return { kind: 'account', subject: 'A change to your CleanGuys account', preheader: what, heading: 'Your account was changed',
-      bodyHtml: p(hello(v)) + p(`${esc(what)}.`) + p(`If this was you, there is nothing to do. If it was not, reply to this email or call us at once so we can secure your account.`) + button('Review your account', safeUrl('/account/settings', b)),
-      bodyText: `${helloText(v)}\n\n${what}.\n\nIf this was you, there is nothing to do. If it was not, reply to this email or call us at once so we can secure your account.\n${b.origin}/account/settings` };
+    const signIn = v.sign_in === true, page = s(v.url).startsWith('/') ? s(v.url) : '/account/settings';
+    return { kind: 'account', subject: signIn ? 'New sign-in to your CleanGuys account' : 'A change to your CleanGuys account', preheader: what, heading: signIn ? 'A new sign-in' : 'Your account was changed',
+      bodyHtml: p(hello(v)) + p(`${esc(what)}.`) + p(`If this was you, there is nothing to do. If it was not, reply to this email or call us at once so we can secure your account.`) + button('Review your account', safeUrl(page, b)),
+      bodyText: `${helloText(v)}\n\n${what}.\n\nIf this was you, there is nothing to do. If it was not, reply to this email or call us at once so we can secure your account.\n${b.origin}${page}` };
   },
   client_account_created: (v, b) => ({ kind: 'client', subject: 'Welcome to CleanGuys', preheader: 'Your account is ready. See your requests and jobs in one place.', heading: 'Your account is ready',
     bodyHtml: p(hello(v)) + p('Welcome to CleanGuys. Your account keeps your quote requests, booked jobs, photos and invoices in one place.') + button('Open your account', safeUrl('/account', b)) + p('Need a quote for another service? Ask from your account in under a minute.'),
@@ -473,6 +475,8 @@ Object.assign(TEMPLATES, {
     lines: ['You accepted this job. The address, the work and the checklist are in the portal. The client is told their job is booked.'], rows: rowsOf([['Job', v.job_number], ['Service', v.service], ['Date', v.date], ['Your payout', v.payout]]), cta: 'Open the job' }),
   subcontractor_job_removed: (v, b) => sub({ v, b, subject: `Job ${s(v.job_number)} was taken back`, preheader: 'You do not need to go to this job.', heading: 'A job was taken back',
     lines: [`Dispatch took job ${s(v.job_number)}${s(v.date) ? ` on ${s(v.date)}` : ''} back from your company. You do not need to go.`, ...(s(v.reason) ? [`Why: ${s(v.reason)}`] : [])] }),
+  subcontractor_client_problem: (v, b) => sub({ v, b, subject: `The client reports a problem on job ${s(v.job_number)}`, preheader: 'Stay on site. Dispatch is on it.', heading: 'A problem on your job',
+    lines: [`The client told us about job ${s(v.job_number)}: ${s(v.about, 'a problem')}.`, 'Stay on site if it is safe, and ask the client what you can put right now. Dispatch has the report and follows up.', 'If anyone is hurt or in danger, call 911 first.'], cta: 'Open the job' }),
   subcontractor_issue_answered: (v, b) => sub({ v, b, subject: `Dispatch answered your report on job ${s(v.job_number)}`, preheader: s(v.answer).slice(0, 90), heading: 'Dispatch answered',
     lines: [`About job ${s(v.job_number)}:`, s(v.answer)], cta: 'Open the job' }),
   subcontractor_quality_flag: (v, b) => sub({ v, b, subject: 'A quality concern on your CleanGuys work', preheader: `${s(v.kind, 'Quality')}${s(v.job_number) ? ` on job ${s(v.job_number)}` : ''}.`, heading: 'A quality concern',
@@ -577,8 +581,8 @@ Object.assign(TEMPLATES, {
       lines: [s(v.message), ...(code ? [`Here is a small thank you for your next job: ${s(v.saves)}. The code works once, and the larger of this and any other discount applies.`] : [])],
       rows: code ? rowsOf([['Code', code], ['Good until', v.until]]) : undefined, cta: v.solemn === true ? undefined : code ? ['Ask for a quote', '/quote'] : ['Visit CleanGuys', '/'] });
   },
-  client_problem_received: (v, b) => simple({ kind: 'client', v, b, subject: `We got your report on job ${s(v.job_number)}`, preheader: 'Our dispatch team looks at it now and answers by email.', heading: 'We got your report',
-    lines: ['We are sorry something is not right. Our dispatch team looks at it and answers you by email within one business day.', ...(s(v.body) ? [`You told us: "${s(v.body)}"`] : [])], rows: rowsOf([['Job', v.job_number], ['Photos', Number(v.photos) > 0 ? v.photos : '']]), cta: ['See your job', '/account'],
+  client_problem_received: (v, b) => simple({ kind: 'client', v, b, subject: `We got your report on job ${s(v.job_number)}`, preheader: v.running === true ? 'Our dispatch team has it now.' : 'Our dispatch team looks at it now and answers by email.', heading: 'We got your report',
+    lines: [v.running === true ? 'We are sorry something is not right. Our dispatch team has your report while the crew is at work. If anyone is hurt or in danger, call 911 first. If it cannot wait, call us: our number is below.' : 'We are sorry something is not right. Our dispatch team looks at it and answers you by email within one business day.', ...(s(v.body) ? [`You told us: "${s(v.body)}"`] : [])], rows: rowsOf([['Job', v.job_number], ['Photos', Number(v.photos) > 0 ? v.photos : '']]), cta: ['See your job', '/account'],
     after: ['Want to add something? Reply to this email.'] }),
   client_problem_answered: (v, b) => simple({ kind: 'client', v, b, subject: `Our answer on job ${s(v.job_number)}`, preheader: s(v.answer).slice(0, 90) || 'We looked at your report.', heading: 'Our answer to your report',
     lines: [`We looked at what you told us about job ${s(v.job_number)}.`, s(v.answer, 'Reply to this email and we will explain.')], cta: ['See your job', '/account'], after: ['Not settled yet? Reply to this email and we will keep at it.'] }),
