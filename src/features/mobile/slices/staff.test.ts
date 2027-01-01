@@ -262,3 +262,9 @@ describe('reads and actions', () => {
     expect(MOBILE_ROUTES.length).toBeGreaterThan(0);
   });
 });
+it('a decline says whether the client was emailed or has to be called', async () => {
+  signedIn();
+  const decline = async (emailed: boolean) => { db.door.mockResolvedValueOnce({ ok: true, emailed }); return (await call('/staff/act', { name: 'declineRequest', params: { request_id: row().staff_id, message: 'Too far.' } })).json.data?.message; };
+  expect(await decline(true)).toMatch(/gets your reason by email/);
+  expect(await decline(false)).toMatch(/No email could be sent.*Call them/);
+});

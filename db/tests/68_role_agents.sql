@@ -131,8 +131,9 @@ select pg_temp.op('sales', 'finish', jsonb_build_object('id', :'item', 'result',
 select test.eq('an answered lead is on no list', pg_temp.listed('lead:' || :'lead' || '@%'), 'nobody');
 -- a quiet lead comes back in the daily check, and only then is there one
 select test.eq('no quiet lead, no daily check', (select count(*) from app._agent_work('sales') where source = 'routine'), 0::bigint);
-update app.lead set last_contact_at = now() - interval '4 days' where id = :'lead';
-select test.eq('a lead quiet for three days is a daily check of its own', pg_temp.listed('lead:' || :'lead' || '@%'), 'sales:routine');
+update app.lead set created_at = now() - interval '9 days', last_contact_at = now() - interval '8 days' where id = :'lead';
+update app.agent_call set at = now() - interval '8 days' where target = :'lead';
+select test.eq('a lead that did not answer is a follow-up of its own', (select string_agg(source || ' ' || kind, ',') from app._agent_follow_work('sales', (((now() at time zone 'America/Toronto')::date + time '12:00') at time zone 'America/Toronto')) where ref like 'lead:' || :'lead' || '@%'), 'routine follow_up');
 
 -- ------------------------------------------------------------ Dispatch answers the date change and the problem
 select pg_temp.take('dispatch', 'change:' || :'change' || '@%') as item \gset
