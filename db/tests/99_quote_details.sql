@@ -1,5 +1,7 @@
 -- REQ-068: several services, property answers, photos, access notes and the instant estimate on one request.
 select test.suite('99 quote request details and estimate');
+create temp table keep_rates as select * from app.quote_rate;
+delete from app.quote_rate where true;
 select public.server('staff_sync', jsonb_build_object('staff_id', test.id('staff:qa'), 'email', 'qa@example.test', 'name', 'Quinn Admin', 'role', 'admin'));
 select public.server('staff_sync', jsonb_build_object('staff_id', test.id('staff:qs'), 'email', 'qs@example.test', 'name', 'Quinn Sales', 'role', 'sales'));
 create function pg_temp.d(p_who text, p_call text, p_name text, p jsonb default '{}') returns jsonb language sql as $$ select public.door(test.id('staff:' || p_who), 'aal2', p_call, p_name, p) $$;
@@ -64,6 +66,7 @@ select test.eq('and hands the photos to the cleanup at once', jsonb_array_length
 select test.eq('and takes them off the request', (select cardinality(photo_keys) from app.quote_request where email = 'snaps@example.test'), 0);
 
 -- the estimate
+create function pg_temp.cov(x text) returns text language plpgsql as $$ begin perform pg_temp.d('qa', 'admin_do', 'quote_rate_save', ('{' || x || '"slug":"window-cleaning","base":"200","spread_pct":"0"}')::jsonb); return (select covers from app.quote_rate where service_slug = 'window-cleaning'); end $$;
 select test.ok('no rates, no estimate', public.server('quote_estimate', '{"services":["window-cleaning"],"details":{"storeys":"1","property":"small"}}') is null);
 select test.ok('and none on the request', (select estimate is null from ar));
 select test.throws('Sales cannot set rates', $$select pg_temp.d('qs', 'admin_do', 'quote_rate_save', '{"slug":"window-cleaning","base":"200"}')$$, 'administrators');
@@ -92,3 +95,7 @@ update app.settings set value = '2' where key = 'estimates_per_hour';
 select test.ok('too many estimates from one connection show nothing', (select public.server('quote_estimate', x) is not null and public.server('quote_estimate', x) is not null and public.server('quote_estimate', x) is null
   from (select '{"services":["window-cleaning"],"details":{"storeys":"1","property":"small"},"rate_key":"rk"}'::jsonb x) y));
 select test.ok('the new tables are closed', (select bool_and(relrowsecurity) from pg_class where oid in ('app.quote_rate'::regclass, 'app.quote_upload'::regclass)) and not has_table_privilege('authenticated', 'app.quote_rate', 'select'));
+select test.eq('what a price covers is kept when the app does not send it, and cleared when it is emptied', (select array[pg_temp.cov('"covers":"outside only",'), pg_temp.cov(''), pg_temp.cov('"covers":"",')]), array['outside only', 'outside only', null]);
+select test.throws('one letter is not what it covers', $$select pg_temp.d('qa', 'admin_do', 'quote_rate_save', '{"slug":"window-cleaning","base":"200","covers":"x"}')$$, '2 to 40');
+delete from app.quote_rate where true;
+insert into app.quote_rate select * from keep_rates;

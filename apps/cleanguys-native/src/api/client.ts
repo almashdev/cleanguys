@@ -48,7 +48,7 @@ export interface PartnerView { first_name: string; code: string; link: string; a
 export type AskKey = 'storeys' | 'property' | 'yard' | 'driveway' | 'load';
 export interface Ask { key: AskKey; label: string; options: Array<{ value: string; label: string }> }
 export type Details = Partial<Record<AskKey, string>>;
-export interface Estimate { lines: Array<{ service: string; low_cents: number; high_cents: number }>; low_cents: number; high_cents: number; needs: AskKey[]; later: string[]; set?: boolean }
+export interface Estimate { lines: Array<{ service: string; low_cents: number; high_cents: number; covers?: string }>; low_cents: number; high_cents: number; needs: AskKey[]; later: string[]; set?: boolean }
 export interface QuoteView {
   gift_cents?: number; gift_ok?: boolean; asked_again: boolean; day_passed: boolean; told: boolean;
   number: string; status: string; name: string | null; service: string; address: { line1?: string; city?: string; postal?: string } | null; open: boolean; min_date: string; chosen_date: string | null; preferred_date: string | null;

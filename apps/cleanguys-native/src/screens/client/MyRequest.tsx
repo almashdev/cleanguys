@@ -34,7 +34,7 @@ export function MyRequest({ token }: { token: string }) {
       const st = STATUS[r.status] ?? STATUS.requested!; const many = r.services && r.services.length > 1; const e = r.estimate;
       const rows: Array<[string, string]> = [['Status', st.label], [many ? 'Services' : 'Service', many ? r.services!.join(', ') : r.service], ...(r.city ? [['City', r.city] as [string, string]] : []),
         ...(r.preferred_date ? [['Preferred date', longDay(r.preferred_date) || r.preferred_date] as [string, string]] : []), ...detailRows(asks, r.details),
-        ...(e?.lines.length ? [['Estimate before HST', rangeText(e.low_cents, e.high_cents)] as [string, string]] : []), ...(r.access_saved ? [['Getting in', 'Saved for the crew only'] as [string, string]] : [])];
+        ...(e?.lines.length ? [['Estimate before HST', [rangeText(e.low_cents, e.high_cents), ...e.lines.filter((l) => l.covers).map((l) => `${l.service}: ${l.covers}`)].join(', ')] as [string, string]] : []), ...(r.access_saved ? [['Getting in', 'Saved for the crew only'] as [string, string]] : [])];
       return (
         <Screen>
           <Title>{`Request ${r.number}`}</Title>
