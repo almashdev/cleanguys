@@ -35,7 +35,7 @@ jobs:
           npm ci --no-audit --no-fund
           npm run build
           mkdir -p "$RUNNER_TEMP/parts"
-          tar -czf "$RUNNER_TEMP/parts/site.tgz" .next/standalone .next/static
+          tar -czf "$RUNNER_TEMP/parts/site.tgz" .next/standalone .next/static public # public too: the build writes the map files there, serve-local.sh takes them from there
       - name: The app, for the Simulator
         working-directory: apps/cleanguys-native
         run: |
@@ -103,7 +103,7 @@ jobs:
           tar -xzf parts/app.tgz -C parts
           export PATH="$(brew --prefix postgresql@17)/bin:$PATH"
           nohup node --experimental-strip-types --no-warnings apps/cleanguys-native/scripts/walk.mjs --only none --keep --out "$RUNNER_TEMP/walk" > stack.log 2>&1 &
-          for i in $(seq 1 120); do curl -fsS http://127.0.0.1:3403/__people >/dev/null 2>&1 && exit 0; kill -0 $! 2>/dev/null || break; sleep 5; done
+          for i in $(seq 1 120); do curl -fsS http://127.0.0.1:3403/__people >/dev/null 2>&1 && { curl -fsS -o /dev/null http://127.0.0.1:3103/live-map/world.geojson && exit 0; echo "the site has no map files"; break; }; kill -0 $! 2>/dev/null || break; sleep 5; done
           cat stack.log; exit 1
       - name: Every main screen of every role
         env: { ONLY: '${{ inputs.only }}', HANDS: '${{ inputs.hands }}', KIND: '${{ matrix.device }}', DUOCTL: '${{ github.workspace }}/duoctl/bin/duoctl' }

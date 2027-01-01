@@ -16,7 +16,7 @@ export function PullList<T>({ contentContainerStyle, header, renderItem, ListEmp
   const own = useRef<FlatList<T> | null>(null); const list = listRef ?? own;
   const id = useUnder(under, list as { current: FlatList<unknown> | null }, head);
   const all: Kit<T> = {
-    ...props, listRef: list as Ref<FlatList<T>>, contentContainerStyle: under ? [READING, { paddingBottom: CLEAR }] : undefined,
+    keyboardShouldPersistTaps: 'handled', ...props, listRef: list as Ref<FlatList<T>>, contentContainerStyle: under ? [READING, { paddingBottom: CLEAR }] : undefined,
     header: header || pad ? <View style={{ paddingHorizontal: pad, paddingTop: pad, paddingBottom: header ? gap : 0 }}>{header}</View> : undefined,
     renderItem: renderItem ? (i) => <View style={{ paddingHorizontal: pad, paddingBottom: gap }}>{renderItem(i)}</View> : renderItem,
     ListEmptyComponent: ListEmptyComponent ? <View style={{ paddingHorizontal: pad }}>{ListEmptyComponent}</View> : undefined,

@@ -197,7 +197,7 @@ export function GuideOverlay({ roles, fns, bottom, left }: { roles: string[]; fn
     <>
       {menu ? (
         <View accessibilityViewIsModal style={{ position: 'absolute', right: e.right + space.s, top: e.top + BAR, width: w, maxHeight: win.height - e.top - BAR - bottom, backgroundColor: c.card, borderRadius: radius.outer, borderWidth: 1, borderColor: c.line, overflow: 'hidden' }}>
-          <ScrollView contentContainerStyle={{ padding: space.l, gap: space.s }}>
+          <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: space.l, gap: space.s }}>
           <Pressable accessibilityRole="switch" accessibilityState={{ checked: on }} onPress={() => keepOn(!on)} style={{ minHeight: HIT, justifyContent: 'center' }}>
             <Text style={{ color: c.text, fontWeight: '700', fontSize: type.body }}>{on ? '✓ ' : ''}Keep Guide me on</Text>
             <Text style={{ color: c.text2, fontSize: type.small }}>On the first page of a workflow, it offers to walk you through it.</Text>
