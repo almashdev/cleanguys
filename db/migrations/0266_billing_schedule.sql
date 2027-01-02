@@ -126,14 +126,24 @@ begin
       from app.billing_visit v where v.invoice_id = new.id and v.released_at is null and j.id = v.job_id;
   end if;
   if new.status = 'void' then
-    update public.cleanguys_jobs j set status = 'completed', updated_at = now() from app.billing_visit v where v.invoice_id = new.id and v.released_at is null and j.id = v.job_id and j.status = 'invoiced'
-      and not exists (select 1 from public.cleanguys_invoices x where x.job_id = j.id and x.status not in ('paid', 'void'));
-    update app.billing_visit set released_at = now() where invoice_id = new.id and released_at is null;
+    -- each visit waits to be billed again, also when its job was paid meanwhile through another invoice. An open invoice of its own goes first
+    with x as (update app.billing_visit set released_at = now() where invoice_id = new.id and released_at is null returning job_id)
+    update public.cleanguys_jobs j set status = 'completed', updated_at = now() from x where j.id = x.job_id and (j.status = 'invoiced' or j.status = 'paid' and (app.job_money(j.id) ->> 'balance_cents')::integer > 0)
+      and not exists (select 1 from public.cleanguys_invoices y where y.job_id = j.id and y.status not in ('paid', 'void'));
   end if;
   if new.status in ('paid', 'void') then update app.auto_charge set status = case when new.status = 'paid' then 'paid' else 'stopped' end, claimed_at = null, doubt_since = null where invoice_id = new.id and status = 'open'; end if;
   return new;
 end $$;
 create trigger billing_invoice_moved after update of status on public.cleanguys_invoices for each row when (new.status is distinct from old.status and new.billing_id is not null) execute function app.billing_invoice_moved();
+
+-- a visit whose monthly invoice was cancelled waits to be billed, also after an invoice of its own for something else is paid
+select pg_temp.patch_fn('app.invoice_settle(text)'::regprocedure, $o$update public.cleanguys_jobs set status = 'paid', updated_at$o$, $n$update public.cleanguys_jobs set status = case when exists (select 1 from app.billing_visit v where v.job_id = i.job_id and v.released_at is not null) and app.job_to_invoice(i.job_id) > 0 then 'completed' else 'paid' end, updated_at$n$);
+-- money given back on a monthly invoice counts for the commission of each of its visits, by its share of the invoice
+select pg_temp.patch_fn('app.sub_commission_refunded()'::regprocedure, $o$and i.job_id is not null loop$o$, $n$and i.job_id is not null
+    union select v.job_id from app.billing_visit v join public.cleanguys_invoices i on i.id = v.invoice_id where i.number = new.reference and v.released_at is null loop$n$);
+select pg_temp.patch_fn('app.sub_commission_refund(uuid)'::regprocedure, $o$  if v_back <= 0 then return; end if;$o$, $n$  v_back := v_back + (select coalesce(sum(round(p.refunded_cents::numeric * v.cents / nullif(round(i.amount_cad * 100), 0))), 0) from app.billing_visit v join public.cleanguys_invoices i on i.id = v.invoice_id join app.payment p on p.reference = i.number
+    where v.job_id = p_job and v.released_at is null and p.kind in ('charge', 'manual') and p.status = 'succeeded');
+  if v_back <= 0 then return; end if;$n$);
 
 -- rewards count the visits paid on a monthly invoice
 select pg_temp.patch_fn('app.reward_status(text)'::regprocedure, $o$select case when pay.n > 0 then pay.cents else inv.cents end as cents$o$,
@@ -360,16 +370,29 @@ begin
   return true;
 end $$;
 
+/* May a saved card be charged for this schedule now? With a consent: still that one. */
+create function app.card_may(p_billing uuid, p_consent uuid) returns boolean language sql stable security definer set search_path = pg_catalog, pg_temp as $$
+  select app.setting_bool('billing_on', false) and app.setting_bool('card_auto_on', false)
+     and exists (select 1 from app.billing_schedule b join app.card_consent k on k.billing_id = b.id where b.id = p_billing and b.status = 'active' and b.auto_charge and k.status = 'on' and k.id = coalesce(p_consent, k.id)) $$;
+
 /* The next charge, one at a time, with a lease of ten minutes. The same attempt keeps its key, so a lost answer never charges twice. */
 create function app.card_charge_claim() returns jsonb
 language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
-declare i public.cleanguys_invoices; c app.card_consent; a app.auto_charge; v_id uuid; v_today date := (now() at time zone 'America/Toronto')::date;
+declare i public.cleanguys_invoices; c app.card_consent; a app.auto_charge; v_id uuid; v_stop uuid; v_today date := (now() at time zone 'America/Toronto')::date;
 begin
   loop
-    -- a charge that began is finished even when a switch or the yes went off meanwhile; a new one needs all of them
-    select x.id into v_id from public.cleanguys_invoices x join app.billing_schedule b on b.id = x.billing_id left join app.auto_charge w on w.invoice_id = x.id left join app.card_consent k on k.billing_id = b.id and k.status = 'on'
+    -- every try, also one that began, needs the yes, both switches and a schedule that runs. A try that lost one of them stops, and Finance looks at the card company
+    select w.invoice_id into v_stop from app.auto_charge w join public.cleanguys_invoices x on x.id = w.invoice_id
+     where w.status = 'open' and (w.claimed_at is null or w.claimed_at < now() - interval '10 minutes') and (w.next_try_at is null or w.next_try_at <= now()) and not app.card_may(x.billing_id, case when w.claimed_at is not null or w.doubt_since is not null then w.consent_id end)
+     order by w.invoice_id limit 1;
+    if v_stop is not null then
+      if not app.card_charge_settle(v_stop) then
+        select * into a from app.auto_charge where invoice_id = v_stop for update;
+        perform app.card_charge_stop(v_stop, 'The saved card may not be charged any more: the yes of the client, a switch or the schedule is off.', a.claimed_at is not null or a.doubt_since is not null); end if;
+      continue; end if;
+    select x.id into v_id from public.cleanguys_invoices x join app.billing_schedule b on b.id = x.billing_id left join app.auto_charge w on w.invoice_id = x.id
      where x.status not in ('paid', 'void') and (w.invoice_id is null or w.status = 'open') and (w.claimed_at is null or w.claimed_at < now() - interval '10 minutes') and (w.next_try_at is null or w.next_try_at <= now())
-       and (w.claimed_at is not null or w.doubt_since is not null or k.id is not null and b.auto_charge and b.status <> 'ended' and x.due_date <= v_today and app.setting_bool('billing_on', false) and app.setting_bool('card_auto_on', false))
+       and x.due_date <= v_today and app.card_may(b.id, case when w.claimed_at is not null or w.doubt_since is not null then w.consent_id end)
        and not exists (select 1 from app.payment_request r where r.reference = x.number and r.status = 'open' and r.taking_at > clock_timestamp() - interval '2 minutes') and not app.etransfer_told(array[x.number])
      order by x.due_date, x.id limit 1;
     if v_id is null then return null; end if;
@@ -386,7 +409,8 @@ begin
     -- a new try goes to the card of today's yes; a try that began stays with its card
     if a.claimed_at is null and a.doubt_since is null then
       update app.auto_charge set consent_id = coalesce((select k.id from app.card_consent k where k.billing_id = i.billing_id and k.status = 'on'), consent_id) where invoice_id = i.id returning * into a; end if;
-    select * into c from app.card_consent where id = a.consent_id;
+    select * into c from app.card_consent where id = a.consent_id for share;
+    if not app.card_may(i.billing_id, a.consent_id) then continue; end if; -- turned off this very moment
     perform app.payreq_close(array[i.number]);
     update app.auto_charge set claimed_at = now() where invoice_id = i.id;
     return jsonb_build_object('invoice_id', i.id, 'attempt', a.attempt, 'charge_key', 'bill:' || i.id || ':' || a.attempt, 'reference', i.number, 'amount_cents', app.invoice_left(i), 'party_id', c.party_id, 'customer_id', c.customer_id, 'method_id', c.method_id, 'title', 'CleanGuys invoice ' || i.number);
@@ -466,7 +490,7 @@ select pg_temp.patch_fn('public.server(text, jsonb)'::regprocedure, $old$    whe
 do $$
 declare f regprocedure;
 begin
-  for f in select p.oid::regprocedure from pg_proc p where p.pronamespace = 'app'::regnamespace and (p.proname like 'billing\_%' or p.proname like 'card\_charge\_%' or p.proname in ('visit_on_invoice', 'visit_price_stays', 'month_day_after', 'card_words', 'card_offer', 'card_landed', 'card_end', 'client_card_off', 'staff_card_off', 'card_busy', 'job_billing')) loop
+  for f in select p.oid::regprocedure from pg_proc p where p.pronamespace = 'app'::regnamespace and (p.proname like 'billing\_%' or p.proname like 'card\_charge\_%' or p.proname in ('visit_on_invoice', 'visit_price_stays', 'month_day_after', 'card_words', 'card_offer', 'card_landed', 'card_end', 'client_card_off', 'staff_card_off', 'card_busy', 'card_may', 'job_billing')) loop
     execute format('revoke all on function %s from public, anon, authenticated, service_role', f);
   end loop;
 end $$;

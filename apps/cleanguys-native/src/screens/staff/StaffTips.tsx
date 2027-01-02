@@ -14,7 +14,7 @@ interface Earned { id: string; job_number: string; company: string; who: string 
 interface Tips {
   mine: Array<{ number: string; job_number: string; cents: number; paid_at: string | null; at: string }>; mine_owed_cents: number;
   all: Array<{ id: string; number: string; job_id: string; job_number: string; amount_cents: number; source: string; paid_at: string; overridden: boolean; shares: Share[] }> | null;
-  /** What people earn on crew companies they brought; none while it is off and empty. */ commission?: { copy: Record<'mine' | 'owed' | 'all' | 'none', string>; mine: Earned[]; mine_owed_cents: number; all: Earned[] | null; owed: Array<{ staff_id: string; name: string; cents: number }> | null } | null;
+  /** What people earn on crew companies they brought; none while it is off and empty. */ commission?: { copy: Record<'mine' | 'owed' | 'all' | 'none' | 'ownPaid', string>; mine: Earned[]; mine_owed_cents: number; all: Earned[] | null; owed: Array<{ staff_id: string; name: string; cents: number; own: boolean }> | null } | null;
   owed: Array<{ staff_id: string; name: string; cents: number }> | null; staff: Array<{ id: string; name: string }> | null;
 }
 const SOURCE: Record<string, string> = { checkout: 'at checkout', completion: 'on the job page', link: 'from the email or text', cash: 'cash', etransfer: 'e-transfer' };
@@ -59,7 +59,7 @@ export function StaffTips() {
         {k ? <Section title={`${k.copy.mine} (owed to you ${dollars(k.mine_owed_cents)})`} i={3}>{k.mine.length === 0 ? <Empty title={k.copy.none} /> : k.mine.map((x) => <P key={x.id}>{earned(x)}</P>)}</Section> : null}
         {k?.owed?.length ? <Section title={k.copy.owed} i={4}>{k.owed.map((o) => (
           <View key={o.staff_id} style={{ gap: space.s }}><P>{`${o.name} · ${dollars(o.cents)}`}</P>
-            {o.cents > 0 ? <ActForm name="markCommissionPaid" label="Paid with pay" kind="quiet" hidden={{ staff_id: o.staff_id }} onDone={r.reload} /> : <P quiet>Goes off the next pay.</P>}</View>))}</Section> : null}
+            {o.own ? <P quiet>{k.copy.ownPaid}</P> : o.cents > 0 ? <ActForm name="markCommissionPaid" label="Paid with pay" kind="quiet" hidden={{ staff_id: o.staff_id, cents: String(o.cents) }} onDone={r.reload} /> : <P quiet>Goes off the next pay.</P>}</View>))}</Section> : null}
         {k?.all?.length ? <Section title={k.copy.all} i={5}>{k.all.map((x) => <P key={x.id}>{earned(x, true)}</P>)}</Section> : null}
       </> : null}
     </Page>

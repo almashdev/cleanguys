@@ -63,6 +63,19 @@ select test.eq('paid: every visit is paid and owes nothing', (select string_agg(
 select pg_temp.sv('job_ledger');
 select test.eq('the books: 265.51 and 34.52', (select string_agg(a || ':' || c, ' ' order by a) from (select l.account_code a, sum(l.credit_cents - l.debit_cents) c from app.journal j join app.journal_line l on l.journal_id = j.id where j.ref = (select n from m) and l.account_code in ('4000', '2100') group by 1) x), '2100:3452 4000:26551');
 select test.eq('rewards count them', (app.reward_status('bs1@example.test') ->> 'paid_cents'), '30003');
+-- $150.00 of the 300.03 goes back: a visit of 100.01 carries a third, $50.00, before tax $44.25. We kept $88.50 and the commission is $8.85: half, 4.425, is $4.43
+create function pg_temp.month_back() returns text language plpgsql as $$
+declare r text; y uuid;
+begin
+  begin
+    insert into app.sub_payout (job_id, fleet_id, gross_cents, payout_cents, kept_cents, rule, status, decided_at) select v1, pg_temp.company('bs-crew'), 8850, 100, 8850, 'terms', 'approved', now() from v returning id into y;
+    insert into app.sub_commission (payout_id, kind, staff_id, cents, bps) values (y, 'earned', test.id('staff:js'), 885, 1000);
+    update app.payment set refunded_cents = 15000 where reference = (select n from m) and amount_cents = 20003;
+    select count(*) || ' ' || min(role) || ' ' || min(substring(title from '\$[0-9.]+')) || ' ' || min(substring(detail from 'the commission is (\$[0-9]+\.[0-9]+)')) into r from app.todo where kind = 'commission_refund' and done_at is null and job_id = (select v1 from v);
+    raise exception 'roll back %', r using errcode = 'P0009';
+  exception when sqlstate 'P0009' then return replace(sqlerrm, 'roll back ', ''); end;
+end $$;
+select test.eq('money back on a monthly invoice asks about the commission of its visit', pg_temp.month_back(), '1 admin $50.00 $4.43');
 select pg_temp.d('jf', 'staff_do', 'payment_fix', jsonb_build_object('payment_id', (select id from app.payment where reference = (select n from m) and amount_cents = 20003), 'do', 'take_back', 'reason', 'The cheque came back'));
 select test.eq('a cheque that came back opens it and its visits again', (select i.status || ' ' || app.invoice_left(i) || ' ' || pg_temp.js(v1) from public.cleanguys_invoices i, v where i.id = (select id from m)), 'sent 20003 invoiced 0');
 select pg_temp.d('jf', 'staff_do', 'payment_fix', jsonb_build_object('payment_id', (select id from app.payment where reference = (select n from m) and status = 'succeeded'), 'do', 'take_back', 'reason', 'Written on the wrong one'));
@@ -72,6 +85,29 @@ update app.job_issue set status = 'closed' where job_id = (select v4 from v);
 update app.billing_schedule set next_on = pg_temp.today() where series_id = (select a from s);
 select pg_temp.sv('job_billing');
 select test.eq('the next one has all four', (select (i).amount_cad::numeric(9,2) || ' ' || (i).title from (select pg_temp.inv((select a from s)) as i) x), '400.04 Gutter Cleaning, 4 visits');
+
+-- ---- a visit on the monthly invoice whose job was paid through another invoice. 100.01 on the month, 56.50 for an extra on its own invoice
+create temp table x1 as select v1 as id from v;
+create temp table mi as select (pg_temp.inv((select a from s))).id as id;
+create function pg_temp.extra(p_amount integer) returns uuid language sql as $$
+  insert into app.job_charge (job_id, kind, label, amount_cents, tax_cents) select id, 'extra', 'Extra', p_amount, round(p_amount * 0.13) from x1;
+  select (pg_temp.d('jf', 'staff_do', 'invoice_make', jsonb_build_object('job_id', (select id from x1))) ->> 'id')::uuid $$;
+create temp table xi as select pg_temp.extra(5000) as id;
+select pg_temp.d('jf', 'staff_do', 'payment_manual', jsonb_build_object('job_id', (select id from x1), 'amount', '56.50', 'method', 'cheque'));
+select test.eq('its job says paid', (select status from public.cleanguys_jobs where id = (select id from x1)), 'paid');
+select pg_temp.d('jf', 'staff_do', 'invoice_void', jsonb_build_object('id', (select id from mi), 'reason', 'Wrong month on it'));
+select test.eq('the month is cancelled: every visit waits to be billed, this one too', (select string_agg(pg_temp.js(j.id), ', ') from public.cleanguys_jobs j, v where j.id in (v1, v2, v3, v4)), 'completed 10001, completed 10001, completed 10001, completed 10001');
+-- the other way round: the month is cancelled while the extra invoice is open, and that one is paid after
+update app.billing_schedule set next_on = pg_temp.today() where series_id = (select a from s);
+select pg_temp.sv('job_billing');
+update mi set id = (pg_temp.inv((select a from s))).id;
+update xi set id = pg_temp.extra(5000);
+select pg_temp.d('jf', 'staff_do', 'invoice_void', jsonb_build_object('id', (select id from mi), 'reason', 'Wrong month on it'));
+select pg_temp.d('jf', 'staff_do', 'payment_manual', jsonb_build_object('job_id', (select id from x1), 'amount', '56.50', 'method', 'cheque'));
+select test.eq('the visit still waits to be billed', (select pg_temp.js(id) from x1), 'completed 10001');
+update app.billing_schedule set next_on = pg_temp.today() where series_id = (select a from s);
+select pg_temp.sv('job_billing');
+select test.eq('and is on the next one', (select (i).amount_cad::numeric(9,2) from (select pg_temp.inv((select a from s)) as i) x), 400.04::numeric(9,2));
 
 -- ---- pause, resume, end
 select pg_temp.d('jf', 'staff_do', 'billing_set', jsonb_build_object('id', pg_temp.bill((select b from s)), 'status', 'paused'));
@@ -133,6 +169,24 @@ create temp table c2 as select pg_temp.claim() as x;
 select test.ok('the next try has a new key', (select (c2.x ->> 'charge_key') <> (c1.x ->> 'charge_key') and c2.x ->> 'attempt' = '2' from c1, c2));
 select test.eq('no answer is no answer', (select pg_temp.res(x, '{"ok":false,"reason":"error","error":"fetch failed"}') from c2), 'unknown');
 update app.auto_charge set claimed_at = now() - interval '11 minutes';
+-- (a retry is allowed only while everything still holds: one thing off at a time, on a copy that is rolled back)
+create function pg_temp.off(p_what text) returns text language plpgsql as $$
+declare v jsonb; r text; t text;
+begin
+  begin
+    execute p_what;
+    v := pg_temp.claim();
+    select string_agg(x.title, '; ') into t from app.todo x where x.kind = 'auto_charge' and x.done_at is null and x.role = 'finance';
+    r := case when v is null then 'not charged, ' else 'CHARGED, ' end || (select status from app.auto_charge where invoice_id = (select id from bj)) || ', ' || coalesce(t, 'no To do');
+    if pg_temp.claim() is not null then r := r || ', CHARGED later'; end if;
+    raise exception 'roll back %', r using errcode = 'P0009';
+  exception when sqlstate 'P0009' then return replace(replace(sqlerrm, 'roll back ', ''), (select number from bj), 'INV'); end;
+end $$;
+select test.eq('the client turned the card off meanwhile: no retry, Finance looks', pg_temp.off($$select pg_temp.sv('client_card_off', jsonb_build_object('id', (select id from app.card_consent where status = 'on'), 'email', 'bs2@example.test'))$$), 'not charged, stopped, Check at the card company if INV was charged');
+select test.eq('the card switch is off', pg_temp.off($$update app.settings set value = 'false' where key = 'card_auto_on'$$), 'not charged, stopped, Check at the card company if INV was charged');
+select test.eq('the billing switch is off', pg_temp.off($$update app.settings set value = 'false' where key = 'billing_on'$$), 'not charged, stopped, Check at the card company if INV was charged');
+select test.eq('the schedule is paused', pg_temp.off($$select pg_temp.d('jf', 'staff_do', 'billing_set', jsonb_build_object('id', pg_temp.bill((select b from s)), 'status', 'paused'))$$), 'not charged, stopped, Check at the card company if INV was charged');
+select test.eq('a refused one that waits for its next day stops as well', pg_temp.off($$update app.auto_charge set claimed_at = null, doubt_since = null; update app.settings set value = 'false' where key = 'card_auto_on'$$), 'not charged, stopped, The saved card did not pay INV');
 select test.eq('it is asked again with the same key', (select (pg_temp.claim() ->> 'charge_key') = (c2.x ->> 'charge_key') from c2), true);
 -- the money came in and the answer was lost: the processor's own message wrote it down
 select pg_temp.sv('kit_payment_record', jsonb_build_object('p', jsonb_build_object('reference', (select number from bj), 'party_id', (select x ->> 'party_id' from c2), 'kind', 'charge', 'off_session', true, 'intent', jsonb_build_object('id', 'pi_bs_auto', 'status', 'succeeded', 'amount', 22600, 'amount_received', 22600, 'charge_id', 'ch_bs_auto', 'card', '{"brand":"visa","last4":"4242"}'::jsonb))));

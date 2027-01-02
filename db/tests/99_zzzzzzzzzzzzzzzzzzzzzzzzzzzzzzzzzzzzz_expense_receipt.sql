@@ -79,6 +79,19 @@ select test.throws('a stranger adds none', $$select pg_temp.d('js', 'staff_do', 
 select pg_temp.d('jf', 'staff_do', 'expense_add', jsonb_build_object('spent_on', pg_temp.today(), 'account', '5230', 'vendor', 'hosting co', 'amount', '11.30', 'paid_from', '1010'));
 select test.eq('this month''s bill is in, and it is no subscription any more', (select count(*)::integer from app.subscriptions_due() where lower(vendor) = 'hosting co'), 0);
 
+-- ---- Finance types in what came from its own pocket: 56.50 waits for somebody else, like everybody's
+create temp table o as select pg_temp.body(jsonb_build_object('paid_from', '2230', 'paid_by', test.id('staff:jf'), 'account', '5200', 'repeats', 'month')) as p, pg_temp.owed() as before;
+create temp table oe as select pg_temp.d('jf', 'staff_do', 'expense_add', p) as r from o;
+select test.eq('it waits, is not in the books and nothing more is owed', (select (r ->> 'waits') || ' ' || (select status || ' ' || repeats from app.expense where id = (r ->> 'id')::uuid) || ' ' || pg_temp.books((r ->> 'id')::uuid) || ' ' || (pg_temp.owed() - before) from oe, o), 'true waiting month nothing 0');
+select test.eq('pressed twice it is the same one', (select (pg_temp.d('jf', 'staff_do', 'expense_add', p) ->> 'id') || ' ' || (pg_temp.d('jf', 'staff_do', 'expense_add', p) ->> 'waits') from o), (select (r ->> 'id') || ' true' from oe));
+select test.throws('Finance does not book it', $$select pg_temp.dec('jf', (select (r ->> 'id')::uuid from oe), '{"do":"book","account":"5200"}')$$, 'another person books it');
+select test.throws('it needs its receipt', $$select pg_temp.d('jf', 'staff_do', 'expense_add', pg_temp.body(jsonb_build_object('paid_from', '2230', 'paid_by', test.id('staff:jf'), 'account', '5200', 'receipt_key', '')))$$, 'picture or PDF of the receipt');
+select pg_temp.dec('ja', (select (r ->> 'id')::uuid from oe), '{"do":"book","account":"5200"}');
+select test.eq('an Admin books it', (select pg_temp.books((r ->> 'id')::uuid) || ' ' || (pg_temp.owed() - before) from oe, o), '1300:650 2230:-5650 5200:5000 5650');
+update app.staff set owner = true where id = test.id('staff:ja');
+select test.eq('an owner works alone', pg_temp.books((pg_temp.d('ja', 'staff_do', 'expense_add', pg_temp.body(jsonb_build_object('paid_from', '2230', 'paid_by', test.id('staff:ja'), 'account', '5200'))) ->> 'id')::uuid), '1300:650 2230:-5650 5200:5000');
+update app.staff set owner = false where id = test.id('staff:ja');
+
 -- ---- the reminder: once a month, only to our staff
 update app.settings set value = '1' where key = 'expense_reminder_day';
 update app.settings set value = 'false' where key = 'expense_reminder_on';

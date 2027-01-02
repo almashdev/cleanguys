@@ -1,4 +1,4 @@
-import { longDay } from '@/lib/money';
+import { dollars, longDay } from '@/lib/money';
 
 // The crew company program (0260 to 0263): pay terms, commission and invitations. The website and the app read the same
 // words and send the same values; the database checks every rule.
@@ -40,9 +40,11 @@ export const PAY = {
 } as const;
 
 export interface CommissionRow { id: string; job_id: string; job_number: string; company: string; who: string | null; cents: number; bps: number; at: string; paid_at: string | null }
-export interface Commission { on: boolean; mine: CommissionRow[]; mine_owed_cents: number; all: CommissionRow[] | null; owed: Array<{ staff_id: string; name: string; cents: number }> | null }
+export interface Commission { on: boolean; mine: CommissionRow[]; mine_owed_cents: number; all: CommissionRow[] | null; owed: Array<{ staff_id: string; name: string; cents: number; own: boolean }> | null }
+/** What a payout earns for who brought the company when it is approved (0260). `own`: it is the reader's, so another person approves. */
+export interface PayoutCommission { cents: number; name: string; own: boolean }
 export const COMMISSION = {
-  mine: 'Your commission', owed: 'Commission owed to staff', all: 'Every commission', none: 'No commission yet.', off: 'Commission is off. An Admin turns it on in Settings, Subcontractors.',
+  mine: 'Your commission', owed: 'Commission owed to staff', all: 'Every commission', none: 'No commission yet.', ownPaid: 'Your own, so another person marks it as paid.', ownPayout: 'It earns your own commission, so another person approves it.', earns: (c: PayoutCommission) => `Commission of ${dollars(c.cents)} for ${c.name}`, off: 'Commission is off. An Admin turns it on in Settings, Subcontractors.',
   state: (r: CommissionRow) => (r.paid_at ? 'paid with pay' : r.cents < 0 ? 'taken back' : 'owed'), paid: 'Marked as paid with pay.'
 } as const;
 

@@ -208,30 +208,74 @@ create index sub_commission_staff on app.sub_commission (staff_id, created_at de
 create index sub_commission_paid_by on app.sub_commission (paid_by);
 alter table app.sub_commission enable row level security;
 revoke all on app.sub_commission from public, anon, authenticated, service_role;
--- a percent of what CleanGuys keeps, recorded when a person approves the payout, taken back when the payout is cancelled
+-- what the payout earns for who brought the company when it is approved now: a percent of what CleanGuys keeps. No row: nothing
+create function app.sub_commission_due(s app.sub_payout) returns table (staff_id uuid, cents integer, bps integer)
+language sql stable security definer set search_path = pg_catalog, pg_temp as $$
+  select t.brought_by, x.v, t.commission_bps from app.sub_terms_at(s.fleet_id) t, lateral (select round(s.kept_cents::numeric * coalesce(t.commission_bps, 0) / 10000)::integer as v) x
+   where app.setting_bool('sub_commission_on', false) and t.brought_by is not null and x.v > 0 and (t.commission_until is null or (s.created_at at time zone 'America/Toronto')::date <= t.commission_until) $$;
+-- an owner works alone in a small company; anybody else asks a colleague when the money is their own
+create function app.own_money(p_staff uuid) returns boolean
+language sql stable security definer set search_path = pg_catalog, pg_temp as $$
+  select p_staff = app.actor() and not exists (select 1 from app.staff where id = app.actor() and owner) $$;
+-- recorded when a person approves the payout, taken back when the payout is cancelled
 create function app.sub_commission_note() returns trigger
 language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
-declare t app.sub_terms; v integer;
 begin
-  if new.status = 'approved' and app.setting_bool('sub_commission_on', false) then
-    t := app.sub_terms_at(new.fleet_id);
-    v := round(new.kept_cents::numeric * coalesce(t.commission_bps, 0) / 10000)::integer;
-    if t.brought_by is not null and v > 0 and (t.commission_until is null or (new.created_at at time zone 'America/Toronto')::date <= t.commission_until) then
-      insert into app.sub_commission (payout_id, kind, staff_id, cents, bps) values (new.id, 'earned', t.brought_by, v, t.commission_bps) on conflict do nothing;
-    end if;
+  if new.status = 'approved' then
+    insert into app.sub_commission (payout_id, kind, staff_id, cents, bps) select new.id, 'earned', d.staff_id, d.cents, d.bps from app.sub_commission_due(new) d on conflict do nothing;
+    perform app.sub_commission_refund(new.job_id);
   elsif new.status = 'cancelled' then
     insert into app.sub_commission (payout_id, kind, staff_id, cents, bps) select payout_id, 'back', staff_id, -cents, bps from app.sub_commission where payout_id = new.id and kind = 'earned' on conflict do nothing;
+    update app.todo set done_at = now(), closed_by = 'rule' where source = 'commission_refund:' || new.id and done_at is null;
   end if;
   return null;
 end $$;
+insert into app.todo_rule (src, role, admin_only) values ('commission_refund', 'admin', 'It is about the pay of a colleague, so an Admin decides it.');
+-- the client got money back on a job that earned a commission: an Admin decides. The commission changes by itself only when the payout is cancelled
+create function app.sub_commission_refund(p_job uuid) returns void
+language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
+declare c app.sub_commission; s app.sub_payout; v_num text; v_back bigint; v_net bigint; v_share bigint; v_title text; v_words text;
+begin
+  select * into s from app.sub_payout where job_id = p_job;
+  select * into c from app.sub_commission where payout_id = s.id and kind = 'earned';
+  if c.id is null or s.status <> 'approved' then return; end if;
+  select coalesce(sum(p.refunded_cents), 0) into v_back from app.payment p where p.reference = any (app.job_refs(p_job)) and p.kind in ('charge', 'manual') and p.status = 'succeeded';
+  if v_back <= 0 then return; end if;
+  v_net := round(v_back * 10000.0 / (10000 + app.setting_int('tax_rate_bp', 1300)));
+  v_share := round(c.cents::numeric * least(v_net, s.kept_cents) / s.kept_cents);
+  select job_number into v_num from public.cleanguys_jobs where id = p_job;
+  v_title := 'Look at the commission of job ' || v_num || ': ' || app.money(v_back) || ' went back to the client';
+  v_words := coalesce((select name from app.staff where id = c.staff_id), 'Staff') || ' has ' || app.money(c.cents) || ' for this job. ' || app.money(v_back) || ' is ' || app.money(v_net) || ' before tax, and we kept ' || app.money(s.kept_cents)
+    || ', so the same share of the commission is ' || app.money(v_share) || '. Nothing changed by itself. Cancelling the payout, while it is not sent, takes the whole commission back.';
+  update app.todo set title = v_title, detail = v_words where source = 'commission_refund:' || s.id and done_at is null;
+  if not found and not exists (select 1 from app.todo where source = 'commission_refund:' || s.id and title = v_title) then
+    insert into app.todo (title, detail, priority, source, kind, role, due_at, due, job_id, fleet_id, url)
+    values (v_title, v_words, 2, 'commission_refund:' || s.id, 'commission_refund', 'admin', now() + interval '3 days', (now() at time zone 'America/Toronto')::date + 3, p_job, s.fleet_id, '/staff/payouts?on=' || s.id);
+    perform app.live_bump(array['todos']);
+  end if;
+end $$;
+create function app.sub_commission_refunded() returns trigger
+language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
+declare v_job uuid;
+begin
+  for v_job in select j.id from public.cleanguys_jobs j where j.job_number = new.reference
+    union select j.id from public.cleanguys_quotes q join public.cleanguys_jobs j on j.quote_id = q.id where q.number = new.reference
+    union select i.job_id from public.cleanguys_invoices i where i.number = new.reference and i.job_id is not null loop
+    perform app.sub_commission_refund(v_job);
+  end loop;
+  return null;
+end $$;
+create trigger payment_commission_refund after update of refunded_cents on app.payment for each row when (new.refunded_cents > old.refunded_cents) execute function app.sub_commission_refunded();
 create trigger sub_commission_note after update of status on app.sub_payout for each row when (new.status is distinct from old.status) execute function app.sub_commission_note();
 create function app.sub_commission_paid(p jsonb) returns jsonb
 language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
 declare v bigint; n integer;
 begin
+  if app.own_money((p ->> 'staff_id')::uuid) then raise exception 'This commission is your own, so another person marks it as paid.' using errcode = '42501'; end if;
   perform 1 from app.sub_commission where staff_id = (p ->> 'staff_id')::uuid and paid_at is null for update;
   select coalesce(sum(cents), 0) into v from app.sub_commission where staff_id = (p ->> 'staff_id')::uuid and paid_at is null;
   if v <= 0 then raise exception 'Nothing is owed to this person.' using errcode = 'P0001'; end if;
+  if p ->> 'cents' is distinct from v::text then raise exception 'The amount is % now. Load the page again, look at it and press again.', app.money(v) using errcode = 'P0001'; end if;
   update app.sub_commission set paid_at = now(), paid_by = app.actor() where staff_id = (p ->> 'staff_id')::uuid and paid_at is null;
   get diagnostics n = row_count;
   insert into app.audit_log (actor, action, subject, detail) values (app.actor()::text, 'commission.paid', p ->> 'staff_id', jsonb_build_object('rows', n, 'cents', v));
@@ -243,10 +287,16 @@ language sql stable security definer set search_path = pg_catalog, pg_temp as $$
   select coalesce(jsonb_agg(jsonb_build_object('id', c.id, 'job_id', j.id, 'job_number', j.job_number, 'company', f.name, 'who', (select name from app.staff where id = c.staff_id), 'cents', c.cents, 'bps', c.bps, 'at', c.created_at, 'paid_at', c.paid_at) order by c.created_at desc), '[]')
     from (select * from app.sub_commission where p_staff is null or staff_id = p_staff order by created_at desc limit 300) c
     join app.sub_payout s on s.id = c.payout_id join public.cleanguys_jobs j on j.id = s.job_id join public.cleanguys_fleets f on f.id = s.fleet_id $$;
+-- who approves a payout sees what it earns for whom, and approves exactly that; never the commission of their own
+select pg_temp.patch_fn('app.sub_payout_decide(jsonb)'::regprocedure, $o$    if current_setting('app.staff_role', true) <> 'admin' and s.payout_cents >$o$, $n$    if exists (select 1 from app.sub_commission_due(s) d where app.own_money(d.staff_id)) then raise exception 'This payout earns your own commission, so another person approves it.' using errcode = '42501'; end if;
+    if (p ? 'cents' or exists (select 1 from app.sub_commission_due(s))) and (p ->> 'cents' is distinct from s.payout_cents::text or coalesce(p ->> 'commission_cents', '0') is distinct from coalesce((select d.cents from app.sub_commission_due(s) d), 0)::text) then
+      raise exception 'The amounts changed. Load the page again, look at them and press again.' using errcode = 'P0001'; end if;
+    if current_setting('app.staff_role', true) <> 'admin' and s.payout_cents >$n$);
+select pg_temp.patch_fn('app.sub_payouts_list(jsonb)'::regprocedure, $o$'rule', s.rule,$o$, $n$'rule', s.rule, 'commission', case when s.status in ('waiting', 'held') then (select jsonb_build_object('cents', d.cents, 'name', (select name from app.staff where id = d.staff_id), 'own', app.own_money(d.staff_id)) from app.sub_commission_due(s) d) end,$n$);
 select pg_temp.patch_fn('app.tips_list(jsonb)'::regprocedure, $o$    'mine_owed_cents',$o$, $n$    'commission', jsonb_build_object('on', app.setting_bool('sub_commission_on', false), 'mine', app.sub_commission_rows(app.actor()),
       'mine_owed_cents', (select coalesce(sum(cents), 0) from app.sub_commission where staff_id = app.actor() and paid_at is null),
       'all', case when current_setting('app.staff_role', true) in ('admin', 'finance') then app.sub_commission_rows(null) end,
-      'owed', case when current_setting('app.staff_role', true) in ('admin', 'finance') then (select coalesce(jsonb_agg(jsonb_build_object('staff_id', o.staff_id, 'name', (select name from app.staff where id = o.staff_id), 'cents', o.c) order by o.c desc), '[]')
+      'owed', case when current_setting('app.staff_role', true) in ('admin', 'finance') then (select coalesce(jsonb_agg(jsonb_build_object('staff_id', o.staff_id, 'name', (select name from app.staff where id = o.staff_id), 'cents', o.c, 'own', app.own_money(o.staff_id)) order by o.c desc), '[]')
         from (select staff_id, sum(cents) c from app.sub_commission where paid_at is null group by 1 having sum(cents) <> 0) o) end),
     'mine_owed_cents',$n$);
 
@@ -278,7 +328,7 @@ select pg_temp.patch_fn('app.door(uuid, text, text, text, jsonb)'::regprocedure,
     when 'staff_do:commission_paid' then perform app.require_role('finance'); return app.sub_commission_paid(p);
     when 'admin_do:crew_first' then$new$);
 do $$ declare f regprocedure; begin
-  for f in select p.oid::regprocedure from pg_proc p where p.pronamespace = 'app'::regnamespace and p.proname in ('sub_terms_at', 'sub_jobs_done', 'sub_terms_value', 'sub_company_payout', 'sub_terms_words', 'pct_bps', 'sub_terms_set', 'sub_terms_view', 'sub_commission_note', 'sub_commission_paid', 'sub_commission_rows') loop
+  for f in select p.oid::regprocedure from pg_proc p where p.pronamespace = 'app'::regnamespace and p.proname in ('sub_terms_at', 'sub_jobs_done', 'sub_terms_value', 'sub_company_payout', 'sub_terms_words', 'pct_bps', 'sub_terms_set', 'sub_terms_view', 'sub_commission_note', 'sub_commission_paid', 'sub_commission_rows', 'sub_commission_due', 'own_money', 'sub_commission_refund', 'sub_commission_refunded') loop
     execute format('revoke all on function %s from public, anon, authenticated, service_role', f);
   end loop;
 end $$;

@@ -283,7 +283,7 @@ This page books nothing and pays nothing. To give the job to a company at its pr
 3. A client paid a tip in cash or by e-transfer? Open the job, write the amount under **Tips**, choose how and press **Record the tip** (Dispatch, Finance).
 4. **Tips** shows your own share and what is owed to you. Finance see every tip and what is owed to each person, and press **Paid with pay** once it is in the pay run.
 5. The crew's share is paid out in full on its own payout line, never through the margin or the platform fee. An Admin can **Change the split** while nothing of the tip is paid out.
-6. Brought a crew company to CleanGuys? When an Admin gave you a commission on it, **Your commission** lists it for each of its jobs: a percent of what CleanGuys keeps, added when the crew's payout is approved. Finance press **Paid with pay** once it is in the pay run.
+6. Brought a crew company to CleanGuys? When an Admin gave you a commission on it, **Your commission** lists it for each of its jobs: a percent of what CleanGuys keeps, added when the crew's payout is approved. Finance press **Paid with pay** once it is in the pay run. Your own commission is approved and marked by another person. When a client gets money back on such a job, an Admin gets a To do with both amounts and decides; cancelling the payout takes the commission back.
 
 ## Send a receipt {#receipts}
 > blurb: You bought something for work: send the receipt, get your money back.
@@ -369,7 +369,7 @@ A crew company finder is a referral partner who brings us crew companies for a f
 ## Expenses and receipts (Finance) {#expenses}
 > blurb: Every cost with its receipt, and who gets money back.
 
-1. Open **Expenses** and record a cost with the total, the GST/HST, what it was for, who paid and the receipt. It is in the books at once.
+1. Open **Expenses** and record a cost with the total, the GST/HST, what it was for, who paid and the receipt. It is in the books at once. Did you pay with your own money? Then add the receipt: it waits until another person books it.
 2. A receipt from a colleague waits for you. Choose what it was for and press **Book it**, or **Decline** with a reason. Another person books the ones you sent yourself.
 3. A colleague paid with their own money? Pay them back first, then press the button that says you paid it back. No money moves from the page. Pressed by mistake? **It was not paid back** opens it again.
 4. Does a bill come back every month or year? Choose that under **Comes back**. The page says when the next one is missing.
