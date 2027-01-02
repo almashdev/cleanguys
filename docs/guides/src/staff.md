@@ -109,7 +109,8 @@ Every form on the site lands in **Leads**, newest first.
 12. A lead nobody has taken is announced again every hour in the daytime, and from the second time to Admins too. Press **Take this lead** to stop it.
 13. A To do says an email does not arrive? The address is wrong or the mailbox is closed. Call the person, tell them what they missed and ask for an address that works.
 
-14. Newsletters, receipts, bank notices and sign-in codes make no lead. Press **Set aside** at the top of Leads to see them, each with the reason. Is one from a client? Press **This is a customer**: it becomes a lead with our usual answer. Press **Open** to see it.
+14. **Booked call** on a lead: press **Email the link to book a call** and they choose a time in your hours. The call comes to you as a To do, by email with a calendar invite, and on **Schedule**. **Move the call** or **Cancel the call** tells them by email. After the call press **We talked** or **No answer**. The card shows once an Admin has set call hours.
+15. Newsletters, receipts, bank notices and sign-in codes make no lead. Press **Set aside** at the top of Leads to see them, each with the reason. Is one from a client? Press **This is a customer**: it becomes a lead with our usual answer. Press **Open** to see it.
 
 > Good to know: **Unfinished form** means that the person typed their contact in a form and left without sending it. The lead comes ten minutes later. Nothing is sent to them by itself. Reach out once: say who you are, ask if something was unclear, and offer to finish it with them.
 
@@ -175,6 +176,8 @@ A client can ask for a closed quote again with one tap. You get a To-do: reopen 
 7. A client moves a job online up to two times and not in the last 24 hours; after that they call. A moved or cancelled job tells its company at once.
 8. A job in amber has weather it cannot take. Dispatch get a To-do the day before. On the job, **Offer another day** fills in the next fine day: agree it with the client, then press **Save the new schedule**. Nothing moves by itself.
 9. A done job with no before or after photo makes a To-do and one reminder to the company. It closes itself when the photo arrives.
+10. **Booked calls** lists the calls of the week: with whom, when and who calls. A client or a company that is joining books one from the link in their email. Open the name to move or cancel it. Sales see the calls of clients, Dispatch those of companies.
+11. The emails that book, move or cancel a job carry a calendar invite for the client and the crew. The same entry moves or goes away in their calendar when the job does. Want the jobs in your own calendar too? An Admin turns on **Calendar invites for Dispatch** in Settings.
 
 ## Before a job starts (Dispatch) {#job-start}
 > blurb: Good to go or Not yet, and what alerts you near the start.

@@ -12,7 +12,8 @@ sort: 13
 2. Dispatch answers within two business days by email. Once you are approved, open the subcontractor portal, type your **Email address** and press **Email me a sign-in link**.
 3. Open the link in the email and press **Sign in**. The link works once, for 15 minutes. Your sign-in then lasts 30 days on that device.
 4. **Home** shows the one thing to do now, why, and how long it takes. Press **Do it now** to open it on the **Account** page. **All steps** shows the whole list. If a step waits, we send you a reminder by email after 2, 5 and 10 days.
-5. Later on, a change to how we work together is announced at least 14 days ahead, by email and under **Changes to the terms** on **Home**. Tap it to read the whole change.
+5. Questions while you join? When **Book a call** is in the email or on the **Account** page, press it and choose a time: Dispatch call you then. The same page moves or cancels the call.
+6. Later on, a change to how we work together is announced at least 14 days ahead, by email and under **Changes to the terms** on **Home**. Tap it to read the whole change.
 
 | Step | What to do |
 | --- | --- |

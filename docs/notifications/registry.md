@@ -106,6 +106,21 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `subcontractor_terms_cancelled` | subcontractor | transactional | A terms change is off (app.sub_terms_cancel) | yes |
 | `subcontractor_fee_change` | subcontractor | transactional | The fee of your CleanGuys site changed (app.wl_site_admin) | yes |
 | `staff_date_answered` | staff | staff | A client answered a new date, or the time ran out (app.date_proposal_over) | yes |
+| `client_call_invite` | client | transactional | Book a call with CleanGuys (staff press Email the link; app.meeting_do) | yes |
+| `client_call_booked` | client | transactional | Your call is booked, with a calendar invite (app.meeting_put) | yes |
+| `client_call_moved` | client | transactional | Your call moved, by them or by staff, with the changed invite (app.meeting_put) | yes |
+| `client_call_cancelled` | client | transactional | Your call is cancelled, by them or by staff, with the cancellation for the calendar (app.meeting_stop) | yes |
+| `client_call_reminder` | client | transactional | We call you soon, once (app.meetings_tick) | yes |
+| `subcontractor_call_invite` | crew | transactional | Book a call with CleanGuys (staff press Email the link; app.meeting_do) | yes |
+| `subcontractor_call_booked` | crew | transactional | Your call is booked, with a calendar invite (app.meeting_put) | yes |
+| `subcontractor_call_moved` | crew | transactional | Your call moved, by them or by staff, with the changed invite (app.meeting_put) | yes |
+| `subcontractor_call_cancelled` | crew | transactional | Your call is cancelled, by them or by staff, with the cancellation for the calendar (app.meeting_stop) | yes |
+| `subcontractor_call_reminder` | crew | transactional | We call you soon, once (app.meetings_tick) | yes |
+| `staff_call_booked` | staff | staff | A call was booked with you, or given to you (app.meeting_tell_staff) | yes |
+| `staff_call_moved` | staff | staff | A call of yours moved | yes |
+| `staff_call_cancelled` | staff | staff | A call of yours is cancelled, or a colleague has it | yes |
+| `staff_call_reminder` | staff | staff | A call of yours is soon | yes |
+| `staff_job_calendar` | staff | staff | A job for the calendar of each Dispatch person: booked, moved or cancelled (off: Settings, Scheduling, Calendar invites for Dispatch) | yes |
 | `client_problem_received` | client | transactional | We got your report on a job, also while the crew is at work (app.client_problem_add) | yes |
 | `client_problem_answered` | client | transactional | Our answer to that report (app.job_issue_close) | yes |
 | `client_review_request` | client | transactional | How did we do? (once, 24 h after a job is done; app.job_reviews, hourly tick) | yes |
