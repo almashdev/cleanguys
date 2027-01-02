@@ -19,6 +19,7 @@
     "/account app.push_test": "it only says that alerts work, there is nothing to open",
     "/staff/todos app._agent_own_tool": "the To do is made in the same step and is listed on this page",
     "/admin/services app.job_kind_watch": "it is about every service without a price",
-    "/admin/logs app.mail_failed": "it is about all failed emails, which are listed here"
+    "/admin/logs app.mail_failed": "it is about all failed emails, which are listed here",
+    "/admin/self-healing app._slow_pages_todo": "it is about the speed of the site as a whole: the To do itself names the slow pages"
   }
 }

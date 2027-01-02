@@ -623,6 +623,10 @@ begin
   select array_agg(distinct a.conv), max(a.lead) into v_convs, v_lead from unnest(v_rows) a where (p ->> 'conv' is null or a.conv = p ->> 'conv') and app._inbox_sees(p_staff, v_person, a.sees)
     and (not a.aside or a.sees is not null or v_person is not null or app._inbox_sees_aside(p_staff));
   if v_convs is null then raise exception 'That conversation was not found.' using errcode = 'P0001'; end if;
+  -- a lead that this person may read and not answer keeps waiting, also when they close the chat it came from
+  if v_do in ('done', 'undone') and v_person is null then
+    select coalesce(array_agg(distinct a.conv), '{}') into v_convs from unnest(v_rows) a where a.conv = any (v_convs) and (a.conv not like 'lead:%' or app._inbox_can(p_staff, 'email', null, substr(a.conv, 6)));
+  end if;
   if v_do in ('link', 'unlink') then
     if not app._inbox_can(p_staff, 'link', v_person, v_lead) then raise exception 'You can read this conversation, not change it.' using errcode = '42501'; end if;
   elsif not app._inbox_may(p_staff, v_do, v_key, v_rows) then raise exception 'You can read this conversation, not answer it.' using errcode = '42501';
@@ -922,6 +926,12 @@ end $$;
 create or replace function app._inbox_opened(p_staff uuid, p_convs text[]) returns void language sql set search_path = app, pg_temp as $$
   update app.phone_thread set unread = 0 where unread > 0 and id = any ((select app._inbox_ids(p_convs, 'text'))::uuid[]) $$;
 select pg_temp.patch_fn('app.text_claim(jsonb)'::regprocedure, $old$returning t.id, t.to_phone, t.template, t.vars)$old$, $new$returning t.id, t.to_phone, t.template, t.vars, t.thread_id, t.body, (select split_part(s.name, ' ', 1) from app.staff s where s.id = t.sent_by) as signed_by)$new$);
+-- STOP, or the switch, after the answer was written and before it left: it does not go, and the person waits again
+select pg_temp.patch_fn('app.text_claim(jsonb)'::regprocedure, $old$  with due as (select id$old$, $new$  for q in select o.id from app.text_outbox o join app.phone_thread h on h.id = o.thread_id where o.status = 'queued' and o.body is not null
+      and (not app.setting_bool('texts_urgent_on', true) or h.marketing_opt_out or exists (select 1 from app.text_stop s where s.phone_key = app.text_stop_key(h.phone))) loop
+    perform app.text_fall_back(q.id, 'texts are off or they texted STOP');
+  end loop;
+  with due as (select id$new$);
 -- a chat that a signed-in client opened is theirs: the server wrote client_email
 select pg_temp.patch_fn('app._inbox_chats(text[])'::regprocedure, $old$nullif(btrim(c.phone), ''), null::text,$old$, $new$nullif(btrim(c.phone), ''), case when c.client_email is not null and c.client_email not like 'deleted:%' then (select 'customer:' || u.id from public.cleanguys_customers u where lower(u.email) = lower(c.client_email) order by u.created_at, u.id limit 1) end,$new$);
 create or replace function app._inbox_chats_near(p_convs text[]) returns setof text language sql stable set search_path = app, pg_temp as $$
@@ -1023,6 +1033,15 @@ begin
     else perform pg_temp.patch_fn(('app.' || x[1])::regprocedure, x[2], x[2] || ' and not app._inbox_lead_done(' || x[3] || ')'); end if;
   end loop;
 end $$;
+-- the same person wrote again (duplicate_of): one line for all that waits, the oldest. What was answered or needs no answer hides nothing
+create function app._lead_repeat_waits(p_lead uuid) returns boolean language sql stable security definer set search_path = app, pg_temp as $$
+  select exists (select 1 from app.lead l join app.lead o on o.id = l.duplicate_of or o.duplicate_of = l.duplicate_of
+    where l.id = p_lead and o.id <> l.id and o.merged_into is null and o.status = 'new' and (o.created_at, o.id) < (l.created_at, l.id) and not app._inbox_lead_done(o.id)) $$;
+revoke all on function app._lead_repeat_waits(uuid) from public, anon, authenticated;
+select pg_temp.patch_fn('app.unanswered_list(jsonb)'::regprocedure, $o$and l.duplicate_of is null$o$, $n$and not app._lead_repeat_waits(l.id)$n$);
+select pg_temp.patch_fn('app.live_now(jsonb)'::regprocedure, $o$ and duplicate_of is null)$o$, $n$ and not app._lead_repeat_waits(id))$n$);
+select pg_temp.patch_fn('app._agent_work(text)'::regprocedure, $o$and o.owner_id is null and o.status <> 'new')$o$, $n$and o.owner_id is null and (o.status <> 'new' or app._inbox_lead_done(o.id)))$n$);
+select pg_temp.patch_fn('app._agent_work(text)'::regprocedure, $o$and e.status = 'new' and (e.created_at$o$, $n$and e.status = 'new' and not app._inbox_lead_done(e.id) and (e.created_at$n$);
 select pg_temp.patch_fn('app._lead_email_done(uuid, text, text, text)'::regprocedure, $old$owner_id = coalesce(owner_id, p_staff)$old$, $new$owner_id = coalesce(owner_id, case when app._inbox_role(p_staff) <> 'dispatch' then p_staff end)$new$);
 -- Dispatch emails a lead only in the conversation of a client
 select pg_temp.patch_fn('app._lead_email_to(uuid, text)'::regprocedure, $old$begin

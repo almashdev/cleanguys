@@ -140,6 +140,16 @@ select test.ok('no alert asks for an owner', (select waiting_alert_at is null fr
 select test.eq('no agent is offered it', (select count(*) from unnest(array['sales', 'admin']) r, app._agent_work(r) w where w::text like '%' || pg_temp.a('l7') || '%'), 0::bigint);
 select pg_temp.does('js', 'undone', 'lead:' || pg_temp.a('l7'));
 select test.ok('undone: all of it comes back', pg_temp.un('l7') is not null and (select count(*) = 1 from app.todo where lead_id = test.id('ib:l7') and done_at is null));
+-- the same person writes again: after No answer needed the next message waits, for people, the counts and the agents
+insert into app.lead (id, name, email, message, status, form, source, duplicate_of, created_at) values (test.id('ib:l9'), 'Sev Ibis', 'ib-sev@ibis.example', 'Ibis seven again', 'new', 'contact', 'website', test.id('ib:l7'), now() - interval '2 hours');
+create temp table ib_d as select (app.live_now('{}') ->> 'leads_waiting')::int as live;
+select test.eq('two messages that wait are one line', coalesce(pg_temp.un('l9'), 'one'), 'one');
+select pg_temp.does('js', 'done', 'lead:' || pg_temp.a('l7'), jsonb_build_object('conv', 'lead:' || pg_temp.a('l7')));
+select test.ok('the first needs no answer: the second waits', pg_temp.un('l7') is null and pg_temp.un('l9') is not null);
+select test.eq('and counts', (app.live_now('{}') ->> 'leads_waiting')::int, (select live from ib_d));
+select test.eq('and an agent is offered it', (select count(*) from app._agent_work('sales') w where w::text like '%' || pg_temp.a('l9') || '%'), 1::bigint);
+select pg_temp.does('js', 'undone', 'lead:' || pg_temp.a('l7'), jsonb_build_object('conv', 'lead:' || pg_temp.a('l7')));
+update app.lead set status = 'contacted' where id = test.id('ib:l9');
 insert into app.chat_conversation (id, name, status, created_at, last_message_at, human_requested_at) values (test.id('ib:chat7'), 'Cay Ibis', 'waiting', now() - interval '9 minutes', now() - interval '5 minutes', now() - interval '5 minutes');
 insert into app.chat_message (conversation_id, sender, body, at) values (test.id('ib:chat7'), 'visitor', 'Ibis chat seven?', now() - interval '5 minutes');
 select test.ok('a chat waits', pg_temp.un('chat7') is not null);
@@ -204,6 +214,13 @@ end $$;
 select app.inbox_minute();
 select test.eq('a large inbox lists the same', pg_temp.wrong(), '');
 insert into app.phone_message (id, thread_id, direction, at, body, kind) values ('ib-m6', test.id('ib:t2'), 'in', clock_timestamp(), 'Ibis this minute', 'reply');
+-- Dispatch closes the chat of a lead that is no client yet: the lead still waits for Sales
+insert into app.lead (id, name, email, message, status, form, source, created_at) values (test.id('ib:l10'), 'Ten Ibis', 'ib-ten@example.test', 'Ibis ten', 'new', 'contact', 'website', now() - interval '1 hour');
+insert into app.chat_conversation (id, name, status, lead_ref, created_at, last_message_at, human_requested_at) values (test.id('ib:chat10'), 'Ten Ibis', 'waiting', pg_temp.a('l10'), now() - interval '9 minutes', now() - interval '5 minutes', now() - interval '5 minutes');
+insert into app.chat_message (conversation_id, sender, body, at) values (test.id('ib:chat10'), 'visitor', 'Ibis chat ten?', now() - interval '5 minutes');
+select pg_temp.does('jd', 'done', 'chat:' || pg_temp.a('chat10'));
+select test.ok('Dispatch closes the chat, the lead still waits for Sales', pg_temp.un('chat10') is null and pg_temp.un('l10') is not null);
+
 insert into app.lead (name, email, message, status, form, source) values ('Nin Ibis', 'ib-nin@example.test', 'Ibis nine', 'new', 'contact', 'website');
 select pg_temp.does('js', 'done', 'lead:' || pg_temp.a('l7'));
 select app.inbox_minute();
