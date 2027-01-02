@@ -1,5 +1,5 @@
 -- 0267_sub_statement: each crew company gets a monthly statement from its finished jobs: every line once, what is carried forward and what clients have
--- not paid yet. It is a draft until Finance approves it; then the company sees it and gets the email. See docs/changes/0267_sub_statement.md.
+-- not paid yet. It is a draft until Finance approves it; then the company sees it and gets the email. See docs/changes/2027-01-02-0267_sub_statement.md.
 -- old and new text in pairs; every old text has to be there, so a change of another migration is never written over
 create function pg_temp.patch_fn(p_sig regprocedure, variadic p_pairs text[]) returns void
 language plpgsql as $$

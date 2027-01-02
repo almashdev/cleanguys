@@ -1,5 +1,5 @@
 -- 0266_billing_schedule: a client who repeats has one billing schedule: an invoice after each visit, or one on a fixed day of the month for all its
--- finished visits. A saved card is charged on the due date only with the client's own yes and both switches on. See docs/changes/0266_billing_schedule.md.
+-- finished visits. A saved card is charged on the due date only with the client's own yes and both switches on. See docs/changes/2027-01-02-0266_billing_schedule.md.
 -- old and new text in pairs; every old text has to be there, so a change of another migration is never written over
 create function pg_temp.patch_fn(p_sig regprocedure, variadic p_pairs text[]) returns void
 language plpgsql as $$

@@ -1,5 +1,5 @@
 -- 0265_invoice_anyone: Finance writes an invoice to any person or company, with lines, HST and a due date, a pay link, reminders, void, refund and a
--- receipt, in the books. A payment by hand can also be split over two numbers. See docs/changes/0265_invoice_anyone.md.
+-- receipt, in the books. A payment by hand can also be split over two numbers. See docs/changes/2027-01-02-0265_invoice_anyone.md.
 -- old and new text in pairs; every old text has to be there, so a change of another migration is never written over
 create function pg_temp.patch_fn(p_sig regprocedure, variadic p_pairs text[]) returns void
 language plpgsql as $$
@@ -257,7 +257,7 @@ select pg_temp.patch_fn('app.payment_match(jsonb)'::regprocedure,
   $o$    if j.id is null then raise exception 'No job has$o$, $n$    if j.id is null then
       select * into i from public.cleanguys_invoices where number = v_ref and job_id is null for update;
       if i.status in ('paid', 'void') then raise exception 'Nothing is open to pay on %.', i.number using errcode = 'P0001'; end if;
-      if u.amount_cents > app.invoice_left(i) then raise exception 'Only % is open on %.', app.money(app.invoice_left(i)), i.number using errcode = 'P0001'; end if;
+      if i.id is not null and u.amount_cents > app.invoice_left(i) then raise exception 'Only % is open on %.', app.money(app.invoice_left(i)), i.number using errcode = 'P0001'; end if;
     end if;
     if j.id is null and i.id is null then raise exception 'No job has$n$,
   $o$    select * into i from public.cleanguys_invoices where job_id = j.id and$o$, $n$    if i.id is null then select * into i from public.cleanguys_invoices where job_id = j.id and$n$,
@@ -280,7 +280,7 @@ select pg_temp.patch_fn('app._bank_paid(date)'::regprocedure,
   $o$(j.id is not null or q.id is not null)$o$, $n$(j.id is not null or q.id is not null or i.id is not null)$n$);
 select pg_temp.patch_fn('app._bank_words(text, timestamptz, timestamptz)'::regprocedure, $o$lower(coalesce(j.customer_email, q.customer_email)) as email$o$, $n$lower(coalesce(j.customer_email, q.customer_email, (select i.customer_email from public.cleanguys_invoices i where x.kind = 'invoice' and i.id = x.id))) as email$n$);
 select pg_temp.patch_fn('app.bank_receipts(uuid)'::regprocedure,
-  $o$select i.number as ref, j.job_number as number, c.name,$o$, $n$select i.number as ref, coalesce(j.job_number, i.number) as number, coalesce(c.name, i.bill_name, i.bill_company),$n$,
+  $o$select i.number as ref, j.job_number as number, c.name,$o$, $n$select i.number as ref, coalesce(j.job_number, i.number) as number, coalesce(c.name, i.bill_name, i.bill_company) as name,$n$,
   $o$t.source = 'etransfer:' || i.number join public.cleanguys_jobs j$o$, $n$t.source = 'etransfer:' || i.number left join public.cleanguys_jobs j$n$,
   $o$and i.status not in ('paid', 'void') and j.status <> 'cancelled'$o$, $n$and i.status not in ('paid', 'void') and coalesce(j.status, '') <> 'cancelled'$n$);
 select pg_temp.patch_fn('app.etransfer_declined(jsonb)'::regprocedure, $o$where c.id = j.customer_id), q.customer_name, '')$o$, $n$where c.id = j.customer_id), q.customer_name, i.bill_name, '')$n$);

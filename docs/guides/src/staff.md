@@ -248,6 +248,14 @@ This page books nothing and pays nothing. To give the job to a company at its pr
 4. **Tips** shows your own share and what is owed to you. Finance see every tip and what is owed to each person, and press **Paid with pay** once it is in the pay run.
 5. The crew's share is paid out in full on its own payout line, never through the margin or the platform fee. An Admin can **Change the split** while nothing of the tip is paid out.
 
+## Send a receipt {#receipts}
+> blurb: You bought something for work: send the receipt, get your money back.
+
+1. Open **Expenses** on the site or in the CleanGuys app. Write the day, who you paid, the total, the tax and what it was for.
+2. Choose who paid. **I did, pay me back** is for your own money.
+3. Add a picture or PDF of the receipt. In the app you can take the picture there. Press **Send it to Finance**.
+4. The list under it shows each one: it waits for Finance, it is booked, it is to pay back or it is paid back. When Finance decline one, the reason is there.
+
 ## Referral partners (Sales, Finance) {#referrals}
 > blurb: People who send clients, their code and what they earn.
 
@@ -276,7 +284,7 @@ This page books nothing and pays nothing. To give the job to a company at its pr
 2. A client paid by e-transfer, cash or cheque? Open the job, write the amount, choose how, and press **Record the payment**. The invoice closes when it is covered and the client gets a receipt. Your role has a limit per payment. The page refuses a payment that is on a bank email already, or that is more than is open: tick **Record it anyway** only when it really is another one.
 3. **Payments** starts with the e-Transfers the bank told us about. Each one shows who sent it, the message and the job it most likely pays. Choose what it pays and press **Record**, or **Close it without recording** with the reason. Until an owner presses **Record proven ones by itself**, every one waits for you.
 4. **e-Transfers and deposits to come** lists what clients say they sent and the deposits that are not in yet. Money in the bank? Record it there, also a deposit on a quote: the job is booked when the deposit is complete. Not in the bank? Open **The e-Transfer did not work** and write why: the client gets an email with your reason and what is still to pay. The same button is on the job. The client then has at least five days to send it again. A job with two open invoices asks **Which invoice**.
-5. A payment written down wrong? Open the job and press **Put it right** under the payment: move it to another number, change the amount you typed, or take it back. Write why. No money moves, the payment stays in the history, the job asks for what is left again, and the client gets one email. The crew's pay does not change: when it has not gone out yet you get a To-do to look at it first. A card payment goes back with **Refund** instead.
+5. A payment written down wrong? Open the job and press **Put it right** under the payment: move it to another number, split it when part belongs to another number, change the amount you typed, or take it back. Write why. No money moves, the payment stays in the history, the job asks for what is left again, and the client gets one email. The crew's pay does not change: when it has not gone out yet you get a To-do to look at it first. A card payment goes back with **Refund** instead.
 6. To refund a card payment, open the job, choose the payment, write the amount and why, and press **Refund**. Up to the Finance limit it goes at once; above it, it waits on **Approvals** for an Admin.
 7. A refund of a gift card payment goes back on the gift card at once. **Payments**, **Gift cards** looks a card up, gives one free with a reason, records an e-transfer for one, sends it again or voids it. In the app both desks are in the menu, and a money action asks you to check the amount first.
 8. **Approvals** lists refunds that wait. You never approve one you asked for. Refunds owed after a cancellation wait here too: send them within your limit. A price that went down after it was paid waits here as a refund for the lower price. You may approve it for a price you lowered yourself up to the Finance limit; above it another person does. If its amount changed since you opened the page, check it again. **No clear answer yet** means the card company did not reply: press **Check again**. It is never sent twice. A card that cannot take the money back shows **I sent ... by e-Transfer** on the refund that failed: send the money, then press it. The client gets a receipt.
@@ -289,12 +297,41 @@ This page books nothing and pays nothing. To give the job to a company at its pr
 
 > Tip: A price went down and the client had paid by e-Transfer or cash? The job says how much to give back. Send it, then record it with the button in the yellow box on the job so the books and the client know.
 
+## Invoices to anyone and repeat billing (Finance) {#invoices-anyone}
+> blurb: Bill any person or company, and bill repeat visits on time.
+
+1. Open **Invoices to anyone**. Write who it is for, the email, what it is for and the lines. Choose **With HST** or **No HST** for each line. A discount is a line with a minus in front of its price. The total shows while you write.
+2. Press **Send the invoice**. The client gets one email with the pay link. It is in the books when it is paid.
+3. Open an invoice in the list to record a payment by hand, put one right, refund a card payment, send a reminder or cancel it. You can cancel only while nothing is paid on it. The client reads the reason.
+4. Press **Repeat billing** for clients with repeat visits. Choose an invoice after each visit, or one a month on a day you pick with all finished visits. Press **Start the billing**.
+5. Visits with an open problem wait for a later invoice. **Pause** stops new invoices until you start again. **End the billing** leaves the visits that are not invoiced yet to you.
+6. **Offer to save a card** lets the client agree on the invoice page that their card pays on the due day. A declined card is tried again a few days later. Then you get a To-do and the client pays with the link.
+
+> Good to know: Nothing is invoiced, reminded or charged by itself until an Admin turns it on in **Settings**. The page says what is on.
+
+## Company statements (Finance) {#statements}
+> blurb: One page a month for each crew company, sent after you approve it.
+
+1. Early each month a draft is made for each company with finished jobs or an open balance. You get a To-do.
+2. Open **Company statements** and press **Read it**. It shows what was carried in, each job and tip once, what was paid and what is carried on. Pay for jobs the client has not paid for yet is marked.
+3. Something changed? Press **Work it out again**. Write a note if the company needs one.
+4. Press **Approve and send**. Only then the company sees it in its portal and the app, and gets the email. An approved statement does not change. A later correction is a line on the next one.
+
+## Expenses and receipts (Finance) {#expenses}
+> blurb: Every cost with its receipt, and who gets money back.
+
+1. Open **Expenses** and record a cost with the total, the GST/HST, what it was for, who paid and the receipt. It is in the books at once.
+2. A receipt from a colleague waits for you. Choose what it was for and press **Book it**, or **Decline** with a reason. Another person books the ones you sent yourself.
+3. A colleague paid with their own money? Pay them back first, then press the button that says you paid it back. No money moves from the page. Pressed by mistake? **It was not paid back** opens it again.
+4. Does a bill come back every month or year? Choose that under **Comes back**. The page says when the next one is missing.
+5. Once a month everybody on staff is asked for receipts, and Finance see which expenses have none.
+
 ## Accounting (Finance) {#accounting}
 > blurb: CleanGuys' own books: reports, the GST/HST return, expenses, entries, month close.
 
 1. Open **Accounting**. Every payment, refund, payout, tip, card fee, chargeback and expense is posted by itself within five minutes, once, as a balanced entry that is never changed.
 2. Choose a view: **Trial balance**, **Profit and loss**, **Balance sheet**, **General ledger**, **GST/HST return** (the CRA lines 101 to 109), **Payouts owed** or **Manual entries**. Set the dates and press **Show**. **Download CSV** or **Download PDF** for the accountant.
-3. Under **Manual entries**, **Record an expense** with the total, the GST/HST on the bill and how it was paid: the tax counts as an input tax credit on line 106.
+3. Record an expense on **Expenses**, with its receipt. The GST/HST on the bill counts as an input tax credit on line 106.
 4. **Write a manual entry** for what the books do not post themselves (a CRA remittance, an opening balance). Debits must equal credits. To fix one, **Reverse an entry** by its number. Every entry, reversal, expense and close is in the audit log on that view.
 5. Once the bank and card processor statements match, **Close the month**. A closed month takes no manual entry; only an Admin can **Reopen** it.
 6. On the 1st, Finance get last month's profit and loss, GST/HST and what is owed by email. Anything that could not post is a To-do for Finance.

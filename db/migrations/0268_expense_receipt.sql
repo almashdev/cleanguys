@@ -1,5 +1,5 @@
 -- 0268_expense_receipt: an expense keeps its receipt, who paid it and whether that person got the money back; any staff member sends one in and Finance
--- books it; subscriptions are followed and a monthly reminder asks for what is missing. See docs/changes/0268_expense_receipt.md.
+-- books it; subscriptions are followed and a monthly reminder asks for what is missing. See docs/changes/2027-01-02-0268_expense_receipt.md.
 -- old and new text in pairs; every old text has to be there, so a change of another migration is never written over
 create function pg_temp.patch_fn(p_sig regprocedure, variadic p_pairs text[]) returns void
 language plpgsql as $$

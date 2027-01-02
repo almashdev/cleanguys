@@ -72,6 +72,14 @@ sort: 13
 3. A payout waits while a problem or a serious quality concern on that job is open.
 4. On Monday morning you get one email: the jobs you finished last week, the pay that was approved and the jobs booked for the week.
 
+## Monthly statements {#statements}
+> blurb: One page a month with every job and payment.
+
+1. Open **Earnings**, then **Monthly statements**. You get an email when a new one is ready.
+2. It starts with what was carried in, lists each finished job, tip and payment once, and ends with what is carried on.
+3. A job the client has not paid CleanGuys for yet says so. It is on your statement all the same.
+4. Press **Download PDF** to keep it. Something not right? Call or write to us.
+
 ## Tips {#tips}
 > blurb: Tips from clients, paid out in full.
 
