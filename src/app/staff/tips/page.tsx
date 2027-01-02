@@ -2,12 +2,15 @@ import Link from 'next/link';
 import { ActionForm } from '@/features/staff/ActionForm';
 import { Card, Empty, PageTitle, Refused, when } from '@/features/staff/ui';
 import { Listed } from '@almash/kit/list/listed';
+import { CommissionCards } from '@/features/subs/CommissionCards';
+import type { Commission } from '@/features/subs/program';
 import { door, Refusal } from '@/lib/db';
 import { dollars } from '@/lib/money';
 import { markTipsPaid, overrideTip } from '@/server/actions/staff';
 import { requireStaff } from '@/server/session';
 
 interface Tips {
+  commission: Commission;
   mine: Array<{ number: string; job_number: string; cents: number; paid_at: string | null; at: string }>; mine_owed_cents: number;
   all: Array<{ id: string; number: string; job_id: string; job_number: string; amount_cents: number; source: string; paid_at: string; overridden: boolean;
     shares: Array<{ kind: string; who: string; staff_id: string | null; fleet_id: string | null; cents: number; paid: boolean }> }> | null;
@@ -29,6 +32,7 @@ export default async function TipsPage() {
         <Card title={`Your tips (owed to you ${dollars(t.mine_owed_cents)})`}>
           {t.mine.length === 0 ? <Empty>No tip on a job you sold yet.</Empty> : <Listed id="my-tips" filters={['State']} by={t.mine.map((m) => ({ Job: m.job_number, Received: when(m.at), State: m.paid_at ? 'Paid with pay' : 'Owed' }))}><ul className="space-y-1 text-sm" data-testid="my-tips">{t.mine.map((m) => <li key={m.number}>{m.job_number} · {dollars(m.cents)} · {when(m.at)} · {m.paid_at ? 'paid with pay' : 'owed'}</li>)}</ul></Listed>}
         </Card>
+        <CommissionCards c={t.commission} />
         {t.owed ? <Card title="Owed to staff">
           {t.owed.length === 0 ? <Empty>Nothing owed to staff.</Empty> : <Listed id="tips-owed" by={t.owed.map((o) => ({ Name: o.name }))}><ul className="space-y-3 text-sm">{t.owed.map((o) => (
             <li key={o.staff_id} className="flex flex-wrap items-center gap-3"><span>{o.name} · {dollars(o.cents)}</span>

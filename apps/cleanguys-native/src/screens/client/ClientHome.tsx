@@ -47,6 +47,8 @@ export function ClientHome() {
         a.series.forEach((r) => items.push({ key: `s-${r.id}`, group: 'repeat', text: `${r.service} repeat`, node: (
           <View style={{ gap: space.s }}>
             <SummaryCard title={r.service} detail={`Every ${r.every_weeks === 1 ? 'week' : `${r.every_weeks} weeks`}, ${money(r.total_cents)} a visit with HST. ${r.status === 'active' ? `Next visit ${shortDay(r.next_on)}.` : 'Paused.'}${r.until_on ? ` Until ${shortDay(r.until_on)}.` : ''}`} />
+            {r.billing?.status === 'active' ? <P quiet>{`${r.billing.bill === 'month' ? `One invoice a month${r.billing.next_on ? `, next ${longDay(r.billing.next_on)}` : ''}.` : 'An invoice comes after each visit.'}${r.billing.card ? ` Your ${r.billing.card.brand ?? 'card'} ending ${r.billing.card.last4 ?? ''} pays it on the due day.` : ''}`}</P> : null}
+            {r.billing?.card ? <Button kind="quiet" busy={act.busy} title="Take my card off" onPress={() => act.run(() => cl.cardOff(r.billing!.card!.id), s.load)} /> : null}
             <Button kind="quiet" busy={act.busy} title={r.status === 'active' ? 'Pause the visits' : 'Start the visits again'} onPress={() => act.run(() => cl.repeat(r.id, r.status === 'active' ? 'paused' : 'active'), s.load)} />
             <Button kind="quiet" busy={act.busy} title="Stop the visits" onPress={() => act.run(() => cl.repeat(r.id, 'ended'), s.load)} />
           </View>

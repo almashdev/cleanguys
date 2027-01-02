@@ -7,13 +7,13 @@ insert into public.cleanguys_invoices (job_id, customer_email, amount_cad, statu
 
 create function pg_temp.keys(j jsonb) returns text language sql as $$ select string_agg(k, ',' order by k) from jsonb_object_keys(j) k $$;
 select test.eq('leads rows have the documented fields', pg_temp.keys(public.server('api_leads', '{}') -> 0),
-  'assignee_staff_id,created_at,currency,customer_id,has_email,has_phone,id,last_contact_at,name,next_step,source,status,url,value_cents');
+  'assignee_staff_id,created_at,currency,customer_id,has_email,has_phone,heat,id,last_contact_at,message,name,next_step,source,status,url,value_cents');
 select test.eq('todos rows have the documented fields', pg_temp.keys(public.server('api_todos', '{"status":"open"}') -> 0),
   'assignee_staff_id,closed_at,detail,due_at,id,kind,opened_at,priority,role,status,title,url');
 select test.eq('activity rows have the documented fields', pg_temp.keys(public.server('api_activity', '{}') -> 0),
   'actor_label,actor_staff_id,at,id,object_id,object_kind,summary,url,verb');
 select test.eq('orders rows have the documented fields', pg_temp.keys(public.server('api_orders', '{}') -> 0),
-  'assignee_staff_id,balance_cents,currency,customer_id,customer_name,ends_at,id,kind,number,paid_cents,placed_at,starts_at,status,status_group,total_cents,url');
+  'assignee_staff_id,balance_cents,currency,customer_id,customer_name,ends_at,id,kind,message,number,paid_cents,placed_at,starts_at,status,status_group,total_cents,url');
 select test.eq('the main work item is a job', public.server('api_orders', '{}') -> 0 ->> 'kind', 'job');
 select test.eq('job money is integer cents', (public.server('api_orders', '{}') -> 0 ->> 'total_cents'), '24950');
 select test.eq('scheduled is in the waiting group', public.server('api_orders', '{}') -> 0 ->> 'status_group', 'waiting');
@@ -39,7 +39,7 @@ select test.eq('an ended person is not active at once', public.server('session_s
 select public.server('staff_sync', jsonb_build_object('staff_id', test.id('staff:hub'), 'email', 'hub-person@example.test', 'name', 'Hub Person', 'role', 'sales', 'status', 'active'));
 select public.server('staff_revoke', jsonb_build_object('staff_id', test.id('staff:hub')));
 select test.eq('a revoke by person ends every session from before, and leaves them staff', (select (x ->> 'revoked') || (x ->> 'active') from public.server('session_state', jsonb_build_object('sid', 'sid-3', 'staff_id', test.id('staff:hub'), 'since', extract(epoch from now())::bigint - 60)) x), 'truetrue');
--- the message as the hub sends it, with mv (0235)
+-- the message as the hub sends it, with mv (0275)
 create function pg_temp.hub_says(p jsonb) returns text language sql as $$
   select public.server('staff_sync', jsonb_build_object('staff_id', test.id('staff:hub'), 'email', 'hub-person@example.test', 'name', 'Hub Person', 'role', 'sales', 'mv', 4, 'status', 'active') || p) ->> 'ok' $$;
 create function pg_temp.hub_is() returns text language sql as $$ select concat_ws(' ', role, active::text, email, hub_mv, owner::text) from app.staff where id = test.id('staff:hub') $$;

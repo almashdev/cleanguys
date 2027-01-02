@@ -18,6 +18,12 @@
             "The client gets one email: what changed, the new total and what is left",
             "Untick Tell the client by email to save it quietly, then send it later from the job"
           ]
+        },
+        {
+          "caption": "Not every invoice is for a job. Invoices to anyone bills any person or company, and Repeat billing makes the invoice of repeat visits on time once an Admin turns it on.",
+          "points": [
+            "A saved card is charged only with the client's own yes"
+          ]
         }
       ]
     },
@@ -32,6 +38,16 @@
           "points": [
             "The fee is a setting per crew",
             "Financials shows fees and payouts this month"
+          ]
+        },
+        {
+          "caption": "Each crew company gets one statement a month with every job, tip and payment once. Finance read the draft and approve it. Only then the company sees it."
+        },
+        {
+          "caption": "Bought something for work? Send the receipt on Expenses. Finance book it and write down when your money went back to you.",
+          "points": [
+            "Everybody on staff can send a receipt",
+            "In the app you take the picture there"
           ]
         }
       ]

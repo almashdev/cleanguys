@@ -4,7 +4,8 @@ import { space } from '@almash/kit/native-app/theme';
 import { telUrl, type Unanswered } from '../../api/staff-ops';
 import { Pill, ListPage, useOpen, when } from '../staff/parts';
 import { useOps } from './parts';
-import { phoneText } from '../../ui/phone';
+import { PhoneNumber } from '../staff/PhoneNumber';
+import { covered, phoneText } from '../../ui/phone';
 
 // The site's /staff/unanswered: everyone who waits for a person, oldest first, late ones marked.
 type Row = Unanswered['rows'][number] & { wait: string };
@@ -22,7 +23,7 @@ export function StaffUnanswered() {
             <P quiet>{`${x.label ?? x.kind} · since ${when(x.since)} · ${x.wait}`}</P>
             <P>{x.preview}</P>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
-              {x.phone ? <Button title="Call" onPress={() => Linking.openURL(telUrl(x.phone!))} /> : null}
+              {covered(x.phone) ? ['lead', 'text', 'chat'].includes(x.kind) ? <PhoneNumber value={x.phone} kind={x.kind as 'lead' | 'text' | 'chat'} id={x.ref} /> : null : x.phone ? <Button title="Call" onPress={() => Linking.openURL(telUrl(x.phone!))} /> : null}
               {go ? <Button kind="quiet" title={x.act ?? 'Open'} onPress={go} /> : null}
             </View>
           </Card>

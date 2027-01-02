@@ -6,6 +6,7 @@ import { documents } from '@/integrations/esign';
 import { Refusal, server } from '@/lib/db';
 import type { ServerName } from '@/lib/db/types';
 import { rateHit, rateKeyOf } from './request';
+import { looking, LOOKING } from '@/server/view-as';
 
 // The server's half of photos that go out behind the person (kit uploads, REQ-112), for the website and the app. The caller has
 // already asked the database who this is and that the job is theirs. A photo either belongs to a record at once (`record`) or waits
@@ -33,6 +34,7 @@ export async function receive(o: {
   perHour: number; record?: (storageKey: string) => Promise<unknown>;
 }): Promise<Received> {
   const no = (status: 400 | 422 | 429 | 503, message: string): Received => ({ ok: false, status, message });
+  if (await looking()) return no(422, LOOKING);
   const key = uploadKey(o.headers);
   if (!key && !o.record) return no(400, 'The file did not arrive. Add it again.');
   const f = o.file;

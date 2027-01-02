@@ -9,32 +9,41 @@ import { hhmm } from '@/lib/clock';
 import { dollars, longDay } from '@/lib/money';
 import { Anyway, PaidHow, WhichInvoice } from '@/features/staff/pay-fields';
 import { PutRight } from '@/features/staff/PutRight';
-import { declineETransfer, addFee, decideClaim, openClaim, openDispute, overrideEvidence, removeFee, addCharge, addJobNote, gaveBack, keepCredit, endCredit, tellJob, recordTip, answerChange, proposeDate, withdrawDate, askRefund, cancelJobStaff, makeInvoice, recordPayment, repeatJob, scheduleJob, setSeries } from '@/server/actions/staff';
+import { emailLead, declineETransfer, addFee, decideClaim, openClaim, openDispute, overrideEvidence, removeFee, addCharge, addJobNote, gaveBack, keepCredit, endCredit, tellJob, recordTip, answerChange, proposeDate, withdrawDate, askRefund, cancelJobStaff, makeInvoice, recordPayment, repeatJob, scheduleJob, setSeries } from '@/server/actions/staff';
 import { requireStaff } from '@/server/session';
 import { staffTierLine, type RewardStatus } from '@/features/client/rewards';
 import { TellClient } from '@/features/staff/TellClient';
+import { BookAnyway } from '@/features/staff/BookAnyway';
+import { StepFix } from '@/features/staff/StepFix';
+import { FileHold, type Hold } from '@/features/staff/FileHold';
+import type { Step } from '@/features/staff/steps';
 import { WeatherSource } from '@/features/staff-ops/WeekGrid';
 import { JobSubs } from '@/features/subs/JobSubs';
 import { SaveWithPhotos } from '@/features/uploads/parts';
 import { DataCheckPopup, type Issue } from '@/features/checks/DataCheckPopup';
-import { phoneDisplay } from '@/server/facts';
+import { Phone } from '@/features/staff/Phone';
+import { LeadEmailBox } from '@almash/kit/ui/lead-email-box';
+import '@almash/kit/ui/lead-email.css';
+import { History } from '@almash/kit/inbox/History';
+import '@almash/kit/inbox/inbox.css';
 
 interface Pay { id: string; reference: string; kind: string; method: string; status: string; amount_cents: number; captured_cents: number; refunded_cents: number; card: string | null; error: string | null; note: string | null; created_at: string; from_bank: boolean; can_fix: boolean }
 interface Job {
   rewards: RewardStatus | null;
   id: string; job_number: string; status: string; service: string; address: { line1?: string; city?: string; postal?: string } | null; date: string | null; preferred_date: string | null; notes: string | null;
-  cancelled_by: string | null; cancel_reason: string | null; alt_contact: { name: string; phone: string | null } | null; start: string | null; end: string | null; fleet_id: string | null; site: boolean; crews: Array<{ id: string; name: string }>; client: { name: string | null; email: string; phone: string | null } | null; crew: string | null;
+  cancelled_by: string | null; cancel_reason: string | null; alt_contact: { name: string; phone: string | null } | null; start: string | null; end: string | null; fleet_id: string | null; site: boolean; crews: Array<{ id: string; name: string }>; client: { person: string | null; name: string | null; email: string; phone: string | null } | null; crew: string | null;
   quote: { id: string; number: string; signed_at: string | null; deposit_cents: number; deposit_paid_at: string | null; booked_by: string | null; book_reason: string | null } | null;
   lines: Array<{ label: string; quantity: number; total_cents: number }>;
   changes: Array<{ id: string; kind: string; new_date: string | null; hours: number | null; note: string | null; status: string; answer: string | null; created_at: string }>;
   proposals: Array<{ id: string; new_date: string; note: string | null; status: string; answer: string | null; ends_at: string; created_at: string }>;
   todos: Array<{ id: string; title: string; done_at: string | null }>;
-  money: { total_cents: number; paid_cents: number; balance_cents: number; payments: Pay[]; charges: Array<{ id: string; kind: string; label: string; amount_cents: number; tax_cents: number; invoiced: boolean; emailed: boolean; evidence_status: string; override_reason: string | null;
+  money: { total_cents: number; paid_cents: number; balance_cents: number; on_invoice: { id: string; number: string; status: string; token: string } | null; payments: Pay[]; charges: Array<{ id: string; kind: string; label: string; amount_cents: number; tax_cents: number; invoiced: boolean; emailed: boolean; evidence_status: string; override_reason: string | null;
       evidence: { photos: number; photos_needed: number; how: string; missing: string[]; items: Array<{ id: string; kind: string; key: string | null; note: string | null }> } | null }>;
     invoices: Array<{ id: string; number: string; amount_cents: number; status: string; due_date: string | null; token: string }>; refunds: Array<{ id: string; amount_cents: number; reason: string; status: string; asked_by: string; error: string | null }> };
   cancel: { fee_cents: number; refund_cents: number; paid_cents: number }; refund_limit_cents: number; manual_limit_cents: number | null;
   to_invoice_cents: number; hand_back_cents: number; over_cents: number; kept: Array<{ id: string; cents: number; left_cents: number; note: string; at: string; changed_why: string | null }>; not_emailed: boolean; history: Array<{ summary: string; at: string }>;
   weather: { why: string; summary: string | null; next: string | null } | null;
+  booked_anyway: { reason: string; by: string | null } | null; steps: Step[] | null; file_hold: Hold | null;
   ready: ReadyLine[] | null; clash: string | null; free: Array<{ id: string; name: string; why: string | null; next: { date: string; start: string } | null }> | null;
   notes_crew: Array<{ body: string; at: string; by: string | null; crew: boolean }>; clock: Array<{ in: string; out: string | null; minutes: number | null; at_in: boolean; at_out: boolean }>;
   series: { id: string; number: string; every_weeks: number; next_on: string; until_on: string | null; status: string } | null;
@@ -79,21 +88,22 @@ export default async function JobPage({ params, searchParams }: { params: Promis
                 <label className="text-sm font-semibold">Date<input type="date" name="date" key={draftDay ?? 'saved'} defaultValue={draftDay ?? j.date ?? j.preferred_date ?? ''} className={input} /></label>
                 <label className="text-sm font-semibold">Arrives from<input type="time" name="start" defaultValue={j.start?.slice(0, 5) ?? ''} className={input} /></label>
                 <label className="text-sm font-semibold">Until<input type="time" name="end" defaultValue={j.end?.slice(0, 5) ?? ''} className={input} /></label>
-                <label className="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" name="force" className="h-5 w-5" />Book anyway</label>
+                <BookAnyway />
                 <TellClient />
-              </ActionForm><p className="mt-2 text-xs text-slate-700">The client is emailed the crew and the window, gets a reminder the evening before, and the To-do closes itself. A crew that is not free is refused unless you tick Book anyway; a clash alerts Dispatch.</p></div>
+              </ActionForm><p className="mt-2 text-xs text-slate-700">The client is emailed the crew and the window, and gets a reminder the evening before. A crew that is not available is refused unless you tick Book anyway and write why.</p></div>
             ) : null}
             {j.weather ? (
               <div className="mt-3 space-y-2 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950" data-testid="job-weather">
                 <p><span className="font-semibold">Weather on the day:</span> {j.weather.why}.{j.weather.summary ? ` ${j.weather.summary}` : ''}</p>
                 {can('dispatch') ? j.weather.next && !draftDay ? <p><Link href={`/staff/jobs/${j.id}?day=${j.weather.next}#schedule`} className="inline-flex min-h-11 items-center rounded-md border border-border bg-background px-4 font-semibold text-foreground">Offer another day: {longDay(j.weather.next)}</Link></p>
-                  : !j.weather.next ? <p>No fine day with this crew free in the forecast yet.</p> : null : null}
+                  : !j.weather.next ? <p>No fine day with this crew available in the forecast yet.</p> : null : null}
                 <WeatherSource />
               </div>) : null}
             {j.clash ? <p role="alert" className="mt-3 rounded-md bg-red-50 p-3 text-sm text-red-900">Calendar clash: {j.clash}</p> : null}
+            {j.booked_anyway ? <p className="mt-3 text-sm" data-testid="booked-anyway">Booked anyway{j.booked_anyway.by ? ` by ${j.booked_anyway.by}` : ''}: {j.booked_anyway.reason}</p> : null}
             {j.free?.length && can('dispatch', 'sales') ? (
-              <details className="mt-4 text-sm"><summary className="cursor-pointer font-semibold">Who is free <span className="font-normal">({j.free.filter((c) => !c.why).length} of {j.free.length} free)</span></summary>
-                <ul className="mt-2 space-y-1" data-testid="who-is-free">{j.free.map((c) => <li key={c.id}><span className="font-semibold">{c.name}</span>: {c.why ? `${c.why}${c.next ? `; next free ${longDay(c.next.date)} at ${hhmm(c.next.start)}` : ''}` : 'free'}</li>)}</ul></details>
+              <details className="mt-4 text-sm"><summary className="cursor-pointer font-semibold">Who is available <span className="font-normal">({j.free.filter((c) => !c.why).length} of {j.free.length} available)</span></summary>
+                <ul className="mt-2 space-y-1" data-testid="who-is-free">{j.free.map((c) => <li key={c.id}><span className="font-semibold">{c.name}</span>: {c.why ? `${c.why}${c.next ? `; next available ${longDay(c.next.date)} at ${hhmm(c.next.start)}` : ''}` : 'available'}</li>)}</ul></details>
             ) : null}
             {j.cancel_reason ? <p className="mt-3 text-sm">Cancelled by {j.cancelled_by}: {j.cancel_reason}</p> : null}
             <ul className="mt-3 space-y-1 text-sm">{j.lines.map((l, i) => <li key={i} className="flex justify-between"><span>{l.label}</span><span>{dollars(l.total_cents)}</span></li>)}</ul>
@@ -123,6 +133,7 @@ export default async function JobPage({ params, searchParams }: { params: Promis
                     <div className="mt-2"><ActionForm action={answerChange} label="Send the answer" hidden={{ id: c.id, job_id: j.id }}>
                       <label className="text-sm font-semibold">Answer<select name="answer" className={input}><option value="approve">Approve</option><option value="decline">Decline</option></select></label>
                       <label className="text-sm font-semibold">Note for the client (needed to decline)<input name="note" maxLength={500} className={`${input} w-72 max-w-full`} /></label>
+                      {c.kind === 'reschedule' ? <BookAnyway /> : null}
                     </ActionForm></div>) : null}
                 </li>))}</ul>
             )}
@@ -138,7 +149,7 @@ export default async function JobPage({ params, searchParams }: { params: Promis
             {j.money.payments.length ? <ul className="mt-1 space-y-1 text-sm">{j.money.payments.map((p) => <li key={p.id}>{when(p.created_at)} · {dollars(p.amount_cents)} · {p.kind === 'manual' ? p.method : p.card ?? 'card'} · <Pill value={p.status} />{p.refunded_cents ? ` · refunded ${dollars(p.refunded_cents)}` : ''}{p.error ? ` · ${p.error}` : ''} · {p.reference}{p.from_bank ? ' · from its bank email' : ''}
               {p.can_fix && can('finance') ? <PutRight p={p} job={j.id} /> : null}</li>)}</ul> : <Empty>No payment yet.</Empty>}
             <h3 className="mt-4 text-sm font-bold">Invoices</h3>
-            {j.money.invoices.length ? <ul className="mt-1 space-y-1 text-sm">{j.money.invoices.map((i) => <li key={i.id}>{i.number} · {dollars(i.amount_cents)} · <Pill value={i.status} />{i.due_date ? ` · due ${longDay(i.due_date)}` : ''} · <a className="underline" href={`/invoice/${i.token}`}>client page</a></li>)}</ul> : <Empty>No invoice yet.</Empty>}
+            {j.money.invoices.length ? <ul className="mt-1 space-y-1 text-sm">{j.money.invoices.map((i) => <li key={i.id}>{i.number} · {dollars(i.amount_cents)} · <Pill value={i.status} />{i.due_date ? ` · due ${longDay(i.due_date)}` : ''} · <a className="underline" href={`/invoice/${i.token}`}>client page</a></li>)}</ul> : j.money.on_invoice ? <p className="mt-1 text-sm">On the monthly invoice <Link className="underline" href={`/staff/invoices?on=${j.money.on_invoice.id}`}>{j.money.on_invoice.number}</Link> · <Pill value={j.money.on_invoice.status} /></p> : <Empty>No invoice yet.</Empty>}
             {j.money.charges.length ? <><h3 className="mt-4 text-sm font-bold">Price changes</h3><ul className="mt-1 space-y-1 text-sm">{j.money.charges.map((c) => <li key={c.id}>{c.label} · {c.amount_cents < 0 ? `minus ${dollars(-c.amount_cents)} and ${dollars(-c.tax_cents)} HST` : `${dollars(c.amount_cents)} plus ${dollars(c.tax_cents)} HST`}{c.invoiced ? ' · invoiced' : ''}{c.emailed ? '' : ' · not emailed'}{c.evidence_status === 'needs_evidence' ? ' · blocked: waiting for evidence' : c.evidence_status === 'overridden' ? ' · evidence overridden by an Admin' : ''}</li>)}</ul></> : null}
             {j.money.refunds.length ? <><h3 className="mt-4 text-sm font-bold">Refunds</h3><ul className="mt-1 space-y-1 text-sm">{j.money.refunds.map((r) => <li key={r.id}>{dollars(r.amount_cents)} · {r.reason} · {r.asked_by} · <Pill value={r.status} />{r.error ? ` · ${r.error}` : ''}</li>)}</ul></> : null}
             {j.kept.length ? <ul className="mt-4 space-y-1 text-sm" data-testid="kept">{j.kept.map((k) => <li key={k.id}>{dollars(k.cents)} kept as credit · {k.note} · {when(k.at)}{k.changed_why ? ` · ${k.left_cents ? `${dollars(k.left_cents)} left` : 'ended'}: ${k.changed_why}` : ''}
@@ -182,11 +193,15 @@ export default async function JobPage({ params, searchParams }: { params: Promis
           </Card>
         </div>
         <div className="min-w-0 space-y-6">
-          <Card title="Client">{j.client ? <p className="text-sm">{j.client.name ?? 'No name'}<br />{j.client.email}<br />{j.client.phone ? phoneDisplay(j.client.phone) : 'No phone'}{j.rewards ? <span className="mt-2 block" data-testid="client-tier">{staffTierLine(j.rewards)}</span> : null}</p> : <Empty>No client record.</Empty>}
-            {j.alt_contact ? <p className="mt-3 text-sm">Lets the crew in: {j.alt_contact.name}{j.alt_contact.phone ? `, ${phoneDisplay(j.alt_contact.phone)}` : ''}</p> : null}</Card>
+          <Card title="Client">{j.client ? <div className="text-sm">{j.client.name ?? 'No name'}<br />{j.client.person && me.role !== 'finance' ? null : <>{j.client.email}<br /></>}<Phone value={j.client.phone} kind="job" id={j.id} none="No phone" />{j.rewards ? <span className="mt-2 block" data-testid="client-tier">{staffTierLine(j.rewards)}</span> : null}</div> : <Empty>No client record.</Empty>}
+            {j.client?.person && me.role !== 'finance' ? <div className="mt-3 text-sm"><LeadEmailBox to={j.client.email} send={emailLead.bind(null, `inbox:${j.client.person}`)} /></div> : null}
+            {j.client?.person ? <p className="mt-3 text-sm"><Link className="font-semibold underline" href={`/staff/inbox?c=${j.client.person}`}>Open the conversation</Link></p> : null}
+            {j.alt_contact ? <div className="mt-3 text-sm">Lets the crew in: {j.alt_contact.name}{j.alt_contact.phone ? <>, <Phone value={j.alt_contact.phone} kind="job" id={j.id} n={1} /></> : null}</div> : null}</Card>
+          {j.client?.person ? <Card title="Messages and history"><History person={j.client.person} /></Card> : null}
+          {j.steps ? <StepFix job={{ id: j.id, status: j.status, steps: j.steps }} canFix={can('dispatch')} /> : null}
           <Card title="Repeat visits">
             {j.series ? (
-              <div className="space-y-3 text-sm"><p>{j.series.number}: every {j.series.every_weeks === 1 ? 'week' : `${j.series.every_weeks} weeks`}, next {longDay(j.series.next_on)}{j.series.until_on ? `, until ${longDay(j.series.until_on)}` : ''} <Pill value={j.series.status} /></p>
+              <div className="space-y-3 text-sm"><p>{j.series.number}: every {j.series.every_weeks === 1 ? 'week' : `${j.series.every_weeks} weeks`}, next {longDay(j.series.next_on)}{j.series.until_on ? `, until ${longDay(j.series.until_on)}` : ''} <Pill value={j.series.status} /></p>{can('finance') ? <p><Link className="inline-flex min-h-11 items-center font-semibold underline" href={`/staff/invoices?view=repeat&on=${j.series.id}`}>Billing of these visits</Link></p> : null}
                 {can('dispatch') && j.series.status !== 'ended' ? <div className="flex flex-wrap gap-2">
                   {j.series.status === 'active' ? <ActionForm action={setSeries} label="Pause" tone="quiet" hidden={{ id: j.series.id, status: 'paused', job_id: j.id }} /> : <ActionForm action={setSeries} label="Resume" tone="quiet" hidden={{ id: j.series.id, status: 'active', job_id: j.id }} />}
                   <ActionForm action={setSeries} label="End the repeat" tone="quiet" hidden={{ id: j.series.id, status: 'ended', job_id: j.id }} /></div> : null}</div>
@@ -210,6 +225,7 @@ export default async function JobPage({ params, searchParams }: { params: Promis
             {j.notes_crew.length ? <ul className="mb-3 space-y-2 text-sm">{j.notes_crew.map((n, i) => <li key={i}><span className="text-slate-700">{n.by ?? (n.crew ? 'Crew' : 'Dispatch')} · {when(n.at)}</span><br />{n.body}</li>)}</ul> : null}
             {can('dispatch') ? <ActionForm action={addJobNote} label="Add the note" tone="quiet" hidden={{ job_id: j.id }}><label className="w-full text-sm font-semibold">Note for the crew<textarea name="body" rows={2} maxLength={2000} className={`${input} w-full py-2`} /></label></ActionForm> : null}
           </Card>
+          {can('dispatch', 'finance') ? <FileHold job={j.id} hold={j.file_hold} admin={me.role === 'admin'} /> : null}
           <Card title="To do">{j.todos.length ? <ul className="space-y-1 text-sm">{j.todos.map((t) => <li key={t.id}>{t.done_at ? 'Done: ' : ''}{t.title}</li>)}</ul> : <Empty>Nothing open.</Empty>}</Card>
           {j.status !== 'cancelled' && can('dispatch', 'finance') ? (
             <Card title="Fees and their evidence">

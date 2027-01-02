@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
+import { LookBanner } from '@/features/view-as/Banner';
 import { PageShell } from '@/components/page-shell';
 import { ClientForm } from '@/features/client/ClientForm';
 import { TipChoices } from '@/features/client/TipChoices';
@@ -28,6 +29,7 @@ export default async function TipPage({ params, searchParams }: { params: Promis
   if (!t) notFound();
   return (
     <PageShell title="Tip your crew" intro={`${t.first_name ? `Thanks, ${t.first_name}. ` : ''}${t.service}, job ${t.job_number}${t.date ? `, ${longDay(t.date)}` : ''}${t.crew ? `, done by ${t.crew}` : ''}.`} trail={[['Tip']]} path="/tip" seo={b.seo}>
+      <LookBanner />
       <section className="rounded-xl border border-border bg-card p-6">
         {t.tipped_cents > 0 ? <p role="status" className="mb-4 font-semibold text-emerald-800" data-testid="tip-thanks">Thank you: you tipped {dollars(t.tipped_cents)} on this job.</p> : null}
         {!t.tip.on ? <p className="text-foreground">Tips are not taken online right now. Thank you for thinking of the crew.</p>

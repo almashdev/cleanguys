@@ -69,7 +69,7 @@ export const MOD_DIMS: ModDim[] = [
     { slug: 'cheapest', short: 'cheapest', name: 'Cheapest', note: 'If price comes first, tell us your budget and we quote the plainest scope that does the job. Compare written quotes, not just the number.' },
     { slug: 'best-value', short: 'best value', tiny: 'value', name: 'Best value', note: 'Best value means the right scope at a fair price, with no extras you did not ask for.' },
     { slug: 'best', name: 'Best', note: 'If you want the best result, ask for the full scope, a named crew lead and a check of the work at the end of the visit.' },
-    { slug: 'fastest', short: 'fastest', name: 'Fastest', note: 'The fastest route is to send your address and photos with the quote request, so the crew can plan the first free day.' },
+    { slug: 'fastest', short: 'fastest', name: 'Fastest', note: 'The fastest route is to send your address and photos with the quote request, so the crew can plan the first available day.' },
     { slug: 'most-thorough', short: 'thorough', name: 'Most thorough', note: 'A thorough job covers the edges and the hard-to-reach places, and the crew lead walks the property with you at the end.' },
     { slug: 'most-reliable', short: 'reliable', name: 'Most reliable', note: 'Reliability means the crew arrives in the window we gave you, and tells you early if the weather changes the plan.' },
     { slug: 'eco-friendly', short: 'eco', name: 'Eco-friendly', note: 'Ask for low-impact products and water-saving methods on the quote, and the crew plans the job around them.' },

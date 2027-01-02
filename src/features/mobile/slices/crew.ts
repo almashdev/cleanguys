@@ -1,6 +1,10 @@
+import { choicesFromBody, CREW_NOTICE_COPY } from '@/features/notices/choices';
 import { server, Refusal } from '@/lib/db';
 import { documents } from '@/integrations/esign';
+import { GONE, wentOnTime } from '@/server/files-kept';
+import { paperPdf, type Paper } from '@/server/paper-pdf';
 import { COPY } from '@/features/subs/copy';
+import { AGAIN } from '@/features/agreements/model';
 import { STEP_LABEL } from '@/features/subs/labels';
 import { bankParams, buyPlanWith, changePlanWith, checkDomainWith, colourRefusal, startAgreement, type SubCall } from '@/features/subs/glue';
 import { planForApp, type SitePlan } from '@/features/subs/plan';
@@ -30,6 +34,8 @@ export const routes: readonly MobileRoute[] = [
   r('POST', '/crew/bank', 20, 'Save the payout bank account'),
   r('POST', '/crew/agreement', 20, 'Start the subcontractor agreement; answers the signing token'),
   r('POST', '/crew/notices/read', 30, 'Mark all notices read'),
+  r('GET', '/crew/notice-choices', 60, 'What we send you: each kind by email, text and phone alert'),
+  r('POST', '/crew/notice-choices', 20, 'Save what we send you'),
   r('GET', '/crew/jobs-page', 120, 'Jobs: open and done with the words'),
   r('GET', '/crew/job-page/:id', 120, 'One job or offer with the words'),
   r('POST', '/crew/jobs/:id/checklist', 60, 'Save the ticked checklist lines'),
@@ -39,6 +45,8 @@ export const routes: readonly MobileRoute[] = [
   r('POST', '/crew/jobs/:id/issue', 30, 'Tell Dispatch about a problem'),
   r('POST', '/crew/offers/:id/reply', 30, 'Accept an offer, or decline it with a reason'),
   r('GET', '/crew/earnings', 120, 'Earnings with the words'),
+  r('GET', '/crew/statements', 60, 'The company\'s approved monthly statements with the words'),
+  r('GET', '/crew/statements/:id', 30, 'One monthly statement as a PDF'),
   r('GET', '/crew/calendar', 120, 'Calendar: hours, time off, next two weeks, with the words'),
   r('POST', '/crew/hours', 30, 'Save the working hours and teams'),
   r('POST', '/crew/time-off', 30, 'Add or remove time off'),
@@ -59,6 +67,8 @@ export const routes: readonly MobileRoute[] = [
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const MAX_FILE = 3_200_000;
+/** A newer agreement to sign (0262), in the words of the website. */
+const againWords = (h: SubHome) => (h.sign_again ? { againTitle: AGAIN.home, again: AGAIN.homeText(h.sign_again), againStays: AGAIN.homeStays, againButton: AGAIN.button } : {});
 const field = (b: unknown, k: string): unknown => (b as Record<string, unknown> | null)?.[k];
 
 /** Start Pro, or pay an overdue month: the pay page, opened in the phone's browser (its link is the key, no sign-in). */
@@ -85,14 +95,15 @@ async function handle(ctx: MobileCtx): Promise<Response> {
       return done({ ...h, checks: checks.issues,
         copy: { title: c.greeting(first, h.company.name), sub: h.company.status === 'active' ? c.sub : null, finishTitle: c.finishTitle, finish: c.finish(left), finishButton: c.finishButton, applicationTitle: c.applicationTitle,
           application: c.application, pausedTitle: c.pausedTitle, paused: c.paused(h.company.paused_reason), offersTitle: c.offersTitle(h.offers.length), offersEmpty: c.offersEmpty, todayTitle: c.todayTitle,
-          todayEmpty: c.todayEmpty, upcomingTitle: c.upcomingTitle, upcomingEmpty: c.upcomingEmpty, noticesTitle: c.noticesTitle, noticesEmpty: c.noticesEmpty, markRead: c.markRead } });
+          todayEmpty: c.todayEmpty, upcomingTitle: c.upcomingTitle, upcomingEmpty: c.upcomingEmpty, noticesTitle: c.noticesTitle, noticesEmpty: c.noticesEmpty, markRead: c.markRead, ...againWords(h) } });
     }
     case 'GET /crew/account': {
       const [h, bank] = await Promise.all([call<SubHome>('sub_home'), call<{ holder: string; last4: string; verified: boolean } | null>('sub_bank')]);
       const c = COPY.account;
       return done({ ...h, bank, step_labels: STEP_LABEL, approved: !['applied', 'pending'].includes(h.company.status),
         copy: { title: c.title, sub: c.sub, detailsTitle: c.detailsTitle, docsTitle: c.docsTitle, docsText: c.docsText, docsEmpty: c.docsEmpty, docsClosed: c.docsClosed, bankTitle: c.bankTitle, bank: c.bank(bank),
-          bankClosed: c.bankClosed, bankNote: c.bankNote, agreementTitle: c.agreementTitle, agreementSigned: c.agreementSigned, agreementText: c.agreementText, agreementButton: c.agreementButton } });
+          bankClosed: c.bankClosed, bankNote: c.bankNote, agreementTitle: c.agreementTitle, agreementSigned: c.agreementSigned, agreementText: c.agreementText, agreementButton: c.agreementButton, ...againWords(h),
+          payTitle: c.payTitle, paySoFar: h.pay_terms && h.pay_terms.done !== null ? c.paySoFar(h.pay_terms.done, h.pay_terms.days) : null } });
     }
     case 'POST /crew/profile': { await call('sub_profile_save', readProfile(ctx.body)); return ok(COPY.account.saved); }
     case 'POST /crew/documents/file': {
@@ -124,6 +135,8 @@ async function handle(ctx: MobileCtx): Promise<Response> {
     }
     case 'POST /crew/agreement': return done(await startAgreement(call));
     case 'POST /crew/notices/read': { await call('sub_notices_read', {}); return ok('All read.'); }
+    case 'GET /crew/notice-choices': return done({ choices: await call('crew_notices'), copy: CREW_NOTICE_COPY });
+    case 'POST /crew/notice-choices': return done({ choices: (await call<{ choices: unknown }>('crew_notices_save', { choices: choicesFromBody(ctx.body) })).choices, copy: CREW_NOTICE_COPY });
 
     case 'GET /crew/jobs-page': {
       const d = await call<{ open: unknown[]; done: unknown[] }>('sub_jobs'); const c = COPY.jobs;
@@ -173,7 +186,12 @@ async function handle(ctx: MobileCtx): Promise<Response> {
 
     case 'GET /crew/earnings': {
       const d = await call<{ rows: unknown[]; tips: unknown[]; totals: { waiting: number; sent: number; tips: number } }>('sub_earnings'); const c = COPY.earnings;
-      return done({ ...d, copy: { title: c.title, sub: c.sub, waiting: c.waiting, sent: c.sent, tipsTitle: c.tipsTitle(dollars(d.totals.tips)), tipsEmpty: c.tipsEmpty, payoutsTitle: c.payoutsTitle, payoutsEmpty: c.payoutsEmpty } });
+      return done({ ...d, copy: { title: c.title, sub: c.sub, statements: COPY.statements.open, waiting: c.waiting, sent: c.sent, tipsTitle: c.tipsTitle(dollars(d.totals.tips)), tipsEmpty: c.tipsEmpty, payoutsTitle: c.payoutsTitle, payoutsEmpty: c.payoutsEmpty } });
+    }
+    case 'GET /crew/statements': { const c = COPY.statements; return done({ rows: await call<unknown[]>('sub_statements'), copy: { title: c.title, sub: c.sub, empty: c.empty, pdf: c.pdf } }); }
+    case 'GET /crew/statements/:id': {
+      const s = /^[0-9a-f-]{36}$/.test(ctx.params.id ?? '') ? await call<Paper | null>('sub_statement_paper', { id: ctx.params.id }) : null;
+      return s ? done({ type: 'application/pdf', name: `cleanguys-statement-${s.number}.pdf`, data: Buffer.from(await paperPdf(s)).toString('base64') }) : fail('That statement was not found.', 'not_found', 404);
     }
     case 'GET /crew/calendar': {
       const d = await call<{ custom: boolean }>('sub_calendar'); const c = COPY.calendar;
@@ -195,7 +213,7 @@ async function handle(ctx: MobileCtx): Promise<Response> {
       const allowed = await call<{ ok: boolean }>('sub_file_ok', { key }).then((x) => x.ok).catch(() => false);
       if (!allowed) return notFound();
       const f = await documents().get(key);
-      if (!f) return notFound();
+      if (!f) return (await wentOnTime(key)) ? fail(GONE, 'not_found', 404) : notFound();
       const bytes = f.body as Uint8Array;
       if (bytes.byteLength > MAX_FILE) return fail('This file is too large to show here.', 'refused', 413);
       return done({ content_type: f.contentType, data: Buffer.from(bytes).toString('base64') });

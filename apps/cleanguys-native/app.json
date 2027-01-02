@@ -247,6 +247,11 @@
             {
               "scheme": "https",
               "host": "cleanguys.ca",
+              "pathPattern": "/call/.*"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
               "pathPattern": "/q/.*"
             },
             {
@@ -293,6 +298,11 @@
               "scheme": "https",
               "host": "cleanguys.ca",
               "path": "/subcontractor/earnings"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
+              "path": "/subcontractor/statements"
             },
             {
               "scheme": "https",
@@ -612,6 +622,21 @@
             {
               "scheme": "https",
               "host": "cleanguys.ca",
+              "path": "/staff/invoices"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
+              "path": "/staff/statements"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
+              "path": "/staff/expenses"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
               "path": "/staff/accounting"
             },
             {
@@ -658,6 +683,11 @@
               "scheme": "https",
               "host": "cleanguys.ca",
               "path": "/staff/referrals"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
+              "path": "/staff/crew-leads"
             },
             {
               "scheme": "https",
@@ -713,6 +743,11 @@
               "scheme": "https",
               "host": "cleanguys.ca",
               "path": "/staff/messages"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
+              "path": "/staff/inbox"
             },
             {
               "scheme": "https",
@@ -802,6 +837,11 @@
             {
               "scheme": "https",
               "host": "cleanguys.ca",
+              "path": "/admin/merge"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
               "path": "/admin/financials"
             },
             {
@@ -847,6 +887,11 @@
             {
               "scheme": "https",
               "host": "cleanguys.ca",
+              "path": "/admin/agreements"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
               "path": "/admin/staff-access"
             },
             {
@@ -858,6 +903,11 @@
               "scheme": "https",
               "host": "cleanguys.ca",
               "path": "/admin/reply-channels"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
+              "path": "/admin/files"
             },
             {
               "scheme": "https",

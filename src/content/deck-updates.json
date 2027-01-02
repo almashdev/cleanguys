@@ -1,5 +1,32 @@
 [
   {
+    "id": "r5-1",
+    "title": "January 2, 2027: the office runs on fewer calls and fewer lists",
+    "date": "2027-01-02",
+    "summary": "Clients and crew companies book, choose and pay for themselves more, and the office puts right what went wrong in one place.",
+    "points": [
+      "Clients: choose what we email or text, get a calendar invite with each visit, book a call, and pay repeat visits with a saved card if they say yes.",
+      "Crew companies: see what they are paid, get a monthly statement, and sign a new agreement on their own page.",
+      "Sales: a new lead can go to people in turn, only one person answers at a time, and a lead who left only a phone number can be followed up by text.",
+      "Dispatch: a clash, a wrong step or a job still open in the evening is seen and put right, with the reason kept.",
+      "Finance: invoices to anyone, billing for repeat clients, company statements and staff receipts, all in the same books.",
+      "Admin: phone numbers are covered for roles that do not need them, two accounts of one person become one, and each company has its own pay."
+    ]
+  },
+  {
+    "id": "r5-0",
+    "title": "January 2, 2027: one inbox for every message",
+    "date": "2027-01-02",
+    "summary": "Every message a client sends us, by chat, text, email or form, is now in one conversation, so nobody waits because a message sat on another page.",
+    "points": [
+      "Everyone in the office: Inbox has one conversation for each person, and who waits longest comes first. The answer goes out by chat, text or email from the same page, on the website and in the app.",
+      "Sales and Dispatch: a job and a lead open the conversation with the client. A job lists every message, update, visit and job of that client.",
+      "Sales: emails that made no lead are under Set aside, each with the reason. One press turns an email into a lead.",
+      "Finance: reads what a client with a job wrote.",
+      "Admin: one To do names the staff pages that were slow the day before."
+    ]
+  },
+  {
     "id": "r4-9",
     "title": "January 1, 2027: nobody pays twice without us seeing it",
     "date": "2027-01-01",

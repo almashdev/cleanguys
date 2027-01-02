@@ -1,4 +1,5 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
+import { CREW_LEAD_DONE } from '@/features/referrals/crew-leads';
 import { applyCheck, HubKeys, rand, standing, verifyAssertion, type CheckReply, type StaffSession } from '@almash/kit/sso';
 import { requestHubCall } from '@almash/kit/comms';
 import { callTap } from '@almash/kit/leads';
@@ -10,9 +11,18 @@ import { mayOpenFile } from '@/server/staff-files';
 import { newToken, storeFile, tokenHash } from '@/server/sub';
 import { giveBackGiftCard } from '@/server/gift-refund';
 import { sendRefund } from '@/server/refund';
+import { dropReceipt, storeReceipt, type StoredReceipt } from '@/server/receipts';
+import { paperPdf, type Paper } from '@/server/paper-pdf';
+import { monthName } from '@/features/money/days';
+import { totals, type Line } from '@/features/money/lines';
 import { documents } from '@/integrations/esign';
+import { GONE, wentOnTime } from '@/server/files-kept';
+import { stepSaid } from '@/features/staff/steps';
+import { heatLine, type Heat } from '@/features/staff/heat';
 import { ledgerCsv, ledgerTables, VIEWS } from '@/features/staff/ledger';
 import { declinedWords } from '@/features/client/labels';
+import { callSaid, hoursInput, hoursSaid } from '@/features/meetings/model';
+import { COMMISSION, PAY, payForApp, payParams, type Commission, type PayTerms } from '@/features/subs/program';
 import { dollars } from '@/lib/money';
 import { rateHit, rateKeyOf } from '@/server/request';
 import { uploadKey } from '@almash/kit/uploads/server';
@@ -190,13 +200,14 @@ export const READS: Record<string, { call: 'staff_read' | 'admin_read'; name: st
   subs: { call: 'staff_read', name: 'subs', keys: { filter: /^(all|applied|onboarding|active|paused)$/ } }, sub: { call: 'staff_read', name: 'sub', keys: { id: UUID } },
   start_checks: { call: 'staff_read', name: 'start_checks' },
   job_free_times: { call: 'staff_read', name: 'job_free_times', keys: { id: UUID, issue_id: UUID, fleet_id: UUID, date: DAY, start: /^\d{2}:\d{2}$/, end: /^\d{2}:\d{2}$/ } },
-  photo_checks: { call: 'staff_read', name: 'photo_checks', keys: { days: 'int' } }, sched_board: { call: 'staff_read', name: 'sched_board', keys: { from: DAY } },
+  photo_checks: { call: 'staff_read', name: 'photo_checks', keys: { days: 'int' } }, sched_board: { call: 'staff_read', name: 'sched_board', keys: { from: DAY } }, meetings: { call: 'staff_read', name: 'meetings', keys: { from: DAY } }, meeting_hours: { call: 'admin_read', name: 'meeting_hours' },
   payments: { call: 'staff_read', name: 'payments' }, bank_receipts: { call: 'staff_read', name: 'bank_receipts' }, sub_payouts: { call: 'staff_read', name: 'sub_payouts' },
   accounting: { call: 'staff_read', name: 'accounting', keys: { view: new RegExp(`^(${Object.keys(VIEWS).join('|')})$`), from: DAY, to: DAY, account: /^\d{4}$/ } },
   kpis: { call: 'staff_read', name: 'kpis', keys: { days: /^(7|30|90)$/ } }, tips: { call: 'staff_read', name: 'tips' }, reviews: { call: 'staff_read', name: 'reviews', keys: { max_stars: 'int' } },
   approvals: { call: 'staff_read', name: 'approvals' }, listings: { call: 'staff_read', name: 'listings' }, social: { call: 'staff_read', name: 'social', keys: { month: DAY } }, incidents: { call: 'staff_read', name: 'incidents' },
   promos: { call: 'admin_read', name: 'promos' },
-  crews: { call: 'staff_read', name: 'crews' }, referrals: { call: 'staff_read', name: 'referrals', keys: { id: UUID } }, gift_cards: { call: 'staff_read', name: 'gift_cards', keys: { q: /^[^\u0000-\u001f]{0,80}$/ } }
+  invoices_any: { call: 'staff_read', name: 'invoices_any' }, billing: { call: 'staff_read', name: 'billing' }, statements: { call: 'staff_read', name: 'statements', keys: { month: DAY, on: UUID } }, expenses: { call: 'staff_read', name: 'expenses' },
+  crews: { call: 'staff_read', name: 'crews' }, referrals: { call: 'staff_read', name: 'referrals', keys: { id: UUID } }, crew_leads: { call: 'staff_read', name: 'crew_leads', keys: { id: UUID } }, gift_cards: { call: 'staff_read', name: 'gift_cards', keys: { q: /^[^\u0000-\u001f]{0,80}$/ } }
 };
 /** The parameters a read may carry: only its listed keys, each matching its rule; anything else is dropped. */
 export function readParams(name: string, raw: unknown): Record<string, unknown> | null {
@@ -221,6 +232,9 @@ const a = (call: DoorCall, name: string, params: (p: P) => P, done: Act['done'],
 const linesOf = (p: P) => (Array.isArray(p.lines) ? (p.lines as unknown[]) : []).slice(0, 30).map(obj)
   .map((l) => ({ label: v(l, 'label', 120), kind: v(l, 'kind', 20) || 'service', quantity: v(l, 'quantity', 20) || '1', unit: v(l, 'unit', 20), service_slug: v(l, 'service_slug', 60) }))
   .filter((l) => l.label || l.unit);
+const invoiceLines = (p: P): Line[] => (Array.isArray(p.lines) ? (p.lines as unknown[]) : []).slice(0, 31).map(obj)
+  .map((l) => ({ label: str(l, 'label', 300), quantity: str(l, 'quantity', 20) || '1', unit: str(l, 'unit', 20), taxed: str(l, 'taxed', 5) !== 'no' })).filter((l) => l.label.trim() || l.unit.trim());
+const bill = (p: P): P => ({ request_key: v(p, 'request_key', 40), spent_on: v(p, 'spent_on', 10), vendor: str(p, 'vendor', 200), amount: str(p, 'amount', 20), tax: str(p, 'tax', 20), memo: str(p, 'memo', 400) });
 /** Tell the client by email. An app from before this switch sends nothing, and tells as it always did. */
 const tells = (p: Record<string, unknown>) => p.tell === undefined || on(p, 'tell');
 /** Every action the app may run: the same door call, parameters and answer as the site's server action of that name
@@ -230,6 +244,8 @@ export const ACTS: Record<string, Act> = {
   setLeadStatus: a('staff_do', 'lead_status', (p) => ({ id: v(p, 'id'), status: str(p, 'status'), next_step: str(p, 'next_step') }), 'Status saved.'),
   addLeadEmail: a('staff_do', 'lead_email_add', (p) => ({ id: v(p, 'id'), email: str(p, 'email') }), 'Saved.'),
   declineRequest: a('staff_do', 'quote_request_decline', (p) => ({ id: str(p, 'request_id'), message: str(p, 'message') }), (_, r) => declinedWords(r)),
+  callDo: a('staff_do', 'meeting', (p) => ({ do: v(p, 'do', 10), id: v(p, 'id', 40), lead_id: v(p, 'lead_id', 40), fleet_id: v(p, 'fleet_id', 40), at: str(p, 'at'), reason: str(p, 'reason') }), (p, r) => callSaid(v(p, 'do', 10), r)),
+  saveCallHours: a('admin_do', 'meeting_hours_save', (p) => hoursInput((k) => str(p, k), () => Object.keys(p).filter((k) => /^off_\d{4}-\d{2}-\d{2}$/.test(k) && on(p, k)).map((k) => k.slice(4))), (_, r) => hoursSaid(r)),
   sendFinishLink: a('staff_do', 'lead_finish_link', (p) => ({ id: v(p, 'id') }), 'Sent. Call them in two days if the request did not come.'),
   addLeadNote: a('staff_do', 'lead_note', (p) => ({ id: v(p, 'id'), body: str(p, 'body') }), 'Note saved.'),
   callResult: a('staff_do', 'lead_outcome', (p) => callTap({ get: (k) => p[k] }) ?? {}, 'Saved. The next step is set.'),
@@ -241,16 +257,34 @@ export const ACTS: Record<string, Act> = {
   withdrawQuote: a('staff_do', 'quote_withdraw', (p) => ({ id: v(p, 'id'), reason: str(p, 'reason') }), 'Withdrawn. The client was told.'),
   reopenQuote: a('staff_do', 'quote_reopen', (p) => ({ id: v(p, 'id') }), 'Reopened as a draft.'),
   bookQuoteNow: a('staff_do', 'quote_book_now', (p) => ({ id: v(p, 'id'), reason: str(p, 'reason'), date: str(p, 'date') }), 'Booked. The job is on the Dispatch list.'),
-  scheduleJob: a('staff_do', 'job_schedule', (p) => ({ id: str(p, 'job_id'), fleet_id: str(p, 'fleet_id'), date: str(p, 'date'), start: str(p, 'start'), end: str(p, 'end'), force: on(p, 'force'), tell: tells(p) }), (p) => (tells(p) ? 'Scheduled. The client and the company have the date by email.' : 'Scheduled. The company has the date by email; the client was not emailed.')),
+  scheduleJob: a('staff_do', 'job_schedule', (p) => ({ id: str(p, 'job_id'), fleet_id: str(p, 'fleet_id'), date: str(p, 'date'), start: str(p, 'start'), end: str(p, 'end'), force: on(p, 'force'), force_reason: str(p, 'force_reason'), tell: tells(p) }), (p) => (tells(p) ? 'Scheduled. The client and the company have the date by email.' : 'Scheduled. The company has the date by email; the client was not emailed.')),
   repeatJob: a('staff_do', 'series_make', (p) => ({ id: str(p, 'job_id'), every_weeks: str(p, 'every_weeks'), until: str(p, 'until') }), 'The job repeats. The client was emailed; each visit is made ahead of time.'),
   setSeries: a('staff_do', 'series_status', (p) => ({ id: v(p, 'id'), status: str(p, 'status'), reason: str(p, 'reason') }), 'Saved.'),
   recordTip: a('staff_do', 'tip_record', (p) => ({ job_id: str(p, 'job_id'), amount: str(p, 'amount'), method: str(p, 'method'), note: str(p, 'note') }), 'Tip recorded and split.'),
   markTipsPaid: a('staff_do', 'tip_staff_paid', (p) => ({ staff_id: str(p, 'staff_id') }), 'Marked as paid with pay.'),
+  markCommissionPaid: a('staff_do', 'commission_paid', (p) => ({ staff_id: str(p, 'staff_id', 40), cents: str(p, 'cents', 12) }), COMMISSION.paid),
   overrideTip: a('admin_do', 'tip_override', (p) => ({ id: v(p, 'id'), shares: [
     ...(str(p, 'crew') && Number(str(p, 'crew')) > 0 ? [{ kind: 'crew', fleet_id: str(p, 'crew_id'), amount: str(p, 'crew') }] : []),
     ...(str(p, 'sales') && Number(str(p, 'sales')) > 0 ? [{ kind: 'sales', staff_id: str(p, 'sales_id'), amount: str(p, 'sales') }] : []),
     ...(str(p, 'company') && Number(str(p, 'company')) > 0 ? [{ kind: 'company', amount: str(p, 'company') }] : [])] }), 'Split saved. Payouts follow the new split.'),
-  addExpense: a('staff_do', 'expense_add', (p) => ({ spent_on: str(p, 'spent_on'), account: str(p, 'account'), vendor: str(p, 'vendor'), amount: str(p, 'amount'), tax: str(p, 'tax'), paid_from: str(p, 'paid_from'), memo: str(p, 'memo') }), 'Expense recorded in the books.'),
+  // one's own receipt and a receipt added later always carry a file: they come through /staff/expense-file, which adds it
+  sendExpense: a('staff_do', 'expense_send', (p) => ({ ...bill(p), paid_from: str(p, 'paid_from', 10) }), (_, r) => (obj(r).again ? 'This expense was sent already.' : 'Sent. Finance books it, and you hear it here.'), { money: 'grace' }),
+  addExpense: a('staff_do', 'expense_add', (p) => { const by = str(p, 'paid_from', 50); return { ...bill(p), account: str(p, 'account', 10), repeats: str(p, 'repeats', 10), ...(by.startsWith('staff:') ? { paid_from: '2230', paid_by: by.slice(6) } : { paid_from: by }) }; },
+    (_, r) => (obj(r).waits ? 'Sent. It is your own money, so another person books it.' : obj(r).again ? 'This expense is in the books already.' : 'Expense recorded in the books.'), { money: 'grace' }),
+  addReceipt: a('staff_do', 'expense_receipt', (p) => ({ id: v(p, 'id', 40) }), 'Receipt saved.', { money: 'grace' }),
+  decideExpense: a('staff_do', 'expense_decide', (p) => ({ id: v(p, 'id', 40), do: v(p, 'do', 10), account: str(p, 'account', 10), tax: str(p, 'tax', 20), answer: v(p, 'answer') }), (p) => (v(p, 'do') === 'book' ? 'Booked. The person who sent it is told.' : 'Declined. The person who sent it is told.'), { money: 'grace' }),
+  reimburseExpense: a('staff_do', 'expense_reimburse', (p) => ({ id: v(p, 'id', 40), do: v(p, 'do', 10), from: v(p, 'from', 10), on: v(p, 'on', 10) }), (p) => (v(p, 'do') === 'undo' ? 'Undone. It is owed again.' : 'Recorded as paid back. The person is told.'), { money: 'grace' }),
+  // invoices to anyone, billing of repeat visits, statements of crew companies (actions/money.ts)
+  writeInvoice: a('staff_do', 'invoice_write', (p) => ({ request_key: v(p, 'request_key', 40), name: str(p, 'name', 200), company: str(p, 'company', 200), email: str(p, 'email', 200), address: str(p, 'address', 400), title: str(p, 'title', 300), due_date: v(p, 'due_date', 10), note: str(p, 'note', 1100), lines: invoiceLines(p) }),
+    (_, r) => (obj(r).again ? `Invoice ${String(obj(r).number)} was sent already.` : `Invoice ${String(obj(r).number)} of ${dollars(Number(obj(r).amount_cents))} is made. The email with its pay link leaves within a minute.`), { money: 'grace' }),
+  voidInvoice: a('staff_do', 'invoice_void', (p) => ({ id: v(p, 'id', 40), reason: v(p, 'reason') }), 'Cancelled. The client is told by email.', { money: 'grace' }),
+  remindInvoice: a('staff_do', 'invoice_remind', (p) => ({ id: v(p, 'id', 40) }), 'The reminder is on its way by email.', { money: 'grace' }),
+  refundInvoice: a('staff_do', 'refund_ask', (p) => ({ invoice_id: v(p, 'invoice_id', 40), payment_id: v(p, 'payment_id', 40), amount: str(p, 'amount', 20), reason: v(p, 'reason') }), (_, r) => (obj(r).returned ? 'The money is back on the gift card. The client gets an email.' : 'Refund asked. {waiting}'), { money: 'refund' }),
+  saveBilling: a('staff_do', 'billing_save', (p) => ({ series_id: v(p, 'series_id', 40), bill: v(p, 'bill', 10), month_day: v(p, 'month_day', 4), due_days: v(p, 'due_days', 4), auto_charge: str(p, 'auto_charge', 5) === 'yes' }), 'Saved.', { money: 'grace' }),
+  setBilling: a('staff_do', 'billing_set', (p) => ({ id: v(p, 'id', 40), status: v(p, 'status', 10) }), (p) => (v(p, 'status') === 'paused' ? 'Paused. No invoice is made by itself until you start it again.' : v(p, 'status') === 'ended' ? 'Ended. Visits that are not on an invoice yet are invoiced by hand.' : 'Started.'), { money: 'grace' }),
+  cardOff: a('staff_do', 'card_off', (p) => ({ id: v(p, 'id', 40) }), 'The card is off. The client is told by email.', { money: 'grace' }),
+  redoStatement: a('staff_do', 'statement_redo', (p) => ({ id: v(p, 'id', 40) }), 'Worked out again.', { money: 'grace' }),
+  approveStatement: a('staff_do', 'statement_approve', (p) => ({ id: v(p, 'id', 40), closing_cents: Number(str(p, 'closing_cents', 20)), note: str(p, 'note', 500) }), 'Approved. The company sees it in its portal and gets the email.', { money: 'grace' }),
   postEntry: a('staff_do', 'ledger_entry', (p) => {
     const o: Record<string, string> = {};
     for (const k of ['action', 'id', 'posted_on', 'memo', 'ref']) o[k] = str(p, k, 300);
@@ -265,7 +299,9 @@ export const ACTS: Record<string, Act> = {
   keepCredit: a('staff_do', 'paid_over_keep', (p) => ({ job_id: str(p, 'job_id'), amount: str(p, 'amount'), note: str(p, 'note') }), 'Recorded as credit. It shows on this job.', { money: 'grace' }),
   endCredit: a('staff_do', 'paid_over_keep_end', (p) => ({ job_id: str(p, 'job_id'), id: str(p, 'id'), note: str(p, 'note') }), 'The credit ended. What is still too much is a To do again.', { money: 'grace' }),
   gaveBack: a('staff_do', 'refund_hand_done', (p) => ({ job_id: str(p, 'job_id'), amount: str(p, 'amount') }), 'Recorded. The client has a receipt by email.', { money: 'grace' }),
-  answerChange: a('staff_do', 'job_change_decide', (p) => ({ id: v(p, 'id'), approve: str(p, 'answer') === 'approve', answer: str(p, 'note') }), 'Answered. The client was emailed.'),
+  answerChange: a('staff_do', 'job_change_decide', (p) => ({ id: v(p, 'id'), approve: str(p, 'answer') === 'approve', answer: str(p, 'note'), force: on(p, 'force'), force_reason: str(p, 'force_reason') }), 'Answered. The client was emailed.'),
+  fixStep: a('staff_do', 'job_step_fix', (p) => ({ id: str(p, 'job_id'), to: str(p, 'to'), at: str(p, 'date') ? `${str(p, 'date')}T${str(p, 'time') || '12:00'}` : '', reason: str(p, 'reason'), tell: on(p, 'tell') }), (_, r) => stepSaid(r)),
+  holdFiles: a('staff_do', 'file_hold', (p) => ({ job_id: str(p, 'job_id'), reason: str(p, 'reason') }), 'On hold. The files of this job stay until an Admin ends it.'),
   proposeDate: a('staff_do', 'job_date_propose', (p) => ({ job_id: str(p, 'job_id'), date: str(p, 'date'), note: str(p, 'note') }), 'Sent. The client answers from the email. The booked day stays until they say yes.'),
   withdrawDate: a('staff_do', 'job_date_withdraw', (p) => ({ job_id: str(p, 'job_id') }), 'Taken back. The booked day stays.'),
   cancelJobStaff: a('staff_do', 'job_cancel', (p) => ({ id: str(p, 'job_id'), reason: str(p, 'reason') }), 'Cancelled. The client was told and any refund is on Approvals.'),
@@ -287,6 +323,8 @@ export const ACTS: Record<string, Act> = {
   decideClaim: a('staff_do', 'damage_claim_decide', (p) => ({ id: v(p, 'id'), liable: str(p, 'liable'), amount: str(p, 'amount'), resolution: str(p, 'resolution'), ...(str(p, 'override_reason') ? { override_reason: str(p, 'override_reason') } : {}) }), 'Claim decided.'),
   openDispute: a('staff_do', 'dispute_case_open', (p) => ({ job_id: str(p, 'job_id'), variant: str(p, 'variant'), reason: str(p, 'reason'), amount: str(p, 'amount'), due: str(p, 'due') }), 'Dispute opened.', { returns: 'id' }),
   setDispute: a('staff_do', 'dispute_case_set', (p) => ({ id: v(p, 'id'), ...(str(p, 'status') ? { status: str(p, 'status') } : {}), ...('notes' in p ? { notes: str(p, 'notes') } : {}) }), 'Saved.'),
+  releaseLead: a('staff_do', 'inbox_do', (p) => ({ do: 'release', c: `lead:${v(p, 'id', 40)}` }), 'Given back. Everybody can take it now.'),
+  skipLeadCall: a('staff_do', 'lead_call_skip', (p) => ({ id: v(p, 'id', 40), why: str(p, 'why', 301) }), 'Saved. You can write to them now.'),
   mergeLead: a('staff_do', 'lead_merge', (p) => ({ id: v(p, 'id'), ...(str(p, 'into') ? { into: str(p, 'into') } : {}) }), 'Merged.', { returns: 'id' }),
   referLeadAsSub: a('staff_do', 'lead_refer_sub', (p) => ({ id: v(p, 'id') }), 'Sent. They have the application by email with their details filled in.'),
   draftListing: a('staff_do', 'listing_draft', (p) => ({ service: str(p, 'service'), audience: str(p, 'audience'), channel: str(p, 'channel'), area: str(p, 'area') }), 'Draft written. Copy it to the site, then paste the live address here.'),
@@ -299,6 +337,7 @@ export const ACTS: Record<string, Act> = {
   reviewDocument: a('staff_do', 'sub_document_review', (p) => ({ id: v(p, 'id', 40), approve: v(p, 'decision') === 'approve', note: v(p, 'note', 500) }), (p) => (v(p, 'decision') === 'approve' ? 'Approved.' : 'Sent back with your note.')),
   setSubStatus: a('staff_do', 'sub_status', (p) => ({ id: v(p, 'id', 40), status: v(p, 'status', 20), reason: v(p, 'reason', 300) }), 'Saved. The company is told.'),
   firstCrew: a('admin_do', 'crew_first', (p) => ({ id: v(p, 'id', 40), on: v(p, 'on', 5) === 'true' }), (p) => (v(p, 'on', 5) === 'true' ? 'Saved. It gets each new job it can do.' : 'Saved. Dispatch offer new jobs by hand again.')),
+  savePayTerms: a('admin_do', 'sub_pay_terms_set', (p) => payParams((k, n) => (p[k] === true ? 'true' : v(p, k, n))), PAY.saved),
   nudgeCrew: a('staff_do', 'crew_step_nudge', (p) => ({ id: v(p, 'id', 40) }), 'Reminder sent.'),
   offerJob: a('staff_do', 'job_offer', (p) => ({ id: v(p, 'job_id', 40), mode: v(p, 'mode', 20), payout: v(p, 'payout', 20), fleet_ids: v(p, 'mode', 20) === 'assigned' && v(p, 'fleet_id', 40) ? [v(p, 'fleet_id', 40)] : [] }),
     (p) => (v(p, 'mode', 20) === 'assigned' ? 'Offered to that company. It is told by email, and by text when the job is soon.' : 'Offered to every matching company. The first to accept takes it.')),
@@ -310,15 +349,19 @@ export const ACTS: Record<string, Act> = {
   // referral partners, gift cards and the problems clients report (referrals.ts and client-desk.ts)
   addReferralPartner: a('staff_do', 'referral_add', (p) => ({ name: v(p, 'name', 120), email: v(p, 'email', 200), phone: v(p, 'phone', 40), kind: v(p, 'kind', 20) }), 'Added. The link and the code are on the way by email.'),
   changeReferralPartner: a('staff_do', 'referral_change', (p) => ({ id: v(p, 'id', 40), do: v(p, 'do', 10) }), (p) => (v(p, 'do', 10) === 'new_link' ? 'Sent. The old private link no longer works.' : v(p, 'do', 10) === 'pause' ? 'Paused. The code brings no new leads.' : 'The code works again.')),
-  prepareReferralPayout: a('staff_do', 'referral_payout', (p) => ({ id: v(p, 'id', 40), cents: Number(v(p, 'cents', 12)) }), 'Prepared. It is sent after the hold days.', { money: 'grace' }),
+  prepareReferralPayout: a('staff_do', 'referral_payout', (p) => ({ id: v(p, 'id', 40), cents: Number(v(p, 'cents', 12)) }), (p) => (v(p, 'kind', 20) === 'crew_finder' ? 'Prepared. An Admin approves it before it goes.' : 'Prepared. It is sent after the hold days.'), { money: 'grace' }),
+  approveFinderPayout: a('admin_do', 'payout_release', (p) => ({ id: v(p, 'id', 40) }), 'Approved. It goes out like every payout.', { money: 'grace' }),
+  cancelFinderPayout: a('admin_do', 'payout_cancel', (p) => ({ id: v(p, 'id', 40), reason: v(p, 'reason') }), 'Cancelled. The fee stays owed.', { money: 'grace' }),
+  crewLeadDo: a('staff_do', 'crew_lead_do', (p) => ({ id: v(p, 'id', 40), do: v(p, 'do', 10), ...(v(p, 'do') === 'join' ? { fleet_id: v(p, 'fleet_id', 40) } : {}), ...(v(p, 'do') === 'close' ? { why: v(p, 'why') } : {}) }), (p) => CREW_LEAD_DONE[v(p, 'do', 10)] ?? 'Saved.'),
   tagReferral: a('staff_do', 'referral_lead', (p) => ({ id: v(p, 'id', 40), code: v(p, 'code', 12) }), 'Saved.'),
   giveGift: a('staff_do', 'gift_free', (p) => ({ amount: v(p, 'amount', 12), to_name: v(p, 'to_name', 120), to_email: v(p, 'to_email', 200), message: v(p, 'message', 400), send_on: v(p, 'send_on', 10), reason: v(p, 'reason') }), 'Done. The gift card goes out by email.', { money: 'grace' }),
   giftPaidByHand: a('staff_do', 'gift_mark_paid', (p) => ({ id: v(p, 'id', 40), method: v(p, 'method', 20), note: v(p, 'note') }), 'Recorded. The gift card goes out by email.', { money: 'grace' }),
   sendGiftAgain: a('staff_do', 'gift_resend', (p) => ({ id: v(p, 'id', 40), to_email: v(p, 'to_email', 200) }), 'Sent again.'),
   voidGift: a('staff_do', 'gift_void', (p) => ({ id: v(p, 'id', 40), reason: v(p, 'reason') }), 'Voided. The code does not work any more.', { money: 'grace' }),
   giveBackGift: a('staff_do', 'gift_give_back', (p) => ({ id: v(p, 'id', 40) }), 'Recorded as given back.', { money: 'gift' }),
-  bookVisit: a('staff_do', 'problem_visit', (p) => ({ id: v(p, 'id', 40), date: v(p, 'date', 10), start: v(p, 'start', 5), end: v(p, 'end', 5), fleet_id: v(p, 'fleet_id', 40), force: on(p, 'force') }), 'Booked. The client and the crew have the date by email. Nothing is charged.'),
-  decidePayout: a('staff_do', 'sub_payout_decide', (p) => ({ id: v(p, 'id', 40), decision: v(p, 'decision', 10), note: v(p, 'note', 300) }), (p) => (v(p, 'decision', 10) === 'approve' ? 'Approved. It is sent after the hold days.' : 'Saved.'))
+  bookVisit: a('staff_do', 'problem_visit', (p) => ({ id: v(p, 'id', 40), date: v(p, 'date', 10), start: v(p, 'start', 5), end: v(p, 'end', 5), fleet_id: v(p, 'fleet_id', 40), force: on(p, 'force'), force_reason: v(p, 'force_reason', 300) }), 'Booked. The client and the crew have the date by email. Nothing is charged.'),
+  // an app from before the commission sends no amounts: it still approves every payout that earns nobody a commission
+  decidePayout: a('staff_do', 'sub_payout_decide', (p) => ({ id: v(p, 'id', 40), decision: v(p, 'decision', 10), note: v(p, 'note', 300), ...(p.cents === undefined ? {} : { cents: str(p, 'cents', 12), commission_cents: str(p, 'commission_cents', 12) }) }), (p) => (v(p, 'decision', 10) === 'approve' ? 'Approved. It is sent after the hold days.' : 'Saved.'))
 };
 
 const GRACE = 'Money actions wait until the sign-in service answers again.';
@@ -336,8 +379,35 @@ const giftNow = async (me: AppStaff, p: P, words: (g: { amount: string; left: st
   const g = d.rows.find((x) => x.id === v(p, 'id', 40));
   return g ? { value: echo(g[cents]), words: words({ amount: dollars(g.amount_cents), left: dollars(g.balance_cents), number: g.number }) } : fail('That gift card was not found.', 'not_found', 404);
 };
+/** An invoice that is not one job's, as the page shows it now. */
+interface AnyInvoice { id: string; number: string; amount_cents: number; left_cents: number; payments: Array<{ id: string; amount_cents: number; can_fix: boolean }> }
+const anyInvoice = async (me: AppStaff, id: string) => (await door<{ invoices: AnyInvoice[] }>(me, 'staff_read', 'invoices_any')).invoices.find((x) => x.id === id);
 export const CONFIRMS: Record<string, (me: AppStaff, p: P) => Promise<Ask>> = {
   askRefund: async (_me, p) => typed(p, (d) => `Ask for a refund of ${d} to the client?`),
+  refundInvoice: async (_me, p) => typed(p, (d) => `Ask for a refund of ${d} to the client?`),
+  writeInvoice: async (me, p) => {
+    const { tax_bp } = await door<{ tax_bp: number }>(me, 'staff_read', 'invoices_any');
+    const t = totals(invoiceLines(p), tax_bp);
+    return t.total > 0 ? { value: echo(t.total), words: `Send an invoice of ${dollars(t.total)} (${dollars(t.net)} and ${dollars(t.tax)} HST) to ${v(p, 'email', 200) || 'the client'}? The email with the pay link leaves within a minute.` }
+      : fail('Add a line with its price. The total must be above zero.', 'bad_request', 400);
+  },
+  voidInvoice: async (me, p) => {
+    const i = await anyInvoice(me, v(p, 'id', 40));
+    return i ? { value: echo(i.amount_cents), words: `Cancel invoice ${i.number} of ${dollars(i.amount_cents)}? The client is told by email.` } : fail('That invoice was not found.', 'not_found', 404);
+  },
+  approveStatement: async (me, p) => {
+    const d = UUID.test(v(p, 'id', 40)) ? await door<{ statements: Array<{ id: string; company: string; month: string; closing_cents: number; status: string }> }>(me, 'staff_read', 'statements', { on: v(p, 'id', 40) }) : null;
+    const s = d?.statements.find((x) => x.id === v(p, 'id', 40) && x.status === 'draft'); if (!s) return fail('That statement does not wait for approval.', 'not_found', 404);
+    if (String(s.closing_cents) !== str(p, 'closing_cents', 20)) return fail('The statement changed. Pull down, read it again, then approve.', 'refused', 409);
+    return { value: echo(s.closing_cents), words: `Approve the ${monthName(s.month)} statement of ${s.company} with ${s.closing_cents < 0 ? 'minus ' : ''}${dollars(Math.abs(s.closing_cents))} carried forward? The company gets the email.` };
+  },
+  reimburseExpense: async (me, p) => {
+    const e = (await door<{ expenses: Array<{ id: string; amount_cents: number; paid_by: string | null; can_reimburse: boolean; can_undo: boolean }> }>(me, 'staff_read', 'expenses')).expenses.find((x) => x.id === v(p, 'id', 40));
+    const undo = v(p, 'do') === 'undo';
+    if (!e || !(undo ? e.can_undo : e.can_reimburse)) return fail('That expense is not waiting to be paid back.', 'not_found', 404);
+    const who = e.paid_by ?? 'the person who paid';
+    return { value: echo(e.amount_cents), words: undo ? `Write down that ${dollars(e.amount_cents)} was not paid back to ${who}?` : `Record that you paid ${dollars(e.amount_cents)} back to ${who}? No money moves from here.` };
+  },
   recordPayment: async (_me, p) => typed(p, (d) => `Record a payment of ${d}? The client gets a receipt by email.`),
   settleETransfer: async (me, p) => {
     const d = await door<{ waiting: Array<{ id: string; amount_cents: number }>; open: Array<{ item: string; number: string }> }>(me, 'staff_read', 'bank_receipts');
@@ -348,10 +418,11 @@ export const CONFIRMS: Record<string, (me: AppStaff, p: P) => Promise<Ask>> = {
   },
   fixPayment: async (me, p) => {
     type Fix = { id: string; amount_cents: number; can_fix: boolean };
-    // a payment on a quote with no job is on Payments only
-    const all = v(p, 'job_id', 40) ? (await door<{ money: { payments: Fix[] } }>(me, 'staff_read', 'job', { id: v(p, 'job_id', 40) })).money.payments : (await door<{ loose: Fix[] }>(me, 'staff_read', 'bank_receipts')).loose;
+    // a payment on a quote with no job is on Payments only; one on an invoice to anyone is on that invoice
+    const all = v(p, 'invoice_id', 40) ? (await anyInvoice(me, v(p, 'invoice_id', 40)))?.payments ?? [] : v(p, 'job_id', 40) ? (await door<{ money: { payments: Fix[] } }>(me, 'staff_read', 'job', { id: v(p, 'job_id', 40) })).money.payments : (await door<{ loose: Fix[] }>(me, 'staff_read', 'bank_receipts')).loose;
     const y = all.find((x) => x.id === v(p, 'payment_id', 40) && x.can_fix); if (!y) return fail('That payment cannot be put right here.', 'not_found', 404);
     if (v(p, 'do') === 'amount') return typed(p, (to) => `Change the payment of ${dollars(y.amount_cents)} to ${to}? The client gets one email.`);
+    if (v(p, 'do') === 'split') return typed(p, (part) => `Move ${part} of the ${dollars(y.amount_cents)} to ${v(p, 'to', 40)}? Both clients get an email.`);
     const words = { move: `Move ${dollars(y.amount_cents)} to ${v(p, 'to', 40)}? Both clients get an email.`, gave_back: `Write down that ${dollars(y.amount_cents)} went back to the client? They get an email.`, take_back: `Take back the payment of ${dollars(y.amount_cents)}? The client owes it again and gets an email.` }[v(p, 'do')];
     return words ? { value: echo(y.amount_cents), words } : fail('Choose what to do.', 'bad_request', 400);
   },
@@ -372,6 +443,11 @@ export const CONFIRMS: Record<string, (me: AppStaff, p: P) => Promise<Ask>> = {
     const d = UUID.test(v(p, 'id')) ? await door<{ one: { name: string; owed_cents: number } | null }>(me, 'staff_read', 'referrals', { id: v(p, 'id') }) : null;
     if (!d?.one) return fail('That partner was not found.', 'not_found', 404);
     return { value: echo(d.one.owed_cents), words: `Prepare a payout of ${dollars(d.one.owed_cents)} to ${d.one.name}?` };
+  },
+  approveFinderPayout: async (me, p) => {
+    const d = UUID.test(v(p, 'partner')) ? await door<{ one: { name: string; payouts: Array<{ id: string; cents: number; status: string }> } | null }>(me, 'staff_read', 'referrals', { id: v(p, 'partner') }) : null;
+    const y = d?.one?.payouts.find((x) => x.id === v(p, 'id') && x.status === 'held');
+    return y ? { value: echo(y.cents), words: `Approve the payout of ${dollars(y.cents)} to ${d!.one!.name}?` } : fail('That payout is not waiting for an answer.', 'not_found', 404);
   },
   giveGift: async (_me, p) => typed(p, (d) => `Give a free gift card of ${d}? It goes out by email.`),
   giftPaidByHand: (me, p) => giftNow(me, p, (g) => `Record ${g.amount} as paid for gift card ${g.number}? The card goes out by email.`, 'amount_cents'),
@@ -397,7 +473,9 @@ async function evidenceKeys(photos: unknown, jobId: string): Promise<{ ok: true;
   return { ok: true, keys };
 }
 
-async function act(me: AppStaff, name: string, raw: unknown): Promise<Response> {
+/** The actions that carry a receipt; its file comes through /staff/expense-file and never as a key the phone names. */
+const RECEIPT = new Set(['sendExpense', 'addExpense', 'addReceipt']);
+async function act(me: AppStaff, name: string, raw: unknown, file: StoredReceipt | null = null): Promise<Response> {
   const spec = Object.hasOwn(ACTS, name) ? ACTS[name] : undefined;
   if (!spec) return fail('Not found.', 'not_found', 404);
   const p = obj(raw);
@@ -409,7 +487,9 @@ async function act(me: AppStaff, name: string, raw: unknown): Promise<Response> 
   if (ask instanceof Response) return ask;
   if (ask) { const stop = await confirmStep({ action: name, staff: me.id, params: p, value: ask.value, words: ask.words }); if (stop) return stop; }
   if (spec.money === 'gift') { const out = await giveBackGiftCard(me, v(p, 'id', 40)); return out.ok ? done({ message: out.message }) : fail(out.message, 'refused', 502); }
-  const r = await door<Record<string, unknown> | null>(me, spec.call, spec.name as DoorNames[typeof spec.call], spec.params(p));
+  const r = await door<Record<string, unknown> | null>(me, spec.call, spec.name as DoorNames[typeof spec.call], { ...spec.params(p), ...(file ?? {}) });
+  // the database kept its own state and says why in plain words (a statement that changed since it was read)
+  if (r?.ok === false && typeof r.message === 'string') return fail(r.message, 'refused', 409);
   const words = typeof spec.done === 'function' ? spec.done(p, r) : spec.done;
   if (spec.money === 'refund') {
     if (r?.ready !== true) return done({ message: r?.declined ? 'Declined.' : words.replace('{waiting}', 'It waits for an Admin who did not ask for it.') });
@@ -450,12 +530,44 @@ async function evidence(me: AppStaff, req: Request, raw: unknown): Promise<Respo
   return done({ message: 'Evidence saved.' });
 }
 
+/** One covered number, by a press that the audit log keeps (0246). */
+async function showNumber(me: AppStaff, raw: unknown): Promise<Response> {
+  const b = obj(raw);
+  return done(await door<{ numbers: Array<{ label: string; phone: string }> }>(me, 'staff_do', 'contact_show', { kind: v(b, 'kind', 10), id: v(b, 'id', 40) }));
+}
+/** An expense with the picture or PDF of its receipt: the file is stored first and taken away again when the save is refused. */
+async function expenseFile(me: AppStaff, name: string, raw: unknown): Promise<Response> {
+  if (!RECEIPT.has(name)) return fail('Not found.', 'not_found', 404);
+  if (me.grace) return fail(GRACE, 'refused', 503);
+  const p = obj(raw), b64 = typeof p.receipt === 'string' ? p.receipt : '';
+  if (!b64) return fail('Add a picture or PDF of the receipt.', 'bad_request', 400);
+  if (b64.length > 14_000_000) return fail('That file is too large. Send one up to 10 MB.', 'bad_request', 413);
+  const up = await storeReceipt(new File([Buffer.from(b64, 'base64')], v(p, 'receipt_name', 120) || 'receipt'));
+  if (!up.ok) return fail(up.message, 'refused', 422);
+  let out: Response;
+  try { out = await act(me, name, p, up.receipt); } catch (e) { await dropReceipt(up.receipt.receipt_key); throw e; }
+  if (!out.ok) await dropReceipt(up.receipt.receipt_key);
+  return out;
+}
+/** The receipt of one expense, or a company's monthly statement as a PDF. The database decides who may open it. */
+async function paper(me: AppStaff, raw: unknown): Promise<Response> {
+  const id = v(obj(raw), 'id', 40), none = () => fail('That file was not found.', 'not_found', 404);
+  if (!UUID.test(id)) return none();
+  if (v(obj(raw), 'kind', 12) === 'statement') {
+    const s = await door<Paper | null>(me, 'staff_read', 'statement_paper', { id });
+    return s ? done({ type: 'application/pdf', name: `cleanguys-statement-${s.number}.pdf`, data: Buffer.from(await paperPdf(s)).toString('base64') }) : none();
+  }
+  const f = await door<{ key: string; name: string; content_type: string } | null>(me, 'staff_read', 'expense_file', { id });
+  const got = f ? await documents().get(f.key) : null;
+  return f && got ? done({ type: f.content_type, name: `receipt-${id.slice(0, 8)}.${f.key.split('.').pop()}`, data: Buffer.from(got.body as Uint8Array).toString('base64') }) : none();
+}
+
 /** Call on the shared line: the hub places the call in its browser phone from the shared number (Sales: only a lead
  *  they own). The answer is the hub's phone page, which the app opens. */
 async function callLead(me: AppStaff, raw: unknown): Promise<Response> {
-  const id = v(obj(raw), 'id', 40);
-  if (!UUID.test(id)) return fail('That lead was not found.', 'not_found', 404);
-  const t = await door<{ phone: string; name: string | null; about: { kind: string; id: string } }>(me, 'staff_read', 'lead_call', { id });
+  const b = obj(raw), id = v(b, 'id', 40);
+  if (!UUID.test(id)) return fail('That was not found.', 'not_found', 404);
+  const t = await door<{ phone: string; name: string | null; about: { kind: string; id: string } }>(me, 'staff_do', 'contact_call', { kind: v(b, 'kind', 10) || 'lead', id, n: v(b, 'n', 1) });
   let base: string | null = null;
   try { base = env.hubInternalUrl(); } catch { base = null; }
   const k = env.toHub;
@@ -468,7 +580,7 @@ async function file(me: { role: Role }, raw: unknown): Promise<Response> {
   const key = v(obj(raw), 'key', 200);
   if (!mayOpenFile(me.role, key)) return fail('That file was not found.', 'not_found', 404);
   const f = await documents().get(key);
-  if (!f) return fail('That file was not found.', 'not_found', 404);
+  if (!f) return fail((await wentOnTime(key)) ? GONE : 'That file was not found.', 'not_found', 404);
   return done({ type: f.contentType, data: Buffer.from(f.body as Uint8Array).toString('base64') });
 }
 
@@ -483,7 +595,10 @@ const R = {
   act: r('POST', '/staff/act', 60, 'Staff: one of the staff pages\' actions, by name'),
   evidence: r('POST', '/staff/evidence', 20, 'Staff: photos and a note as evidence for a fee or a damage claim'),
   evidencePhoto: { ...r('POST', '/staff/evidence-photo', 60, 'Staff: one evidence photo, sent in the background before the save'), form: true as const },
-  call: r('POST', '/staff/call', 10, 'Staff: call a lead on the shared line'),
+  expenseFile: r('POST', '/staff/expense-file', 20, 'Staff: an expense with its receipt, or a receipt for an expense'),
+  paper: r('POST', '/staff/paper', 60, 'Staff: the receipt of an expense, or a statement as a PDF'),
+  call: r('POST', '/staff/call', 10, 'Staff: call a person on the shared line'),
+  number: r('POST', '/staff/number', 30, 'Staff: show one covered phone number'),
   file: r('POST', '/staff/file', 60, 'Staff: a private file (photo, evidence, document)')
 };
 
@@ -514,11 +629,19 @@ export const mobileModule: MobileModule = {
       const d = await door<unknown>(me, spec.call, spec.name as DoorNames[typeof spec.call], p);
       // the Accounting tables are the site's own (features/staff/ledger), so the app shows what the page shows
       if (name === 'accounting' && d && typeof d === 'object') return done({ ...(d as object), tables: ledgerTables(d as Record<string, unknown>), csv: ledgerCsv(ledgerTables(d as Record<string, unknown>, true)), views: VIEWS });
+      // pay terms and commission in the words of the page (features/subs/program), and for an Admin the fields of the form
+      if (name === 'sub' && d) { const x = d as { pay_terms?: PayTerms | null }; return done({ ...x, pay_terms: x.pay_terms ? payForApp(x.pay_terms, me.role === 'admin') : null }); }
+      if (name === 'tips' && d) { const c = (d as { commission?: Commission }).commission; return done({ ...(d as object), commission: c && (c.on || c.mine.length || c.all?.length) ? { ...c, copy: { mine: COMMISSION.mine, owed: COMMISSION.owed, all: COMMISSION.all, none: COMMISSION.none, ownPaid: COMMISSION.ownPaid }, mine: c.mine.map((r) => ({ ...r, state: COMMISSION.state(r) })), all: c.all?.map((r) => ({ ...r, state: COMMISSION.state(r) })) ?? null } : null }); }
+      // the reason as one line, as on the page
+      if (name === 'leads' && Array.isArray(d)) return done((d as Array<{ heat: Heat }>).map((l) => ({ ...l, heat: heatLine(l.heat) })));
       return done(d);
     });
     if (route === R.act) return staffDoor(ctx, (me) => act(me, v(obj(body), 'name', 40), obj(body).params));
     if (route === R.evidence) return staffDoor(ctx, (me) => evidence(me, req, obj(body).params));
     if (route === R.evidencePhoto) return staffDoor(ctx, (me) => evidencePhoto(me, req, body));
+    if (route === R.number) return staffDoor(ctx, (me) => showNumber(me, body));
+    if (route === R.expenseFile) return staffDoor(ctx, (me) => expenseFile(me, v(obj(body), 'name', 40), obj(body).params));
+    if (route === R.paper) return staffDoor(ctx, (me) => paper(me, body));
     if (route === R.call) return staffDoor(ctx, (me) => callLead(me, body));
     if (route === R.file) return staffDoor(ctx, (me) => file(me, body));
     return fail('Not found.', 'not_found', 404);

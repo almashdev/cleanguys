@@ -46,7 +46,7 @@ export async function adminFleets(me: DoorUser) {
   return { fleets, applications };
 }
 
-export interface InvoiceRow { id: string; number: string | null; job_id: string | null; customer_email: string; amount_cad: number; status: string; due_date: string | null; past_due: boolean; paid_at: string | null; created_at: string; view_token: string; cleanguys_jobs: { job_number: string; service_type: string } | null }
+export interface InvoiceRow { id: string; number: string | null; title: string | null; bill_to: string | null; job_id: string | null; customer_email: string; amount_cad: number; status: string; due_date: string | null; past_due: boolean; paid_at: string | null; created_at: string; view_token: string; cleanguys_jobs: { job_number: string; service_type: string } | null }
 export const adminInvoices = (me: DoorUser, o: { status?: string } = {}) => desk<InvoiceRow[]>(me, 'invoices', o);
 
 /** The services the site sells (app.service): the "from" price and its unit show on the public pages. */

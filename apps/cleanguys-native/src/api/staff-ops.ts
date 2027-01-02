@@ -15,6 +15,7 @@ export function createStaffOpsApi(call: Call) {
     read: <T, C = Copy>(name: string, params: Record<string, string> = {}) => post<{ copy: C; data: T }>('/staff/ops/read', { name, params }),
     act: (name: string, params: Vals) => post<Done>('/staff/ops/act', { name, params }),
     chat: <T>(body: Record<string, unknown>) => post<T>('/staff/ops/chat', body),
+    inbox: <T>(body: Record<string, unknown>) => post<T>('/staff/ops/inbox', body),
     academy: <T>(body: Record<string, unknown>) => post<T>('/staff/ops/academy', body),
     bugs: <T>(body: Record<string, unknown>) => post<T>('/staff/ops/bugs', body),
     docs: <T>(body: Record<string, unknown>) => post<T>('/staff/ops/docs', body)
@@ -24,8 +25,6 @@ export type StaffOpsApi = ReturnType<typeof createStaffOpsApi>;
 
 // ------------------------------------------------------------------ the shapes the pages read
 export interface Unanswered { sla_minutes: number; rows: Array<{ kind: string; label?: string; act?: string; ref: string; who: string; since: string; preview: string; url: string; minutes: number; late: boolean; phone: string | null }> }
-export interface Msg { direction: 'in' | 'out'; body: string; at: string }
-export interface Thread { id: string; phone: string; name: string | null; last_at: string; unread: number; opted_out: boolean; last: Msg | null; messages: Msg[] | null }
 export interface Todo { id: string; title: string; detail: string | null; due_at: string | null; url: string | null; overdue: boolean; assignee_name: string | null; role: string | null }
 export interface AlertRow { id: string; tier: string; title: string; url: string; created_at: string; read_at: string | null }
 export interface Alerts { unread: number; rows: AlertRow[] }

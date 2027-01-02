@@ -1,4 +1,4 @@
--- 0235_staff_list: staff access follows the hub's list (platform REQ-150). See docs/changes. Tests: db/tests/03_internal_api.sql.
+-- 0275_staff_list: staff access follows the hub's list (platform REQ-150). See docs/changes. Tests: db/tests/03_internal_api.sql.
 create function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) returns void
 language plpgsql as $$
 declare
@@ -38,4 +38,4 @@ select pg_temp.patch_fn('app.staff_revoke(jsonb)'::regprocedure, $o$(sid, staff_
     on conflict (sid) do update set revoked_at = now();$o$, $n$as r (sid, staff_id, reason, revoked_at) values ('staff:' || (p ->> 'staff_id'), (p ->> 'staff_id')::uuid, 'hub', least((p ->> 'before')::timestamptz, now()))
     on conflict (sid) do update set revoked_at = greatest(r.revoked_at, excluded.revoked_at);$n$);
 
-update app.schema_marker set version = 235, applied_at = now();
+update app.schema_marker set version = 275, applied_at = now();

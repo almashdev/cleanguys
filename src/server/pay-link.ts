@@ -24,8 +24,9 @@ export async function payLink(name: 'deposit_begin' | 'invoice_pay_begin' | 'tip
   // cards off: the link opens with the Interac e-Transfer steps instead of a card (no intent is made)
   if (provider === 'off') return `/pay/${link}`;
   const customerId = await ensureCustomer(adapter, payDb, b.party, b.customer_id);
+  // a card is kept at the provider only when the client ticked the box for it (0266)
   // the money is taken only after the server reads the payment back from the provider (captureChecked, r44 port)
-  const intent = await adapter.createIntent({ amountCents: b.amount_cents, currency: b.currency, customerId, capture: 'manual', description: b.description,
+  const intent = await adapter.createIntent({ amountCents: b.amount_cents, currency: b.currency, customerId, capture: 'manual', saveCard: extra.save_card === true, description: b.description,
     metadata: { reference: b.reference, payment_request_id: b.payreq_id, purpose: 'link_charge' }, idempotencyKey: `payreq:${b.payreq_id}` });
   await server('kit_payreq_attach', { p_id: b.payreq_id, p_intent: intent.id });
   return `/pay/${link}`;

@@ -21,7 +21,7 @@ export const deck: Deck = {
     { kind: 'points', title: 'The product, built', points: [
       'Clients: one quote form for several services, a quote to sign online, the job step by step, documents, tips, ratings, a promise to put it right and a friend link.',
       'Crew companies: online application and agreement, first-come job offers, a calendar, photos, clock, earnings, and a booking site in their own name.',
-      'Staff: leads, quotes, the schedule with who is free, weather warnings, payments, payouts, accounting, disputes, a live visitor map and a guide and academy for each role.',
+      'Staff: leads, quotes, the schedule with who is available, weather warnings, payments, payouts, accounting, disputes, a live visitor map and a guide and academy for each role.',
       'An agent for each staff role that prepares work and never moves money. Each one is off until an Admin turns it on.',
       'An iPhone, iPad and Android app for clients, crews and staff, with a widget and a live job card on the Lock Screen: built, not in the stores yet.'
     ] },

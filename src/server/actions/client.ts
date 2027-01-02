@@ -1,4 +1,5 @@
 'use server';
+import { choicesFromForm, CLIENT_NOTICE_COPY } from '@/features/notices/choices';
 import { dateAnswered } from '@/features/client/labels';
 import type { SetQuote } from '@/server/capture';
 import { headers } from 'next/headers';
@@ -124,7 +125,7 @@ export async function payInvoice(_: ClientState, f: FormData): Promise<ClientSta
   if (!TOKEN.test(token)) return { ok: false, message: 'That invoice was not found.' };
   if (await busy('pay', 20)) return { ok: false, message: SLOW };
   let go: string;
-  try { go = await payLink('invoice_pay_begin', token, tipOf(f)); } catch (e) {
+  try { go = await payLink('invoice_pay_begin', token, { ...tipOf(f), ...(f.get('save_card') === 'on' ? { save_card: true } : {}) }); } catch (e) {
     if (e instanceof Refusal && /already paid|was cancelled/.test(e.message)) redirect(`/invoice/${token}`);
     return { ok: false, message: said(e, 'Card payments are not available right now. Try again in a moment, or reply to the invoice email.') }; }
   redirect(go);
@@ -240,6 +241,14 @@ export async function saveProfile(_: ClientState, f: FormData): Promise<ClientSt
   revalidatePath('/account/settings');
   return { ok: true, message: 'Saved.' };
 }
+/** What we send you (0240): every kind in one save. */
+export async function saveNotices(_: ClientState, f: FormData): Promise<ClientState> {
+  const email = await mine();
+  if (!email) return { ok: false, message: 'Sign in again to continue.' };
+  try { await server('client_notices_save', { email, choices: choicesFromForm(f) }); } catch (e) { return { ok: false, message: showable(e) }; }
+  revalidatePath('/account/settings');
+  return { ok: true, message: CLIENT_NOTICE_COPY.saved };
+}
 export async function saveContact(_: ClientState, f: FormData): Promise<ClientState> {
   const email = await mine();
   if (!email) return { ok: false, message: 'Sign in again to continue.' };
@@ -267,12 +276,36 @@ export async function setRepeat(_: ClientState, f: FormData): Promise<ClientStat
   revalidatePath('/account');
   return { ok: true, message: 'Saved. Our dispatch team was told.' };
 }
+/** The card of a repeat invoice comes off, from the account. Nothing is charged by itself after this. */
+export async function cardOff(_: ClientState, f: FormData): Promise<ClientState> {
+  const email = await mine();
+  if (!email) return { ok: false, message: 'Sign in again to continue.' };
+  try { await server('client_card_off', { email, id: String(f.get('id') ?? '') }); } catch (e) { return { ok: false, message: showable(e) }; }
+  revalidatePath('/account');
+  return { ok: true, message: 'Your card is off. You pay each invoice yourself from now on.' };
+}
 export async function deleteAccount(_: ClientState, f: FormData): Promise<ClientState> {
   const email = await mine();
   if (!email) return { ok: false, message: 'Sign in again to continue.' };
   if (String(f.get('confirm') ?? '').trim().toLowerCase() !== 'delete') return { ok: false, message: 'Type DELETE to confirm.' };
-  try { await server('client_delete', { email }); } catch (e) { return { ok: false, message: showable(e) }; }
-  const { deleteClientSignIn } = await import('@/server/client');
+  let gone: { also?: string[] };
+  try { gone = await server<{ also?: string[] }>('client_delete', { email }); } catch (e) { return { ok: false, message: showable(e) }; }
+  const { deleteClientSignIn, deleteMergedSignIns } = await import('@/server/client');
+  await deleteMergedSignIns(gone?.also?.filter((x) => x !== email.toLowerCase()));
   await deleteClientSignIn();
   redirect('/?account=deleted');
+}
+
+// ------------------------------------------------------------------ a booked call (0257): the private link is the key
+export async function bookCall(_: ClientState, f: FormData): Promise<ClientState> { return callChange('meeting_book', f); }
+export async function cancelCall(_: ClientState, f: FormData): Promise<ClientState> { return callChange('meeting_cancel', f); }
+async function callChange(what: 'meeting_book' | 'meeting_cancel', f: FormData): Promise<ClientState> {
+  const token = String(f.get('token') ?? '');
+  if (!TOKEN.test(token)) return { ok: false, message: 'This link does not work any more. Call us or write to us.' };
+  if (await busy('call', 30)) return { ok: false, message: SLOW };
+  let r: { when?: string };
+  try { r = await server(what, { token, at: String(f.get('at') ?? ''), phone: String(f.get('phone') ?? '').slice(0, 30), topic: String(f.get('topic') ?? '').slice(0, 500) }); }
+  catch (e) { return { ok: false, message: said(e, 'That did not save. Try again.') }; }
+  revalidatePath(`/call/${token}`);
+  return { ok: true, message: r.when ? `We call you on ${r.when} The details are in your email.` : 'The call is cancelled.' };
 }

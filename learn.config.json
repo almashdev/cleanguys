@@ -17,6 +17,8 @@
   "deck": "src/content/deck.ts",
   "ui": [
     "src",
+    "node_modules/@almash/kit/src/inbox",
+    "node_modules/@almash/kit/src/mail-in",
     "node_modules/@almash/kit/src/ledger",
     "node_modules/@almash/kit/src/games",
     "node_modules/@almash/kit/src/motion",

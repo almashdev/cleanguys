@@ -40,6 +40,8 @@ export function CrewHome() {
     </Card>] : []),
     ...(!step && st === 'onboarding' ? [<Card key="setup"><H2>{c.finishTitle ?? ''}</H2><P>{c.finish ?? ''}</P><Button title={c.finishButton ?? ''} onPress={() => go('CrewOnboarding')} /></Card>] : []),
     ...(!step && (st === 'applied' || st === 'pending') ? [<Card key="app"><H2>{c.applicationTitle ?? ''}</H2><P>{c.application ?? ''}</P></Card>] : []),
+    ...(c.againTitle ? [<Card key="again"><H2>{c.againTitle}</H2><P>{c.again}</P><P quiet>{c.againStays}</P>
+      <Button title={c.againButton ?? ''} busy={act.busy === 'again'} onPress={() => act.run('again', () => crewApi.startAgreement(), (r) => { if (!openPath(`/sign/${(r as { token: string }).token}`)) go('CrewOnboarding'); })} /></Card>] : []),
     ...(st === 'paused' ? [<Card key="paused"><H2>{c.pausedTitle ?? ''}</H2><P>{c.paused ?? ''}</P></Card>] : []),
     <H2 key="oh">{c.offersTitle ?? ''}</H2>,
     ...(d.offers.length ? d.offers.map((o, i) => <Reveal key={o.offer_id} i={i}><Card><LinkRow title={`${o.service} on ${shortDay(o.date)}`} detail={[o.area ?? o.city, `open until ${when(o.expires_at)}`].filter(Boolean).join(' · ')} trailing={money(o.offer_payout_cents)} status={o.mode === 'assigned' ? 'Offered to you' : 'First to accept'} tone="warn" onPress={() => open(o.id)} /></Card></Reveal>) : [<P key="oe" quiet>{c.offersEmpty}</P>]),

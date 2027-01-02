@@ -1,4 +1,5 @@
 'use server';
+import { stepSaid } from '@/features/staff/steps';
 import { revalidatePath } from 'next/cache';
 import { socialDecideInput } from '@almash/kit/social/model';
 import { door, Refusal, showable, type DoorCall } from '@/lib/db';
@@ -13,9 +14,11 @@ import { server } from '@/lib/db';
 import { sendRefund } from '@/server/refund';
 import { once, ownerOf, sentIds, uploadedKeys } from '@/server/uploads';
 import { callTap } from '@almash/kit/leads';
+import { passMailOn } from '@almash/kit/mail-in';
 import { addLeadEmail, sendLeadEmail, type LeadEmailResult } from '@almash/kit/email';
 import { investorDeps } from '@/server/investor';
 import { freeTimes } from '@/server/free-times';
+import { callSaid, hoursInput, hoursSaid } from '@/features/meetings/model';
 
 // Every staff action goes through the door: the database checks the person, the second factor and the role, writes
 // the audit log and applies the rule. This file only passes the form along and shows the answer in plain words.
@@ -33,6 +36,10 @@ async function act<C extends DoorCall>(call: C, name: DoorNames[C], p: Record<st
 const id = (f: FormData) => String(f.get('id') ?? '');
 
 export async function claimLead(_: ActionState, f: FormData) { return act('staff_do', 'lead_claim', { id: id(f) }, 'This lead is yours.', ['/staff/leads', `/staff/leads/${id(f)}`]); }
+/** Give a lead back: the same as Give back in the inbox, so both say the same. */
+export async function releaseLead(_: ActionState, f: FormData) { return act('staff_do', 'inbox_do', { do: 'release', c: `lead:${id(f)}` }, 'Given back. Everybody can take it now.', ['/staff/leads', `/staff/leads/${id(f)}`]); }
+/** Write first without a call (0251): the reason stays on the lead. */
+export async function skipLeadCall(_: ActionState, f: FormData) { return act('staff_do', 'lead_call_skip', { id: id(f), why: String(f.get('why') ?? '') }, 'Saved. You can write to them now.', [`/staff/leads/${id(f)}`]); }
 export async function setLeadStatus(_: ActionState, f: FormData) { return act('staff_do', 'lead_status', { id: id(f), status: String(f.get('status') ?? ''), next_step: String(f.get('next_step') ?? '') }, 'Status saved.', ['/staff/leads', `/staff/leads/${id(f)}`, '/staff/todos']); }
 export async function declineRequest(_: ActionState, f: FormData) { return act('staff_do', 'quote_request_decline', { id: str(f, 'request_id'), message: str(f, 'message') }, declinedWords, ['/staff/leads', `/staff/leads/${id(f)}`]); }
 export async function sendFinishLink(_: ActionState, f: FormData) { return act('staff_do', 'lead_finish_link', { id: id(f) }, 'Sent. Call them in two days if the request did not come.', ['/staff/leads', `/staff/leads/${id(f)}`]); }
@@ -68,13 +75,22 @@ export async function saveGamePrize(_: ActionState, f: FormData) {
   return act('admin_do', 'game_prize_save', { key: String(f.get('key') ?? ''), label: String(f.get('label') ?? ''), weight: Number(f.get('weight') ?? 0), active: f.get('active') === 'true' }, 'Prize saved.', ['/staff/games']);
 }
 
+/** One covered number, by a press that the audit log keeps (0246). */
+export async function showNumber(kind: string, id: string): Promise<{ ok: true; numbers: Array<{ label: string; phone: string }> } | { ok: false; message: string }> {
+  const s = await staff();
+  if (!s) return { ok: false, message: 'Your session has ended. Sign in again.' };
+  try { return { ok: true, numbers: (await door<{ numbers: Array<{ label: string; phone: string }> }>(s, 'staff_do', 'contact_show', { kind: String(kind), id: String(id) })).numbers }; }
+  catch (e) { return { ok: false, message: showable(e) }; }
+}
+
 /** Call on the shared line (r44 port, kit 0.1.4): the call is placed in the Almash hub's browser phone from the shared
- *  number, never the staff member's own. The number is read on the server (Sales: only a lead they own). */
+ *  number, never the staff member's own. The number is read on the server (Sales: only a lead they own)
+ *  and never goes to the browser, so a role that reads covered numbers calls the same way (0246). */
 export async function callLead(_: ActionState, f: FormData): Promise<ActionState> {
   const s = await staff();
   if (!s) return { ok: false, message: 'Your session has ended. Sign in again.' };
   let t: { phone: string; name: string | null; about: { kind: string; id: string } };
-  try { t = await door(s, 'staff_read', 'lead_call', { id: id(f) }) as typeof t; } catch (e) { return { ok: false, message: showable(e) }; }
+  try { t = await door(s, 'staff_do', 'contact_call', { kind: str(f, 'kind') || 'lead', id: id(f), n: str(f, 'n') }) as typeof t; } catch (e) { return { ok: false, message: showable(e) }; }
   let base: string | null = null;
   try { base = env.hubInternalUrl(); } catch { base = null; }
   const k = env.toHub;
@@ -120,11 +136,11 @@ export async function withdrawQuote(_: ActionState, f: FormData) { return act('s
 export async function reopenQuote(_: ActionState, f: FormData) { return act('staff_do', 'quote_reopen', { id: id(f) }, 'Reopened as a draft.', quotePaths(f)); }
 export async function bookQuoteNow(_: ActionState, f: FormData) { return act('staff_do', 'quote_book_now', { id: id(f), reason: str(f, 'reason'), date: str(f, 'date') }, 'Booked. The job is on the Dispatch list.', [...quotePaths(f), '/staff/jobs']); }
 
-const jobPaths = (f: FormData) => ['/staff/jobs', `/staff/jobs/${str(f, 'job_id') || id(f)}`, '/staff/approvals', '/staff/payments'];
-/** A crew that is not free: the nearest free times and the other crews free then, to choose from. */
+const jobPaths = (f: FormData) => ['/staff/invoices', '/staff/jobs', `/staff/jobs/${str(f, 'job_id') || id(f)}`, '/staff/approvals', '/staff/payments'];
+/** A crew that is not available: the nearest available times and the other crews available then, to choose from. */
 export async function scheduleJob(_: ActionState, f: FormData): Promise<ActionState> {
   const p = { id: str(f, 'job_id'), fleet_id: str(f, 'fleet_id'), date: str(f, 'date'), start: str(f, 'start'), end: str(f, 'end') };
-  const said = await act('staff_do', 'job_schedule', { ...p, force: f.get('force') === 'on', tell: tell(f) }, tell(f) ? 'Scheduled. The client and the company have the date by email.' : 'Scheduled. The company has the date by email; the client was not emailed.', [...jobPaths(f), '/staff/schedule']);
+  const said = await act('staff_do', 'job_schedule', { ...p, force: f.get('force') === 'on', force_reason: str(f, 'force_reason'), tell: tell(f) }, tell(f) ? 'Scheduled. The client and the company have the date by email.' : 'Scheduled. The company has the date by email; the client was not emailed.', [...jobPaths(f), '/staff/schedule']);
   return said.ok ? said : { ...said, choices: await freeTimes(p) };
 }
 export async function repeatJob(_: ActionState, f: FormData) { return act('staff_do', 'series_make', { id: str(f, 'job_id'), every_weeks: str(f, 'every_weeks'), until: str(f, 'until') }, 'The job repeats. The client was emailed; each visit is made ahead of time.', [...jobPaths(f), '/staff/schedule']); }
@@ -138,7 +154,6 @@ export async function overrideTip(_: ActionState, f: FormData) {
     ...(str(f, 'company') && Number(str(f, 'company')) > 0 ? [{ kind: 'company', amount: str(f, 'company') }] : [])];
   return act('admin_do', 'tip_override', { id: id(f), shares }, 'Split saved. Payouts follow the new split.', ['/staff/tips']);
 }
-export async function addExpense(_: ActionState, f: FormData) { return act('staff_do', 'expense_add', { spent_on: str(f, 'spent_on'), account: str(f, 'account'), vendor: str(f, 'vendor'), amount: str(f, 'amount'), tax: str(f, 'tax'), paid_from: str(f, 'paid_from'), memo: str(f, 'memo') }, 'Expense recorded in the books.', ['/staff/accounting']); }
 export async function postEntry(_: ActionState, f: FormData) {
   const p: Record<string, string> = {};
   for (const k of ['action', 'id', 'posted_on', 'memo', 'ref']) p[k] = str(f, k).slice(0, 300);
@@ -155,7 +170,20 @@ export async function tellJob(_: ActionState, f: FormData) { return act('staff_d
 export async function keepCredit(_: ActionState, f: FormData) { return money('staff_do', 'paid_over_keep', { job_id: str(f, 'job_id'), amount: str(f, 'amount'), note: str(f, 'note') }, 'Recorded as credit. It shows on this job.', jobPaths(f)); }
 export async function endCredit(_: ActionState, f: FormData) { return money('staff_do', 'paid_over_keep_end', { job_id: str(f, 'job_id'), id: str(f, 'id'), note: str(f, 'note') }, 'The credit ended. What is still too much is a To do again.', jobPaths(f)); }
 export async function gaveBack(_: ActionState, f: FormData) { return money('staff_do', 'refund_hand_done', { job_id: str(f, 'job_id'), amount: str(f, 'amount') }, 'Recorded. The client has a receipt by email.', jobPaths(f)); }
-export async function answerChange(_: ActionState, f: FormData) { return act('staff_do', 'job_change_decide', { id: id(f), approve: str(f, 'answer') === 'approve', answer: str(f, 'note') }, 'Answered. The client was emailed.', jobPaths(f)); }
+export async function answerChange(_: ActionState, f: FormData) { return act('staff_do', 'job_change_decide', { id: id(f), approve: str(f, 'answer') === 'approve', answer: str(f, 'note'), force: f.get('force') === 'on', force_reason: str(f, 'force_reason') }, 'Answered. The client was emailed.', jobPaths(f)); }
+/** A step of the crew put right (0272): nobody is told unless the box is ticked. */
+export async function fixStep(_: ActionState, f: FormData): Promise<ActionState> {
+  const s = await staff();
+  if (!s) return { ok: false, message: 'Your session has ended. Sign in again.' };
+  try {
+    const r = await door(s, 'staff_do', 'job_step_fix', { id: str(f, 'job_id'), to: str(f, 'to'), at: str(f, 'at'), reason: str(f, 'reason'), tell: tell(f) });
+    for (const path of [...jobPaths(f), '/staff/payouts']) revalidatePath(path);
+    return { ok: true, message: stepSaid(r) };
+  } catch (e) { return { ok: false, message: showable(e) }; }
+}
+export async function holdFiles(_: ActionState, f: FormData) { return act('staff_do', 'file_hold', { job_id: str(f, 'job_id'), reason: str(f, 'reason') }, 'On hold. The files of this job stay until an Admin ends it.', [...jobPaths(f), '/admin/files']); }
+export async function endFileHold(_: ActionState, f: FormData) { return act('admin_do', 'file_hold_end', { id: id(f), reason: str(f, 'reason') }, 'The hold is over. The files follow their keep time again.', [`/staff/jobs/${str(f, 'job_id')}`, '/admin/files']); }
+export async function switchFiles(_: ActionState, f: FormData) { return act('admin_do', 'files_switch', { on: str(f, 'on') === 'true', seen: str(f, 'seen') }, str(f, 'on') === 'true' ? 'On. Files past their keep time go in the next hours.' : 'Off. Nothing is deleted.', ['/admin/files', '/admin/settings']); }
 export async function proposeDate(_: ActionState, f: FormData) { return act('staff_do', 'job_date_propose', { job_id: str(f, 'job_id'), date: str(f, 'new_date'), note: str(f, 'note') }, 'Sent. The client answers from the email. The booked day stays until they say yes.', jobPaths(f)); }
 export async function withdrawDate(_: ActionState, f: FormData) { return act('staff_do', 'job_date_withdraw', { job_id: str(f, 'job_id') }, 'Taken back. The booked day stays.', jobPaths(f)); }
 export async function cancelJobStaff(_: ActionState, f: FormData) { return act('staff_do', 'job_cancel', { id: str(f, 'job_id'), reason: str(f, 'reason') }, 'Cancelled. The client was told and any refund is on Approvals.', jobPaths(f)); }
@@ -317,9 +345,26 @@ export async function emailLead(id: string, v: { subject: string; body: string }
   return sendLeadEmail({ brand: investorDeps().brand, id, subject: v.subject, body: v.body, from: me.name, send: (p) => door(s, 'staff_do', 'lead_email', p), refusal: (e) => (e instanceof Refusal ? e.message : null) });
 }
 
+/** "This is a customer" on an email that was set aside (0236): it goes on as if it had just come in. */
+export async function mailCustomer(id: string): Promise<{ ok: true; url: string } | { ok: false; message: string }> {
+  const s = await staff();
+  if (!s) return { ok: false, message: 'Your session has ended. Sign in again.' };
+  try { return { ok: true, url: `/staff/leads/${await passMailOn((p) => door(s, 'staff_do', 'mail_customer', p), id)}` }; } catch (e) { return { ok: false, message: showable(e) }; }
+}
+
 /** The email address of a lead who left none, as they said it on the phone. */
 export async function addLeadAddress(id: string, email: string): Promise<LeadEmailResult> {
   const s = await staff();
   if (!s) return { ok: false, message: 'Your session has ended. Sign in again.' };
   return addLeadEmail({ id, email, save: (p) => door(s, 'staff_do', 'lead_email_add', p), refusal: (e) => (e instanceof Refusal ? e.message : null) });
+}
+
+// ------------------------------------------------------------------ booked calls (0257)
+export async function callDo(_: ActionState, f: FormData) {
+  const back = str(f, 'back'), what = str(f, 'do');
+  return act('staff_do', 'meeting', { do: what, id: id(f), lead_id: str(f, 'lead_id'), fleet_id: str(f, 'fleet_id'), at: str(f, 'at'), reason: str(f, 'reason') },
+    (r) => callSaid(what, r), ['/staff/schedule', '/staff/todos', ...(/^\/staff\/(leads|subcontractors)\/[0-9a-f-]{36}$/.test(back) ? [back] : [])]);
+}
+export async function saveCallHours(_: ActionState, f: FormData) {
+  return act('admin_do', 'meeting_hours_save', hoursInput((k) => str(f, k), (k) => f.getAll(k).map(String)), hoursSaid, ['/staff/schedule']);
 }

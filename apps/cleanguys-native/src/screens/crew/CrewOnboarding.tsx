@@ -8,6 +8,7 @@ import { uploads, useArrived } from '../../uploads';
 import { chooseFile, usePrivatePhoto } from './files';
 import { useOpenPath } from './links';
 import { Missing, PageList, Result, Tick, crewApi, useAct, useLoad, Waiting } from './parts';
+import { AddressField } from '../../ui/address';
 import { Title } from '../../ui/title';
 import { DateField } from '../../ui/fields';
 import { torontoToday } from '../../ui/month';
@@ -31,7 +32,7 @@ export function Details({ d, done }: { d: Account; done: () => void }) {
       <Field label="Contact person" value={f.contact_name} onChangeText={key('contact_name')} maxLength={120} autoComplete="name" />
       <Field label="Business number (optional)" value={f.business_number} onChangeText={key('business_number')} maxLength={20} placeholder="123456789RT0001" autoCapitalize="characters" />
       <Field label="Phone" value={f.phone} onChangeText={key('phone')} keyboardType="phone-pad" autoComplete="tel" />
-      <Field label="Business address" value={f.address} onChangeText={key('address')} maxLength={200} autoComplete="street-address" />
+      <AddressField label="Business address" value={f.address} onChange={key('address')} onPick={(x) => setF((o) => ({ ...o, address: x.line, city: x.city ?? o.city, postal: x.postal ?? o.postal }))} />
       <Field label="City" value={f.city} onChangeText={key('city')} maxLength={80} />
       <Field label="Postal code" value={f.postal} onChangeText={key('postal')} maxLength={10} autoComplete="postal-code" autoCapitalize="characters" />
       <P>Services you do</P>{d.options.services.map((s) => <Tick key={s.slug} label={s.name} on={services.includes(s.slug)} onChange={() => toggle(services, setServices, s.slug)} />)}
@@ -98,15 +99,17 @@ export function CrewOnboarding() {
     <Title key="t">{c.title}</Title>, <P key="s" quiet>{c.sub}</P>,
     ...(d.company.agreement_signed_at ? [<Badge key="sg" kind="ok">{c.signed ?? 'Signed'}</Badge>] : []),
     <Card key="steps"><Lined>{Object.entries(d.steps).map(([k, ok]) => <LinkRow key={k} icon={ok ? 'check' : 'todo'} title={d.step_labels[k] ?? k} trailing={ok ? 'Done' : 'To do'} />)}</Lined></Card>,
+    ...(d.call ? [<Card key="call"><P>{d.call.when ? `We call you on ${d.call.when}` : 'Questions about joining? Book a call and we call you at a time you choose.'}</P><Button kind="quiet" title={d.call.when ? 'Move or cancel the call' : 'Book a call'} onPress={() => { openPath(d.call!.url); }} /></Card>] : []),
     <Details key="details" d={d} done={reload} />,
     <Card key="docs"><H2>{c.docsTitle ?? ''}</H2><P quiet>{c.docsText}</P>
       {d.documents.length ? d.documents.map((x) => <Card key={x.id}><P>{docLabel(x.kind)} · expires {longDay(x.expires_on)} · {words(x.status)}{x.note ? ` · ${x.note}` : ''}</P>{x.key ? <DocShot k={x.key} alt={docLabel(x.kind)} /> : null}</Card>) : <P quiet>{c.docsEmpty}</P>}
     </Card>,
     ...(d.approved ? [<Proof key="ins" kind="insurance" company={d.company.id} done={reload} />, <Proof key="wsib" kind="wsib" company={d.company.id} done={reload} />] : [<P key="dc">{c.docsClosed}</P>]),
     <Bank key="bank" d={d} done={reload} />,
+    ...(d.pay_terms ? [<Card key="pay"><H2>{c.payTitle ?? ''}</H2>{d.pay_terms.words.map((w) => <P key={w}>{w}</P>)}{c.paySoFar ? <P quiet>{c.paySoFar}</P> : null}</Card>] : []),
     <Card key="agr"><H2>{c.agreementTitle ?? ''}</H2>
-      {d.company.agreement_signed_at ? <P>{c.agreementSigned}</P> : d.approved ? <><P quiet>{c.agreementText}</P>
-        <Button title={c.agreementButton ?? ''} busy={a.busy === 'agr'} onPress={() => a.run('agr', () => crewApi.startAgreement(), (r) => { if (!openPath(`/sign/${(r as { token: string }).token}`)) setNote('The agreement is ready, but the signing screen is not in this version of the app. Update the app and press the button again.'); })} />
+      {d.company.agreement_signed_at && !c.again ? <P>{c.agreementSigned}</P> : d.approved ? <>{c.again ? <P>{c.again}</P> : null}<P quiet>{c.again ? c.againStays : c.agreementText}</P>
+        <Button title={(c.again ? c.againButton : c.agreementButton) ?? ''} busy={a.busy === 'agr'} onPress={() => a.run('agr', () => crewApi.startAgreement(), (r) => { if (!openPath(`/sign/${(r as { token: string }).token}`)) setNote('The agreement is ready, but the signing screen is not in this version of the app. Update the app and press the button again.'); })} />
         {note ? <P quiet>{note}</P> : null}</> : <P>{c.bankClosed}</P>}
       <Result ok={null} bad={a.bad} />
     </Card>
