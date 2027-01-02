@@ -154,6 +154,10 @@
   "subcontractor_plan_ending": {"roles": ["crew"], "channels": ["email", "push", "inbox"], "surfaces": ["alert"], "opens": "/subcontractor/site"},
   "subcontractor_plan_ended": {"roles": ["crew"], "channels": ["email", "push", "inbox"], "surfaces": ["alert"], "opens": "/subcontractor/site"},
   "referral_partner_invite": {"roles": ["client"], "channels": ["email", "push"], "surfaces": ["alert"], "opens": "/account"},
-  "referral_partner_earned": {"roles": ["client"], "channels": ["email", "push"], "surfaces": ["alert"], "opens": "/account"}
+  "referral_partner_earned": {"roles": ["client"], "channels": ["email", "push"], "surfaces": ["alert"], "opens": "/account"},
+  "crew_finder_invite": {"roles": ["client"], "channels": ["email", "push"], "surfaces": ["alert"], "opens": "/account"},
+  "crew_finder_earned": {"roles": ["client"], "channels": ["email", "push"], "surfaces": ["alert"], "opens": "/account"},
+  "staff_crew_lead_new": {"roles": ["sales", "dispatch"], "channels": ["email", "inbox"], "surfaces": [], "opens": "/staff/crew-leads", "why": "read in Alerts and by email: staff phones get no push yet"},
+  "staff_lead_open": {"roles": ["sales"], "channels": ["email", "inbox"], "surfaces": [], "opens": "/staff/leads/:id", "why": "read in Alerts and by email: staff phones get no push yet"}
  }
 }
