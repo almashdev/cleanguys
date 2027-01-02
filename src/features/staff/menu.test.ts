@@ -1,12 +1,11 @@
-import assert from 'node:assert/strict';
-import { test } from 'node:test';
-import { mayOpen } from './menu.ts';
+import { expect, test } from 'vitest';
+import { mayOpen } from './menu';
 
 test('a line of the latest activity links only where the role may go', () => {
-  assert.equal(mayOpen('sales', '/admin/sites'), false);
-  assert.equal(mayOpen('admin', '/admin/sites'), true);
-  assert.equal(mayOpen('sales', '/staff/leads/7?tab=notes'), true);
-  assert.equal(mayOpen('sales', '/staff/disputes/7'), false);
-  assert.equal(mayOpen('sales', '/staff/todos'), true);
-  assert.equal(mayOpen('sales', '/admin/customers/7'), false);
+  expect(mayOpen('sales', '/admin/sites')).toBe(false);
+  expect(mayOpen('admin', '/admin/sites')).toBe(true);
+  expect(mayOpen('sales', '/staff/leads/7?tab=notes')).toBe(true);
+  expect(mayOpen('sales', '/staff/disputes/7')).toBe(false);
+  expect(mayOpen('sales', '/staff/todos')).toBe(true);
+  expect(mayOpen('sales', '/admin/customers/7')).toBe(false);
 });
