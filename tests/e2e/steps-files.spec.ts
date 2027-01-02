@@ -12,6 +12,9 @@ test('Dispatch put a job step right and hold the files, an Admin sees what would
     values ('CG-J-P${tag.slice(-6)}', '${tag}-c@example.test', '{"line1":"1 Oak St","city":"Oakville"}', 'gutter_cleaning', 'scheduled', 565, (now() at time zone 'America/Toronto')::date,
     app.customer_for('${tag}-c@example.test', 'Cleo Client', '+14165550161'), '${crew}', now() - interval '3 days') returning id`).split('\n')[0]!;
   sql(`insert into public.cleanguys_job_photos (job_id, photo_type, storage_key, uploaded_at) values ('${job}', 'before', 'job-photos/${tag}/a.jpg', now() - interval '40 months')`);
+  // making the job scheduled wrote one email to the client; putting a step right writes none
+  const emails = () => sql(`select count(*) from app.notification_outbox where to_address in ('${tag}@example.test', '${tag}-c@example.test')`);
+  const before = emails();
   await signInAs(page, 'dispatch', `/staff/jobs/${job}`);
   const steps = page.locator('#steps');
   const put = async (to: string) => {
@@ -21,11 +24,11 @@ test('Dispatch put a job step right and hold the files, an Admin sees what would
     await steps.getByRole('button', { name: 'Save the step' }).click();
   };
   await put('en_route');
-  await expect(steps.getByText('The job is on the way now. Nobody was told.')).toBeVisible();
+  await expect(page.getByText('The job is on the way now. Nobody was told.')).toBeVisible();
   await expect(steps.getByTestId('job-steps')).toContainText('The crew forgot to press it');
   await put('scheduled');
-  await expect(steps.getByText('The job is scheduled now. Nobody was told.')).toBeVisible();
-  expect(sql(`select count(*) from app.notification_outbox where to_address in ('${tag}@example.test', '${tag}-c@example.test')`)).toBe('0');
+  await expect(page.getByText('The job is scheduled now. Nobody was told.')).toBeVisible();
+  expect(emails()).toBe(before);
   await page.getByText('Put a hold on the files', { exact: true }).click();
   await page.getByLabel('Why', { exact: true }).last().fill('A letter from a lawyer');
   await page.getByRole('button', { name: 'Put the hold on' }).click();

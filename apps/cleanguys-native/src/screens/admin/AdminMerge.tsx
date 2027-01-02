@@ -12,7 +12,7 @@ interface Side { id: string; name: string | null; email: string; phone: string |
 interface Merges { pairs: Array<{ keep: Side; gone: Side; why: string }>; found: Side[]; copy: Copy;
   merges: Array<{ id: string; kept: string; gone: string; at: string; by: string | null; rows: number; undone_at: string | null; can_undo: boolean }> }
 interface Preview { keep: Side; gone: Side; moves: Array<{ label: string; n: number }>; fills: string[]; warnings: string[]; fingerprint: string; copy: Copy }
-const SideText = ({ s }: { s: Side }) => <View style={{ gap: space.xs }}><P>{s.name ?? s.email}</P><P quiet>{[[s.email, ...s.addresses].join(', '), s.phone ? phoneText(s.phone) : null, s.company, s.city, `${s.jobs} jobs`].filter(Boolean).join(' · ')}</P></View>;
+const SideText = ({ s }: { s: Side }) => <View style={{ gap: space.xs }}><P>{s.name ?? s.email}</P><P quiet>{[[s.email, ...s.addresses].join(', '), s.phone ? phoneText(s.phone) : null, s.company, s.city, `${s.jobs} job${s.jobs === 1 ? '' : 's'}`].filter(Boolean).join(' · ')}</P></View>;
 
 function Look({ keep, gone, back, swap }: { keep: string; gone: string; back: () => void; swap: () => void }) {
   const r = useAdminRead<Preview>('mergePreview', { keep, gone }); const v = r.data, C = v?.copy ?? ({} as Copy);

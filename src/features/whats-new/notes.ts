@@ -2,7 +2,7 @@ import type { ReleaseNote } from '@almash/kit/whatsnew';
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the release name is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
-  { release: 'p2027-01-03-finish', date: '2027-01-03', summary: 'Calls by appointment, invoices to anyone, company statements, and more you can put right yourself.',
+  { release: 'p2027-01-03-finish', date: '2027-01-02', summary: 'Calls by appointment, invoices to anyone, company statements, and more you can put right yourself.',
     items: [
       'Sales: a lead says when it is open to you and until when it is yours. You see who is answering a person now, and Give it back frees a lead.',
       'Sales and Dispatch: once an Admin sets Call hours on Schedule, a lead or a company that is joining can book a call with you. Crew companies handed over by a finder are under Crew companies to call.',

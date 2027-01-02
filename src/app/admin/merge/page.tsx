@@ -18,8 +18,8 @@ function Side({ s }: { s: MergeSide }) {
   return (
     <div className="min-w-0 text-sm">
       <p className="font-semibold text-slate-900">{s.name ?? s.email}</p>
-      <p className="break-words">{[s.email, ...s.addresses].join(', ')}{s.phone ? ` · ${phoneText(s.phone)}` : ''}</p>
-      <p className="text-slate-700">{[s.company, s.city, `${s.jobs} ${C.jobs}`, `${C.since} ${dateTo(s.since)}`].filter(Boolean).join(' · ')}</p>
+      <p className="break-words">{[s.email, ...s.addresses].join(', ')}{s.phone ? <> · <span className="whitespace-nowrap">{phoneText(s.phone)}</span></> : ''}</p>
+      <p className="text-slate-700">{[s.company, s.city, `${s.jobs} job${s.jobs === 1 ? '' : 's'}`, `${C.since} ${dateTo(s.since)}`].filter(Boolean).join(' · ')}</p>
     </div>);
 }
 
