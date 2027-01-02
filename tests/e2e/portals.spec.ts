@@ -140,6 +140,12 @@ test('a client changes their details, and deletes the account once nothing is bo
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(page.getByText('Saved.')).toBeVisible();
   expect(sql(`select name from public.cleanguys_customers where email = '${s.client}'`)).toBe('Sam Renamed');
+  const visit = page.getByRole('group', { name: 'Your visit' });
+  await visit.getByLabel('Email').selectOption('off');
+  await page.getByRole('button', { name: 'Save my choices' }).click();
+  await expect(page.getByText('Saved. It counts from now on.')).toBeVisible();
+  await expect(visit.getByLabel('Email')).toHaveValue('off');
+  expect(sql(`select email from app.notice_choice where who = 'client:${s.client}' and kind = 'visits'`)).toBe('off');
   const del = page.getByLabel('Type DELETE to confirm');
   await del.fill('DELETE');
   await page.getByRole('button', { name: 'Delete my account' }).click();

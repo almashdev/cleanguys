@@ -2,9 +2,11 @@ import { ClientForm } from '@/features/client/ClientForm';
 import { DeleteAccount } from '@/features/client/DeleteAccount';
 import { field, labelCls } from '@/features/client/fields';
 import type { Account } from '@/features/client/labels';
+import { CLIENT_NOTICE_COPY, type NoticeChoice } from '@/features/notices/choices';
+import { NoticeCard } from '@/features/notices/NoticeCard';
 import { Card, PageTitle } from '@/features/staff/ui';
 import { server } from '@/lib/db';
-import { saveProfile } from '@/server/actions/client';
+import { saveNotices, saveProfile } from '@/server/actions/client';
 import { clientEmail } from '@/server/client';
 import { phoneDisplay } from '@/server/facts';
 
@@ -13,7 +15,7 @@ const two = (n: number) => String(n).padStart(2, '0');
 
 export default async function Settings() {
   const email = (await clientEmail())!;
-  const a = await server<Account>('client_account', { email });
+  const [a, notices] = await Promise.all([server<Account>('client_account', { email }), server<NoticeChoice[]>('client_notices', { email })]);
   const c = a.customer;
   const [month = '', day = ''] = (c?.birthday ?? '').split('-');
   return (
@@ -32,6 +34,7 @@ export default async function Settings() {
             <select name="birth_day" aria-label="Birthday day" defaultValue={day} className={field}><option value="">Day</option>{Array.from({ length: 31 }, (_, i) => <option key={i} value={two(i + 1)}>{i + 1}</option>)}</select></fieldset> : null}
         </ClientForm>
       </Card>
+      <NoticeCard choices={notices} copy={CLIENT_NOTICE_COPY} action={saveNotices} />
       <Card title="Delete my account">
         <p className="mb-3 text-sm text-slate-700">Your name, phone and address are removed and your sign-in is closed. Records of paid work stay for tax law, with your email only. You cannot delete while a job is booked or an invoice is open.</p>
         <DeleteAccount />

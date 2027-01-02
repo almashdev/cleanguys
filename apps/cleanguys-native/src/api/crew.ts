@@ -1,6 +1,7 @@
 // The crew (subcontractor) API: typed wrappers on api.call for the routes in src/features/mobile/slices/crew.ts and the
 // built-in /crew/* routes. Pure TypeScript (no React Native import) so it runs under node --test. The words on every page
 // come from the server (src/features/subs/copy.ts), so the site and the app read the same sentences.
+import type { NoticePage, NoticeSave } from './notices';
 import type { Track } from '@almash/kit/steps';
 import type { ReadyLine } from '@almash/kit/ready/model';
 import type { Answer } from '@almash/kit/native-app/api-core';
@@ -65,6 +66,8 @@ export function createCrewApi(call: Call) {
     sentDocument: (kind: 'insurance' | 'wsib', expires_on: string, upload: string, key?: string) => post('/crew/documents', { kind, expires_on, upload }, key),
     saveBank: (b: { holder: string; institution_no: string; transit_no: string; account_no: string }) => post('/crew/bank', b),
     startAgreement: () => post<{ token: string }>('/crew/agreement'),
+    notices: () => get<NoticePage>('/crew/notice-choices'),
+    saveNotices: (choices: NoticeSave[]) => post<NoticePage>('/crew/notice-choices', { choices }),
     readNotices: () => post('/crew/notices/read'),
     jobs: () => get<JobsPage>('/crew/jobs-page'),
     job: (id: string) => get<JobPage>(`/crew/job-page/${seg(id)}`),

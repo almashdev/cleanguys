@@ -1,10 +1,12 @@
 import { ActionForm } from '@/features/staff/ActionForm';
 import { COPY } from '@/features/subs/copy';
+import { CREW_NOTICE_COPY, type NoticeChoice } from '@/features/notices/choices';
+import { NoticeCard } from '@/features/notices/NoticeCard';
 import { Card, Empty, PageTitle, Pill } from '@/features/staff/ui';
 import { docLabel, STEP_LABEL, subFile } from '@/features/subs/labels';
 import { SaveWithPhotos } from '@/features/uploads/parts';
 import { longDay } from '@/lib/money';
-import { saveSubBank, saveSubProfile, startSubAgreement } from '@/server/actions/sub';
+import { saveSubBank, saveSubNotices, saveSubProfile, startSubAgreement } from '@/server/actions/sub';
 import { subCall, type SubHome } from '@/server/sub';
 import { phoneDisplay } from '@/server/facts';
 
@@ -14,7 +16,7 @@ const done = (ok: boolean) => <span className={`ml-2 rounded-full px-2 py-0.5 te
 // Onboarding and the account: business details, services and areas, insurance and WSIB proof with their expiry,
 // the bank account for payouts (kept encrypted, verified by an Admin before Airwallex pays it) and the agreement.
 export default async function Onboarding({ searchParams }: { searchParams: Promise<{ signed?: string }> }) {
-  const [h, sp, bank] = await Promise.all([subCall<SubHome>('sub_home'), searchParams, subCall<{ holder: string; last4: string; verified: boolean } | null>('sub_bank')]);
+  const [h, sp, bank, notices] = await Promise.all([subCall<SubHome>('sub_home'), searchParams, subCall<{ holder: string; last4: string; verified: boolean } | null>('sub_bank'), subCall<NoticeChoice[]>('crew_notices')]);
   const c = h.company;
   const approved = !['applied', 'pending'].includes(c.status);
   return (
@@ -67,6 +69,7 @@ export default async function Onboarding({ searchParams }: { searchParams: Promi
           {c.agreement_signed_at ? <p className="text-sm font-semibold text-emerald-800">{COPY.account.agreementSigned}</p> : approved ? (
             <><p className="mb-3 text-sm text-slate-700">{COPY.account.agreementText}</p><ActionForm action={startSubAgreement} label="Read and sign the agreement" /></>) : <p className="text-sm">This opens once your application is approved.</p>}
         </Card>
+        <NoticeCard choices={notices} copy={CREW_NOTICE_COPY} action={saveSubNotices} />
       </div>
     </>
   );

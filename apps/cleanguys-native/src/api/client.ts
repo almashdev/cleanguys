@@ -1,5 +1,6 @@
 // The client slice's API wrappers (routes: src/features/mobile/slices/client.ts in the site). Pure TypeScript on top of
 // api.call, so node --test runs them with a fake call. The server answers the same data the website's pages read.
+import type { NoticePage, NoticeSave } from './notices';
 import { isoDay } from '@almash/kit/time';
 import type { Answer, Api } from '../api';
 import type { ClientRewards } from './rewards';
@@ -135,6 +136,8 @@ export function makeClientApi(call: Call) {
     papers: () => me<{ papers: Paper[]; labels: Labels }>('GET', '/client/papers'),
     paper: (kind: string, id: string) => me<{ filename: string; data: string }>('GET', `/client/papers/${e(kind)}/${e(id)}`),
     accountRequest: (b: QuoteWork & { notes: string }) => me<Message & { number?: string; token?: string; quote?: { token?: string; total_cents?: number } | null }>('POST', '/client/request', b),
+    notices: () => me<NoticePage>('GET', '/client/notices'),
+    saveNotices: (choices: NoticeSave[]) => me<NoticePage>('POST', '/client/notices', { choices }),
     profile: (b: { name: string; phone: string; address: string; city: string; texts_on: boolean; birthday?: string }) => me<Message>('POST', '/client/profile', b),
     repeat: (id: string, status: 'active' | 'paused' | 'ended') => me<Message>('POST', '/client/repeat', { id, status }),
     deleteAccount: (confirm: string) => me<Message>('POST', '/client/delete', { confirm }),
