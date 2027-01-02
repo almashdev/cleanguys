@@ -36,6 +36,9 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `client_job_completed` | client | transactional | Your CleanGuys job is done | yes |
 | `client_invoice_ready` | client | transactional | Your CleanGuys invoice | yes |
 | `client_invoice_paid` | client | transactional | Payment received, thank you | yes |
+| `client_invoice_cancelled` | client | transactional | Your invoice is cancelled (an invoice to anyone or of a month of repeat visits; app.invoice_void) | yes |
+| `client_card_on` | client | transactional | Your card pays your repeat visits (the client ticked the box while paying; app.card_landed) | yes |
+| `client_card_off` | client | transactional | Your card is off (the client, Finance or the end of the billing; app.card_end) | yes |
 | `crew_company_approved` | crew | transactional | Your company is active on CleanGuys | yes |
 | `client_quote_reminder` | client | transactional | Your CleanGuys quote ends soon | yes |
 | `client_quote_expired` | client | transactional | Your CleanGuys quote has ended | yes |
@@ -86,8 +89,11 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `subcontractor_quality_flag` | subcontractor | transactional | A quality concern on your CleanGuys work | yes |
 | `subcontractor_payout_approved` | subcontractor | transactional | Payout approved | yes |
 | `subcontractor_payout_sent` | subcontractor | transactional | Payout sent | yes |
+| `subcontractor_statement_ready` | subcontractor | transactional | Your monthly statement (Finance approved it; app.statement_approve) | yes |
 | `subcontractor_site_live` | subcontractor | transactional | Your partner site is live | yes |
 | `staff_ledger_statement` | staff | staff | The month in the books | yes |
+| `staff_expense_waiting` | staff | staff | An expense waits for Finance (app.expense_send) | yes |
+| `staff_receipts_due` | staff | staff | Send your receipts, once a month (job expense_reminder) | yes |
 | `client_chat_reply` | client | transactional | A reply to your chat | yes |
 | `client_lead_reply` | client | transactional | An answer to your message (the Sales agent answers a message or a quote request from the site, REQ-050) | yes |
 | `client_tip_thanks` | client | transactional | Thanks for your tip | yes |

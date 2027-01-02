@@ -24,6 +24,17 @@ describe('email templates', () => {
     expect(t('client_request_declined', { reason: 'We do not clean roofs.' })).not.toContain('roofs..');
     expect(t('staff_subcontractor_application', { services: 'gutter-cleaning, Window washing' })).toContain('Services: Gutter cleaning, Window washing');
   });
+  it('invoices to anyone, the saved card and a split payment say what happened', () => {
+    const t = (code: string, more: Record<string, unknown>) => renderEmail(code, { first_name: 'Dana', amount: '$302.50', number: 'CG-I-2001', pay_url: 'https://cleanguys.ca/invoice/x', ...more }, brand)!.text;
+    expect(t('client_invoice_ready', { what: 'Spring clean', auto: 'Your saved Visa 4242 is charged on February 1. You do not need to do anything.' })).toMatch(/For: Spring clean[\s\S]*Visa 4242[\s\S]*See it: /);
+    expect(t('client_invoice_ready', {})).toContain('Pay it: ');
+    expect(t('client_balance_overdue', { what: 'Spring clean', due: 'February 1, 2027' })).toContain('Invoice CG-I-2001, Spring clean, was due on February 1, 2027.');
+    expect(t('client_payment_corrected', { kind: 'split', new_amount: '$100.00' })).toContain('$100.00 stays on invoice CG-I-2001, and we moved the rest.');
+    expect(t('client_payment_failed', { saved: true, again: 'February 3', reference: 'CG-I-2001' })).toContain('once more on February 3');
+    expect(t('client_payment_failed', { saved: true, reference: 'CG-I-2001' })).toContain('we do not try it again');
+    expect(t('client_invoice_paid', {})).toContain('for invoice CG-I-2001');
+    expect(t('staff_receipts_due', { month: 'January', finance: true, missing: 2, due: 'Hosting Co' })).toMatch(/Booked with no receipt: 2[\s\S]*Hosting Co/);
+  });
   for (const code of Object.keys(TEMPLATES)) {
     it(`${code} renders in the CleanGuys theme only`, () => {
       const m = renderEmail(code, SAMPLE, brand)!;

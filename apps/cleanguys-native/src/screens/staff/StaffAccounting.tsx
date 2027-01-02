@@ -5,17 +5,18 @@ import { Button, Field, Note, P } from '@almash/kit/native-app/ui';
 import { Empty, Lined, LinkRow } from '../../ui/rows';
 import type { ScreenProps } from '../../slice';
 import { DateField } from '../../ui/fields';
-import { ActForm, Chips, Page, Section, useMe, useRead, type F } from './parts';
+import { useGo } from '../../nav';
+import { ActForm, Chips, Go, Page, Section, useMe, useRead, type F } from './parts';
 
 // The site's /staff/accounting: CleanGuys' own books. The tables are the site's own (features/staff/ledger, sent with
-// the read), so the app shows what the page shows. Finance and Admin record expenses, write and reverse manual entries,
+// the read), so the app shows what the page shows. Finance and Admin write and reverse manual entries,
 // close months, and share any view as CSV.
 type Table = { title: string; head: string[]; rows: string[][] };
 interface D { from?: string; to?: string; problems?: number; accounts?: Array<{ code: string; name: string; expense: boolean }>; periods?: Array<{ month: string; closed_at: string; by: string | null }>; tables: Table[]; csv: string; views: Record<string, string> }
 const LINES = [1, 2, 3, 4];
 
 export function StaffAccounting({ params }: Partial<ScreenProps>) {
-  const me = useMe();
+  const me = useMe(); const go = useGo();
   const [view, setView] = useState(params?.view ?? 'tb');
   const [range, setRange] = useState<{ from: string; to: string; account: string }>({ from: params?.from ?? '', to: params?.to ?? '', account: params?.account ?? '' });
   const [draft, setDraft] = useState(range);
@@ -40,15 +41,7 @@ export function StaffAccounting({ params }: Partial<ScreenProps>) {
             return <LinkRow key={k} title={row.slice(0, own).filter(Boolean).join(' ')} detail={row.map((c, j) => (j < own || !c ? '' : t.head[j] ? `${t.head[j]}: ${c}` : c)).filter(Boolean).join(' · ')} />; })}</Lined>}
         </Section>))}
       {view === 'journal' && d ? <>
-        <Section title="Record an expense">
-          <ActForm name="addExpense" label="Record the expense" onDone={r.reload} fields={[
-            { k: 'spent_on', label: 'Paid on', type: 'date', need: 'the day it was paid' }, { k: 'account', label: 'For', type: 'select', options: pick(true) },
-            { k: 'vendor', label: 'Paid to', max: 120, need: 'who it was paid to' }, { k: 'amount', label: 'Total with tax ($)', type: 'money', need: 'the total' },
-            { k: 'tax', label: 'GST/HST on the bill ($)', type: 'money' },
-            { k: 'paid_from', label: 'Paid from', type: 'select', options: [['1010', 'Bank account'], ['1020', 'Cash'], ['1000', 'Card processor balance (Airwallex)']] },
-            { k: 'memo', label: 'Note', max: 300 }]} />
-          <P quiet>The GST/HST is an input tax credit on line 106 of the return. Keep the receipt.</P>
-        </Section>
+        <Section title="Expenses"><Go title="Record an expense with its receipt" onPress={() => go('StaffExpenses')} /></Section>
         <Section title="Write a manual entry">
           <P quiet>For what the books do not post themselves: a remittance to the CRA, an opening balance, a correction. Debits must equal credits. Entries are never changed; reverse one instead.</P>
           <ActForm name="postEntry" label="Post the entry" onDone={r.reload} fields={[

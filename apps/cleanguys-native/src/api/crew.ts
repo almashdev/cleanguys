@@ -5,11 +5,15 @@ import type { NoticePage, NoticeSave } from './notices';
 import type { Track } from '@almash/kit/steps';
 import type { ReadyLine } from '@almash/kit/ready/model';
 import type { Answer } from '@almash/kit/native-app/api-core';
+import type { FileData } from '../open-file';
 import { meridiem } from '../ui/month.ts';
 
 export type Call = <T>(who: 'crew', method: 'GET' | 'POST', path: string, body?: unknown, key?: string) => Promise<Answer<T>>;
 const seg = (s: string) => encodeURIComponent(s);
 
+/** A month of a crew company: what was carried in, each line once, what is carried on (the same for Finance and the company). */
+export interface Statement { id: string; number: string; month: string; status: string; company: string; opening_cents: number; earned_cents: number; tips_cents: number; paid_cents: number; closing_cents: number; uncollected_cents: number; note: string | null;
+  pending: Array<{ label: string; cents: number; client_open: boolean }>; lines: Array<{ kind: string; label: string; day: string; cents: number; client_open: boolean }> }
 export interface Msg { message: string }
 export interface JobRow { id: string; job_number: string; status: string; service: string; city: string | null; date: string | null; start: string | null; end: string | null; payout_cents: number | null; site: boolean; area?: string | null; address?: string | null }
 export interface Notice { id: number; title: string; url: string; at: string; read: boolean }
@@ -77,6 +81,8 @@ export function createCrewApi(call: Call) {
     note: (id: string, body: string) => post(`/crew/jobs/${seg(id)}/note`, { body }),
     issue: (id: string, kind: string, body: string) => post(`/crew/jobs/${seg(id)}/issue`, { kind, body }),
     reply: (offerId: string, answer: 'accept' | 'decline', reason: string) => post(`/crew/offers/${seg(offerId)}/reply`, { answer, reason }),
+    statements: () => get<{ rows: Statement[]; copy: Record<string, string> }>('/crew/statements'),
+    statementPdf: (id: string) => get<FileData>(`/crew/statements/${encodeURIComponent(id)}`),
     earnings: () => get<Earnings>('/crew/earnings'),
     calendar: () => get<Calendar>('/crew/calendar'),
     saveHours: (b: Hours) => post('/crew/hours', b),

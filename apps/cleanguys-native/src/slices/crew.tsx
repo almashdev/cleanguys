@@ -1,6 +1,7 @@
 import { emptySlice, type Slice } from '../slice';
 import { CrewCalendar } from '../screens/crew/CrewCalendar';
 import { CrewEarnings } from '../screens/crew/CrewEarnings';
+import { CrewStatements } from '../screens/crew/CrewStatements';
 import { CrewGuide } from '../screens/crew/CrewGuide';
 import { CrewHome } from '../screens/crew/CrewHome';
 import { CrewJob } from '../screens/crew/CrewJob';
@@ -25,6 +26,7 @@ export const slice: Slice = {
     CrewJobs: { title: 'Jobs', Component: () => <CrewJobs /> },
     CrewJob: { title: 'Job', Component: ({ params }) => <CrewJob id={params.id ?? ''} /> },
     CrewEarnings: { title: 'Earnings', Component: () => <CrewEarnings /> },
+    CrewStatements: { title: 'Statements', Component: () => <CrewStatements /> },
     CrewCalendar: { title: 'Calendar', Component: () => <CrewCalendar /> },
     CrewOnboarding: { title: 'Account', Component: () => <CrewOnboarding /> },
     CrewGuide: { title: 'Guide', Component: () => <CrewGuide /> },
@@ -33,7 +35,7 @@ export const slice: Slice = {
     CrewSettings: { title: 'Settings', Component: () => <CrewSettings /> }
   },
   links: {
-    '/subcontractor': 'CrewHome', '/subcontractor/jobs': 'CrewJobs', '/subcontractor/jobs/:id': 'CrewJob', '/subcontractor/earnings': 'CrewEarnings', '/subcontractor/calendar': 'CrewCalendar',
+    '/subcontractor': 'CrewHome', '/subcontractor/jobs': 'CrewJobs', '/subcontractor/jobs/:id': 'CrewJob', '/subcontractor/earnings': 'CrewEarnings', '/subcontractor/statements': 'CrewStatements', '/subcontractor/calendar': 'CrewCalendar',
     '/subcontractor/onboarding': 'CrewOnboarding', '/subcontractor/guide': 'CrewGuide', '/subcontractor/site': 'CrewSite', '/subcontractor/site/leads/:id': 'CrewLead'
   }
 };

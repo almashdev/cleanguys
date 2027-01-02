@@ -302,6 +302,11 @@
             {
               "scheme": "https",
               "host": "cleanguys.ca",
+              "path": "/subcontractor/statements"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
               "path": "/subcontractor/calendar"
             },
             {
@@ -613,6 +618,21 @@
               "scheme": "https",
               "host": "cleanguys.ca",
               "path": "/staff/payouts"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
+              "path": "/staff/invoices"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
+              "path": "/staff/statements"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
+              "path": "/staff/expenses"
             },
             {
               "scheme": "https",

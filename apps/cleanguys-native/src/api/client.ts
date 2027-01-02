@@ -22,7 +22,8 @@ export interface Account {
   invoices: Array<{ id: string; number: string; status: string; token: string; amount_cents: number; due_date: string | null; paid_at: string | null; job_number: string | null }>;
   documents: Array<{ id: string; kind: string; subject: string; created_at: string }>;
   updates: Array<{ label: string; at: string; number: string | null }>;
-  series?: Array<{ id: string; number: string; service: string; every_weeks: number; next_on: string; until_on: string | null; status: string; total_cents: number }>;
+  series?: Array<{ id: string; number: string; service: string; every_weeks: number; next_on: string; until_on: string | null; status: string; total_cents: number;
+    billing?: { bill: 'visit' | 'month'; status: string; next_on: string | null; card: { id: string; brand: string | null; last4: string | null } | null } | null }>;
   labels: Labels;
 }
 export interface JobView {
@@ -64,7 +65,7 @@ export interface QuoteView {
 /** What a deposit still asks for: what a gift card or a part payment brought in already is off it, as on the website. */
 export const toPay = (q: Pick<QuoteView, 'deposit_cents' | 'gift_cents' | 'deposit_left_cents'>) => q.deposit_left_cents ?? q.deposit_cents - (q.gift_cents ?? 0);
 export interface InvoiceView {
-  gift_cents?: number; gift_ok?: boolean;
+  gift_cents?: number; gift_ok?: boolean; net_cents?: number | null; tax_cents?: number | null; bill_to?: string | null; note?: string | null; card_offer?: string | null; card_note?: string | null;
   number: string; status: string; kind: string; amount_cents: number; left_cents: number; due_date: string | null; paid_at: string | null; job_number: string | null; service: string; date: string | null; first_name: string | null;
   lines: Array<{ label: string; quantity: number; total_cents: number }>; charges: Array<{ label: string; amount_cents: number; tax_cents: number }>; money: { total_cents: number; paid_cents: number; balance_cents: number };
   tip?: { on: boolean; max_cents: number; choices: Array<{ pct: number; cents: number }> };
@@ -124,7 +125,8 @@ export function makeClientApi(call: Call) {
     signNow: (token: string, b: { signed_name: string; consent: boolean; content: string; strokes?: Array<Array<[number, number]>> }) => pub<{ signed: boolean }>('POST', `/client/sign/${e(token)}`, b),
     pay: (token: string) => pub<PayView>('GET', `/client/pay/${e(token)}`),
     invoice: (token: string) => pub<InvoiceView>('GET', `/client/invoice/${e(token)}`),
-    invoicePay: (token: string, tip: { tip_choice: string; tip_amount: string }) => pub<{ pay_token: string }>('POST', `/client/invoice/${e(token)}/pay`, tip),
+    invoicePdf: (token: string) => pub<{ type: string; name: string; data: string }>('GET', `/client/invoice/${e(token)}/pdf`),
+    invoicePay: (token: string, tip: { tip_choice: string; tip_amount: string; save_card?: boolean }) => pub<{ pay_token: string }>('POST', `/client/invoice/${e(token)}/pay`, tip),
     address: (q: string) => pub<{ items: AddressItem[] }>('GET', `/client/address?q=${e(q)}`),
     call: (token: string) => pub<CallView>('GET', `/client/call/${e(token)}`),
     callBook: (token: string, b: { at: string; phone: string; topic: string }) => pub<Message>('POST', `/client/call/${e(token)}`, b),
@@ -150,6 +152,7 @@ export function makeClientApi(call: Call) {
     notices: () => me<NoticePage>('GET', '/client/notices'),
     saveNotices: (choices: NoticeSave[]) => me<NoticePage>('POST', '/client/notices', { choices }),
     profile: (b: { name: string; phone: string; address: string; city: string; texts_on: boolean; birthday?: string }) => me<Message>('POST', '/client/profile', b),
+    cardOff: (id: string) => me<Message>('POST', '/client/card-off', { id }),
     repeat: (id: string, status: 'active' | 'paused' | 'ended') => me<Message>('POST', '/client/repeat', { id, status }),
     deleteAccount: (confirm: string) => me<Message>('POST', '/client/delete', { confirm }),
     guide: () => me<GuideView>('GET', '/client/guide'),

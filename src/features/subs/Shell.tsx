@@ -4,7 +4,7 @@ import { LookBanner } from '@/features/view-as/Banner';
 import { PortalFrame } from '@/features/portal/PortalFrame';
 
 // The frame of the subcontractor portal: the company's name, the menu, sign out. Big tap targets for a phone on site.
-const MENU: Array<[string, string]> = [['/subcontractor', 'Home'], ['/subcontractor/jobs', 'Jobs'], ['/subcontractor/calendar', 'Calendar'], ['/subcontractor/earnings', 'Earnings'], ['/subcontractor/onboarding', 'Account'], ['/subcontractor/site', 'My site'], ['/subcontractor/guide', 'Guide']];
+const MENU: Array<[string, string]> = [['/subcontractor', 'Home'], ['/subcontractor/jobs', 'Jobs'], ['/subcontractor/calendar', 'Calendar'], ['/subcontractor/earnings', 'Earnings'], ['/subcontractor/statements', 'Statements'], ['/subcontractor/onboarding', 'Account'], ['/subcontractor/site', 'My site'], ['/subcontractor/guide', 'Guide']];
 export function SubShell({ id, name, unread, look, children }: { id: string; name: string; unread: number; /** an Admin is looking at this account */ look: boolean; children: React.ReactNode }) {
   return (
     <PortalFrame portal="Crew portal" home="/subcontractor" who={name} width="narrow" tabs={['/subcontractor', '/subcontractor/jobs', '/subcontractor/calendar', '/subcontractor/earnings']}

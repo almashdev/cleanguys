@@ -125,7 +125,7 @@ export async function payInvoice(_: ClientState, f: FormData): Promise<ClientSta
   if (!TOKEN.test(token)) return { ok: false, message: 'That invoice was not found.' };
   if (await busy('pay', 20)) return { ok: false, message: SLOW };
   let go: string;
-  try { go = await payLink('invoice_pay_begin', token, tipOf(f)); } catch (e) {
+  try { go = await payLink('invoice_pay_begin', token, { ...tipOf(f), ...(f.get('save_card') === 'on' ? { save_card: true } : {}) }); } catch (e) {
     if (e instanceof Refusal && /already paid|was cancelled/.test(e.message)) redirect(`/invoice/${token}`);
     return { ok: false, message: said(e, 'Card payments are not available right now. Try again in a moment, or reply to the invoice email.') }; }
   redirect(go);
@@ -275,6 +275,14 @@ export async function setRepeat(_: ClientState, f: FormData): Promise<ClientStat
   catch (e) { return { ok: false, message: showable(e) }; }
   revalidatePath('/account');
   return { ok: true, message: 'Saved. Our dispatch team was told.' };
+}
+/** The card of a repeat invoice comes off, from the account. Nothing is charged by itself after this. */
+export async function cardOff(_: ClientState, f: FormData): Promise<ClientState> {
+  const email = await mine();
+  if (!email) return { ok: false, message: 'Sign in again to continue.' };
+  try { await server('client_card_off', { email, id: String(f.get('id') ?? '') }); } catch (e) { return { ok: false, message: showable(e) }; }
+  revalidatePath('/account');
+  return { ok: true, message: 'Your card is off. You pay each invoice yourself from now on.' };
 }
 export async function deleteAccount(_: ClientState, f: FormData): Promise<ClientState> {
   const email = await mine();

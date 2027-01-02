@@ -19,6 +19,7 @@ import { hubPost } from './session';
 import { queueManualPayouts, runPayouts } from '@almash/kit/payments';
 import { payDb, payments, paymentsReady, sendAirwallexPayouts } from '@/integrations/payments';
 import { planCharge, renewDue } from '@almash/kit/plans/run';
+import { chargeSavedCards } from './saved-cards';
 import { facts } from './facts';
 import { matchEtransfers } from './etransfers';
 import { runPush } from './push';
@@ -281,6 +282,11 @@ export const JOBS: readonly Job[] = [
   { name: 'season', dailyAt: '10:00', run: () => server('job_season') },
   { name: 'reviews', every: 60, run: () => server('job_reviews') },
   { name: 'company_documents', every: 720, run: () => server('job_company_documents') },
+  // repeat visits (0266): invoices on their day, then saved cards on the due day. Both do nothing until an Admin turns them on
+  { name: 'billing', every: 60, run: () => server('job_billing') },
+  { name: 'card_charges', every: 15, run: () => chargeSavedCards() },
+  { name: 'statements', every: 60, run: () => server('job_statements') },   // drafts for Finance (0267)
+  { name: 'expense_reminder', dailyAt: '09:15', run: () => server('job_expense_reminder') },   // staff receipts, once a month (0268)
   { name: 'ledger', every: 5, run: () => server('job_ledger') },
   { name: 'clock_close', every: 60, run: () => server('job_clock_close') },
   // partner sites (0040): an own domain whose payment failed past its grace, or whose cancelled month ran out, goes back to the free address

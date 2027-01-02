@@ -86,6 +86,14 @@ export const COPY = {
     payoutsTitle: 'Payouts',
     payoutsEmpty: 'No payout yet. Finish a job and its payout shows here.'
   },
+  statements: {
+    title: 'Statements',
+    sub: 'One page a month: what was carried in, each job once, what was paid, and what is carried on.',
+    empty: 'No statement yet. The first one comes after a month with finished jobs, once CleanGuys Finance approved it.',
+    pdf: 'Download PDF',
+    back: 'Back to earnings',
+    open: 'Monthly statements'
+  },
   calendar: {
     title: 'Calendar',
     sub: 'Your hours, your time off and your next two weeks. Offers come only for times you are available, with travel time between jobs.',

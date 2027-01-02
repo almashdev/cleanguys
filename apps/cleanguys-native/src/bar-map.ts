@@ -33,7 +33,7 @@ export const BAR: BarMap = {
   // a partner's own site carries the partner's name: our line is not rung from there
   ...each(['/wl/[host]', '/wl/[host]/quote', '/wl/[host]/privacy', '/wl/[host]/services/[slug]', '/wl/[host]/missing'], { main: ['chat', 'help'] }),
   ...each(['/account', '/account/request', '/account/history', '/account/notifications', '/account/guide', '/account/settings', '/account/jobs/[id]', '/account/documents'], PAGE),
-  ...each(['/subcontractor', '/subcontractor/jobs', '/subcontractor/jobs/[id]', '/subcontractor/earnings', '/subcontractor/calendar', '/subcontractor/onboarding', '/subcontractor/guide', '/subcontractor/site', '/subcontractor/site/leads/[id]'], PAGE),
+  ...each(['/subcontractor', '/subcontractor/jobs', '/subcontractor/jobs/[id]', '/subcontractor/earnings', '/subcontractor/statements', '/subcontractor/calendar', '/subcontractor/onboarding', '/subcontractor/guide', '/subcontractor/site', '/subcontractor/site/leads/[id]'], PAGE),
   ...each(['/fleet', '/fleet/jobs', '/fleet/jobs/[id]', '/fleet/earnings', '/fleet/account'], PAGE),
   ...each(['/investor', '/investor/documents', '/investor/updates'], INVESTOR_PAGE),
   ...each(['/staff-restore', '/staff', '/staff/*', '/admin', '/admin/*'], STAFF_PAGE),

@@ -72,6 +72,7 @@ export const routes: readonly MobileRoute[] = [
   r('GET', '/client/pay/:token', 'public', 60, 'A pay link: what is due and how to pay'),
   r('POST', '/client/pay/:token/sent', 'public', 20, 'Say that the e-Transfer is sent'),
   r('GET', '/client/invoice/:token', 'public', 60, 'An invoice by its private link'),
+  r('GET', '/client/invoice/:token/pdf', 'public', 20, 'The invoice as a PDF'),
   r('POST', '/client/invoice/:token/pay', 'public', 20, 'Start the payment of an invoice'),
   r('GET', '/client/address', 'public', 120, 'Address suggestions while a person types: ?q='),
   r('GET', '/client/call/:token', 'public', 60, 'The page to book, move or cancel a call, by its private link'),
@@ -101,6 +102,7 @@ export const routes: readonly MobileRoute[] = [
   r('POST', '/client/repeat', 'client', 20, 'Pause, start or stop repeat visits'),
   r('POST', '/client/delete', 'client', 3, 'Delete my account'),
   r('GET', '/client/guide', 'client', 60, 'The client guide'),
+  r('POST', '/client/card-off', 'client', 20, 'Take the saved card of repeat invoices off'),
   r('GET', '/client/documents/:id', 'client', 30, 'A signed agreement: a short-lived link to the file')
 ];
 
@@ -374,13 +376,18 @@ async function handle(ctx: MobileCtx): Promise<Response> {
     }
     case 'GET /client/invoice/:token': {
       if (!UUID_TOKEN.test(token) || !(await ours('invoice', token))) return notFound('That invoice');
-      const i = await server('invoice_view', { token });
-      return i ? done(i) : notFound('That invoice');
+      const i = await server<Record<string, unknown> | null>('invoice_view', { token });
+      return i ? done(cardsOff() ? { ...i, card_offer: null } : i) : notFound('That invoice');
+    }
+    case 'GET /client/invoice/:token/pdf': {
+      if (!UUID_TOKEN.test(token) || !(await ours('invoice', token))) return notFound('That invoice');
+      const i = await server<Paper | null>('invoice_paper', { token });
+      return i ? done({ type: 'application/pdf', name: `cleanguys-invoice-${i.number}.pdf`, data: Buffer.from(await paperPdf(i)).toString('base64') }) : notFound('That invoice');
     }
     case 'POST /client/invoice/:token/pay': {
       if (!UUID_TOKEN.test(token) || !(await ours('invoice', token))) return notFound('That invoice');
       if (await busy(req, 'pay', 20)) return slow();
-      return done({ pay_token: await payLink('invoice_pay_begin', token, readTip(body)) });
+      return done({ pay_token: await payLink('invoice_pay_begin', token, { ...readTip(body), ...(o.save_card === true ? { save_card: true } : {}) }) });
     }
     case 'GET /client/address': {
       const q = str(new URL(req.url).searchParams.get('q'), 120);
@@ -518,6 +525,7 @@ async function handle(ctx: MobileCtx): Promise<Response> {
       if (!g) return done({ guide: null });
       return done({ guide: { title: g.title, blurb: g.blurb, site: env.siteOrigin, sections: g.sections.map((s) => ({ slug: s.slug, title: s.title, blurb: s.blurb, blocks: guideBlocks(s.html) })) } });
     }
+    case 'POST /client/card-off': return jobAnswer(ctx, () => server('client_card_off', { email: mine, id: str(o.id, 40) }), 'Your card is off. You pay each invoice yourself from now on.');
     case 'GET /client/documents/:id': {
       if (!UUID_TOKEN.test(id)) return notFound('That document');
       const d = await server<{ storage_key: string; filename: string } | null>('client_document', { email: mine, id });

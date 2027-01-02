@@ -2,6 +2,7 @@ import { choicesFromBody, CREW_NOTICE_COPY } from '@/features/notices/choices';
 import { server, Refusal } from '@/lib/db';
 import { documents } from '@/integrations/esign';
 import { GONE, wentOnTime } from '@/server/files-kept';
+import { paperPdf, type Paper } from '@/server/paper-pdf';
 import { COPY } from '@/features/subs/copy';
 import { AGAIN } from '@/features/agreements/model';
 import { STEP_LABEL } from '@/features/subs/labels';
@@ -44,6 +45,8 @@ export const routes: readonly MobileRoute[] = [
   r('POST', '/crew/jobs/:id/issue', 30, 'Tell Dispatch about a problem'),
   r('POST', '/crew/offers/:id/reply', 30, 'Accept an offer, or decline it with a reason'),
   r('GET', '/crew/earnings', 120, 'Earnings with the words'),
+  r('GET', '/crew/statements', 60, 'The company\'s approved monthly statements with the words'),
+  r('GET', '/crew/statements/:id', 30, 'One monthly statement as a PDF'),
   r('GET', '/crew/calendar', 120, 'Calendar: hours, time off, next two weeks, with the words'),
   r('POST', '/crew/hours', 30, 'Save the working hours and teams'),
   r('POST', '/crew/time-off', 30, 'Add or remove time off'),
@@ -183,7 +186,12 @@ async function handle(ctx: MobileCtx): Promise<Response> {
 
     case 'GET /crew/earnings': {
       const d = await call<{ rows: unknown[]; tips: unknown[]; totals: { waiting: number; sent: number; tips: number } }>('sub_earnings'); const c = COPY.earnings;
-      return done({ ...d, copy: { title: c.title, sub: c.sub, waiting: c.waiting, sent: c.sent, tipsTitle: c.tipsTitle(dollars(d.totals.tips)), tipsEmpty: c.tipsEmpty, payoutsTitle: c.payoutsTitle, payoutsEmpty: c.payoutsEmpty } });
+      return done({ ...d, copy: { title: c.title, sub: c.sub, statements: COPY.statements.open, waiting: c.waiting, sent: c.sent, tipsTitle: c.tipsTitle(dollars(d.totals.tips)), tipsEmpty: c.tipsEmpty, payoutsTitle: c.payoutsTitle, payoutsEmpty: c.payoutsEmpty } });
+    }
+    case 'GET /crew/statements': { const c = COPY.statements; return done({ rows: await call<unknown[]>('sub_statements'), copy: { title: c.title, sub: c.sub, empty: c.empty, pdf: c.pdf } }); }
+    case 'GET /crew/statements/:id': {
+      const s = /^[0-9a-f-]{36}$/.test(ctx.params.id ?? '') ? await call<Paper | null>('sub_statement_paper', { id: ctx.params.id }) : null;
+      return s ? done({ type: 'application/pdf', name: `cleanguys-statement-${s.number}.pdf`, data: Buffer.from(await paperPdf(s)).toString('base64') }) : fail('That statement was not found.', 'not_found', 404);
     }
     case 'GET /crew/calendar': {
       const d = await call<{ custom: boolean }>('sub_calendar'); const c = COPY.calendar;

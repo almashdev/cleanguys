@@ -56,6 +56,14 @@
       "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">Open <b class=\"gd-ui\">Earnings</b>: what is on its way and what was sent, one line per job.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">A finished job&#39;s payout waits for approval. Once approved it is deposited to your bank account after the hold days; you get an email when it is approved and when it is sent.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">3</span><div class=\"gd-t\">A payout waits while a problem or a serious quality concern on that job is open.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">4</span><div class=\"gd-t\">On Monday morning you get one email: the jobs you finished last week, the pay that was approved and the jobs booked for the week.</div></li></ol></div>"
     },
     {
+      "slug": "statements",
+      "kind": "chapter",
+      "title": "Monthly statements",
+      "blurb": "One page a month with every job and payment.",
+      "body_md": "1. Open **Earnings**, then **Monthly statements**. You get an email when a new one is ready.\n2. It starts with what was carried in, lists each finished job, tip and payment once, and ends with what is carried on.\n3. A job the client has not paid CleanGuys for yet says so. It is on your statement all the same.\n4. Press **Download PDF** to keep it. Something not right? Call or write to us.",
+      "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">Open <b class=\"gd-ui\">Earnings</b>, then <b class=\"gd-ui\">Monthly statements</b>. You get an email when a new one is ready.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">It starts with what was carried in, lists each finished job, tip and payment once, and ends with what is carried on.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">3</span><div class=\"gd-t\">A job the client has not paid CleanGuys for yet says so. It is on your statement all the same.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">4</span><div class=\"gd-t\">Press <b class=\"gd-ui\">Download PDF</b> to keep it. Something not right? Call or write to us.</div></li></ol></div>"
+    },
+    {
       "slug": "tips",
       "kind": "chapter",
       "title": "Tips",
