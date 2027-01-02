@@ -252,8 +252,14 @@ test('the Admin pages: every page opens, and a job, an invoice, a crew, an appli
   await page.getByLabel('Write to the crew').fill('Park on the street');
   await page.getByRole('button', { name: 'Send', exact: true }).click();
   await expect(page.getByTestId('desk-messages')).toContainText('Park on the street');
-  await page.locator('#main select[name=status]').selectOption('completed');
-  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  // the crew's steps are put right on the job, with a reason (0272)
+  await page.goto(`/staff/jobs/${s.job('D')}`);
+  await page.getByText('Put a step right', { exact: true }).click();
+  await page.getByLabel('What to change').selectOption('completed');
+  await page.locator('#steps').getByLabel('Why').fill('The crew forgot to press it');
+  await page.getByRole('button', { name: 'Save the step' }).click();
+  await expect(page.getByText('The job is done now. Nobody was told.')).toBeVisible();
+  await opens(page, `/admin/jobs/${s.job('D')}`, `Job ${s.t}-D`);
   await page.getByRole('button', { name: 'Make the invoice' }).click();
   await expect(page.getByText(/^Open invoice/)).toBeVisible();
 

@@ -15,6 +15,7 @@ import { ANYWAY, FixPayment, METHODS, NoTransfer, whichInvoice, type FixPay } fr
 import { DataChecks, type Issue } from './DataCheckPopup';
 import { shortDay, slot } from '../../ui/month';
 import { Ready } from '../../ui/ready';
+import { BOOK_ANYWAY, STEP_WORDS, stepChoices, type Step } from '../../api/steps';
 import type { ReadyLine } from '@almash/kit/ready/model';
 
 // The site's /staff/jobs/[id]: one job for Dispatch, Finance and Sales. Booking and schedule, the subcontractor side,
@@ -37,6 +38,7 @@ interface Job {
   cancel: { fee_cents: number; refund_cents: number; paid_cents: number }; refund_limit_cents: number; manual_limit_cents: number | null;
   to_invoice_cents: number; hand_back_cents: number; over_cents?: number; kept?: Array<{ id: string; cents: number; left_cents: number; note: string; at: string; changed_why: string | null }>; not_emailed: boolean; history: Array<{ summary: string; at: string }>;
   weather: { why: string; summary: string | null; next: string | null } | null;
+  booked_anyway?: { reason: string; by: string | null } | null; steps?: Step[] | null; file_hold?: { id: string; reason: string; by: string | null; at: string } | null;
   ready: ReadyLine[] | null; clash: string | null; free: Array<{ id: string; name: string; why: string | null; next: { date: string; start: string } | null }> | null;
   notes_crew: Array<{ body: string; at: string; by: string | null; crew: boolean }>; clock: Array<{ in: string; out: string | null; minutes: number | null; at_in: boolean; at_out: boolean }>;
   series: { id: string; number: string; every_weeks: number; next_on: string; until_on: string | null; status: string } | null;
@@ -132,20 +134,21 @@ export function StaffJob({ params }: ScreenProps) {
         {where ? <Button kind="quiet" title="Open in maps" onPress={() => Linking.openURL(`https://maps.google.com/?q=${encodeURIComponent(where)}`)} /> : null}
         {j.weather ? <Flag title="Weather on the day">
           <P>{`${upper(j.weather.why)}.${j.weather.summary ? ` ${j.weather.summary}` : ''}`}</P>
-          {ok('dispatch') ? j.weather.next ? day === j.weather.next ? <P>{`${shortDay(day)} is in the form below. Save it to move the job.`}</P> : <Button kind="quiet" title={`Offer another day: ${shortDay(j.weather.next)}`} onPress={() => setDay(j.weather!.next!)} /> : <P>No fine day with this crew free in the forecast yet.</P> : null}
+          {ok('dispatch') ? j.weather.next ? day === j.weather.next ? <P>{`${shortDay(day)} is in the form below. Save it to move the job.`}</P> : <Button kind="quiet" title={`Offer another day: ${shortDay(j.weather.next)}`} onPress={() => setDay(j.weather!.next!)} /> : <P>No fine day with this crew available in the forecast yet.</P> : null}
           <WeatherSource />
         </Flag> : null}
         {['requested', 'quote_accepted', 'scheduled', 'assigned'].includes(j.status) && ok('dispatch') ? <>
           <ActForm key={day} name="scheduleJob" guide="job-schedule" label={j.date ? 'Save the new schedule' : 'Schedule the job'} hidden={{ job_id: j.id }} freeTimes={{ id: j.id }} onDone={done} fields={[
             { k: 'fleet_id', label: 'Crew', type: 'select', init: j.fleet_id ?? '', options: [['', 'Choose a crew'], ...j.crews.map((c) => [c.id, c.name] as const)] },
             { k: 'date', label: 'Date', type: 'date', init: day || (j.date ?? j.preferred_date ?? '') }, { k: 'start', label: 'Arrives from', type: 'time', init: j.start?.slice(0, 5) ?? '' },
-            { k: 'end', label: 'Until', type: 'time', init: j.end?.slice(0, 5) ?? '' }, { k: 'force', label: 'Book anyway', type: 'switch' }, { k: 'tell', label: 'Tell the client by email', type: 'switch', init: true }]} />
-          <P quiet>The client is emailed the crew and the window, gets a reminder the evening before, and the To-do closes itself. A crew that is not free is refused unless you tick Book anyway; a clash alerts Dispatch.</P>
+            { k: 'end', label: 'Until', type: 'time', init: j.end?.slice(0, 5) ?? '' }, ...BOOK_ANYWAY, { k: 'tell', label: 'Tell the client by email', type: 'switch', init: true }]} />
+          <P quiet>The client is emailed the crew and the window, gets a reminder the evening before, and the To-do closes itself. A crew that is not available is refused unless you turn on Book anyway and write why; the reason stays on the job, and a clash alerts Dispatch.</P>
         </> : null}
         {j.clash ? <Note kind="bad">Calendar clash: {j.clash}</Note> : null}
+        {j.booked_anyway ? <P>{`Booked anyway${j.booked_anyway.by ? ` by ${j.booked_anyway.by}` : ''}: ${j.booked_anyway.reason}`}</P> : null}
         {j.free?.length && ok('dispatch', 'sales') ? <>
-          <Button kind="quiet" title={`Who is free (${j.free.filter((c) => !c.why).length} of ${j.free.length} free)`} onPress={() => setShowFree(!showFree)} />
-          {showFree ? j.free.map((c) => <P key={c.id}>{`${c.name}: ${c.why ? `${c.why}${c.next ? `; next free ${longDay(c.next.date)} at ${slot(c.next.start)}` : ''}` : 'free'}`}</P>) : null}
+          <Button kind="quiet" title={`Who is available (${j.free.filter((c) => !c.why).length} of ${j.free.length} available)`} onPress={() => setShowFree(!showFree)} />
+          {showFree ? j.free.map((c) => <P key={c.id}>{`${c.name}: ${c.why ? `${c.why}${c.next ? `; next available ${longDay(c.next.date)} at ${slot(c.next.start)}` : ''}` : 'available'}`}</P>) : null}
         </> : null}
         {j.cancel_reason ? <P>Cancelled by {j.cancelled_by}: {j.cancel_reason}</P> : null}
         {j.lines.map((l, i) => <P key={i}>{`${l.label} · ${dollars(l.total_cents)}`}</P>)}
@@ -165,7 +168,7 @@ export function StaffJob({ params }: ScreenProps) {
             <P>{`${c.kind === 'reschedule' ? `New date: ${longDay(c.new_date)}` : `${c.hours} added hours`} · ${when(c.created_at)}`}</P><Pill value={c.status} />
             {c.note ? <P quiet>{c.note}</P> : null}{c.answer ? <P quiet>Answer: {c.answer}</P> : null}
             {c.status === 'waiting' && ok('dispatch') ? <ActForm name="answerChange" label="Send the answer" hidden={{ id: c.id, job_id: j.id }} onDone={done} fields={[
-              { k: 'answer', label: 'Answer', type: 'select', options: [['approve', 'Approve'], ['decline', 'Decline']] }, { k: 'note', label: 'Note for the client (needed to decline)', max: 500 }]} /> : null}
+              { k: 'answer', label: 'Answer', type: 'select', options: [['approve', 'Approve'], ['decline', 'Decline']] }, { k: 'note', label: 'Note for the client (needed to decline)', max: 500 }, ...(c.kind === 'reschedule' ? BOOK_ANYWAY : [])]} /> : null}
           </View>))}
       </Section>
       <Section title="Money" i={2}>
@@ -206,6 +209,15 @@ export function StaffJob({ params }: ScreenProps) {
           {j.client.person ? <><Go title="Open the conversation" onPress={() => go('StaffInbox', { id: j.client!.person! })} /><Go title="Messages and history" onPress={() => go('StaffHistory', { id: j.client!.person! })} /></> : null}</> : <Empty title="No client record." />}
         {j.alt_contact ? <P>{`Lets the crew in: ${j.alt_contact.name}${j.alt_contact.phone ? `, ${phoneText(j.alt_contact.phone)}` : ''}`}</P> : null}
       </Section>
+      {j.steps ? <Section title="Steps of the day" i={4}>
+        {j.steps.length ? j.steps.map((s) => <View key={s.step}><P>{`${STEP_WORDS[s.step] ?? s.step} · ${when(s.at)}`}</P>{s.by ? <P quiet>{`Put right by ${s.by}: ${s.reason}`}</P> : null}</View>) : <P quiet>The crew has not started yet.</P>}
+        {ok('dispatch') && !['invoiced', 'paid', 'cancelled'].includes(j.status) ? <>
+          <ActForm key={j.status} name="fixStep" label="Put a step right" kind="quiet" hidden={{ job_id: j.id }} onDone={done} fields={[
+            { k: 'to', label: 'What to change', type: 'select', init: '', need: 'what to change', options: [['', 'Choose'], ...stepChoices(j.status, j.steps)] },
+            { k: 'date', label: 'Day it happened (empty: now)', type: 'date' }, { k: 'time', label: 'Time it happened', type: 'time' },
+            { k: 'reason', label: 'Why', max: 300, need: 'why' }, { k: 'tell', label: 'Tell the crew, and the client when it is news', type: 'switch' }]} />
+          <P quiet>Nobody is told unless you turn it on. Taking back done also takes back a crew payout that nobody approved yet; once it is approved, the job stays done.</P></> : null}
+      </Section> : null}
       <Section title="Repeat visits" i={4}>
         {j.series ? <>
           <P>{`${j.series.number}: every ${j.series.every_weeks === 1 ? 'week' : `${j.series.every_weeks} weeks`}, next ${longDay(j.series.next_on)}${j.series.until_on ? `, until ${longDay(j.series.until_on)}` : ''}`}</P><Pill value={j.series.status} />
@@ -227,6 +239,10 @@ export function StaffJob({ params }: ScreenProps) {
         {j.notes_crew.map((x, i) => <View key={i}><P quiet>{`${x.by ?? (x.crew ? 'Crew' : 'Dispatch')} · ${when(x.at)}`}</P><P>{x.body}</P></View>)}
         {ok('dispatch') ? <ActForm name="addJobNote" label="Add the note" kind="quiet" hidden={{ job_id: j.id }} onDone={done} fields={[{ k: 'body', label: 'Note for the crew', type: 'area', max: 2000, need: 'the note' }]} /> : null}
       </Section>
+      {ok('dispatch', 'finance') ? <Section title="Keep the files" i={7}>
+        {j.file_hold ? <P>{`On hold: nothing of this job is deleted. ${j.file_hold.reason} · ${j.file_hold.by ?? 'Staff'} · ${when(j.file_hold.at)}. An Admin ends it on Files kept.`}</P>
+          : <ActForm name="holdFiles" label="Put a hold on the files" kind="quiet" hidden={{ job_id: j.id }} onDone={done} fields={[{ k: 'reason', label: 'Why (a lawyer, an insurer, a case you expect)', max: 300, need: 'why' }]} />}
+      </Section> : null}
       <Section title="To do" i={7}>{j.todos.length ? j.todos.map((t) => <P key={t.id}>{t.done_at ? 'Done: ' : ''}{t.title}</P>) : <Empty title="Nothing open." />}</Section>
       {j.status !== 'cancelled' && ok('dispatch', 'finance') ? (
         <Section title="Fees and their evidence" i={8}>

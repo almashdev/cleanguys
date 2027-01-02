@@ -15,7 +15,7 @@ interface Charge { id: string; label: string; amount_cents: number; tax_cents: n
 interface Pack {
   case: { id: string; number: string; variant: string; reason: string; amount_cents: number | null; due_at: string | null; status: string; notes: string | null; processor_id: string | null };
   letter: string; business: { name: string; legal_name: string; address: string; phone: string; email: string };
-  job: { id: string; job_number: string; status: string; service: string; address: { line1?: string; city?: string; postal?: string } | null; date: string | null; start: string | null; end: string | null; crew: string | null; done_at: string | null };
+  job: { id: string; job_number: string; status: string; service: string; address: { line1?: string; city?: string; postal?: string } | null; date: string | null; start: string | null; end: string | null; crew: string | null; done_at: string | null; done_written_at?: string | null };
   client: { name: string | null; email: string; phone: string | null } | null; request: { number: string; created_at: string; source: string | null; landing: string | null } | null;
   quote: { number: string; total_cents: number; signed_at: string | null; deposit_cents: number; deposit_paid_at: string | null } | null;
   signatures: Array<{ signed_at: string; name: string | null; method: string; ip: string | null; device: string | null; content_sha256: string; subject: string }>;
@@ -40,7 +40,7 @@ function packLines(p: Pack): Array<[string, string[]]> {
       'What was agreed:', ...p.lines.map((l) => `${l.label} · ${l.quantity} · ${dollars(l.total_cents)}`),
       `Earlier jobs for this client: ${p.history.jobs}, paid in full: ${p.history.paid}.`]],
     ['2. The work', [
-      `${j.service} at ${[j.address?.line1, j.address?.city, j.address?.postal].filter(Boolean).join(', ') || 'no address'} on ${j.date ?? 'no date'}${j.crew ? `, by ${j.crew}` : ''}${j.done_at ? `; marked done ${stop(when(j.done_at))}` : '.'} Status: ${j.status.replace(/_/g, ' ')}.`,
+      `${j.service} at ${[j.address?.line1, j.address?.city, j.address?.postal].filter(Boolean).join(', ') || 'no address'} on ${j.date ?? 'no date'}${j.crew ? `, by ${j.crew}` : ''}${j.done_at ? `; done ${j.done_written_at ? `${when(j.done_at)}, written down by staff ${stop(when(j.done_written_at))}` : stop(when(j.done_at))}` : '.'} Status: ${j.status.replace(/_/g, ' ')}.`,
       'Clock record:', ...(p.clock.length ? p.clock.map((t) => `In ${when(t.in)}${t.place_in ? ' (at the place)' : ''} · out ${t.out ? when(t.out) : 'open'}${t.place_out ? ' (at the place)' : ''}${t.minutes ? ` · ${t.minutes} minutes` : ''}`) : ['No clock record.']),
       `Photos (${p.photos.length}):`, ...(p.photos.length ? p.photos.map((x) => `${x.kind} photo, ${when(x.at)}`) : ['No photo on this job.']),
       ...(p.notes.length ? ['Notes:', ...p.notes.map((n) => `${when(n.at)} · ${n.crew ? 'crew' : 'staff'}: ${n.body}`)] : []),

@@ -18,6 +18,7 @@ export const ADMIN_NAV: ReadonlyArray<{ href: string; label: string }> = [
   { href: '/admin/lens', label: 'Lens' },
   { href: '/admin/agents', label: 'Agents' },
   { href: '/admin/settings', label: 'Settings' },
+  { href: '/admin/files', label: 'Files kept' },
   { href: '/admin/payouts', label: 'Payouts to banks' },
   { href: '/admin/staff-access', label: 'Staff access' },
   { href: '/admin/logs', label: 'Logs' },
@@ -30,8 +31,10 @@ export const ADMIN_NAV: ReadonlyArray<{ href: string; label: string }> = [
 export const JOB_STATUSES = ['requested', 'quoted', 'quote_accepted', 'scheduled', 'assigned', 'en_route', 'in_progress', 'completed', 'invoiced', 'paid', 'cancelled'] as const;
 /** The status filters of the Jobs list ('' is All). */
 export const JOB_FILTERS = ['', 'requested', 'scheduled', 'in_progress', 'completed', 'invoiced', 'paid', 'cancelled'] as const;
-/** The statuses an Admin sets by hand; invoiced, paid and cancelled come from the invoice, the payment and the cancellation. */
+/** A job that is still open here; invoiced, paid and cancelled come from the invoice, the payment and the cancellation. */
 export const JOB_WORKING: readonly string[] = JOB_STATUSES.slice(0, 8);
+/** The statuses an Admin can choose for a job. The crew's steps are put right on the job in the staff portal, with a reason (0272). */
+export const jobChoices = (status: string): readonly string[] => { const byHand: readonly string[] = JOB_STATUSES.slice(0, 5); return byHand.includes(status) ? byHand : [status]; };
 
 export const ADMIN_COPY = {
   dashboard: { title: 'Dashboard', sub: 'The jobs, the requests and the money received today and this month.', active: 'Active jobs', pending: 'New requests', completedToday: 'Finished today', revenue: 'Received this month',
@@ -60,6 +63,10 @@ export const ADMIN_COPY = {
   audit: { title: 'Audit log', sub: 'Who did what. Entries cannot be changed or removed.', people: 'People', everyone: 'Everyone', ended: 'ended', lastSignIn: 'last sign-in',
     latest: 'latest entries', empty: 'Nothing recorded yet.' },
   replyChannels: { title: 'Reply channels', sub: 'Every message gets a reply within its window. A late one opens a To do.' },
+  files: { title: 'Files kept', sub: 'How long photos and documents are kept, and what would be deleted after that.', on: 'Deleting is on', off: 'Deleting is off', turnOn: 'Delete these files, and later ones on time', turnOff: 'Stop deleting',
+    switchNote: 'Deleted files cannot be brought back. Look at the list below first. A new keep time turns this off again, so you always see the new list before anything goes.',
+    kinds: 'Keep times', save: 'Save', never: 'Signed agreements, invoices, receipts, company documents and the books are never deleted here.', would: 'Would be deleted', wouldEmpty: 'No file is past its time.', since: 'past its time since', job: 'job', first: 'The 100 oldest are shown.',
+    stays: 'Past their time, but kept', staysEmpty: 'Nothing is kept for an open matter.', holds: 'Legal holds', holdsEmpty: 'No job is on hold. Staff put a hold on from the job page.', end: 'End the hold', endWhy: 'Why it ends' },
   lens: { title: 'Lens', sub: 'Where people click, where they get stuck and how far they read on the public pages. Watch a live visitor\'s page.' },
   logs: { title: 'Logs', undelivered: 'Emails that do not arrive', undeliveredEmpty: 'Every address we wrote to works.', bounced: 'came back', complained: 'marked as spam', allow: 'Allow again', sub: 'What the site did by itself, newest first.', emails: 'Emails', emailsEmpty: 'No email has been queued yet.', tasks: 'Scheduled tasks',
     tasksEmpty: 'No task has run yet. Jobs start within a minute of the server.', checks: 'Site checks', checksEmpty: 'No check has run yet.', errors: 'Page errors',
@@ -70,7 +77,7 @@ export const ADMIN_COPY = {
     byHand: 'No verified bank account: paid by hand', failed: 'Payouts that did not go', release: 'Release', cancel: 'Cancel', why: 'Why' },
   settings: { title: 'Settings', sub: 'Changes apply at once and are recorded in the audit log.', save: 'Save', on: 'On', off: 'Off', legal: 'Terms and privacy', approve: 'Approve',
     draft: 'draft, waiting for approval', approved: 'approved',
-    sections: { business: 'Business', email: 'Email', leads: 'Leads and follow-up', security: 'Limits', visitors: 'Visitors', services: 'Services and prices', search: 'Search pages', careers: 'Careers', privacy: 'Privacy', reviews: 'Reviews', rewards: 'Rewards', referral: 'Refer a friend', season: 'Seasonal reminders', gift_cards: 'Gift cards', problems: 'Problems after a job', social: 'Social plan', weather: 'Weather', referrals: 'Referral partners',
+    sections: { business: 'Business', email: 'Email', files: 'Files kept', leads: 'Leads and follow-up', security: 'Limits', visitors: 'Visitors', services: 'Services and prices', search: 'Search pages', careers: 'Careers', privacy: 'Privacy', reviews: 'Reviews', rewards: 'Rewards', referral: 'Refer a friend', season: 'Seasonal reminders', gift_cards: 'Gift cards', problems: 'Problems after a job', social: 'Social plan', weather: 'Weather', referrals: 'Referral partners',
       accounting: 'Accounting', disputes: 'Disputes', fees: 'Fees', games: 'Prize games', listings: 'Listings', partner_sites: 'Partner sites', payments: 'Payments', quotes: 'Quotes', scheduling: 'Scheduling', staff: 'Staff', subcontractors: 'Subcontractors', texts: 'Texts', tips: 'Tips' } as Record<string, string> },
   sites: { title: 'Partner sites', notReady: 'Sites can go live once the address root is set in Settings. Until then companies can build their site as a draft.',
     floors: 'Minimum prices (before tax)', floorsSub: 'A partner site cannot sell a service below its minimum, and a service with no minimum cannot be sold on partner sites at all.',

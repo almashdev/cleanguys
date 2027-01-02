@@ -24,6 +24,7 @@ import { runGlance } from './glance';
 import { gscSync } from '@/integrations/search';
 import { sitemapUrls } from './sitemap';
 import { sweepQuoteUploads } from './quote-photos';
+import { sweepKeptFiles } from './files-kept';
 import { runGreetings, type GreetingRow } from '@almash/kit/greetings/model';
 
 // The minute tick: one endpoint the server's scheduler calls every minute. Each job says how often it runs; one
@@ -231,6 +232,9 @@ export const JOBS: readonly Job[] = [
   { name: 'crew_steps', every: 60, run: () => server('crew_steps_tick') },   // companies that join (0182): the reminders and the To dos that follow them
   // near the start of a job (0162): not ready, a crew that has not started, somebody at the door
   { name: 'job_start_watch', every: 1, run: () => server('job_start_watch') },
+  // the day is over and a job was not marked done (0272); private files past their keep time, none while the switch is off (0273)
+  { name: 'job_unfinished', every: 15, run: () => server('job_unfinished_watch') },
+  { name: 'files_kept', every: 60, run: sweepKeptFiles },
   { name: 'photo_watch', every: 60, run: () => server('job_photo_watch') },
   // a service with no price can be asked for, not booked: one To do for an Admin (0219)
   { name: 'kind_watch', every: 60, run: () => server('job_kind_watch') },

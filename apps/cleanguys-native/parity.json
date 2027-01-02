@@ -17,6 +17,7 @@
   "/admin/audit": "AdminAudit",
   "/admin/customers": "AdminCustomers",
   "/admin/deck": "AdminDeck",
+  "/admin/files": "AdminFiles",
   "/admin/financials": "AdminFinancials",
   "/admin/fleets": "AdminFleets",
   "/admin/investors": "AdminInvestors",

@@ -867,6 +867,11 @@
             {
               "scheme": "https",
               "host": "cleanguys.ca",
+              "path": "/admin/files"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
               "path": "/admin/lens"
             },
             {

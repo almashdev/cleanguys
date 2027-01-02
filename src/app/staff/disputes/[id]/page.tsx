@@ -14,7 +14,7 @@ interface Charge { id: string; label: string; amount_cents: number; tax_cents: n
 interface Pack {
   case: { id: string; number: string; variant: string; reason: string; amount_cents: number | null; due_at: string | null; status: string; notes: string | null; processor_id: string | null };
   letter: string; business: { name: string; legal_name: string; address: string; phone: string; email: string };
-  job: { id: string; job_number: string; status: string; service: string; address: { line1?: string; city?: string; postal?: string } | null; date: string | null; start: string | null; end: string | null; crew: string | null; done_at: string | null };
+  job: { id: string; job_number: string; status: string; service: string; address: { line1?: string; city?: string; postal?: string } | null; date: string | null; start: string | null; end: string | null; crew: string | null; done_at: string | null; done_written_at?: string | null };
   client: { name: string | null; email: string; phone: string | null } | null; request: { number: string; created_at: string; source: string | null; landing: string | null } | null;
   quote: { number: string; total_cents: number; signed_at: string | null; deposit_cents: number; deposit_paid_at: string | null } | null;
   signatures: Array<{ signed_at: string; name: string | null; method: string; ip: string | null; device: string | null; content_sha256: string; subject: string }>;
@@ -65,7 +65,7 @@ export default async function DisputePage({ params }: { params: Promise<{ id: st
           <p className="mt-2 text-sm">Earlier jobs for this client: {p.history.jobs}, paid in full: {p.history.paid}.</p>
         </Card>
         <Card title="2. The work">
-          <p className="text-sm">{j.service} at {[j.address?.line1, j.address?.city, j.address?.postal].filter(Boolean).join(', ') || 'no address'} on {j.date ?? 'no date'}{j.crew ? `, by ${j.crew}` : ''}{j.done_at ? `; marked done ${stop(when(j.done_at))}` : '.'} Status: {j.status.replace(/_/g, ' ')}.</p>
+          <p className="text-sm">{j.service} at {[j.address?.line1, j.address?.city, j.address?.postal].filter(Boolean).join(', ') || 'no address'} on {j.date ?? 'no date'}{j.crew ? `, by ${j.crew}` : ''}{j.done_at ? `; done ${j.done_written_at ? `${when(j.done_at)}, written down by staff ${stop(when(j.done_written_at))}` : stop(when(j.done_at))}` : '.'} Status: {j.status.replace(/_/g, ' ')}.</p>
           <H>Clock record</H>
           {p.clock.length ? <ul className="mt-1 space-y-1 text-sm">{p.clock.map((t, i) => <li key={i}>In {when(t.in)}{t.place_in ? ' (at the place)' : ''} · out {t.out ? when(t.out) : 'open'}{t.place_out ? ' (at the place)' : ''}{t.minutes ? ` · ${t.minutes} minutes` : ''}</li>)}</ul> : <Empty>No clock record.</Empty>}
           <H>Photos ({p.photos.length})</H>

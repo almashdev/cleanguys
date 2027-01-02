@@ -1,4 +1,5 @@
 'use server';
+import { stepSaid } from '@/features/staff/steps';
 import { revalidatePath } from 'next/cache';
 import { socialDecideInput } from '@almash/kit/social/model';
 import { door, Refusal, showable, type DoorCall } from '@/lib/db';
@@ -122,10 +123,10 @@ export async function reopenQuote(_: ActionState, f: FormData) { return act('sta
 export async function bookQuoteNow(_: ActionState, f: FormData) { return act('staff_do', 'quote_book_now', { id: id(f), reason: str(f, 'reason'), date: str(f, 'date') }, 'Booked. The job is on the Dispatch list.', [...quotePaths(f), '/staff/jobs']); }
 
 const jobPaths = (f: FormData) => ['/staff/jobs', `/staff/jobs/${str(f, 'job_id') || id(f)}`, '/staff/approvals', '/staff/payments'];
-/** A crew that is not free: the nearest free times and the other crews free then, to choose from. */
+/** A crew that is not available: the nearest available times and the other crews available then, to choose from. */
 export async function scheduleJob(_: ActionState, f: FormData): Promise<ActionState> {
   const p = { id: str(f, 'job_id'), fleet_id: str(f, 'fleet_id'), date: str(f, 'date'), start: str(f, 'start'), end: str(f, 'end') };
-  const said = await act('staff_do', 'job_schedule', { ...p, force: f.get('force') === 'on', tell: tell(f) }, tell(f) ? 'Scheduled. The client and the company have the date by email.' : 'Scheduled. The company has the date by email; the client was not emailed.', [...jobPaths(f), '/staff/schedule']);
+  const said = await act('staff_do', 'job_schedule', { ...p, force: f.get('force') === 'on', force_reason: str(f, 'force_reason'), tell: tell(f) }, tell(f) ? 'Scheduled. The client and the company have the date by email.' : 'Scheduled. The company has the date by email; the client was not emailed.', [...jobPaths(f), '/staff/schedule']);
   return said.ok ? said : { ...said, choices: await freeTimes(p) };
 }
 export async function repeatJob(_: ActionState, f: FormData) { return act('staff_do', 'series_make', { id: str(f, 'job_id'), every_weeks: str(f, 'every_weeks'), until: str(f, 'until') }, 'The job repeats. The client was emailed; each visit is made ahead of time.', [...jobPaths(f), '/staff/schedule']); }
@@ -156,7 +157,20 @@ export async function tellJob(_: ActionState, f: FormData) { return act('staff_d
 export async function keepCredit(_: ActionState, f: FormData) { return money('staff_do', 'paid_over_keep', { job_id: str(f, 'job_id'), amount: str(f, 'amount'), note: str(f, 'note') }, 'Recorded as credit. It shows on this job.', jobPaths(f)); }
 export async function endCredit(_: ActionState, f: FormData) { return money('staff_do', 'paid_over_keep_end', { job_id: str(f, 'job_id'), id: str(f, 'id'), note: str(f, 'note') }, 'The credit ended. What is still too much is a To do again.', jobPaths(f)); }
 export async function gaveBack(_: ActionState, f: FormData) { return money('staff_do', 'refund_hand_done', { job_id: str(f, 'job_id'), amount: str(f, 'amount') }, 'Recorded. The client has a receipt by email.', jobPaths(f)); }
-export async function answerChange(_: ActionState, f: FormData) { return act('staff_do', 'job_change_decide', { id: id(f), approve: str(f, 'answer') === 'approve', answer: str(f, 'note') }, 'Answered. The client was emailed.', jobPaths(f)); }
+export async function answerChange(_: ActionState, f: FormData) { return act('staff_do', 'job_change_decide', { id: id(f), approve: str(f, 'answer') === 'approve', answer: str(f, 'note'), force: f.get('force') === 'on', force_reason: str(f, 'force_reason') }, 'Answered. The client was emailed.', jobPaths(f)); }
+/** A step of the crew put right (0272): nobody is told unless the box is ticked. */
+export async function fixStep(_: ActionState, f: FormData): Promise<ActionState> {
+  const s = await staff();
+  if (!s) return { ok: false, message: 'Your session has ended. Sign in again.' };
+  try {
+    const r = await door(s, 'staff_do', 'job_step_fix', { id: str(f, 'job_id'), to: str(f, 'to'), at: str(f, 'at'), reason: str(f, 'reason'), tell: tell(f) });
+    for (const path of [...jobPaths(f), '/staff/payouts']) revalidatePath(path);
+    return { ok: true, message: stepSaid(r) };
+  } catch (e) { return { ok: false, message: showable(e) }; }
+}
+export async function holdFiles(_: ActionState, f: FormData) { return act('staff_do', 'file_hold', { job_id: str(f, 'job_id'), reason: str(f, 'reason') }, 'On hold. The files of this job stay until an Admin ends it.', [...jobPaths(f), '/admin/files']); }
+export async function endFileHold(_: ActionState, f: FormData) { return act('admin_do', 'file_hold_end', { id: id(f), reason: str(f, 'reason') }, 'The hold is over. The files follow their keep time again.', [`/staff/jobs/${str(f, 'job_id')}`, '/admin/files']); }
+export async function switchFiles(_: ActionState, f: FormData) { return act('admin_do', 'files_switch', { on: str(f, 'on') === 'true', seen: str(f, 'seen') }, str(f, 'on') === 'true' ? 'On. Files past their keep time go in the next hours.' : 'Off. Nothing is deleted.', ['/admin/files', '/admin/settings']); }
 export async function proposeDate(_: ActionState, f: FormData) { return act('staff_do', 'job_date_propose', { job_id: str(f, 'job_id'), date: str(f, 'new_date'), note: str(f, 'note') }, 'Sent. The client answers from the email. The booked day stays until they say yes.', jobPaths(f)); }
 export async function withdrawDate(_: ActionState, f: FormData) { return act('staff_do', 'job_date_withdraw', { job_id: str(f, 'job_id') }, 'Taken back. The booked day stays.', jobPaths(f)); }
 export async function cancelJobStaff(_: ActionState, f: FormData) { return act('staff_do', 'job_cancel', { id: str(f, 'job_id'), reason: str(f, 'reason') }, 'Cancelled. The client was told and any refund is on Approvals.', jobPaths(f)); }
