@@ -7,7 +7,7 @@ import { space } from '@almash/kit/native-app/theme';
 import { dollars, longDay } from '../../api/staff';
 import type { ScreenProps } from '../../slice';
 import { useGo } from '../../nav';
-import { ActForm, Facts, FilePhoto, Go, Page, Pill, Section, useMe, useRead, when } from './parts';
+import { ActForm, type F, Facts, FilePhoto, Go, Page, Pill, Section, useMe, useRead, when } from './parts';
 import { DataChecks, type Issue } from './DataCheckPopup';
 import { FIRST_WORDS, FLAG_KINDS, SEVERITY, STATUS_WORDS, STEP_LABEL, docLabel } from './labels';
 import { shortDay } from '../../ui/month';
@@ -23,6 +23,8 @@ interface Sub {
   ratings: Array<{ stars: number; by: string; note: string | null; job_number: string | null; created_at: string }>;
   flags: Array<{ id: string; kind: string; severity: string; note: string; status: string; answer: string | null; created_at: string; job_number: string | null; raised_by: string }>;
   payouts: Array<{ id: string; job_number: string; payout_cents: number; status: string; created_at: string }>;
+  agreement_version?: number | null; agreement_current?: number | null; sign_again_by?: string | null;
+  pay_terms?: { title: string; save: string; hint: string; before_title: string; lines: string[]; set_at: string | null; set_by: string | null; note: string | null; before: Array<{ words: string[]; at: string; by: string | null }>; fields: F[] | null } | null;
   data_checks: Issue[]; source: string | null; source_campaign: string | null; referred_by: string | null; first_choice?: boolean; track?: Track | null;
 }
 
@@ -90,10 +92,17 @@ export function StaffSub({ params }: ScreenProps) {
           ['Legal name', s.legal_name ?? 'not given'], ['Business number', s.business_number ?? 'not given'], ['Contact', `${s.contact_name ?? ''} · ${s.email} · ${s.phone ? phoneText(s.phone) : ''}`],
           ['Address', [s.address, s.city, s.postal].filter(Boolean).join(', ') || 'not given'], ['Services', s.services.join(', ')], ['Areas', s.areas.join(', ')],
           ...(s.years != null ? [['Years in business', String(s.years)] as [string, string]] : []), ...(s.crew_size ? [['Crew size', String(s.crew_size)] as [string, string]] : []),
-          ...(s.about ? [['About', s.about] as [string, string]] : []), ['Agreement', s.agreement_signed_at ? `signed ${when(s.agreement_signed_at)}` : 'not signed']]} />
+          ...(s.about ? [['About', s.about] as [string, string]] : []), ['Agreement', s.agreement_signed_at ? `signed ${when(s.agreement_signed_at)}${s.agreement_version ? `, version ${s.agreement_version}` : ''}${s.sign_again_by ? `. Asked to sign version ${s.agreement_current} by ${longDay(s.sign_again_by)}` : ''}` : 'not signed']]} />
         <Button kind="quiet" title={`Email ${s.email}`} onPress={() => Linking.openURL(`mailto:${s.email}`)} />
         {s.phone ? <Button kind="quiet" title={`Call ${phoneText(s.phone)}`} onPress={() => Linking.openURL(`tel:${s.phone}`)} /> : null}
       </Section>
+      {s.pay_terms && !['declined', 'suspended'].includes(s.status) ? (
+        <Section title={s.pay_terms.title} i={7}>
+          {s.pay_terms.lines.map((w) => <P key={w}>{w}</P>)}
+          {s.pay_terms.set_at ? <P quiet>{`Set ${when(s.pay_terms.set_at)}${s.pay_terms.set_by ? ` by ${s.pay_terms.set_by}` : ''}.${s.pay_terms.note ? ` ${s.pay_terms.note}` : ''}`}</P> : null}
+          {s.pay_terms.fields ? <><P quiet>{s.pay_terms.hint}</P><ActForm name="savePayTerms" label={s.pay_terms.save} kind="quiet" hidden={{ id: s.id }} onDone={done} fields={s.pay_terms.fields} /></> : null}
+          {s.pay_terms.before.length ? <><P>{s.pay_terms.before_title}</P>{s.pay_terms.before.map((b) => <P key={b.at} quiet>{`${when(b.at)}${b.by ? `, ${b.by}` : ''}: ${b.words.join(' ')}`}</P>)}</> : null}
+        </Section>) : null}
       <Section title="Payouts" i={7}>{s.payouts.length === 0 ? <Empty title="No payout yet." /> : s.payouts.map((p) => <P key={p.id}>{`${p.job_number} · ${dollars(p.payout_cents)} · ${p.status.replace(/_/g, ' ')}`}</P>)}</Section>
       {dispatch && ['active', 'paused', 'onboarding', 'suspended'].includes(s.status) ? (
         <Section title="Pause or resume" i={8}>

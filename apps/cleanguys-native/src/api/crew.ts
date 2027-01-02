@@ -23,7 +23,7 @@ export interface Dashboard {
   company: Company; steps: Record<string, boolean>; offers: Array<JobRow & { offer_id: string; mode: string; offer_payout_cents: number; expires_at: string }>; today: JobRow[]; upcoming: JobRow[];
   notices: Notice[]; unread: number; checks: Issue[]; copy: Record<string, string | null>;
 }
-export interface Account { company: Company; steps: Record<string, boolean>; documents: Doc[]; options: Options; bank: { holder: string; last4: string; verified: boolean } | null; step_labels: Record<string, string>; approved: boolean; copy: Record<string, string> }
+export interface Account { company: Company; /** What the company is paid, in words; a site from before pay terms sends none. */ pay_terms?: { words: string[] } | null; steps: Record<string, boolean>; documents: Doc[]; options: Options; bank: { holder: string; last4: string; verified: boolean } | null; step_labels: Record<string, string>; approved: boolean; copy: Record<string, string> }
 export interface JobsPage { open: JobRow[]; done: JobRow[]; copy: Record<string, string> }
 export interface JobDetail {
   id: string; job_number: string; status: string; service: string; city: string | null; area?: string | null; date: string | null; start: string | null; end: string | null; payout_cents: number | null; site: boolean; mine: boolean;

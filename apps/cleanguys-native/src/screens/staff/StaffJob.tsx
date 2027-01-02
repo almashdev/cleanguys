@@ -47,7 +47,7 @@ interface Job {
 }
 interface Subs {
   default_payout_cents: number; net_cents: number; margin_pct: number; payout_cents: number | null;
-  matching: Array<{ id: string; name: string; rating: number | null; review_count: number | null; open_flags: number }>;
+  matching: Array<{ id: string; name: string; payout_cents?: number; rating: number | null; review_count: number | null; open_flags: number }>;
   offers: Array<{ id: string; company: string; mode: string; status: string; payout_cents: number; expires_at: string; reason: string | null; created_at: string }>;
   issues: Array<{ id: string; company: string; kind: string; body: string; status: string; answer: string | null; created_at: string }>;
   photos: Array<{ kind: string; key: string }>; rating: { stars: number; note: string | null } | null; client_rating: { stars: number; note: string | null } | null;
@@ -67,9 +67,9 @@ function JobSubs({ job, dispatch, reload }: { job: Job; dispatch: boolean; reloa
       {job.site ? <P quiet>Booked on the company's own partner site: the job is theirs. CleanGuys keeps the platform fee from the payout.</P> : null}
       {offerable && dispatch ? <>
         <P quiet>{`Price before tax ${dollars(s.net_cents)}. Standard payout ${dollars(s.default_payout_cents)} (CleanGuys keeps ${s.margin_pct} percent). ${s.matching.length} active compan${s.matching.length === 1 ? 'y does' : 'ies do'} this service in this area.`}</P>
-        <ActForm name="offerJob" label="Offer to every matching company" hidden={{ job_id: job.id, mode: 'first_come' }} onDone={done} fields={[{ k: 'payout', label: 'Payout ($, empty for the standard)', type: 'money' }]} />
+        <ActForm name="offerJob" label="Offer to every matching company" hidden={{ job_id: job.id, mode: 'first_come' }} onDone={done} fields={[{ k: 'payout', label: 'Payout ($, empty for its own pay terms)', type: 'money' }]} />
         <ActForm name="offerJob" label="Offer to this company only" kind="quiet" hidden={{ job_id: job.id, mode: 'assigned' }} onDone={done} fields={[
-          { k: 'fleet_id', label: 'Company', type: 'select', need: 'the company', options: [['', 'Choose a company'], ...s.matching.map((m) => [m.id, `${m.name}${m.rating ? `, ${Number(m.rating).toFixed(1)} of 5` : ''}${m.open_flags ? `, ${m.open_flags} flags` : ''}`] as const)] },
+          { k: 'fleet_id', label: 'Company', type: 'select', need: 'the company', options: [['', 'Choose a company'], ...s.matching.map((m) => [m.id, `${m.name}${m.payout_cents ? `, ${dollars(m.payout_cents)}` : ''}${m.rating ? `, ${Number(m.rating).toFixed(1)} of 5` : ''}${m.open_flags ? `, ${m.open_flags} flags` : ''}`] as const)] },
           { k: 'payout', label: 'Payout ($)', type: 'money' }]} />
       </> : null}
       {s.offers.length ? <><P>Offers</P>{s.offers.map((o) => <P key={o.id} quiet>{[o.company, o.mode === 'assigned' ? 'assigned' : 'first come', dollars(o.payout_cents), o.status.replace(/_/g, ' '), o.status === 'open' ? `until ${when(o.expires_at)}` : null, o.reason].filter(Boolean).join(' · ')}</P>)}</> : null}

@@ -12,6 +12,7 @@ import { sendRefund } from '@/server/refund';
 import { documents } from '@/integrations/esign';
 import { ledgerCsv, ledgerTables, VIEWS } from '@/features/staff/ledger';
 import { declinedWords } from '@/features/client/labels';
+import { COMMISSION, PAY, payForApp, payParams, type Commission, type PayTerms } from '@/features/subs/program';
 import { dollars } from '@/lib/money';
 import { rateHit, rateKeyOf } from '@/server/request';
 import { bearerToken, readSignIn, type MobileRoute } from '../contract';
@@ -243,6 +244,7 @@ export const ACTS: Record<string, Act> = {
   setSeries: a('staff_do', 'series_status', (p) => ({ id: v(p, 'id'), status: str(p, 'status'), reason: str(p, 'reason') }), 'Saved.'),
   recordTip: a('staff_do', 'tip_record', (p) => ({ job_id: str(p, 'job_id'), amount: str(p, 'amount'), method: str(p, 'method'), note: str(p, 'note') }), 'Tip recorded and split.'),
   markTipsPaid: a('staff_do', 'tip_staff_paid', (p) => ({ staff_id: str(p, 'staff_id') }), 'Marked as paid with pay.'),
+  markCommissionPaid: a('staff_do', 'commission_paid', (p) => ({ staff_id: str(p, 'staff_id', 40) }), COMMISSION.paid),
   overrideTip: a('admin_do', 'tip_override', (p) => ({ id: v(p, 'id'), shares: [
     ...(str(p, 'crew') && Number(str(p, 'crew')) > 0 ? [{ kind: 'crew', fleet_id: str(p, 'crew_id'), amount: str(p, 'crew') }] : []),
     ...(str(p, 'sales') && Number(str(p, 'sales')) > 0 ? [{ kind: 'sales', staff_id: str(p, 'sales_id'), amount: str(p, 'sales') }] : []),
@@ -296,6 +298,7 @@ export const ACTS: Record<string, Act> = {
   reviewDocument: a('staff_do', 'sub_document_review', (p) => ({ id: v(p, 'id', 40), approve: v(p, 'decision') === 'approve', note: v(p, 'note', 500) }), (p) => (v(p, 'decision') === 'approve' ? 'Approved.' : 'Sent back with your note.')),
   setSubStatus: a('staff_do', 'sub_status', (p) => ({ id: v(p, 'id', 40), status: v(p, 'status', 20), reason: v(p, 'reason', 300) }), 'Saved. The company is told.'),
   firstCrew: a('admin_do', 'crew_first', (p) => ({ id: v(p, 'id', 40), on: v(p, 'on', 5) === 'true' }), (p) => (v(p, 'on', 5) === 'true' ? 'Saved. It gets each new job it can do.' : 'Saved. Dispatch offer new jobs by hand again.')),
+  savePayTerms: a('admin_do', 'sub_pay_terms_set', (p) => payParams((k, n) => (p[k] === true ? 'true' : v(p, k, n))), PAY.saved),
   nudgeCrew: a('staff_do', 'crew_step_nudge', (p) => ({ id: v(p, 'id', 40) }), 'Reminder sent.'),
   offerJob: a('staff_do', 'job_offer', (p) => ({ id: v(p, 'job_id', 40), mode: v(p, 'mode', 20), payout: v(p, 'payout', 20), fleet_ids: v(p, 'mode', 20) === 'assigned' && v(p, 'fleet_id', 40) ? [v(p, 'fleet_id', 40)] : [] }),
     (p) => (v(p, 'mode', 20) === 'assigned' ? 'Offered to that company. It is told by email, and by text when the job is soon.' : 'Offered to every matching company. The first to accept takes it.')),
@@ -492,6 +495,9 @@ export const mobileModule: MobileModule = {
       const d = await door<unknown>(me, spec.call, spec.name as DoorNames[typeof spec.call], p);
       // the Accounting tables are the site's own (features/staff/ledger), so the app shows what the page shows
       if (name === 'accounting' && d && typeof d === 'object') return done({ ...(d as object), tables: ledgerTables(d as Record<string, unknown>), csv: ledgerCsv(ledgerTables(d as Record<string, unknown>, true)), views: VIEWS });
+      // pay terms and commission in the words of the page (features/subs/program), and for an Admin the fields of the form
+      if (name === 'sub' && d) { const x = d as { pay_terms?: PayTerms | null }; return done({ ...x, pay_terms: x.pay_terms ? payForApp(x.pay_terms, me.role === 'admin') : null }); }
+      if (name === 'tips' && d) { const c = (d as { commission?: Commission }).commission; return done({ ...(d as object), commission: c && (c.on || c.mine.length || c.all?.length) ? { ...c, copy: { mine: COMMISSION.mine, owed: COMMISSION.owed, all: COMMISSION.all, none: COMMISSION.none }, mine: c.mine.map((r) => ({ ...r, state: COMMISSION.state(r) })), all: c.all?.map((r) => ({ ...r, state: COMMISSION.state(r) })) ?? null } : null }); }
       return done(d);
     });
     if (route === R.act) return staffDoor(ctx, (me) => act(me, v(obj(body), 'name', 40), obj(body).params));

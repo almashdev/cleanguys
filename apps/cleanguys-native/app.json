@@ -852,6 +852,11 @@
             {
               "scheme": "https",
               "host": "cleanguys.ca",
+              "path": "/admin/agreements"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
               "path": "/admin/staff-access"
             },
             {
