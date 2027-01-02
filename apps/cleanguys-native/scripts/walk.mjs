@@ -295,6 +295,15 @@ const FLOWS = {
     await t.goto(`http://127.0.0.1:${STATIC}/subcontractor/jobs/${ids.offer}`); await press(t, 'Accept the job'); await says(t, 'Where and when');
     await t.goto(`http://127.0.0.1:${STATIC}/subcontractor/jobs/${ids.today}`); await press(t, 'On my way'); await says(t, 'En route');
   }],
+  'an app store reviewer opens the made-up company with a code and works its day': ['visitor', async (t) => {
+    const code = 'WALKWALK2345'; sh('psql', ['-X', '-q', DB, '-c', `insert into app.crew_demo_code (code_sha256, made_by) select encode(sha256('${code}'), 'hex'), id from app.staff limit 1`]);
+    const shot = (n) => t.screenshot({ path: path.join(OUT, `reviewer-${n}.jpg`), type: 'jpeg', quality: 80 });
+    await t.getByRole('tab', { name: 'Sign in' }).click(); await t.getByText('Crew company', { exact: true }).locator('visible=true').first().click(); await press(t, 'I have a code'); await shot('code'); await t.getByLabel('Code').locator('visible=true').fill('WRONGWRONG22'); await press(t, 'Sign in'); await says(t, /does not open anything/);
+    await t.getByLabel('Code').locator('visible=true').fill('walk walk-2345'); await press(t, 'Sign in'); await says(t, /Example Exterior/); await shot('home');
+    const at = (p) => t.goto(`http://127.0.0.1:${STATIC}/subcontractor${p}`), job = (n) => `/jobs/de300000-0000-4000-8000-00000000000${n}`;
+    await at(job(3)); await press(t, 'Accept the job'); await says(t, 'Where and when'); await at(job(1)); await press(t, 'On my way'); await says(t, 'En route'); await shot('job');
+    for (const p of ['/jobs', '/earnings', '/statements', '/calendar', '/onboarding', '/site', '/guide']) { await at(p); await t.waitForTimeout(1500); if (await t.getByText(/did not open|could not load|went wrong/i).locator('visible=true').count()) throw new Error(`${p} did not open`); await shot(p.slice(1)); }
+  }],
   'a crew chooses its working hours from a list, and the day a paper expires a year away from a calendar': ['crew', async (t) => {
     await t.goto(`http://127.0.0.1:${STATIC}/subcontractor/calendar`); await t.getByRole('button', { name: /^Monday from/ }).locator('visible=true').first().click(); await t.getByText('7:30 a.m.', { exact: true }).locator('visible=true').last().click(); await press(t, 'Save the hours'); await t.waitForTimeout(1500);
     await t.goto(`http://127.0.0.1:${STATIC}/subcontractor/calendar`); await t.getByRole('button', { name: /^Monday from.*7:30/ }).locator('visible=true').first().waitFor({ timeout: 10000 });

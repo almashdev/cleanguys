@@ -1,4 +1,4 @@
--- 0278_five_agents: five agents with a name in place of four, the Admin desk with Dispatch, a new customer service agent and a new Growth agent (platform REQ-162, REQ-145, REQ-050). See docs/changes/2027-01-02-0278_five_agents.md.
+-- 0282_five_agents: five agents with a name in place of four, the Admin desk with Dispatch, a new customer service agent and a new Growth agent (platform REQ-162, REQ-145, REQ-050). See docs/changes/2027-01-02-0282_five_agents.md.
 -- The parts of the kit are copied as they are, in the order of its src/agents/FIVE.md; what this business writes is between them.
 
 -- ================================================================================================ kit patch-fn.sql.tmpl
@@ -1231,4 +1231,4 @@ do $$ declare f regprocedure; begin
 end $$;
 revoke all on app.agent_knowledge, app.agent_review from service_role;
 
-update app.schema_marker set version = 278, applied_at = now();
+update app.schema_marker set version = 282, applied_at = now();

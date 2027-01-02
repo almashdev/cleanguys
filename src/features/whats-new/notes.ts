@@ -11,6 +11,11 @@ export const STAFF_NOTES: ReleaseNote[] = [
       'Admins: when an agent needs a decision, write it under Decide, and let the agent answer. It tells the client in its own words.',
       'After a phone call, the agent does the next steps you agreed, unless you write to the person within two hours.'
     ] },
+  { release: 'p2027-01-02-address-first', date: '2027-01-02', summary: 'A visit is confirmed once we know the street address.',
+    items: [
+      'Dispatch: a job with no street address shows a box for it, and a To do asks for it. The client gets the booked email once it is saved.',
+      'Sales: the To do about late follow-ups also comes when the agents are off.'
+    ] },
   { release: 'p2027-01-02-crew-delete', date: '2027-01-02', summary: 'A crew company can delete its own account.',
     items: [
       'Dispatch: a company that deletes its account shows as Deleted company and gets no more offers. Open offers to it are withdrawn. It cannot delete while a job is booked or a payout is on its way.'

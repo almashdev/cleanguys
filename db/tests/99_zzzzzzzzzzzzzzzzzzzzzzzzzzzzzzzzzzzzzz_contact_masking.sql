@@ -33,6 +33,7 @@ select test.eq('a date, a price, a postal code and an id stay', app.contact_cove
 
 -- ---- lists and pages
 select test.ok('Sales reads the lead in full', pg_temp.dv('js', 'staff_read', 'lead', jsonb_build_object('id', lead)) like '%+14165550180%') from m;
+-- a number is looked for with what stands before it: four digits alone also turn up in an id or a time, once in some runs
 select test.ok('Dispatch reads the job in full', pg_temp.dv('jd', 'staff_read', 'job', jsonb_build_object('id', job)) like '%+14165550177%') from m;
 select test.ok('Finance reads the job with the number covered', x like '%••• ••• 0177%' and x like '%••• ••• 0178%' and x !~ '416555017') from m, lateral (select pg_temp.dv('jf', 'staff_read', 'job', jsonb_build_object('id', job)) x) z;
 select test.ok('and the crew company', x like '%••• ••• 0179%' and x !~ '4165550179') from m, lateral (select pg_temp.dv('jf', 'staff_read', 'sub', jsonb_build_object('id', crew)) x) z;
@@ -41,11 +42,11 @@ select pg_temp.level('sales', 'press'), pg_temp.level('dispatch', 'hidden');
 select test.ok('Sales on press: the lead, and a number in the words of the lead', x like '%••• ••• 0180%' and x like '%ring me at ••• ••• 0181 after%' and x !~ '(416|555-?)018') from m, lateral (select pg_temp.dv('js', 'staff_read', 'lead', jsonb_build_object('id', lead)) x) z;
 select test.ok('the list of leads too', x ~ 'Masked Lead' and x !~ '4165550180') from (select pg_temp.dv('js', 'staff_read', 'leads') x) z;
 select test.ok('Dispatch on hidden: the job shows no digit of it', x like '%•••%' and x !~ '(4165550177|••• 0177)') from m, lateral (select pg_temp.dv('jd', 'staff_read', 'job', jsonb_build_object('id', job)) x) z;
-select test.ok('unanswered texts: neither the number nor the one written in the text', x like '%my wife on •••%' and regexp_replace(x, '[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}|\d{4}-\d\d-\d\dT[0-9:.]+', '', 'g') !~ '0184|0185') from (select pg_temp.dv('jd', 'staff_read', 'unanswered') x) z; -- an id or a moment can hold those four digits by chance
+select test.ok('unanswered texts: neither the number nor the one written in the text', x like '%my wife on •••%' and x !~ '(555.?|• )018[45]') from (select pg_temp.dv('jd', 'staff_read', 'unanswered') x) z;
 
 -- ---- the inbox, and the live chat that has its own calls
-select test.ok('the conversation is covered', x !~ '0184|0185' and x like '%•••%') from m, lateral (select pg_temp.dv('jd', 'staff_read', 'inbox', jsonb_build_object('what', 'thread', 'c', 'text:' || thread)) x) z;
-select test.ok('the live chat list is covered', x ~ 'Chat Person' and x !~ '0183') from (select public.server('kit_chat_inbox', jsonb_build_object('p_by', test.id('staff:jd')))::text x) z;
+select test.ok('the conversation is covered', x !~ '(555.?|• )018[45]' and x like '%•••%') from m, lateral (select pg_temp.dv('jd', 'staff_read', 'inbox', jsonb_build_object('what', 'thread', 'c', 'text:' || thread)) x) z;
+select test.ok('the live chat list is covered', x ~ 'Chat Person' and x !~ '(555.?|• )0183') from (select public.server('kit_chat_inbox', jsonb_build_object('p_by', test.id('staff:jd')))::text x) z;
 select test.ok('and read in full by an Admin', public.server('kit_chat_inbox', jsonb_build_object('p_by', test.id('staff:ja')))::text like '%+14165550183%');
 
 -- ---- a search cannot find a number out digit by digit

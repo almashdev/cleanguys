@@ -1,4 +1,4 @@
--- 0278: five agents with a name (REQ-162). The kit's own tests cover its parts; here: no work of the old agents is lost, each kind of it belongs to
+-- 0282: five agents with a name (REQ-162). The kit's own tests cover its parts; here: no work of the old agents is lost, each kind of it belongs to
 -- one agent or desk before and after the switch, Growth has work of its own, and our own functions (who works with us, whose number it is, our limits) answer right.
 \ir _agents.psql
 select test.suite('69 five agents');
@@ -35,7 +35,7 @@ insert into app.gsc_rewrite_queue (ref, path, reason, queued_day, impressions) v
 update app.agent_item set created_at = created_at - interval '12 days', status = case when status in ('queued', 'running') then 'done' else status end where id is not null; -- a new day: what the tests before took counts for an earlier one
 set session_replication_role = origin;
 
--- who does what: the list in docs/changes/2027-01-02-0278_five_agents.md in words; was = before 0278, now = since, once all five are on
+-- who does what: the list in docs/changes/2027-01-02-0282_five_agents.md in words; was = before 0282, now = since, once all five are on
 create temp table work_list (ref text, kind text, was text, now text);
 insert into work_list values
   ('chat:' || pg_temp.f('chat'), 'chat', 'sales', 'sales'), ('chat:' || pg_temp.f('chat_job'), 'client_chat', 'sales', 'support'), ('lead:' || pg_temp.f('lead'), 'lead', 'sales', 'sales'),

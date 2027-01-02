@@ -15,6 +15,8 @@ vi.mock('@/integrations/esign', () => ({ documents: () => ({ get: vi.fn(), delet
 vi.mock('@/features/staff/ledger', () => ({ VIEWS: { tb: 'Trial balance', gl: 'General ledger' }, ledgerTables: () => [], ledgerCsv: () => '' }));
 
 import { ACTS, mobileModule as mod, openFlow, readParams, sealFlow, staffDoor, staffSession, READS } from './staff';
+import { mayOpenFile } from '@/server/staff-files';
+import type { Role } from '@/server/session';
 import { MOBILE_ROUTES, matchRoute } from '../contract';
 
 const TOKEN = 'A'.repeat(43);
@@ -340,6 +342,11 @@ describe('reads and actions', () => {
     db.server.mockResolvedValue(row());
     expect((await call('/staff/file', { key: '../../etc/passwd' })).status).toBe(404);
     expect((await call('/staff/file', { key: 'public/x.jpg' })).status).toBe(404);
+  });
+  it('opens a file for the roles whose pages show it', () => {
+    expect(['admin', 'sales', 'dispatch', 'finance'].filter((r) => mayOpenFile(r as Role, 'quote-photos/2026/12/a.jpg'))).toEqual(['admin', 'sales']);
+    expect((['dispatch', 'finance', 'sales'] as Role[]).every((r) => mayOpenFile(r, 'job-photos/before/a.jpg') && mayOpenFile(r, 'sub-docs/x/a.pdf'))).toBe(true);
+    expect(mayOpenFile('admin', '../x.jpg')).toBe(false);
   });
   it('lists each read and action once, and every route is module-checked, limited and unique', () => {
     expect(Object.keys(READS).length).toBeGreaterThan(20);

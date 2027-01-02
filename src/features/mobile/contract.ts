@@ -30,6 +30,7 @@ export const MOBILE_ROUTES: readonly MobileRoute[] = [
   { method: 'POST', path: '/attest/register', auth: 'public', perMinute: 10, what: 'An iPhone keeps its App Attest key once per install (Apple\'s attestation checked)', noAttest: 'It is the phone check itself: Apple signs the key, and the challenge works once' },
   { method: 'POST', path: '/auth/crew/begin', auth: 'public', perMinute: 5, what: 'Crew: email a one-use sign-in link', attest: true },
   { method: 'POST', path: '/auth/crew/finish', auth: 'public', perMinute: 10, what: 'Crew: the link\'s token to a session token' },
+  { method: 'POST', path: '/auth/crew/code', auth: 'public', perMinute: 5, what: 'App store reviewer: an Admin\'s code to a sign-in of the made-up crew company', noAttest: 'A reviewer may use any phone; only a code an Admin made opens it, ten tries an hour, and there is nothing real behind it' },
   { method: 'POST', path: '/auth/sign-out', auth: 'client', perMinute: 30, what: 'Client: ends this phone\'s sign-in' },
   { method: 'POST', path: '/crew/sign-out', auth: 'crew', perMinute: 30, what: 'Crew: ends this session' },
   { method: 'GET', path: '/me', auth: 'client', perMinute: 120, what: 'The client, quotes, jobs and invoices' },
@@ -84,6 +85,8 @@ export function bearerToken(h: string | null | undefined, who: Who): string | nu
   return m ? m[1]! : null;
 }
 
+/** A reviewer's sign-in to the made-up crew company (0281): `cgd_` and 43 characters, so it is never taken for a real crew's. */
+export const demoToken = (h: string | null | undefined): string | null => /^Bearer cgd_([A-Za-z0-9_-]{43})$/.exec((h ?? '').slice(0, 100))?.[1] ?? null;
 /** The key of an Admin's look at an account (0245): `cgv_` and 43 characters, so it is never taken for a crew's or a staff member's token. */
 export const viewToken = (h: string | null | undefined): string | null => /^Bearer cgv_([A-Za-z0-9_-]{43})$/.exec((h ?? '').slice(0, 100))?.[1] ?? null;
 
@@ -102,6 +105,9 @@ export const readRefresh = (b: unknown): string | null => { const t = s(obj(b).r
 export const readCrewEmail = (b: unknown): string | null => { const e = normEmail(s(obj(b).email, 200)); return /^[^\s@]{1,100}@[^\s@]{1,100}$/.test(e) ? e : null; };
 /** The one-use link token from the email: the same 30 to 64 characters the website accepts. */
 export const readLinkToken = (b: unknown): string | null => { const t = s(obj(b).token, 80); return /^[A-Za-z0-9_-]{30,64}$/.test(t) ? t : null; };
+
+/** The code of a reviewer: 12 letters and digits, however they are spaced. */
+export const readDemoCode = (b: unknown): string | null => { const t = s(obj(b).code, 40).toUpperCase().replace(/[^A-Z0-9]/g, ''); return t.length === 12 ? t : null; };
 
 export interface BookingBody { service: string; property_type: string; address: string; city: string; postal: string; preferred_date: string; message: string }
 export function readBooking(b: unknown): { ok: true; v: BookingBody } | { ok: false; message: string; field: string } {

@@ -179,7 +179,7 @@ select pg_temp.use('admin', :'item', 'crew_messages', jsonb_build_object('job_id
 select pg_temp.use('admin', :'item', 'job', jsonb_build_object('id', :'job'));
 select jsonb_build_object('job_id', :'job', 'body', 'Start at the back of the house.') as say \gset
 select test.ok('the Admin agent previews', (pg_temp.use('admin', :'item', 'crew_message', :'say') ->> 'preview')::boolean);
-select test.eq('the Admin desk completes plain tasks only: no approval, price, payout, role or review among them (0278)', (select string_agg(tool || ':' || coalesce(preview::text, 'person'), ' ' order by tool) from app.agent_tool where role = 'admin' and call not like '%\_read'),
+select test.eq('the Admin desk completes plain tasks only: no approval, price, payout, role or review among them (0282)', (select string_agg(tool || ':' || coalesce(preview::text, 'person'), ' ' order by tool) from app.agent_tool where role = 'admin' and call not like '%\_read'),
   'crew_message:false job_note:false lead_assign:false lead_note:false todo_add:false todo_assign:false');
 select test.eq('it hands back', pg_temp.op('admin', 'finish', jsonb_build_object('id', :'item', 'result', 'hand_back', 'summary', 'Send: Start at the back of the house.')) ->> 'status', 'handed_back');
 select test.eq('a person gets one To do that opens the job', (select kind || ' ' || role || ' ' || url || ' ' || detail from app.todo where source = 'agent_handback:admin:crew:' || :'job' and done_at is null), 'agent_handback admin /admin/jobs/' || :'job' || ' Send: Start at the back of the house. They were told that we have the message and that a person replies.');

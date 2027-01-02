@@ -31,7 +31,7 @@ export const liveMap = createLiveMapRoute({ rpc, roles: ['sales'], staff: async 
   const had = inApp.get(req);
   if (had) return had;
   const s = await staff();
-  return s && !s.suspended ? { id: s.id, aal: s.aal, role: s.role } : null;
+  return s ? { id: s.id, aal: s.aal, role: s.role } : null;
 } });
 /** The same answer for the app (`?now=1`, `?since=`): one read serves the website and the phones. */
 export function liveMapFor(req: Request, who: Viewer): Promise<Response> { inApp.set(req, who); return liveMap.GET(req); }

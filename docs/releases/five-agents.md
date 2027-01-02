@@ -9,4 +9,4 @@ Investor update: Five agents with a clear job each now do the desk work, and a p
 
 Off until an Admin turns them on: the agent for clients with a job, and the agent for growth.
 
-Guides: admin, staff. Academy: The staff portal. What's new: `p2027-01-03-five-agents`. Change records: `docs/changes/2027-01-02-0278` and `0279` (platform REQ-162).
+Guides: admin, staff. Academy: The staff portal. What's new: `p2027-01-03-five-agents`. Change records: `docs/changes/2027-01-02-0282` and `0283` (platform REQ-162).
