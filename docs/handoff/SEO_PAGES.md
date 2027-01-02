@@ -65,3 +65,5 @@ Home and services list the services. A service page links to its areas, its prop
 - Search Console connect (owner): index share, queries and rewrites.
 - Real reviews: review pages and rating markup.
 - French: owner decision.
+
+State, Jan 2 2027: the pages above are in pull request 204. They are live only after the next release.
