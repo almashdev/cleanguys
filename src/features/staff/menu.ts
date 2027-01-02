@@ -11,6 +11,12 @@ export const mayChat = (role: string): boolean => (DESK as readonly string[]).in
 const RUN = ['admin', 'dispatch'] as const;
 const MONEY = ['admin', 'finance'] as const;
 
+/** May this role open the address? By the closest menu line; an address no line covers may be opened. */
+export const mayOpen = (role: string, url: string): boolean => {
+  const path = url.split(/[?#]/)[0]!, near = STAFF_MENU.flatMap((g) => g.items).filter((i) => path === i.href || path.startsWith(`${i.href}/`)).sort((a, b) => b.href.length - a.href.length)[0];
+  return !near?.roles || near.roles.includes(role);
+};
+
 export const STAFF_MENU: readonly MenuGroup[] = [
   { title: 'Today', items: [
     { href: '/staff', label: 'Overview' },

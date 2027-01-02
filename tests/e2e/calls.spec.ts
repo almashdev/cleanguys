@@ -45,6 +45,8 @@ test('an address is suggested and fills the city and the postal code; typing by 
   try {
     await page.goto('/quote');
     await page.getByRole('checkbox', { name: /^Gutter Cleaning/ }).check();
+    // a slow phone: the next frame is late, and the title of the step must not take the cursor from who types already
+    await page.evaluate(() => { const r = window.requestAnimationFrame.bind(window); window.requestAnimationFrame = (f) => r(() => { setTimeout(() => f(performance.now()), 150); }); });
     await page.getByRole('button', { name: 'Next', exact: true }).click();
     await page.locator('#address').pressSequentially(`48 ${street.slice(0, 6)}`, { delay: 30 });
     await page.getByRole('option', { name: new RegExp(`48 ${street}`) }).click();
