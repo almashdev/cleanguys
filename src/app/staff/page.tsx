@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { AlarmClock, Briefcase, Eye, FileText, Inbox, ListTodo, UserRoundX, Users } from 'lucide-react';
 import { TodayHero } from '@almash/kit/ui/today';
 import { ActionForm } from '@/features/staff/ActionForm';
+import { mayOpen } from '@/features/staff/menu';
 import { BTN2, Card, Empty, when, Numbers } from '@/features/staff/ui';
 import { door } from '@/lib/db';
 import { closeTodo } from '@/server/actions/staff';
@@ -84,7 +85,7 @@ export default async function StaffHome() {
               {activity.slice(0, 10).map((a) => (
                 <li key={a.id} className="today-row">
                   <div className="today-row__main text-sm">
-                    {a.url && sales ? <Link href={a.url} className="today-row__open">{a.summary}</Link> : <span className="font-semibold">{a.summary}</span>}
+                    {a.url && sales && mayOpen(me.role, a.url) ? <Link href={a.url} className="today-row__open">{a.summary}</Link> : <span className="font-semibold">{a.summary}</span>}
                     <p className="text-slate-700">{when(a.at)}</p>
                   </div>
                 </li>
