@@ -9,5 +9,6 @@
   "/subcontractor/sign-in": "CrewSignIn",
   "/subcontractor/sign-in/[token]": "CrewSignIn",
   "/subcontractor/site": "CrewSite",
-  "/subcontractor/site/leads/[id]": "CrewLead"
+  "/subcontractor/site/leads/[id]": "CrewLead",
+  "/subcontractor/statements": "CrewStatements"
 }

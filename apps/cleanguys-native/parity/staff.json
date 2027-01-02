@@ -26,5 +26,8 @@
   "/staff/subcontractors/[id]": "StaffSub",
   "/staff/tips": "StaffTips",
   "/staff/referrals": "StaffReferrals",
-  "/staff/gift-cards": "StaffGiftCards"
+  "/staff/gift-cards": "StaffGiftCards",
+  "/staff/invoices": "StaffInvoices",
+  "/staff/statements": "StaffStatements",
+  "/staff/expenses": "StaffExpenses"
 }

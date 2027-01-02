@@ -31,7 +31,7 @@ interface Job {
   changes: Array<{ id: string; kind: string; new_date: string | null; hours: number | null; note: string | null; status: string; answer: string | null; created_at: string }>;
   proposals?: Array<{ id: string; new_date: string; note: string | null; status: string; answer: string | null; ends_at: string; created_at: string }>;
   todos: Array<{ id: string; title: string; done_at: string | null }>;
-  money: { total_cents: number; paid_cents: number; balance_cents: number; payments: Pay[]; charges: Array<{ id: string; kind: string; label: string; amount_cents: number; tax_cents: number; invoiced: boolean; emailed: boolean; evidence_status: string; override_reason: string | null;
+  money: { total_cents: number; paid_cents: number; balance_cents: number; on_invoice?: { id: string; number: string; status: string } | null; payments: Pay[]; charges: Array<{ id: string; kind: string; label: string; amount_cents: number; tax_cents: number; invoiced: boolean; emailed: boolean; evidence_status: string; override_reason: string | null;
       evidence: { photos: number; photos_needed: number; how: string; missing: string[]; items: Ev[] } | null }>;
     invoices: Array<{ id: string; number: string; amount_cents: number; status: string; due_date: string | null; token: string }>; refunds: Array<{ id: string; amount_cents: number; reason: string; status: string; asked_by: string; error: string | null }> };
   cancel: { fee_cents: number; refund_cents: number; paid_cents: number }; refund_limit_cents: number; manual_limit_cents: number | null;
@@ -175,7 +175,7 @@ export function StaffJob({ params }: ScreenProps) {
         {j.money.payments.length ? j.money.payments.map((p) => <P key={p.id} quiet>{[when(p.created_at), dollars(p.amount_cents), p.kind === 'manual' ? p.method : p.card ?? 'card', p.status.replace(/_/g, ' '), p.refunded_cents ? `refunded ${dollars(p.refunded_cents)}` : null, p.error, p.reference, p.from_bank ? 'from its bank email' : null].filter(Boolean).join(' · ')}</P>) : <Empty title="No payment yet." />}
         {ok('finance') ? <FixPayment job={j.id} payments={j.money.payments.filter((p) => p.can_fix)} onDone={done} /> : null}
         <P>Invoices</P>
-        {j.money.invoices.length ? j.money.invoices.map((i) => <P key={i.id} quiet>{[i.number, dollars(i.amount_cents), i.status.replace(/_/g, ' '), i.due_date ? `due ${shortDay(i.due_date)}` : null].filter(Boolean).join(' · ')}</P>) : <Empty title="No invoice yet." />}
+        {j.money.invoices.length ? j.money.invoices.map((i) => <P key={i.id} quiet>{[i.number, dollars(i.amount_cents), i.status.replace(/_/g, ' '), i.due_date ? `due ${shortDay(i.due_date)}` : null].filter(Boolean).join(' · ')}</P>) : j.money.on_invoice ? <Go title={`On the monthly invoice ${j.money.on_invoice.number}`} status={j.money.on_invoice.status} onPress={() => go('StaffInvoices', { on: j.money.on_invoice!.id })} /> : <Empty title="No invoice yet." />}
         {j.money.charges.length ? <><P>Price changes</P>{j.money.charges.map((c) => <P key={c.id} quiet>{`${c.label} · ${c.amount_cents < 0 ? `minus ${dollars(-c.amount_cents)} and ${dollars(-c.tax_cents)} HST` : `${dollars(c.amount_cents)} plus ${dollars(c.tax_cents)} HST`}${c.invoiced ? ' · invoiced' : ''}${c.emailed ? '' : ' · not emailed'}${c.evidence_status === 'needs_evidence' ? ' · blocked: waiting for evidence' : c.evidence_status === 'overridden' ? ' · evidence overridden by an Admin' : ''}`}</P>)}</> : null}
         {j.money.refunds.length ? <><P>Refunds</P>{j.money.refunds.map((x) => <P key={x.id} quiet>{[dollars(x.amount_cents), x.reason, x.asked_by, x.status.replace(/_/g, ' '), x.error].filter(Boolean).join(' · ')}</P>)}</> : null}
         {j.hand_back_cents > 0 && ok('finance') ? <><P>{`Too much was paid, or the price went down after a payment by hand. Send ${dollars(j.hand_back_cents)} back by e-Transfer or cash, then record it here.`}</P><ActForm name="gaveBack" label={`I gave back ${dollars(j.hand_back_cents)}`} hidden={{ job_id: j.id, amount: (j.hand_back_cents / 100).toFixed(2) }} onDone={done} /></> : null}
@@ -209,6 +209,7 @@ export function StaffJob({ params }: ScreenProps) {
       <Section title="Repeat visits" i={4}>
         {j.series ? <>
           <P>{`${j.series.number}: every ${j.series.every_weeks === 1 ? 'week' : `${j.series.every_weeks} weeks`}, next ${longDay(j.series.next_on)}${j.series.until_on ? `, until ${longDay(j.series.until_on)}` : ''}`}</P><Pill value={j.series.status} />
+          {ok('finance') ? <Go title="Billing of these visits" onPress={() => go('StaffInvoices', { view: 'repeat', on: j.series!.id })} /> : null}
           {ok('dispatch') && j.series.status !== 'ended' ? <>
             {j.series.status === 'active' ? <ActForm name="setSeries" label="Pause" kind="quiet" hidden={{ id: j.series.id, status: 'paused', job_id: j.id }} onDone={done} /> : <ActForm name="setSeries" label="Resume" kind="quiet" hidden={{ id: j.series.id, status: 'active', job_id: j.id }} onDone={done} />}
             <ActForm name="setSeries" label="End the repeat" kind="quiet" hidden={{ id: j.series.id, status: 'ended', job_id: j.id }} onDone={done} />

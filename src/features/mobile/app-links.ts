@@ -11,7 +11,7 @@ export const APP_PATHS: readonly string[] = [
   '/account', '/account/request', '/account/history', '/account/notifications', '/account/guide', '/account/settings', '/account/documents', '/account/jobs/:id', '/gift-cards', '/refer/:token',
   '/quote', '/my-request/:token', '/q/:token', '/sign/:token', '/pay/:token', '/invoice/:token', '/review/:token', '/tip/:token',
   // crew
-  '/subcontractor', '/subcontractor/jobs', '/subcontractor/jobs/:id', '/subcontractor/earnings', '/subcontractor/calendar', '/subcontractor/onboarding',
+  '/subcontractor', '/subcontractor/jobs', '/subcontractor/jobs/:id', '/subcontractor/earnings', '/subcontractor/statements', '/subcontractor/calendar', '/subcontractor/onboarding',
   '/subcontractor/guide', '/subcontractor/site', '/subcontractor/site/leads/:id',
   // fleet and investor
   '/fleet', '/fleet/jobs', '/fleet/jobs/:id', '/fleet/earnings', '/fleet/account', '/investor', '/investor/documents', '/investor/updates',
@@ -22,7 +22,7 @@ export const APP_PATHS: readonly string[] = [
   '/wl/:host', '/wl/:host/quote', '/wl/:host/privacy', '/wl/:host/services/:slug', '/wl/:host/missing',
   // staff, staff pages and Admin
   '/staff-restore', '/staff', '/staff/jobs', '/staff/jobs/:id', '/staff/quotes', '/staff/quotes/:id', '/staff/leads', '/staff/leads/:id', '/staff/disputes',
-  '/staff/disputes/:id', '/staff/subcontractors', '/staff/subcontractors/:id', '/staff/check-ins', '/staff/schedule', '/staff/payments', '/staff/payouts',
+  '/staff/disputes/:id', '/staff/subcontractors', '/staff/subcontractors/:id', '/staff/check-ins', '/staff/schedule', '/staff/payments', '/staff/payouts', '/staff/invoices', '/staff/statements', '/staff/expenses',
   '/staff/accounting', '/staff/kpis', '/staff/tips', '/staff/reviews', '/staff/approvals', '/staff/promos', '/staff/listings', '/staff/social', '/staff/incidents', '/staff/referrals', '/staff/gift-cards',
   '/staff/unanswered', '/staff/agents', '/staff/bug-reports', '/staff/no-access', '/staff/company-documents', '/staff/documents', '/staff/documents/:id', '/staff/supplier-prices', '/staff/seo', '/staff/messages', '/staff/inbox', '/staff/work-chats',
   '/staff/chat', '/staff/todos', '/staff/data-checks', '/staff/search', '/staff/games', '/staff/guide', '/staff/live', '/staff/alerts', '/staff/academy',
