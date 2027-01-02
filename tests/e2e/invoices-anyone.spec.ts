@@ -16,7 +16,7 @@ test('Finance writes an invoice, the client opens it, a payment by hand closes i
   await page.getByRole('button', { name: 'Send the invoice of $226.00' }).click();
   await expect(page.getByText(/of \$226\.00 is made/)).toBeVisible();
   await expectAccessible(page, 'Invoices');
-  const [id, token, number] = sql(`select id || '|' || token || '|' || number from public.cleanguys_invoices where customer_email = '${email}'`).split('|');
+  const [id, token, number] = sql(`select id || '|' || view_token || '|' || number from public.cleanguys_invoices where customer_email = '${email}'`).split('|');
   await page.goto(`/invoice/${token}`);
   await expect(page.getByText('Lobby glass').first()).toBeVisible();
   await expect(page.getByText('$226.00').first()).toBeVisible();

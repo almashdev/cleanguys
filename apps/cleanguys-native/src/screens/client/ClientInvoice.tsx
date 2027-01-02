@@ -21,7 +21,7 @@ export function ClientInvoice({ token }: { token: string }) {
       const open = i.status !== 'paid' && i.status !== 'void';
       const own = !i.job_number; // to anyone, or a month of repeat visits: its own lines and its own HST
       const rows: Array<[string, string]> = [
-        ...(i.kind === 'final' || own ? i.lines.map((l) => [l.label, money(l.total_cents)] as [string, string]) : []),
+        ...(i.kind === 'final' || own ? i.lines.map((l) => [own && Number(l.quantity) !== 1 ? `${l.label} x ${l.quantity}` : l.label, money(l.total_cents)] as [string, string]) : []),
         ...i.charges.map((c) => [`${c.label} (with HST)`, money(c.amount_cents + c.tax_cents)] as [string, string]),
         ...(own ? (i.net_cents == null ? [] : [['Before tax', money(i.net_cents)], ['HST', money(i.tax_cents ?? 0)]] as Array<[string, string]>) : [['Job total with HST', money(i.money.total_cents)], ['Paid so far', money(i.money.paid_cents)]] as Array<[string, string]>), ['This invoice', money(i.amount_cents)], ...(i.gift_cents ? [['Paid by gift card', money(i.gift_cents)] as [string, string]] : []), ...(open && i.left_cents < i.amount_cents - (i.gift_cents ?? 0) ? [['Left to pay on it', money(i.left_cents)] as [string, string]] : [])
       ];
