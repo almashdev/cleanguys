@@ -59,7 +59,7 @@ export default async function JobPage({ params, searchParams }: { params: Promis
   const cards = j.money.payments.filter((p) => p.kind === 'charge' && p.status === 'succeeded' && p.captured_cents > p.refunded_cents);
   return (
     <>
-      <p className="mb-2 text-sm"><Link href="/staff/jobs" className="text-teal-800 underline">Jobs</Link> / {j.job_number}</p>
+      <p className="crumbs mb-2 text-sm"><Link href="/staff/jobs" className="text-teal-800 underline">Jobs</Link> / {j.job_number}</p>
       <PageTitle title={`Job ${j.job_number}`} sub={`${j.client?.name ?? 'Client'} · ${j.service} · ${[j.address?.line1, j.address?.city, j.address?.postal].filter(Boolean).join(', ') || 'No address'}`} />
       <DataCheckPopup issues={j.data_checks ?? []} who={j.client?.name ?? 'this client'} />
       <div className="grid gap-6 lg:grid-cols-3">

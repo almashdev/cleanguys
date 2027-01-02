@@ -147,3 +147,11 @@
 - Owner: "And also, we need a feature across all Almash builds and even Karma Cars to have a book or purchase by category." "For Clean Guys, it would just be like just window cleaning, and then we'll just show up." "These are all things that need to be built out like ASAP." Jan 1 2027, to the prices offered to the owner (outside windows from $149, gutters from $149, snow from $60 a visit; other services stay quoted): "Yes, use these prices".
 - Rule: the set prices of 0217 are those, and the price always says what it covers. A service with a starting price and a spread of 0 has a set price. The client picks the service, answers its size questions, sees the price before giving any contact details, and goes straight to the page where they pick the day, sign and pay. The set price is the quote: staff do not touch it. A commercial site, a size without a percent, an address outside the area extra work written in the details, or a request without an email stays a normal request, and the site says the price is confirmed first. A service with no price at all opens one To do for an Admin.
 - Done when: live, a service with a set price can be booked from the site and the app without a staff member, and one without says that we confirm the price first.
+
+### The staff portal's first screen and lists (platform REQ-159)
+- Status: in progress
+- Proof: src/app/staff/page.tsx (Today head from the kit), src/app/globals.css (its colours), the staff lists as whole-row links
+- Test: src/lib/portal-hotfixes.test.ts, tests/e2e/pages.spec.ts
+- Asked: Jan 2 2027 (through the coordinator)
+- Rule: shared parts come from the kit; this brand keeps its own name, colours and voice.
+- Done when: live, each staff role opens on the Today screen on a phone and a computer.

@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import '@almash/kit/ui/today.css';
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { gateAllows } from '@almash/kit/learn';

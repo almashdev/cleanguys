@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { isoDay } from '@almash/kit/time';
 import { ActionForm } from '@/features/staff/ActionForm';
-import { Card, Empty, PageTitle, Refused } from '@/features/staff/ui';
+import { BTN2, Card, Empty, PageTitle, Refused } from '@/features/staff/ui';
 import { VIEWS, isDay, isView, ledgerTables } from '@/features/staff/ledger';
 import { door, Refusal } from '@/lib/db';
 import { addExpense, closeMonth, postEntry } from '@/server/actions/staff';
@@ -36,8 +36,8 @@ export default async function Accounting({ searchParams }: { searchParams: Promi
         <label className="text-sm font-semibold">{asOf ? 'As of' : 'To'}<input type="date" name="to" defaultValue={String(d.to ?? '')} className={input} /></label>
         {view === 'gl' ? <label className="text-sm font-semibold">Account (blank: all)<input name="account" inputMode="numeric" maxLength={4} defaultValue={sp.account ?? ''} className={`${input} w-28`} /></label> : null}
         <button className="inline-flex min-h-11 items-center rounded-md bg-primary px-4 text-sm font-semibold text-primary-foreground">Show</button>
-        <a className="inline-flex min-h-11 items-center text-sm font-semibold underline" href={`/staff/accounting/export?${qs(view, { format: 'csv', ...acct })}`} data-testid="ledger-csv">Download CSV</a>
-        <a className="inline-flex min-h-11 items-center text-sm font-semibold underline" href={`/staff/accounting/export?${qs(view, { format: 'pdf', ...acct })}`}>Download PDF</a>
+        <a className={BTN2} href={`/staff/accounting/export?${qs(view, { format: 'csv', ...acct })}`} data-testid="ledger-csv">Download CSV</a>
+        <a className={BTN2} href={`/staff/accounting/export?${qs(view, { format: 'pdf', ...acct })}`}>Download PDF</a>
       </form>
       {Number(d.problems) > 0 ? <p role="alert" className="mb-4 rounded-md bg-red-50 p-3 text-sm text-red-900">{Number(d.problems)} money events could not be posted. They are on the To do list for Finance.</p> : null}
       <div className="space-y-6">

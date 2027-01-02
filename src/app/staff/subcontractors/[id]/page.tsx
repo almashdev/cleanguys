@@ -38,7 +38,7 @@ export default async function SubPage({ params }: { params: Promise<{ id: string
   const dispatch = me.role === 'admin' || me.role === 'dispatch';
   return (
     <>
-      <p className="mb-2 text-sm"><Link href="/staff/subcontractors" className="text-teal-800 underline">Subcontractors</Link> / {s.name}</p>
+      <p className="crumbs mb-2 text-sm"><Link href="/staff/subcontractors" className="text-teal-800 underline">Subcontractors</Link> / {s.name}</p>
       <PageTitle title={s.name} sub={`${STATUS_WORDS[s.status] ?? s.status}${s.first_choice && s.status === 'active' ? ', first choice for new jobs' : ''}${s.paused_reason ? `: ${s.paused_reason}` : ''} · applied ${when(s.applied_at)}${s.rating ? ` · ${Number(s.rating).toFixed(1)} of 5 from ${s.review_count}` : ''}`} />
       {s.source || s.referred_by ? <p className="mb-4 text-sm text-slate-700" data-testid="sub-source">Came from: {s.source ?? 'not known'}{s.source_campaign ? ` (listing ${s.source_campaign})` : ''}{s.referred_by ? ` · referred by ${s.referred_by}` : ''}</p> : null}
       <DataCheckPopup issues={s.data_checks ?? []} who={s.name}>
