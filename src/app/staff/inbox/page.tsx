@@ -5,7 +5,7 @@ import { requireStaff } from '@/server/session';
 import { COPY } from '@/features/staff-ops/copy';
 import { env } from '@/lib/env';
 
-// One inbox (0232, kit inbox): website chat, email and forms, one conversation a person. Who waits comes first.
+// One inbox (0233, kit inbox): website chat, email and forms, one conversation a person. Who waits comes first.
 export default async function InboxPage() {
   await requireStaff('/staff/inbox');
   return <><PageTitle title={COPY.inbox.title} sub={COPY.inbox.sub} /><Inbox subject={COPY.inbox.subject} />

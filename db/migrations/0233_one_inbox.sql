@@ -1,4 +1,4 @@
--- 0232: one inbox for staff, emails that were set aside, and slow staff pages (almash REQ-150)
+-- 0233: one inbox for staff, emails that were set aside, and slow staff pages (almash REQ-150)
 -- Kit, the version after 0.123.0: sql/inbox.sql.tmpl. Kit 0.123.0: sql/mail-aside.sql.tmpl, sql/slow-pages.sql.tmpl. What CleanGuys decides itself stands below each of them.
 -- locks-ok: inbound_mail holds 180 days of mail for a few desks (some thousand rows), so its update takes milliseconds.
 
@@ -1223,4 +1223,4 @@ revoke all on app.page_time, app.page_time_day from service_role;
 -- conversations older than a week do not wait on the first day
 select app.inbox_start();
 
-update app.schema_marker set version = 232, applied_at = now();
+update app.schema_marker set version = 233, applied_at = now();
