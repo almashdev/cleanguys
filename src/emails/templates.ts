@@ -687,8 +687,8 @@ Object.assign(TEMPLATES, {
     lines: ['Thank you for waiting in our chat. Your message is with our team and we have not forgotten it. The answer comes to this address.', 'Reply to this email if you want to add something.'], cta: ['Open the chat', '/'] })
   : simple({ kind: 'client', v, b, subject: 'A reply to your chat with CleanGuys', preheader: 'We answered the message you left in the chat.', heading: 'We replied to your chat',
     lines: ['You left the chat before we could answer. Here is our reply:', s(v.message), 'Reply to this email, or open the site in the same browser to keep talking in the chat.'], cta: ['Open the chat', '/'] }),
-  client_lead_reply: (v, b) => simple({ kind: 'client', v, b, subject: `Your message to ${b.name}`, preheader: 'Here is our answer.', heading: 'We answered your message',
-    lines: [s(v.message), 'Reply to this email if you have another question.'], cta: ['Ask for a free quote', '/quote'] }),
+  client_lead_reply: (v, b) => simple({ kind: 'client', v, b, subject: v.job_id ? `Your job ${s(v.job_number)}` : `Your message to ${b.name}`, preheader: 'Here is our answer.', heading: v.job_id ? `About your job ${s(v.job_number)}` : 'We answered your message',
+    lines: [s(v.message), 'Reply to this email if you have another question.'], cta: v.job_id ? ['See your job', `/account/jobs/${s(v.job_id)}`] : ['Ask for a free quote', '/quote'] }),
   client_tip_thanks: (v, b) => simple({ kind: 'client', v, b, subject: 'Thanks for your tip', preheader: `Your ${s(v.amount)} tip goes to the people who did your job.`, heading: 'Thank you for the tip',
     lines: [`Thank you. Your tip of ${s(v.amount)} on job ${s(v.job_number)} goes to the crew who did the work and the person who booked it.`], cta: ['See your job', '/account/jobs'] }),
   subcontractor_tip: (v, b) => sub({ v, b, subject: `A tip of ${s(v.amount)} on job ${s(v.job_number)}`, preheader: 'It is paid out in full with your next payouts.', heading: 'A tip for your crew',

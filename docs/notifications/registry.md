@@ -95,7 +95,7 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `staff_expense_waiting` | staff | staff | An expense waits for Finance (app.expense_send) | yes |
 | `staff_receipts_due` | staff | staff | Send your receipts, once a month (job expense_reminder) | yes |
 | `client_chat_reply` | client | transactional | A reply to your chat | yes |
-| `client_lead_reply` | client | transactional | An answer to your message (the Sales agent answers a message or a quote request from the site, REQ-050) | yes |
+| `client_lead_reply` | client | transactional | An answer to your message (an agent answers a message or a quote request from the site, or writes to the client of a job after a call, REQ-050) | yes |
 | `client_tip_thanks` | client | transactional | Thanks for your tip | yes |
 | `client_birthday_code` | client | marketing | On the client's birthday, their own one-use code (once a year, only with marketing consent; app.job_birthdays, daily at 09:00) | yes |
 | `client_gift_card` | client | transactional | A gift card, to the person it is for, on the day the buyer chose at 9 in the morning (app.gift_send) | yes |

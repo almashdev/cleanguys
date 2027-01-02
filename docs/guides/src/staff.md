@@ -455,13 +455,13 @@ Each agent has its own work. It answers people who wait too long, prepares work,
 2. Write what it should do under **What should it do**, add **Details** if they help, and press **Ask**.
 3. Read the answer under **Your requests, and what your agent gave to a person** a few minutes later. Work your agent could not finish is listed there too.
 4. When it cannot finish, it opens a To do that starts with its number (AG- and digits) and says what is left. Do that step, then press **Done**.
-5. After your phone call, the agent does the next steps you agreed. Write to the person yourself within two hours and it leaves them to you.
+5. After your phone call, the agent does the next steps you agreed and sends the client one email about it. You find that email in the inbox. Write to the person yourself within two hours and it leaves them to you.
 
 | Agent | What it does by itself | What stays with you |
 | --- | --- | --- |
 | Felix, Sales | Answers late chats, messages and quote requests, opens draft quotes from our price list, follows up quiet leads | Every price and discount, sending a quote, calls |
-| Olivia, Customer service | Answers clients with a booked or finished job, looks at each low rating and says what would put it right | Money back, damage, an upset client |
-| Gordon, Dispatch | Answers a new date a client asks for, answers a crew's question or message, offers jobs to available companies at the standard payout | Problems a client reports, damage, safety, added hours, companies and their documents |
+| Olivia, Customer service | Answers clients with a booked or finished job, writes to them what was agreed on the phone, looks at each low rating and says what would put it right | Money back, damage, an upset client |
+| Gordon, Dispatch | Answers a new date a client asks for, writes to the client of a job of today or tomorrow after a call, answers a crew's question or message, offers jobs to available companies at the standard payout | Problems a client reports, damage, safety, added hours, companies and their documents |
 | Victoria, Finance | Writes the notes for a dispute, makes the invoice of a completed job with a signed quote and nothing open on it | Every payment, refund, payout and approval |
 | Skye, Growth | Drafts posts, writes words for a page, looks each week at where leads come from and if clients were asked for a review | Approving a post, putting words on a page |
 

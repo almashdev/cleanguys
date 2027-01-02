@@ -85,7 +85,18 @@ select pg_temp.use('sales', :'item', 'chat', jsonb_build_object('id', pg_temp.f(
 select test.ok('a visitor who is not signed in opens no job', pg_temp.use('sales', :'item', 'job', jsonb_build_object('id', pg_temp.f('later'))) #>> '{result,message}' like 'This record belongs to another contact.%');
 
 -- ---- whose number it is
-select test.eq('a client with a job in work is Dispatch''s', (select role || (conv = 'job:' || pg_temp.f('later')) from app._agent_call_who('+15550100411')), 'dispatchtrue');
+create function pg_temp.whose(p_status text, p_days integer) returns text language plpgsql as $$
+declare v text;
+begin
+  update public.cleanguys_jobs set status = p_status, scheduled_date = pg_temp.today() + p_days where id = pg_temp.f('later');
+  select role into v from app._agent_call_who('+15550100411') where conv = 'job:' || pg_temp.f('later');
+  update public.cleanguys_jobs set status = 'scheduled', scheduled_date = pg_temp.today() + 20 where id = pg_temp.f('later');
+  return coalesce(v, 'nobody');
+end $$;
+select test.eq('a client with a job 20 days off is with who answers clients', (select role || (conv = 'job:' || pg_temp.f('later')) from app._agent_call_who('+15550100411')), 'supporttrue');
+select test.eq('each status and day of a booked job', (select string_agg(x.s || x.d || '=' || pg_temp.whose(x.s, x.d), ' ' order by x.n) from (values (1, 'quote_accepted', 20), (2, 'quote_accepted', null), (3, 'assigned', 2), (4, 'quote_accepted', 1), (5, 'scheduled', 1), (6, 'assigned', 0), (7, 'scheduled', -2), (8, 'en_route', 20), (9, 'in_progress', 20)) x (n, s, d)),
+  'quote_accepted20=support assigned2=support quote_accepted1=dispatch scheduled1=dispatch assigned0=dispatch scheduled-2=dispatch en_route20=dispatch in_progress20=dispatch');
+select test.eq('a client who signed and has no day yet is known', pg_temp.whose('quote_accepted', null), 'support');
 select test.eq('a crew company too', (select role || (conv = 'company:' || pg_temp.f('crew')) from app._agent_call_who('+15550100412')), 'dispatchtrue');
 select test.eq('a lead is Sales''', (select role || (conv = 'lead:' || pg_temp.f('lead')) from app._agent_call_who('+15550100414')), 'salestrue');
 select test.eq('a number nobody has is nobody''s', (select count(*) from app._agent_call_who('+15550100499')), 0::bigint);
@@ -98,6 +109,32 @@ update app.agent_item set status = 'done' where status in ('queued', 'running');
 select test.eq('the agent of the caller gets them', (select public.server('agent_call_steps', :'call') ->> 'taken'), 'true');
 select public.server('agent_call_steps', :'call');
 select test.eq('once, and it is Gordon''s', (select string_agg(role, ',') from app.agent_item where source_ref = 'call:' || (:'call'::jsonb ->> 'event_id')), 'dispatch');
+-- ---- what was agreed with a client ends with the client, and only with that one
+update public.cleanguys_jobs set status = 'scheduled' where id = pg_temp.f('later');
+update app.agent_item set status = 'done' where status in ('queued', 'running');
+select jsonb_build_object('event_id', gen_random_uuid(), 'phone', '+15550100411', 'ended_at', now() - interval '3 hours', 'summary', 'They ask where the crew may park.', 'steps', '["Write to them where the crew parks"]'::jsonb) as call \gset
+insert into app.lead_email_sent (lead_id, staff_id, subject, body_hash) select 'inbox:customer:' || pg_temp.f('client'), s.id, 'five: by a person', 'x' from app.staff s where s.active and not app.is_agent(s.id) limit 1;
+select test.eq('not when one of us wrote to them from the inbox', public.server('agent_call_steps', :'call') ->> 'why', 'later');
+delete from app.lead_email_sent where subject = 'five: by a person';
+select public.server('agent_call_steps', :'call');
+select pg_temp.take('support', 'call:' || (:'call'::jsonb ->> 'event_id')) as item \gset
+select jsonb_build_object('id', pg_temp.f('later'), 'body', 'Thanks for your call. The crew parks on the street in front of the house, as you asked. Your day is on the page of the job in your account.') as say \gset
+select test.ok('the job is opened first', pg_temp.use('support', :'item', 'client_write', :'say') ->> 'message' like 'Check our records first: read job%');
+select pg_temp.use('support', :'item', 'job', jsonb_build_object('id', pg_temp.f('later'))), pg_temp.use('support', :'item', 'job', jsonb_build_object('id', pg_temp.f('moved'))), pg_temp.use('support', :'item', 'facts');
+select test.ok('another client is not written to', pg_temp.does('support', :'item', 'client_write', :'say'::jsonb || jsonb_build_object('id', pg_temp.f('moved'))) like 'This item is not about%');
+insert into app.answer_hold (conv, staff_id, until) select 'customer:' || pg_temp.f('client'), s.id, now() + interval '3 minutes' from app.staff s where s.active and not app.is_agent(s.id) limit 1;
+select test.ok('not while a person is answering them', pg_temp.does('support', :'item', 'client_write', :'say') like '% is answering this person now.%');
+delete from app.answer_hold where conv = 'customer:' || pg_temp.f('client');
+select test.eq('else it goes out', pg_temp.does('support', :'item', 'client_write', :'say'), 'done');
+select test.eq('to the client, with their job', (select string_agg(concat_ws(' ', o.to_address, o.template, o.status), ',') from app.notification_outbox o join app.lead_email_sent s on s.outbox_id = o.id where s.lead_id = 'inbox:customer:' || pg_temp.f('client')), 'fay@five-client.ca client_lead_reply queued');
+select test.eq('our inbox shows it in their conversation', (select string_agg(x.body, ',') from app._inbox_lines(array['customer:' || pg_temp.f('client')]) x where x.body like 'Thanks for your call.%'), :'say'::jsonb ->> 'body');
+insert into app.agent_item (role, source, source_ref, title, detail, status, claimed_at) values ('support', 'routine', 'review:again', 'A low rating', 'Open it with job, id ' || pg_temp.f('done_job') || '.', 'running', now()) returning id as item \gset
+select pg_temp.use('support', :'item', 'job', jsonb_build_object('id', pg_temp.f('done_job'))), pg_temp.use('support', :'item', 'facts');
+select test.ok('a low rating is no reason to write', pg_temp.does('support', :'item', 'client_write', :'say'::jsonb || jsonb_build_object('id', pg_temp.f('done_job'))) like 'This item is not about a call with this client%');
+select pg_temp.ask('dispatch', 'Tell the client where the crew parks.') as item \gset
+select pg_temp.use('dispatch', :'item', 'job', jsonb_build_object('id', pg_temp.f('later'))), pg_temp.use('dispatch', :'item', 'job', jsonb_build_object('id', pg_temp.f('tomorrow'))), pg_temp.use('dispatch', :'item', 'facts');
+select test.ok('no second email in 12 hours, whoever writes', pg_temp.does('dispatch', :'item', 'client_write', :'say'::jsonb || '{"body": "One more thing: please leave the gate open on the day of the job."}') like 'We already wrote to this client%');
+select test.eq('Gordon writes when a dispatcher asks', pg_temp.does('dispatch', :'item', 'client_write', jsonb_build_object('id', pg_temp.f('tomorrow'), 'body', 'The crew parks on the street in front of the house, as you asked.')), 'done');
 -- ---- the limits a line from the team may name are our settings
 select test.eq('every limit has a value', (select string_agg(token, ' ' order by token) from app._agent_tokens() where value ~ '[0-9]'), 'cancel_fee cancel_hours deposit_from deposit_percent hours late_cancel_fee move_hours quote_days');
 -- ---- the tests after this one count drafts and pages of their own

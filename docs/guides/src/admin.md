@@ -184,7 +184,7 @@ An active subcontractor can turn on its own booking site, in its name, logo and 
 3. Extra instructions, one box for each desk, add up to 2,000 characters that the agent reads with every item. Write facts and limits, for example a week when you take no new jobs.
 4. **What we tell customers** is the list of answers the agents use. Add one: what a customer asks, and what we answer. For a limit pick its name, so it stays right when the setting changes. Tick the box when the website may say it too. Once a day the agents add what your team told clients: press **Yes** and the website says it as well.
 5. An agent that lacks an answer puts its question on this page. Under **Decide, and let the agent answer**, write what to do and press **Send to the agent**. It tells the client in its own words. A refund or a lower price you write to them yourself.
-6. After a phone call with agreed next steps, the agent of that client, company or lead does them, unless one of you wrote to them in the last two hours.
+6. After a phone call with agreed next steps, the agent of that client, company or lead does them and writes to the client once, unless one of you wrote to them in the last two hours.
 7. Under **What the agents did**, open the steps of an item to see each record it read and each change it made. Press **Run again** on one that stopped.
 8. **What the agents changed** lists each change with a link to the record and what it was before. **Undo** puts it back once. Without a button the line says why: a message is already sent, a note stays, or somebody changed the record since.
 

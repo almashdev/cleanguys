@@ -208,3 +208,10 @@ it('a booked call says when, who and which number, and why we cancelled; the lin
   expect(at('client_job_scheduled', { invite: 'REQUEST', ics_url: 'https://cleanguys.ca/api/job-ics/x' }).text).toMatch(/calendar invite is attached/); expect(at('client_job_scheduled', { invite: 'REQUEST', ics_url: 'https://cleanguys.ca/api/job-ics/x' }).text).not.toContain('Add it');
   expect(at('client_job_cancelled', { invite: 'CANCEL' }).text).toContain('takes it out of your calendar');
 });
+it('an answer about a job opens that job, an answer to a message the quote form', () => {
+  const at = (v: Record<string, unknown>) => renderEmail('client_lead_reply', v, brand)!;
+  const job = at({ message: 'The crew parks in front of the house.', job_number: 'CG-J-1', job_id: 'j1' });
+  expect(job.subject).toBe('Your job CG-J-1');
+  expect(job.text).toMatch(/\/account\/jobs\/j1/);
+  expect(at({ message: 'Yes, we do.' }).text).toMatch(/\/quote/);
+});
