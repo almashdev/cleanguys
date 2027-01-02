@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { AllServices } from '@/features/seo/AllServices';
 import Link from 'next/link';
 import { faq } from '@almash/kit/seo';
 import { JsonLd } from '@/components/json-ld';
@@ -24,6 +25,7 @@ export default function Faq() {
         ))}
       </dl>
       <p className="mt-12 text-lg">See who does what, and what moves the price, in our <Link href="/answers" className="text-primary underline">answers before you book</Link>. Still have a question? <Link href="/contact" className="text-primary underline">Contact CleanGuys</Link> or <Link href="/quote" className="text-primary underline">ask for a free estimate</Link>.</p>
+      <AllServices />
       <JsonLd nodes={[faq(items)]} />
     </PageShell>
   );
