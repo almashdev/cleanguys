@@ -30,7 +30,7 @@ try {
       if (!line) continue;
       const f = csvLine(line);
       if (!header) { header = headerIndex(f); if (header.street_no === undefined) throw new Error('this is not the address file: it has no street_no column'); continue; }
-      const r = served(f, header) ? odaRow(f, header) : null;
+      const town = served(f, header), r = town ? odaRow(f, header, town) : null;
       if (!r) { left++; continue; }
       if (++kept > MAX) throw new Error(`more than ${MAX} addresses: nothing was changed. Raise --max-rows if the disk has room.`);
       if (!out.write(copyLine(r))) await new Promise((res, rej) => { out.once('drain', res); out.once('error', rej); });
