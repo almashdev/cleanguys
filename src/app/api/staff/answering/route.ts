@@ -7,7 +7,7 @@ export const dynamic = 'force-dynamic';
 const H = { 'cache-control': 'private, no-store' };
 export async function POST(req: Request) {
   const me = await staff();
-  if (!me || me.suspended) return Response.json({ by: null }, { status: 401, headers: H });
+  if (!me) return Response.json({ by: null }, { status: 401, headers: H });
   const raw = await req.text();
   let p: ReturnType<typeof answerAsk> = null;
   try { p = raw.length <= 2000 ? answerAsk(JSON.parse(raw)) : null; } catch { /* refused below */ }

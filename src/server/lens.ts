@@ -18,7 +18,7 @@ export const lensIngest = createLensIngest({ rpc: ingestRpc, visitor: async (req
 /** The staff route for this request's signed-in Admin or Sales member. */
 export async function lensStaff() {
   const s = await staff();
-  const ok = s && !s.suspended && s.aal === 'aal2' && (s.role === 'admin' || s.role === 'sales') ? s : null;
+  const ok = s && s.aal === 'aal2' && (s.role === 'admin' || s.role === 'sales') ? s : null;
   const rpc: LensRpc = async <T,>(fn: string, a: Record<string, unknown>) =>
     door<T>(ok!, fn === 'lens_read' ? 'staff_read' : 'staff_do', 'lens', { name: a.p_name, p: a.p });
   return createLensStaff({ rpc, staff: async () => (ok ? { id: ok.id, aal: ok.aal } : null), stale: lensIngest.stale });

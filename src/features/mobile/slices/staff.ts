@@ -7,6 +7,7 @@ import { env } from '@/lib/env';
 import { door, server, type DoorCall } from '@/lib/db';
 import type { DoorNames } from '@/lib/db/types';
 import { hubAsk, hubData, ROLE_MAP, ROLES, type Role } from '@/server/session';
+import { mayOpenFile } from '@/server/staff-files';
 import { newToken, storeFile, tokenHash } from '@/server/sub';
 import { giveBackGiftCard } from '@/server/gift-refund';
 import { sendRefund } from '@/server/refund';
@@ -176,7 +177,8 @@ async function finish(body: unknown): Promise<Response> {
   const c = v.claims;
   const role = ROLE_MAP[c.role];
   if (!role) return fail(PROBLEM.unknown_role!, 'auth', 401);
-  await server('staff_sync', { staff_id: c.sub, email: c.email, name: c.name, role, owner: c.owner, signed_in: true });
+  const entry = await server<{ refused?: boolean }>('staff_sync', { staff_id: c.sub, email: c.email, name: c.name, role, owner: c.owner, mv: c.mv, signed_in: true });
+  if (entry?.refused) return fail('That sign-in could not be confirmed. Start again.', 'auth', 401);
   const token = newToken();
   const device = typeof o.device === 'string' ? o.device.trim().slice(0, 80) : '';
   const s = await server<{ expires_at: string; role: string; name: string }>('staff_app_session_start', { token_sha256: tokenHash(token), staff_id: c.sub, sid: c.sid, aal: c.aal, sfa: c.sfa, mv: c.mv, device });
@@ -294,6 +296,7 @@ export const ACTS: Record<string, Act> = {
   addJobNote: a('staff_do', 'job_note', (p) => ({ id: str(p, 'job_id'), body: str(p, 'body') }), 'Note saved. The company sees it on the job.'),
   makeInvoice: a('staff_do', 'invoice_make', (p) => ({ job_id: str(p, 'job_id') }), 'Invoice made and emailed to the client.'),
   addCharge: a('staff_do', 'job_charge_add', (p) => ({ job_id: str(p, 'job_id'), label: str(p, 'label'), amount: str(p, 'amount'), kind: str(p, 'kind') === 'less' ? 'less' : 'extra', tell: tells(p) }), (p) => `Price changed. ${tells(p) ? 'The client was told in one email.' : 'The client was not emailed.'}`),
+  saveJobAddress: a('staff_do', 'job_address', (p) => ({ job_id: str(p, 'job_id'), line1: str(p, 'line1'), city: str(p, 'city'), postal: str(p, 'postal') }), 'Saved.'),
   tellJob: a('staff_do', 'job_tell', (p) => ({ job_id: str(p, 'job_id') }), 'Emailed to the client.'),
   keepCredit: a('staff_do', 'paid_over_keep', (p) => ({ job_id: str(p, 'job_id'), amount: str(p, 'amount'), note: str(p, 'note') }), 'Recorded as credit. It shows on this job.', { money: 'grace' }),
   endCredit: a('staff_do', 'paid_over_keep_end', (p) => ({ job_id: str(p, 'job_id'), id: str(p, 'id'), note: str(p, 'note') }), 'The credit ended. What is still too much is a To do again.', { money: 'grace' }),
@@ -575,10 +578,9 @@ async function callLead(me: AppStaff, raw: unknown): Promise<Response> {
 }
 
 /** A private staff file (photos, evidence, company documents), the same keys the site's /staff/files serves. */
-const FILE = /^(sub-docs|job-photos|quote-photos|site-logos|evidence)\/[a-z0-9/-]+\.(jpg|png|pdf)$/;
-async function file(raw: unknown): Promise<Response> {
+async function file(me: { role: Role }, raw: unknown): Promise<Response> {
   const key = v(obj(raw), 'key', 200);
-  if (!FILE.test(key)) return fail('That file was not found.', 'not_found', 404);
+  if (!mayOpenFile(me.role, key)) return fail('That file was not found.', 'not_found', 404);
   const f = await documents().get(key);
   if (!f) return fail((await wentOnTime(key)) ? GONE : 'That file was not found.', 'not_found', 404);
   return done({ type: f.contentType, data: Buffer.from(f.body as Uint8Array).toString('base64') });
@@ -643,7 +645,7 @@ export const mobileModule: MobileModule = {
     if (route === R.expenseFile) return staffDoor(ctx, (me) => expenseFile(me, v(obj(body), 'name', 40), obj(body).params));
     if (route === R.paper) return staffDoor(ctx, (me) => paper(me, body));
     if (route === R.call) return staffDoor(ctx, (me) => callLead(me, body));
-    if (route === R.file) return staffDoor(ctx, () => file(body));
+    if (route === R.file) return staffDoor(ctx, (me) => file(me, body));
     return fail('Not found.', 'not_found', 404);
   }
 };
