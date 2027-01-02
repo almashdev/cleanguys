@@ -1,5 +1,5 @@
 import 'server-only';
-import { randomInt } from 'node:crypto';
+import { randomInt, randomUUID } from 'node:crypto';
 import { sha256 } from '@almash/kit/auth';
 import { DEMO_COPY, DEMO_WRITES, demoAnswer, DemoRefusal, type DemoState } from '@/features/mobile/demo-crew';
 import type { MobileRoute } from '@/features/mobile/contract';
@@ -22,6 +22,8 @@ export async function demoCrew(route: MobileRoute, session: string, body: unknow
     if (String((body as { confirm?: unknown } | null)?.confirm ?? '').trim().toLowerCase() !== 'delete') return fail('Type DELETE to confirm.', 'refused', 422);
     await server('crew_demo_end', { session }); return done({ message: DEMO_COPY.left });
   }
+  // a photo is taken and thrown away: refused, it would stay on the phone and hold Job done back for good (apps uploads.ts, step)
+  if (route.path === '/crew/jobs/:id/photos') return done({ upload: randomUUID() });
   if (route.method === 'POST' && !DEMO_WRITES.has(route.path)) return fail(DEMO_COPY.notKept, 'refused', 422);
   return (async (name, p = {}) => {
     try {

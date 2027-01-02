@@ -274,3 +274,16 @@ test('a partner site in the company\'s brand: request, quote, sign and pay on it
   expect(await allowed()).toBe(200);
   await ctx.close();
 });
+
+test('an Admin makes a code for an app store reviewer, it opens the made-up company, and Stop ends it (REQ-120)', async ({ page, request }) => {
+  await signInAs(page, 'admin', '/admin/fleets');
+  await page.getByRole('button', { name: 'Make a code' }).click();
+  const said = page.getByText(/The code is [A-Z0-9-]{14}\./); await expect(said).toBeVisible();
+  const code = /[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}/.exec(await said.innerText())![0];
+  const r = await request.post('/api/m/v1/auth/crew/code', { data: { code } }); expect(r.ok()).toBe(true);
+  const headers = { authorization: `Bearer ${(await r.json()).data.token}` };
+  expect((await (await request.get('/api/m/v1/crew/dashboard', { headers })).json()).data.company.name).toBe('Example Exterior (demo)');
+  await page.reload(); await expect(page.getByTestId('desk-demo-codes')).toContainText('last used');
+  await page.getByTestId('desk-demo-codes').getByRole('button', { name: 'Stop' }).first().click();
+  await expect.poll(async () => (await request.get('/api/m/v1/crew/dashboard', { headers })).status()).toBe(401);
+});

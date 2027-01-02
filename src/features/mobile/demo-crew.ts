@@ -118,8 +118,8 @@ export function demoAnswer(name: string, p: Record<string, unknown>, state: Demo
       return { data: { ok: true }, state: set(j.id, { in: null, minutes: (m.minutes ?? 0) + Math.max(1, Math.round((now.getTime() - Date.parse(m.in)) / 60_000)) }) };
     }
     case 'sub_checklist_save': { const j = openOne(); return { data: { ok: true }, state: set(j.id, { ticked: (p.ticked as string[]).filter((k) => j.checklist[Number(k)] !== undefined) }) }; }
-    case 'sub_note_add': { const j = find(p.id), was = mineOf(j.id).notes ?? []; return { data: { ok: true }, state: set(j.id, { notes: [{ body: String(p.body).slice(0, 500), at: at(0) }, ...was].slice(0, 5) }) }; }
-    case 'sub_issue_add': { const j = find(p.id), was = mineOf(j.id).issues ?? []; return { data: { ok: true }, state: set(j.id, { issues: [{ id: `${j.id}-${was.length + 1}`, kind: String(p.kind), body: String(p.body).slice(0, 500), at: at(0) }, ...was].slice(0, 5) }) }; }
+    case 'sub_note_add': { const j = find(p.id), was = mineOf(j.id).notes ?? []; return { data: { ok: true }, state: set(j.id, { notes: [{ body: String(p.body).slice(0, 2000), at: at(0) }, ...was].slice(0, 3) }) }; }
+    case 'sub_issue_add': { const j = find(p.id), was = mineOf(j.id).issues ?? []; return { data: { ok: true }, state: set(j.id, { issues: [{ id: at(0), kind: String(p.kind), body: String(p.body).slice(0, 2000), at: at(0) }, ...was].slice(0, 3) }) }; }
     case 'sub_notices_read': return { data: { ok: true }, state: { ...state, read: true } };
   }
   throw new DemoRefusal(DEMO_COPY.notKept);

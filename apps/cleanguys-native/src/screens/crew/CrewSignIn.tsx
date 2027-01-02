@@ -21,7 +21,7 @@ function ByCode({ onDone, back }: { onDone: () => void; back: () => void }) {
   return (
     <Screen>
       <Title>Sign in with a code</Title>
-      <P quiet>Only for a code that CleanGuys gave you. It opens a made-up company to look around in.</P>
+      <P quiet>Only for a code that CleanGuys gave you. It opens a made-up company to look around in. Photos you add there are not kept.</P>
       <Field label="Code" value={code} onChangeText={setCode} autoCapitalize="characters" autoCorrect={false} maxLength={20} enterKeyHint="go" onSubmitEditing={go} />
       {err ? <Note kind="bad">{err}</Note> : null}
       <Button title="Sign in" onPress={go} busy={busy} />

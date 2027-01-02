@@ -18,7 +18,7 @@ select test.throws('and its token is no sign-in', $$select pg_temp.st('token-x')
 select test.eq('the right code opens it', pg_temp.go('code-a', 'token-a'), '{"ok": true, "days": 30}'::jsonb);
 select test.eq('what was pressed is kept', pg_temp.st('token-a', '{"state": {"offer": "yes"}}') || pg_temp.st('token-a'), '{"offer": "yes"}'::jsonb);
 select test.eq('another sign-in with the code starts fresh', (pg_temp.go('code-a', 'token-b') ->> 'ok') || pg_temp.st('token-b')::text, 'true{}');
-select test.throws('no more than 20000 letters are kept', $$select pg_temp.st('token-a', jsonb_build_object('state', jsonb_build_object('x', repeat('a', 20001))))$$, 'made-up company is full');
+select test.throws('no more than 80000 letters are kept', $$select pg_temp.st('token-a', jsonb_build_object('state', jsonb_build_object('x', repeat('a', 80001))))$$, 'made-up company is full');
 
 -- a demo sign-in is nothing to the real crew functions
 select test.throws('no real company: ' || n, format('select public.server(%L, %L)', n, jsonb_build_object('session', pg_temp.sh('token-a'), 'id', gen_random_uuid(), 'confirm', 'DELETE', 'kind', 'crew')), 'Sign in again')

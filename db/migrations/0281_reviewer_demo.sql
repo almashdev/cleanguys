@@ -23,7 +23,7 @@ create index crew_demo_code_made_by on app.crew_demo_code (made_by);
 create table app.crew_demo_session (
   token_sha256 text primary key check (token_sha256 ~ '^[0-9a-f]{64}$'),
   code_id      uuid not null references app.crew_demo_code (id) on delete cascade,
-  state        jsonb not null default '{}'::jsonb check (length(state::text) <= 20000),
+  state        jsonb not null default '{}'::jsonb check (length(state::text) <= 80000),
   started_at   timestamptz not null default now()
 );
 create index crew_demo_session_code on app.crew_demo_session (code_id, started_at);
@@ -56,7 +56,7 @@ begin
   select x.* into s from app.crew_demo_session x join app.crew_demo_code c on c.id = x.code_id where x.token_sha256 = p ->> 'session' and c.stopped_at is null and c.ends_at > now();
   if not found then raise exception 'Sign in again to continue.' using errcode = '42501'; end if;
   if p ? 'state' then
-    if jsonb_typeof(p -> 'state') <> 'object' or length((p -> 'state')::text) > 20000 then raise exception 'The made-up company is full. Sign out and sign in again to start over.' using errcode = 'P0001'; end if;
+    if jsonb_typeof(p -> 'state') <> 'object' or length((p -> 'state')::text) > 80000 then raise exception 'The made-up company is full. Sign out and sign in again to start over.' using errcode = 'P0001'; end if;
     update app.crew_demo_session set state = p -> 'state' where token_sha256 = s.token_sha256 returning state into s.state;
   end if;
   return s.state;

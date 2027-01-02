@@ -68,11 +68,14 @@ describe('a reviewer in the made-up company', () => {
     expect([...new Set(db.asked)]).toEqual(['crew_demo_state']);
   });
   it('is refused in plain words on every other write, before any real code runs', async () => {
-    for (const r of ALL.filter((x) => x.method === 'POST' && !DEMO_WRITES.has(x.path) && !['/crew/sign-out', '/crew/delete', '/crew/push/remove'].includes(x.path))) {
+    for (const r of ALL.filter((x) => x.method === 'POST' && !DEMO_WRITES.has(x.path) && !['/crew/sign-out', '/crew/delete', '/crew/push/remove', '/crew/jobs/:id/photos'].includes(x.path))) {
       const a = await ask('POST', r.path.replace(':id', DEMO_IDS.today));
       expect([r.path, a.status, a.json.error]).toEqual([r.path, 422, DEMO_COPY.notKept]);
     }
     expect([...new Set(db.asked)]).toEqual(['crew_demo_state']);
+  });
+  it('takes a photo and keeps nothing, so Job done is not held back', async () => {
+    expect((await ask('POST', `/crew/jobs/${DEMO_IDS.today}/photos`)).json.data.upload).toMatch(/^[0-9a-f-]{36}$/); expect(db.state.kept).toBeUndefined();
   });
   it('closes the company and is out', async () => {
     expect((await ask('POST', '/crew/delete', { confirm: 'no' })).status).toBe(422);
