@@ -445,13 +445,13 @@ select pg_temp.patch_fn('app.payment_fix(jsonb)'::regprocedure,
   $o$'kind', v_kind, 'reference', coalesce$o$, $n$'kind', f.kind, 'reference', coalesce$n$);
 
 -- ------------------------------------------------------------------ 7. the door, the server and the rights
-select pg_temp.patch_fn('app.door(uuid, text, text, text, jsonb)'::regprocedure, $o$    when 'staff_do:payment_match' then$o$, $n$    when 'staff_read:invoices_any' then perform app.require_role('finance'); return app.invoices_any(p);
+select pg_temp.patch_fn('app.door(uuid, text, text, text, jsonb)'::regprocedure, $old$    when 'staff_do:payment_match' then$old$, $new$    when 'staff_read:invoices_any' then perform app.require_role('finance'); return app.invoices_any(p);
     when 'staff_do:invoice_write' then perform app.require_role('finance'); return app.invoice_write(p);
     when 'staff_do:invoice_void' then perform app.require_role('finance'); return app.invoice_void(p);
     when 'staff_do:invoice_remind' then perform app.require_role('finance'); return app.invoice_remind(p);
-    when 'staff_do:payment_match' then$n$);
-select pg_temp.patch_fn('public.server(text, jsonb)'::regprocedure, $o$    when 'etransfer_sent' then$o$, $n$    when 'invoice_paper' then return app.invoice_paper(p);
-    when 'etransfer_sent' then$n$);
+    when 'staff_do:payment_match' then$new$);
+select pg_temp.patch_fn('public.server(text, jsonb)'::regprocedure, $old$    when 'etransfer_sent' then$old$, $new$    when 'invoice_paper' then return app.invoice_paper(p);
+    when 'etransfer_sent' then$new$);
 revoke all on function app.invoice_write(jsonb), app.invoice_money_in(text), app.invoice_void(jsonb), app.invoice_remind(jsonb), app.invoice_vars(public.cleanguys_invoices), app.invoice_manual(jsonb), app.invoice_resettle(uuid), app.invoices_any(jsonb),
   app.invoice_paper(jsonb), app.invoice_ledger_parts(public.cleanguys_invoices, bigint) from public, anon, authenticated, service_role;
 

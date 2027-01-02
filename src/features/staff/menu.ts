@@ -39,14 +39,17 @@ export const STAFF_MENU: readonly MenuGroup[] = [
   ] },
   { title: 'Money', items: [
     { href: '/staff/payments', label: 'Payments', roles: MONEY },
+    { href: '/staff/invoices', label: 'Invoices to anyone', roles: MONEY },
     { href: '/staff/payouts', label: 'Payouts', roles: MONEY },
+    { href: '/staff/statements', label: 'Company statements', roles: MONEY },
+    { href: '/staff/expenses', label: 'Expenses' },
     { href: '/admin/payouts', label: 'Payouts to banks', roles: A },
     { href: '/staff/approvals', label: 'Approvals', roles: MONEY },
     { href: '/staff/accounting', label: 'Accounting', roles: MONEY },
     { href: '/staff/tips', label: 'Tips' },
     { href: '/staff/disputes', label: 'Disputes', roles: MONEY },
     { href: '/staff/gift-cards', label: 'Gift cards', roles: ['admin', 'finance', 'sales'] },
-    { href: '/admin/invoices', label: 'Invoices', roles: A },
+    { href: '/admin/invoices', label: 'All invoices', roles: A },
     { href: '/admin/financials', label: 'Financials', roles: A }
   ] },
   { title: 'Growth', items: [

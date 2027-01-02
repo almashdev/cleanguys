@@ -202,15 +202,15 @@ create function app.staff_statement_paper(p jsonb) returns jsonb language sql st
 
 select pg_temp.patch_fn('app.push_title(text)'::regprocedure, $o$    when 'subcontractor_tip' then$o$, $n$    when 'subcontractor_statement_ready' then 'Your monthly statement is ready'
     when 'subcontractor_tip' then$n$);
-select pg_temp.patch_fn('app.door(uuid, text, text, text, jsonb)'::regprocedure, $o$    when 'staff_read:invoices_any' then$o$, $n$    when 'staff_read:statements' then perform app.require_role('finance'); return app.statements_list(p);
+select pg_temp.patch_fn('app.door(uuid, text, text, text, jsonb)'::regprocedure, $old$    when 'staff_read:invoices_any' then$old$, $new$    when 'staff_read:statements' then perform app.require_role('finance'); return app.statements_list(p);
     when 'staff_read:statement_paper' then perform app.require_role('finance'); return app.staff_statement_paper(p);
     when 'staff_do:statement_redo' then perform app.require_role('finance'); return app.statement_redo(p);
     when 'staff_do:statement_approve' then perform app.require_role('finance'); return app.statement_approve(p);
-    when 'staff_read:invoices_any' then$n$);
-select pg_temp.patch_fn('public.server(text, jsonb)'::regprocedure, $o$    when 'invoice_paper' then$o$, $n$    when 'job_statements' then return app.job_statements();
+    when 'staff_read:invoices_any' then$new$);
+select pg_temp.patch_fn('public.server(text, jsonb)'::regprocedure, $old$    when 'invoice_paper' then$old$, $new$    when 'job_statements' then return app.job_statements();
     when 'sub_statements' then return app.sub_statements(p);
     when 'sub_statement_paper' then return app.sub_statement_paper(p);
-    when 'invoice_paper' then$n$);
+    when 'invoice_paper' then$new$);
 do $$
 declare f regprocedure;
 begin

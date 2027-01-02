@@ -237,15 +237,15 @@ begin
   return jsonb_build_object('told', n);
 end $$;
 
-select pg_temp.patch_fn('app.door(uuid, text, text, text, jsonb)'::regprocedure, $o$    when 'staff_do:expense_add' then$o$, $n$    when 'staff_read:expenses' then return app.expenses_list(p);
+select pg_temp.patch_fn('app.door(uuid, text, text, text, jsonb)'::regprocedure, $old$    when 'staff_do:expense_add' then$old$, $new$    when 'staff_read:expenses' then return app.expenses_list(p);
     when 'staff_read:expense_file' then return app.expense_file(p);
     when 'staff_do:expense_send' then return app.expense_send(p);
     when 'staff_do:expense_receipt' then return app.expense_receipt(p);
     when 'staff_do:expense_decide' then perform app.require_role('finance'); return app.expense_decide(p);
     when 'staff_do:expense_reimburse' then perform app.require_role('finance'); return app.expense_reimburse(p);
-    when 'staff_do:expense_add' then$n$);
-select pg_temp.patch_fn('public.server(text, jsonb)'::regprocedure, $o$    when 'invoice_paper' then$o$, $n$    when 'job_expense_reminder' then return app.job_expense_reminder();
-    when 'invoice_paper' then$n$);
+    when 'staff_do:expense_add' then$new$);
+select pg_temp.patch_fn('public.server(text, jsonb)'::regprocedure, $old$    when 'invoice_paper' then$old$, $new$    when 'job_expense_reminder' then return app.job_expense_reminder();
+    when 'invoice_paper' then$new$);
 revoke all on function app.expense_post(app.expense), app.expense_receipt_ok(jsonb), app.expense_send(jsonb), app.expense_decide(jsonb), app.expense_reimburse(jsonb), app.expense_receipt(jsonb), app.expense_file(jsonb), app.subscriptions_due(), app.expenses_list(jsonb), app.job_expense_reminder() from public, anon, authenticated, service_role;
 
 update app.schema_marker set version = 268, applied_at = now();

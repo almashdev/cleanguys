@@ -121,7 +121,7 @@ export async function withdrawQuote(_: ActionState, f: FormData) { return act('s
 export async function reopenQuote(_: ActionState, f: FormData) { return act('staff_do', 'quote_reopen', { id: id(f) }, 'Reopened as a draft.', quotePaths(f)); }
 export async function bookQuoteNow(_: ActionState, f: FormData) { return act('staff_do', 'quote_book_now', { id: id(f), reason: str(f, 'reason'), date: str(f, 'date') }, 'Booked. The job is on the Dispatch list.', [...quotePaths(f), '/staff/jobs']); }
 
-const jobPaths = (f: FormData) => ['/staff/jobs', `/staff/jobs/${str(f, 'job_id') || id(f)}`, '/staff/approvals', '/staff/payments'];
+const jobPaths = (f: FormData) => ['/staff/invoices', '/staff/jobs', `/staff/jobs/${str(f, 'job_id') || id(f)}`, '/staff/approvals', '/staff/payments'];
 /** A crew that is not free: the nearest free times and the other crews free then, to choose from. */
 export async function scheduleJob(_: ActionState, f: FormData): Promise<ActionState> {
   const p = { id: str(f, 'job_id'), fleet_id: str(f, 'fleet_id'), date: str(f, 'date'), start: str(f, 'start'), end: str(f, 'end') };
@@ -139,7 +139,6 @@ export async function overrideTip(_: ActionState, f: FormData) {
     ...(str(f, 'company') && Number(str(f, 'company')) > 0 ? [{ kind: 'company', amount: str(f, 'company') }] : [])];
   return act('admin_do', 'tip_override', { id: id(f), shares }, 'Split saved. Payouts follow the new split.', ['/staff/tips']);
 }
-export async function addExpense(_: ActionState, f: FormData) { return act('staff_do', 'expense_add', { spent_on: str(f, 'spent_on'), account: str(f, 'account'), vendor: str(f, 'vendor'), amount: str(f, 'amount'), tax: str(f, 'tax'), paid_from: str(f, 'paid_from'), memo: str(f, 'memo') }, 'Expense recorded in the books.', ['/staff/accounting']); }
 export async function postEntry(_: ActionState, f: FormData) {
   const p: Record<string, string> = {};
   for (const k of ['action', 'id', 'posted_on', 'memo', 'ref']) p[k] = str(f, k).slice(0, 300);

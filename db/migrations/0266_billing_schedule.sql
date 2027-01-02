@@ -453,16 +453,16 @@ select pg_temp.patch_fn('app.client_paper(jsonb)'::regprocedure, $o$'note', i.no
 select pg_temp.patch_fn('app.invoice_notice()'::regprocedure, $o$'note', case when new.job_id is null then new.note end,$o$, $n$'note', case when new.job_id is null or new.billing_id is not null then new.note end, 'auto', case when new.billing_id is not null and new.note is not null then true end,$n$);
 
 -- ------------------------------------------------------------------ 7. the door, the server and the rights
-select pg_temp.patch_fn('app.door(uuid, text, text, text, jsonb)'::regprocedure, $o$    when 'staff_read:invoices_any' then$o$, $n$    when 'staff_read:billing' then perform app.require_role('finance'); return app.billing_list(p);
+select pg_temp.patch_fn('app.door(uuid, text, text, text, jsonb)'::regprocedure, $old$    when 'staff_read:invoices_any' then$old$, $new$    when 'staff_read:billing' then perform app.require_role('finance'); return app.billing_list(p);
     when 'staff_do:billing_save' then perform app.require_role('finance'); return app.billing_save(p);
     when 'staff_do:billing_set' then perform app.require_role('finance'); return app.billing_set(p);
     when 'staff_do:card_off' then perform app.require_role('finance'); return app.staff_card_off(p);
-    when 'staff_read:invoices_any' then$n$);
-select pg_temp.patch_fn('public.server(text, jsonb)'::regprocedure, $o$    when 'invoice_paper' then$o$, $n$    when 'job_billing' then return app.job_billing();
+    when 'staff_read:invoices_any' then$new$);
+select pg_temp.patch_fn('public.server(text, jsonb)'::regprocedure, $old$    when 'invoice_paper' then$old$, $new$    when 'job_billing' then return app.job_billing();
     when 'card_charge_claim' then return app.card_charge_claim();
     when 'card_charge_result' then return app.card_charge_result(p);
     when 'client_card_off' then return app.client_card_off(p);
-    when 'invoice_paper' then$n$);
+    when 'invoice_paper' then$new$);
 do $$
 declare f regprocedure;
 begin
