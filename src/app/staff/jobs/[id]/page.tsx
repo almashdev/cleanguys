@@ -90,7 +90,7 @@ export default async function JobPage({ params, searchParams }: { params: Promis
                 <label className="text-sm font-semibold">Until<input type="time" name="end" defaultValue={j.end?.slice(0, 5) ?? ''} className={input} /></label>
                 <BookAnyway />
                 <TellClient />
-              </ActionForm><p className="mt-2 text-xs text-slate-700">The client is emailed the crew and the window, gets a reminder the evening before, and the To-do closes itself. A crew that is not available is refused unless you tick Book anyway and write why; the reason stays on the job, and a clash alerts Dispatch.</p></div>
+              </ActionForm><p className="mt-2 text-xs text-slate-700">The client is emailed the crew and the window, and gets a reminder the evening before. A crew that is not available is refused unless you tick Book anyway and write why.</p></div>
             ) : null}
             {j.weather ? (
               <div className="mt-3 space-y-2 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950" data-testid="job-weather">

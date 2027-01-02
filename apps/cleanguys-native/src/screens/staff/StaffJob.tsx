@@ -142,7 +142,7 @@ export function StaffJob({ params }: ScreenProps) {
             { k: 'fleet_id', label: 'Crew', type: 'select', init: j.fleet_id ?? '', options: [['', 'Choose a crew'], ...j.crews.map((c) => [c.id, c.name] as const)] },
             { k: 'date', label: 'Date', type: 'date', init: day || (j.date ?? j.preferred_date ?? '') }, { k: 'start', label: 'Arrives from', type: 'time', init: j.start?.slice(0, 5) ?? '' },
             { k: 'end', label: 'Until', type: 'time', init: j.end?.slice(0, 5) ?? '' }, ...BOOK_ANYWAY, { k: 'tell', label: 'Tell the client by email', type: 'switch', init: true }]} />
-          <P quiet>The client is emailed the crew and the window, gets a reminder the evening before, and the To-do closes itself. A crew that is not available is refused unless you turn on Book anyway and write why; the reason stays on the job, and a clash alerts Dispatch.</P>
+          <P quiet>The client is emailed the crew and the window, and gets a reminder the evening before. A crew that is not available is refused unless you turn on Book anyway and write why.</P>
         </> : null}
         {j.clash ? <Note kind="bad">Calendar clash: {j.clash}</Note> : null}
         {j.booked_anyway ? <P>{`Booked anyway${j.booked_anyway.by ? ` by ${j.booked_anyway.by}` : ''}: ${j.booked_anyway.reason}`}</P> : null}
