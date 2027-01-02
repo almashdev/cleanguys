@@ -1,5 +1,5 @@
--- 0233 A crew company deletes its account from the app or the site (almash REQ-136, App Store rule 5.1.1(v)). The client
--- already could (client_delete). See docs/changes/2027-01-02-0233_crew_delete.md.
+-- 0234 A crew company deletes its account from the app or the site (almash REQ-136, App Store rule 5.1.1(v)). The client
+-- already could (client_delete). See docs/changes/2027-01-02-0234_crew_delete.md.
 -- The company's row stays, with its details erased, because jobs, payouts and signed agreements point at it. Refused
 -- while a job is booked or money is on its way to the company.
 create function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) returns void language plpgsql as $$
@@ -58,4 +58,4 @@ revoke all on function app.sub_delete(jsonb) from public, anon, authenticated, s
 select pg_temp.patch_fn('public.server(text, jsonb)'::regprocedure, $old$    when 'sub_bank' then return app.sub_bank(p);$old$, $new$    when 'sub_delete' then return app.sub_delete(p);
     when 'sub_bank' then return app.sub_bank(p);$new$);
 
-update app.schema_marker set version = 233, applied_at = now();
+update app.schema_marker set version = 234, applied_at = now();

@@ -66,7 +66,7 @@ export async function storeFile(file: File, prefix: string, rule: 'photo' | 'doc
   return { ok: true, key };
 }
 
-/** "Delete our account" (0233), the same for the site and the app: the database refuses or erases, then the company's files
+/** "Delete our account" (0234), the same for the site and the app: the database refuses or erases, then the company's files
  *  and its old email sign-in go. The account is gone once the database answers, so a file that fails to go is not an error. */
 export async function deleteCompany(session: string, confirm: string): Promise<void> {
   const r = await server<{ files: string[]; sign_in: string | null }>('sub_delete', { session, confirm });
