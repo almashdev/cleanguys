@@ -16,8 +16,12 @@ export const keepRates = (): (() => void) => {
 
 /** The What's new pop-up opens over the desk until it was read to its end: scroll it and close it when it shows, as a person does. */
 export const closeNews = (page: Page) => page.addLocatorHandler(page.getByTestId('whats-new'), async () => {
-  await page.getByTestId('whats-new-body').evaluate((e) => { e.scrollTop = e.scrollHeight; });
-  await page.getByTestId('whats-new-dismiss').click();
+  // a redirect can take the pop-up away while it is being closed, and a scroll before the page is ready is not heard: look again each time
+  await expect(async () => {
+    if (!(await page.getByTestId('whats-new').isVisible())) return;
+    await page.getByTestId('whats-new-body').evaluate((e) => { e.scrollTop = 0; e.scrollTop = e.scrollHeight; }, undefined, { timeout: 500 });
+    await page.getByTestId('whats-new-dismiss').click({ timeout: 500 });
+  }).toPass({ intervals: [100] });
 });
 
 /** Sign in as a staff role through the fake hub, the same redirects as the real hub. */
