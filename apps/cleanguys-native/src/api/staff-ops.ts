@@ -23,7 +23,7 @@ export function createStaffOpsApi(call: Call) {
 export type StaffOpsApi = ReturnType<typeof createStaffOpsApi>;
 
 // ------------------------------------------------------------------ the shapes the pages read
-export interface Unanswered { sla_minutes: number; rows: Array<{ kind: 'lead' | 'text'; ref: string; who: string; since: string; preview: string; url: string; minutes: number; late: boolean; phone: string | null }> }
+export interface Unanswered { sla_minutes: number; rows: Array<{ kind: string; label?: string; act?: string; ref: string; who: string; since: string; preview: string; url: string; minutes: number; late: boolean; phone: string | null }> }
 export interface Msg { direction: 'in' | 'out'; body: string; at: string }
 export interface Thread { id: string; phone: string; name: string | null; last_at: string; unread: number; opted_out: boolean; last: Msg | null; messages: Msg[] | null }
 export interface Todo { id: string; title: string; detail: string | null; due_at: string | null; url: string | null; overdue: boolean; assignee_name: string | null; role: string | null }

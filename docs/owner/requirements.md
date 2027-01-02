@@ -123,6 +123,14 @@
 - Rule: on the day of each holiday a client who agreed to offers gets one greeting with a code: 5 percent off, at most $50, for 14 days, once a client, never added to another discount. A day of remembrance has the words only. Client rewards here are a tier read from paid jobs with no points on file, so no points are given or named. Off until an Admin fills the mailing address and turns on Send offer emails and the greetings.
 - Done when: merged and deployed, an Admin sees the 25 holidays under Promo codes, Holiday greetings, and with all three switches on a client who agreed gets one greeting on the next holiday.
 
+### Six gaps closed: paid twice, a problem during the job, new device, contact details, waiting people, chat name (platform REQ-150)
+- Status: in progress
+- Proof: db/migrations/0230_gaps_jan1.sql (job_paid_over, job_running, sign_in_seen, contact_out_error, unanswered_list, chat_open, chat_mine, paid_over_keep_add, paid_over_keep_end, paid_over_sort), src/server/sign-in-device.ts, src/server/chat.ts, src/features/client/after/JobMore.tsx, src/app/staff/unanswered/page.tsx, apps/cleanguys-native/src/screens/client/JobMore.tsx
+- Test: db/tests/99_zzzzzzzzzzzzzzzzzzzzzzzzzzz_gaps_jan1.sql, src/server/chat-client.test.ts, src/emails/templates.test.ts
+- Asked: Jan 1 2027 (through the coordinator)
+- Rule: money that came in twice only makes a To do for Finance; nothing is sent by itself. The crew never gets the client's own words. A sign-in is never stopped by the check of the device. An empty setting refuses no words.
+- Done when: live, a job paid twice shows one To do for Finance that closes when the money went back, and a client can report a problem from a job in progress.
+
 ### e-Transfers find the job they pay (platform REQ-150)
 - Status: in progress
 - Proof: db/migrations/0224_etransfer_match.sql (bank_receipt, payment_fix, etransfer_declined), src/app/staff/payments/page.tsx, src/features/staff/BankBox.tsx, src/app/pay/[token]/page.tsx, apps/cleanguys-native/src/screens/staff/StaffPayments.tsx

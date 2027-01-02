@@ -18,6 +18,7 @@ import { dollars } from '@/lib/money';
 import { paperPdf, type Paper } from '@/server/paper-pdf';
 import { addQuotePhoto } from '@/server/quote-photos';
 import { provenSession } from '@/server/almash-login';
+import { appDevice } from '@/server/sign-in-device';
 import { storeFile } from '@/server/sub';
 import type { OwedData } from '@/features/pay/owed';
 import { cardsOff, owedList } from '@/server/owed';
@@ -138,8 +139,7 @@ async function payByGiftCard(req: Request, on: 'quote' | 'invoice', token: strin
   const x = await server<{ used_cents: number; left_cents: number }>('gift_use', { on, token, code: str(o.code, 40), amount: str(o.amount, 12) });
   return done({ message: `Paid ${dollars(x.used_cents)} with your gift card. ${x.left_cents ? `${dollars(x.left_cents)} is left on it.` : 'It is used up now.'}` });
 }
-const REPORTED = 'Thank you. Our dispatch team looks at it and answers by email within one business day.';
-/** A problem with a finished job. The job is asked before any photo is stored, as on the site. */
+/** A problem with a finished job, or with one the crew is at work on. The job is asked before any photo is stored, as on the site. */
 async function problem(req: Request, email: string, id: string, o: Record<string, unknown>): Promise<Response> {
   if (await busy(req, 'problem', 10, email)) return slow();
   const job = await server<{ report_until: string | null; photos_max: number } | null>('client_job_more', { email, job_id: id });
@@ -147,12 +147,10 @@ async function problem(req: Request, email: string, id: string, o: Record<string
   if (Array.isArray(o.uploads)) {
     // the photos went ahead by themselves; this names them. Sent twice it is one report
     const owner = ownerOf.client(email);
-    await once(uploadKey(req.headers), owner, 'problem-save', async () => {
+    return done(await once(uploadKey(req.headers), owner, 'problem-save', async () => {
       const photo_keys = await uploadedKeys(owner, 'problem-photo', id, o.uploads, job.photos_max);
-      await server('client_problem_add', { email, job_id: id, kind: str(o.kind, 20), body: str(o.body, 2000), photo_keys });
-      return { ok: true };
-    });
-    return done({ message: REPORTED });
+      return { ok: true, message: (await server<{ message: string }>('client_problem_add', { email, job_id: id, kind: str(o.kind, 20), body: str(o.body, 2000), photo_keys })).message };
+    }));
   }
   const kind = str(o.kind, 20), body = str(o.body, 2000), photos = Array.isArray(o.photos) ? o.photos : [];
   if (photos.length > job.photos_max) return bad(`Add up to ${job.photos_max} photos.`);
@@ -164,8 +162,7 @@ async function problem(req: Request, email: string, id: string, o: Record<string
     if (!saved.ok) return bad(saved.message);
     keys.push(saved.key);
   }
-  await server('client_problem_add', { email, job_id: id, kind, body, photo_keys: keys });
-  return done({ message: REPORTED });
+  return done({ message: (await server<{ message: string }>('client_problem_add', { email, job_id: id, kind, body, photo_keys: keys })).message });
 }
 /** The quote request, signed out: the same cleaning and the same database function as the site's form. The site's bot check is a
  *  web widget the app cannot show; this `attest` route passed the phone check instead, then the route's per-minute limit, an
@@ -233,7 +230,7 @@ async function handle(ctx: MobileCtx): Promise<Response> {
       const s = tokenClient(); if (!s) return fail('Sign-in is not available right now.', 'refused', 503);
       const x = await server<{ email: string }>('client_login_finish', { token_sha256: codeHash(code) }).catch((e) => { if (e instanceof Refusal) return null; throw e; });
       if (!x) return fail('That code was used or has expired. Ask for a new one.', 'auth', 401);
-      const opened = await provenSession(x.email, s);
+      const opened = await provenSession(x.email, s, appDevice(o.device));
       if (opened.ok && opened.session) return done(appTokens(opened.session));
       if (!opened.ok && opened.reason === 'closed') return fail('This account is closed. Call us if that is not right.', 'refused', 403);
       return fail('Sign-in is not available right now. Ask for a new code in a few minutes.', 'refused', 503);

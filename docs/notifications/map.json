@@ -69,6 +69,7 @@
   "subcontractor_job_assigned": {"roles": ["crew"], "channels": ["email", "text", "push", "inbox"], "surfaces": ["alert", "card", "widget"], "opens": "/subcontractor"},
   "subcontractor_job_confirmed": {"roles": ["crew"], "channels": ["email", "push", "inbox"], "surfaces": ["alert", "widget"], "opens": "/subcontractor/jobs/:id"},
   "subcontractor_job_removed": {"roles": ["crew"], "channels": ["email", "text", "push", "inbox"], "surfaces": ["alert", "widget"], "opens": "/subcontractor"},
+  "subcontractor_client_problem": {"roles": ["crew"], "channels": ["email", "push", "inbox"], "surfaces": ["alert"], "opens": "/subcontractor/jobs/:id"},
   "subcontractor_issue_answered": {"roles": ["crew"], "channels": ["email", "push", "inbox"], "surfaces": ["alert"], "opens": "/subcontractor/jobs/:id"},
   "subcontractor_quality_flag": {"roles": ["crew"], "channels": ["email", "push", "inbox"], "surfaces": ["alert"], "opens": "/subcontractor"},
   "subcontractor_payout_approved": {"roles": ["crew"], "channels": ["email", "push", "inbox"], "surfaces": ["alert"], "opens": "/subcontractor/earnings"},

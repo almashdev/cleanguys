@@ -62,6 +62,7 @@ sort: 13
 
 1. On the job, under **Tell Dispatch about a problem**, choose what it is about, write what happened and press **Send to Dispatch**.
 2. Dispatch answer on the job page and by email. Extra work the client asks for on the day is quoted by CleanGuys first; never take payment from a client yourself.
+3. The client can tell us about a problem while you are at work. You get an email and an alert that say what it is about. Stay on site if it is safe and ask the client what you can put right. Dispatch follows up.
 
 ## Your earnings {#earnings}
 > blurb: Payouts per job, approved and sent to your bank.

@@ -6,11 +6,11 @@ import { server } from '@/lib/db';
 import { longDay } from '@/lib/money';
 import { bookAgain } from '@/server/actions/client-more';
 
-interface More { id: string; service: string; can_again: boolean; redo_of: string | null; report_until: string | null; photos_max: number;
+interface More { id: string; service: string; can_again: boolean; redo_of: string | null; report_until: string | null; running?: boolean; photos_max: number;
   problems: Array<{ id: string; kind: string; body: string; photos: number; status: 'open' | 'closed'; answer: string | null; created_at: string; closed_at: string | null; visit: { id: string; date: string | null; start: string | null; end: string | null; status: string } | null }> }
-const KIND: Record<string, string> = { missed: 'Something was missed', quality: 'Not clean enough', damage: 'Something is damaged', other: 'Something else' };
+const KIND: Record<string, string> = { missed: 'Something was missed', quality: 'Not clean enough', damage: 'Something is damaged', safety: 'Something is not safe', other: 'Something else' };
 
-/** After a job: book it again in one tap, report a problem, and see our answer or the day we come back. */
+/** After a job: book it again in one tap, report a problem (also while the crew is at work), and see our answer or the day we come back. */
 export async function JobMore({ email, jobId }: { email: string; jobId: string }) {
   const m = await server<More | null>('client_job_more', { email, job_id: jobId }).catch(() => null);
   if (!m) return null;
@@ -28,13 +28,13 @@ export async function JobMore({ email, jobId }: { email: string; jobId: string }
           <p className="text-muted-foreground">{KIND[p.kind] ?? p.kind} · {dateTo(p.created_at)}{p.photos ? ` · ${p.photos} photo${p.photos === 1 ? '' : 's'}` : ''}</p>
           <p className="whitespace-pre-wrap break-words">{p.body}</p>
           {p.visit?.date ? <p className="font-semibold">{p.status === 'closed' ? 'We came back on' : 'We come back on'} {longDay(p.visit.date)}{p.visit.start ? `, ${slot(p.visit.start, p.visit.end)}` : '.'} There is nothing to pay.</p> : null}
-          {p.answer ? <p><span className="font-semibold">Our answer:</span> {p.answer}</p> : p.visit ? null : <p>We answer by email within one business day.</p>}
+          {p.answer ? <p><span className="font-semibold">Our answer:</span> {p.answer}</p> : p.visit ? null : <p>{m.running ? 'Our dispatch team has it now. If it cannot wait, call us.' : 'We answer by email within one business day.'}</p>}
         </section>
       ))}
       {m.report_until ? (
-        <details className={card} data-testid="report-problem"><summary className="min-h-11 cursor-pointer content-center font-semibold">Report a problem</summary>
-          <p className="my-3 text-sm">Tell us by {longDay(m.report_until)} and we make it right.</p>
-          <ProblemForm jobId={m.id} max={m.photos_max} /></details>
+        <details className={card} data-testid="report-problem"><summary className="min-h-11 cursor-pointer content-center font-semibold">{m.running ? 'Something wrong right now?' : 'Report a problem'}</summary>
+          <p className="my-3 text-sm">{m.running ? 'Tell us here. Dispatch sees it at once. If anyone is hurt or in danger, call 911 first.' : `Tell us by ${longDay(m.report_until)} and we make it right.`}</p>
+          <ProblemForm jobId={m.id} max={m.photos_max} running={m.running === true} /></details>
       ) : null}
     </>
   );

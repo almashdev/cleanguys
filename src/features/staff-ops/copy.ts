@@ -1,8 +1,10 @@
 // The words of the staff pages that are not data (titles, the line under a title, empty and refusal lines). The site pages
 // and the app screens read them from here, so a change is made once.
-export const sla = (minutes: number) => `Every new lead and every customer text with no reply, oldest first. Past ${minutes} minutes a lead is late.`;
+export const sla = (minutes: number) => `Everyone who waits for a person: new leads, live chats, reported problems and crew messages, oldest first. Past ${minutes} minutes it is late.`;
+/** What waits on Unanswered, in words, and what its button says. */
+export const WAITS: Record<string, { label: string; act: string }> = { lead: { label: 'New lead', act: 'Open' }, text: { label: 'Text', act: 'Reply' }, chat: { label: 'Live chat', act: 'Answer' }, problem: { label: 'Problem on a job', act: 'Answer' }, crew: { label: 'Crew message', act: 'Answer' } };
 export const COPY = {
-  unanswered: { title: 'Unanswered', empty: 'Every lead and text is answered.' },
+  unanswered: { title: 'Unanswered', empty: 'Everyone has an answer.', line: 'Texts and calls of our phone line are answered in the hub.' },
   messages: { title: 'Messages', sub: 'Every customer text in one place, newest first.', empty: 'No texts yet. They appear here when a customer writes to the line.', pick: 'Pick a conversation to read it.', optedOut: 'This number opted out of marketing texts.' },
   workChats: { title: 'Work chats', sub: 'Day to day questions run in our WhatsApp groups. Join each group below and set your member tag in it, so everyone sees your name and role.',
     tagHelp: 'In each group: tap the group name, then your own name, then Member tag, and paste this.', noLinkAdmin: "Paste this group's invite link in Settings, section staff.", noLinkStaff: 'The invite link is not set yet. An Admin was asked to add it.' },
