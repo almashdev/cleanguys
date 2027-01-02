@@ -14,6 +14,7 @@ test('sql errors in deploy and CI logs: the value part is hidden, the rest is ke
 test('the Today tiles show three a row on a phone (CarmaCars b7ac4b3f)', () => {
   const ui = readFileSync('src/features/staff/ui.tsx', 'utf8');
   expect(ui).toMatch(/TILE_GRID = 'grid grid-cols-3 /);
-  expect(readFileSync('src/app/staff/page.tsx', 'utf8')).toContain('className={TILE_GRID}');
+  // the staff Today head has its own grid, three a row on a phone (kit ui/today.css)
+  expect(readFileSync('src/app/staff/page.tsx', 'utf8')).toContain('<TodayHero ');
   expect(readFileSync('src/app/admin/page.tsx', 'utf8')).toContain('${TILE_GRID} lg:grid-cols-4');
 });

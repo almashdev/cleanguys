@@ -55,7 +55,7 @@ export default async function Leads({ searchParams }: { searchParams: Promise<{ 
                   {leads.map((l) => (
                     <tr key={l.id} className="border-b border-slate-100 align-top">
                       <td className="py-3 pr-3 whitespace-nowrap">{when(l.created_at)}</td>
-                      <td className="py-3 pr-3"><Link href={`/staff/leads/${l.id}`} className="font-semibold text-slate-900 underline">{l.name ?? 'No name given'}</Link>{l.request_number ? <span className="block text-xs text-slate-700">{l.request_number}</span> : null}{heatLine(l.heat) ? <span className="block text-xs text-slate-700" data-testid="lead-heat">{heatLine(l.heat)}</span> : null}</td>
+                      <td className="py-3 pr-3"><Link href={`/staff/leads/${l.id}`} className="inline-flex items-center font-semibold text-slate-900 underline">{l.name ?? 'No name given'}</Link>{l.request_number ? <span className="block text-xs text-slate-700">{l.request_number}</span> : null}{heatLine(l.heat) ? <span className="block text-xs text-slate-700" data-testid="lead-heat">{heatLine(l.heat)}</span> : null}</td>
                       <td className="py-3 pr-3" data-th="Asked for">{l.service ?? (l.form === 'quote' ? 'Quote' : l.form === 'unfinished' ? 'Unfinished form' : 'Message')}</td>
                       <td className="py-3 pr-3" data-th="Where">{l.city ?? 'Not given'}{l.in_service_area === false ? <span className="block text-xs font-semibold text-red-800">Outside the service area</span> : null}</td>
                       <td className="py-3 pr-3"><Pill value={l.status} /></td>

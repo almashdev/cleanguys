@@ -1,7 +1,7 @@
 import { isoDay } from '@almash/kit/time';
 import Link from 'next/link';
 import { ActionForm } from '@/features/staff/ActionForm';
-import { Card, Empty, PageTitle, Refused, Pill } from '@/features/staff/ui';
+import { BTN2, Card, Empty, PageTitle, Refused, Pill } from '@/features/staff/ui';
 import { Listed } from '@almash/kit/list/listed';
 import { door, Refusal } from '@/lib/db';
 import { longDay } from '@/lib/money';
@@ -35,7 +35,7 @@ export default async function Schedule({ searchParams }: { searchParams: Promise
         <Link href={`/staff/schedule?from=${shift(b.from, -7)}`} className="inline-flex min-h-11 items-center rounded-md border border-slate-300 bg-white px-3 font-semibold">Week before</Link>
         <span className="font-semibold">{longDay(b.from)} to {longDay(shift(b.from, 6))}</span>
         <Link href={`/staff/schedule?from=${shift(b.from, 7)}`} className="inline-flex min-h-11 items-center rounded-md border border-slate-300 bg-white px-3 font-semibold">Week after</Link>
-        <Link href="/staff/schedule" className="inline-flex min-h-11 items-center px-2 underline">This week</Link>
+        <Link href="/staff/schedule" className={BTN2}>This week</Link>
       </nav>
       <div className="space-y-6">
         <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_14rem]">

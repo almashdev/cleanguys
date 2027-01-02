@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { ActionForm } from '@/features/staff/ActionForm';
-import { Card, Empty, PageTitle, Pill, when } from '@/features/staff/ui';
+import { BTN2, Card, Empty, PageTitle, Pill, when } from '@/features/staff/ui';
 import { Listed } from '@almash/kit/list/listed';
 import { door, showable } from '@/lib/db';
 import { dollars, longDay } from '@/lib/money';
@@ -40,7 +40,7 @@ export default async function GiftCardDesk({ searchParams }: { searchParams: Pro
         <Card title="Look up a card">
           <form className="flex flex-wrap items-end gap-3" role="search"><label className={`${lab} flex-1 basis-60`}>Code, number, name or email<input name="q" defaultValue={q} maxLength={80} autoComplete="off" className={input} /></label>
             <button className="min-h-11 rounded-md bg-primary px-4 text-sm font-semibold text-primary-foreground">Look up</button>
-            {q ? <Link href="/staff/gift-cards" className="inline-flex min-h-11 items-center text-sm underline">Show all</Link> : null}</form>
+            {q ? <Link href="/staff/gift-cards" className={BTN2}>Show all</Link> : null}</form>
           {d.rows.length ? <Listed id="gift-cards" find={false} filters={['Status', 'From']} by={d.rows.map((g) => ({ For: g.to_name ?? g.to_email, Added: when(g.created_at), Status: g.status, From: g.source === 'free' ? 'Given free' : 'Bought' }))}><ul className="mt-4 divide-y divide-slate-100" data-testid="gift-rows">{d.rows.map((g) => (
             <li key={g.id} className="space-y-2 py-4 text-sm">
               <p className="flex flex-wrap items-center gap-x-2 gap-y-1"><span className="font-semibold">{g.number}</span><Pill value={g.status} /><span>{dollars(g.balance_cents)} of {dollars(g.amount_cents)} left</span><span className="text-slate-700">code ends {g.last4}</span></p>

@@ -26,12 +26,12 @@ test('a request from the app has its services, range and photo on the website, a
   await api(request, 'POST', `/client/request/${token}/photo`, { data: PNG });
   await api(request, 'POST', `/client/request/${token}/photo`, { data: Buffer.from('not a photo').toString('base64') }, 422);
   const mine = await api<Record<string, unknown>>(request, 'GET', `/client/request/${token}`);
-  expect(JSON.stringify(mine)).toContain('Gutter Cleaning'); expect(JSON.stringify(mine)).not.toContain('4417');
+  expect(JSON.stringify(mine)).toContain('Gutter Cleaning'); expect(JSON.stringify(mine)).not.toContain('Gate code 4417'); // the words, not the digits: a time stamp can hold 4417
 
   await signInAs(page, 'sales', `/staff/leads/${sql(`select lead_id from app.quote_request where email = '${email}'`)}`);
   const bits = page.getByTestId('request-bits');
   await expect(bits).toContainText('Window Cleaning'); await expect(bits).toContainText('Gutter Cleaning'); await expect(bits).toContainText('Only the crew with the job sees them'); await expect(bits.getByRole('img')).toHaveCount(1);
-  await expect(page.locator('body')).not.toContainText('4417');
+  await expect(page.locator('body')).not.toContainText('Gate code 4417');
 });
 test('the app asks for a sign-in before anything of a client, and a guessed link opens nothing', async ({ request }) => {
   for (const p of ['/client/papers', '/client/refer']) await api(request, 'GET', p, undefined, 401);

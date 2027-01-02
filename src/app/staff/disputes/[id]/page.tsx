@@ -38,7 +38,7 @@ export default async function DisputePage({ params }: { params: Promise<{ id: st
   const c = p.case; const j = p.job;
   return (
     <>
-      <p className="mb-2 text-sm print:hidden"><Link href="/staff/disputes" className="text-teal-800 underline">Disputes</Link> / {c.number}</p>
+      <p className="crumbs mb-2 text-sm print:hidden"><Link href="/staff/disputes" className="text-teal-800 underline">Disputes</Link> / {c.number}</p>
       <PageTitle title={`Dispute ${c.number}`} sub={`Job ${j.job_number} · ${c.reason.replace(/_/g, ' ')}${c.amount_cents ? ` · ${dollars(c.amount_cents)}` : ''}${c.due_at ? ` · due ${when(c.due_at)}` : ''}`} />
       <div className="mb-6 flex flex-wrap items-end gap-4 print:hidden">
         <PrintButton label="Print the pack or save it as a PDF" /><Pill value={c.status} />

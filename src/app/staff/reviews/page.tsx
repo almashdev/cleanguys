@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { Card, Empty, PageTitle, Tile, TILE_GRID, when } from '@/features/staff/ui';
+import { BTN2, Card, Empty, PageTitle, Tile, TILE_GRID, when } from '@/features/staff/ui';
 import { Listed } from '@almash/kit/list/listed';
 import { door, showable } from '@/lib/db';
 import { requireStaff } from '@/server/session';
@@ -16,10 +16,10 @@ export default async function Reviews({ searchParams }: { searchParams: Promise<
     <>
       <PageTitle title="Reviews" sub="Each client is asked once, a day after the job is done." />
       <div className={`${TILE_GRID} mb-6`}><Tile label="Average rating" value={v.average ?? 'None yet'} /><Tile label="Reviews" value={v.count} /><Tile label="Asked" value={v.asked} /></div>
-      <Card title={low ? 'Low ratings (1 or 2 stars)' : 'Newest first'} action={<Link href={low ? '/staff/reviews' : '/staff/reviews?low=1'} className="text-sm underline">{low ? 'Show all' : 'Show low ratings only'}</Link>}>
+      <Card title={low ? 'Low ratings (1 or 2 stars)' : 'Newest first'} action={<Link href={low ? '/staff/reviews' : '/staff/reviews?low=1'} className={BTN2}>{low ? 'Show all' : 'Show low ratings only'}</Link>}>
         {v.rows.length === 0 ? <Empty>No reviews yet.</Empty> : (
-          <Listed id="reviews" order="newest" filters={['Stars', 'Crew']} by={v.rows.map((r) => ({ Job: r.job_number, Received: when(r.at), Stars: r.stars === 1 ? '1 star' : `${r.stars} stars`, Crew: r.crew }))}><ul className="divide-y divide-slate-100" data-testid="reviews">
-            {v.rows.map((r) => <li key={`${r.job_id}-${r.at}`} className="py-3"><p className="font-semibold text-slate-900"><span aria-label={`${r.stars} of 5 stars`}>{'★'.repeat(r.stars)}{'☆'.repeat(5 - r.stars)}</span> <Link href={`/staff/jobs/${r.job_id}`} className="underline">{r.job_number}</Link> <span className="text-sm font-normal text-slate-700">{r.crew ?? ''} · {when(r.at)}</span></p>{r.note ? <p className="break-words text-sm text-slate-800">{r.note}</p> : null}</li>)}
+          <Listed id="reviews" order="newest" filters={['Stars', 'Crew']} by={v.rows.map((r) => ({ Job: r.job_number, Received: when(r.at), Stars: r.stars === 1 ? '1 star' : `${r.stars} stars`, Crew: r.crew }))}><ul className="today-rows" data-testid="reviews">
+            {v.rows.map((r) => <li key={`${r.job_id}-${r.at}`} className="today-row"><div className="today-row__main"><Link href={`/staff/jobs/${r.job_id}`} className="today-row__open">{r.job_number}</Link><p className="font-semibold text-slate-900"><span aria-label={`${r.stars} of 5 stars`}>{'★'.repeat(r.stars)}{'☆'.repeat(5 - r.stars)}</span> <span className="text-sm font-normal text-slate-700">{r.crew ?? ''} · {when(r.at)}</span></p>{r.note ? <p className="break-words text-sm text-slate-800">{r.note}</p> : null}</div></li>)}
           </ul></Listed>
         )}
       </Card>

@@ -22,8 +22,8 @@ export default async function StaffSearch({ searchParams }: { searchParams: Prom
       {q.trim().length < 2 ? <Empty>{COPY.search.short}</Empty> : (
         <Card title={`${hits.length} found`}>
           {hits.length === 0 ? <Empty>Nothing matches “{q}”.</Empty> : (
-            <ul className="divide-y divide-slate-100" data-testid="search-results">
-              {hits.map((h) => <li key={`${h.kind}-${h.url}`} className="py-3"><Link href={h.url} className="font-semibold text-slate-900 underline">{h.title}</Link> <span className="text-xs font-semibold uppercase text-slate-700">{h.kind}</span><p className="text-sm text-slate-700">{h.sub}</p></li>)}
+            <ul className="today-rows" data-testid="search-results">
+              {hits.map((h) => <li key={`${h.kind}-${h.url}`} className="today-row"><div className="today-row__main"><Link href={h.url} className="today-row__open">{h.title}</Link> <span className="text-xs font-semibold uppercase text-slate-700">{h.kind}</span><p className="text-sm text-slate-700">{h.sub}</p></div></li>)}
             </ul>
           )}
         </Card>
