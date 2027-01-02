@@ -10,6 +10,7 @@ import { newToken, storeFile, tokenHash } from '@/server/sub';
 import { giveBackGiftCard } from '@/server/gift-refund';
 import { sendRefund } from '@/server/refund';
 import { documents } from '@/integrations/esign';
+import { heatLine, hottest, type Warm } from '@/features/staff/heat';
 import { ledgerCsv, ledgerTables, VIEWS } from '@/features/staff/ledger';
 import { declinedWords } from '@/features/client/labels';
 import { dollars } from '@/lib/money';
@@ -492,6 +493,8 @@ export const mobileModule: MobileModule = {
       const d = await door<unknown>(me, spec.call, spec.name as DoorNames[typeof spec.call], p);
       // the Accounting tables are the site's own (features/staff/ledger), so the app shows what the page shows
       if (name === 'accounting' && d && typeof d === 'object') return done({ ...(d as object), tables: ledgerTables(d as Record<string, unknown>), csv: ledgerCsv(ledgerTables(d as Record<string, unknown>, true)), views: VIEWS });
+      // the hottest leads first, with the reason, as on the page
+      if (name === 'leads' && Array.isArray(d)) return done(hottest(d as Warm[], Date.now()).map((l) => ({ ...l, heat: heatLine(l.heat) })));
       return done(d);
     });
     if (route === R.act) return staffDoor(ctx, (me) => act(me, v(obj(body), 'name', 40), obj(body).params));

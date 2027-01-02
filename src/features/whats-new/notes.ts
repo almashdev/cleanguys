@@ -2,6 +2,11 @@ import type { ReleaseNote } from '@almash/kit/whatsnew';
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the release name is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
+  { release: 'p2027-01-02-hottest-leads', date: '2027-01-02', summary: 'Leads show who to call now first.',
+    items: [
+      'Sales: Leads starts with the hottest lead, and says why under the name: contact is due, just came in, asked for a quote. Pick Newest first to see them by time.',
+      'Live chat is for Sales, Dispatch and Admin. Finance no longer opens it.'
+    ] },
   { release: 'p2027-01-01-gaps', date: '2027-01-01', summary: 'You see it when a job is paid twice, and when something is wrong during a job.',
     items: [
       'Finance: a To do says when more came in than a job costs. Refund it on the job, press I gave back, or Keep it as credit. It closes by itself.',
