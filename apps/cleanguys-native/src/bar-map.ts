@@ -26,7 +26,7 @@ export const BAR: BarMap = {
   ...tabs('crew', ['today', 'jobs', 'calendar', 'earnings'], CREW_TAB),
   ...tabs('fleet', ['dashboard', 'jobs', 'earnings'], CREW_TAB),
   ...tabs('investor', ['home', 'documents', 'updates'], INVESTOR_TAB),
-  ...tabs('staff', ['overview', 'leads', 'quotes', 'payments', 'payouts', 'jobs', 'schedule', 'todos', 'messages'], STAFF_TAB),
+  ...tabs('staff', ['overview', 'leads', 'quotes', 'payments', 'payouts', 'jobs', 'schedule', 'todos', 'inbox'], STAFF_TAB),
   ...each(['/services', '/services/[service]', '/services/[service]/[place]', '/locations/[city]', '/commercial', '/about', '/careers', '/contact', '/faq', '/answers', '/answers/[slug]', '/how-it-works', '/guide', '/privacy', '/terms',
     '/cancellation-policy', '/blog', '/blog/[slug]', '/notes', '/notes/[slug]', '/in', '/in/[place]', '/get/*', '/versus/*', '/become-a-subcontractor', '/link-expired', '/unsubscribe', '/search', '/areas',
     '/quote', '/gift-cards', '/refer/[token]', '/my-request/[token]', '/q/[token]', '/sign/[token]', '/pay/[token]', '/invoice/[token]', '/review/[token]', '/tip/[token]'], PAGE),
@@ -40,5 +40,5 @@ export const BAR: BarMap = {
   // the screens of the app alone
   ...each(['Home', 'QuoteRequest', 'NeedAccount', 'Account', 'Settings', 'CrewSettings'].map(appPath), PAGE),
   ...each([appPath('InvestorSettings')], INVESTOR_PAGE),
-  ...each(['StaffSettings', 'StaffSignIn'].map(appPath), STAFF_PAGE)
+  ...each(['StaffSettings', 'StaffSignIn', 'StaffHistory', 'StaffAside'].map(appPath), STAFF_PAGE)
 };

@@ -326,8 +326,10 @@ dialog, [role="dialog"], [data-slot="dialog-content"], [data-slot="sheet-content
   table.quote-lines td[data-th]::before { content: attr(data-th); font-weight: 600; color: #334155; }
   table.quote-lines td :is(input, select) { width: 100%; margin-top: 0; }
 }
-/* what is chosen has one colour in every portal: the tabs of the live chat, Lens and the live map take the brand's */
-.akch, .akch-launch, .akch-nudge, .akch-tabs { --brand: var(--primary); --on-brand: var(--primary-foreground); }
+/* what is chosen has one colour in every portal: the tabs of the live chat and the inbox, Lens and the live map take the brand's */
+.akch, .akch-launch, .akch-nudge, .akch-tabs, .aki, .aki-history { --brand: var(--primary); --on-brand: var(--primary-foreground); }
+/* the kit's quiet words: --muted is a surface here */
+.aki, .aki-history { --muted: var(--muted-foreground); --soft: oklch(0.96 0.012 193); }
 .lm { --lm-accent: var(--primary); --lm-accent-ink: var(--primary-foreground); }
 .lens-seg.lens-seg { border-radius: 1.25rem; }
 button.lens-seg__b.is-on, button.lens-btn--main { background: var(--primary); border-color: var(--primary); color: var(--primary-foreground); box-shadow: none; }
@@ -448,3 +450,6 @@ html:root { --bm-ledge: oklch(0.36 0.09 193 / 0.85); --bm-glow: rgb(255 255 255 
 :root { --stp-accent: #0f766e; --stp-on: #ffffff; --stp-text: #0f172a; --stp-card: #ffffff; --stp-line: #e2e8f0; --stp-muted: #475569; --stp-radius: 12px; --stp-radius-in: 6px; }
 /* Guide me (kit guide-me) in our own colours */
 :root { --gm-accent: var(--primary); --gm-on-accent: var(--primary-foreground); }
+/* the history stands in the narrow column of a job: the time above the words */
+.aki-history { font-size: 0.9rem; }
+.aki-history li { grid-template-columns: minmax(0, 1fr); gap: 0.15rem; }

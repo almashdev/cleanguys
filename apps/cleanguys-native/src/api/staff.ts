@@ -40,7 +40,7 @@ export const MENU: Array<{ href: string; label: string; roles?: StaffRole[] }> =
   { href: '/staff/todos', label: 'To do' },
   { href: '/staff/live', label: 'Live' },
   { href: '/staff/unanswered', label: 'Unanswered', roles: ['admin', 'sales', 'dispatch'] },
-  { href: '/staff/messages', label: 'Messages', roles: ['admin', 'sales', 'dispatch'] },
+  { href: '/staff/inbox', label: 'Inbox', roles: ['admin', 'sales', 'dispatch', 'finance'] },
   { href: '/staff/chat', label: 'Live chat', roles: ['admin', 'sales', 'dispatch'] },
   { href: '/staff/search', label: 'Search', roles: ['admin', 'sales', 'dispatch', 'finance'] },
   { href: '/staff/leads', label: 'Leads', roles: ['admin', 'sales'] },

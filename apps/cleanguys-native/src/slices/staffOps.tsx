@@ -11,7 +11,9 @@ import { StaffDocuments } from '../screens/staff-ops/StaffDocuments';
 import { StaffSupplierPrices } from '../screens/staff-ops/StaffSupplierPrices';
 import { StaffCompanyDocuments } from '../screens/staff-ops/StaffCompanyDocuments';
 import { StaffSeo } from '../screens/staff-ops/StaffSeo';
-import { StaffMessages } from '../screens/staff-ops/StaffMessages';
+import { StaffInbox } from '../screens/staff-ops/StaffInbox';
+import { StaffHistory } from '../screens/staff-ops/StaffHistory';
+import { StaffAside } from '../screens/staff-ops/StaffAside';
 import { StaffWorkChats } from '../screens/staff-ops/StaffWorkChats';
 import { StaffChat } from '../screens/staff-ops/StaffChat';
 import { StaffTodos } from '../screens/staff-ops/StaffTodos';
@@ -25,7 +27,7 @@ import { StaffAcademy } from '../screens/staff-ops/StaffAcademy';
 import { StaffAcademySection } from '../screens/staff-ops/StaffAcademySection';
 import { StaffVisitors } from '../screens/staff-ops/StaffVisitors';
 
-// The staff slice's second half: the pages every staff role works from beyond jobs and money (unanswered, messages, live
+// The staff slice's second half: the pages every staff role works from beyond jobs and money (unanswered, inbox, live
 // chat, To do, alerts, live, visitors, search, data checks, work chats, prize games, SEO, company documents, bug reports,
 // guide, academy). They open from the All tab and from links. A suspended person sees only
 // the restore request, as on the site.
@@ -44,7 +46,9 @@ export const slice: Slice = {
     StaffDocument: { title: 'Document to sign', Component: g((p) => <StaffDocument {...p} />) },
     StaffCompanyDocuments: { title: 'Company documents', Component: g(() => <StaffCompanyDocuments />) },
     StaffSeo: { title: 'SEO', Component: g(() => <StaffSeo />) },
-    StaffMessages: { title: 'Messages', Component: g((p) => <StaffMessages {...p} />) },
+    StaffInbox: { title: 'Inbox', Component: g((p) => <StaffInbox {...p} />) },
+    StaffHistory: { title: 'History', Component: g((p) => <StaffHistory {...p} />) },
+    StaffAside: { title: 'Set aside', Component: g(() => <StaffAside />) },
     StaffWorkChats: { title: 'Work chats', Component: g(() => <StaffWorkChats />) },
     StaffChat: { title: 'Live chat', Component: g((p) => <StaffChat {...p} />) },
     StaffTodos: { title: 'To do', Component: g(() => <StaffTodos />) },
@@ -60,7 +64,7 @@ export const slice: Slice = {
   },
   links: {
     '/staff/unanswered': 'StaffUnanswered', '/staff/agents': 'StaffAgents', '/staff/bug-reports': 'StaffBugReports', '/staff/no-access': 'StaffNoAccess', '/staff/company-documents': 'StaffCompanyDocuments', '/staff/documents': 'StaffDocuments', '/staff/supplier-prices': 'StaffSupplierPrices', '/staff/documents/:id': 'StaffDocument', '/staff/seo': 'StaffSeo',
-    '/staff/messages': 'StaffMessages', '/staff/work-chats': 'StaffWorkChats', '/staff/chat': 'StaffChat', '/staff/todos': 'StaffTodos', '/staff/data-checks': 'StaffDataChecks', '/staff/search': 'StaffSearch',
+    '/staff/inbox': 'StaffInbox', '/staff/messages': 'StaffInbox', '/staff/work-chats': 'StaffWorkChats', '/staff/chat': 'StaffChat', '/staff/todos': 'StaffTodos', '/staff/data-checks': 'StaffDataChecks', '/staff/search': 'StaffSearch',
     '/staff/games': 'StaffGames', '/staff/guide': 'StaffGuide', '/staff/live': 'StaffLive', '/staff/alerts': 'StaffAlerts', '/staff/academy': 'StaffAcademy', '/staff/academy/:slug': 'StaffAcademySection', '/staff/visitors': 'StaffVisitors'
   }
 };

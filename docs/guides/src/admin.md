@@ -90,11 +90,12 @@ An active subcontractor can turn on its own booking site, in its name, logo and 
 3. **Audit** shows who did what. Entries cannot be changed or removed.
 4. **Emails that do not arrive** on **Logs** lists each address that sent our email back or marked it as spam. We stop writing to it, and a To do asks Dispatch or Sales to call the person. Works again? Press **Allow again**. An address that marked us as spam stays off. A To do says we could not send some emails? Then the reason is on our side: open **Logs** and read it under **Emails**.
 5. **Settings** also holds the times of the newer emails: the morning reminder, the deposit reminder, how long a new date stays open, and the days before the book again email. That last one is an offer email: it goes only while offer emails are on, to people who agreed.
+6. The site times how long each staff page takes, without the person. Was a page slow yesterday? You get one To do that names the slowest pages. Press **Report a bug** on that page, and the To do closes by itself when the page is fast again. What counts as slow is in **Settings**, under business details.
 
 ## Reply channels {#reply-channels}
 > blurb: Each way customers write to us, and who waits too long.
 
-**Reply channels** lists each way customers write to us (now the live chat). For each one it shows when the last message came in, when the last reply went out, who answered this week (code, the assistant or a person) and how many messages waited past the window. A message with no reply in 10 minutes also opens a To do for Admins. After an hour the visitor gets one short message and every Admin an alert; change the time in **Settings**, under leads. Answer the visitor, and the row is good again.
+**Reply channels** lists each way customers write to us (now the live chat). For each one it shows when the last message came in, when the last reply went out, who answered this week (code, the assistant or a person) and how many messages waited past the window. A message with no reply in 10 minutes also opens a To do for Admins. After an hour the visitor gets one short message and every Admin an alert; change the time in **Settings**, under leads. Answer the visitor, and the row is good again. Emails and forms wait in **Inbox**.
 
 ## Agents {#agents}
 > blurb: Switch the agent of each role on or off, and read every step it took.

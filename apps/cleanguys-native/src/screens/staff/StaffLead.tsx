@@ -68,6 +68,7 @@ export function StaffLead({ params }: ScreenProps) {
           ['Service area', l.in_service_area === true ? 'Inside' : l.in_service_area === false ? 'Outside the service area' : 'Not known yet'], ...(l.rewards ? [['Rewards', staffTierLine(l.rewards)] as [string, string]] : [])]} />
         {!l.email && (me?.role === 'sales' || me?.role === 'admin') ? <ActForm name="addLeadEmail" label="Save email address" kind="quiet" hidden={{ id: l.id }} onDone={done} fields={[{ k: 'email', label: 'Their email address', type: 'email', max: 254, need: 'their email address' }]} /> : null}
         {l.message ? <Card><P>{l.message}</P></Card> : null}
+        <Button kind="quiet" title="Open the conversation" onPress={() => go('StaffInbox', { id: `lead:${l.id}` })} />
       </Section>
       {l.quote_services && (me?.role === 'sales' || me?.role === 'admin') ? (
         <Section title="Make a quote" i={2}>

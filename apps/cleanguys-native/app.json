@@ -717,6 +717,11 @@
             {
               "scheme": "https",
               "host": "cleanguys.ca",
+              "path": "/staff/inbox"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
               "path": "/staff/work-chats"
             },
             {

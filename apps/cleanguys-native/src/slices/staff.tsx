@@ -30,7 +30,7 @@ import { StaffGiftCards } from '../screens/staff/StaffGiftCards';
 import { StaffReferrals } from '../screens/staff/StaffReferrals';
 import { StaffIncidents } from '../screens/staff/StaffIncidents';
 import { StaffTodos } from '../screens/staff-ops/StaffTodos';
-import { StaffMessages } from '../screens/staff-ops/StaffMessages';
+import { StaffInbox } from '../screens/staff-ops/StaffInbox';
 import { staff, useMe } from '../screens/staff/parts';
 
 // The staff slice: sign-in through the Almash hub with the second step, the Staff portal (its role's
@@ -51,7 +51,7 @@ export const slice: Slice = {
     { id: 'jobs', label: 'Jobs', icon: 'jobs', path: '/staff/jobs', fns: ['admin', 'dispatch'], render: () => <Gate><StaffJobs /></Gate> },
     { id: 'schedule', label: 'Schedule', icon: 'calendar', path: '/staff/schedule', fns: ['dispatch'], render: () => <Gate><StaffSchedule params={{}} /></Gate> },
     { id: 'todos', label: 'To do', icon: 'todo', path: '/staff/todos', render: () => <Gate><StaffTodos /></Gate> },
-    { id: 'messages', label: 'Messages', icon: 'chat', path: '/staff/messages', fns: ['admin'], render: () => <Gate><StaffMessages params={{}} /></Gate> }
+    { id: 'inbox', label: 'Inbox', icon: 'mail', path: '/staff/inbox', fns: ['admin'], render: () => <Gate><StaffInbox params={{}} /></Gate> }
   ] }],
   screens: {
     StaffSignIn: { title: 'Sign in', Component: () => <StaffSignIn onDone={() => {}} /> },

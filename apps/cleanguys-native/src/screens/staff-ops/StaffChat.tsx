@@ -99,4 +99,6 @@ function Open({ id }: { id: string }) {
   );
 }
 function List({ params }: ScreenProps) { return params.id ? <Open id={params.id} /> : <Inbox />; }
-export const StaffChat = beside({ opens: ['StaffChat'], title: 'Live chat', icon: 'chat', empty: 'Choose a chat to see it here.' }, List);
+const Chats = beside({ opens: ['StaffChat'], title: 'Live chat', icon: 'chat', empty: 'Choose a chat to see it here.' }, List);
+/** An alert or a line of Unanswered opens one chat: /staff/chat?c= */
+export function StaffChat({ params }: ScreenProps) { return <Chats params={params.c && !params.id ? { id: params.c } : params} />; }

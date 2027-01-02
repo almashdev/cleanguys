@@ -78,6 +78,7 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
               {l.rewards ? <div><dt className="text-slate-700">Rewards</dt><dd className="font-semibold" data-testid="client-tier">{staffTierLine(l.rewards)}</dd></div> : null}
             </dl>
             {l.message ? <p className="mt-4 whitespace-pre-wrap rounded-lg bg-slate-50 p-3 text-sm">{l.message}</p> : null}
+            <p className="mt-3 text-sm"><Link className="font-semibold underline" href={`/staff/inbox?c=lead:${l.id}`}>Open the conversation</Link></p>
           </Card>
           {l.quote_services && (me.role === 'sales' || me.role === 'admin') ? (
             <Card title="Make a quote">

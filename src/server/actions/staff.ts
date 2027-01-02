@@ -13,6 +13,7 @@ import { server } from '@/lib/db';
 import { sendRefund } from '@/server/refund';
 import { once, ownerOf, sentIds, uploadedKeys } from '@/server/uploads';
 import { callTap } from '@almash/kit/leads';
+import { passMailOn } from '@almash/kit/mail-in';
 import { addLeadEmail, sendLeadEmail, type LeadEmailResult } from '@almash/kit/email';
 import { investorDeps } from '@/server/investor';
 import { freeTimes } from '@/server/free-times';
@@ -315,6 +316,13 @@ export async function emailLead(id: string, v: { subject: string; body: string }
   if (!s) return { ok: false, message: 'Your session has ended. Sign in again.' };
   const me = await door<{ name: string }>(s, 'staff_read', 'whoami');
   return sendLeadEmail({ brand: investorDeps().brand, id, subject: v.subject, body: v.body, from: me.name, send: (p) => door(s, 'staff_do', 'lead_email', p), refusal: (e) => (e instanceof Refusal ? e.message : null) });
+}
+
+/** "This is a customer" on an email that was set aside (0232): it goes on as if it had just come in. */
+export async function mailCustomer(id: string): Promise<{ ok: true; url: string } | { ok: false; message: string }> {
+  const s = await staff();
+  if (!s) return { ok: false, message: 'Your session has ended. Sign in again.' };
+  try { return { ok: true, url: `/staff/leads/${await passMailOn((p) => door(s, 'staff_do', 'mail_customer', p), id)}` }; } catch (e) { return { ok: false, message: showable(e) }; }
 }
 
 /** The email address of a lead who left none, as they said it on the phone. */

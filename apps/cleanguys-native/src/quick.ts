@@ -7,9 +7,9 @@ export const QUICK: ReadonlyArray<readonly [string, readonly QuickAction[]]> = [
   ['crew', [a('today', 'Today', 'briefcase.fill', '/subcontractor'), a('jobs', 'Jobs', 'list.bullet', '/subcontractor/jobs'), a('calendar', 'Calendar', 'calendar', '/subcontractor/calendar'), a('earnings', 'Earnings', 'dollarsign.circle', '/subcontractor/earnings')]],
   ['admin', [a('requests', 'New requests', 'person.fill', '/staff/leads'), a('schedule', 'Schedule', 'calendar', '/staff/schedule'), a('payouts', 'Payouts', 'dollarsign.circle', '/staff/payouts'), todos]],
   ['dispatch', [a('schedule', 'Schedule', 'calendar', '/staff/schedule'), a('jobs', 'Jobs', 'briefcase.fill', '/staff/jobs'), a('checkins', 'Check-ins', 'checkmark.circle', '/staff/check-ins'), todos]],
-  ['sales', [a('requests', 'New requests', 'person.fill', '/staff/leads'), a('quotes', 'Quotes', 'doc.text', '/staff/quotes'), a('messages', 'Messages', 'bubble.left.fill', '/staff/messages'), todos]],
+  ['sales', [a('requests', 'New requests', 'person.fill', '/staff/leads'), a('quotes', 'Quotes', 'doc.text', '/staff/quotes'), a('inbox', 'Inbox', 'bubble.left.fill', '/staff/inbox'), todos]],
   ['finance', [a('payments', 'Payments', 'creditcard', '/staff/payments'), a('payouts', 'Payouts', 'dollarsign.circle', '/staff/payouts'), a('accounting', 'Accounting', 'chart.bar', '/staff/accounting'), todos]],
-  ['staff', [a('jobs', 'Jobs', 'briefcase.fill', '/staff/jobs'), a('messages', 'Messages', 'bubble.left.fill', '/staff/messages'), todos]],
+  ['staff', [a('jobs', 'Jobs', 'briefcase.fill', '/staff/jobs'), a('inbox', 'Inbox', 'bubble.left.fill', '/staff/inbox'), todos]],
   ['client', [a('book', 'Book a service', 'plus.circle', '/account/request'), a('visits', 'My jobs', 'calendar', '/account/history'), a('updates', 'Updates', 'bell', '/account/notifications')]],
   ['public', [a('quote', 'Get a quote', 'plus.circle', '/quote'), a('services', 'Services', 'sparkles', '/services'), a('contact', 'Contact us', 'phone', '/contact')]]
 ];

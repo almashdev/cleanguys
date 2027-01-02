@@ -6,7 +6,7 @@ import { n } from '../../api/staff';
 import type { ScreenProps } from '../../slice';
 import { useGo } from '../../nav';
 import { beside } from '../../ui/split';
-import { ActForm, Chips, Go, ListPage, Pill, useRead, when } from './parts';
+import { ActForm, Chips, Go, ListPage, Pill, useMe, useRead, when } from './parts';
 
 // The site's /staff/leads: every form on the site, newest first. Take a lead to make it yours.
 interface Lead { id: string; created_at: string; status: string; form: string; name: string | null; city: string | null; service: string | null; owner_name: string | null; in_service_area: boolean | null; request_number: string | null }
@@ -18,11 +18,11 @@ function List({ params }: Partial<ScreenProps>) {
   const [who, setWho] = useState(WHO.some(([k]) => k === params?.who) ? params!.who! : 'all');
   const [status, setStatus] = useState(STATUS.some(([k]) => k === params?.status) ? params!.status! : 'open');
   const r = useRead<Lead[]>('leads', { who, status });
-  const rows = r.data ?? [];
+  const rows = r.data ?? []; const me = useMe();
   return (
     <ListPage<Lead> title="Leads" sub="Every form on the site lands here, newest first. Take a lead to make it yours." read={r} rows={rows}
       filters={{ options: STATUS, value: status, onChange: setStatus }}
-      top={<><Chips label="Whose leads" options={WHO} value={who} onChange={setWho} /><P>{n(rows.length, 'lead')}</P></>}
+      top={<><Chips label="Whose leads" options={WHO} value={who} onChange={setWho} /><P>{n(rows.length, 'lead')}</P>{me?.role === 'sales' || me?.role === 'admin' ? <Go title="Set aside" detail="Emails that made no lead" onPress={() => go('StaffAside')} /> : null}</>}
       empty="No leads match. When someone sends a form it shows here within seconds." keyOf={(l) => l.id}
       render={(l) => (
         <View style={{ gap: space.s }}>

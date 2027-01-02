@@ -3,27 +3,35 @@ import { ActionForm } from '@/features/staff/ActionForm';
 import { Card, Empty, PageTitle, Pill, when } from '@/features/staff/ui';
 import { Listed } from '@almash/kit/list/listed';
 import { door, showable } from '@/lib/db';
-import { claimLead } from '@/server/actions/staff';
+import { claimLead, mailCustomer } from '@/server/actions/staff';
 import { requireStaff } from '@/server/session';
 import { LeadDashboard } from '@almash/kit/lead-dashboard/view';
 import { rangeOf, type LeadDashboardData } from '@almash/kit/lead-dashboard';
 import '@almash/kit/lead-dashboard/lead-dashboard.css';
+import { MailAside } from '@almash/kit/mail-in/MailAside';
+import type { MailRow } from '@almash/kit/mail-in/MailList';
 
 interface Lead { id: string; created_at: string; status: string; form: string; name: string | null; city: string | null; service: string | null; owner_name: string | null; in_service_area: boolean | null; request_number: string | null }
 const WHO = [['all', 'Everyone'], ['unassigned', 'No owner'], ['mine', 'Mine']] as const;
 const STATUS = [['open', 'Open'], ['new', 'New'], ['contacted', 'Contacted'], ['quoted', 'Quoted'], ['won', 'Won'], ['lost', 'Lost'], ['all', 'All']] as const;
 
-export default async function Leads({ searchParams }: { searchParams: Promise<{ who?: string; status?: string; view?: string; range?: string }> }) {
+export default async function Leads({ searchParams }: { searchParams: Promise<{ who?: string; status?: string; view?: string; range?: string; before?: string }> }) {
   const me = await requireStaff('/staff/leads');
   const sp = await searchParams;
   const who = WHO.some(([k]) => k === sp.who) ? sp.who! : 'all';
   const status = STATUS.some(([k]) => k === sp.status) ? sp.status! : 'open';
-  const mayDash = me.role === 'admin' || me.role === 'sales', dash = mayDash && sp.view === 'dashboard';
-  const views = mayDash && <nav aria-label="Views" className="mb-4 flex flex-wrap gap-1 text-sm">{([['/staff/leads', 'List', !dash], ['/staff/leads?view=dashboard', 'Dashboard', dash]] as const).map(([href, label, on]) => <Link key={href} href={href} aria-current={on ? 'page' : undefined} className={`inline-flex min-h-9 items-center rounded-full px-3 ${on ? 'bg-primary text-primary-foreground' : 'bg-slate-100 text-slate-800'}`}>{label}</Link>)}</nav>;
+  const mayDash = me.role === 'admin' || me.role === 'sales', dash = mayDash && sp.view === 'dashboard', aside = mayDash && sp.view === 'aside';
+  const views = mayDash && <nav aria-label="Views" className="mb-4 flex flex-wrap gap-1 text-sm">{([['/staff/leads', 'List', !dash && !aside], ['/staff/leads?view=dashboard', 'Dashboard', dash], ['/staff/leads?view=aside', 'Set aside', aside]] as const).map(([href, label, on]) => <Link key={href} href={href} aria-current={on ? 'page' : undefined} className={`inline-flex min-h-9 items-center rounded-full px-3 ${on ? 'bg-primary text-primary-foreground' : 'bg-slate-100 text-slate-800'}`}>{label}</Link>)}</nav>;
   if (dash) {
     let d: LeadDashboardData | null = null, no = '';
     try { d = await door<LeadDashboardData>(me, 'staff_read', 'lead_dashboard', { range: rangeOf(sp.range) }); } catch (e) { no = showable(e); }
     return <><PageTitle title="Leads" sub="Every way people reach us, and what became of them." />{views}{d ? <LeadDashboard d={d} base="/staff/leads?view=dashboard" words={{ request: 'Quote requests', win: 'Jobs booked', money: 'Value booked' }} /> : <Empty>{no}</Empty>}</>;
+  }
+  if (aside) {
+    const before = sp.before && !Number.isNaN(Date.parse(sp.before)) ? sp.before : undefined, { rows } = await door<{ rows: MailRow[] }>(me, 'staff_read', 'mail_aside', { before });
+    return <><PageTitle title="Leads" sub="Emails that made no lead, each with the reason, newest first." />{views}
+      <Card title="Set aside"><MailAside rows={rows} time={when} customer={mailCustomer} older={rows.length === 50 ? `/staff/leads?view=aside&before=${encodeURIComponent(rows[49]!.at)}` : undefined}
+        look={{ list: 'divide-y divide-slate-100', row: 'space-y-1 py-4', warn: 'inline-block rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-900', title: 'font-semibold text-slate-900', note: 'text-sm text-slate-700', body: 'mt-2 text-sm text-slate-800', main: 'mt-2 inline-flex min-h-11 items-center rounded-md bg-primary px-4 text-sm font-semibold text-primary-foreground', empty: 'text-sm text-slate-700' }} /></Card></>;
   }
   let leads: Lead[] = [], refused = '';
   try { leads = await door<Lead[]>(me, 'staff_read', 'leads', { who, status }); } catch (e) { refused = showable(e); }

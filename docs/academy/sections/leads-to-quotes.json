@@ -29,6 +29,9 @@
         },
         {
           "caption": "Prize game claims are leads too. Open the lead to call them, and press Mark used when the code is used."
+        },
+        {
+          "caption": "Emails that made no lead are under Set aside, each with the reason. Is one from a client? Press This is a customer."
         }
       ]
     },

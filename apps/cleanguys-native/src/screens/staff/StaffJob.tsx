@@ -25,7 +25,7 @@ interface Ev { id: string; kind: string; key: string | null; note: string | null
 interface Job {
   rewards: RewardStatus | null;
   id: string; job_number: string; status: string; service: string; address: { line1?: string; city?: string; postal?: string } | null; date: string | null; preferred_date: string | null; notes: string | null;
-  cancelled_by: string | null; cancel_reason: string | null; alt_contact: { name: string; phone: string | null } | null; start: string | null; end: string | null; fleet_id: string | null; site: boolean; crews: Array<{ id: string; name: string }>; client: { name: string | null; email: string; phone: string | null } | null; crew: string | null;
+  cancelled_by: string | null; cancel_reason: string | null; alt_contact: { name: string; phone: string | null } | null; start: string | null; end: string | null; fleet_id: string | null; site: boolean; crews: Array<{ id: string; name: string }>; client: { person: string | null; name: string | null; email: string; phone: string | null } | null; crew: string | null;
   quote: { id: string; number: string; signed_at: string | null; deposit_cents: number; deposit_paid_at: string | null; booked_by: string | null; book_reason: string | null } | null;
   lines: Array<{ label: string; quantity: number; total_cents: number }>;
   changes: Array<{ id: string; kind: string; new_date: string | null; hours: number | null; note: string | null; status: string; answer: string | null; created_at: string }>;
@@ -202,7 +202,8 @@ export function StaffJob({ params }: ScreenProps) {
       <Section title="Client" i={3}>
         {j.client ? <><P>{j.client.name ?? 'No name'}</P>
           <Button kind="quiet" title={j.client.email} onPress={() => Linking.openURL(`mailto:${j.client!.email}`)} />
-          {j.client.phone ? <Button kind="quiet" title={phoneText(j.client.phone)} onPress={() => Linking.openURL(`tel:${j.client!.phone}`)} /> : <P quiet>No phone</P>}{j.rewards ? <P>{staffTierLine(j.rewards)}</P> : null}</> : <Empty title="No client record." />}
+          {j.client.phone ? <Button kind="quiet" title={phoneText(j.client.phone)} onPress={() => Linking.openURL(`tel:${j.client!.phone}`)} /> : <P quiet>No phone</P>}{j.rewards ? <P>{staffTierLine(j.rewards)}</P> : null}
+          {j.client.person ? <><Go title="Open the conversation" onPress={() => go('StaffInbox', { id: j.client!.person! })} /><Go title="Messages and history" onPress={() => go('StaffHistory', { id: j.client!.person! })} /></> : null}</> : <Empty title="No client record." />}
         {j.alt_contact ? <P>{`Lets the crew in: ${j.alt_contact.name}${j.alt_contact.phone ? `, ${phoneText(j.alt_contact.phone)}` : ''}`}</P> : null}
       </Section>
       <Section title="Repeat visits" i={4}>

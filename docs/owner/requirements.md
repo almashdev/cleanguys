@@ -123,6 +123,14 @@
 - Rule: on the day of each holiday a client who agreed to offers gets one greeting with a code: 5 percent off, at most $50, for 14 days, once a client, never added to another discount. A day of remembrance has the words only. Client rewards here are a tier read from paid jobs with no points on file, so no points are given or named. Off until an Admin fills the mailing address and turns on Send offer emails and the greetings.
 - Done when: merged and deployed, an Admin sees the 25 holidays under Promo codes, Holiday greetings, and with all three switches on a client who agreed gets one greeting on the next holiday.
 
+### One inbox for staff, emails set aside, slow pages (platform REQ-150)
+- Status: in progress
+- Proof: db/migrations/0232_one_inbox.sql, src/server/inbox.ts, src/app/staff/inbox/page.tsx, src/app/staff/leads/page.tsx, src/instrumentation.ts, apps/cleanguys-native/src/screens/staff-ops/StaffInbox.tsx
+- Test: db/tests/99_zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_inbox.sql
+- Asked: Jan 2 2027 (through the coordinator)
+- Rule: a typed address never opens a client's record. Linking sends nothing. Finance reads and does not answer. Sign-in codes and bank mail are for an Admin only.
+- Done when: live, a chat, a form and an email of one person are one conversation, and the answer goes out from there.
+
 ### Six gaps closed: paid twice, a problem during the job, new device, contact details, waiting people, chat name (platform REQ-150)
 - Status: in progress
 - Proof: db/migrations/0230_gaps_jan1.sql (job_paid_over, job_running, sign_in_seen, contact_out_error, unanswered_list, chat_open, chat_mine, paid_over_keep_add, paid_over_keep_end, paid_over_sort), src/server/sign-in-device.ts, src/server/chat.ts, src/features/client/after/JobMore.tsx, src/app/staff/unanswered/page.tsx, apps/cleanguys-native/src/screens/client/JobMore.tsx

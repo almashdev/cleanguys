@@ -207,6 +207,7 @@ export const JOBS: readonly Job[] = [
   { name: 'today_reminders', every: 15, run: () => server('job_today_reminders') },
   { name: 'crew_week', every: 30, run: () => server('job_crew_week') },
   { name: 'book_again', dailyAt: '10:20', run: () => server('job_book_again') },
+  { name: 'slow_pages', every: 60, run: () => server('job_slow_pages') },   // one To do a day with the slowest staff pages (0232)
   { name: 'staff_digest', every: 30, run: () => server('job_staff_digest') },
   { name: 'bank_receipts', every: 1, run: () => matchEtransfers() },
   { name: 'balance_chase', dailyAt: '10:05', run: () => server('job_balance_chase') },

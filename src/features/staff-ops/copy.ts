@@ -5,7 +5,7 @@ export const sla = (minutes: number) => `Everyone who waits for a person: new le
 export const WAITS: Record<string, { label: string; act: string }> = { lead: { label: 'New lead', act: 'Open' }, text: { label: 'Text', act: 'Reply' }, chat: { label: 'Live chat', act: 'Answer' }, problem: { label: 'Problem on a job', act: 'Answer' }, crew: { label: 'Crew message', act: 'Answer' } };
 export const COPY = {
   unanswered: { title: 'Unanswered', empty: 'Everyone has an answer.', line: 'Texts and calls of our phone line are answered in the hub.' },
-  messages: { title: 'Messages', sub: 'Every customer text in one place, newest first.', empty: 'No texts yet. They appear here when a customer writes to the line.', pick: 'Pick a conversation to read it.', optedOut: 'This number opted out of marketing texts.' },
+  inbox: { title: 'Inbox', sub: 'Chats, emails and forms, one conversation for each person. Who waits comes first.', subject: 'Your message to CleanGuys', line: 'Texts and calls of our phone line are answered in the hub.' },
   workChats: { title: 'Work chats', sub: 'Day to day questions run in our WhatsApp groups. Join each group below and set your member tag in it, so everyone sees your name and role.',
     tagHelp: 'In each group: tap the group name, then your own name, then Member tag, and paste this.', noLinkAdmin: "Paste this group's invite link in Settings, section staff.", noLinkStaff: 'The invite link is not set yet. An Admin was asked to add it.' },
   chat: { title: 'Live chat', sub: 'Visitors who write on the site. Take over when the assistant hands a chat to you.' },

@@ -37,6 +37,21 @@
       ]
     },
     {
+      "title": "The inbox",
+      "scenes": [
+        {
+          "caption": "Inbox has one conversation for each person: live chat, emails and forms. Who waits longest comes first.",
+          "points": [
+            "Press Take it so that colleagues see you have it",
+            "Press No answer needed when nothing has to be said"
+          ]
+        },
+        {
+          "caption": "Your answer goes the way they wrote last. A typed address is never proof: press Yes, link only when you are sure it is the same person. Texts and calls are in the hub."
+        }
+      ]
+    },
+    {
       "title": "The menu and What's new",
       "scenes": [
         {

@@ -9,7 +9,7 @@ import { hhmm } from '@/lib/clock';
 import { dollars, longDay } from '@/lib/money';
 import { Anyway, PaidHow, WhichInvoice } from '@/features/staff/pay-fields';
 import { PutRight } from '@/features/staff/PutRight';
-import { declineETransfer, addFee, decideClaim, openClaim, openDispute, overrideEvidence, removeFee, addCharge, addJobNote, gaveBack, keepCredit, endCredit, tellJob, recordTip, answerChange, proposeDate, withdrawDate, askRefund, cancelJobStaff, makeInvoice, recordPayment, repeatJob, scheduleJob, setSeries } from '@/server/actions/staff';
+import { emailLead, declineETransfer, addFee, decideClaim, openClaim, openDispute, overrideEvidence, removeFee, addCharge, addJobNote, gaveBack, keepCredit, endCredit, tellJob, recordTip, answerChange, proposeDate, withdrawDate, askRefund, cancelJobStaff, makeInvoice, recordPayment, repeatJob, scheduleJob, setSeries } from '@/server/actions/staff';
 import { requireStaff } from '@/server/session';
 import { staffTierLine, type RewardStatus } from '@/features/client/rewards';
 import { TellClient } from '@/features/staff/TellClient';
@@ -18,12 +18,16 @@ import { JobSubs } from '@/features/subs/JobSubs';
 import { SaveWithPhotos } from '@/features/uploads/parts';
 import { DataCheckPopup, type Issue } from '@/features/checks/DataCheckPopup';
 import { phoneDisplay } from '@/server/facts';
+import { LeadEmailBox } from '@almash/kit/ui/lead-email-box';
+import '@almash/kit/ui/lead-email.css';
+import { History } from '@almash/kit/inbox/History';
+import '@almash/kit/inbox/inbox.css';
 
 interface Pay { id: string; reference: string; kind: string; method: string; status: string; amount_cents: number; captured_cents: number; refunded_cents: number; card: string | null; error: string | null; note: string | null; created_at: string; from_bank: boolean; can_fix: boolean }
 interface Job {
   rewards: RewardStatus | null;
   id: string; job_number: string; status: string; service: string; address: { line1?: string; city?: string; postal?: string } | null; date: string | null; preferred_date: string | null; notes: string | null;
-  cancelled_by: string | null; cancel_reason: string | null; alt_contact: { name: string; phone: string | null } | null; start: string | null; end: string | null; fleet_id: string | null; site: boolean; crews: Array<{ id: string; name: string }>; client: { name: string | null; email: string; phone: string | null } | null; crew: string | null;
+  cancelled_by: string | null; cancel_reason: string | null; alt_contact: { name: string; phone: string | null } | null; start: string | null; end: string | null; fleet_id: string | null; site: boolean; crews: Array<{ id: string; name: string }>; client: { person: string | null; name: string | null; email: string; phone: string | null } | null; crew: string | null;
   quote: { id: string; number: string; signed_at: string | null; deposit_cents: number; deposit_paid_at: string | null; booked_by: string | null; book_reason: string | null } | null;
   lines: Array<{ label: string; quantity: number; total_cents: number }>;
   changes: Array<{ id: string; kind: string; new_date: string | null; hours: number | null; note: string | null; status: string; answer: string | null; created_at: string }>;
@@ -182,8 +186,11 @@ export default async function JobPage({ params, searchParams }: { params: Promis
           </Card>
         </div>
         <div className="min-w-0 space-y-6">
-          <Card title="Client">{j.client ? <p className="text-sm">{j.client.name ?? 'No name'}<br />{j.client.email}<br />{j.client.phone ? phoneDisplay(j.client.phone) : 'No phone'}{j.rewards ? <span className="mt-2 block" data-testid="client-tier">{staffTierLine(j.rewards)}</span> : null}</p> : <Empty>No client record.</Empty>}
+          <Card title="Client">{j.client ? <p className="text-sm">{j.client.name ?? 'No name'}<br />{j.client.person && me.role !== 'finance' ? null : <>{j.client.email}<br /></>}{j.client.phone ? phoneDisplay(j.client.phone) : 'No phone'}{j.rewards ? <span className="mt-2 block" data-testid="client-tier">{staffTierLine(j.rewards)}</span> : null}</p> : <Empty>No client record.</Empty>}
+            {j.client?.person && me.role !== 'finance' ? <div className="mt-3 text-sm"><LeadEmailBox to={j.client.email} send={emailLead.bind(null, `inbox:${j.client.person}`)} /></div> : null}
+            {j.client?.person ? <p className="mt-3 text-sm"><Link className="font-semibold underline" href={`/staff/inbox?c=${j.client.person}`}>Open the conversation</Link></p> : null}
             {j.alt_contact ? <p className="mt-3 text-sm">Lets the crew in: {j.alt_contact.name}{j.alt_contact.phone ? `, ${phoneDisplay(j.alt_contact.phone)}` : ''}</p> : null}</Card>
+          {j.client?.person ? <Card title="Messages and history"><History person={j.client.person} /></Card> : null}
           <Card title="Repeat visits">
             {j.series ? (
               <div className="space-y-3 text-sm"><p>{j.series.number}: every {j.series.every_weeks === 1 ? 'week' : `${j.series.every_weeks} weeks`}, next {longDay(j.series.next_on)}{j.series.until_on ? `, until ${longDay(j.series.until_on)}` : ''} <Pill value={j.series.status} /></p>
