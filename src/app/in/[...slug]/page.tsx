@@ -4,7 +4,7 @@ import { redirectIfRetired } from '@almash/kit/src/seo/removed-pages-next.ts';
 import { retiredSlug } from '@/lib/seo/retired';
 import { Crumbs } from '@/components/crumbs';
 import { VizBoard } from '@/features/seo/board';
-import { hubContent, titleOf } from '@/features/site-pages/seo';
+import { hubContent, hubDescription, titleOf } from '@/features/site-pages/seo';
 import { pageMeta } from '@/lib/meta';
 import { SITE } from '@/lib/site';
 import { findHub } from '@/server/grid';
@@ -19,7 +19,7 @@ const load = async (p: P['params']) => {
 };
 export async function generateMetadata({ params }: P): Promise<Metadata> {
   const { place, area } = await load(params); const label = ownLabel(place);
-  return pageMeta(SITE, { title: titleOf(['Exterior Property Services', 'Exterior Services', 'Services'], place), description: area ? `Window cleaning, gutter cleaning, pressure washing, snow removal and more in ${label}. Get a written quote within one business day.` : `CleanGuys works in the Greater Toronto Area. Service in ${label} is coming soon.`, path: `/in/${place.slug}` });
+  return pageMeta(SITE, { title: titleOf(['Exterior Property Services', 'Exterior Services', 'Services'], place), description: hubDescription(label, !!area), path: `/in/${place.slug}` });
 }
 export default async function Hub({ params }: P) {
   const { place, area, services } = await load(params); const h = hubContent(place, area, services);

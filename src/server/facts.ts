@@ -2,7 +2,7 @@ import 'server-only';
 import { cache } from 'react';
 import { sharedRead } from '@almash/kit/db';
 import { server } from '@/lib/db';
-import { fromPrices } from '@/lib/quote-options';
+import { fromPrices, isHome } from '@/lib/quote-options';
 
 export interface Facts {
   business_name: string; legal_name: string; tagline: string; founded_year: number; site_origin: string; support_phone: string; support_email: string;
@@ -25,12 +25,23 @@ export const facts = cache(async (): Promise<Facts> => {
   try { return { ...FALLBACK_FACTS, ...(await sharedRead('site_facts', () => server<Partial<Facts>>('site_facts'))) }; } catch { return FALLBACK_FACTS; }
 });
 
-export interface CatalogueService { slug: string; name: string; summary: string; seasonal: boolean; has_page: boolean; from_price_cents: number | null; price_unit: string | null }
+export interface CatalogueService { slug: string; name: string; summary: string; seasonal: boolean; has_page: boolean; from_price_cents: number | null; price_covers?: string | null; price_unit: string | null }
 export interface CatalogueArea { slug: string; name: string; region: string; kind: string; has_page: boolean }
 /** A service a client can pick (app.kinds, 0212); from_cents only when it has a set price. */
 export interface Kind { code: string; label: string; open: boolean; line: string; href: string; from_cents: number | null; covers?: string | null }
 export interface Catalogue { kinds?: Kind[]; services: CatalogueService[]; areas: CatalogueArea[]; terms: Array<{ slug: string; canonical: string | null }> }
-export const catalogue = cache(async (): Promise<Catalogue> => sharedRead('catalogue', () => server<Catalogue>('catalogue')));
+/** A set price (0217) is the "from" price of its service on every page that names one; `price_covers` says what it is for. */
+export const withSetPrice = <T extends { slug: string; from_price_cents: number | null }>(s: T, kinds: readonly Kind[] = []): T & { price_covers?: string | null } => {
+  const k = kinds.find((x) => x.code === s.slug);
+  return k && k.from_cents !== null ? { ...s, from_price_cents: k.from_cents, price_covers: k.covers ?? null } : s;
+};
+/** A set price is for a home: the quote form never books one for a business or a whole building, so their pages name none. */
+export const priceFor = <T extends { from_price_cents: number | null; price_covers?: string | null }>(s: T, property: string | null): T =>
+  property && !isHome(property) ? { ...s, from_price_cents: null, price_covers: null } : s;
+export const catalogue = cache(async (): Promise<Catalogue> => {
+  const c = await sharedRead('catalogue', () => server<Catalogue>('catalogue'));
+  return { ...c, services: c.services.map((s) => withSetPrice(s, c.kinds)) };
+});
 
 /** "From $150" by service, or nothing while the database cannot be read: a page never waits for a price. */
 export const servicePrices = cache(async (): Promise<Record<string, string>> => (process.env.NEXT_PHASE === 'phase-production-build' || !process.env.DATABASE_URL ? {} : fromPrices((await catalogue().catch(() => null))?.kinds)));

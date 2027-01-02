@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { AllServices } from '@/features/seo/AllServices';
 import Link from 'next/link';
 import { PageShell } from '@/components/page-shell';
 import { pageMeta } from '@/lib/meta';
@@ -29,6 +30,7 @@ export default async function Blog() {
           ))}
         </ul>
       )}
+      <AllServices />
     </PageShell>
   );
 }

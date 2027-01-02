@@ -82,24 +82,23 @@ The place and grid pages show a price line only when accepted quotes exist for t
 
 ## 3. Offers and where they show
 
-The site sells 9 services (src/lib/services.ts, db/migrations/0009_catalogue.sql:34-43): window cleaning, gutter cleaning, pressure washing, driveway sealing, landscaping, snow removal, junk removal, leaf cleanup, spring cleanup. For homes and businesses.
+The site sells 9 services (src/lib/services.ts, db/migrations/0009_catalogue.sql): window cleaning, gutter cleaning, pressure washing, driveway sealing, landscaping, snow removal, junk removal, leaf cleanup, spring cleanup. For homes and businesses.
 
-The site footer lists all 9 on every page (src/components/footer.tsx:89, placed by src/app/layout.tsx:98). The header menu has one "Services" link only (src/components/menu.ts). Partner white label chrome was not checked.
+The footer lists all 9 on every page (src/components/footer.tsx). Checked Jan 2 2027: every page family also lists them in the page body.
 
-| Page family | All 9 in the page body? | Where |
+| Page family | All 9 in the page body | Where |
 |---|---|---|
-| / | yes | src/components/service-grid.tsx |
-| /services | yes | src/app/services/page.tsx |
-| /services/<service> | yes, this one plus 8 others | src/app/services/[service]/page.tsx:158 |
-| /services/<service>/<place> | no: up to 4 related, never leaf or spring | db/migrations/0014_seo_pages.sql:151-152 |
+| /, /services | yes | src/components/service-grid.tsx |
+| /services/<service> | yes, this one plus 8 others | src/app/services/[service]/page.tsx |
+| /services/<service>/<place> | yes | src/features/site-pages/seo.ts placeContent |
 | /locations/<city> | yes | src/app/locations/[city]/page.tsx |
-| /get/... (grid) | no: the current service only | src/features/site-pages/seo.ts:91-98 |
-| /versus/<a>/<b> | no: the two compared | src/features/site-pages/seo.ts:138 |
-| /in/<place> | yes in the service area, none outside it | src/features/site-pages/seo.ts:119 |
-| /commercial | no: 6 of 9 (no sealing, leaf, spring) | src/features/site-pages/copy.ts:66 |
-| /faq and home FAQ | no: 7 of 9 named | src/lib/faq.ts:8-9 |
-| home and /services descriptions | no: 7 of 9 named | src/lib/pages.ts:5-6 |
-| /llms.txt | yes | src/app/llms.txt/route.ts:17 |
+| /get/... | yes | src/features/site-pages/seo.ts gridContent |
+| /versus/... | yes | src/features/site-pages/seo.ts versusContent |
+| /in, /in/<place> (in and outside the area) | yes | src/app/in/page.tsx, seo.ts hubContent |
+| /answers, /answers/<slug>, /faq, /blog, /blog/<slug>, /notes, /notes/<slug>, /guide | yes | src/features/seo/AllServices.tsx |
+| /commercial | yes | src/components/commercial-section.tsx |
+
+The app's pages carry the same lists (src/features/site-pages/pages.ts, seo-doc.ts). Test: src/features/site-pages/list-bar.test.ts.
 
 ## 4. Facts to check (read in code)
 
@@ -121,3 +120,15 @@ The site footer lists all 9 on every page (src/components/footer.tsx:89, placed 
 ## 6. Closed by release 4.3 (migration 0135)
 
 Gaps 1 to 7 of section 5 and facts 1, 3 and 4 of section 4 are done: cost sections without invented figures, leaf and spring cleanup linked, all nine services on place, grid and comparison pages, the two comparisons on their service pages, care questions in the FAQ, and nine services on the commercial page. The 24/7 line (fact 2) was removed.
+
+## 7. Found and built Jan 2 2027
+
+| Gap | State | File |
+|---|---|---|
+| No service list on /in, places outside the area, answers, FAQ, blog, notes and the client guide | built | src/features/seo/AllServices.tsx, src/features/site-pages/seo.ts |
+| No page linked to /versus, or to the /get pages by property or occasion | built: on each service page; comparisons in a place on each /get page of that place | src/features/site-pages/seo.ts serviceFamilySections, compareLinks |
+| The set prices did not show on service, place, grid, comparison or city pages | built: "From" price with what it covers | src/server/facts.ts withSetPrice, src/app/locations/[city]/page.tsx |
+| /in was in no sitemap | built | src/server/sitemap.ts |
+| Some titles ran past 60 characters with the brand name, some descriptions past 160 | built | src/lib/meta.ts, seo.ts hubDescription, services/[service]/[place]/page.tsx |
+
+Waiting: review pages (real reviews), French (owner decision), search volumes and rankings (Search Console). The answer pages name no price, by their own rule (src/lib/answers.ts).

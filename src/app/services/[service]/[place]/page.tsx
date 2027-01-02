@@ -26,7 +26,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const where = pg.place.parent_name ? `${pg.place.name}, ${pg.place.parent_name}` : pg.place.name;
   return pageMeta(SITE, {
     title: `${pg.service.name} in ${where}`.length <= 48 ? `${pg.service.name} in ${where}` : `${pg.service.name} in ${pg.place.name}`,
-    description: `${pg.service.name} in ${pg.place.name} from CleanGuys: what the service includes, how a visit works and how to get a written quote for your property within one business day.`.slice(0, 160),
+    description: `${pg.service.name} in ${pg.place.name} from CleanGuys: what it includes, how a visit works and how to get a written quote within one business day.`.slice(0, 160),
     path: `/services/${pg.service.slug}/${pg.place.slug}`, noindex: !pg.indexable
   });
 }
