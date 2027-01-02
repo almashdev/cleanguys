@@ -38,7 +38,7 @@ export default async function QuotePage({ params }: { params: Promise<{ id: stri
   const rows = [...q.lines, ...Array.from({ length: 3 }, () => null)];
   return (
     <>
-      <p className="mb-2 text-sm"><Link href="/staff/quotes" className="text-teal-800 underline">Quotes</Link>{q.lead_id ? <> / <Link href={`/staff/leads/${q.lead_id}`} className="text-teal-800 underline">Lead</Link></> : null} / {q.number}</p>
+      <p className="crumbs mb-2 text-sm"><Link href="/staff/quotes" className="text-teal-800 underline">Quotes</Link>{q.lead_id ? <> / <Link href={`/staff/leads/${q.lead_id}`} className="text-teal-800 underline">Lead</Link></> : null} / {q.number}</p>
       <PageTitle title={`Quote ${q.number}`} sub={`${q.name ?? 'No name'} · ${q.service} · ${[q.address?.line1, q.address?.city].filter(Boolean).join(', ') || 'No address'}`} />
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="min-w-0 space-y-6 lg:col-span-2">

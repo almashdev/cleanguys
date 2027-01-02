@@ -46,12 +46,12 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
   let l: Detail | null = null;
   try { l = await door<Detail | null>(me, 'staff_read', 'lead', { id }); } catch (e) { if (e instanceof Refusal) return <Refused why={e.message} />; throw e; }
-  if (!l && me.role === 'sales') return <><p className="mb-2 text-sm"><Link href="/staff/leads" className="text-teal-800 underline">Leads</Link></p><PageTitle title="This lead is with a colleague" sub="It is with another salesperson, or it was removed. An Admin can give it to you." /></>;
+  if (!l && me.role === 'sales') return <><p className="crumbs mb-2 text-sm"><Link href="/staff/leads" className="text-teal-800 underline">Leads</Link></p><PageTitle title="This lead is with a colleague" sub="It is with another salesperson, or it was removed. An Admin can give it to you." /></>;
   if (!l) notFound();
   const next = NEXT[l.status] ?? [], again = nextLine(l), open = ['new', 'contacted', 'qualified', 'quoted'].includes(l.status);
   return (
     <>
-      <p className="mb-2 text-sm"><Link href="/staff/leads" className="text-teal-800 underline">Leads</Link> / {l.name ?? 'Lead'}</p>
+      <p className="crumbs mb-2 text-sm"><Link href="/staff/leads" className="text-teal-800 underline">Leads</Link> / {l.name ?? 'Lead'}</p>
       <PageTitle title={l.name ?? 'No name given'} sub={`${l.form === 'quote' ? 'Quote request' : l.form === 'unfinished' ? 'Unfinished form' : 'Message'} received ${when(l.created_at)}`} />
       {(await searchParams).call === 'no' ? <p role="alert" className="mb-6 text-sm font-semibold text-red-700">The call result was not saved. The lead may have changed: look at its status, then try again.</p> : null}
       {open && l.form === 'unfinished' ? <p className="mb-6 text-sm" data-testid="unfinished">They left their contact in a form and did not send it. Reach out once: say who you are, ask if something was unclear, and offer to finish it with them.</p> : null}

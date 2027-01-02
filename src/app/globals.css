@@ -8,6 +8,26 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* the staff portal's Today head and rows (kit ui/today.css, almash REQ-159) in our colours */
+:root {
+  --today-bg: #052626;
+  --today-accent: #22b8b8;
+  --today-accent-ink: #042222;
+  --today-tile: #ffffff;
+  --today-tile-ink: #0f172a;
+  --today-note: #475569;
+  --today-mark: #0f766e;
+  --today-danger: #b91c1c;
+  --today-radius: 0.5rem;
+}
+/* eight figures: two rows of four on a wide screen. A figure a role may not open is a plain box and does not lift */
+@media (min-width: 48rem) { .today-hero .today-hero__tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.today-hero div.today-tile:hover { transform: none; box-shadow: none; }
+/* a row's link is a full finger's height; the same margin takes the room back, so no gap opens under its words (the 48 px rule below) */
+.today-rows a.today-row__open { min-height: 44px; padding-block: 10px; margin-block: -10px; }
+/* the way back above a record: a full finger's height */
+.crumbs a { display: inline-flex; min-height: 44px; align-items: center; }
+
 :root {
   /* CleanGuys Brand Colors */
   /* Primary: Teal #009B9B from logo */

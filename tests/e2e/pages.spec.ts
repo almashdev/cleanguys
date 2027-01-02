@@ -1,7 +1,7 @@
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { expect, test } from '@playwright/test';
-import { expectAccessible, labelsInButtons, signInAs } from './helpers';
+import { expectAccessible, labelsInButtons, signInAs, sql, unique } from './helpers';
 
 const PUBLIC = ['/', '/services', '/services/gutter-cleaning', '/locations/toronto', '/services/gutter-cleaning/oakville', '/get/window-cleaning/in/canada-ontario-the-annex', '/get/window-cleaning/condo/for/move-out', '/in/canada-ontario-toronto', '/versus/gutter-cleaning/window-cleaning', '/get/window-cleaning/in/canada-ontario-thunder-bay', '/commercial', '/about', '/quote', '/contact', '/faq', '/how-it-works', '/cancellation-policy', '/guide', '/blog', '/careers', '/privacy', '/terms', '/sign-in', '/become-a-subcontractor', '/subcontractor/sign-in'];
 
@@ -96,6 +96,18 @@ test('signed out: portals send you to sign-in, the old admin cookie opens nothin
   expect((await request.get('/internal/v1/health')).status()).toBe(401);
   expect((await request.get('/internal/v1/health', { headers: { 'cf-ray': 'x' } })).status()).toBe(404);
   expect((await request.post('/api/jobs/tick')).status()).toBe(404);
+});
+
+test('Done on a Today row closes that To do and stays on the page', async ({ page }) => {
+  const title = unique('Call back about a window quote');
+  sql(`insert into app.todo (title, priority, due_at, url) values ('${title}', 1, now() - interval '30 days', '/staff/leads/00000000-0000-4000-8000-000000000001')`);
+  await signInAs(page, 'admin');
+  const row = page.getByRole('listitem').filter({ hasText: title });
+  // the row's link opens the record; it is a full finger's height, and it leaves the button beside it free to press
+  expect((await row.getByRole('link', { name: title }).boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await row.getByRole('button', { name: 'Done' }).click();
+  await expect(row).toHaveCount(0);
+  expect(new URL(page.url()).pathname).toBe('/staff');
 });
 
 test('sign out revokes the session', async ({ page }) => {

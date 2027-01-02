@@ -37,7 +37,7 @@ export default async function CheckIns() {
               <tbody>
                 {rows.map((r) => (
                   <tr key={r.job_id} className="border-b border-slate-100 align-top">
-                    <td className="py-3 pr-3"><Link href={`/staff/jobs/${r.job_id}`} className="font-semibold underline">{r.job_number}</Link><span className="block text-xs text-slate-700">{[r.client, r.city, longDay(r.date)].filter(Boolean).join(' · ')}</span></td>
+                    <td className="py-3 pr-3"><Link href={`/staff/jobs/${r.job_id}`} className="inline-flex items-center font-semibold underline">{r.job_number}</Link><span className="block text-xs text-slate-700">{[r.client, r.city, longDay(r.date)].filter(Boolean).join(' · ')}</span></td>
                     <td className="py-3 pr-3" data-th="Crew">{r.crew ?? 'No crew yet'} <span className="md:block"><Pill value={r.status} /></span></td>
                     <td className="py-3 pr-3" data-th="Before">{r.before}</td><td className="py-3 pr-3" data-th="During">{r.progress}</td><td className="py-3 pr-3" data-th="After">{r.after}</td>
                     <td className="py-3">{r.missing.length ? <span className="font-semibold text-red-800">No {r.missing.join(' or ')} photo</span> : <span className="text-emerald-800">Complete</span>}</td>
