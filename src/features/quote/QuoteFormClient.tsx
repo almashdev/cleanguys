@@ -145,7 +145,12 @@ export function QuoteFormClient({ defaultPropertyType, defaultService, defaultCi
     setStep(to)
     keep(to)
     emitTrack({ k: "step", d: { step: String(to + 1), topic: "quote" } })
-    requestAnimationFrame(() => { heading.current?.focus({ preventScroll: true }); heading.current?.scrollIntoView({ block: "center" }) })
+    requestAnimationFrame(() => {
+      // on a slow phone the person may be typing in the new step already: the title does not take the cursor away from them
+      const on = document.activeElement
+      if (on instanceof HTMLElement && on.matches("input:not([type=checkbox],[type=radio]),textarea,select") && on.offsetParent) return
+      heading.current?.focus({ preventScroll: true }); heading.current?.scrollIntoView({ block: "center" })
+    })
   }
 
   async function addPics(list: FileList | null) {
