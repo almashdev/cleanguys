@@ -7,7 +7,7 @@ import { HOLD } from './topics';
 // The live chat assistant of CleanGuys (kit chat, from CarmaCars). It answers from the site's own facts and FAQ and never
 // quotes a price: a quote is written by staff. Everything it may state is in `facts`; anything else goes to a person.
 export interface ChatFacts { phone: string; email: string; hours: string }
-export interface ChatDeps { facts: ChatFacts; lead(p: { name: string; email: string; phone: string; message: string; service: string }): Promise<{ ok: boolean; reference?: string; message?: string }> }
+export interface ChatDeps { facts: ChatFacts; /** What our people tell clients and an Admin allowed on the site (Agents, What we tell customers). */ known?: BrandChat['known']; lead(p: { name: string; email: string; phone: string; message: string; service: string }): Promise<{ ok: boolean; reference?: string; message?: string }> }
 
 // The visitor's words for the entries of the site's FAQ (src/lib/faq.ts), by the question they answer. One shared word ("your") once
 // answered a question about being home with the area we cover, so an entry names its own words; the website's AI and the agents take the rest.
@@ -39,6 +39,7 @@ export function cleanguysChat(d: ChatDeps): BrandChat {
   const serviceNames = QUOTE_SERVICES.map((s) => s.name).join(', ');
   return {
     brand: 'CleanGuys',
+    known: d.known ?? [],
     about: 'the assistant in the live chat of cleanguys.ca, an exterior property maintenance company for homes and businesses in Toronto and the Greater Toronto Area.',
     facts: () => [
       `Services: ${serviceNames}.`,

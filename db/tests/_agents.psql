@@ -1,5 +1,5 @@
 -- Shared by the suites of the role agents (\ir): the runner's steps, taking one item, asking an agent, using a tool.
-create function pg_temp.op(p_role text, p_op text, p_args jsonb default '{}') returns jsonb language sql as $$ select public.server('agent_op', jsonb_build_object('key', md5(p_role) || md5(p_role), 'op', p_op, 'args', p_args)) $$;
+create function pg_temp.op(p_role text, p_op text, p_args jsonb default '{}') returns jsonb language sql as $$ select public.server('agent_op', jsonb_build_object('key', md5(g) || md5(g), 'op', p_op, 'args', p_args)) from (select coalesce((select gone_to from app.agent_role where role = p_role), p_role) as g) x $$; -- a desk works with its agent's key (0275)
 create function pg_temp.agent(p_role text) returns uuid language sql as $$ select staff_id from app.agent_role where role = p_role $$;
 -- who has this wait on the list, over every role
 create function pg_temp.listed(p_like text) returns text language sql as $$ select coalesce(string_agg(r.role || ':' || w.source, ',' order by r.role), 'nobody') from app.agent_role r, app._agent_work(r.role) w where w.ref like p_like $$;
@@ -8,8 +8,16 @@ create function pg_temp.sweep(p_role text) returns jsonb language plpgsql as $$ 
 create function pg_temp.take(p_role text, p_like text) returns uuid language plpgsql as $$
 declare v jsonb; e app.agent_item;
 begin
-  update app.agent_role set max_per_hour = 120, max_per_day = 500 where role = p_role;
+  update app.agent_role set max_per_hour = 120, max_per_day = 500 where true;
   perform pg_temp.sweep(p_role);
+  -- one person has one open item (0275), and the people of these tests have several waits at once: what else is queued about them goes first
+  if not exists (select 1 from app.agent_item where role = p_role and source_ref like p_like and status = 'queued') then
+    delete from app.agent_item i where i.status = 'queued' and app._agent_people(i.source_ref) && app._agent_people(p_like);
+    perform app._agent_enqueue(p_role, w.source, w.ref, w.kind, w.title, w.detail, 1) from app._agent_work_of(p_role) w where w.ref like p_like;
+  end if;
+  -- an agent takes the most urgent item of all its desks: here the one that is asked for
+  update app.agent_item set priority = 5 where status = 'queued' and role <> p_role;
+  update app.agent_item set priority = 1 where status = 'queued' and role = p_role and source_ref like p_like;
   for n in 1..60 loop
     v := pg_temp.op(p_role, 'next') -> 'item';
     if v is null or v = 'null'::jsonb then raise exception 'no work like % for %', p_like, p_role; end if;

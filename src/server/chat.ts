@@ -2,7 +2,7 @@ import 'server-only';
 import { codeThenAi, siteAnswer, staffAction, visitorAction, type ChatDb, type StaffDb } from '@almash/kit/chat';
 import { server } from '@/lib/db';
 import { cleanguysChat } from '@/features/chat/brand';
-import { facts, phoneDisplay } from './facts';
+import { facts, phoneDisplay, siteKnown } from './facts';
 import { rateKey } from './request';
 import { siteAi } from './site-ai';
 
@@ -36,8 +36,8 @@ const GREETING = 'Hi, this is the CleanGuys assistant. Ask about our services or
 type Lead = Parameters<typeof cleanguysChat>[0]['lead'];
 /** What this business says about itself: the facts behind the chat and every other automatic answer. */
 export async function chatBrand(lead: Lead = async () => ({ ok: false })) {
-  const f = await facts();
-  return cleanguysChat({ facts: { phone: phoneDisplay(f.support_phone), email: f.support_email, hours: f.hours_line }, lead });
+  const [f, known] = await Promise.all([facts(), siteKnown()]);
+  return cleanguysChat({ known, facts: { phone: phoneDisplay(f.support_phone), email: f.support_email, hours: f.hours_line }, lead });
 }
 
 /** One visitor request, answered in plain code (kit rulesAgent, REQ-086), then through the website's AI (REQ-142); what neither can answer goes to an agent or staff.

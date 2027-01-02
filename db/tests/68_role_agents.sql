@@ -35,11 +35,11 @@ select test.eq('no email was ever queued for an agent', (select count(*) from ap
 
 -- the academy, passed for the check, then an Admin switches the agents on
 insert into app.academy_attempt (staff_id, section_id, correct, total, score_bps, passed)
-select distinct r.staff_id, ps.section_id, 10, 10, 10000, true from app.agent_role r join app.academy_path p on r.role = any (p.roles) join app.academy_path_section ps on ps.path_code = p.code;
+select distinct r.staff_id, ps.section_id, 10, 10, 10000, true from app.agent_role r join app.academy_path p on app._agent_staff_role(r.role) = any (p.roles) join app.academy_path_section ps on ps.path_code = p.code;
 select test.throws('Sales cannot switch an agent on', $$select pg_temp.d('js', 'staff_do', 'agent_desk', '{"action":"switch","p":{"role":"sales","on":true}}')$$, 'for administrators');
-select pg_temp.d('ja', 'staff_do', 'agent_desk', jsonb_build_object('action', 'switch', 'p', jsonb_build_object('role', role, 'on', true))) from app.agent_role;
-select test.eq('an Admin sees every agent on the page', jsonb_array_length(pg_temp.d('ja', 'staff_read', 'agents') -> 'roles'), 4);
-select test.eq('a salesperson sees the agent of Sales only', (select string_agg(x ->> 'role', ',') from jsonb_array_elements(pg_temp.d('js', 'staff_read', 'agents') -> 'roles') x), 'sales');
+select pg_temp.d('ja', 'staff_do', 'agent_desk', jsonb_build_object('action', 'switch', 'p', jsonb_build_object('role', role, 'on', true))) from app.agent_role where gone_to is null;
+select test.eq('an Admin sees every agent on the page', jsonb_array_length(pg_temp.d('ja', 'staff_read', 'agents') -> 'roles'), 5);
+select test.eq('a salesperson sees the agents that work in Sales', (select string_agg(x ->> 'role', ',' order by x ->> 'role') from jsonb_array_elements(pg_temp.d('js', 'staff_read', 'agents') -> 'roles') x), 'growth,sales,support');
 select test.throws('a salesperson cannot ask the Finance agent', $$select pg_temp.d('js', 'staff_do', 'agent_desk', '{"action":"ask","p":{"role":"finance","title":"Read the books"}}')$$, 'your own role');
 
 -- ------------------------------------------------------------ one waiting person per source, on one list only
@@ -179,9 +179,10 @@ select pg_temp.use('admin', :'item', 'crew_messages', jsonb_build_object('job_id
 select pg_temp.use('admin', :'item', 'job', jsonb_build_object('id', :'job'));
 select jsonb_build_object('job_id', :'job', 'body', 'Start at the back of the house.') as say \gset
 select test.ok('the Admin agent previews', (pg_temp.use('admin', :'item', 'crew_message', :'say') ->> 'preview')::boolean);
-select test.ok('and can never confirm', pg_temp.use('admin', :'item', 'crew_message', :'say', true) ->> 'message' like 'This agent can only preview%');
+select test.eq('the Admin desk completes plain tasks only: no approval, price, payout, role or review among them (0275)', (select string_agg(tool || ':' || coalesce(preview::text, 'person'), ' ' order by tool) from app.agent_tool where role = 'admin' and call not like '%\_read'),
+  'crew_message:false job_note:false lead_assign:false lead_note:false todo_add:false todo_assign:false');
 select test.eq('it hands back', pg_temp.op('admin', 'finish', jsonb_build_object('id', :'item', 'result', 'hand_back', 'summary', 'Send: Start at the back of the house.')) ->> 'status', 'handed_back');
-select test.eq('a person gets one To do that opens the job', (select kind || ' ' || role || ' ' || url || ' ' || detail from app.todo where source = 'agent_handback:admin:crew:' || :'job' and done_at is null), 'agent_handback admin /admin/jobs/' || :'job' || ' Send: Start at the back of the house.');
+select test.eq('a person gets one To do that opens the job', (select kind || ' ' || role || ' ' || url || ' ' || detail from app.todo where source = 'agent_handback:admin:crew:' || :'job' and done_at is null), 'agent_handback admin /admin/jobs/' || :'job' || ' Send: Start at the back of the house. They were told that we have the message and that a person replies.');
 insert into public.cleanguys_messages (job_id, sender_type, sender_email, message) values (:'job', 'admin', 'staff', 'Start at the back.');
 select test.eq('an answered crew message is on no list', pg_temp.listed('crew:' || :'job' || '@%'), 'nobody');
 

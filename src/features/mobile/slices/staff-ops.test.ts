@@ -86,6 +86,17 @@ describe('reads', () => {
     expect(r.roles[0]).toMatchObject({ state: 'Off: its key is not made yet', can_switch: false });
     expect(r.items[0]).toMatchObject({ status_word: 'Needs a person', source_word: 'Someone waited for an answer' });
   });
+  it('name an agent and its desks, and list what we tell customers for an Admin only', async () => {
+    const desk = { role: 'dispatch', label: 'Dispatch', name: 'Gordon', enabled: true, has_key: true, academy: { sections: 2, passed: 2, trained: true } }, line = { id: 'k', topic: 'Windows', ask: 'Do you clean inside?', answer: 'Yes, both sides.', status: 'active', asks: true };
+    const d = { roles: [{ ...desk, desks: [desk, { ...desk, role: 'admin', label: 'Admin' }] }], items: [{ id: 'i', role: 'admin', status: 'done', source: 'inbox' }], knowledge: { rows: [line], settings: [{ write: '{quote_days}', about: 'how long a quote lasts' }] } };
+    m.door.mockResolvedValue({ admin: true, ...d });
+    const r = (await call('/staff/ops/read', { name: 'agents', params: {} })).json.data.data;
+    expect(r.roles[0]).toMatchObject({ title: 'Gordon, Dispatch', looks_after: 'Dispatch, Admin' });
+    expect([r.items[0].who, r.asks]).toEqual(['Gordon, Admin desk', [['dispatch', 'Gordon'], ['admin', 'Gordon, Admin desk']]]);
+    expect(r.known).toEqual({ names: '{quote_days} how long a quote lasts', rows: [{ id: 'k', ask: 'Do you clean inside?', says: 'Yes, both sides. May the website say this too?', acts: [['know_on', 'Yes'], ['know_off', 'No, take it away']] }] });
+    m.door.mockResolvedValue({ admin: false, ...d });
+    expect((await call('/staff/ops/read', { name: 'agents', params: {} })).json.data.data.known).toBeNull();
+  });
   it('add the grid counts to the SEO read', async () => {
     m.door.mockResolvedValue({ link: {} });
     expect((await call('/staff/ops/read', { name: 'seo', params: {} })).json.data.data).toMatchObject({ grid: { indexed: 5 }, keys: false });
@@ -105,7 +116,11 @@ describe('actions', () => {
   it('ask an agent as the signed-in person, and switch one only while the hub answers', async () => {
     m.door.mockResolvedValue(null);
     await call('/staff/ops/act', { name: 'agentDesk', params: { action: 'ask', role: 'sales', title: 'Which leads are quiet?' } });
-    expect(m.door).toHaveBeenLastCalledWith(m.me, 'staff_do', 'agent_desk', { action: 'ask', p: { role: 'sales', id: '', title: 'Which leads are quiet?', detail: '', on: false } });
+    expect(m.door).toHaveBeenLastCalledWith(m.me, 'staff_do', 'agent_desk', { action: 'ask', p: { role: 'sales', title: 'Which leads are quiet?', detail: '' } });
+    await call('/staff/ops/act', { name: 'agentDesk', params: { action: 'switch', role: 'sales', on: false } });
+    expect(m.door).toHaveBeenLastCalledWith(m.me, 'staff_do', 'agent_desk', { action: 'switch', p: { role: 'sales', on: false } });
+    await call('/staff/ops/act', { name: 'agentDesk', params: { action: 'know_add', topic: 'Windows', ask: 'Do you clean inside?', answer: 'Yes, inside and outside.', website: false } });
+    expect(m.door).toHaveBeenLastCalledWith(m.me, 'staff_do', 'agent_desk', { action: 'know_add', p: { topic: 'Windows', ask: 'Do you clean inside?', answer: 'Yes, inside and outside.', website: false } });
     m.me.grace = true; m.door.mockClear();
     expect((await call('/staff/ops/act', { name: 'agentDesk', params: { action: 'switch', role: 'sales', on: true } })).status).toBe(503);
     expect(m.door).not.toHaveBeenCalled();

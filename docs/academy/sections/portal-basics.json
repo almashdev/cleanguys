@@ -79,10 +79,10 @@
       ]
     },
     {
-      "title": "Your role's agent",
+      "title": "The agents of your role",
       "scenes": [
         {
-          "caption": "Each role has one agent. Open Agents, write what it should do, add details and press Ask. The answer shows on the same page a few minutes later.",
+          "caption": "Five agents work with us: Felix for Sales, Olivia for clients with a job, Gordon for Dispatch, Victoria for Finance, Skye for posts and pages. Open Agents, pick one, write what it should do, add details and press Ask. The answer shows on the same page a few minutes later.",
           "points": [
             "It works only once an Admin switched it on"
           ]

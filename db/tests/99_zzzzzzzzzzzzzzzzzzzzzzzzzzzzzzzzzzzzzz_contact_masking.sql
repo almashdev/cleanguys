@@ -41,7 +41,7 @@ select pg_temp.level('sales', 'press'), pg_temp.level('dispatch', 'hidden');
 select test.ok('Sales on press: the lead, and a number in the words of the lead', x like '%••• ••• 0180%' and x like '%ring me at ••• ••• 0181 after%' and x !~ '(416|555-?)018') from m, lateral (select pg_temp.dv('js', 'staff_read', 'lead', jsonb_build_object('id', lead)) x) z;
 select test.ok('the list of leads too', x ~ 'Masked Lead' and x !~ '4165550180') from (select pg_temp.dv('js', 'staff_read', 'leads') x) z;
 select test.ok('Dispatch on hidden: the job shows no digit of it', x like '%•••%' and x !~ '(4165550177|••• 0177)') from m, lateral (select pg_temp.dv('jd', 'staff_read', 'job', jsonb_build_object('id', job)) x) z;
-select test.ok('unanswered texts: neither the number nor the one written in the text', x like '%my wife on •••%' and x !~ '0184|0185') from (select pg_temp.dv('jd', 'staff_read', 'unanswered') x) z;
+select test.ok('unanswered texts: neither the number nor the one written in the text', x like '%my wife on •••%' and regexp_replace(x, '[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}|\d{4}-\d\d-\d\dT[0-9:.]+', '', 'g') !~ '0184|0185') from (select pg_temp.dv('jd', 'staff_read', 'unanswered') x) z; -- an id or a moment can hold those four digits by chance
 
 -- ---- the inbox, and the live chat that has its own calls
 select test.ok('the conversation is covered', x !~ '0184|0185' and x like '%•••%') from m, lateral (select pg_temp.dv('jd', 'staff_read', 'inbox', jsonb_build_object('what', 'thread', 'c', 'text:' || thread)) x) z;

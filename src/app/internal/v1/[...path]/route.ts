@@ -1,4 +1,4 @@
-import { ApiFailure, APPROVAL_ACTIONS, bridgeFailure, createInternalHandler, parseApprovalAction, parseDoorCall, decodeCursor, healthPayload, LEAD_STATUSES_V1, MAX_NOTE_CHARS, notSupported, page, REQUIRED_ACTIONS, type Route, type RouteContext } from '@/server/internal-kit';
+import { ApiFailure, APPROVAL_ACTIONS, bridgeFailure, callStepsRoute, createInternalHandler, parseApprovalAction, parseDoorCall, decodeCursor, healthPayload, LEAD_STATUSES_V1, MAX_NOTE_CHARS, notSupported, page, REQUIRED_ACTIONS, type Route, type RouteContext } from '@/server/internal-kit';
 import { textStopsRoute } from '@almash/kit/comms';
 import { HubKeys } from '@almash/kit/sso';
 import { env } from '@/lib/env';
@@ -74,6 +74,8 @@ const routes: Record<string, Route> = {
   // the shared phone line asks every business "do you know this number?"; found in none is a plain null
   'GET /customers/lookup': { handle: async (c) => ({ data: await server<Row | null>('api_customer_lookup', { id: q(c, 'id') || null, email: q(c, 'email') || null, phone: q(c, 'phone') || null }) }) },
   // the whole list of numbers on STOP from the shared line: their marketing email stops too (0178, REQ-132)
+  // the next steps a person agreed on the phone (REQ-162): the agent whose client, company or lead it is gets them
+  'POST /calls/steps': callStepsRoute((steps) => server('agent_call_steps', { ...steps })),
   'POST /comms/stops': textStopsRoute((numbers) => server('text_stops_set', { p_numbers: numbers })),
   'POST /staff/sync': { handle: async (c) => {
     const b = (c.body ?? {}) as Row;

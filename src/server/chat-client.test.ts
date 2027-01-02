@@ -6,11 +6,11 @@ vi.mock('@/lib/db', () => ({ server: async (name: string, p: Record<string, unkn
   if (name === 'chat_mine') return m.owner === null || m.owner === p.client;
   return name === 'kit_chat_open' ? { ok: true, token: 'a'.repeat(64), messages: [] } : { ok: true, messages: [{ id: 1, sender: 'staff', body: 'Hi Rory' }] };
 } }));
-vi.mock('./facts', () => ({ facts: async () => ({ support_phone: '', support_email: '', hours_line: '' }), phoneDisplay: () => '' }));
+vi.mock('./facts', () => ({ facts: async () => ({ support_phone: '', support_email: '', hours_line: '' }), phoneDisplay: () => '', siteKnown: async () => [{ ask: 'Do you clean inside?', answer: 'Yes.' }] }));
 vi.mock('./request', () => ({ rateKey: async () => 'k' }));
 vi.mock('./site-ai', () => ({ siteAi: () => null }));
-vi.mock('@/features/chat/brand', () => ({ cleanguysChat: () => ({}) }));
-import { chatVisitor } from './chat';
+vi.mock('@/features/chat/brand', () => ({ cleanguysChat: (d: object) => d }));
+import { chatBrand, chatVisitor } from './chat';
 import { forgetChat } from '@/features/chat/forget';
 import { appDevice, deviceLabel } from './sign-in-device';
 
@@ -32,6 +32,9 @@ test('every action on a client\'s chat is refused to anybody else, before it is 
     expect(m.calls.map((c) => c[0])).toEqual(['chat_mine']);
   }
   expect(await chatVisitor({ action: 'poll', token }, h, 'rory@example.test')).toMatchObject({ ok: true });
+});
+test('the chat and the agents\' first answer know what an Admin allowed on the site', async () => {
+  expect(await chatBrand()).toMatchObject({ known: [{ ask: 'Do you clean inside?', answer: 'Yes.' }] });
 });
 test('the browser lets go of the chat', () => {
   const box = new Map([['ak_chat', token]]);

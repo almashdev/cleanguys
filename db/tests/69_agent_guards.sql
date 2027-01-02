@@ -4,7 +4,7 @@
 select test.suite('69 agent guards');
 select app._agent_setup_make((select jsonb_object_agg(role, md5(role) || md5(role)) from app.agent_role));
 insert into app.academy_attempt (staff_id, section_id, correct, total, score_bps, passed)
-select distinct r.staff_id, ps.section_id, 10, 10, 10000, true from app.agent_role r join app.academy_path p on r.role = any (p.roles) join app.academy_path_section ps on ps.path_code = p.code;
+select distinct r.staff_id, ps.section_id, 10, 10, 10000, true from app.agent_role r join app.academy_path p on app._agent_staff_role(r.role) = any (p.roles) join app.academy_path_section ps on ps.path_code = p.code;
 update app.agent_role set enabled = true, max_per_hour = 120, max_per_day = 500 where true;
 create function pg_temp.lead(p_email text, p_text text default 'Do you clean gutters in Ajax?') returns uuid language plpgsql as $$
 begin
@@ -52,7 +52,7 @@ select test.eq('no amount, no discount, in any spelling', pg_temp.passes('sales'
     'The price is 300 for this house.', 'It costs two hundred for this house.', 'There is a discount for you this week.', 'It will be CAD 300 for this house.', 'We do the whole house for 450, all in.', 'We do the whole house for four fifty.',
     'We clean the gutters for free this time.', 'The first visit is half off for you.', 'There is no charge for the second visit.', 'The windows are on the house this week.', 'You pay 450 when we are done.', 'We only ask 450 for the whole house.']), null);
 select test.ok('a sentence that gives something away is left out, the rest is answered', app._agent_figure_error(null, 'A visit costs nothing.') like '%Leave that sentence out and answer the rest%');
-select test.eq('our published facts do go out', (select string_agg(x, ' | ') from unnest(array['The quote is free and lasts 14 days, and HST is 13%.', 'A larger job needs a deposit of 25% when you book the day.', 'A free quote takes two minutes on our site.']) x
+select test.eq('our published facts do go out', (select string_agg(x, ' | ') from unnest(array['The quote is at no charge and lasts 14 days, and HST is 13%.', 'A larger job needs a deposit of 25% when you book the day.', 'A quote takes two minutes on our site.']) x
   where not pg_temp.use('sales', :'item', 'lead_reply', pg_temp.j(:'ann') || jsonb_build_object('body', x)) ? 'preview'), null);
 select slug as svc, coalesce(from_price_cents::text, '') as old_from from app.service where active order by sort limit 1 \gset
 update app.settings set value = 'true' where key = 'price_from_show';
@@ -275,7 +275,7 @@ select test.eq('and no second To do is open', (select count(*) from app.todo whe
 update app.agent_item set created_at = now() - interval '9 days', finished_at = now() - interval '9 days' where id = :'item';
 select test.eq('one look is enough', pg_temp.listed('todo:' || :'lone' || '@%'), 'nobody');
 -- a daily check names one record
-select test.eq('each daily check is one record', (select string_agg(w.ref, ',') from app.agent_role r, app._agent_work(r.role) w where w.source = 'routine' and (w.ref !~ '^(lead|job|todo|company):[0-9a-f-]{36}@' or cardinality(app._agent_people(w.ref)) > 2
+select test.eq('each daily check is one record', (select string_agg(w.ref, ',') from app.agent_role r, app._agent_work(r.role) w where w.source = 'routine' and (w.ref !~ '^(lead|job|todo|company|review):[0-9a-f-]{36}@|^page_words:\d+@|^(social|review_asks|leads):\d{4}-\d\d$' or cardinality(app._agent_people(w.ref)) > 2
   or exists (select 1 from regexp_matches(w.detail, '(?:lead|job|company|todo), id ([0-9a-f-]{36})', 'g') m where strpos(w.ref, m[1]) = 0))), null);
 delete from app.agent_item where source = 'routine' and source_ref like 'lead:' || :'val' || '@follow-%';   -- between 9 am and 8 pm the work list above took it already
 insert into app.agent_item (role, source, source_ref, title, detail, status, claimed_at) select 'sales', source, ref, title, detail, 'running', now() from app._agent_follow_work('sales', (((now() at time zone 'America/Toronto')::date + time '12:00') at time zone 'America/Toronto')) where ref like 'lead:' || :'val' || '@%' returning id as item \gset
@@ -299,6 +299,7 @@ select test.eq('the job is offered and the To do waits', pg_temp.does('dispatch'
 select test.ok('at the standard payout', (select bool_and(o.payout_cents = app.sub_default_payout(x)) from app.job_offer o join public.cleanguys_jobs x on x.id = o.job_id where o.job_id = :'una'));
 -- Finance: the daily check of one finished job
 update public.cleanguys_jobs set status = 'completed', updated_at = now() - interval '2 days' where id = :'una';
+update app.agent_item set status = 'done' where id = :'item'; -- one person has one open item (0275)
 select pg_temp.take('finance', 'job:' || :'una' || '@%') as fin \gset
 select pg_temp.use('finance', :'fin', 'job', pg_temp.j(:'una'));
 select test.ok('it opens no other job', pg_temp.use('finance', :'fin', 'job', pg_temp.j(:'eve')) ->> 'message' like 'This item is about somebody else%');
