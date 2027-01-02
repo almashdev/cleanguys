@@ -91,6 +91,13 @@ select test.eq('a lead is Sales''', (select role || (conv = 'lead:' || pg_temp.f
 select test.eq('a number nobody has is nobody''s', (select count(*) from app._agent_call_who('+15550100499')), 0::bigint);
 update public.cleanguys_jobs set status = 'paid' where id = pg_temp.f('later');
 select test.eq('with a finished job only it is Olivia''s', (select role || (conv = 'job:' || pg_temp.f('later')) from app._agent_call_who('+15550100411')), 'supporttrue');
+-- ---- the steps agreed on a call, as the hub sends them through the site: one item, also when it sends them twice
+select jsonb_build_object('event_id', gen_random_uuid(), 'phone', '+15550100412', 'ended_at', now() - interval '3 hours', 'summary', 'The crew asks what is missing.', 'steps', '["Tell them which papers are missing"]'::jsonb) as call \gset
+select test.eq('not while an agent still works for that person', public.server('agent_call_steps', :'call') ->> 'why', 'later');
+update app.agent_item set status = 'done' where status in ('queued', 'running');
+select test.eq('the agent of the caller gets them', (select public.server('agent_call_steps', :'call') ->> 'taken'), 'true');
+select public.server('agent_call_steps', :'call');
+select test.eq('once, and it is Gordon''s', (select string_agg(role, ',') from app.agent_item where source_ref = 'call:' || (:'call'::jsonb ->> 'event_id')), 'dispatch');
 -- ---- the limits a line from the team may name are our settings
 select test.eq('every limit has a value', (select string_agg(token, ' ' order by token) from app._agent_tokens() where value ~ '[0-9]'), 'cancel_fee cancel_hours deposit_from deposit_percent hours late_cancel_fee move_hours quote_days');
 -- ---- the tests after this one count drafts and pages of their own
