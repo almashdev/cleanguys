@@ -65,10 +65,13 @@ export interface InvoiceView {
   lines: Array<{ label: string; quantity: number; total_cents: number }>; charges: Array<{ label: string; amount_cents: number; tax_cents: number }>; money: { total_cents: number; paid_cents: number; balance_cents: number };
   tip?: { on: boolean; max_cents: number; choices: Array<{ pct: number; cents: number }> };
 }
+export interface AddressItem { line: string; city: string | null; postal: string | null }
+export interface CallDay { day: string; label: string; times: Array<{ at: string; label: string }> }
+export interface CallView { first_name: string | null; open: boolean; minutes: number; phone_end: string | null; days: CallDay[]; call: { id: string; at: string; when: string; minutes: number; phone_end: string; with: string | null } | null }
 export interface TipView { job_number: string; service: string; date: string | null; done: boolean; crew: string | null; first_name: string | null; tipped_cents: number; tip: { on: boolean; max_cents: number; net_cents: number; choices: Array<{ pct: number; cents: number }> } }
 export interface ReviewView { job_number: string; service: string; crew: string | null; stars: number | null; note: string | null; done: boolean; google_url: string | null }
 export interface RequestView { number: string; status: string; service: string; city: string | null; in_service_area: boolean | null; preferred_date: string | null; created_at: string; first_name: string;
-  services?: string[]; details?: Details; photos?: number; photos_max?: number; can_add_photos?: boolean; access_saved?: boolean; estimate?: Estimate | null }
+  services?: string[]; details?: Details; call?: { url: string; when: string | null } | null; photos?: number; photos_max?: number; can_add_photos?: boolean; access_saved?: boolean; estimate?: Estimate | null }
 export type SignBlock = { t: 'h' | 'p' | 'li' | 'title'; text: string };
 export interface SignView { title: string; blocks: SignBlock[]; version: number; status: string; signer_name: string; subject: string; content_sha256: string; consent_text: string }
 export interface PayView { status: string; what: 'deposit' | 'invoice' | 'tip' | 'gift' | null; reason: string | null; reference: string; job_number: string | null; amount_cents: number; told: boolean; cards_off: boolean; etransfer: { email: string; message: string; amount: string; steps: string[] } | null; support_email: string }
@@ -117,6 +120,10 @@ export function makeClientApi(call: Call) {
     pay: (token: string) => pub<PayView>('GET', `/client/pay/${e(token)}`),
     invoice: (token: string) => pub<InvoiceView>('GET', `/client/invoice/${e(token)}`),
     invoicePay: (token: string, tip: { tip_choice: string; tip_amount: string }) => pub<{ pay_token: string }>('POST', `/client/invoice/${e(token)}/pay`, tip),
+    address: (q: string) => pub<{ items: AddressItem[] }>('GET', `/client/address?q=${e(q)}`),
+    call: (token: string) => pub<CallView>('GET', `/client/call/${e(token)}`),
+    callBook: (token: string, b: { at: string; phone: string; topic: string }) => pub<Message>('POST', `/client/call/${e(token)}`, b),
+    callCancel: (token: string) => pub<Message>('POST', `/client/call/${e(token)}/cancel`, {}),
     tip: (token: string) => pub<TipView>('GET', `/client/tip/${e(token)}`),
     tipPay: (token: string, tip: { tip_choice: string; tip_amount: string }, from: 'account' | 'link') => pub<{ pay_token: string }>('POST', `/client/tip/${e(token)}/pay`, { ...tip, from }),
     review: (token: string) => pub<ReviewView>('GET', `/client/review/${e(token)}`),

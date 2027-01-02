@@ -9,12 +9,14 @@ import type { ScreenProps } from '../../slice';
 import { useGo } from '../../nav';
 import { RequestBits, type RequestInfo } from './RequestBits';
 import { ActForm, Facts, Go, Page, Pill, Section, staff, useMe, useRead, when } from './parts';
+import { CallCard, type CallsOf } from './StaffCalls';
 import { useState } from 'react';
 import { CALL_TAPS, nextLine } from '@almash/kit/leads';
 
 // The site's /staff/leads/[id]: one lead. Take it, call it on the shared line, move its status, build the quote from
 // its request, note it, merge a repeat, or send a contractor the subcontractor application.
 interface Detail {
+  meeting?: CallsOf;
   rewards: RewardStatus | null; hot?: string | null; follow_up_at?: string | null; quote_services?: Array<{ slug: string; name: string }> | null;
   id: string; created_at: string; status: string; form: string; name: string | null; email: string | null; phone: string | null; city: string | null; postal: string | null; service: string | null;
   source_detail: string | null; search_terms: string | null; landing: string | null; campaign: string | null; referred_by: string | null; merged_into: string | null;
@@ -60,6 +62,7 @@ export function StaffLead({ params }: ScreenProps) {
           { k: 'status', label: 'Move to', type: 'select', options: next.map((s) => [s, s] as const) }, { k: 'next_step', label: 'Next step (optional)', max: 200, init: l.next_step ?? '' }]} />
           : <P quiet>This lead is closed as {l.status}.</P>}
       </Section>
+      {me?.role === 'sales' || me?.role === 'admin' ? <CallCard m={l.meeting} hidden={{ lead_id: l.id }} first={(l.name ?? '').split(' ')[0] ?? ''} done={done} i={1} /> : null}
       <Section title="Contact" i={1}>
         <Facts rows={[
           ['Phone', l.phone ? <Button kind="quiet" title={phoneText(l.phone)} onPress={() => Linking.openURL(`tel:${l.phone}`)} /> : 'Not given'],

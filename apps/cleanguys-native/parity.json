@@ -38,6 +38,7 @@
   "/become-a-subcontractor": "BecomeSubcontractor",
   "/blog": "Blog",
   "/blog/[slug]": "BlogPost",
+  "/call/[token]": "CallBook",
   "/cancellation-policy": "Cancellation",
   "/careers": "Careers",
   "/commercial": "Commercial",
