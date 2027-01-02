@@ -201,13 +201,14 @@ CleanGuys does no work in house: every job is done by a subcontractor company. *
 4. When every step is done the company becomes active by itself and starts getting offers.
 5. Documents are watched: the company is reminded before one expires, and on the expiry day it is paused until a new one is approved.
 6. Press **Pause offers** with a reason to stop offers for a while, and **Resume offers** to start them again. Only an Admin can suspend a company, which also ends its sign-in.
+7. **Pay terms** on the company says what it is paid: the standard share, its own share of the price or a set amount for each job, and more with more finished jobs when an Admin set steps. Only an Admin changes them. A change counts for the jobs the company takes from then on.
 
 > Watch out: three open quality flags in 90 days pause a company by themselves. Close the flags once they are settled, then resume it.
 
 ## The first choice, and comparing prices {#supplier-prices}
 > blurb: One company gets new jobs first; what companies ask for a job, side by side.
 
-**Make it the first choice** (Admin, on an active company) offers each new job with a day to that company first, at the standard payout, when it does the service in the area and is free that day. If it declines or does not answer, offer the job as always. It is asked again when the job moves to another day. A company that already has the job keeps it, also when the job moves, and jobs with an open offer are left alone. Only one company is the first choice; **No first choice** turns it off.
+**Make it the first choice** (Admin, on an active company) offers each new job with a day to that company first, at its own pay, when it does the service in the area and is free that day. If it declines or does not answer, offer the job as always. It is asked again when the job moves to another day. A company that already has the job keeps it, also when the job moves, and jobs with an open offer are left alone. Only one company is the first choice; **No first choice** turns it off.
 
 **Supplier prices** (Dispatch, Finance and Admin) puts what companies ask for the same job side by side, and prices of supplies.
 
@@ -217,13 +218,21 @@ CleanGuys does no work in house: every job is done by a subcontractor company. *
 4. Press **Confirm**, compare the price with the message, and press **The price is right**. Only confirmed prices in the same currency are compared, and the lowest is marked.
 5. **Set aside** hides a quote you will not use, with the reason. **Bought or dropped** (**Decided or dropped** for a job) closes the comparison. Nothing is deleted.
 
+**Write to new crew companies** (Admin, at the bottom of the page; in the app, the button at the top) invites a company from the list to apply.
+
+1. It is off at first. An Admin turns it on in **Settings**, under subcontractors. It also needs the **Mailing address** under business.
+2. Choose why we may write to the address, say where you found it or how you got it, and press **Save the reason**. The law on email in Canada asks for it. Without a reason nothing can be sent.
+3. Press **Write a message**, change the words and press **Save the draft**. Read it, then press **Send this message**. Each message needs its own press, and there is a limit for a day.
+4. The line says **Sent**, **Answered** or **Applied**. An answer by email is added by itself. After an answer by phone, press **They answered**.
+5. A company that writes "stop" or presses the link in the email gets nothing more. Press **Never write again** when it tells you by phone.
+
 This page books nothing and pays nothing. To give the job to a company at its price, open the job, choose the company, write the payout and press **Offer to this company only**.
 
 ## Offer a job to subcontractors (Dispatch) {#offers}
 > blurb: First come, or one company; payouts, problems, photos and ratings.
 
-1. Open a job with a date. The **Subcontractor** card shows the price before tax, the standard payout (CleanGuys keeps its margin) and how many active companies do this service in this area.
-2. Press **Offer to every matching company**: the first to accept takes the job. Leave the payout empty for the standard, or write another.
+1. Open a job with a date. The **Subcontractor** card shows the price before tax, the standard payout (CleanGuys keeps its margin), what each company is paid under its own pay terms, and how many active companies do this service in this area.
+2. Press **Offer to every matching company**: the first to accept takes the job. Leave the payout empty and each company is offered its own pay, or write one amount for all.
 3. Or choose one company and press **Offer to this company only**. When the job is tomorrow or today, it is also texted.
 4. Offers close after the offer hours or at the start of the job day. If nobody takes the job, a To-do asks you to offer it again or assign it.
 5. Once a company accepts, the client is told the job is booked. To move it to another company, write the reason and press **Take the job back**.
@@ -247,6 +256,7 @@ This page books nothing and pays nothing. To give the job to a company at its pr
 3. A client paid a tip in cash or by e-transfer? Open the job, write the amount under **Tips**, choose how and press **Record the tip** (Dispatch, Finance).
 4. **Tips** shows your own share and what is owed to you. Finance see every tip and what is owed to each person, and press **Paid with pay** once it is in the pay run.
 5. The crew's share is paid out in full on its own payout line, never through the margin or the platform fee. An Admin can **Change the split** while nothing of the tip is paid out.
+6. Brought a crew company to CleanGuys? When an Admin gave you a commission on it, **Your commission** lists it for each of its jobs: a percent of what CleanGuys keeps, added when the crew's payout is approved. Finance press **Paid with pay** once it is in the pay run.
 
 ## Referral partners (Sales, Finance) {#referrals}
 > blurb: People who send clients, their code and what they earn.

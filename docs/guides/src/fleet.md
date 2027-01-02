@@ -13,6 +13,7 @@ sort: 13
 3. Open the link in the email and press **Sign in**. The link works once, for 15 minutes. Your sign-in then lasts 30 days on that device.
 4. **Home** shows the one thing to do now, why, and how long it takes. Press **Do it now** to open it on the **Account** page. **All steps** shows the whole list. If a step waits, we send you a reminder by email after 2, 5 and 10 days.
 5. Later on, a change to how we work together is announced at least 14 days ahead, by email and under **Changes to the terms** on **Home**. Tap it to read the whole change.
+6. **Account** shows **What you are paid**. When the agreement has a new version, **Home** says what changed and the day to sign by: press **Read and sign the new agreement**. The one you signed stays in place until then.
 
 | Step | What to do |
 | --- | --- |
