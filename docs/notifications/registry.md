@@ -105,6 +105,9 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `subcontractor_terms_change` | subcontractor | transactional | A change to your terms (an Admin announces it at least 14 days ahead; app.sub_terms_announce) | yes |
 | `subcontractor_terms_cancelled` | subcontractor | transactional | A terms change is off (app.sub_terms_cancel) | yes |
 | `subcontractor_fee_change` | subcontractor | transactional | The fee of your CleanGuys site changed (app.wl_site_admin) | yes |
+| `subcontractor_pay_terms` | subcontractor | transactional | An Admin sets the pay terms of a company and ticks "Email the company" (app.sub_terms_set) | yes |
+| `subcontractor_sign_again` | subcontractor | transactional | An Admin asks the companies to sign a new version of the agreement, and the reminders before the date (app.sub_resign_ask, app.sub_resign_tick; off by default) | yes |
+| `subcontractor_invite` | prospective crew company | marketing | An Admin approves one message to a company that does not work with us yet (app.outreach_approve; off by default, a cap per day, unsubscribe link) | yes |
 | `staff_date_answered` | staff | staff | A client answered a new date, or the time ran out (app.date_proposal_over) | yes |
 | `client_problem_received` | client | transactional | We got your report on a job, also while the crew is at work (app.client_problem_add) | yes |
 | `client_problem_answered` | client | transactional | Our answer to that report (app.job_issue_close) | yes |
