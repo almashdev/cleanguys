@@ -6,7 +6,8 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 - Phone alerts: clients (every transactional client email) and crew companies (every portal notice), through Firebase (0070_phone_alerts.sql, 0143_glance.sql). Staff and investors: none yet
 - Widget, Lock Screen and Dynamic Island card: 0143_glance.sql, src/features/mobile/glance-view.ts
 - What each event shows on a phone and the page a tap opens: map.json, checked by `npm run check:notifications`
-- SMS: text_outbox through the hub gateway (tick.ts; app.outbox_urgent_text)
+- SMS: text_outbox through the hub gateway (tick.ts; app.outbox_urgent_text). A lead with a phone number only: up to four texts by day, off until an Admin turns it on (app.lead_text_go, 0242)
+- What a client or a crew company chose (0240): app.notice_kind lists what they may change; the three outboxes obey it. A notice with no kind always comes
 - In-app: notifications table (0010_notifications.sql); no rule table
 
 ## Emails
@@ -27,6 +28,7 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `staff_job_failed` | staff | staff | Scheduled task failed | yes |
 | `client_quote_ready` | client | transactional | Your CleanGuys quote is ready | yes |
 | `client_job_scheduled` | client | transactional | Your CleanGuys job is booked | yes |
+| `client_day_summary` | client | transactional | Your CleanGuys day in one email (17:00, only for who chose one email a day; app.job_notice_day) | yes |
 | `client_job_reminder` | client | transactional | Your CleanGuys crew comes tomorrow | yes |
 | `client_job_en_route` | client | transactional | Your CleanGuys crew is on the way | yes |
 | `client_job_started` | client | transactional | Your CleanGuys crew has started | yes |
@@ -61,6 +63,8 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `staff_approval_needed` | staff | staff | A refund waits for approval | yes |
 | `staff_change_request` | staff | staff | A client asks for a change | yes |
 | `staff_cancellation_received` | staff | staff | A client cancelled a job | yes |
+| `staff_digest_evening` | staff | staff | Your CleanGuys evening digest: the day and what waits, by role (18:00, each person can mute it; app.job_staff_digest_evening) | yes |
+| `staff_digest_week` | staff | staff | Your CleanGuys week: 7 days beside the 7 before, by role (Friday 16:00, each person can mute it; app.job_staff_digest_week) | yes |
 | `staff_digest_morning` | staff | staff | Your CleanGuys morning digest | yes |
 | `subcontractor_application_received` | subcontractor | transactional | We got your CleanGuys subcontractor application | yes |
 | `subcontractor_onboarding` | subcontractor | transactional | You are approved: set up your CleanGuys account | yes |
@@ -101,6 +105,7 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `client_date_expired` | client | transactional | The new date we asked for is closed (no answer in 72 hours; app.job_date_watch) | yes |
 | `client_change_expired` | client | transactional | The day you asked for has passed (we gave no answer in time; app.job_date_watch) | yes |
 | `client_book_again` | client | marketing | Ready for the next clean (60 days after a finished job, once per job, only with marketing consent and the switch for offer emails; app.job_book_again, daily at 10:20) | yes |
+| `subcontractor_day_summary` | subcontractor | transactional | Your CleanGuys day in one email (17:00, only for who chose one email a day; app.job_notice_day) | yes |
 | `subcontractor_week` | subcontractor | transactional | Your week with CleanGuys (Monday morning, nothing when there is nothing to say; app.job_crew_week) | yes |
 | `subcontractor_terms_change` | subcontractor | transactional | A change to your terms (an Admin announces it at least 14 days ahead; app.sub_terms_announce) | yes |
 | `subcontractor_terms_cancelled` | subcontractor | transactional | A terms change is off (app.sub_terms_cancel) | yes |
