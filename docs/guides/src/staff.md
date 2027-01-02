@@ -35,7 +35,7 @@ A To-do opens by itself when a request arrives and closes by itself when it is h
 2. Press the title to open the page it belongs to.
 3. When it is finished, press **Done**.
 4. If it cannot be done today, press **Tomorrow**. It comes back the next day.
-5. **Unanswered** lists everyone who waits for a person: new leads, live chats, problems on a job (Dispatch) and crew messages (Admin), oldest first. Texts and calls are in the hub; the link is on the page. Press a chat to open that chat.
+5. **Unanswered** lists everyone who waits for a person: new leads, live chats, problems on a job (Dispatch) and crew messages (Admin), oldest first. Calls and new texts are in the hub; the link is on the page. Press a chat or a text to open that conversation.
 6. An email, a chat answer or a reason that a client reads carries our own email address and phone number only, or the client's. With somebody else's in it, it is not sent and the page says what to take out.
 
 > Watch out: An overdue To-do is marked overdue and counted on **Overview**. Work those first.
@@ -43,13 +43,13 @@ A To-do opens by itself when a request arrives and closes by itself when it is h
 ## Answer in the inbox {#inbox}
 > blurb: Everything a person wrote to us, in one conversation.
 
-**Inbox** has one conversation for each person: live chat, emails and forms together. The number beside it in the menu is how many people wait for an answer.
+**Inbox** has one conversation for each person: live chat, texts, emails and forms together. The number beside it in the menu is how many people wait for an answer.
 
 1. Open **Inbox**. **Waiting** lists who has no answer yet, the longest wait first. **Mine** has the conversations you took, and **All** has every one. Search by name, email, phone or words.
 2. Press a conversation to read it. The jobs, quotes and leads of that person are at the top.
-3. Write your answer and press **Send**. It goes the way they wrote last, in the chat or by email. When both are possible, choose under **Answer by**. An email is signed with your name, and their reply comes back to the same conversation.
-4. Press **Take it** so that colleagues see that you have it, and **Give back** when you stop. Press **No answer needed** when nothing has to be said.
-5. Does it ask if this is somebody we know? They typed an address that we know. Press **Yes, link** when you are sure it is the same person, or **Not them**. A wrong link comes off again under **Linked conversations** with **Not theirs**. Linking sends nothing.
+3. Write your answer and press **Send**. It goes the way they wrote last: in the chat, by text or by email. When more than one is possible, choose under **Answer by**. An email and a text are signed with your name. The reply to an email comes back to the same conversation, the reply to a text comes to the hub. Somebody who texted STOP gets no text from here: call or email them.
+4. Press **Take it** so that colleagues see that you have it, and **Give back** when you stop. On a lead this makes you its owner on **Leads** too. Press **No answer needed** when nothing has to be said: a chat closes and a new lead leaves **Unanswered** until they write again.
+5. Does it ask if this is somebody we know? They typed an address, or wrote from a number, that we know. Press **Yes, link** when you are sure it is the same person, or **Not them**. A wrong link comes off again under **Linked conversations** with **Not theirs**. Linking sends nothing.
 6. On a job, **Open the conversation** under **Client** brings you here, and **Messages and history** lists every message, update, visit and job of that client.
 
 | Role | What you see |
@@ -59,7 +59,7 @@ A To-do opens by itself when a request arrives and closes by itself when it is h
 | Dispatch | Every conversation. You answer clients and chats. Somebody who is no client yet is for Sales |
 | Finance | Clients with a job. You read, the others answer |
 
-> Good to know: Texts and calls of our phone line are answered in the hub. What a client and the crew write on a job stays on that job.
+> Good to know: Calls and new texts of our phone line are answered in the hub. Here you find the texts this site keeps. What a client and the crew write on a job stays on that job.
 
 ## Find, filter and sort a list {#lists}
 > blurb: The tools above each list, and the sort that stays yours.

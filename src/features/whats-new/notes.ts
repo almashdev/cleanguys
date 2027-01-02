@@ -2,9 +2,9 @@ import type { ReleaseNote } from '@almash/kit/whatsnew';
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the release name is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
-  { release: 'p2027-01-02-inbox', date: '2027-01-02', summary: 'One inbox: every chat, email and form of a person in one conversation.',
+  { release: 'p2027-01-02-inbox', date: '2027-01-02', summary: 'One inbox: every chat, text, email and form of a person in one conversation.',
     items: [
-      'Inbox takes the place of Messages. Who waits longest comes first, and your answer goes out by chat or email from the same page.',
+      'Inbox takes the place of Messages. Who waits longest comes first, and your answer goes out by chat, text or email from the same page.',
       'Sales and Dispatch: open a job or a lead and press Open the conversation. A job also lists every message and update of its client.',
       'Sales: emails that made no lead are under Set aside on Leads, each with the reason. Press This is a customer to make one a lead.',
       'Finance: read what a client with a job wrote to us. The others answer.',

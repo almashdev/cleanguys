@@ -170,14 +170,15 @@ async function siteCheck(): Promise<void> {
  *  out on the shared line through the hub, which keeps quiet hours and STOP for every business. Without the hub's
  *  text gateway they wait, and after two hours they are dropped, never sent late (the email always went). */
 export async function sendTexts(): Promise<{ sent: number }> {
-  const due = await server<Array<{ id: string; to_phone: string; template: string; vars: Record<string, unknown> }>>('text_claim', {});
+  const due = await server<Array<{ id: string; to_phone: string; template: string | null; vars: Record<string, unknown>; thread_id: string | null; body: string | null; signed_by: string | null }>>('text_claim', {});
   if (!due.length) return { sent: 0 };
   const outcomes: Array<{ id: string; status: string; error?: string }> = [];
   for (const t of due) {
-    const body = URGENT_TEXT[t.template]?.(t.vars ?? {}, env.siteOrigin);
+    // an answer from the inbox (0232) has its own words; the hub signs it with the first name
+    const body = t.body ?? URGENT_TEXT[t.template ?? '']?.(t.vars ?? {}, env.siteOrigin);
     if (!body) { outcomes.push({ id: t.id, status: 'failed', error: 'no text for this notice' }); continue; }
     try {
-      const r = (await hubPost('/internal/v1/comms/text', { to: t.to_phone, body, kind: 'transactional', idempotency_key: `cleanguys:${t.id}` })) as { data?: { id?: string; refused?: string } } | null;
+      const r = (await hubPost('/internal/v1/comms/text', { to: t.to_phone, body, kind: 'transactional', idempotency_key: `cleanguys:${t.id}`, ...(t.body ? { signed_by: t.signed_by ?? '', about: { kind: 'conversation', id: t.thread_id } } : {}) })) as { data?: { id?: string; refused?: string } } | null;
       if (r?.data?.id) outcomes.push({ id: t.id, status: 'sent' });
       // out of credits pauses the line (0050): the email of the same notice stands in, and one text retries every 30 minutes
       else if (r?.data?.refused && /credit|balance|funds|payment_required/i.test(r.data.refused)) outcomes.push({ id: t.id, status: 'paused', error: r.data.refused });

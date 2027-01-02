@@ -52,6 +52,19 @@ test('the inbox: one conversation for a person, answered by email, linked by a p
   await page.goto(`/staff/inbox?c=${person}`);
   await expect(thread.getByRole('log')).toContainText('The gate code changed'); await expect(thread.getByRole('button', { name: 'Send', exact: true })).toHaveCount(0);
 
+  // a text is a conversation too: the old link to it opens exactly that one, it has the text box, and No answer needed takes it off Unanswered
+  const phone = `+1416555${String(Math.floor(Math.random() * 10000)).padStart(4, '0')}`;
+  const text = sql(`with t as (insert into app.phone_thread (phone, unread, last_at) values ('${phone}', 1, now()) returning id), m as (insert into app.phone_message (id, thread_id, direction, at, body, kind) select '${tag}-t', id, 'in', now() - interval '3 minutes', 'A text from ${tag}', 'reply' from t) select id from t`);
+  await page.context().clearCookies(); await signInAs(page, 'dispatch', '/staff/unanswered');
+  await expect(page.locator(`a[href="/staff/inbox?c=text:${text}"]`).first()).toBeVisible();
+  await page.goto(`/staff/messages?id=${text}`);
+  await expect(page).toHaveURL(new RegExp(`/staff/inbox\\?c=text(:|%3A)${text}$`));
+  await expect(thread.getByRole('log')).toContainText(`A text from ${tag}`);
+  await shot('text'); await expectAccessible(page, 'a text conversation'); await noOverflow(page);
+  await thread.getByRole('button', { name: 'No answer needed' }).click();
+  await expect(thread.getByRole('button', { name: 'No answer needed' })).toHaveCount(0);
+  await page.goto('/staff/unanswered'); await expect(page.locator(`a[href="/staff/inbox?c=text:${text}"]`)).toHaveCount(0);
+
   // an email that made no lead
   const pitch = `pitch-${tag}@example.test`;
   sql(`insert into app.inbound_mail (message_id, from_address, from_name, to_address, subject, body, status, why, received_at, created_at) values ('<${tag}-p>', '${pitch}', 'Pia ${tag}', 'hello@example.test', 'Newsletter ${tag}', 'Do you clean the windows of a shop on Lakeshore Road?', 'set aside', 'pitch', now(), now())`);

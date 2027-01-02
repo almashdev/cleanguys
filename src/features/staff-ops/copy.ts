@@ -4,8 +4,8 @@ export const sla = (minutes: number) => `Everyone who waits for a person: new le
 /** What waits on Unanswered, in words, and what its button says. */
 export const WAITS: Record<string, { label: string; act: string }> = { lead: { label: 'New lead', act: 'Open' }, text: { label: 'Text', act: 'Reply' }, chat: { label: 'Live chat', act: 'Answer' }, problem: { label: 'Problem on a job', act: 'Answer' }, crew: { label: 'Crew message', act: 'Answer' } };
 export const COPY = {
-  unanswered: { title: 'Unanswered', empty: 'Everyone has an answer.', line: 'Texts and calls of our phone line are answered in the hub.' },
-  inbox: { title: 'Inbox', sub: 'Chats, emails and forms, one conversation for each person. Who waits comes first.', subject: 'Your message to CleanGuys', line: 'Texts and calls of our phone line are answered in the hub.' },
+  unanswered: { title: 'Unanswered', empty: 'Everyone has an answer.', line: 'Calls and new texts of our phone line are answered in the hub.' },
+  inbox: { title: 'Inbox', sub: 'Chats, texts, emails and forms, one conversation for each person. Who waits comes first.', subject: 'Your message to CleanGuys', line: 'Calls and new texts of our phone line are answered in the hub.' },
   workChats: { title: 'Work chats', sub: 'Day to day questions run in our WhatsApp groups. Join each group below and set your member tag in it, so everyone sees your name and role.',
     tagHelp: 'In each group: tap the group name, then your own name, then Member tag, and paste this.', noLinkAdmin: "Paste this group's invite link in Settings, section staff.", noLinkStaff: 'The invite link is not set yet. An Admin was asked to add it.' },
   chat: { title: 'Live chat', sub: 'Visitors who write on the site. Take over when the assistant hands a chat to you.' },

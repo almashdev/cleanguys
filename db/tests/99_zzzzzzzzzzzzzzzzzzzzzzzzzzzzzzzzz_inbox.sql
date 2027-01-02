@@ -83,6 +83,71 @@ select test.eq('a chat and the lead left in it are one', pg_temp.lines('js', 'ch
 select pg_temp.sv('chat_lead', jsonb_build_object('token', (select token from app.chat_conversation where id = test.id('ib:chat')), 'lead', pg_temp.a('l2')));
 select test.eq('a chat is never tied to another lead', (select lead_ref from app.chat_conversation where id = test.id('ib:chat')), null);
 
+-- ---- texts: read, answered by the way of our other texts, and the old link of Unanswered opens them
+insert into public.cleanguys_customers (email, name, phone) values ('ib-tex@example.test', 'Tex Ibis', '(416) 555-0171');
+insert into app.phone_thread (id, phone, unread, last_at) values (test.id('ib:t1'), '+14165550171', 1, now()), (test.id('ib:t2'), '+14165550177', 1, now()), (test.id('ib:t3'), '+14165550178', 0, now());
+insert into app.phone_message (id, thread_id, direction, at, body, kind) values ('ib-m1', test.id('ib:t1'), 'in', now() - interval '20 minutes', 'Ibis by text: which day?', 'reply'), ('ib-m2', test.id('ib:t2'), 'in', now() - interval '20 minutes', 'Ibis number two', 'reply'),
+  ('ib-m3', test.id('ib:t3'), 'in', now() - interval '20 minutes', 'Ibis three', 'reply'), ('ib-m4', test.id('ib:t3'), 'in', now() - interval '10 minutes', 'STOP', 'reply');
+select app.phone_keyword('+14165550178', true);
+create function pg_temp.un(p text) returns text language sql as $$ select r ->> 'url' from jsonb_array_elements(pg_temp.d('jd', 'staff_read', 'unanswered') -> 'rows') r where r ->> 'ref' = pg_temp.a(p) $$;
+create function pg_temp.text(p_who text, p text, p_body text) returns text language sql as $$ select pg_temp.say(p_who, 'staff_do', 'inbox_do', jsonb_build_object('do', 'reply', 'c', 'text:' || pg_temp.a(p), 'channel', 'text', 'id', 'text:' || pg_temp.a(p), 'body', p_body)) $$;
+select test.eq('a text waits in the inbox; the number of a client is suggested, for Finance it is nobody yet', pg_temp.all_of('ibis by text'), 'js:+14165550171|waits|Tex Ibis js2:+14165550171|waits|Tex Ibis jd:+14165550171|waits|Tex Ibis jf:');
+select test.eq('Unanswered opens that conversation', pg_temp.un('t1'), '/staff/inbox?c=text:' || pg_temp.a('t1'));
+select test.eq('and it can be read there', pg_temp.lines('jd', 'text:' || pg_temp.a('t1')), 'Ibis by text: which day?');
+select test.eq('which marks it read', (select unread from app.phone_thread where id = test.id('ib:t1')), 0);
+select test.eq('the switch of our texts holds', (select pg_temp.d('ja', 'admin_do', 'setting_set', '{"key": "texts_urgent_on", "value": false}') is not null)::text || pg_temp.text('jd', 't1', 'Friday, ibis.'), 'trueTexts are switched off in Settings. Call or email them.');
+select pg_temp.d('ja', 'admin_do', 'setting_set', '{"key": "texts_urgent_on", "value": true}');
+select test.eq('somebody else''s number stays out', pg_temp.text('jd', 't1', 'Call 416-555-0199, ibis.'), 'Take out 416-555-0199: a message to a client carries our own phone number only.');
+select test.eq('Dispatch answers by text', pg_temp.text('jd', 't1', 'Friday, ibis.')::jsonb ->> 'ok', 'true');
+select test.eq('it is on its way, nobody waits, and Unanswered has it no more', (pg_temp.th('js', 'text:' || pg_temp.a('t1')) ->> 'waits') || (pg_temp.th('js', 'text:' || pg_temp.a('t1')) #>> '{lines,-1,state}') || coalesce(pg_temp.un('t1'), ' gone'), 'falseOn its way gone');
+select test.eq('the same text twice goes once', pg_temp.text('jd', 't1', 'Friday, ibis.'), 'That text was already sent a moment ago.');
+update app.text_outbox set created_at = (select min(created_at) from app.text_outbox where status = 'queued') - interval '1 second' where thread_id = test.id('ib:t1');
+create temp table claimed as select public.server('text_claim', '{}') as j;
+select test.eq('the tick gets the words, the number and who signs', (select concat_ws('|', r ->> 'to_phone', r ->> 'body', r ->> 'signed_by', r ->> 'thread_id' = pg_temp.a('t1')) from claimed, jsonb_array_elements(j) r where r ->> 'body' is not null), (select '+14165550171|Friday, ibis.|' || split_part(name, ' ', 1) || '|t' from app.staff where id = test.id('staff:jd')));
+select public.server('text_result', jsonb_build_object('outcomes', jsonb_build_array(jsonb_build_object('id', (select id from app.text_outbox where thread_id = test.id('ib:t1')), 'status', 'failed', 'error', 'x'))));
+select test.eq('a text that failed says so, and they wait again', (pg_temp.th('js', 'text:' || pg_temp.a('t1')) ->> 'waits') || (pg_temp.th('js', 'text:' || pg_temp.a('t1')) #>> '{lines,-1,state}') || pg_temp.un('t1'), 'trueNot sent/staff/inbox?c=text:' || pg_temp.a('t1'));
+select pg_temp.d('jd', 'staff_do', 'inbox_do', jsonb_build_object('do', 'done', 'c', 'text:' || pg_temp.a('t2')));
+select test.eq('No answer needed takes a text off Unanswered', pg_temp.un('t2'), null);
+insert into app.phone_message (id, thread_id, direction, at, body, kind) values ('ib-m5', test.id('ib:t2'), 'in', clock_timestamp(), 'Ibis again', 'reply');
+select test.ok('a later text waits again', pg_temp.un('t2') is not null and pg_temp.find('jd', 'ibis again') like '%|waits%');
+select test.eq('who texted STOP gets no text', pg_temp.text('jd', 't3', 'Ibis?'), 'They texted STOP. Call or email them.');
+select test.eq('a linked text is the client''s, who was answered since: nobody waits, on Unanswered neither', (pg_temp.d('js', 'staff_do', 'inbox_do', jsonb_build_object('do', 'link', 'c', 'text:' || pg_temp.a('t1'), 'to', pg_temp.r())) ->> 'ok') || (pg_temp.th('js', pg_temp.r()) ->> 'waits') || coalesce(pg_temp.un('t1'), ' gone'), 'truefalse gone');
+select test.ok('with the rest of what they wrote', pg_temp.lines('js', pg_temp.r()) like '%Ibis by text%');
+
+-- ---- a lead and a chat follow the buttons: the owner on Leads, and nobody waits after No answer needed
+insert into app.lead (id, name, email, phone, message, status, form, source, created_at) values (test.id('ib:l7'), 'Sev Ibis', 'ib-sev@example.test', null, 'Ibis seven', 'new', 'contact', 'website', now() - interval '3 hours'),
+  (test.id('ib:l8'), 'Ate Ibis', 'ib-ate@example.test', null, 'Ibis eight', 'won', 'contact', 'website', now() - interval '3 hours');
+insert into app.todo (title, role, kind, lead_id) values ('Ibis: answer', 'sales', 'lead_followup', test.id('ib:l7'));
+create function pg_temp.does(p_who text, p_do text, p_c text, p jsonb default '{}') returns text language sql as $$ select pg_temp.say(p_who, 'staff_do', 'inbox_do', p || jsonb_build_object('do', p_do, 'c', p_c)) $$;
+create function pg_temp.owner(p text) returns text language sql as $$ select coalesce((select s.id::text from app.staff s where s.id = l.owner_id), 'nobody') from app.lead l where l.id = test.id('ib:' || p) $$;
+select test.eq('Dispatch owns no leads', left(pg_temp.does('jd', 'take', 'lead:' || pg_temp.a('l7')), 0) || pg_temp.owner('l7'), 'nobody');
+select test.ok('Sales take it', pg_temp.does('js', 'take', 'lead:' || pg_temp.a('l7')) like '%"ok": true%');
+select test.eq('and own the lead on Leads, with its To do', pg_temp.owner('l7') || (select assignee from app.todo where lead_id = test.id('ib:l7') and done_at is null), test.id('staff:js')::text || test.id('staff:js'));
+select test.eq('an Admin is told who was first, and nothing changes', pg_temp.does('ja', 'take', 'lead:' || pg_temp.a('l7')) || coalesce((select assigned_to = test.id('staff:js') from app.inbox_state where conv = 'lead:' || pg_temp.a('l7')), false), 'Someone else has already taken this lead.true');
+select pg_temp.does('js', 'release', 'lead:' || pg_temp.a('l7'));
+select test.eq('given back on Leads too', pg_temp.owner('l7'), 'nobody');
+select pg_temp.does('js', 'take', 'lead:' || pg_temp.a('l8'));
+select test.eq('a lead that is won stays as it is', pg_temp.owner('l8'), 'nobody');
+create temp table ib_n as select (app.live_now('{}') ->> 'leads_waiting')::int as live, (app.api_counts() ->> 'unassigned_leads')::int as free, (app.api_counts() ->> 'unanswered')::int as late;
+select test.ok('it is on Unanswered', pg_temp.un('l7') is not null);
+select pg_temp.does('js', 'done', 'lead:' || pg_temp.a('l7'), jsonb_build_object('at', now() - interval '4 hours'));
+select test.ok('a message after what they read still waits', pg_temp.un('l7') is not null and exists (select 1 from app.todo where lead_id = test.id('ib:l7') and done_at is null));
+select pg_temp.does('js', 'done', 'lead:' || pg_temp.a('l7'));
+select test.eq('No answer needed: off Unanswered, its To do is done, its status stays', coalesce(pg_temp.un('l7'), 'gone ') || (select count(*) from app.todo where lead_id = test.id('ib:l7') and done_at is null) || (select status from app.lead where id = test.id('ib:l7')), 'gone 0new');
+select test.eq('and out of the counts', (select concat_ws(' ', live - (app.live_now('{}') ->> 'leads_waiting')::int, free - (app.api_counts() ->> 'unassigned_leads')::int, late - (app.api_counts() ->> 'unanswered')::int) from ib_n), '1 1 1');
+select app.job_request_waiting();
+select test.ok('no alert asks for an owner', (select waiting_alert_at is null from app.lead where id = test.id('ib:l7')));
+select test.eq('no agent is offered it', (select count(*) from unnest(array['sales', 'admin']) r, app._agent_work(r) w where w::text like '%' || pg_temp.a('l7') || '%'), 0::bigint);
+select pg_temp.does('js', 'undone', 'lead:' || pg_temp.a('l7'));
+select test.ok('undone: all of it comes back', pg_temp.un('l7') is not null and (select count(*) = 1 from app.todo where lead_id = test.id('ib:l7') and done_at is null));
+insert into app.chat_conversation (id, name, status, created_at, last_message_at, human_requested_at) values (test.id('ib:chat7'), 'Cay Ibis', 'waiting', now() - interval '9 minutes', now() - interval '5 minutes', now() - interval '5 minutes');
+insert into app.chat_message (conversation_id, sender, body, at) values (test.id('ib:chat7'), 'visitor', 'Ibis chat seven?', now() - interval '5 minutes');
+select test.ok('a chat waits', pg_temp.un('chat7') is not null);
+select pg_temp.does('jd', 'done', 'chat:' || pg_temp.a('chat7'));
+select test.eq('No answer needed on a chat: off Unanswered and off the chat page, no agent waits for it', coalesce(pg_temp.un('chat7'), 'gone ') || (select status from app.chat_conversation where id = test.id('ib:chat7')) || (select count(*) from app._agent_chats_waiting() w where w::text like '%' || pg_temp.a('chat7') || '%'), 'gone closed0');
+select pg_temp.sv('kit_chat_visitor_message', jsonb_build_object('p_token', (select token from app.chat_conversation where id = test.id('ib:chat7')), 'p_body', 'Ibis: one more question?'));
+select test.eq('their next question waits again', (select status from app.chat_conversation where id = test.id('ib:chat7')) || (pg_temp.un('chat7') is not null), 'waitingtrue');
+
 -- ---- the history on a job
 insert into app.job_issue (job_id, by_kind, kind, body, status) select ray, 'client', 'other', 'Ibis gate was left open', 'closed' from k;
 select test.ok('has their job, their report and the quote', pg_temp.hist('jf', pg_temp.r(), 'work') ~ 'they reported a problem Ibis gate was left open' and pg_temp.hist('jf', pg_temp.r(), 'work') ~ 'Quote [^ ]+: sent' and pg_temp.hist('js', pg_temp.r(), 'update') <> '');
@@ -133,5 +198,6 @@ update public.cleanguys_jobs set status = 'paid' where id = (select ray from k);
 update public.cleanguys_invoices set status = 'paid' where job_id = (select ray from k);
 select app.client_delete('{"email": "ib-ray@example.test"}');
 select test.eq('a deleted account leaves no words of its emails', (select count(*) from app.inbound_mail where from_address = 'ib-ray@example.test') + (select count(*) from app.lead_email_sent where lead_id = 'inbox:' || pg_temp.r()) + (select count(*) from app.lead where message like 'Ibis mail one%' or message like 'Ibis answers the page%'), 0::bigint);
+select test.eq('nor the texts that were linked to it', (select count(*) from app.phone_thread where id = test.id('ib:t1')), 0::bigint);
 select test.eq('and is nobody by name', pg_temp.find('ja', 'ray ibis'), '');
 select test.throws('an agent does not read it', format($$select app.inbox_read(%L, '{}')$$, (select staff_id from app.agent_role where staff_id is not null limit 1)), 'The inbox is for people.') where exists (select 1 from app.agent_role where staff_id is not null);

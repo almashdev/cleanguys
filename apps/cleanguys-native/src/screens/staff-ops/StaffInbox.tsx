@@ -13,7 +13,7 @@ import { Title } from '../../ui/title';
 import { Chips, Go, ListPage, Section, useMe, useOpen, when } from '../staff/parts';
 import { ops } from './parts';
 
-// The site's /staff/inbox (kit inbox): chats, emails and forms, one conversation for each person, who waits first. The
+// The site's /staff/inbox (kit inbox): chats, texts, emails and forms, one conversation for each person, who waits first. The
 // answer goes the way the newest message came in. The database decides what the person sees and may do.
 export interface InboxCopy { title: string; sub: string; subject: string; line: string }
 export const askInbox = <T,>(body: Record<string, unknown>) => ops.inbox<{ data: T; copy: InboxCopy }>(body);
@@ -126,7 +126,7 @@ function Thread({ id }: { id: string }) {
     return true;
   };
   if (!t) return <Screen>{error ? <><Note kind="bad">{error}</Note><Button kind="quiet" title="Try again" onPress={load} /></> : <Skeleton lines={5} />}</Screen>;
-  const card = open(t.card?.url); const mayAct = t.ways.length > 0 || t.can_link;
+  const card = open(t.card?.url); const may = t as InboxThread & { can_take?: boolean; can_done?: boolean };
   return (
     <Screen onRefresh={load}>
       <Title>{t.name ?? 'Visitor'}</Title>
@@ -140,10 +140,10 @@ function Thread({ id }: { id: string }) {
       </View>
       {error ? <Note kind="bad">{error}</Note> : null}
       {t.ways.length ? <Answer key={t.c} t={t} start={copy?.subject ?? ''} act={act} /> : null}
-      {mayAct ? <>
+      {may.can_take ? <>
         {t.mine ? <Button kind="quiet" title="Give back" busy={busy} onPress={() => act({ action: 'do', do: 'release', c: t.c })} /> : <Button kind="quiet" title={t.with ? `Take from ${t.with}` : 'Take it'} busy={busy} onPress={() => act({ action: 'do', do: 'take', c: t.c })} />}
-        {t.waits ? <Button kind="quiet" title="No answer needed" busy={busy} onPress={() => act({ action: 'do', do: 'done', c: t.c, at: newestShown(t.lines) })} /> : null}
       </> : null}
+      {t.waits && may.can_done ? <Button kind="quiet" title="No answer needed" busy={busy} onPress={() => act({ action: 'do', do: 'done', c: t.c, at: newestShown(t.lines) })} /> : null}
       {t.can_link ? <Belongs key={`b${t.c}`} t={t} act={act} /> : null}
       {t.card?.records?.length ? <Section title="Their work"><>{t.card.records.map((r) => { const to = open(r.url); return to ? <Go key={r.label} title={r.label} detail={r.status ?? undefined} onPress={to} /> : <P key={r.label}>{r.label}</P>; })}</></Section> : null}
     </Screen>
@@ -151,5 +151,5 @@ function Thread({ id }: { id: string }) {
 }
 function List({ params }: Partial<ScreenProps>) { return params?.id ? <Thread key={params.id} id={params.id} /> : <Conversations />; }
 const Inbox = beside({ opens: ['StaffInbox'], title: 'Inbox', icon: 'mail', empty: 'Choose a conversation to see it here.' }, List);
-/** An alert or a To do opens one conversation: /staff/inbox?c= */
-export function StaffInbox({ params }: ScreenProps) { return <Inbox params={params.c && !params.id ? { id: params.c } : params} />; }
+/** An alert or a To do opens one conversation: /staff/inbox?c=. An old link to a text has its number alone: /staff/messages?id= */
+export function StaffInbox({ params }: ScreenProps) { const id = params.id ?? params.c ?? ''; return <Inbox params={id ? { id: /^[0-9a-f-]{36}$/.test(id) ? `text:${id}` : id } : params} />; }
