@@ -16,8 +16,11 @@ import { answerDataCheck, remindDataCheck } from '@/server/actions/staff';
 import { ADMIN_COPY } from '@/features/admin/copy';
 import { seeAccount } from '@/server/actions/view-as';
 import { Phone } from '@/features/staff/Phone';
+import { CallCard } from '@/features/meetings/StaffCalls';
+import type { CallsOf } from '@/features/meetings/model';
 
 interface Sub {
+  meeting: CallsOf;
   id: string; name: string; status: string; paused_reason: string | null; decline_reason: string | null; contact_name: string | null; legal_name: string | null; business_number: string | null; email: string; phone: string | null;
   address: string | null; city: string | null; postal: string | null; years: number | null; crew_size: number | null; about: string | null; services: string[]; areas: string[]; rating: number | null; review_count: number | null;
   applied_at: string; activated_at: string | null; agreement_signed_at: string | null; decided_by: string | null; steps: Record<string, boolean>; payouts_account: { payouts_enabled: boolean; currently_due: string[] } | null;
@@ -64,6 +67,7 @@ export default async function SubPage({ params }: { params: Promise<{ id: string
                 </ActionForm>
               </div>
             </Card>) : null}
+          {dispatch ? <CallCard m={s.meeting} hidden={{ fleet_id: s.id }} back={`/staff/subcontractors/${s.id}`} first={(s.contact_name ?? '').split(' ')[0] ?? ''} /> : null}
           {s.track?.stage ? (
             <Card title="Joining"><StepsCard t={s.track} viewer="staff" brand="CleanGuys" supplier="the company" script={{ first_name: (s.contact_name ?? '').split(' ')[0] || 'there' }}
               actions={s.track.actor === 'owner' && dispatch ? <ActionForm action={nudgeCrew} label="Email a reminder" tone="quiet" hidden={{ id: s.id }} /> : null} /></Card>) : null}

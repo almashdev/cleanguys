@@ -247,6 +247,11 @@
             {
               "scheme": "https",
               "host": "cleanguys.ca",
+              "pathPattern": "/call/.*"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
               "pathPattern": "/q/.*"
             },
             {

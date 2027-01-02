@@ -176,3 +176,14 @@ it('a payment put right says what changed and what is left, and has no button wh
   const no = renderEmail('client_etransfer_declined', { first_name: 'Dana', number: 'INV-9', job_number: 'J-5001', reason: 'The security answer was wrong.', amount: '$113.00', pay_url: 'https://cleanguys.ca/invoice/x' }, brand)!.text;
   expect(no).toContain('The security answer was wrong.'); expect(no).toContain('Still to pay: $113.00');
 });
+it('a booked call says when, who and which number, and why we cancelled; the link stands in the emails only when there is one', () => {
+  const call = { ...SAMPLE, when: 'Tuesday, January 5 at 9:15 a.m.', minutes: '15', with: 'Jules', phone_end: '0161', call_url: 'https://cleanguys.ca/call/abc' };
+  const at = (code: string, v: Record<string, unknown> = {}) => renderEmail(code, { ...call, ...v }, brand)!;
+  expect(at('client_call_booked').text).toMatch(/Tuesday, January 5 at 9:15 a\.m\.\n[\s\S]*Who calls: Jules[\s\S]*ends in 0161[\s\S]*Move or cancel the call: https:\/\/cleanguys\.ca\/call\/abc/);
+  for (const c of ['booked', 'moved', 'cancelled', 'reminder']) expect(at(`client_call_${c}`, { by_us: true }).text).not.toMatch(/m\.\./);
+  expect(at('subcontractor_call_cancelled', { by_us: true, reason: 'I am at a site visit' }).text).toContain('I am at a site visit.');
+  expect(at('client_call_cancelled').text).toContain('as you asked');
+  for (const c of ['client_request_received', 'client_message_received', 'subcontractor_application_received']) { expect(at(c).html, c).toContain('https://cleanguys.ca/call/abc'); expect(at(c, { call_url: undefined }).text, c).not.toContain('Prefer to talk'); }
+  expect(at('client_job_scheduled', { invite: 'REQUEST', ics_url: 'https://cleanguys.ca/api/job-ics/x' }).text).toMatch(/calendar invite is attached/); expect(at('client_job_scheduled', { invite: 'REQUEST', ics_url: 'https://cleanguys.ca/api/job-ics/x' }).text).not.toContain('Add it');
+  expect(at('client_job_cancelled', { invite: 'CANCEL' }).text).toContain('takes it out of your calendar');
+});

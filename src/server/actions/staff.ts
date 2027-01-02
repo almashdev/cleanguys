@@ -18,6 +18,7 @@ import { passMailOn } from '@almash/kit/mail-in';
 import { addLeadEmail, sendLeadEmail, type LeadEmailResult } from '@almash/kit/email';
 import { investorDeps } from '@/server/investor';
 import { freeTimes } from '@/server/free-times';
+import { callSaid, hoursInput, hoursSaid } from '@/features/meetings/model';
 
 // Every staff action goes through the door: the database checks the person, the second factor and the role, writes
 // the audit log and applies the rule. This file only passes the form along and shows the answer in plain words.
@@ -357,4 +358,14 @@ export async function addLeadAddress(id: string, email: string): Promise<LeadEma
   const s = await staff();
   if (!s) return { ok: false, message: 'Your session has ended. Sign in again.' };
   return addLeadEmail({ id, email, save: (p) => door(s, 'staff_do', 'lead_email_add', p), refusal: (e) => (e instanceof Refusal ? e.message : null) });
+}
+
+// ------------------------------------------------------------------ booked calls (0257)
+export async function callDo(_: ActionState, f: FormData) {
+  const back = str(f, 'back'), what = str(f, 'do');
+  return act('staff_do', 'meeting', { do: what, id: id(f), lead_id: str(f, 'lead_id'), fleet_id: str(f, 'fleet_id'), at: str(f, 'at'), reason: str(f, 'reason') },
+    (r) => callSaid(what, r), ['/staff/schedule', '/staff/todos', ...(/^\/staff\/(leads|subcontractors)\/[0-9a-f-]{36}$/.test(back) ? [back] : [])]);
+}
+export async function saveCallHours(_: ActionState, f: FormData) {
+  return act('admin_do', 'meeting_hours_save', hoursInput((k) => str(f, k), (k) => f.getAll(k).map(String)), hoursSaid, ['/staff/schedule']);
 }

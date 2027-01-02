@@ -10,7 +10,7 @@ import { isPrivatePath } from '@/lib/site';
 
 // Runs before every page and route: the cross-site write guard, the bot shield, a nonce content security policy and
 // the other security headers, noindex on private pages, and the schema marker on every response.
-const shield = createShield({ portalSegments: [...DEFAULT_PORTAL_SEGMENTS, 'fleet', 'subcontractor', 'staff-restore', 'my-request', 'unsubscribe', 'q', 'sign', 'pay', 'invoice', 'review', 'refer', 'tip'], queryViewPattern: /^\/(services|locations|blog)(\/|$)/ }).shield;
+const shield = createShield({ portalSegments: [...DEFAULT_PORTAL_SEGMENTS, 'fleet', 'subcontractor', 'staff-restore', 'my-request', 'call', 'unsubscribe', 'q', 'sign', 'pay', 'invoice', 'review', 'refer', 'tip'], queryViewPattern: /^\/(services|locations|blog)(\/|$)/ }).shield;
 const https = process.env.INSECURE_COOKIES !== '1';
 
 // Partner sites (0038): any host that is not CleanGuys' own is a partner site candidate. Its public pages are served

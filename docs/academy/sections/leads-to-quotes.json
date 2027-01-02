@@ -21,6 +21,13 @@
         },
         {
           "caption": "Does it say Call first? Call, and save what came of it. You cannot call? Write why, and you can email."
+        },
+        {
+          "caption": "A lead can book a call from the link in our email, in the hours an Admin gave you. You get a To do and a calendar invite. After the call, press We talked or No answer.",
+          "points": [
+            "Email the link to book a call, on the lead",
+            "Move it or cancel it there: they are told"
+          ]
         }
       ]
     },

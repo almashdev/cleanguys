@@ -287,3 +287,17 @@ export async function deleteAccount(_: ClientState, f: FormData): Promise<Client
   await deleteClientSignIn();
   redirect('/?account=deleted');
 }
+
+// ------------------------------------------------------------------ a booked call (0257): the private link is the key
+export async function bookCall(_: ClientState, f: FormData): Promise<ClientState> { return callChange('meeting_book', f); }
+export async function cancelCall(_: ClientState, f: FormData): Promise<ClientState> { return callChange('meeting_cancel', f); }
+async function callChange(what: 'meeting_book' | 'meeting_cancel', f: FormData): Promise<ClientState> {
+  const token = String(f.get('token') ?? '');
+  if (!TOKEN.test(token)) return { ok: false, message: 'This link does not work any more. Call us or write to us.' };
+  if (await busy('call', 30)) return { ok: false, message: SLOW };
+  let r: { when?: string };
+  try { r = await server(what, { token, at: String(f.get('at') ?? ''), phone: String(f.get('phone') ?? '').slice(0, 30), topic: String(f.get('topic') ?? '').slice(0, 500) }); }
+  catch (e) { return { ok: false, message: said(e, 'That did not save. Try again.') }; }
+  revalidatePath(`/call/${token}`);
+  return { ok: true, message: r.when ? `We call you on ${r.when} The details are in your email.` : 'The call is cancelled.' };
+}

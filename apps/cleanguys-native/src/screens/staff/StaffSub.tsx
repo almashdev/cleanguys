@@ -9,6 +9,7 @@ import { dollars, longDay } from '../../api/staff';
 import type { ScreenProps } from '../../slice';
 import { useGo } from '../../nav';
 import { ActForm, Facts, FilePhoto, Go, Page, Pill, Section, useMe, useRead, when } from './parts';
+import { CallCard, type CallsOf } from './StaffCalls';
 import { DataChecks, type Issue } from './DataCheckPopup';
 import { FIRST_WORDS, FLAG_KINDS, SEVERITY, STATUS_WORDS, STEP_LABEL, docLabel } from './labels';
 import { shortDay } from '../../ui/month';
@@ -16,6 +17,7 @@ import { shortDay } from '../../ui/month';
 // The site's /staff/subcontractors/[id]: one company. Answer the application, check its documents, its flags, jobs,
 // ratings and payouts, pause, resume or suspend it.
 interface Sub {
+  meeting?: CallsOf;
   id: string; name: string; status: string; paused_reason: string | null; decline_reason: string | null; contact_name: string | null; legal_name: string | null; business_number: string | null; email: string; phone: string | null;
   address: string | null; city: string | null; postal: string | null; years: number | null; crew_size: number | null; about: string | null; services: string[]; areas: string[]; rating: number | null; review_count: number | null;
   applied_at: string; activated_at: string | null; agreement_signed_at: string | null; decided_by: string | null; steps: Record<string, boolean>; payouts_account: { payouts_enabled: boolean; currently_due: string[] } | null;
@@ -58,6 +60,7 @@ export function StaffSub({ params }: ScreenProps) {
           {t.actor === 'owner' ? <P quiet>{`When you call: ${fillScript(now.call_script, { first_name: (s.contact_name ?? '').split(' ')[0] || 'there' })}`}</P> : null}
           {t.actor === 'owner' && dispatch ? <ActForm name="nudgeCrew" label="Email a reminder" kind="quiet" hidden={{ id: s.id }} onDone={done} /> : null}
         </Section>) : null}
+      {dispatch ? <CallCard m={s.meeting} hidden={{ fleet_id: s.id }} first={(s.contact_name ?? '').split(' ')[0] ?? ''} done={done} i={1} /> : null}
       <Section title="Onboarding" right={<Pill value={s.status === 'pending' ? 'applied' : s.status} />} i={1}>
         {Object.entries(s.steps).map(([k, ok]) => <P key={k}>{`${ok ? '✓' : '○'} ${STEP_LABEL[k] ?? k}: ${ok ? 'done' : 'not yet'}`}</P>)}
         {s.payouts_account && !s.payouts_account.payouts_enabled ? <P quiet>The payout provider still needs: {s.payouts_account.currently_due.join(', ') || 'the company to finish its set-up'}.</P> : null}

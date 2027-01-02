@@ -73,6 +73,10 @@ export const routes: readonly MobileRoute[] = [
   r('POST', '/client/pay/:token/sent', 'public', 20, 'Say that the e-Transfer is sent'),
   r('GET', '/client/invoice/:token', 'public', 60, 'An invoice by its private link'),
   r('POST', '/client/invoice/:token/pay', 'public', 20, 'Start the payment of an invoice'),
+  r('GET', '/client/address', 'public', 120, 'Address suggestions while a person types: ?q='),
+  r('GET', '/client/call/:token', 'public', 60, 'The page to book, move or cancel a call, by its private link'),
+  r('POST', '/client/call/:token', 'public', 20, 'Book or move the call: a time and a phone number'),
+  r('POST', '/client/call/:token/cancel', 'public', 20, 'Cancel the call'),
   r('GET', '/client/tip/:token', 'public', 60, 'The tip page by its private link'),
   r('POST', '/client/tip/:token/pay', 'public', 20, 'Start the payment of a tip'),
   r('GET', '/client/review/:token', 'public', 60, 'The review page by its private link'),
@@ -377,6 +381,22 @@ async function handle(ctx: MobileCtx): Promise<Response> {
       if (!UUID_TOKEN.test(token) || !(await ours('invoice', token))) return notFound('That invoice');
       if (await busy(req, 'pay', 20)) return slow();
       return done({ pay_token: await payLink('invoice_pay_begin', token, readTip(body)) });
+    }
+    case 'GET /client/address': {
+      const q = str(new URL(req.url).searchParams.get('q'), 120);
+      return done(q.length < 4 ? { items: [] } : await server('address_suggest', { q, rate_key: await rateKey(req.headers) }).catch(() => ({ items: [] })));
+    }
+    case 'GET /client/call/:token': {
+      const c = UUID_TOKEN.test(token) ? await server('meeting_page', { token }) : null;
+      return c ? done(c) : notFound('That call link');
+    }
+    case 'POST /client/call/:token':
+    case 'POST /client/call/:token/cancel': {
+      if (!UUID_TOKEN.test(token)) return notFound('That call link');
+      if (await busy(req, 'call', 30)) return slow();
+      if (ctx.route.path.endsWith('/cancel')) { await server('meeting_cancel', { token }); return done({ message: 'The call is cancelled.' }); }
+      const b = await server<{ when: string }>('meeting_book', { token, at: str(o.at, 40), phone: str(o.phone, 30), topic: str(o.topic, 500) });
+      return done({ message: `We call you on ${b.when} The details are in your email.` });
     }
     case 'GET /client/tip/:token': {
       if (!UUID_TOKEN.test(token) || !(await ours('tip', token))) return notFound('That tip link');

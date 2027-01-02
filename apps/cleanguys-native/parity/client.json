@@ -10,6 +10,7 @@
   "/account/settings": "AccountSettings",
   "/invoice/[token]": "ClientInvoice",
   "/my-request/[token]": "MyRequest",
+  "/call/[token]": "CallBook",
   "/pay/[token]": "ClientPay",
   "/q/[token]": "ClientQuote",
   "/quote": "ClientQuoteForm",

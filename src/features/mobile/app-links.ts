@@ -9,7 +9,7 @@ export const APP_PATHS: readonly string[] = [
   '/subcontractor/sign-in', '/subcontractor/sign-in/*',
   // client: the account, the quote form and every private link page from an email or a text
   '/account', '/account/request', '/account/history', '/account/notifications', '/account/guide', '/account/settings', '/account/documents', '/account/jobs/:id', '/gift-cards', '/refer/:token',
-  '/quote', '/my-request/:token', '/q/:token', '/sign/:token', '/pay/:token', '/invoice/:token', '/review/:token', '/tip/:token',
+  '/quote', '/my-request/:token', '/call/:token', '/q/:token', '/sign/:token', '/pay/:token', '/invoice/:token', '/review/:token', '/tip/:token',
   // crew
   '/subcontractor', '/subcontractor/jobs', '/subcontractor/jobs/:id', '/subcontractor/earnings', '/subcontractor/calendar', '/subcontractor/onboarding',
   '/subcontractor/guide', '/subcontractor/site', '/subcontractor/site/leads/:id',

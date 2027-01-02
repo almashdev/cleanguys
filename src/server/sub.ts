@@ -42,6 +42,8 @@ export interface SubHome {
   company: { id: string; name: string; status: string; paused_reason: string | null; contact_name: string | null; legal_name: string | null; business_number: string | null; phone: string | null; email: string;
     address: string | null; city: string | null; postal: string | null; services: string[]; areas: string[]; rating: number | null; review_count: number | null; agreement_signed_at: string | null };
   steps: Record<'details' | 'services' | 'insurance' | 'wsib' | 'payouts' | 'agreement', boolean>;
+  /** The private page to book a call while it joins (0257), else null. */
+  call: { url: string; when: string | null } | null;
   /** Its guided steps while it joins (0182), else null. */
   track: Track | null;
   documents: Array<{ id: string; kind: string; expires_on: string; status: string; note: string | null; created_at: string; key: string }>;

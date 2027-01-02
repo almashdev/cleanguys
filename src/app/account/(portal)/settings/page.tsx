@@ -1,3 +1,4 @@
+import { AddressInput } from '@/features/forms/AddressInput';
 import { ClientForm } from '@/features/client/ClientForm';
 import { DeleteAccount } from '@/features/client/DeleteAccount';
 import { field, labelCls } from '@/features/client/fields';
@@ -27,7 +28,7 @@ export default async function Settings() {
           <label className={labelCls}>Name<input name="name" defaultValue={c?.name ?? ''} maxLength={120} autoComplete="name" className={field} /></label>
           <label className={labelCls}>Mobile phone<input name="phone" type="tel" defaultValue={phoneDisplay(c?.phone ?? '')} autoComplete="tel" className={field} /></label>
           <label className="flex items-start gap-3 text-sm"><input type="checkbox" name="texts_on" defaultChecked={c?.texts_on ?? true} role="switch" className="switch" /><span><span className="font-semibold">Text me when it is urgent</span><br />A card that did not go through, your crew on the way, your job done. Emails always come.</span></label>
-          <label className={labelCls}>Address<input name="address" defaultValue={c?.address ?? ''} maxLength={200} autoComplete="street-address" className={field} /></label>
+          <label className={labelCls}>Address<AddressInput label="Address" defaultValue={c?.address ?? ''} maxLength={200} className={field} /></label>
           <label className={labelCls}>City<input name="city" defaultValue={c?.city ?? ''} maxLength={80} autoComplete="address-level2" className={field} /></label>
           {a.rewards?.birthday_percent || c?.birthday ? <fieldset className="grid grid-cols-2 gap-3" data-lens-mask><legend className={labelCls}>Birthday (optional)</legend>
             <select name="birth_month" aria-label="Birthday month" defaultValue={month} className={field}><option value="">Month</option>{MONTHS.map((m, i) => <option key={m} value={two(i + 1)}>{m}</option>)}</select>
