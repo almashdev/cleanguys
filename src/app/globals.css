@@ -23,10 +23,10 @@
 /* eight figures: two rows of four on a wide screen. A figure a role may not open is a plain box and does not lift */
 @media (min-width: 48rem) { .today-hero .today-hero__tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 .today-hero div.today-tile:hover { transform: none; box-shadow: none; }
-/* a row's link covers the whole row, so its own words need no tap height (the 48 px rule below would open a gap under them) */
-.today-rows a.today-row__open { min-height: 0; }
+/* a row's link is a full finger's height; the same margin takes the room back, so no gap opens under its words (the 48 px rule below) */
+.today-rows a.today-row__open { min-height: 44px; padding-block: 10px; margin-block: -10px; }
 /* the way back above a record: a full finger's height */
-.crumbs a { display: inline-flex; min-height: 44px; min-width: 44px; align-items: center; }
+.crumbs a { display: inline-flex; min-height: 44px; align-items: center; }
 
 :root {
   /* CleanGuys Brand Colors */
