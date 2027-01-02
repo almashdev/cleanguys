@@ -2,14 +2,16 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('next/headers', () => ({ cookies: vi.fn() }));
 vi.mock('next/navigation', () => ({ redirect: vi.fn() }));
-vi.mock('@/lib/db', () => ({ server: vi.fn() }));
-vi.mock('@/lib/env', () => ({ env: { slug: 'cleanguys', toHub: { keyId: 'k1', secret: 's'.repeat(40) }, hubInternalUrl: () => 'https://hub.example.test/', secureCookies: true, sessionSecret: () => 'x'.repeat(40) } }));
+vi.mock('@/lib/db', () => ({ server: vi.fn(), door: vi.fn(), Refusal: class extends Error {} }));
+vi.mock('@/lib/env', () => ({ env: { slug: 'cleanguys', toHub: { keyId: 'k1', secret: 's'.repeat(40) }, hubInternalUrl: () => 'https://hub.example.test/', secureCookies: true, sessionSecret: () => 'x'.repeat(40), internalKeys: () => ({ 'hub-1': 'k'.repeat(40) }) } }));
 
 import { cookies } from 'next/headers';
 import { newSession, seal } from '@almash/kit/sso';
 import { server } from '@/lib/db';
 import { hubAsk, hubData, readSession, staff } from './session';
 import { GET as live } from '@/app/api/live/route';
+import { POST as internal } from '@/app/internal/v1/[...path]/route';
+import { signRequest } from '@almash/kit/internal';
 import { GET as file } from '@/app/staff/files/[...key]/route';
 
 const store = vi.hoisted(() => ({ get: vi.fn(async () => ({ body: new Uint8Array([1]), contentType: 'image/jpeg' })) }));
@@ -38,6 +40,22 @@ describe('who is staff on this request', () => {
   });
   it('an ended person, or an ended session, is nobody at all', async () => {
     for (const s of [{ active: false }, { revoked: true }]) { await signedIn(s); expect(await readSession()).toBeNull(); expect(await answers()).toEqual([401, 401]); }
+  });
+});
+
+describe('the hub on a person', () => {
+  const say = async (path: string, body: unknown) => {
+    const url = `/internal/v1${path}`, text = JSON.stringify(body);
+    vi.mocked(server).mockClear();
+    const r = await internal(new Request(`https://cleanguys.test${url}`, { method: 'POST', body: text, headers: { 'content-type': 'application/json', ...signRequest({ keyId: 'hub-1', secret: 'k'.repeat(40), method: 'POST', pathAndQuery: url, body: text }) } }));
+    return { status: r.status, call: vi.mocked(server).mock.calls[0] };
+  };
+  const staff_id = '00000000-0000-4000-8000-000000000001', before = '2027-01-02T10:00:00.123456+00:00';
+  it('a sync keeps the count of the change, a revoke the moment of it', async () => {
+    const person = { staff_id, email: 'a@example.test', name: 'A', role: 'sales', status: 'active', mv: 4 };
+    expect(await say('/staff/sync', { ...person, functions: [] })).toEqual({ status: 200, call: ['staff_sync', person] });
+    expect(await say('/staff/revoke', { staff_id, before })).toEqual({ status: 200, call: ['staff_revoke', { sid: null, staff_id, before }] });
+    expect((await say('/staff/sync', { staff_id })).status).toBe(400);
   });
 });
 

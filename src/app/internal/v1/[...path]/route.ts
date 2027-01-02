@@ -13,6 +13,7 @@ export const dynamic = 'force-dynamic';
 // one database function. The hub never reads tables.
 const MONEY_ROLES = ['admin', 'finance'];
 const LEAD_ROLES = ['admin', 'sales'];
+const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
 type Row = Record<string, unknown>;
 /** A keyset list: ask for limit + 1 rows, hand back limit and the cursor of the last one. */
@@ -77,13 +78,14 @@ const routes: Record<string, Route> = {
   'POST /comms/stops': textStopsRoute((numbers) => server('text_stops_set', { p_numbers: numbers })),
   'POST /staff/sync': { handle: async (c) => {
     const b = (c.body ?? {}) as Row;
-    try { return { data: await server('staff_sync', { staff_id: b.staff_id, email: b.email, name: b.name, role: b.role, status: b.status }) }; }
+    if (!UUID.test(String(b.staff_id)) || (b.status !== 'active' && b.status !== 'ended')) throw new ApiFailure(400, 'bad_request', 'staff_id and status are required.');
+    try { return { data: await server('staff_sync', { staff_id: b.staff_id, email: b.email, name: b.name, role: b.role, status: b.status, mv: Number.isInteger(b.mv) ? b.mv : null }) }; }
     catch (e) { if (e instanceof Refusal) throw new ApiFailure(422, 'refused', e.message); throw e; }
   } },
   'POST /staff/revoke': { handle: async (c) => {
     const b = (c.body ?? {}) as Row;
-    const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
-    return { data: await server('staff_revoke', { sid: typeof b.sid === 'string' ? b.sid.slice(0, 80) : null, staff_id: typeof b.staff_id === 'string' && uuid.test(b.staff_id) ? b.staff_id : null }) };
+    return { data: await server('staff_revoke', { sid: typeof b.sid === 'string' ? b.sid.slice(0, 80) : null, staff_id: typeof b.staff_id === 'string' && UUID.test(b.staff_id) ? b.staff_id : null,
+      before: typeof b.before === 'string' && Number.isFinite(Date.parse(b.before)) ? b.before : null }) };
   } },
   'POST /actions': { actor: true, handle: async (c) => {
     if (!c.idempotencyKey) throw new ApiFailure(400, 'idempotency_key_required', 'Idempotency-Key header is required.');
