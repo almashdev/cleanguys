@@ -5,6 +5,7 @@ import { Screen } from '../../guide-scroll';
 import { radius, space, type, useTheme } from '@almash/kit/native-app/theme';
 import { words } from '../../api';
 import { clearRole } from '../../session';
+import { DeleteCompany } from '../crew/DeleteCompany';
 import { Problem, useLoad } from '../partners/hooks';
 import { pickImage } from '../partners/media';
 import { fleetAlertsOff, fleetAlertsOn } from './alerts';
@@ -79,6 +80,7 @@ export function FleetAccount() {
           </Card>
           <NoticeCard load={fleet.notices} save={fleet.saveNotices} />
           <Button kind="quiet" title="Sign out" onPress={signOut} busy={out} />
+          <DeleteCompany remove={async (confirm) => { const r = await fleet.deleteAccount(confirm); if (r.ok) { await fleetAlertsOff().catch(() => {}); await clearRole('fleet'); } return r; }} />
         </>
       ) : null}
     </Screen>

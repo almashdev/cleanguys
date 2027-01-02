@@ -299,7 +299,7 @@ select test.eq('the job is offered and the To do waits', pg_temp.does('dispatch'
 select test.ok('at the standard payout', (select bool_and(o.payout_cents = app.sub_default_payout(x)) from app.job_offer o join public.cleanguys_jobs x on x.id = o.job_id where o.job_id = :'una'));
 -- Finance: the daily check of one finished job
 update public.cleanguys_jobs set status = 'completed', updated_at = now() - interval '2 days' where id = :'una';
-update app.agent_item set status = 'done' where id = :'item'; -- one person has one open item (0275)
+update app.agent_item set status = 'done' where id = :'item'; -- one person has one open item (0278)
 select pg_temp.take('finance', 'job:' || :'una' || '@%') as fin \gset
 select pg_temp.use('finance', :'fin', 'job', pg_temp.j(:'una'));
 select test.ok('it opens no other job', pg_temp.use('finance', :'fin', 'job', pg_temp.j(:'eve')) ->> 'message' like 'This item is about somebody else%');

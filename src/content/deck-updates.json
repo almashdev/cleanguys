@@ -236,6 +236,18 @@
     ]
   },
   {
+    "id": "five-agents",
+    "title": "Five agents",
+    "date": "2027-01-02",
+    "summary": "Five agents with a clear job each now do the desk work, and a person decides about money.",
+    "points": [
+      "Clients: a signed-in client who writes in the chat gets an answer about their own job.",
+      "Crew companies: a message on the website goes to the agent of Dispatch, never to Sales.",
+      "Office: every work of the agents has one holder. One list holds what we tell customers, and the website uses it after an Admin says yes.",
+      "Growth: an agent drafts posts and words for a page. A person approves each one."
+    ]
+  },
+  {
     "id": "chat-cards-dec26",
     "title": "December 26, 2026: services as cards in the live chat",
     "date": "2026-12-26",
@@ -253,6 +265,17 @@
     "points": [
       "Dispatch and Finance: the job page in the app takes up to 8 photos for a fee or a damage claim. They send in the background and save when they arrive.",
       "Crew companies: in the app, the insurance and WSIB proof can also be chosen from the phone's photos."
+    ]
+  },
+  {
+    "id": "app-account-deletion",
+    "title": "January 2, 2027: a crew company deletes its account, and the app asks before AI reads a chat",
+    "date": "2027-01-02",
+    "summary": "The phone app now meets two app store rules: a company can delete its account in the app, and a person is asked before a chat is read by AI services.",
+    "points": [
+      "Crew companies: delete the account on the site or in the app, once no job is booked and no payout is on its way.",
+      "Dispatch: a deleted company shows as Deleted company and gets no more offers.",
+      "Clients: in the app, the chat asks before the first words reach an AI."
     ]
   },
   {

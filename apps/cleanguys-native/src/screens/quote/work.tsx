@@ -50,8 +50,11 @@ export function ServiceTiles({ w, opt }: { w: Work; opt: QuoteOptions }) {
           <Pressy key={s.slug} label={`${s.name}${s.from ? `, ${s.from}` : ''}${yes ? ', chosen' : ''}`} onPress={() => w.set({ services: yes ? on.filter((x) => x !== s.slug) : [...on, s.slug] })} style={{ flexGrow: 1, flexBasis: 200 }}>
             <View accessibilityState={{ checked: yes }} style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: space.m, paddingHorizontal: space.m, paddingVertical: space.s, borderRadius: radius.inner, borderWidth: 1, borderColor: yes ? c.ink : c.line, backgroundColor: yes ? c.surface : c.card }}>
               <View style={{ width: 24, height: 24, borderRadius: 6, borderWidth: 2, borderColor: c.ink, backgroundColor: yes ? c.ink : 'transparent', alignItems: 'center', justifyContent: 'center' }}>{yes ? <Icon name="check" size={16} color={c.onInk} /> : null}</View>
-              <Text style={{ flex: 1, fontSize: type.body, color: c.text, fontWeight: yes ? '700' : '400' }}>{s.name}</Text>
-              {s.from ? <Text style={{ fontSize: type.small, color: c.text2 }}>{s.from}</Text> : null}
+              {/* the price stands under the name: beside it, a narrow tile left the name one letter a line */}
+              <View style={{ flex: 1 }}>
+                <Text style={{ fontSize: type.body, color: c.text, fontWeight: yes ? '700' : '400' }}>{s.name}</Text>
+                {s.from ? <Text style={{ fontSize: type.small, color: c.text2 }}>{s.from}</Text> : null}
+              </View>
             </View>
           </Pressy>
         );

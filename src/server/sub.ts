@@ -10,6 +10,7 @@ import { server } from '@/lib/db';
 import type { ServerName } from '@/lib/db/types';
 import { documents } from '@/integrations/esign';
 import { looking, LOOKING, viewNow } from '@/server/view-as';
+import { deleteSignInByEmail } from '@/server/client';
 
 // The subcontractor portal's sign-in: a one-use link by email, then a session cookie. Only the SHA-256 of each token
 // is in the database (app.sub_login, app.sub_session); every read and write passes the session's hash and the
@@ -72,4 +73,12 @@ export async function storeFile(file: File, prefix: string, rule: 'photo' | 'doc
   const key = storageKey(prefix, check.ext);
   try { await documents().put(key, bytes, check.contentType); } catch { return { ok: false, message: 'The file could not be saved. Try again.' }; }
   return { ok: true, key };
+}
+
+/** "Delete our account" (0275), the same for the site and the app: the database refuses or erases, then the company's files
+ *  and its old email sign-in go. The account is gone once the database answers, so a file that fails to go is not an error. */
+export async function deleteCompany(session: string, confirm: string): Promise<void> {
+  const r = await server<{ files: string[]; sign_in: string | null }>('sub_delete', { session, confirm });
+  await Promise.all(r.files.map((k) => documents().delete(k).catch(() => console.error('crew delete: a file stayed', k))));
+  if (r.sign_in) await deleteSignInByEmail(r.sign_in).catch(() => console.error('crew delete: the email sign-in stayed'));
 }

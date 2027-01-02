@@ -24,7 +24,7 @@ export const facts = cache(async (): Promise<Facts> => {
   if (process.env.NEXT_PHASE === 'phase-production-build' || !process.env.DATABASE_URL) return FALLBACK_FACTS;
   try { return { ...FALLBACK_FACTS, ...(await sharedRead('site_facts', () => server<Partial<Facts>>('site_facts'))) }; } catch { return FALLBACK_FACTS; }
 });
-/** The answers an Admin allowed on the site (0275): the chat says them before it asks anybody. Nothing when they cannot be read. */
+/** The answers an Admin allowed on the site (0278): the chat says them before it asks anybody. Nothing when they cannot be read. */
 export const siteKnown = cache(async () => sharedRead('site_known', () => server<Array<{ ask: string; answer: string }>>('site_knowledge')).catch(() => []));
 
 export interface CatalogueService { slug: string; name: string; summary: string; seasonal: boolean; has_page: boolean; from_price_cents: number | null; price_covers?: string | null; price_unit: string | null }

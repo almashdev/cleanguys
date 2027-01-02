@@ -39,6 +39,7 @@ export function fleetApi(call: Api['call']) {
     begin: (email: string) => call<{ message: string }>('public', 'POST', '/fleet/auth/begin', { email }),
     finish: (code: string, device?: string) => call<{ token: string }>('public', 'POST', '/fleet/auth/finish', { code, device }),
     signOut: () => post<Record<string, never>>('/fleet/sign-out'),
+    deleteAccount: (confirm: string) => post<Record<string, never>>('/fleet/delete', { confirm }),
     home: () => get<FleetHome>('/fleet/home'),
     jobs: (status = '') => get<{ jobs: FleetJobRow[] }>(`/fleet/jobs${query({ status })}`),
     job: (id: string) => get<FleetJob>(`/fleet/jobs/${seg(id)}`),

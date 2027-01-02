@@ -30,6 +30,18 @@ export async function deleteMergedSignIns(emails: string[] | undefined): Promise
     if (u) await admin!.deleteUser(u.id).catch(() => undefined);
   }
 }
+/** A crew company that deleted its account: its email-link sign-in (the older crew portal) is removed too. */
+export async function deleteSignInByEmail(email: string): Promise<void> {
+  if (!configured()) return;
+  const admin = createServiceClient().auth.admin;
+  for (let page = 1; page <= 20; page++) {
+    const { data } = await admin.listUsers({ page, perPage: 1000 });
+    const user = data?.users.find((u) => u.email?.toLowerCase() === email);
+    if (user) { await admin.deleteUser(user.id); return; }
+    if (!data || data.users.length < 1000) return;
+  }
+}
+
 /** After "delete my account": the sign-in itself is removed and the session ended. */
 export async function deleteClientSignIn(): Promise<void> {
   const u = await clientUser();

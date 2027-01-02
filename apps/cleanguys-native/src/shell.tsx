@@ -11,6 +11,7 @@ import type { Tab } from './slice';
 import { allPortals } from './slices';
 import { SavedLine } from '@almash/kit/native-app/saved-files';
 import { ScreenGuard } from '@almash/kit/native-app/problem';
+import { onTabJump, takeTab } from './tab-jump';
 import { Icon } from './ui/icons';
 import { useShape } from './ui/layout';
 import { RAIL } from './ui/shape';
@@ -40,6 +41,19 @@ export function Shell({ roles, fns }: { roles: string[]; fns: string[] }) {
   const tabs: Tab[] = [...tabsOf(view, fns), { id: 'all', label: 'All', icon: 'all', path: `${VIEW_BASE[view]}/more`, render: () => <All view={view} views={views} setView={show} /> }];
   const tab = tabs.find((t) => t.id === tid) ?? tabs[0]!;
   useEffect(() => { registry.setTab(tab.path); }, [tab.path]);
+  // a link or an alert that names a tab (App.tsx): the open portal's tab first, else the portal that has it
+  useEffect(() => {
+    const jump = () => {
+      const path = takeTab(); if (!path) return;
+      for (const v of [view, ...views]) {
+        const t = tabsOf(v, fns).find((x) => x.path === path);
+        if (!t) continue;
+        setPicked(v); setSeen((s) => (v === view ? [...new Set([...s, t.id])] : [t.id])); setTid(t.id); return;
+      }
+    };
+    queueMicrotask(jump);
+    return onTabJump(jump);
+  }, [view, views, fns]);
   const mounted = tabs.filter((t) => t.id === tab.id || seen.includes(t.id));
   const open = (id: string) => { setSeen((s) => [...new Set([...s, tab.id, id])]); setTid(id); };
   // the public pages are a view of their own, so everyone signed in has at least two; a visitor has one and no switch
