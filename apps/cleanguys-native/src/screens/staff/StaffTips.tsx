@@ -10,12 +10,15 @@ import { ActForm, Go, Page, Section, useMe, useRead, when } from './parts';
 // The site's /staff/tips: each person's own share (sold jobs), and for Finance and Admin every tip with its split, what
 // is owed to staff (paid with pay) and, for an Admin, a new split while nothing of it is paid out.
 interface Share { kind: string; who: string; staff_id: string | null; fleet_id: string | null; cents: number; paid: boolean }
+interface Earned { id: string; job_number: string; company: string; who: string | null; cents: number; bps: number; at: string; state: string }
 interface Tips {
   mine: Array<{ number: string; job_number: string; cents: number; paid_at: string | null; at: string }>; mine_owed_cents: number;
   all: Array<{ id: string; number: string; job_id: string; job_number: string; amount_cents: number; source: string; paid_at: string; overridden: boolean; shares: Share[] }> | null;
+  /** What people earn on crew companies they brought; none while it is off and empty. */ commission?: { copy: Record<'mine' | 'owed' | 'all' | 'none', string>; mine: Earned[]; mine_owed_cents: number; all: Earned[] | null; owed: Array<{ staff_id: string; name: string; cents: number }> | null } | null;
   owed: Array<{ staff_id: string; name: string; cents: number }> | null; staff: Array<{ id: string; name: string }> | null;
 }
 const SOURCE: Record<string, string> = { checkout: 'at checkout', completion: 'on the job page', link: 'from the email or text', cash: 'cash', etransfer: 'e-transfer' };
+const earned = (r: Earned, who = false) => `${who && r.who ? `${r.who} · ` : ''}${r.job_number} · ${r.company} · ${dollars(r.cents)} (${r.bps / 100} percent) · ${when(r.at)} · ${r.state}`;
 const amt = (s: Share | undefined) => ((s?.cents ?? 0) / 100).toFixed(2);
 
 function Split({ x, staff, done }: { x: NonNullable<Tips['all']>[number]; staff: NonNullable<Tips['staff']>; done: () => void }) {
@@ -33,7 +36,7 @@ function Split({ x, staff, done }: { x: NonNullable<Tips['all']>[number]; staff:
 
 export function StaffTips() {
   const go = useGo(); const me = useMe();
-  const r = useRead<Tips>('tips'); const t = r.data;
+  const r = useRead<Tips>('tips'); const t = r.data; const k = t?.commission;
   return (
     <Page title="Tips" sub="Each tip is split between the salesperson and the crew that did the job. A job that came in directly keeps the sales half with CleanGuys. Crews are paid their share on its own payout; staff with pay." {...r}>
       {t ? <>
@@ -53,6 +56,11 @@ export function StaffTips() {
               {me?.role === 'admin' && !x.shares.some((s) => s.paid) ? <Split x={x} staff={t.staff ?? []} done={r.reload} /> : null}
             </View>))}
         </Section> : null}
+        {k ? <Section title={`${k.copy.mine} (owed to you ${dollars(k.mine_owed_cents)})`} i={3}>{k.mine.length === 0 ? <Empty title={k.copy.none} /> : k.mine.map((x) => <P key={x.id}>{earned(x)}</P>)}</Section> : null}
+        {k?.owed?.length ? <Section title={k.copy.owed} i={4}>{k.owed.map((o) => (
+          <View key={o.staff_id} style={{ gap: space.s }}><P>{`${o.name} · ${dollars(o.cents)}`}</P>
+            {o.cents > 0 ? <ActForm name="markCommissionPaid" label="Paid with pay" kind="quiet" hidden={{ staff_id: o.staff_id }} onDone={r.reload} /> : <P quiet>Goes off the next pay.</P>}</View>))}</Section> : null}
+        {k?.all?.length ? <Section title={k.copy.all} i={5}>{k.all.map((x) => <P key={x.id}>{earned(x, true)}</P>)}</Section> : null}
       </> : null}
     </Page>
   );

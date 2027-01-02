@@ -264,6 +264,7 @@ export const JOBS: readonly Job[] = [
   // subcontractors (0037): offers that ran out, documents near or past expiry; approved payouts after their hold
   { name: 'sub_watch', every: 5, run: () => server('job_sub_watch') },
   { name: 'crew_steps', every: 60, run: () => server('crew_steps_tick') },   // companies that join (0182): the reminders and the To dos that follow them
+  { name: 'sub_resign', every: 60, run: () => server('sub_resign_tick') },   // a new agreement to sign (0262): the reminders and what follows the date
   // near the start of a job (0162): not ready, a crew that has not started, somebody at the door
   { name: 'job_start_watch', every: 1, run: () => server('job_start_watch') },
   // the day is over and a job was not marked done (0272); private files past their keep time, none while the switch is off (0273)

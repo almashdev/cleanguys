@@ -7,6 +7,8 @@ import { ActionForm } from '@/features/staff/ActionForm';
 import { Card, Empty, PageTitle, Refused, Pill, when } from '@/features/staff/ui';
 import { Listed } from '@almash/kit/list/listed';
 import { docLabel, FIRST_WORDS, FLAG_KINDS, staffFile, STATUS_WORDS, STEP_LABEL } from '@/features/subs/labels';
+import { PayTermsCard } from '@/features/subs/PayTermsCard';
+import type { PayTerms } from '@/features/subs/program';
 import { door, Refusal } from '@/lib/db';
 import { dollars, longDay } from '@/lib/money';
 import { closeFlag, decideSub, firstCrew, flagSub, nudgeCrew, reviewDocument, setSubStatus } from '@/server/actions/subs-staff';
@@ -30,6 +32,7 @@ interface Sub {
   flags: Array<{ id: string; kind: string; severity: string; note: string; status: string; answer: string | null; created_at: string; job_number: string | null; raised_by: string }>;
   payouts: Array<{ id: string; job_number: string; payout_cents: number; status: string; created_at: string }>;
   data_checks: Issue[]; source: string | null; source_campaign: string | null; referred_by: string | null; first_choice: boolean; track: Track | null;
+  pay_terms: PayTerms | null; agreement_version: number | null; agreement_current: number | null; sign_again_by: string | null;
 }
 const input = 'mt-1 block min-h-11 rounded-md border border-slate-300 bg-white px-2';
 
@@ -123,10 +126,11 @@ export default async function SubPage({ params }: { params: Promise<{ id: string
               {s.years != null ? <div><dt className="inline text-slate-700">Years in business: </dt><dd className="inline">{s.years}</dd></div> : null}
               {s.crew_size ? <div><dt className="inline text-slate-700">Crew size: </dt><dd className="inline">{s.crew_size}</dd></div> : null}
               {s.about ? <div><dt className="text-slate-700">About</dt><dd>{s.about}</dd></div> : null}
-              <div><dt className="inline text-slate-700">Agreement: </dt><dd className="inline">{s.agreement_signed_at ? `signed ${when(s.agreement_signed_at)}` : 'not signed'}</dd></div>
+              <div><dt className="inline text-slate-700">Agreement: </dt><dd className="inline">{s.agreement_signed_at ? `signed ${when(s.agreement_signed_at)}${s.agreement_version ? `, version ${s.agreement_version}` : ''}${s.sign_again_by ? `. Asked to sign version ${s.agreement_current} by ${longDay(s.sign_again_by)}` : ''}` : 'not signed'}</dd></div>
             </dl>
             {me.role === 'admin' && !['declined', 'suspended'].includes(s.status) ? <div className="mt-4"><ActionForm action={seeAccount} label={ADMIN_COPY.look.see} tone="quiet" hidden={{ kind: 'crew', id: s.id }} /></div> : null}
           </Card>
+          {s.pay_terms && !['declined', 'suspended'].includes(s.status) ? <PayTermsCard id={s.id} t={s.pay_terms} admin={me.role === 'admin'} /> : null}
           <Card title="Payouts">{s.payouts.length === 0 ? <Empty>No payout yet.</Empty> : <Listed id="company-payouts" filters={['Status']} by={s.payouts.map((p) => ({ Job: p.job_number, Status: p.status }))}><ul className="space-y-1 text-sm">{s.payouts.map((p) => <li key={p.id}>{p.job_number} · {dollars(p.payout_cents)} · <Pill value={p.status} /></li>)}</ul></Listed>}</Card>
           {dispatch && ['active', 'paused', 'onboarding', 'suspended'].includes(s.status) ? (
             <Card title="Pause or resume">

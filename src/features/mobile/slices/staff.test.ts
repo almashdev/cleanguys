@@ -317,3 +317,15 @@ it('a decline says whether the client was emailed or has to be called', async ()
   expect(await decline(true)).toMatch(/gets your reason by email/);
   expect(await decline(false)).toMatch(/No email could be sent.*Call them/);
 });
+
+it('pay terms: only an Admin gets the fields, and the form sends what the website sends', async () => {
+  const t = { kind: 'split', value: 7250, tiers: [{ from: 10, value: 7500 }], site_fee_bps: null, note: null, words: ['72.5 percent of the price.'], done: 1, now: 7250, set_at: null, set_by: null, commission: null, suggested: null, staff: [], before: [] };
+  for (const role of ['admin', 'dispatch']) {
+    db.server.mockResolvedValue(row({ role })); db.door.mockResolvedValue({ id: 'x', pay_terms: t });
+    const d = (await call('/staff/read', { name: 'sub', params: { id: row().staff_id } })).json.data as { pay_terms: { lines: string[]; fields: Array<{ k: string; init?: string }> | null } };
+    expect(d.pay_terms.lines[1]).toBe('Now: 1 finished job counts, so it gets 72.5 percent.');
+    if (role === 'admin') expect(d.pay_terms.fields!.find((f) => f.k === 'pay_1')!.init).toBe('75'); else expect(d.pay_terms.fields).toBeNull();
+  }
+  expect(ACTS.savePayTerms!.params({ id: 'x', kind: 'rate', value: '300', from_1: '5', pay_1: '320', tell: true })).toMatchObject({ kind: 'rate', value: '300', tell: true });
+  expect((ACTS.savePayTerms!.params({ from_1: '5', pay_1: '320' }).tiers as unknown[])[0]).toEqual({ from: '5', value: '320' });
+});

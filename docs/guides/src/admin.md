@@ -69,6 +69,30 @@ An Admin has every staff page plus the **Admin** and **System** groups of the me
 4. Do the terms for crew companies change? On **Old crew list**, open **Announce a change**, write what changes and the change in full, choose the first day (14 days ahead or later) and press **Tell every company**. Each company gets an email and sees it on its first page. **Take it back** tells them it is off, until that day comes.
 5. Every active company gets one email on Monday morning: the jobs it finished, the pay that was approved and the week ahead. Turn it off in **Settings**, under subcontractors.
 
+## What a crew company is paid {#pay-terms}
+> blurb: A share or an amount, steps for more jobs, and a commission.
+
+1. Open the company under **Subcontractors**. **Pay terms** says what it is paid now. Press **Set or change them**. Do it when you approve the company, or later.
+2. Choose **The standard share**, **A share of the price** (a percent of the price before tax) or **A set amount for each job**, and write the number.
+3. Should it earn more with more jobs? Fill in a step: from how many finished jobs, and the share or amount from there. The jobs of the last 90 days count; change the days in **Settings**, under subcontractors.
+4. Choose who brought the company and the commission: a percent of what CleanGuys keeps on its jobs, with a last day if you want one. Commission is recorded only while **Settings** has it on. It waits on **Tips** until Finance marks it as paid with pay.
+5. Tick the box to email the company its pay terms, then press **Save the pay terms**.
+
+Example: a job of $1,000.00 before tax and a share of 72.5 percent pays the company $725.00. CleanGuys keeps $275.00. A commission of 10 percent is $27.50.
+
+> Good to know: a job the company took before keeps its pay. An amount Dispatch types on an offer comes first. Earlier pay terms stay listed.
+
+## The text of agreements {#agreements}
+> blurb: Change the words, read them filled in, publish, and ask companies to sign again.
+
+1. Open **Agreements** and choose one. Change the title or the text and press **Save and read it filled in**. Nobody signs a draft.
+2. Read the filled-in text. The fields in double braces are filled in by the site; the list shows what each one is. A field the site does not know is refused.
+3. Tick that you read it and press **Publish it**. Everyone who signs from then on signs the new version. Signed copies never change, and every version stays in the list.
+4. Did the subcontractor agreement change? Under **Ask companies to sign again**, write what changed and the date, then press **Ask them to sign**. It is off until you turn it on in **Settings**, under subcontractors.
+5. Each company gets an email, sees it on **Home** and is reminded 7 and 2 days before the date. After the date Dispatch get a To-do to call. **Settings** decides if a company that did not sign gets no new offers. Jobs it has already go on.
+
+> Watch out: the site keeps your words exactly. Have a lawyer read a change that matters.
+
 ## Payouts to banks {#payouts-to-banks}
 > blurb: Verify a company's bank account; approved payouts go through Airwallex.
 

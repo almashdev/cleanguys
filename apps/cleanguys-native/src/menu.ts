@@ -48,7 +48,7 @@ const STAFF_GROUPS: Array<[string, string[]]> = [
   ['Team and help', ['/staff/work-chats', '/staff/guide', '/staff/academy', '/staff/company-documents', '/staff/bug-reports']]
 ];
 const ADMIN: Group[] = [
-  { title: 'Admin: business', items: [i('/admin/jobs', 'All jobs', 'jobs'), i('/admin/customers', 'Customers', 'user'), i('/admin/merge', 'Merge accounts', 'user'), i('/admin/financials', 'Financials', 'chart'), i('/admin/invoices', 'Invoices', 'quote'), i('/admin/payouts', 'Payouts to banks', 'money'), i('/admin/services', 'Services and prices', 'services'), i('/admin/sites', 'Partner sites', 'globe'), i('/admin/fleets', 'Old crew list', 'crew')] },
+  { title: 'Admin: business', items: [i('/admin/jobs', 'All jobs', 'jobs'), i('/admin/customers', 'Customers', 'user'), i('/admin/merge', 'Merge accounts', 'user'), i('/admin/financials', 'Financials', 'chart'), i('/admin/invoices', 'Invoices', 'quote'), i('/admin/payouts', 'Payouts to banks', 'money'), i('/admin/services', 'Services and prices', 'services'), i('/admin/sites', 'Partner sites', 'globe'), i('/admin/agreements', 'Agreements', 'quote'), i('/admin/fleets', 'Old crew list', 'crew')] },
   { title: 'Admin: people and records', items: [i('/admin/staff-access', 'Staff access', 'shield'), i('/admin/academy', 'Academy setup', 'star'), i('/admin/audit', 'Audit', 'history'), i('/admin/logs', 'Logs', 'folder'), i('/admin/investors', 'Investors', 'user'), i('/admin/deck', 'Investor deck', 'folder')] },
   { title: 'Admin: system', items: [i('/admin/settings', 'Business settings', 'settings'), i('/admin/reply-channels', 'Reply channels', 'chat'), i('/admin/files', 'Files kept', 'folder'), i('/admin/self-healing', 'Self-healing', 'tools'), i('/admin/lens', 'Lens', 'search')] }
 ];

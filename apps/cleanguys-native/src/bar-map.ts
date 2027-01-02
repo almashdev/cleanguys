@@ -40,5 +40,5 @@ export const BAR: BarMap = {
   // the screens of the app alone
   ...each(['Home', 'QuoteRequest', 'NeedAccount', 'Account', 'Settings', 'CrewSettings'].map(appPath), PAGE),
   ...each([appPath('InvestorSettings')], INVESTOR_PAGE),
-  ...each(['StaffSettings', 'StaffSignIn', 'StaffHistory', 'StaffAside'].map(appPath), STAFF_PAGE)
+  ...each(['StaffSettings', 'StaffSignIn', 'StaffHistory', 'StaffAside', 'AdminOutreach'].map(appPath), STAFF_PAGE)
 };

@@ -12,6 +12,8 @@ import { settingText } from '@/features/admin/setting-text';
 import { ADMIN_COPY, ADMIN_NAV, JOB_FILTERS, JOB_STATUSES, jobChoices, sitePlanLine, sitesSub, staffAccessSub, type SitePlanRow } from '@/features/admin/copy';
 import { dueWords, type FilesKept } from '@/features/admin/files-kept';
 import { stuckPayout, type StuckPayout } from '@/features/admin/payouts';
+import { AG, AGAIN, agreementsForApp, type Agreements } from '@/features/agreements/model';
+import { basisParams, messageParams, OUTREACH, outreachForApp, outreachWords, type Outreach } from '@/features/subs/program';
 import { dollars } from '@/lib/money';
 import { adminCustomers, adminDashboard, adminFinancials, adminFleetFee, adminFleets, adminInvoiceStatus, adminInvoices, adminJob, adminJobMessage, adminJobSave, adminJobs, adminServiceSave, adminServices } from '@/features/admin/legacy';
 import { learn } from '@/features/learn/server';
@@ -88,6 +90,8 @@ export const READS: Record<string, (me: AppStaff, p: P) => Promise<unknown>> = {
     return { ...d, rows: d.rows.map((x) => ({ ...x, plan_line: sitePlanLine(x) })), sub: sitesSub(d.fee_pct, d.root, dollars(d.domain_price_cents), d.grace_days), copy: ADMIN_COPY.sites };
   },
   staff_access: async (me) => { const d = await door<{ days: number }>(me, 'admin_read', 'staff_access'); return { ...d, sub: staffAccessSub(d.days), copy: ADMIN_COPY.staffAccess }; },
+  agreements: async (me, p) => { const kind = str(p, 'kind', 60); return agreementsForApp(await door<Agreements>(me, 'admin_read', 'agreements', { kind: /^[a-z_]{2,60}$/.test(kind) ? kind : '' })); },
+  outreach: async (me) => outreachForApp(await door<Outreach>(me, 'admin_read', 'outreach')),
   replyChannels: async (me) => ({ rows: await door<ReplyChannelRow[]>(me, 'admin_read', 'reply_channels'), copy: ADMIN_COPY.replyChannels }),
   files: async (me) => { const d = await door<FilesKept>(me, 'admin_read', 'files_kept'); return { ...d, line: dueWords(d), copy: ADMIN_COPY.files }; },
   lens: async (me) => ({ overview: await door(me, 'staff_read', 'lens', { name: 'lens_overview', p: { days: 7 } }), copy: ADMIN_COPY.lens }),
@@ -231,6 +235,17 @@ export const ACTS: Record<string, (me: AppStaff, p: P) => Promise<Out>> = {
     if (raw && !/^\d{1,6}(\.\d{1,2})?$/.test(raw)) return { refused: 'Write the minimum price in dollars, like 150.' };
     return doorAct(me, 'admin_do', 'service_save', { slug: str(p, 'slug', 60), wl_floor_cents: raw ? String(Math.round(Number(raw) * 100)) : '' }, 'Minimum price saved.');
   },
+  // /admin/agreements (subs-staff.ts): the text goes on untouched, the words of an agreement are kept exactly
+  saveAgreement: (me, p) => doorAct(me, 'admin_do', 'agreement_draft_save', { kind: str(p, 'kind', 60), title: str(p, 'title', 200), body: typeof p.body === 'string' ? p.body : '', seen: str(p, 'seen', 60) }, AG.saved),
+  dropAgreement: (me, p) => doorAct(me, 'admin_do', 'agreement_draft_drop', { kind: str(p, 'kind', 60) }, AG.dropped),
+  publishAgreement: (me, p) => doorAct(me, 'admin_do', 'agreement_publish', { kind: str(p, 'kind', 60), seen: str(p, 'seen', 60), read: str(p, 'read', 5) === 'true' }, AG.published),
+  askAgain: (me, p) => doorAct(me, 'admin_do', 'agreement_again', { what: str(p, 'what', 1000), due_on: str(p, 'due_on', 10) }, AGAIN.sent),
+  askAgainStop: (me, p) => doorAct(me, 'admin_do', 'agreement_again_cancel', { id: str(p, 'id', 40) }, AGAIN.cancelled),
+  // /staff/supplier-prices, for an Admin: write to new crew companies, one message at a time
+  outreachBasis: (me, p) => doorAct(me, 'admin_do', 'outreach_basis', basisParams((k, n) => str(p, k, n)), OUTREACH.basisDone),
+  outreachSave: (me, p) => doorAct(me, 'admin_do', 'outreach_save', messageParams((k, n) => str(p, k, n)), OUTREACH.saved),
+  outreachApprove: (me, p) => doorAct(me, 'admin_do', 'outreach_approve', { id: str(p, 'id', 40), seen: str(p, 'seen', 60) }, OUTREACH.sent),
+  outreachDo: (me, p) => doorAct(me, 'admin_do', 'outreach_do', { id: str(p, 'id', 40), do: str(p, 'do', 10), note: str(p, 'note', 500) }, outreachWords(str(p, 'do', 10))),
   // /admin/self-healing (heal.ts)
   healResolve: async (me, p) => { await server('kit_heal_resolve', { p_by: me.id, p: { incident: str(p, 'incident', 40), note: str(p, 'note', 1000) } }); return { message: 'Resolved.' }; },
   healSaveFix: async (me, p) => { await server('kit_heal_save_fix', { p_by: me.id, p: { incident: str(p, 'incident', 40), action: str(p, 'action', 80) } }); return { message: 'Saved to the fix library and resolved.' }; },

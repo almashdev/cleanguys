@@ -106,9 +106,10 @@ export function CrewOnboarding() {
     </Card>,
     ...(d.approved ? [<Proof key="ins" kind="insurance" company={d.company.id} done={reload} />, <Proof key="wsib" kind="wsib" company={d.company.id} done={reload} />] : [<P key="dc">{c.docsClosed}</P>]),
     <Bank key="bank" d={d} done={reload} />,
+    ...(d.pay_terms ? [<Card key="pay"><H2>{c.payTitle ?? ''}</H2>{d.pay_terms.words.map((w) => <P key={w}>{w}</P>)}{c.paySoFar ? <P quiet>{c.paySoFar}</P> : null}</Card>] : []),
     <Card key="agr"><H2>{c.agreementTitle ?? ''}</H2>
-      {d.company.agreement_signed_at ? <P>{c.agreementSigned}</P> : d.approved ? <><P quiet>{c.agreementText}</P>
-        <Button title={c.agreementButton ?? ''} busy={a.busy === 'agr'} onPress={() => a.run('agr', () => crewApi.startAgreement(), (r) => { if (!openPath(`/sign/${(r as { token: string }).token}`)) setNote('The agreement is ready, but the signing screen is not in this version of the app. Update the app and press the button again.'); })} />
+      {d.company.agreement_signed_at && !c.again ? <P>{c.agreementSigned}</P> : d.approved ? <>{c.again ? <P>{c.again}</P> : null}<P quiet>{c.again ? c.againStays : c.agreementText}</P>
+        <Button title={(c.again ? c.againButton : c.agreementButton) ?? ''} busy={a.busy === 'agr'} onPress={() => a.run('agr', () => crewApi.startAgreement(), (r) => { if (!openPath(`/sign/${(r as { token: string }).token}`)) setNote('The agreement is ready, but the signing screen is not in this version of the app. Update the app and press the button again.'); })} />
         {note ? <P quiet>{note}</P> : null}</> : <P>{c.bankClosed}</P>}
       <Result ok={null} bad={a.bad} />
     </Card>

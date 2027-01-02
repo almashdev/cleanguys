@@ -14,6 +14,7 @@ sort: 13
 4. **Home** shows the one thing to do now, why, and how long it takes. Press **Do it now** to open it on the **Account** page. **All steps** shows the whole list. If a step waits, we send you a reminder by email after 2, 5 and 10 days.
 5. Questions while you join? When **Book a call** is in the email or on the **Account** page, press it and choose a time: Dispatch call you then. The same page moves or cancels the call.
 6. Later on, a change to how we work together is announced at least 14 days ahead, by email and under **Changes to the terms** on **Home**. Tap it to read the whole change.
+7. **Account** shows **What you are paid**. When the agreement has a new version, **Home** says what changed and the day to sign by: press **Read and sign the new agreement**. The one you signed stays in place until then.
 
 | Step | What to do |
 | --- | --- |

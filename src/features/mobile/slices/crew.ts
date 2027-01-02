@@ -3,6 +3,7 @@ import { server, Refusal } from '@/lib/db';
 import { documents } from '@/integrations/esign';
 import { GONE, wentOnTime } from '@/server/files-kept';
 import { COPY } from '@/features/subs/copy';
+import { AGAIN } from '@/features/agreements/model';
 import { STEP_LABEL } from '@/features/subs/labels';
 import { bankParams, buyPlanWith, changePlanWith, checkDomainWith, colourRefusal, startAgreement, type SubCall } from '@/features/subs/glue';
 import { planForApp, type SitePlan } from '@/features/subs/plan';
@@ -63,6 +64,8 @@ export const routes: readonly MobileRoute[] = [
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const MAX_FILE = 3_200_000;
+/** A newer agreement to sign (0262), in the words of the website. */
+const againWords = (h: SubHome) => (h.sign_again ? { againTitle: AGAIN.home, again: AGAIN.homeText(h.sign_again), againStays: AGAIN.homeStays, againButton: AGAIN.button } : {});
 const field = (b: unknown, k: string): unknown => (b as Record<string, unknown> | null)?.[k];
 
 /** Start Pro, or pay an overdue month: the pay page, opened in the phone's browser (its link is the key, no sign-in). */
@@ -89,14 +92,15 @@ async function handle(ctx: MobileCtx): Promise<Response> {
       return done({ ...h, checks: checks.issues,
         copy: { title: c.greeting(first, h.company.name), sub: h.company.status === 'active' ? c.sub : null, finishTitle: c.finishTitle, finish: c.finish(left), finishButton: c.finishButton, applicationTitle: c.applicationTitle,
           application: c.application, pausedTitle: c.pausedTitle, paused: c.paused(h.company.paused_reason), offersTitle: c.offersTitle(h.offers.length), offersEmpty: c.offersEmpty, todayTitle: c.todayTitle,
-          todayEmpty: c.todayEmpty, upcomingTitle: c.upcomingTitle, upcomingEmpty: c.upcomingEmpty, noticesTitle: c.noticesTitle, noticesEmpty: c.noticesEmpty, markRead: c.markRead } });
+          todayEmpty: c.todayEmpty, upcomingTitle: c.upcomingTitle, upcomingEmpty: c.upcomingEmpty, noticesTitle: c.noticesTitle, noticesEmpty: c.noticesEmpty, markRead: c.markRead, ...againWords(h) } });
     }
     case 'GET /crew/account': {
       const [h, bank] = await Promise.all([call<SubHome>('sub_home'), call<{ holder: string; last4: string; verified: boolean } | null>('sub_bank')]);
       const c = COPY.account;
       return done({ ...h, bank, step_labels: STEP_LABEL, approved: !['applied', 'pending'].includes(h.company.status),
         copy: { title: c.title, sub: c.sub, detailsTitle: c.detailsTitle, docsTitle: c.docsTitle, docsText: c.docsText, docsEmpty: c.docsEmpty, docsClosed: c.docsClosed, bankTitle: c.bankTitle, bank: c.bank(bank),
-          bankClosed: c.bankClosed, bankNote: c.bankNote, agreementTitle: c.agreementTitle, agreementSigned: c.agreementSigned, agreementText: c.agreementText, agreementButton: c.agreementButton } });
+          bankClosed: c.bankClosed, bankNote: c.bankNote, agreementTitle: c.agreementTitle, agreementSigned: c.agreementSigned, agreementText: c.agreementText, agreementButton: c.agreementButton, ...againWords(h),
+          payTitle: c.payTitle, paySoFar: h.pay_terms && h.pay_terms.done !== null ? c.paySoFar(h.pay_terms.done, h.pay_terms.days) : null } });
     }
     case 'POST /crew/profile': { await call('sub_profile_save', readProfile(ctx.body)); return ok(COPY.account.saved); }
     case 'POST /crew/documents/file': {

@@ -20,6 +20,8 @@ import { AdminReplyChannels } from '../screens/admin/AdminReplyChannels';
 import { AdminLens } from '../screens/admin/AdminLens';
 import { AdminAcademy } from '../screens/admin/AdminAcademy';
 import { AdminDeck } from '../screens/admin/AdminDeck';
+import { AdminAgreements } from '../screens/admin/AdminAgreements';
+import { AdminOutreach } from '../screens/admin/AdminOutreach';
 import { AdminInvestors } from '../screens/admin/AdminInvestors';
 
 // The Admin slice (site: /admin/**): the Admin pages for a staff member signed in as Admin (the staff slice's sign-in),
@@ -48,12 +50,14 @@ export const slice: Slice = {
     AdminLens: { title: 'Lens', Component: () => <AdminLens /> },
     AdminAcademy: { title: 'Academy setup', Component: () => <AdminAcademy /> },
     AdminDeck: { title: 'Investor deck', Component: () => <AdminDeck /> },
+    AdminAgreements: { title: 'Agreements', Component: ({ params }) => <AdminAgreements params={params} /> },
+    AdminOutreach: { title: 'Write to new crew companies', Component: () => <AdminOutreach /> },
     AdminInvestors: { title: 'Investors', Component: () => <AdminInvestors /> }
   },
   links: {
     '/admin': 'AdminHome', '/admin/jobs': 'AdminJobs', '/admin/jobs/:id': 'AdminJob', '/admin/quotes': 'StaffQuotes', '/admin/customers': 'AdminCustomers', '/admin/merge': 'AdminMerge',
     '/admin/financials': 'AdminFinancials', '/admin/fleets': 'AdminFleets', '/admin/invoices': 'AdminInvoices', '/admin/services': 'AdminServices',
-    '/admin/audit': 'AdminAudit', '/admin/logs': 'AdminLogs', '/admin/payouts': 'AdminPayouts', '/admin/settings': 'AdminSettings', '/admin/sites': 'AdminSites',
+    '/admin/audit': 'AdminAudit', '/admin/logs': 'AdminLogs', '/admin/payouts': 'AdminPayouts', '/admin/settings': 'AdminSettings', '/admin/sites': 'AdminSites', '/admin/agreements': 'AdminAgreements',
     '/admin/staff-access': 'AdminStaffAccess', '/admin/self-healing': 'AdminSelfHealing', '/admin/reply-channels': 'AdminReplyChannels', '/admin/files': 'AdminFiles', '/admin/lens': 'AdminLens', '/admin/agents': 'StaffAgents', '/admin/academy': 'AdminAcademy', '/admin/deck': 'AdminDeck', '/admin/investors': 'AdminInvestors'
   }
 };

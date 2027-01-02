@@ -118,6 +118,8 @@ export const COPY = {
     bankClosed: 'This opens once your application is approved.',
     bankDone: 'Saved. We check it with you before payouts use it.',
     bankNote: 'We keep the number encrypted and show only the last four digits. A new account is checked again before it is used.',
+    payTitle: 'What you are paid',
+    paySoFar: (n: number, days: number) => `You finished ${n} job${n === 1 ? '' : 's'} in the last ${days} days.`,
     agreementTitle: 'Subcontractor agreement',
     agreementSigned: 'Signed. A copy is kept with your account.',
     agreementText: 'Read and sign the agreement online. It is made out to your legal business name, so save your details first.',

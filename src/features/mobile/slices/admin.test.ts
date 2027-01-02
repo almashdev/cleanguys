@@ -170,3 +170,24 @@ describe('door actions and money', () => {
     expect((await call('/admin/investors/version', { id: 'bad' })).status).toBe(404);
   });
 });
+
+describe('agreements and writing to new companies', () => {
+  it('sends the text of an agreement untouched, and the tick and the read mark with a publish', async () => {
+    db.door.mockResolvedValue({ ok: true });
+    await call('/admin/act', { name: 'saveAgreement', params: { kind: 'subcontractor', title: 'Terms', body: '  # Terms\n\nLine. \n', seen: 's1' } });
+    expect(db.door).toHaveBeenCalledWith(ADMIN, 'admin_do', 'agreement_draft_save', { kind: 'subcontractor', title: 'Terms', body: '  # Terms\n\nLine. \n', seen: 's1' });
+    await call('/admin/act', { name: 'publishAgreement', params: { kind: 'subcontractor', seen: 's1', read: true } });
+    expect(db.door).toHaveBeenCalledWith(ADMIN, 'admin_do', 'agreement_publish', { kind: 'subcontractor', seen: 's1', read: true });
+  });
+  it('shows the draft filled in with the examples', async () => {
+    db.door.mockResolvedValue({ list: [], again: null, one: { kind: 'k', name: 'K', about: 'About.', fields: [{ key: 'company', label: 'Company', example: 'North Crew' }], draft: { title: 'T', body: '# T\n\nWith {{company}}.', by: null, at: '', seen: 's' }, versions: [] } });
+    const d = (await call('/admin/read', { name: 'agreements', params: { kind: 'bad kind' } })).json.data as { one: { preview: Array<{ text: string }> } };
+    expect(db.door).toHaveBeenCalledWith(ADMIN, 'admin_read', 'agreements', { kind: '' });
+    expect(d.one.preview.map((b) => b.text)).toEqual(['T', 'With North Crew.']);
+  });
+  it('approves one message with the text the Admin read, and nothing else', async () => {
+    db.door.mockResolvedValue({ ok: true });
+    await call('/admin/act', { name: 'outreachApprove', params: { id: JOB, seen: 'abc', all: true } });
+    expect(db.door).toHaveBeenCalledWith(ADMIN, 'admin_do', 'outreach_approve', { id: JOB, seen: 'abc' });
+  });
+});

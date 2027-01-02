@@ -52,6 +52,9 @@ export interface SubHome {
   today: SubDayJob[]; upcoming: SubJobRow[];
   /** Announced changes of the terms, with their words (0219). */
   terms: Array<{ title: string; detail: string; from: string }>;
+  /** Its own pay terms in words (0260), null while the standard ones count; a new agreement to sign (0262). */
+  pay_terms: { words: string[]; since: string; done: number | null; days: number } | null;
+  sign_again: { what: string; due: string; late: boolean } | null;
   notices: Array<{ id: number; title: string; url: string; at: string; read: boolean }>; unread: number;
   options: { services: Array<{ slug: string; name: string }>; areas: Array<{ slug: string; name: string }> };
 }
