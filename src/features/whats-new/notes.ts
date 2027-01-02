@@ -2,6 +2,16 @@ import type { ReleaseNote } from '@almash/kit/whatsnew';
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the release name is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
+  { release: 'p2027-01-03-finish', date: '2027-01-03', summary: 'Calls by appointment, invoices to anyone, company statements, and more you can put right yourself.',
+    items: [
+      'Sales: a lead says when it is open to you and until when it is yours. You see who is answering a person now, and Give it back frees a lead.',
+      'Sales and Dispatch: once an Admin sets Call hours on Schedule, a lead or a company that is joining can book a call with you. Crew companies handed over by a finder are under Crew companies to call.',
+      'Dispatch: book over a clash with a reason. Put a step of the day right, and nobody is told unless you tick it. A job still open in the evening gives you a To do.',
+      'Finance: write an invoice to any person or company, bill repeat visits, approve the monthly statement of each crew company, book receipts and money owed back, and split a payment.',
+      'Finance: phone numbers are covered. Press Show number or Call.',
+      'Everybody: send a receipt on Expenses, or take its picture in the app. You get a digest in the evening and on Friday; turn each off on Alerts.',
+      'Admin: see an account as the client or the company sees it, merge two accounts of one person, change the text of agreements, set what each company is paid, invite new companies, and see which old files would be deleted. What sends, charges or deletes by itself starts switched off in Settings.'
+    ] },
   { release: 'p2027-01-02-inbox', date: '2027-01-02', summary: 'One inbox: every chat, text, email and form of a person in one conversation.',
     items: [
       'Inbox takes the place of Messages. Who waits longest comes first, and your answer goes out by chat, text or email from the same page.',
