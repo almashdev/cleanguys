@@ -70,7 +70,7 @@ export default async function StaffHome() {
                 <li key={t.id} className="today-row">
                   <div className="today-row__main">
                     {t.url ? <Link href={t.url} className="today-row__open"><Numbers text={t.title} /></Link> : <span className="font-semibold"><Numbers text={t.title} /></span>}
-                    <p className="text-sm text-slate-700">{t.detail}{t.due_at ? ` · due ${when(t.due_at)}` : ''}{t.overdue ? ' · overdue' : ''}</p>
+                    <p className="text-sm text-slate-700">{[t.detail, t.due_at ? `due ${when(t.due_at)}` : '', t.overdue ? 'overdue' : ''].filter(Boolean).join(' · ')}</p>
                   </div>
                   <div className="today-row__acts"><ActionForm action={closeTodo} label="Done" tone="quiet" hidden={{ id: t.id }} /></div>
                 </li>
