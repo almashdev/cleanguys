@@ -7,6 +7,7 @@ import { env } from '@/lib/env';
 import { door, server, type DoorCall } from '@/lib/db';
 import type { DoorNames } from '@/lib/db/types';
 import { hubAsk, hubData, ROLE_MAP, ROLES, type Role } from '@/server/session';
+import { mayOpenFile } from '@/server/staff-files';
 import { newToken, storeFile, tokenHash } from '@/server/sub';
 import { giveBackGiftCard } from '@/server/gift-refund';
 import { sendRefund } from '@/server/refund';
@@ -575,10 +576,9 @@ async function callLead(me: AppStaff, raw: unknown): Promise<Response> {
 }
 
 /** A private staff file (photos, evidence, company documents), the same keys the site's /staff/files serves. */
-const FILE = /^(sub-docs|job-photos|quote-photos|site-logos|evidence)\/[a-z0-9/-]+\.(jpg|png|pdf)$/;
-async function file(raw: unknown): Promise<Response> {
+async function file(me: { role: Role }, raw: unknown): Promise<Response> {
   const key = v(obj(raw), 'key', 200);
-  if (!FILE.test(key)) return fail('That file was not found.', 'not_found', 404);
+  if (!mayOpenFile(me.role, key)) return fail('That file was not found.', 'not_found', 404);
   const f = await documents().get(key);
   if (!f) return fail((await wentOnTime(key)) ? GONE : 'That file was not found.', 'not_found', 404);
   return done({ type: f.contentType, data: Buffer.from(f.body as Uint8Array).toString('base64') });
@@ -643,7 +643,7 @@ export const mobileModule: MobileModule = {
     if (route === R.expenseFile) return staffDoor(ctx, (me) => expenseFile(me, v(obj(body), 'name', 40), obj(body).params));
     if (route === R.paper) return staffDoor(ctx, (me) => paper(me, body));
     if (route === R.call) return staffDoor(ctx, (me) => callLead(me, body));
-    if (route === R.file) return staffDoor(ctx, () => file(body));
+    if (route === R.file) return staffDoor(ctx, (me) => file(me, body));
     return fail('Not found.', 'not_found', 404);
   }
 };

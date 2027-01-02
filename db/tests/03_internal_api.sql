@@ -36,10 +36,34 @@ select public.server('staff_revoke', jsonb_build_object('sid', 'sid-1'));
 select test.eq('a revoked session reads as revoked', public.server('session_state', jsonb_build_object('sid', 'sid-1', 'staff_id', test.id('staff:hub'))) ->> 'revoked', 'true');
 select public.server('staff_sync', jsonb_build_object('staff_id', test.id('staff:hub'), 'email', 'hub-person@example.test', 'role', 'sales', 'status', 'ended'));
 select test.eq('an ended person is not active at once', public.server('session_state', jsonb_build_object('sid', 'sid-2', 'staff_id', test.id('staff:hub'))) ->> 'active', 'false');
+select public.server('staff_sync', jsonb_build_object('staff_id', test.id('staff:hub'), 'email', 'hub-person@example.test', 'name', 'Hub Person', 'role', 'sales', 'status', 'active'));
+select public.server('staff_revoke', jsonb_build_object('staff_id', test.id('staff:hub')));
+select test.eq('a revoke by person ends every session from before, and leaves them staff', (select (x ->> 'revoked') || (x ->> 'active') from public.server('session_state', jsonb_build_object('sid', 'sid-3', 'staff_id', test.id('staff:hub'), 'since', extract(epoch from now())::bigint - 60)) x), 'truetrue');
+-- the message as the hub sends it, with mv (0278)
+create function pg_temp.hub_says(p jsonb) returns text language sql as $$
+  select public.server('staff_sync', jsonb_build_object('staff_id', test.id('staff:hub'), 'email', 'hub-person@example.test', 'name', 'Hub Person', 'role', 'sales', 'mv', 4, 'status', 'active') || p) ->> 'ok' $$;
+create function pg_temp.hub_is() returns text language sql as $$ select concat_ws(' ', role, active::text, email, hub_mv, owner::text) from app.staff where id = test.id('staff:hub') $$;
+update app.staff set owner = true where id = test.id('staff:hub');
+select pg_temp.hub_says('{}'), pg_temp.hub_says('{"status":"ended","mv":3}');
+select test.eq('the message before the last one changes nothing', pg_temp.hub_is(), 'sales true hub-person@example.test 4 true');
+select pg_temp.hub_says('{"status":"ended","mv":5,"email":"other@example.test","role":"finance"}');
+select test.eq('an end changes that only, not the email', pg_temp.hub_is(), 'sales false hub-person@example.test 5 true');
+select pg_temp.hub_says(jsonb_build_object('status', 'ended', 'staff_id', test.id('staff:hub-new')));
+select test.ok('the end of somebody who was never here adds nobody', not exists (select 1 from app.staff where id = test.id('staff:hub-new')));
+select pg_temp.hub_says('{"mv":6}');
+update app.staff set owner = false where id = test.id('staff:hub');
+create function pg_temp.since(p interval) returns text language sql as $$ select public.server('session_state', jsonb_build_object('sid', 'sid-4', 'staff_id', test.id('staff:hub'), 'since', extract(epoch from now() - p)::bigint)) ->> 'revoked' $$;
+delete from app.revoked_sessions where staff_id = test.id('staff:hub');
+select public.server('staff_revoke', jsonb_build_object('staff_id', test.id('staff:hub'), 'before', now() - interval '1 hour'));
+select test.eq('a new authenticator ends the sessions from before it only', pg_temp.since('2 hours') || pg_temp.since('10 minutes'), 'truefalse');
 -- actions: once per idempotency key
 select public.server('staff_sync', jsonb_build_object('staff_id', test.id('staff:act'), 'email', 'act@example.test', 'name', 'Act Or', 'role', 'sales'));
 select test.eq('todo.close closes the To-do', public.server('api_action', jsonb_build_object('idempotency_key', 'k-1', 'staff_id', test.id('staff:act'), 'action', 'todo.close',
   'target', jsonb_build_object('kind', 'todo', 'id', (select id from app.todo where done_at is null order by created_at limit 1)))) ->> 'status', 'done');
 select test.eq('the same key answers the same and does nothing more', public.server('api_action', jsonb_build_object('idempotency_key', 'k-1', 'staff_id', test.id('staff:act'), 'action', 'todo.close',
   'target', jsonb_build_object('kind', 'todo', 'id', (select id from app.todo order by created_at limit 1)))) ->> 'status', 'done');
+update app.staff set suspended_at = now() where id = test.id('staff:act');
+select test.throws('a person whose access is paused does nothing from the hub, as at the door', format($$select public.server('api_action', '{"idempotency_key":"k-3","staff_id":"%s","action":"todo.close","target":{"id":"%s"}}')$$, test.id('staff:act'), test.id('job:api')), 'do not have access');
+select test.throws('nor reads bug reports', $$select app.bug_reports_read(test.id('staff:act'))$$, 'Bug reports are for staff');
+update app.staff set suspended_at = null where id = test.id('staff:act');
 select test.throws('an unknown action is refused', format($$select public.server('api_action', '{"idempotency_key":"k-2","staff_id":"%s","action":"order.delete","target":{"id":"%s"}}')$$, test.id('staff:act'), test.id('job:api')), 'not available');

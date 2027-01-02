@@ -47,9 +47,9 @@ export async function hubAsk<T>(path: string, body: unknown): Promise<{ ok: true
   return { ok: false, status: res.status, code: typeof j?.error?.code === 'string' ? j.error.code : '' };
 }
 
-export interface Staff { id: string; aal: string; role: Role; sid: string; session: StaffSession; grace: boolean; suspended: boolean }
+export interface Staff { id: string; aal: string; role: Role; sid: string; session: StaffSession; grace: boolean }
 
-async function read(): Promise<Staff | null> {
+async function read(): Promise<(Staff & { suspended: boolean }) | null> {
   const jar = await cookies();
   const s = await open(jar.get(staffCookie())?.value, env.sessionSecret());
   if (!s) return null;
@@ -76,11 +76,13 @@ async function read(): Promise<Staff | null> {
   }
   return { id: session.staff_id, aal: session.aal, role: state.role as Role, sid: session.sid, session, grace, suspended: state.suspended === true };
 }
-/** The signed-in staff member, or null. One read per request. */
-export const staff = cache(read);
+/** The session as it is, for the restore page and the way to it: everything else reads staff(). One read per request. */
+export const readSession = cache(read);
+/** The signed-in staff member, or null: a person whose access is paused is nobody here. */
+export const staff = async (): Promise<Staff | null> => { const s = await readSession(); return s && !s.suspended ? s : null; };
 
 export async function requireStaff(next = '/staff'): Promise<Staff> {
-  const s = await staff();
+  const s = await readSession();
   if (!s) redirect(`/sign-in?next=${encodeURIComponent(next)}`);
   // suspended after days without the portal: only the restore page opens (the door refuses them too)
   if (s.suspended) redirect('/staff-restore');

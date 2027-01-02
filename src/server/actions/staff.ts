@@ -5,7 +5,7 @@ import { socialDecideInput } from '@almash/kit/social/model';
 import { door, Refusal, showable, type DoorCall } from '@/lib/db';
 import type { DoorNames } from '@/lib/db/types';
 import { declinedWords } from '@/features/client/labels';
-import { staff } from '@/server/session';
+import { readSession, staff } from '@/server/session';
 import { redirect } from 'next/navigation';
 import { requestHubCall } from '@almash/kit/comms';
 import { greetingForm } from '@almash/kit/greetings/model';
@@ -328,7 +328,7 @@ export async function restoreStaff(_: ActionState, f: FormData) { return act('ad
 /** The suspended person's own request (the door is closed to them: the id comes from their signed session). */
 export async function askRestore(prev: ActionState, f: FormData): Promise<ActionState> {
   void prev; void f;
-  const s = await staff();
+  const s = await readSession();
   if (!s) return { ok: false, message: 'Your session has ended. Sign in again.' };
   try { await server('staff_restore_request', { staff_id: s.id, ask: true }); } catch (e) { return { ok: false, message: showable(e) }; }
   revalidatePath('/staff-restore');

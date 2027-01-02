@@ -6,7 +6,7 @@ export const dynamic = 'force-dynamic';
 const H = { 'cache-control': 'private, no-store' };
 export async function POST(req: Request) {
   const me = await staff();
-  if (!me || me.suspended) return Response.json({ ok: false, error: 'Sign in again.' }, { status: 401, headers: H });
+  if (!me) return Response.json({ ok: false, error: 'Sign in again.' }, { status: 401, headers: H });
   const raw = await req.text();
   let body: unknown = null;
   try { body = raw.length <= 90_000 ? JSON.parse(raw) : null; } catch { /* refused below */ }
