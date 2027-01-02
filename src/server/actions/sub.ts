@@ -6,6 +6,7 @@ import { isHuman } from '@/server/human';
 import { env } from '@/lib/env';
 import { Refusal, server, showable } from '@/lib/db';
 import { bankParams, buyPlanWith, changePlanWith, checkDomainWith, colourRefusal, startAgreement } from '@/features/subs/glue';
+import { choicesFromForm, CREW_NOTICE_COPY } from '@/features/notices/choices';
 import { COPY } from '@/features/subs/copy';
 import { rateKey } from '@/server/request';
 import { thisDevice } from '@/server/sign-in-device';
@@ -33,6 +34,9 @@ async function forCompany(f: FormData, place: string, save: (company: string) =>
   catch (e) { if (e instanceof Refusal) return { ok: false, message: e.message }; throw e; }
 }
 
+/** What we send you (0240): every kind in one save. */
+export async function saveSubNotices(_: SubState, f: FormData): Promise<SubState> { return run('crew_notices_save', { choices: choicesFromForm(f) }, CREW_NOTICE_COPY.saved, ['/subcontractor/onboarding']); }
+
 // ------------------------------------------------------------------ the public application
 export async function applySub(_: SubState, f: FormData): Promise<SubState> {
   if (str(f, 'company_website')) return { ok: true, message: 'Thanks. We got your application.' };
@@ -52,7 +56,7 @@ function utmOf(raw: string): Record<string, string> {
   try { const o = JSON.parse(raw || '{}') as Record<string, unknown>; return Object.fromEntries(['utm_source', 'utm_medium', 'utm_campaign'].filter((k) => typeof o[k] === 'string').map((k) => [k, String(o[k]).slice(0, 80)])); } catch { return {}; }
 }
 /** What a referral from Sales already knows about the applicant (good once, for 30 days). */
-export async function referralPrefill(token: string): Promise<{ contact: string | null; email: string | null; phone: string | null; service: string | null; area: string | null } | null> {
+export async function referralPrefill(token: string): Promise<{ contact: string | null; email: string | null; phone: string | null; service: string | null; area: string | null; company?: string | null } | null> {
   if (!/^[0-9a-f-]{36}$/.test(token)) return null;
   return server('sub_referral_prefill', { token });
 }

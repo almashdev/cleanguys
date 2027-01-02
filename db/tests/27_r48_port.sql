@@ -4,7 +4,7 @@ select test.suite('27 r48 port');
 \ir _jobs.psql
 create temp table pk as select pg_temp.company('r48a') as c1;
 create temp table pj as select pg_temp.booked('r48.a@example.test', 20) as a, pg_temp.booked('r48.b@example.test', 21) as b;
-select pg_temp.d('jd', 'staff_do', 'job_schedule', jsonb_build_object('id', a, 'fleet_id', (select c1 from pk), 'date', (now() at time zone 'America/Toronto')::date + 20, 'force', true)) from pj;
+select pg_temp.d('jd', 'staff_do', 'job_schedule', jsonb_build_object('id', a, 'fleet_id', (select c1 from pk), 'date', (now() at time zone 'America/Toronto')::date + 20, 'force', true, 'force_reason', 'Agreed with the crew')) from pj;
 
 -- ---------------------------------------------------------------- fees need their evidence
 select test.throws('a fee has a kind', format($$select pg_temp.d('jd', 'staff_do', 'job_fee_add', '{"job_id":"%s","kind":"parking"}')$$, (select a from pj)), 'Choose the fee');

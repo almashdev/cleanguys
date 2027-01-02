@@ -46,7 +46,4 @@ export const catalogue = cache(async (): Promise<Catalogue> => {
 /** "From $150" by service, or nothing while the database cannot be read: a page never waits for a price. */
 export const servicePrices = cache(async (): Promise<Record<string, string>> => (process.env.NEXT_PHASE === 'phase-production-build' || !process.env.DATABASE_URL ? {} : fromPrices((await catalogue().catch(() => null))?.kinds)));
 
-export const phoneDisplay = (e164: string): string => {
-  const d = e164.replace(/\D/g, '').replace(/^1(?=\d{10}$)/, '');
-  return d.length === 10 ? `(${d.slice(0, 3)}) ${d.slice(3, 6)}-${d.slice(6)}` : e164;
-};
+export { phoneText as phoneDisplay } from '@/lib/phone';

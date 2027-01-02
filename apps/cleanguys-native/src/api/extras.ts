@@ -12,7 +12,7 @@ export function extrasApi(call: Api['call']) {
     // opening a conversation is the checked route (the phone check); every later call carries its token
     chat: (body: Record<string, unknown>): Promise<Answer<Poll>> => call<Poll>('public', 'POST', body.action === 'open' ? '/chat/open' : '/chat', body),
     cookieChoice: (vid: string, choice: 'analytics' | 'essential') => call<{ ok: boolean }>('public', 'POST', '/public/cookie-choice', { vid, choice }),
-    referral: (from: string) => call<{ contact: string | null; email: string | null; phone: string | null; service: string | null; area: string | null } | null>('public', 'GET', `/public/referral/${encodeURIComponent(from)}`),
+    referral: (from: string) => call<{ contact: string | null; email: string | null; phone: string | null; service: string | null; area: string | null; company?: string | null } | null>('public', 'GET', `/public/referral/${encodeURIComponent(from)}`),
     guideState: (as: 'client' | 'staff') => call<GuideState>(as, 'GET', as === 'client' ? '/guide-me?as=client' : '/guide-me'),
     guideDo: (as: 'client' | 'staff', body: Record<string, unknown>) => call<{ ok?: boolean; id?: string }>(as, 'POST', as === 'client' ? '/guide-me?as=client' : '/guide-me', body)
   };

@@ -3,6 +3,7 @@ import { AppleRelayNote } from '@almash/kit/forms/relay-note';
 import { ClientForm } from '@/features/client/ClientForm';
 import { field, labelCls } from '@/features/client/fields';
 import { partnerRequest } from '@/server/actions/partner';
+import { AddressInput } from '@/features/forms/AddressInput';
 import { Turnstile } from '@/features/forms/Turnstile';
 
 export function RequestForm({ services, chosen }: { services: Array<{ slug: string; name: string }>; chosen?: string }) {
@@ -15,7 +16,7 @@ export function RequestForm({ services, chosen }: { services: Array<{ slug: stri
         <AppleRelayNote inputId="pr-email" className="text-sm" />
         <label className={labelCls}>Phone (optional)<input name="phone" type="tel" autoComplete="tel" className={field} /></label>
         <label className={labelCls}>Preferred date (optional)<input name="preferred_date" type="date" className={field} /></label>
-        <label className={`${labelCls} sm:col-span-2`}>Property address<input name="address" required maxLength={200} autoComplete="street-address" className={field} /></label>
+        <label className={`${labelCls} sm:col-span-2`}>Property address<AddressInput label="Property address" required maxLength={200} className={field} /></label>
         <label className={labelCls}>City<input name="city" maxLength={80} autoComplete="address-level2" className={field} /></label>
         <label className={labelCls}>Postal code<input name="postal" maxLength={10} autoComplete="postal-code" className={field} /></label>
       </div>

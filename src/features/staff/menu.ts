@@ -6,6 +6,8 @@ const A = ['admin'] as const;
 const SELL = ['admin', 'sales'] as const;
 const DESK = ['admin', 'sales', 'dispatch'] as const;
 const ALL = ['admin', 'sales', 'dispatch', 'finance'] as const;
+/** Live chat is for the people who answer clients (0067): the page, its address and the app ask this. */
+export const mayChat = (role: string): boolean => (DESK as readonly string[]).includes(role);
 const RUN = ['admin', 'dispatch'] as const;
 const MONEY = ['admin', 'finance'] as const;
 
@@ -15,6 +17,7 @@ export const STAFF_MENU: readonly MenuGroup[] = [
     { href: '/staff/todos', label: 'To do' },
     { href: '/staff/alerts', label: 'Alerts' },
     { href: '/staff/agents', label: 'Agents' },
+    { href: '/staff/inbox', label: 'Inbox', roles: ALL },
     { href: '/staff/unanswered', label: 'Unanswered', roles: DESK },
     { href: '/staff/live', label: 'Live' },
     { href: '/staff/search', label: 'Search', roles: ALL }
@@ -22,12 +25,12 @@ export const STAFF_MENU: readonly MenuGroup[] = [
   { title: 'Clients', items: [
     { href: '/staff/leads', label: 'Leads', roles: SELL },
     { href: '/staff/quotes', label: 'Quotes', roles: SELL },
-    { href: '/staff/messages', label: 'Messages', roles: DESK },
     { href: '/staff/chat', label: 'Live chat', roles: DESK },
     { href: '/staff/visitors', label: 'Visitors', roles: SELL },
     { href: '/staff/reviews', label: 'Reviews', roles: DESK },
     { href: '/staff/documents', label: 'Documents to sign', roles: ALL },
-    { href: '/admin/customers', label: 'Clients', roles: A }
+    { href: '/admin/customers', label: 'Clients', roles: A },
+    { href: '/admin/merge', label: 'Merge accounts', roles: A }
   ] },
   { title: 'Jobs', items: [
     { href: '/staff/jobs', label: 'Jobs', roles: ALL },
@@ -39,14 +42,17 @@ export const STAFF_MENU: readonly MenuGroup[] = [
   ] },
   { title: 'Money', items: [
     { href: '/staff/payments', label: 'Payments', roles: MONEY },
+    { href: '/staff/invoices', label: 'Invoices to anyone', roles: MONEY },
     { href: '/staff/payouts', label: 'Payouts', roles: MONEY },
+    { href: '/staff/statements', label: 'Company statements', roles: MONEY },
+    { href: '/staff/expenses', label: 'Expenses' },
     { href: '/admin/payouts', label: 'Payouts to banks', roles: A },
     { href: '/staff/approvals', label: 'Approvals', roles: MONEY },
     { href: '/staff/accounting', label: 'Accounting', roles: MONEY },
     { href: '/staff/tips', label: 'Tips' },
     { href: '/staff/disputes', label: 'Disputes', roles: MONEY },
     { href: '/staff/gift-cards', label: 'Gift cards', roles: ['admin', 'finance', 'sales'] },
-    { href: '/admin/invoices', label: 'Invoices', roles: A },
+    { href: '/admin/invoices', label: 'All invoices', roles: A },
     { href: '/admin/financials', label: 'Financials', roles: A }
   ] },
   { title: 'Growth', items: [
@@ -55,6 +61,7 @@ export const STAFF_MENU: readonly MenuGroup[] = [
     { href: '/staff/listings', label: 'Listings', roles: DESK },
     { href: '/staff/social', label: 'Social plan', roles: SELL },
     { href: '/staff/referrals', label: 'Referral partners', roles: ['admin', 'finance', 'sales'] },
+    { href: '/staff/crew-leads', label: 'Crew companies to call', roles: DESK },
     { href: '/staff/promos', label: 'Promo codes', roles: A },
     { href: '/staff/games', label: 'Prize games', roles: SELL },
     { href: '/admin/sites', label: 'Partner sites', roles: A }
@@ -63,10 +70,12 @@ export const STAFF_MENU: readonly MenuGroup[] = [
     { href: '/admin', label: 'Jobs and money', roles: A },
     { href: '/admin/jobs', label: 'Job records', roles: A },
     { href: '/admin/services', label: 'Services', roles: A },
+    { href: '/admin/agreements', label: 'Agreements', roles: A },
     { href: '/admin/fleets', label: 'Old crew list', roles: A },
     { href: '/admin/settings', label: 'Settings', roles: A },
     { href: '/admin/staff-access', label: 'Staff access', roles: A },
     { href: '/staff/company-documents', label: 'Company documents', roles: A },
+    { href: '/admin/files', label: 'Files kept', roles: A },
     { href: '/admin/investors', label: 'Investors', roles: A },
     { href: '/admin/deck', label: 'Investor deck', roles: A }
   ] },

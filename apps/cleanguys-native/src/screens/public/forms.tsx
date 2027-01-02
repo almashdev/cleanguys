@@ -10,6 +10,7 @@ import { api } from '../../session';
 import { cl, useLoad } from '../client/parts';
 import { QuoteSteps } from '../quote/QuoteSteps';
 import { extrasApi } from '../../api/extras';
+import { AddressField } from '../../ui/address';
 import { useUnsentForm } from '@almash/kit/leads/app';
 import { unsent } from '../../unsent';
 import { APPLE_RELAY_NOTE, isAppleRelay } from '@almash/kit/forms/apple-relay';
@@ -111,7 +112,7 @@ function ApplyForm({ spec }: { spec: Extract<FormSpec, { kind: 'apply' }> }) {
     let live = true;
     extrasApi(api.call).referral(track.from).then((r) => {
       const d = r.ok ? r.data : null; if (!live || !d) return;
-      setV((x) => ({ ...x, contact: x.contact || d.contact || '', email: x.email || d.email || '', phone: x.phone || d.phone || '' }));
+      setV((x) => ({ ...x, company: x.company || d.company || '', contact: x.contact || d.contact || '', email: x.email || d.email || '', phone: x.phone || d.phone || '' }));
       if (d.service && spec.services.some((o) => o.slug === d.service)) setSvc((l) => (l.includes(d.service!) ? l : [...l, d.service!]));
       if (d.area && spec.areas.some((o) => o.slug === d.area)) setAreas((l) => (l.includes(d.area!) ? l : [...l, d.area!]));
     }).catch(() => undefined);
@@ -155,7 +156,7 @@ function PartnerForm({ spec }: { spec: Extract<FormSpec, { kind: 'partner' }> })
       <RelayNote email={v.email} />
       <Field label="Phone (optional)" value={v.phone} onChangeText={set('phone')} keyboardType="phone-pad" autoComplete="tel" textContentType="telephoneNumber" />
       <DatePick label="Preferred date (optional)" value={v.date} onPick={set('date')} />
-      <Field label="Property address" value={v.address} onChangeText={set('address')} autoComplete="street-address" textContentType="streetAddressLine1" />
+      <AddressField label="Property address" value={v.address} onChange={set('address')} onPick={(x) => { set('address')(x.line); if (x.city) set('city')(x.city); if (x.postal) set('postal')(x.postal); }} />
       <Field label="City" value={v.city} onChangeText={set('city')} textContentType="addressCity" />
       <Field label="Postal code" value={v.postal} onChangeText={set('postal')} autoCapitalize="characters" textContentType="postalCode" />
       <Field label="Anything we should know (optional)" value={v.notes} onChangeText={set('notes')} multiline maxLength={2000} />

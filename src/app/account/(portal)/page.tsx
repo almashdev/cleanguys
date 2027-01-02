@@ -8,7 +8,7 @@ import { Card, Empty, PageTitle } from '@/features/staff/ui';
 import { dateTo, slot } from '@/lib/clock';
 import { server } from '@/lib/db';
 import { dollars, longDay } from '@/lib/money';
-import { setRepeat } from '@/server/actions/client';
+import { cardOff, setRepeat } from '@/server/actions/client';
 import { OwedList } from '@almash/kit/payments/OwedList';
 import { OWED_LOOK } from '@/features/pay/owed';
 import { owedList } from '@/server/owed';
@@ -63,7 +63,8 @@ export default async function AccountHome({ searchParams }: { searchParams: Prom
         {jobs.length > 1 ? <Card title="Also booked"><ul className={rows}>{jobs.slice(1).map((j) => <LinkRow key={j.id} href={`/account/jobs/${j.id}`} guide="client-job-open" title={j.service} under={`Job ${j.job_number}, ${j.date ? longDay(j.date) : j.preferred_date ? `asked for ${longDay(j.preferred_date)}` : 'date to be confirmed'}`} right={JOB_STATUS[j.status] ?? j.status} />)}</ul></Card> : null}
         {a.series?.length ? <Card title="Repeat visits">
           <ul className="space-y-5">{a.series.map((s) => <li key={s.id}><p className="text-sm text-slate-900"><span className="font-semibold">{s.service}</span> every {s.every_weeks === 1 ? 'week' : `${s.every_weeks} weeks`}, {dollars(s.total_cents)} a visit with HST. {s.status === 'active' ? `Next visit ${longDay(s.next_on)}.` : 'Paused.'}{s.until_on ? ` Until ${longDay(s.until_on)}.` : ''}</p>
-            <div className="mt-2 flex flex-wrap gap-2">{s.status === 'active' ? <ClientForm action={setRepeat} label="Pause the visits" tone="quiet" hidden={{ id: s.id, status: 'paused' }} /> : <ClientForm action={setRepeat} label="Start the visits again" tone="quiet" hidden={{ id: s.id, status: 'active' }} />}
+            {s.billing && s.billing.status === 'active' ? <p className="mt-1 text-sm text-slate-900" data-testid="repeat-billing">{s.billing.bill === 'month' ? `One invoice a month${s.billing.next_on ? `, next ${longDay(s.billing.next_on)}` : ''}.` : 'An invoice comes after each visit.'}{s.billing.card ? ` Your ${s.billing.card.brand ?? 'card'} ending ${s.billing.card.last4 ?? ''} pays it on the due day.` : ''}</p> : null}
+            <div className="mt-2 flex flex-wrap gap-2">{s.billing?.card ? <ClientForm action={cardOff} label="Take my card off" tone="quiet" hidden={{ id: s.billing.card.id }} /> : null}{s.status === 'active' ? <ClientForm action={setRepeat} label="Pause the visits" tone="quiet" hidden={{ id: s.id, status: 'paused' }} /> : <ClientForm action={setRepeat} label="Start the visits again" tone="quiet" hidden={{ id: s.id, status: 'active' }} />}
               <ClientForm action={setRepeat} label="Stop the visits" tone="quiet" hidden={{ id: s.id, status: 'ended' }} /></div></li>)}</ul></Card> : null}
         {r ? <Card title="Rewards"><div className="space-y-1 text-sm text-slate-900" data-testid="rewards"><p className="font-semibold">{tierLine(r)}</p>{more ? <p className="text-slate-700">{more}</p> : null}
           {r.codes.map((c) => <p key={c.code}>{c.label}: <strong>{c.code}</strong>, one use, until {longDay(c.ends_on)}</p>)}

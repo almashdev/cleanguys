@@ -5,7 +5,7 @@ select test.suite('25 tips');
 create temp table tk as select pg_temp.company('tip1') as c1;
 create function pg_temp.done(p_job uuid) returns void language plpgsql as $$
 begin
-  perform pg_temp.d('jd', 'staff_do', 'job_schedule', jsonb_build_object('id', p_job, 'fleet_id', (select c1 from tk), 'date', (now() at time zone 'America/Toronto')::date + 20, 'force', true));
+  perform pg_temp.d('jd', 'staff_do', 'job_schedule', jsonb_build_object('id', p_job, 'fleet_id', (select c1 from tk), 'date', (now() at time zone 'America/Toronto')::date + 20, 'force', true, 'force_reason', 'Agreed with the crew'));
   update public.cleanguys_jobs set status = 'completed', sub_done_at = now() where id = p_job;
 end $$;
 create temp table tj as select pg_temp.booked('tip.a@example.test', 20) as a, pg_temp.booked('tip.b@example.test', 20, true) as b, pg_temp.booked('tip.c@example.test', 20) as c;

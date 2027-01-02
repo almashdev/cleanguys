@@ -26,7 +26,7 @@ select test.throws('sales cannot read incidents', $$select pg_temp.d('js', 'staf
 select test.eq('the cancellation policy reads the live settings', public.server('cancel_policy') ->> 'free_hours', '48');
 
 -- 0065: the check-ins desk (job photos)
-select pg_temp.d('jd', 'staff_do', 'job_schedule', jsonb_build_object('id', (select a from pj), 'fleet_id', (select pg_temp.company('desk2')), 'date', (now() at time zone 'America/Toronto')::date, 'force', true));
+select pg_temp.d('jd', 'staff_do', 'job_schedule', jsonb_build_object('id', (select a from pj), 'fleet_id', (select pg_temp.company('desk2')), 'date', (now() at time zone 'America/Toronto')::date, 'force', true, 'force_reason', 'Agreed with the crew'));
 update public.cleanguys_jobs set status = 'completed' where id = (select a from pj);
 select test.eq('a finished job with no photos is listed with both photos missing', (select array_to_string(array(select jsonb_array_elements_text(r -> 'missing')), ',') from jsonb_array_elements(pg_temp.d('jd', 'staff_read', 'photo_checks')) r where r ->> 'job_id' = (select a from pj)::text), 'before,after');
 insert into public.cleanguys_job_photos (job_id, photo_type, storage_key) values ((select a from pj), 'before', 'k/b1'), ((select a from pj), 'after', 'k/a1');

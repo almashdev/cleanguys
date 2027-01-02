@@ -3,7 +3,8 @@ import { notFound } from 'next/navigation';
 import { ActionForm } from '@/features/staff/ActionForm';
 import { Card, Empty, PageTitle, Refused, Pill, when } from '@/features/staff/ui';
 import { door, Refusal } from '@/lib/db';
-import { addLeadNote, callLead, callResult, claimLead, declineRequest, draftQuote, sendFinishLink, addLeadAddress, emailLead, mergeLead, quoteLead, referLeadAsSub, setLeadStatus } from '@/server/actions/staff';
+import { Answering } from '@/features/staff/Answering';
+import { addLeadNote, callLead, callResult, claimLead, declineRequest, draftQuote, sendFinishLink, addLeadAddress, emailLead, mergeLead, quoteLead, referLeadAsSub, releaseLead, setLeadStatus, skipLeadCall } from '@/server/actions/staff';
 import { tagReferral } from '@/server/actions/referrals';
 import { LeadEmailBox } from '@almash/kit/ui/lead-email-box';
 import '@almash/kit/ui/lead-email.css';
@@ -13,12 +14,16 @@ import '@almash/kit/leads/leads.css';
 import { dateTo } from '@/lib/clock';
 import { dollars } from '@/lib/money';
 import { requireStaff } from '@/server/session';
+import { CallCard } from '@/features/meetings/StaffCalls';
+import type { CallsOf } from '@/features/meetings/model';
 import { RequestBits, type RequestInfo } from '@/features/quote/RequestBits';
 import { staffTierLine, type RewardStatus } from '@/features/client/rewards';
-import { phoneDisplay } from '@/server/facts';
+import { Phone } from '@/features/staff/Phone';
+import { covered } from '@/lib/phone';
 
 interface Detail {
-  rewards: RewardStatus | null; hot?: string | null; follow_up_at?: string | null; quote_services?: Array<{ slug: string; name: string }> | null;
+  meeting: CallsOf;
+  rewards: RewardStatus | null; text_follow?: string | null; hot?: string | null; follow_up_at?: string | null; quote_services?: Array<{ slug: string; name: string }> | null;
   id: string; created_at: string; status: string; form: string; name: string | null; email: string | null; phone: string | null; city: string | null; postal: string | null; service: string | null;
   source_detail: string | null; search_terms: string | null; landing: string | null; campaign: string | null; referred_by: string | null; merged_into: string | null;
   duplicate_of: { id: string; name: string | null; created_at: string; status: string } | null; repeats: Array<{ id: string; created_at: string; form: string }>;
@@ -28,6 +33,9 @@ interface Detail {
   todos: Array<{ id: string; title: string; due_at: string | null; done_at: string | null }>;
   history: Array<{ from: string | null; to: string; at: string; by: string | null }>;
   visits: Array<{ at: string; kind: string; path: string }>;
+  /** 0250: when it is open to this person, the waves, and until when the owner has it. 0251: what comes before the first email. */
+  opens_at: string | null; claim_until: string | null; waves: Array<{ name: string; wave: number; opens_at: string }> | null;
+  call_left: 'take' | 'call' | null; call_skipped: { why: string; by: string | null; at: string } | null;
 }
 const HOMES = [['house', 'House'], ['townhouse', 'Townhouse'], ['condo', 'Condo'], ['commercial', 'Commercial'], ['other', 'Other']] as const;
 const NEXT: Record<string, string[]> = { new: ['contacted', 'qualified', 'quoted', 'lost', 'spam'], contacted: ['qualified', 'quoted', 'won', 'lost'], qualified: ['quoted', 'won', 'lost'], quoted: ['won', 'lost'], lost: ['contacted'], spam: ['new'], won: [] };
@@ -58,8 +66,23 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
         <div className="min-w-0 space-y-6 lg:col-span-2">
           {/* density-allow: most cards show only at their own step of the lead */}
           <Card title="Next step" action={<Pill value={l.status} />}>
-            {l.owner_id ? <p className="mb-3 text-sm text-slate-700">Owner: {l.owner_name}</p> : <div className="mb-4"><ActionForm action={claimLead} label="Take this lead" hidden={{ id: l.id }} /></div>}
-            {l.phone && l.owner_id ? <div className="mb-4"><ActionForm action={callLead} label="Call on the shared line" hidden={{ id: l.id }} /></div> : null}
+            {l.owner_id ? <div className="mb-3 space-y-2 text-sm text-slate-700"><p>Owner: {l.owner_name}</p>
+                {l.claim_until ? <p data-testid="claim-until">{l.owner_id === me.id ? 'Yours' : 'Theirs'} until {when(l.claim_until)}. A call, an email, a quote or a note keeps it.</p> : null}
+                {open && (l.owner_id === me.id || me.role === 'admin') ? <ActionForm action={releaseLead} label="Give it back" tone="quiet" hidden={{ id: l.id }} /> : null}</div>
+              : l.opens_at ? <p className="mb-4 text-sm font-semibold" data-testid="opens-at">It is with other people first. It is open to you {when(l.opens_at)}.</p>
+              : <div className="mb-4"><ActionForm action={claimLead} label="Take this lead" hidden={{ id: l.id }} /></div>}
+            {l.waves?.length ? <p className="mb-4 text-sm text-slate-700" data-testid="lead-waves">Turns: {l.waves.map((w) => `${w.name} ${when(w.opens_at)}`).join(', ')}</p> : null}
+            {l.call_left && !l.opens_at ? (
+              <div className="mb-4 rounded-lg border border-amber-400 bg-amber-50 p-3 text-sm text-amber-950" data-testid="call-first">
+                <p className="font-semibold">{l.call_left === 'take' ? 'Take this lead and call first.' : 'Call first.'} Save what came of the call. Then you can email them or send a quote.</p>
+                {l.call_left === 'take' ? null : <details className="mt-1"><summary className="inline-flex min-h-11 cursor-pointer items-center font-semibold underline">I cannot call now</summary>
+                  <div className="mt-2"><ActionForm action={skipLeadCall} label="Write without a call" tone="quiet" hidden={{ id: l.id }}>
+                    <label className="w-full text-sm font-semibold">Why (only staff read it)<input name="why" required minLength={3} maxLength={300} className="mt-1 block min-h-11 w-full rounded-md border border-slate-300 bg-white px-2" /></label>
+                  </ActionForm></div></details>}
+              </div>) : null}
+            {l.call_skipped ? <p className="mb-3 text-sm text-slate-700">Written to without a call. {l.call_skipped.by ?? 'Staff'}, {when(l.call_skipped.at)}: {l.call_skipped.why}</p> : null}
+            {l.phone && !covered(l.phone) && l.owner_id ? <div className="mb-4"><ActionForm action={callLead} label="Call on the shared line" hidden={{ id: l.id }} /></div> : null}
+            {l.text_follow ? <p className="mb-3 text-sm text-slate-700" data-testid="text-follow">{l.text_follow}</p> : null}
             {again ? <p className="mb-3 text-sm font-semibold">{again}.</p> : null}
             {l.phone && open && (me.role === 'sales' || me.role === 'admin') ? <div className="mb-4"><CallResult id={l.id} act={callResult} /></div> : null}
             {next.length ? (
@@ -69,15 +92,17 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
               </ActionForm>
             ) : <p className="text-sm text-slate-700">This lead is closed as {l.status}.</p>}
           </Card>
+          {me.role === 'sales' || me.role === 'admin' ? <CallCard m={l.meeting} hidden={{ lead_id: l.id }} back={`/staff/leads/${l.id}`} first={(l.name ?? '').split(' ')[0] ?? ''} /> : null}
           <Card title="Contact">
             <dl className="grid gap-3 text-sm sm:grid-cols-2">
-              <div><dt className="text-slate-700">Phone</dt><dd className="font-semibold">{l.phone ? phoneDisplay(l.phone) : 'Not given'}</dd></div>
-              <div><dt className="text-slate-700">Email</dt><dd className="font-semibold">{l.email || me.role === 'sales' || me.role === 'admin' ? <LeadEmailBox to={l.email} add={addLeadAddress.bind(null, l.id)} send={emailLead.bind(null, l.id)} /> : 'Not given'}</dd></div>
+              <div><dt className="text-slate-700">Phone</dt><dd className="font-semibold"><Phone value={l.phone} kind="lead" id={l.id} /></dd></div>
+              <div><dt className="text-slate-700">Email</dt><dd className="font-semibold">{l.email || me.role === 'sales' || me.role === 'admin' ? <Answering conv={`lead:${l.id}`}><LeadEmailBox to={l.email} add={addLeadAddress.bind(null, l.id)} send={emailLead.bind(null, l.id)} /></Answering> : 'Not given'}</dd></div>
               <div><dt className="text-slate-700">City</dt><dd className="font-semibold">{[l.city, l.postal].filter(Boolean).join(', ') || 'Not given'}</dd></div>
               <div><dt className="text-slate-700">Service area</dt><dd className="font-semibold">{l.in_service_area === true ? 'Inside' : l.in_service_area === false ? 'Outside the service area' : 'Not known yet'}</dd></div>
               {l.rewards ? <div><dt className="text-slate-700">Rewards</dt><dd className="font-semibold" data-testid="client-tier">{staffTierLine(l.rewards)}</dd></div> : null}
             </dl>
             {l.message ? <p className="mt-4 whitespace-pre-wrap rounded-lg bg-slate-50 p-3 text-sm">{l.message}</p> : null}
+            <p className="mt-3 text-sm"><Link className="font-semibold underline" href={`/staff/inbox?c=lead:${l.id}`}>Open the conversation</Link></p>
           </Card>
           {l.quote_services && (me.role === 'sales' || me.role === 'admin') ? (
             <Card title="Make a quote">

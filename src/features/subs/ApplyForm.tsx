@@ -19,7 +19,7 @@ export function ApplyForm({ services, areas }: { services: Array<{ slug: string;
     const t = window.setTimeout(() => setTrack({ from, utm: JSON.stringify(utm), referrer: document.referrer.slice(0, 300) }), 0);
     if (/^[0-9a-f-]{36}$/.test(from)) void referralPrefill(from).then((r) => {
       if (!r || !box.current) return;
-      for (const [k, v] of Object.entries({ contact: r.contact, email: r.email, phone: r.phone })) { const el = box.current.querySelector<HTMLInputElement>(`input[name="${k}"]`); if (el && !el.value && v) el.value = v; }
+      for (const [k, v] of Object.entries({ company: r.company, contact: r.contact, email: r.email, phone: r.phone })) { const el = box.current.querySelector<HTMLInputElement>(`input[name="${k}"]`); if (el && !el.value && v) el.value = v; }
       for (const [k, v] of [['services', r.service], ['areas', r.area]] as const) { const el = v ? box.current.querySelector<HTMLInputElement>(`input[name="${k}"][value="${v}"]`) : null; if (el) el.checked = true; }
     }).catch(() => undefined);
     return () => window.clearTimeout(t);

@@ -22,7 +22,7 @@ const chatDb = (client: string | null): ChatDb => ({
   staffNote: (token, note) => call('staff_note', { p_token: token, p_note: note }),
   taste: (token, p) => call('taste', { p_token: token, p })
 });
-const staffDb: StaffDb = {
+export const staffDb: StaffDb = {
   inbox: (by, p) => call('inbox', { p_by: by, p }),
   counts: (by) => call('counts', { p_by: by }),
   thread: (by, p) => call('thread', { p_by: by, p }),
@@ -47,7 +47,9 @@ export async function chatVisitor(body: J, headers: Headers, client: string | nu
   const rk = await rateKey(headers);
   const brand = await chatBrand(async (p) => {
     try {
-      await server('submit_contact', { name: p.name, email: p.email || null, phone: p.phone || null, message: `Live chat: ${p.message}${p.service ? ` (${p.service})` : ''}`, consent_marketing: false, form: 'contact', service: p.service, property_type: '', address: '', city: '', postal: '', preferred_date: '', path: '/chat', visitor: null, rate_key: rk });
+      const r = await server<{ lead_id?: string }>('submit_contact', { name: p.name, email: p.email || null, phone: p.phone || null, message: `Live chat: ${p.message}${p.service ? ` (${p.service})` : ''}`, consent_marketing: false, form: 'contact', service: p.service, property_type: '', address: '', city: '', postal: '', preferred_date: '', path: '/chat', visitor: null, rate_key: rk });
+      // the lead of this chat and the chat are one conversation in the inbox (0236)
+      if (body.token && r.lead_id) await server('chat_lead', { token: String(body.token), lead: r.lead_id }).catch(() => {});
       return { ok: true, reference: 'live chat' };
     } catch (e) { return { ok: false, message: e instanceof Error ? e.message : 'not saved' }; }
   });

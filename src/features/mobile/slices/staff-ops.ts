@@ -1,6 +1,9 @@
+import { answerAsk } from '@/features/staff/answering';
 import { agentState, changeRows, SOURCE_WORDS, STATUS_WORDS, type AgentOverview } from '@almash/kit/agents';
 import { readBugReport, BUG_STATUSES } from '@almash/kit/bug-report';
 import { learnError } from '@almash/kit/learn';
+import { asideRows, passMailOn } from '@almash/kit/mail-in';
+import type { MailRow } from '@almash/kit/mail-in/MailList';
 import { STATE_WORD, stateLine, type DocRow, type DocView } from '@almash/kit/sign-docs';
 import { gscConfig } from '@/integrations/search';
 import { documents } from '@/integrations/esign';
@@ -8,7 +11,9 @@ import { door, server } from '@/lib/db';
 import type { DoorNames } from '@/lib/db/types';
 import { env } from '@/lib/env';
 import { SCHEMA_MARKER } from '@/lib/schema-marker';
+import { mayChat } from '@/features/staff/menu';
 import { chatStaff } from '@/server/chat';
+import { inboxFor } from '@/server/inbox';
 import { bugReportRoute, bugShot, storeBugReport } from '@/server/bug-report';
 import { addCompanyDocumentVersion } from '@/server/company-document-file';
 import { liveMapFor } from '@/server/live-map';
@@ -22,7 +27,7 @@ import { forApps } from '../guide-blocks';
 import { done, fail, type MobileModule } from '../respond';
 import { SUSPENDED, staffDoor, type AppStaff } from './staff';
 
-// The staff pages that are not a list of jobs or money, in the app (REQ-094): unanswered, messages, live chat, To do,
+// The staff pages that are not a list of jobs or money, in the app (REQ-094): unanswered, inbox, live chat, To do,
 // alerts, live, visitors, search, data checks, work chats, prize games, SEO, company documents, bug reports, guide and
 // academy. Every call is the site page's own door read, server action or kit function, by name, and the database checks
 // the person, the second step and the role. The sign-in and the token are the staff slice's (staffDoor).
@@ -38,7 +43,7 @@ interface Read { call: 'staff_read' | 'admin_read'; name: string; copy: keyof ty
 /** Every read the app may make, with the door call the site page uses and the only parameters it passes. */
 export const READS: Record<string, Read> = {
   unanswered: { call: 'staff_read', name: 'unanswered', copy: 'unanswered' },
-  messages: { call: 'staff_read', name: 'messages', copy: 'messages', keys: { id: UUID }, defaults: { id: '' } },
+  messages: { call: 'staff_read', name: 'messages', copy: 'inbox', keys: { id: UUID }, defaults: { id: '' } },
   work_chats: { call: 'staff_read', name: 'work_chats', copy: 'workChats' },
   todos: { call: 'staff_read', name: 'todos', copy: 'todos' },
   data_issues: { call: 'staff_read', name: 'data_issues', copy: 'dataChecks' },
@@ -128,10 +133,22 @@ async function act(me: AppStaff, name: string, raw: unknown): Promise<Response> 
 const CHAT = new Set(['inbox', 'counts', 'thread', 'reply', 'take', 'release', 'note', 'typing', 'close', 'reopen']);
 async function chat(me: AppStaff, raw: unknown): Promise<Response> {
   const b = obj(raw);
+  if (!mayChat(me.role)) return fail('Your role does not include this.', 'refused', 403);
   if (!CHAT.has(str(b, 'action', 20))) return fail('Not found.', 'not_found', 404);
   const body = { action: b.action, status: str(b, 'status', 12), id: str(b, 'id', 60), body: str(b, 'body', 2000), after: Number(b.after) || 0, limit: Math.min(100, Number(b.limit) || 50) };
   const out = await chatStaff(me.id, body);
   return out.ok === false ? fail(String(out.error ?? 'That did not work.').slice(0, 200), 'refused', 422) : done(body.action === 'inbox' ? { ...out, copy: COPY.chat } : out);
+}
+
+/** The inbox of the website (kit inbox), and the emails that made no lead (kit mail-in). The database decides what the person sees and may do. */
+async function inbox(me: AppStaff, raw: unknown): Promise<Response> {
+  const b = obj(raw), action = str(b, 'action', 12);
+  if (action === 'aside') return done(asideRows((await door<{ rows: MailRow[] }>(me, 'staff_read', 'mail_aside', {})).rows));
+  if (action === 'customer') return UUID.test(str(b, 'id', 40)) ? done({ id: await passMailOn((p) => door(me, 'staff_do', 'mail_customer', p), str(b, 'id', 40)) }) : fail('That email was not found.', 'not_found', 404);
+  // who writes an answer now (0250): the app says so while somebody types
+  if (action === 'answering') { const p = answerAsk(b); return p ? done(await door(me, 'staff_do', 'answering', p)) : fail('Not found.', 'not_found', 404); }
+  const r = await inboxFor(me, b);
+  return r.ok === false ? fail(String(r.error ?? 'That did not work.').slice(0, 300), 'refused', 422) : done({ data: r.data ?? null, copy: COPY.inbox });
 }
 
 async function academy(me: AppStaff, raw: unknown): Promise<Response> {
@@ -230,6 +247,7 @@ const r = (path: string, perMinute: number, what: string): MobileRoute => ({ met
 const R = {
   read: r('/staff/ops/read', 120, 'Staff pages: one of the unanswered, messages, To do, alerts, live, visitors, live map, search, data checks, games, SEO and documents reads'),
   act: r('/staff/ops/act', 60, 'Staff pages: one of their actions (close a To-do, mark alerts read, answer a data check, and the rest)'),
+  inbox: r('/staff/ops/inbox', 240, 'Staff: the inbox (list, conversation, history, answer, link, take) and the emails set aside'),
   chat: r('/staff/ops/chat', 240, 'Staff: the live chat inbox (list, thread, reply, take, hand back, note, close)'),
   academy: r('/staff/ops/academy', 60, 'Staff: the guide and the academy (read, quiz, mark a lesson read)'),
   bugs: r('/staff/ops/bugs', 60, 'Staff: bug reports (list, one, picture, new, Admin status)'),
@@ -255,6 +273,7 @@ export const mobileModule: MobileModule = {
       return done({ copy: copyFor(name, d), data: d });
     });
     if (route === R.act) return staffDoor(ctx, (me) => act(me, trim(obj(body), 'name', 40), obj(body).params));
+    if (route === R.inbox) return staffDoor(ctx, (me) => inbox(me, body));
     if (route === R.chat) return staffDoor(ctx, (me) => chat(me, body));
     if (route === R.academy) return staffDoor(ctx, (me) => academy(me, body));
     if (route === R.bugs) return staffDoor(ctx, (me) => bugs(me, body));

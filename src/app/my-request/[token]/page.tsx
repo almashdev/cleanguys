@@ -19,7 +19,7 @@ const STATUS: Record<string, { label: string; next: string }> = {
   declined: { label: 'Closed', next: 'This request is closed. Ask for a new quote any time.' }
 };
 interface Mine { number: string; status: string; service: string; city: string | null; in_service_area: boolean | null; preferred_date: string | null; created_at: string; first_name: string;
-  services: string[]; details: Details; photos: number; photos_max: number; can_add_photos: boolean; access_saved: boolean; estimate: Estimate | null }
+  services: string[]; details: Details; call: { url: string; when: string | null } | null; photos: number; photos_max: number; can_add_photos: boolean; access_saved: boolean; estimate: Estimate | null }
 
 export default async function MyRequest({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
@@ -39,6 +39,7 @@ export default async function MyRequest({ params }: { params: Promise<{ token: s
         {r.access_saved ? <div><dt className="text-muted-foreground">Getting in</dt><dd className="font-semibold text-foreground">Saved for the crew only</dd></div> : null}
       </dl>
       <p className="mt-8 text-lg text-foreground">{r.in_service_area === false && r.status === 'requested' ? 'Your address looks to be outside the area our crews cover today. We saved your request and will contact you if we can help.' : s.next}</p>
+      {r.call ? <p className="mt-4 text-lg text-foreground" data-testid="request-call">{r.call.when ? <>We call you on {r.call.when} <Link href={r.call.url} className="text-primary underline">Move or cancel the call</Link></> : <>Prefer to talk? <Link href={r.call.url} className="text-primary underline">Book a call</Link> and we call you at a time you choose.</>}</p> : null}
       <RequestPhotos token={token} count={r.photos} max={r.photos_max} canAdd={r.can_add_photos} />
       <p className="mt-10 text-lg"><Link href="/contact" className="text-primary underline">Contact CleanGuys</Link> if anything needs to change.</p>
     </PageShell>

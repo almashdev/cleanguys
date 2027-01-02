@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation';
 import { CONSENT_TEXT, signPage } from '@almash/kit/esign';
 import { PageShell } from '@/components/page-shell';
 import { ClientForm } from '@/features/client/ClientForm';
+import { AgreementText } from '@/features/agreements/AgreementText';
 import { field, labelCls } from '@/features/client/fields';
 import { esignDb } from '@/integrations/esign';
 import { pageMeta } from '@/lib/meta';
@@ -28,7 +29,7 @@ export default async function SignPage({ params, searchParams }: { params: Promi
   return (
     <PageShell title={title!.text} intro={`For ${f.signer_name}. Read it through, then sign below.`} trail={[[f.subject.startsWith('sub:') ? 'Subcontractor agreement' : 'Service agreement']]} path="/sign" seo={b.seo}>
       <article className="space-y-4 rounded-xl border border-border bg-card p-6 text-base text-foreground" data-testid="agreement">
-        {blocks.map((b, i) => b.t === 'h' ? <h2 key={i} className="pt-2 font-heading text-xl font-bold">{b.text}</h2> : b.t === 'li' ? <p key={i} className="pl-4">&bull; {b.text}</p> : <p key={i}>{b.text}</p>)}
+        <AgreementText blocks={blocks} />
         <p className="text-sm text-muted-foreground">Version {f.agreement.version}</p>
       </article>
       <div className="mt-8">

@@ -1,4 +1,5 @@
 // The fleet portal's API (server: src/features/mobile/slices/fleet.ts). Pure TypeScript on top of api.call.
+import type { NoticePage, NoticeSave } from './notices';
 import { query, seg } from '@almash/kit/native-app/api-core';
 import type { Api, Answer } from '../api';
 import { shortDay } from '../ui/month.ts';
@@ -46,6 +47,8 @@ export function fleetApi(call: Api['call']) {
     earnings: () => get<FleetEarnings>('/fleet/earnings'),
     account: () => get<FleetAccount>('/fleet/account'),
     saveAccount: (a: FleetAccountSave) => post<Record<string, never>>('/fleet/account', a),
+    notices: () => get<NoticePage>('/fleet/notices'),
+    saveNotices: (choices: NoticeSave[]) => post<NoticePage>('/fleet/notices', { choices }),
     pushRegister: (token: string, platform: 'ios' | 'android', device: string) => post<Record<string, never>>('/fleet/push', { token, platform, device }),
     pushRemove: (token: string | null) => post<Record<string, never>>('/fleet/push/remove', { token }),
     pushTest: () => post<{ n: number }>('/fleet/push/test')

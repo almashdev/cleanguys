@@ -26,19 +26,19 @@ export const BAR: BarMap = {
   ...tabs('crew', ['today', 'jobs', 'calendar', 'earnings'], CREW_TAB),
   ...tabs('fleet', ['dashboard', 'jobs', 'earnings'], CREW_TAB),
   ...tabs('investor', ['home', 'documents', 'updates'], INVESTOR_TAB),
-  ...tabs('staff', ['overview', 'leads', 'quotes', 'payments', 'payouts', 'jobs', 'schedule', 'todos', 'messages'], STAFF_TAB),
+  ...tabs('staff', ['overview', 'leads', 'quotes', 'payments', 'payouts', 'jobs', 'schedule', 'todos', 'inbox'], STAFF_TAB),
   ...each(['/services', '/services/[service]', '/services/[service]/[place]', '/locations/[city]', '/commercial', '/about', '/careers', '/contact', '/faq', '/answers', '/answers/[slug]', '/how-it-works', '/guide', '/privacy', '/terms',
     '/cancellation-policy', '/blog', '/blog/[slug]', '/notes', '/notes/[slug]', '/in', '/in/[place]', '/get/*', '/versus/*', '/become-a-subcontractor', '/link-expired', '/unsubscribe', '/search', '/areas',
-    '/quote', '/gift-cards', '/refer/[token]', '/my-request/[token]', '/q/[token]', '/sign/[token]', '/pay/[token]', '/invoice/[token]', '/review/[token]', '/tip/[token]'], PAGE),
+    '/quote', '/gift-cards', '/refer/[token]', '/my-request/[token]', '/call/[token]', '/q/[token]', '/sign/[token]', '/pay/[token]', '/invoice/[token]', '/review/[token]', '/tip/[token]'], PAGE),
   // a partner's own site carries the partner's name: our line is not rung from there
   ...each(['/wl/[host]', '/wl/[host]/quote', '/wl/[host]/privacy', '/wl/[host]/services/[slug]', '/wl/[host]/missing'], { main: ['chat', 'help'] }),
   ...each(['/account', '/account/request', '/account/history', '/account/notifications', '/account/guide', '/account/settings', '/account/jobs/[id]', '/account/documents'], PAGE),
-  ...each(['/subcontractor', '/subcontractor/jobs', '/subcontractor/jobs/[id]', '/subcontractor/earnings', '/subcontractor/calendar', '/subcontractor/onboarding', '/subcontractor/guide', '/subcontractor/site', '/subcontractor/site/leads/[id]'], PAGE),
+  ...each(['/subcontractor', '/subcontractor/jobs', '/subcontractor/jobs/[id]', '/subcontractor/earnings', '/subcontractor/statements', '/subcontractor/calendar', '/subcontractor/onboarding', '/subcontractor/guide', '/subcontractor/site', '/subcontractor/site/leads/[id]'], PAGE),
   ...each(['/fleet', '/fleet/jobs', '/fleet/jobs/[id]', '/fleet/earnings', '/fleet/account'], PAGE),
   ...each(['/investor', '/investor/documents', '/investor/updates'], INVESTOR_PAGE),
   ...each(['/staff-restore', '/staff', '/staff/*', '/admin', '/admin/*'], STAFF_PAGE),
   // the screens of the app alone
   ...each(['Home', 'QuoteRequest', 'NeedAccount', 'Account', 'Settings', 'CrewSettings'].map(appPath), PAGE),
   ...each([appPath('InvestorSettings')], INVESTOR_PAGE),
-  ...each(['StaffSettings', 'StaffSignIn'].map(appPath), STAFF_PAGE)
+  ...each(['StaffSettings', 'StaffSignIn', 'StaffHistory', 'StaffAside', 'AdminOutreach'].map(appPath), STAFF_PAGE)
 };

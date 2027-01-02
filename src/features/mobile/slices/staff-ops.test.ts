@@ -164,11 +164,24 @@ describe('chat', () => {
     expect(m.chat).toHaveBeenCalledWith(m.me.id, expect.objectContaining({ action: 'inbox', status: 'open' }));
     expect((await call('/staff/ops/chat', { action: 'purge' })).status).toBe(404);
     expect(m.chat).toHaveBeenCalledTimes(1);
+    m.me.role = 'finance';
+    expect((await call('/staff/ops/chat', { action: 'inbox' })).status).toBe(403);
+    expect(m.chat).toHaveBeenCalledTimes(1);
   });
   it('shows a refusal in its words', async () => {
     m.chat.mockResolvedValue({ ok: false, error: 'Not yours.' });
     const r = await call('/staff/ops/chat', { action: 'take', id: 'x' });
     expect(r.status).toBe(422); expect(r.json.error).toBe('Not yours.');
+  });
+});
+
+describe('who is answering', () => {
+  it('asks the database for one conversation, and nothing else', async () => {
+    m.door.mockResolvedValue({ by: 'Ana' });
+    expect((await call('/staff/ops/inbox', { action: 'answering', c: 'lead:1', do: 'hold', x: 1 })).json.data).toEqual({ by: 'Ana' });
+    expect(m.door).toHaveBeenCalledWith(m.me, 'staff_do', 'answering', { c: 'lead:1', do: 'hold' });
+    expect((await call('/staff/ops/inbox', { action: 'answering', c: 'lead:1', do: 'take' })).status).toBe(404);
+    expect(m.door).toHaveBeenCalledTimes(1);
   });
 });
 

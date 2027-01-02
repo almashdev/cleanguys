@@ -3,6 +3,7 @@ import { ActionForm } from '@/features/staff/ActionForm';
 import { Card, Empty, PageTitle, Pill, when } from '@/features/staff/ui';
 import { Listed } from '@almash/kit/list/listed';
 import { door, showable } from '@/lib/db';
+import { BookAnyway } from '@/features/staff/BookAnyway';
 import { answerProblem, bookVisit } from '@/server/actions/client-desk';
 import { longDay } from '@/lib/money';
 import { requireStaff } from '@/server/session';
@@ -38,7 +39,7 @@ export default async function Incidents() {
                     <label className="text-sm font-semibold">From<input type="time" name="start" className={input} /></label>
                     <label className="text-sm font-semibold">To<input type="time" name="end" className={input} /></label>
                     <label className="text-sm font-semibold">Crew<select name="fleet_id" required defaultValue={r.fleet_id ?? ''} className={input}><option value="" disabled>Choose</option>{crews.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
-                    <label className="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" name="force" className="h-5 w-5" />Book anyway when the crew is busy</label>
+                    <BookAnyway />
                   </ActionForm></details> : null}
                 {r.status === 'closed' ? <p className="text-sm text-slate-700">Answer: {r.answer}</p> : (
                   <ActionForm action={answerProblem} label="Send answer" hidden={{ id: r.id, job_id: r.job_id }}>

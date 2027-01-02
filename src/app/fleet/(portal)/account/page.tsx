@@ -1,11 +1,14 @@
 import Image from 'next/image';
 import { deskInput } from '@/features/admin/desk-ui';
 import { FLEET_COPY } from '@/features/site-pages/fleet';
+import { CREW_NOTICE_COPY, type NoticeChoice } from '@/features/notices/choices';
+import { NoticeCard } from '@/features/notices/NoticeCard';
 import { ActionForm } from '@/features/staff/ActionForm';
 import { Card, PageTitle } from '@/features/staff/ui';
-import { crewAccount } from '@/server/actions/crew';
+import { server } from '@/lib/db';
+import { crewAccount, crewNotices } from '@/server/actions/crew';
 import { catalogue, phoneDisplay } from '@/server/facts';
-import { crewCall, signedUrl } from '@/server/legacy-portal';
+import { crewCall, crewOf, signedUrl } from '@/server/legacy-portal';
 
 interface Account { name: string; phone: string | null; email: string; plan: string; logo_key: string | null; logo_url: string | null; services: string[]; service_areas: string[] }
 /** Boxes to tick. The key holds what is saved, so the boxes follow the saved list after a save. */
@@ -16,6 +19,7 @@ const boxes = (name: string, legend: string, list: Array<{ slug: string; name: s
 
 export default async function FleetAccountPage() {
   const [a, c] = await Promise.all([crewCall<Account>('account'), catalogue()]);
+  const notices = await server<NoticeChoice[]>('crew_notices', { crew_email: (await crewOf())!.email });
   const logo = (await signedUrl(a.logo_key)) ?? a.logo_url;
   return (
     <div className="max-w-2xl">
@@ -31,6 +35,7 @@ export default async function FleetAccountPage() {
             {boxes('service_areas', 'Where you work', c.areas, a.service_areas)}
           </ActionForm>
         </Card>
+        <NoticeCard choices={notices} copy={CREW_NOTICE_COPY} action={crewNotices} />
         <Card title={FLEET_COPY.payoutsTitle}><p className="text-sm">{FLEET_COPY.payoutsNote}</p><p className="mt-2 text-sm">{FLEET_COPY.planNote}</p></Card>
       </div>
     </div>

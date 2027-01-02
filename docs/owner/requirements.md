@@ -123,6 +123,174 @@
 - Rule: on the day of each holiday a client who agreed to offers gets one greeting with a code: 5 percent off, at most $50, for 14 days, once a client, never added to another discount. A day of remembrance has the words only. Client rewards here are a tier read from paid jobs with no points on file, so no points are given or named. Off until an Admin fills the mailing address and turns on Send offer emails and the greetings.
 - Done when: merged and deployed, an Admin sees the 25 holidays under Promo codes, Holiday greetings, and with all three switches on a client who agreed gets one greeting on the next holiday.
 
+### What we send you: clients and crew companies choose (platform REQ-150)
+- Status: in progress
+- Proof: db/migrations/0240_notice_choices.sql, src/features
+- Test: db/tests/99_zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_notice_choices.sql
+- Asked: Jan 2 2027 (through the coordinator)
+- Rule: money, agreements, bookings and sign-in always come.
+- Done when: live, a client sets reminders to one email a day and the outbox obeys it.
+
+### Evening and weekly digest for staff (platform REQ-150)
+- Status: in progress
+- Proof: db/migrations/0241_staff_digests.sql, src/emails/templates.ts
+- Test: db/tests/99_zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_staff_digests.sql
+- Asked: Jan 2 2027 (through the coordinator)
+- Rule: staff only; each person can mute each one.
+- Done when: live, a digest goes to each role that evening.
+
+### A lead who left only a phone number is followed up by text (platform REQ-150)
+- Status: in progress
+- Proof: db/migrations/0242_lead_texts.sql, src/server/tick.ts
+- Test: db/tests/99_zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_lead_texts.sql
+- Asked: Jan 2 2027 (through the coordinator)
+- Rule: off until an Admin turns it on; four texts at most, by day; stops on an answer or STOP.
+- Done when: live, an Admin turns it on after one real number was tried.
+
+### An Admin sees an account as its owner does (platform REQ-150)
+- Status: in progress
+- Proof: db/migrations/0245_view_as.sql, src/server/view-as.ts
+- Test: db/tests/99_zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_view_as.sql
+- Asked: Jan 2 2027 (through the coordinator)
+- Rule: every write is refused by the database; it ends by itself; it is in the audit log.
+- Done when: live, an Admin opens a client's account and the banner says whose it is.
+
+### Phone numbers covered by role (platform REQ-150)
+- Status: in progress
+- Proof: db/migrations/0246_contact_masking.sql, src/features/staff/Phone.tsx
+- Test: db/tests/99_zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_contact_masking.sql
+- Asked: Jan 2 2027 (through the coordinator)
+- Rule: the database covers them; a press that shows one is in the audit log.
+- Done when: live, Finance sees a covered number until they press.
+
+### Two accounts of one person become one (platform REQ-150)
+- Status: in progress
+- Proof: db/migrations/0247_account_merge.sql, src/app/admin/merge/page.tsx
+- Test: db/tests/99_zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_account_merge.sql
+- Asked: Jan 2 2027 (through the coordinator)
+- Rule: an Admin reads a preview first; both addresses are told; it can be taken back.
+- Done when: live, an Admin merges two accounts and either address signs in.
+
+### Leads in waves, a claim that runs out, one person answers (platform REQ-150)
+- Status: in progress
+- Proof: db/migrations/0250_lead_waves.sql, src/app/staff/leads/[id]/page.tsx
+- Test: db/tests/99_sales_waves.sql
+- Asked: Jan 2 2027 (through the coordinator)
+- Rule: off at first, only the answering hold is on.
+- Done when: live, a second person is told who is answering.
+
+### Call before the first email or quote (platform REQ-150)
+- Status: in progress
+- Proof: db/migrations/0251_call_first.sql, src/app/staff/leads/[id]/page.tsx
+- Test: db/tests/99_sales_call_first.sql
+- Asked: Jan 2 2027 (through the coordinator)
+- Rule: off at first; a lead without a phone number is exempt; a reason to skip is kept.
+- Done when: live, an Admin turns it on.
+
+### Crew company finders (platform REQ-150)
+- Status: in progress
+- Proof: db/migrations/0252_crew_finders.sql, src/app/staff/crew-leads/page.tsx
+- Test: db/tests/99_sales_crew_finders.sql
+- Asked: Jan 2 2027 (through the coordinator)
+- Rule: the fee is prepared by Finance and approved by an Admin.
+- Done when: live, an Admin sets a fee and a finder hands over a company.
+
+### Address suggestions (platform REQ-150)
+- Status: in progress
+- Proof: db/migrations/0255_address_suggest.sql, src/features/forms/AddressInput.tsx
+- Test: db/tests/99_zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_addresses.sql
+- Asked: Jan 2 2027 (through the coordinator)
+- Rule: our own copy of open data; nothing typed goes to another service.
+- Done when: live, the file is loaded and the quote form suggests.
+
+### Calendar invites (platform REQ-150)
+- Status: in progress
+- Proof: db/migrations/0256_calendar_invites.sql, src/lib/invites.ts
+- Test: db/tests/99_zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_calendar_invites.sql
+- Asked: Jan 2 2027 (through the coordinator)
+- Rule: one event for the life of a job.
+- Done when: live, a booked job's email carries the invite.
+
+### Calls by appointment (platform REQ-150)
+- Status: in progress
+- Proof: db/migrations/0257_meetings.sql, src/app/call/[token]/page.tsx
+- Test: db/tests/99_zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_meetings.sql
+- Asked: Jan 2 2027 (through the coordinator)
+- Rule: off until call hours are set; the database refuses a double booking.
+- Done when: live, an Admin sets hours and a lead books.
+
+### Own pay for a crew company and a commission (platform REQ-150)
+- Status: in progress
+- Proof: db/migrations/0260_supplier_terms.sql, src/app/staff/subcontractors/[id]/page.tsx
+- Test: db/tests/99_zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_supplier_terms.sql
+- Asked: Jan 2 2027 (through the coordinator)
+- Rule: a job already taken keeps its pay; no money moves by itself.
+- Done when: live, a company with its own share gets an offer with that amount.
+
+### Agreement texts changed on the site, and signed again (platform REQ-150)
+- Status: in progress
+- Proof: db/migrations/0261_agreement_texts.sql, db/migrations/0262_agreement_again.sql, src/app/admin/agreements/page.tsx
+- Test: db/tests/99_zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzza_agreement_texts.sql
+- Asked: Jan 2 2027 (through the coordinator)
+- Rule: signed copies never change; no legal term is invented.
+- Done when: live, an Admin publishes a version and a company signs it.
+
+### Invitations to crew companies (platform REQ-150)
+- Status: in progress
+- Proof: db/migrations/0263_supplier_outreach.sql, src/app/staff/supplier-prices/page.tsx
+- Test: db/tests/99_zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzc_supplier_outreach.sql
+- Asked: Jan 2 2027 (through the coordinator)
+- Rule: off; a person approves each message; the reason we may write is kept.
+- Done when: live, an Admin turns it on and sends the first one.
+
+### Invoices to anyone, billing for repeat clients (platform REQ-150)
+- Status: in progress
+- Proof: db/migrations/0265_invoice_anyone.sql, db/migrations/0266_billing_schedule.sql, src/app/staff/invoices/page.tsx
+- Test: db/tests/99_zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_invoice_anyone.sql
+- Asked: Jan 2 2027 (through the coordinator)
+- Rule: a saved card is charged only with the client's yes and an Admin's switch.
+- Done when: live, Finance writes an invoice and it is paid by its link.
+
+### Monthly statements for crew companies (platform REQ-150)
+- Status: in progress
+- Proof: db/migrations/0267_sub_statement.sql, src/app/staff/statements/page.tsx
+- Test: db/tests/99_zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_sub_statement.sql
+- Asked: Jan 2 2027 (through the coordinator)
+- Rule: Finance approves before a company sees it.
+- Done when: live, the first month is approved.
+
+### Receipts on expenses and money owed back (platform REQ-150)
+- Status: in progress
+- Proof: db/migrations/0268_expense_receipt.sql, src/app/staff/expenses/page.tsx
+- Test: db/tests/99_zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_expense_receipt.sql
+- Asked: Jan 2 2027 (through the coordinator)
+- Rule: the sender never books their own; nothing is paid from here.
+- Done when: live, a receipt is sent in the app and booked by Finance.
+
+### Booking over a clash with a reason, steps put right (platform REQ-150)
+- Status: in progress
+- Proof: db/migrations/0271_booked_anyway.sql, db/migrations/0272_step_fix.sql, src/app/staff/jobs/[id]/page.tsx
+- Test: db/tests/99_ops_step_fix.sql
+- Asked: Jan 2 2027 (through the coordinator)
+- Rule: the reason is kept; an undo never touches money that moved.
+- Done when: live, Dispatch puts a step right.
+
+### How long files are kept (platform REQ-150)
+- Status: in progress
+- Proof: db/migrations/0273_files_kept.sql, src/app/admin/files/page.tsx
+- Test: db/tests/99_ops_files_kept.sql
+- Asked: Jan 2 2027 (through the coordinator)
+- Rule: deleting is off until an Admin turns it on for the count shown; files on hold stay.
+- Done when: live, an Admin reads the list and decides.
+
+### One inbox for staff, emails set aside, slow pages (platform REQ-150)
+- Status: in progress
+- Proof: db/migrations/0236_one_inbox.sql, src/server/inbox.ts, src/app/staff/inbox/page.tsx, src/app/staff/leads/page.tsx, src/instrumentation.ts, apps/cleanguys-native/src/screens/staff-ops/StaffInbox.tsx
+- Test: db/tests/99_zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_inbox.sql
+- Asked: Jan 2 2027 (through the coordinator)
+- Rule: a typed address never opens a client's record. Linking sends nothing. Finance reads and does not answer. Sign-in codes and bank mail are for an Admin only.
+- Done when: live, a chat, a form and an email of one person are one conversation, and the answer goes out from there.
+
 ### Six gaps closed: paid twice, a problem during the job, new device, contact details, waiting people, chat name (platform REQ-150)
 - Status: in progress
 - Proof: db/migrations/0230_gaps_jan1.sql (job_paid_over, job_running, sign_in_seen, contact_out_error, unanswered_list, chat_open, chat_mine, paid_over_keep_add, paid_over_keep_end, paid_over_sort), src/server/sign-in-device.ts, src/server/chat.ts, src/features/client/after/JobMore.tsx, src/app/staff/unanswered/page.tsx, apps/cleanguys-native/src/screens/client/JobMore.tsx

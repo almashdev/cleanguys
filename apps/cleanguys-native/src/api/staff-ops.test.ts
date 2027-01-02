@@ -7,9 +7,9 @@ const fake = (seen: Seen[]) => (async (who: string, method: string, path: string
 
 test('every call is a staff call on its own route', async () => {
   const seen: Seen[] = []; const a = createStaffOpsApi(fake(seen));
-  await a.read('messages', { id: 'x' }); await a.act('closeTodo', { id: 'x' }); await a.chat({ action: 'inbox' }); await a.academy({ op: 'home' }); await a.bugs({ op: 'list' }); await a.docs({ op: 'file', id: 'x' });
+  await a.read('sign_doc', { id: 'x' }); await a.act('closeTodo', { id: 'x' }); await a.chat({ action: 'inbox' }); await a.academy({ op: 'home' }); await a.bugs({ op: 'list' }); await a.docs({ op: 'file', id: 'x' });
   assert.deepEqual(seen.map((x) => `${x.who} ${x.method} ${x.path}`), ['staff POST /staff/ops/read', 'staff POST /staff/ops/act', 'staff POST /staff/ops/chat', 'staff POST /staff/ops/academy', 'staff POST /staff/ops/bugs', 'staff POST /staff/ops/docs']);
-  assert.deepEqual(seen[0]!.body, { name: 'messages', params: { id: 'x' } });
+  assert.deepEqual(seen[0]!.body, { name: 'sign_doc', params: { id: 'x' } });
   assert.deepEqual(seen[1]!.body, { name: 'closeTodo', params: { id: 'x' } });
 });
 

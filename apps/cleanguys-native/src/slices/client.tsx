@@ -17,6 +17,7 @@ import { ClientUpdates } from '../screens/client/ClientUpdates';
 import { links } from './client-links';
 import { GiftCards } from '../screens/client/GiftCards';
 import { MyReferrals } from '../screens/client/MyReferrals';
+import { CallBook } from '../screens/client/CallBook';
 import { MyRequest } from '../screens/client/MyRequest';
 
 // The client portal: the website's account navigation as tabs (the guide and the details are in the All tab), and every
@@ -42,6 +43,7 @@ export const slice: Slice = {
     ClientDocuments: { title: 'Your documents', Component: () => <ClientDocuments /> },
     GiftCards: { title: 'Gift cards', Component: () => <GiftCards /> },
     MyReferrals: { title: 'Your referrals', Component: tok((p) => <MyReferrals token={p.token} />) },
+    CallBook: { title: 'Your call', Component: tok((p) => <CallBook token={p.token} />) },
     MyRequest: { title: 'Your request', Component: tok((p) => <MyRequest token={p.token} />) },
     ClientQuote: { title: 'Your quote', Component: tok((p) => <ClientQuote token={p.token} />) },
     ClientSign: { title: 'Sign your agreement', Component: tok((p) => <ClientSign token={p.token} q={p.q} />) },

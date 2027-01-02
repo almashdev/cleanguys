@@ -21,7 +21,7 @@ select test.eq('the deposit splits into revenue and HST', (select string_agg(l.a
 
 -- the subcontractor's cost when its payout is approved, then the payout sent
 create temp table lc as select pg_temp.company('led1') as c1;
-select pg_temp.d('jd', 'staff_do', 'job_schedule', jsonb_build_object('id', (select a from lj), 'fleet_id', (select c1 from lc), 'date', (now() at time zone 'America/Toronto')::date + 15, 'force', true));
+select pg_temp.d('jd', 'staff_do', 'job_schedule', jsonb_build_object('id', (select a from lj), 'fleet_id', (select c1 from lc), 'date', (now() at time zone 'America/Toronto')::date + 15, 'force', true, 'force_reason', 'Agreed with the crew'));
 update public.cleanguys_jobs set status = 'in_progress' where id = (select a from lj);
 insert into public.cleanguys_job_photos (job_id, fleet_id, photo_type, storage_key) select (select a from lj), (select c1 from lc), k, 'job-photos/' || (select a from lj) || '/' || k || '.jpg' from unnest(array['before', 'after']) k;
 update public.cleanguys_jobs set sub_checklist = (select jsonb_object_agg(i::text, true) from generate_series(0, 20) i), scheduled_date = (now() at time zone 'America/Toronto')::date where id = (select a from lj);
