@@ -24,6 +24,31 @@ insert into app.settings (key, value, section, label, hint, is_public) values
   ('files_delete_on', 'false', 'files', 'Delete files after their time', 'Put this on from Admin, Files kept, after you looked at the list of files that would go. Here it can only be put off.', false)
 on conflict (key) do nothing;
 
+-- ---- the numbers an Admin may write, in one list: every number setting since 0240. A new one goes here (db/tests/99_setting_types.sql)
+create function app.setting_range() returns table (key text, lo integer, hi integer, zero boolean, unit text)
+language sql immutable set search_path = pg_catalog, pg_temp as $$ values
+  ('notice_day_hour', 0, 23, false, null::text), ('digest_evening_hour', 0, 23, false, null), ('digest_week_hour', 0, 23, false, null), ('digest_week_day', 1, 7, false, null),
+  ('lead_text_first_minutes', 0, 1440, false, 'minutes'), ('lead_text_from_hour', 0, 23, false, null), ('lead_text_until_hour', 1, 24, false, null),
+  ('view_as_minutes', 5, 60, false, 'minutes'),
+  ('lead_wave_size', 1, 20, false, 'people'), ('lead_wave_minutes', 1, 120, false, 'minutes'), ('lead_claim_minutes', 10, 600, true, 'minutes'), ('lead_answer_minutes', 1, 30, true, 'minutes'),
+  ('crew_finder_fee_cents', 0, 1000000, false, 'cents'), ('address_suggest_per_hour', 0, 10000, false, 'times'),
+  ('meeting_minutes', 10, 120, false, 'minutes'), ('meeting_notice_hours', 0, 168, false, 'hours'), ('meeting_days_ahead', 1, 60, false, 'days'), ('meeting_reminder_minutes', 0, 1440, false, 'minutes'),
+  ('sub_tier_days', 1, 999, false, 'days'), ('outreach_daily_cap', 0, 50, false, null), ('outreach_gap_days', 1, 999, false, 'days'),
+  ('statement_day', 1, 28, false, null), ('expense_reminder_day', 1, 28, false, null),
+  ('step_backdate_days', 0, 365, false, 'days'), ('job_unfinished_hour', 0, 23, false, null),
+  ('files_keep_job_photos_months', 6, 120, true, 'months'), ('files_keep_problem_photos_months', 6, 120, true, 'months'), ('files_keep_quote_photos_months', 6, 120, true, 'months'),
+  ('files_keep_crew_documents_months', 6, 120, true, 'months'), ('files_keep_supplier_quotes_months', 6, 120, true, 'months') $$;
+create function app.setting_in_range(p_key text, p_value text) returns void
+language plpgsql stable set search_path = pg_catalog, pg_temp as $$
+declare r record;
+begin
+  select * into r from app.setting_range() x where x.key = p_key;
+  if found and (coalesce(p_value, '') !~ '^[0-9]{1,7}$' or p_value::integer not between r.lo and r.hi and not (r.zero and p_value::integer = 0)) then
+    raise exception '%', 'Write a whole number' || coalesce(' of ' || r.unit, '') || ' from ' || r.lo || ' to ' || r.hi || case when r.zero then ', or 0.' else '.' end using errcode = 'P0001'; end if;
+end $$;
+select pg_temp.patch_fn('app.setting_fit(text, jsonb, jsonb)'::regprocedure, $old$  if p_key in ('wl_domain_price_cents',$old$, $new$  perform app.setting_in_range(p_key, t);
+  if p_key in ('wl_domain_price_cents',$new$);
+
 create table app.file_hold (
   id        uuid primary key default gen_random_uuid(),
   job_id    uuid not null references public.cleanguys_jobs (id) on delete cascade,
@@ -145,7 +170,7 @@ begin
     if new.value = 'true'::jsonb and old.value is distinct from new.value and coalesce(current_setting('app.files_seen', true), '') <> '1' then
       raise exception 'Put this on from Admin, Files kept: there you see the files that would go first.' using errcode = 'P0001'; end if;
   else
-    if (new.value #>> '{}') !~ '^\d{1,3}$' or (new.value #>> '{}')::integer not between 6 and 120 and (new.value #>> '{}')::integer <> 0 then raise exception 'Write 0 to keep them for ever, or 6 to 120 months.' using errcode = 'P0001'; end if;
+    perform app.setting_in_range(new.key, new.value #>> '{}');
     new.value := to_jsonb((new.value #>> '{}')::integer);
     -- another time makes another list: a person looks at it before anything goes
     if new.value is distinct from old.value then update app.settings set value = 'false', updated_at = now() where key = 'files_delete_on' and value = 'true'::jsonb; end if;
@@ -202,6 +227,6 @@ select pg_temp.patch_fn('public.server(text, jsonb)'::regprocedure, $old$    whe
     when 'file_is_gone' then return to_jsonb(exists (select 1 from app.file_gone where key = p ->> 'key'));
     when 'job_unfinished_watch' then$new$);
 
-revoke all on function app.job_file_hold(uuid), app.files_all(), app.file_keep_months(text), app.files_due(), app.files_kept(jsonb), app.files_switch(jsonb), app.files_settings_guard(), app.files_to_delete(), app.files_gone(jsonb), app.file_hold_add(jsonb), app.file_hold_end(jsonb)
+revoke all on function app.setting_range(), app.setting_in_range(text, text), app.job_file_hold(uuid), app.files_all(), app.file_keep_months(text), app.files_due(), app.files_kept(jsonb), app.files_switch(jsonb), app.files_settings_guard(), app.files_to_delete(), app.files_gone(jsonb), app.file_hold_add(jsonb), app.file_hold_end(jsonb)
   from public, anon, authenticated, service_role;
 update app.schema_marker set version = 273, applied_at = now();

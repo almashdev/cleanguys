@@ -34,10 +34,7 @@ comment on table app.view_as is 'An Admin looking at a client''s or a crew compa
 
 insert into app.settings (key, value, section, label, hint) values
   ('view_as_minutes', '20', 'staff', 'Looking at a client''s or a company''s account ends after (minutes)', 'From 5 to 60. An Admin can look again after it ends. Nothing can be changed while looking.');
-select pg_temp.patch_fn('app.setting_fit(text, jsonb, jsonb)'::regprocedure, $old$  return p_new;
-end $old$, $new$  if p_key = 'view_as_minutes' and (coalesce(t, '') !~ '^[0-9]{1,2}$' or t::integer not between 5 and 60) then raise exception 'Write a whole number of minutes from 5 to 60.' using errcode = 'P0001'; end if;
-  return p_new;
-end $new$);
+-- its range is in app.setting_range (0273)
 
 -- the look that is open now for this key: the Admin is still an Admin and still signed in
 create function app.view_open(p_sha256 text) returns app.view_as
@@ -95,6 +92,7 @@ language sql stable set search_path = '' as $$
     select q.view_token::text from public.cleanguys_quotes q where case v.kind when 'client' then lower(q.customer_email) = (select lower(c.email) from public.cleanguys_customers c where c.id = v.subject_id) else q.site_id = v.subject_id end
     union all select i.view_token::text from public.cleanguys_invoices i left join public.cleanguys_jobs j on j.id = i.job_id
       where case v.kind when 'client' then lower(i.customer_email) = (select lower(c.email) from public.cleanguys_customers c where c.id = v.subject_id) or lower(j.customer_email) = (select lower(c.email) from public.cleanguys_customers c where c.id = v.subject_id) else j.site_id = v.subject_id end
+    union all select r.view_token::text from app.quote_request r where v.kind = 'client' and lower(r.email) = (select lower(c.email) from public.cleanguys_customers c where c.id = v.subject_id)
     union all select x::text from public.cleanguys_jobs j cross join lateral unnest(array[j.tip_token::text, j.ics_token::text]) x
       where case v.kind when 'client' then lower(j.customer_email) = (select lower(c.email) from public.cleanguys_customers c where c.id = v.subject_id) else j.site_id = v.subject_id end) k(t) where t is not null $$;
 
@@ -142,6 +140,10 @@ begin
   -- a key of a page we do not know: it is left out
   for l in select distinct m[1] as whole, m[2] as name, m[3] as val from regexp_matches(t, '("([a-z_]*token[a-z_]*)": "([^"]*)")', 'g') m loop
     if not exists (select 1 from app.view_links(v) x where x.shown = l.val) then t := replace(t, l.whole, '"' || l.name || '": null'); end if;
+  end loop;
+  -- and so is a private page whose key has no stand-in
+  for l in select distinct m[1] as whole, m[2] as val from regexp_matches(t, '(/(?:q|sign|pay|invoice|tip|review|my-request|call|refer|document)/([0-9A-Za-z_-]{30,}))', 'g') m loop
+    if not exists (select 1 from app.view_links(v) x where x.shown = l.val) then t := replace(t, l.whole, '/'); end if;
   end loop;
   return t::jsonb;
 end $$;

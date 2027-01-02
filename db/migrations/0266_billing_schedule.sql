@@ -471,4 +471,6 @@ begin
   end loop;
 end $$;
 
+-- two accounts that become one (0247): this moves too
+select pg_temp.patch_fn('app._merge_columns()'::regprocedure, $old$('app.sign_doc_signer', $old$, $new$('app.card_consent', 'id', 'email', 'email', null, null), ('app.card_consent', 'id', 'party_id', 'id', null, null), ('app.sign_doc_signer', $new$);
 update app.schema_marker set version = 266, applied_at = now();

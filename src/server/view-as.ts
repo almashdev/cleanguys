@@ -4,12 +4,12 @@ import { cache } from 'react';
 import { randomToken, sha256 } from '@almash/kit/auth';
 import { env } from '@/lib/env';
 import { server } from '@/lib/db';
-import { VIEW_COOKIE } from '@/lib/view-cookie';
+import { LOOKING, VIEW_COOKIE } from '@/lib/view-cookie';
 
 // An Admin looks at a client's or a crew company's account as that person sees it (0245). The pages are the person's own; who is asking is
 // 'view:<sha256 of the key>' in place of an email or a session, and the database then reads for that account and refuses every write.
 export interface View { kind: 'client' | 'crew'; id: string; name: string; ends_at: string; email: string | null; /** what stands for the person in every call */ who: string }
-export const LOOKING = 'You are looking at this account as an Admin. Nothing can be changed here.';
+export { LOOKING };
 const KEY = /^[A-Za-z0-9_-]{30,64}$/;
 const name = () => VIEW_COOKIE(env.secureCookies);
 

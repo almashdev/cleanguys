@@ -5,8 +5,8 @@ import { CREW_LEAD_STATUS } from '../../api/crew-leads';
 import { useGo } from '../../nav';
 import type { ScreenProps } from '../../slice';
 import { Empty } from '../../ui/rows';
-import { phoneText } from '../../ui/phone';
 import { beside } from '../../ui/split';
+import { PhoneNumber } from './PhoneNumber';
 import { ActForm, Facts, Go, ListPage, Page, Pill, Section, useMe, useRead, when } from './parts';
 
 // The site's /staff/crew-leads: crew companies that finders handed over. Take one, call, send the application.
@@ -40,7 +40,7 @@ function Company({ id }: { id: string }) {
         {o.why ? <P>{`Closed because: ${o.why}`}</P> : null}
       </Section>
       <Section title="Contact" i={1}>
-        <Facts rows={[['Person', o.contact], ['Phone', o.phone ? <Button key="p" kind="quiet" title={phoneText(o.phone)} onPress={() => Linking.openURL(`tel:${o.phone}`)} /> : 'Not given'],
+        <Facts rows={[['Person', o.contact], ['Phone', <PhoneNumber key="p" value={o.phone} kind="crew_lead" id={o.id} />],
           ['Email', o.email ? <Button key="e" kind="quiet" title={o.email} onPress={() => Linking.openURL(`mailto:${o.email}`)} /> : 'Not given'], ['City', o.city ?? 'Not given'], ['Fee when active', dollars(o.fee_cents)]]} />
         {o.note ? <Card><P>{o.note}</P></Card> : null}
       </Section>

@@ -512,9 +512,22 @@ language sql stable security definer set search_path = pg_catalog, pg_temp as $$
    where (k.lead_id = p_lead or k.fleet_id = p_fleet) and (app.meeting_allowed(k) or exists (select 1 from app.meeting m where m.link_id = k.id and m.status = 'booked' and m.ends_at > now())) $$;
 select pg_temp.patch_fn('app.my_request(jsonb)'::regprocedure, $old$  select jsonb_build_object('number', q.number,$old$, $new$  select jsonb_build_object('call', case when (select count(*) from app.quote_request x where x.lead_id = q.lead_id) = 1 then app.meeting_card(q.lead_id, null) end, 'number', q.number,$new$);
 select pg_temp.patch_fn('app.sub_home(jsonb)'::regprocedure, $old$  return jsonb_build_object(
-    'company',$old$, $new$  perform app.meeting_url(null, f.id) where f.status in ('pending', 'applied', 'onboarding');
+    'company',$old$, $new$  -- a look at the account (0245) writes nothing: it shows the card only when there is a link already
+  perform app.meeting_url(null, f.id) where f.status in ('pending', 'applied', 'onboarding') and current_setting('transaction_read_only') = 'off';
   return jsonb_build_object('call', app.meeting_card(null, f.id),
     'company',$new$);
+
+-- a covered number (0246) of a booked call: Show and Call for who reads the lead or the company
+select pg_temp.patch_fn('app.contact_of(uuid, text, jsonb)'::regprocedure, $old$when 'crew_lead' then array['sales', 'dispatch'] end;$old$, $new$when 'crew_lead' then array['sales', 'dispatch'] when 'meeting' then array['sales', 'dispatch', 'finance'] end;$new$);
+select pg_temp.patch_fn('app.contact_of(uuid, text, jsonb)'::regprocedure, $old$    when 'chat' then select$old$, $new$    when 'meeting' then select jsonb_build_object('name', app.meeting_party(k) ->> 'name', 'numbers', jsonb_build_array(jsonb_build_object('label', 'Phone', 'phone', m.phone))) into v from app.meeting m join app.meeting_link k on k.id = m.link_id left join app.lead l on l.id = k.lead_id
+      where m.id = v_id and (k.fleet_id is not null or p_role in ('admin', 'sales') and app.lead_seen(l.owner_id));
+    when 'chat' then select$new$);
+select pg_temp.patch_fn('app.audit_about(text)'::regprocedure, $old$      when 'partner' then$old$, $new$      when 'meeting' then (select 'the booked call of ' || coalesce(app.meeting_party(k) ->> 'name', '') from app.meeting m join app.meeting_link k on k.id = m.link_id where m.id = i.id)
+      when 'partner' then$new$);
+
+-- a look at an account (0245) gets a stand-in for this link too: it opens the page and books nothing
+select pg_temp.patch_fn('app.view_links(app.view_as)'::regprocedure, $old$) k(t) where t is not null$old$, $new$
+    union all select m.token::text from app.meeting_link m where case v.kind when 'client' then m.lead_id in (select l.id from app.lead l where lower(l.email) = (select lower(c.email) from public.cleanguys_customers c where c.id = v.subject_id)) else m.fleet_id = v.subject_id end) k(t) where t is not null$new$);
 
 do $$
 declare r record;

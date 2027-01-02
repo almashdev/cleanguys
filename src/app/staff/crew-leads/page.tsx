@@ -6,7 +6,7 @@ import { CREW_LEAD_STATUS, type CrewLeadStatus } from '@/features/referrals/crew
 import { door, Refusal } from '@/lib/db';
 import { dollars } from '@/lib/money';
 import { crewLeadDo } from '@/server/actions/referrals';
-import { phoneDisplay } from '@/server/facts';
+import { Phone } from '@/features/staff/Phone';
 import { requireStaff } from '@/server/session';
 
 interface Row { id: string; created_at: string; company: string; contact: string; email: string | null; phone: string | null; city: string | null; note: string | null; status: CrewLeadStatus; why: string | null; fee_cents: number;
@@ -30,7 +30,7 @@ export default async function CrewLeads({ searchParams }: { searchParams: Promis
         {o ? (
           <Card title={o.company} action={<Pill value={say(o.status)} />}>
             <div data-testid="crew-lead-one" className="space-y-5 text-sm">
-              <dl className="grid gap-3 sm:grid-cols-2">{([['Person', o.contact], ['Phone', o.phone ? <a key="p" className="underline" href={`tel:${o.phone}`}>{phoneDisplay(o.phone)}</a> : 'Not given'], ['Email', o.email ? <a key="e" className="break-all underline" href={`mailto:${o.email}`}>{o.email}</a> : 'Not given'], ['City', o.city ?? 'Not given'],
+              <dl className="grid gap-3 sm:grid-cols-2">{([['Person', o.contact], ['Phone', <Phone key="p" value={o.phone} kind="crew_lead" id={o.id} link />], ['Email', o.email ? <a key="e" className="break-all underline" href={`mailto:${o.email}`}>{o.email}</a> : 'Not given'], ['City', o.city ?? 'Not given'],
                 ['Handed over', `${o.finder}, ${when(o.created_at)}`], ['Fee when active', dollars(o.fee_cents)], ['With', o.owner_name ?? 'Nobody yet']] as const).map(([k, x]) => <div key={k}><dt className="text-slate-700">{k}</dt><dd className="font-semibold">{x}</dd></div>)}</dl>
               {o.note ? <p className="whitespace-pre-wrap rounded-lg bg-slate-50 p-3">{o.note}</p> : null}
               {o.fleet_id ? <p><Link className="font-semibold underline" href={`/staff/subcontractors/${o.fleet_id}`}>Open their application</Link></p> : null}

@@ -55,10 +55,27 @@ select test.ok('an Admin still searches by four', pg_temp.dv('ja', 'staff_read',
 select test.ok('the list of jobs the same', pg_temp.dv('jd', 'staff_read', 'jobs', '{"q": "50177"}') = '[]' and pg_temp.dv('ja', 'staff_read', 'jobs', '{"q": "50177"}') ~ 'Test Client');
 select test.ok('and the inbox', pg_temp.dv('jd', 'staff_read', 'inbox', '{"what": "find", "q": "50177"}') !~ 'cm1@example.test' and pg_temp.dv('ja', 'staff_read', 'inbox', '{"what": "find", "q": "50177"}') ~ 'cm1@example.test');
 
+select test.ok('nor the list of the inbox by a part of it', pg_temp.dv('jd', 'staff_read', 'inbox', jsonb_build_object('what', 'list', 'q', q)) !~ ('text:' || thread)) from m, unnest(array['0184', '50184', '0185', '555-0185']) q;
+select test.ok('a whole number and the other words are found', pg_temp.dv('jd', 'staff_read', 'inbox', '{"what": "list", "q": "416 555 0184"}') ~ ('text:' || thread) and pg_temp.dv('jd', 'staff_read', 'inbox', '{"what": "list", "q": "my wife"}') ~ ('text:' || thread)) from m;
+select test.ok('an Admin finds the conversation by four digits', pg_temp.dv('ja', 'staff_read', 'inbox', '{"what": "list", "q": "0184"}') ~ ('text:' || thread)) from m;
+select test.eq('every search by phone asks how many digits it needs', (select string_agg(p.proname, ', ' order by p.proname) from pg_proc p where p.pronamespace in ('app'::regnamespace, 'public'::regnamespace) and p.proname not in ('desk_read', 'account_merges')   -- these two are for an Admin
+    and exists (select 1 from regexp_split_to_table(p.prosrc, E'\n') l where l ~* 'phone' and l ~* '(\mlike ''%'' \|\||\mlike q\.|position\()') and p.prosrc !~ 'phone_digits_min|contact_cover'), null);
+
+-- ---- a company that a finder handed over, and a booked call (0252, 0257)
+with l as (insert into app.crew_lead (partner_id, company, contact, phone, fee_cents) select partner, 'Masked Crew', 'Pat Masked', '+14165550186', 10000 from m returning id) select set_config('cm.crew_lead', id::text, false) from l;
+select test.eq('Sales shows its number', pg_temp.dv('js', 'staff_do', 'contact_show', jsonb_build_object('kind', 'crew_lead', 'id', current_setting('cm.crew_lead')))::jsonb #>> '{numbers,0,phone}', '+14165550186');
+select test.eq('Dispatch calls it', pg_temp.dv('jd', 'staff_do', 'contact_call', jsonb_build_object('kind', 'crew_lead', 'id', current_setting('cm.crew_lead')))::jsonb ->> 'name', 'Masked Crew');
+select test.eq('Finance does neither', pg_temp.dv('jf', 'staff_do', 'contact_show', jsonb_build_object('kind', 'crew_lead', 'id', current_setting('cm.crew_lead'))), 'Your role does not include this.');
+select test.eq('the log names the company', app.audit_about('crew_lead:' || current_setting('cm.crew_lead')), 'Masked Crew');
+with k as (insert into app.meeting_link (lead_id) select lead from m returning id), c as (insert into app.meeting (link_id, staff_id, starts_at, ends_at, phone) select id, test.id('staff:js'), now() + interval '2 days', now() + interval '2 days 15 minutes', '+14165550187' from k returning id) select set_config('cm.meeting', id::text, false) from c;
+select test.eq('a booked call of a lead: Sales', pg_temp.dv('js', 'staff_do', 'contact_call', jsonb_build_object('kind', 'meeting', 'id', current_setting('cm.meeting')))::jsonb ->> 'phone', '+14165550187');
+select test.eq('not Dispatch, who have no leads', pg_temp.dv('jd', 'staff_do', 'contact_call', jsonb_build_object('kind', 'meeting', 'id', current_setting('cm.meeting'))), 'That was not found.');
+delete from app.meeting where id = current_setting('cm.meeting')::uuid;
+
 -- ---- the press that shows one
 select test.eq('Sales shows the lead''s number', pg_temp.dv('js', 'staff_do', 'contact_show', jsonb_build_object('kind', 'lead', 'id', lead))::jsonb #>> '{numbers,0,phone}', '+14165550180') from m;
 select test.eq('the log has who and whose, never the number', (select a.actor || '|' || a.subject || '|' || (a.detail::text ~ '0180') from app.audit_log a where action = 'phone_number.shown' order by a.id desc limit 1), test.id('staff:js') || '|lead:' || lead || '|false') from m;
-select test.eq('one press, one line', (select count(*) from app.audit_log where action like '%contact_show%' or action = 'phone_number.shown'), 1::bigint);
+select test.eq('one press, one line', (select count(*) from app.audit_log where action like '%contact_show%' or action = 'phone_number.shown' and subject not like 'crew\_lead:%'), 1::bigint);
 select test.eq('a job shows both people', jsonb_array_length(pg_temp.dv('jf', 'staff_do', 'contact_show', jsonb_build_object('kind', 'job', 'id', job))::jsonb -> 'numbers'), 2) from m;
 select test.eq('hidden has no press', pg_temp.dv('jd', 'staff_do', 'contact_show', jsonb_build_object('kind', 'job', 'id', job)), 'Your role does not show phone numbers. Use the Call button, or ask an Admin.') from m;
 select test.eq('Finance has no leads', pg_temp.dv('jf', 'staff_do', 'contact_show', jsonb_build_object('kind', 'lead', 'id', lead)), 'Your role does not include this.') from m;

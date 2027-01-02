@@ -242,10 +242,6 @@ language sql stable security definer set search_path = pg_catalog, pg_temp as $$
           from app.outreach o left join app.notification_outbox x on x.id = o.outbox_id where o.supplier_id = s.id)) order by s.ref is not null, s.created_at desc), '[]')
       from (select * from app.sourcing_supplier c where c.kind = 'crew' and (c.ref is null or exists (select 1 from app.outreach o where o.supplier_id = c.id)) order by c.ref is not null, c.created_at desc limit 200) s)) $$;
 
-select pg_temp.patch_fn('app.setting_fit(text, jsonb, jsonb)'::regprocedure, $o$  if p_key = 'sub_tier_days'$o$, $n$  if p_key in ('outreach_daily_cap', 'outreach_gap_days') and (coalesce(t, '') !~ '^[0-9]{1,3}$' or (p_key = 'outreach_gap_days' and t::integer < 1) or (p_key = 'outreach_daily_cap' and t::integer > 50)) then
-    raise exception '%', case p_key when 'outreach_gap_days' then 'Write a whole number of days from 1 to 999.' else 'Write a whole number from 0 to 50.' end using errcode = 'P0001';
-  end if;
-  if p_key = 'sub_tier_days'$n$);
 select pg_temp.patch_fn('app.door(uuid, text, text, text, jsonb)'::regprocedure, $old$    when 'admin_do:crew_first' then$old$, $new$    when 'admin_read:outreach' then return app.outreach_read();
     when 'admin_do:outreach_basis' then return app.outreach_basis_save(p);
     when 'admin_do:outreach_save' then return app.outreach_save(p);

@@ -5,7 +5,7 @@ import { space } from '@almash/kit/native-app/theme';
 import { covered, phoneText } from '../../ui/phone';
 import { staff } from './parts';
 
-export type NumberKind = 'lead' | 'quote' | 'job' | 'crew' | 'client' | 'partner' | 'chat' | 'text';
+export type NumberKind = 'lead' | 'quote' | 'job' | 'crew' | 'client' | 'partner' | 'chat' | 'text' | 'crew_lead' | 'meeting';
 /** A phone number on a staff screen, as the site's features/staff/Phone: one the role reads opens the phone; a covered one has a press that
  *  shows it (the audit log keeps the press) and one that calls it on the shared line without showing it. */
 export function PhoneNumber({ value, kind, id, n = 0, none = 'Not given' }: { value: string | null | undefined; kind: NumberKind; id: string; n?: number; none?: string }) {

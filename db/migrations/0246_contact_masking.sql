@@ -17,11 +17,13 @@ insert into app.settings (key, value, section, label, hint) values
   ('contacts_sales', '"full"', 'staff', 'Phone numbers for Sales', 'full: shown. press: covered, and a press shows one number and is in the audit log. hidden: always covered. The Call button works in all three.'),
   ('contacts_dispatch', '"full"', 'staff', 'Phone numbers for Dispatch', 'full, press or hidden, as for Sales.'),
   ('contacts_finance', '"press"', 'staff', 'Phone numbers for Finance', 'full, press or hidden, as for Sales.');
-select pg_temp.patch_fn('app.setting_fit(text, jsonb, jsonb)'::regprocedure, $old$  if p_key = 'view_as_minutes'$old$, $new$  if p_key in ('contacts_sales', 'contacts_dispatch', 'contacts_finance') then
+select pg_temp.patch_fn('app.setting_fit(text, jsonb, jsonb)'::regprocedure, $old$  return p_new;
+end $old$, $new$  if p_key in ('contacts_sales', 'contacts_dispatch', 'contacts_finance') then
     if lower(coalesce(t, '')) not in ('full', 'press', 'hidden') then raise exception 'Write full, press or hidden.' using errcode = 'P0001'; end if;
     return to_jsonb(lower(t));
   end if;
-  if p_key = 'view_as_minutes'$new$);
+  return p_new;
+end $new$);
 
 -- full, press or hidden. An Admin always sees numbers; a role nobody decided about presses first
 create function app.contact_level(p_role text) returns text
@@ -166,10 +168,20 @@ select pg_temp.patch_fn('app.search_all(jsonb)'::regprocedure, 'length(dg) >= 4'
 select pg_temp.patch_fn('app.jobs_list(jsonb)'::regprocedure, 'length(q.d) >= 4', 'length(q.d) >= app.phone_digits_min()');
 select pg_temp.patch_fn('app._inbox_find(text)'::regprocedure, 'length(q.n) >= 4', 'length(q.n) >= app.phone_digits_min()');
 
+-- the words of a conversation are searched as they are shown, so a part of a covered number finds nobody
+create function app._inbox_says(p_name text, p_email text, p_phone text, p_words text, p_q text) returns boolean
+language sql stable set search_path = '' as $$
+  select case when current_setting('app.contact_cover', true) in ('press', 'hidden')
+    then position(p_q in lower(app.contact_cover_text(concat_ws(' ', p_name, p_email, p_words), current_setting('app.contact_cover', true)))) > 0
+      or length(regexp_replace(p_q, '\D', '', 'g')) >= app.phone_digits_min() and position(regexp_replace(p_q, '\D', '', 'g') in regexp_replace(coalesce(p_phone, ''), '\D', '', 'g')) > 0
+    else position(p_q in lower(concat_ws(' ', p_name, p_email, p_phone, p_words))) > 0 end $$;
+select pg_temp.patch_fn('app._inbox_list(uuid, text, text, integer, app.inbox_at[], integer)'::regprocedure,
+  $old$lower(concat_ws(' ', h.name, h.email, h.phone, h.words)) like '%' || replace(replace(p_q, '\', '\\'), '%', '\%') || '%'$old$, $new$app._inbox_says(h.name, h.email, h.phone, h.words, p_q)$new$);
+
 -- the inbox had its own rule for Finance (0234): it is this one now
 create or replace function app._inbox_shown(p_staff uuid, j jsonb) returns jsonb
 language sql stable set search_path = app, pg_temp as $$ select j $$;
 
-revoke all on function app.contact_level(text), app.phone_digits_min(), app.contact_cover(text, text), app.contact_cover_text(text, text), app.contact_covered(jsonb, text, text), app.contact_of(uuid, text, jsonb),
+revoke all on function app.contact_level(text), app.phone_digits_min(), app._inbox_says(text, text, text, text, text), app.contact_cover(text, text), app.contact_cover_text(text, text), app.contact_covered(jsonb, text, text), app.contact_of(uuid, text, jsonb),
   app.contact_show(uuid, text, jsonb), app.contact_call(uuid, text, jsonb), app.chat_covered(text, jsonb) from public, anon, authenticated;
 update app.schema_marker set version = 246, applied_at = now();

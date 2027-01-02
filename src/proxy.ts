@@ -1,5 +1,5 @@
 import { serverFetch } from '@/lib/supabase/auth-fetch';
-import { VIEW_COOKIE } from '@/lib/view-cookie';
+import { LOOKING, lookRefuses, VIEW_COOKIE } from '@/lib/view-cookie';
 import { SESSION_COOKIE } from '@/lib/supabase/cookie';
 import { signInService } from '@/lib/supabase/service';
 import { NextResponse, type NextRequest } from 'next/server';
@@ -51,6 +51,11 @@ export async function proxy(req: NextRequest) {
   // the public host as the visitor's browser sees it (Caddy passes it on); the server's own listen address is not it
   const publicHost = req.headers.get('x-forwarded-host') ?? req.headers.get('host') ?? req.nextUrl.host;
   if (crossSiteWriteRefused(req.method, `https://${publicHost}${path}`, req.headers.get('origin'), req.headers.get('sec-fetch-site'))) return crossSiteRefusal(base);
+  // an Admin who looks at an account changes nothing (src/lib/view-cookie.ts). An action's page shows a text/plain answer as it is
+  if (req.cookies.has(VIEW_COOKIE(https)) && lookRefuses(req.method, path, req.headers.get('referer'))) {
+    const headers = { ...base, 'cache-control': 'no-store' };
+    return path.startsWith('/api/') ? NextResponse.json({ ok: false, error: LOOKING, message: LOOKING }, { status: 403, headers }) : new NextResponse(LOOKING, { status: 403, headers: { ...headers, 'content-type': 'text/plain' } });
+  }
   const s = shield(req.method, req.url, req.headers.get('user-agent'));
   if (s.kind !== 'pass') return shieldResponse(s, base);
 

@@ -455,4 +455,9 @@ select pg_temp.patch_fn('public.server(text, jsonb)'::regprocedure, $old$    whe
 revoke all on function app.invoice_write(jsonb), app.invoice_money_in(text), app.invoice_void(jsonb), app.invoice_remind(jsonb), app.invoice_vars(public.cleanguys_invoices), app.invoice_manual(jsonb), app.invoice_resettle(uuid), app.invoices_any(jsonb),
   app.invoice_paper(jsonb), app.invoice_ledger_parts(public.cleanguys_invoices, bigint) from public, anon, authenticated, service_role;
 
+-- two accounts that become one (0247): this moves too
+select pg_temp.patch_fn('app._merge_columns()'::regprocedure, $old$('app.sign_doc_signer', $old$, $new$('public.cleanguys_invoices', 'id', 'customer_id', 'id', 'invoices', null), ('app.sign_doc_signer', $new$);
+drop trigger client_alias_row on public.cleanguys_invoices;
+create trigger client_alias_row before insert or update of customer_email on public.cleanguys_invoices for each row when (new.job_id is not null) execute function app.client_alias_row('customer_email');
+create trigger client_alias_row_no_job before insert or update of customer_email on public.cleanguys_invoices for each row when (new.job_id is null) execute function app.client_alias_row('customer_email', 'customer_id');
 update app.schema_marker set version = 265, applied_at = now();

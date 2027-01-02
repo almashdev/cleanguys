@@ -1,11 +1,11 @@
-import { Linking, View } from 'react-native';
+import { View } from 'react-native';
 import { useState } from 'react';
 import { space } from '@almash/kit/native-app/theme';
 import { Button, Card, P } from '@almash/kit/native-app/ui';
 import { CallTimes } from '../../ui/call-times';
 import { Empty } from '../../ui/rows';
-import { phoneText } from '../../ui/phone';
 import type { CallDay } from '../../api/client';
+import { PhoneNumber } from './PhoneNumber';
 import { ActForm, Go, Section, useOpen, useRead, type F } from './parts';
 
 // Booked calls for staff: the card on a lead and on a company that is joining, the week on the schedule, and an Admin's hours (the site's
@@ -25,7 +25,7 @@ export function CallCard({ m, hidden, first, done, i }: { m: CallsOf | undefined
     <Section title="Booked call" i={i}>
       {c ? <>
         <P>{`${c.when}, ${c.minutes} minutes · ${c.staff ?? 'nobody yet'}`}</P>
-        <Button kind="quiet" title={phoneText(c.phone)} onPress={() => Linking.openURL(`tel:${c.phone}`)} />
+        <PhoneNumber value={c.phone} kind="meeting" id={c.id} />
         {c.topic ? <Card><P>{c.topic}</P></Card> : null}
         {c.past ? <><ActForm name="callDo" label="We talked" hidden={{ ...hidden, id: c.id, do: 'done' }} onDone={done} /><ActForm name="callDo" label="No answer" kind="quiet" hidden={{ ...hidden, id: c.id, do: 'missed' }} onDone={done} /></>
           : c.days?.length ? <View style={{ gap: space.m }}><CallTimes days={c.days} value={at} onChange={setAt} />{at ? <ActForm name="callDo" label="Move it and tell them" hidden={{ ...hidden, id: c.id, do: 'move', at }} onDone={() => { setAt(''); done(); }} /> : null}</View> : null}

@@ -10,4 +10,6 @@
 
 **How.** The tick (`files_kept`, every hour) asks for at most 50 keys, deletes the file, then writes the key in `app.file_gone`. The record of the photo stays, and pages show "Deleted after its keep time".
 
+**Ranges for the number settings.** `app.setting_range` lists the lowest and the highest value of every number setting since 0240 (hours, minutes, days, counts, cents, months). The Settings page refuses anything else in plain words. A new number setting goes in that list; a test fails until it does.
+
 **Roles.** Admin reads the page, sets the times, turns it on and ends a hold. Dispatch and Finance put a hold on. **Tests.** `99_ops_files_kept.sql`, `files-kept.test.ts`. **Schema marker** 0273.

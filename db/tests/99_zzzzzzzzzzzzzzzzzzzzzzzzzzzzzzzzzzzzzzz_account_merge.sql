@@ -8,6 +8,20 @@ update public.cleanguys_customers set name = 'Test Client', phone = null, city =
 update public.cleanguys_customers set name = 'Test Client', phone = '+14165550190', city = 'Ajax', texts_on = false, refer_code = 'AMGONE01', birthday = '05-06' where id = (select g from a);
 insert into public.cleanguys_invoices (job_id, customer_email, amount_cad, status) select job2, 'am2@example.test', 100, 'sent' from a;
 insert into app.payment_customer (party_id, customer_id, method_id, card_last4) select g, 'cus_am2', 'pm_am2', '4242' from a;
+insert into public.cleanguys_invoices (job_id, customer_email, customer_id, amount_cad, status, kind, title, net_cents, tax_cents) select null, 'am2@example.test', g, 113, 'sent', 'free', 'A talk', 10000, 1300 from a;
+insert into app.job_series (number, source_job_id, customer_id, customer_email, service_type, every_weeks, next_on, total_cents) select 'CG-R-AM', job2, g, 'am2@example.test', 'gutter_cleaning', 4, (now() at time zone 'America/Toronto')::date + 20, 11300 from a;
+with b as (insert into app.billing_schedule (series_id, bill, starts_on, next_on) select s.id, 'month', s.next_on, s.next_on from app.job_series s, a where s.customer_id = a.g returning id),
+  r as (insert into app.payment_request (token_sha256, reference, party_id, kind, amount_cents, reason, expires_at) select pg_temp.sha('am-card'), 'AM-CARD', g, 'charge', 100, 'x', now() from a returning id, party_id)
+  insert into app.card_consent (billing_id, party_id, email, words, payment_request_id, status, customer_id, method_id, given_at) select b.id, r.party_id, 'am2@example.test', 'x', r.id, 'on', 'cus_am2', 'pm_am2', now() from b, r;
+insert into app.season_notice (email, service_slug, year) values ('am2@example.test', 'gutter-cleaning', 2020), ('am2@example.test', 'gutter-cleaning', 2021), ('am1@example.test', 'gutter-cleaning', 2021);
+insert into app.notice_choice (who, kind, email) select 'client:' || e, k, w from (values ('am2@example.test', 1, 'off'), ('am2@example.test', 2, 'day'), ('am1@example.test', 2, 'off')) x(e, n, w) join (select key k, row_number() over (order by key) n from app.notice_kind where audience = 'client') q using (n);
+with d as (insert into app.sign_doc (title, desk, file_key, file_sha256, bytes, pages, created_by) select 'AM paper', 'admin', 'sign/2020/01/' || gen_random_uuid() || '.pdf', repeat('c', 64), 10, 1, test.id('staff:ja') returning id) insert into app.sign_doc_signer (doc_id, place, party_kind, party_id, name, email) select d.id, 0, 'client', g, 'Test Client', 'am2@example.test' from d, a;
+insert into app.gift_card (code, source, status, amount_cents, balance_cents, buyer_name, buyer_email, to_email) values ('A1B2C3D4A1B2C3D4', 'sold', 'active', 2500, 2500, 'Test Client', 'am2@example.test', 'am2@example.test');
+create function pg_temp.newer() returns text language sql as $$ select concat_ws('|',
+  (select string_agg(customer_email || ' ' || (customer_id = a.k), ',') from public.cleanguys_invoices, a where title = 'A talk'), (select email || ' ' || (party_id = a.k) from app.card_consent, a where customer_id = 'cus_am2'),
+  (select string_agg(email || ' ' || year, ',' order by email, year) from app.season_notice where email like 'am_@example.test'),
+  (select string_agg(substr(who, 8, 3) || ' ' || email, ',' order by who, kind) from app.notice_choice where who like 'client:am_@example.test'), (select s.email || ' ' || (s.party_id = a.k) from app.sign_doc_signer s join app.sign_doc d on d.id = s.doc_id, a where d.title = 'AM paper')) $$;
+create temp table newer as select pg_temp.newer() t;
 insert into app.document (kind, subject, party_id, storage_key, sha256, bytes) select 'agreement', 'quote:AM', g, 'am/doc.pdf', repeat('a', 64), 10 from a;
 insert into app.referral (referrer_id, friend_key) select g, 'am-friend@example.test' from a;
 insert into app.promo_code (code, kind, customer_id, label, amount_cents) select 'AMCODE', 'referral', g, 'Thank you', 1000 from a;
@@ -29,7 +43,7 @@ select test.eq('the browser reads neither table: ' || t, has_table_privilege(r, 
 -- ---- the preview
 create temp table pv as select pg_temp.d('ja', 'admin_read', 'account_merge_preview', jsonb_build_object('keep', k, 'gone', g)) v from a;
 select test.eq('it counts what moves', (select string_agg(x ->> 'label' || ' ' || (x ->> 'n'), ', ' order by x ->> 'label') from jsonb_array_elements(v -> 'moves') x),
-  'chats 1, friends told 1, invoices 1, jobs 1, payment links 1, payments 1, quote requests 2, quotes 1, reward codes 1, signed papers ' || (select count(*) from app.document d, a where d.party_id = a.g)) from pv;
+  'chats 1, friends told 1, invoices 2, jobs 1, papers to sign 1, payment links 2, payments 1, quote requests 2, quotes 1, repeat plans 1, reward codes 1, signed papers ' || (select count(*) from app.document d, a where d.party_id = a.g)) from pv;
 select test.eq('and names what is filled', v -> 'fills', '["birthday", "city", "phone"]'::jsonb) from pv;
 select test.ok('it says that the no to offers holds', v ->> 'warnings' like '%said no to offers%') from pv;
 select test.eq('a look changes nothing', (select count(*) from public.cleanguys_customers c, a where c.id in (a.k, a.g)), 2::bigint);
@@ -52,8 +66,43 @@ select test.eq('the audit log has it', (select x.actor || '|' || x.subject from 
 select test.eq('once', (select count(*) from app.audit_log where action like '%account\_merge%'), 0::bigint);
 select test.eq('the same press again does nothing', pg_temp.dv('ja', 'admin_do', 'account_merge', jsonb_build_object('keep', k, 'gone', g, 'fingerprint', v ->> 'fingerprint')), 'That client was not found.') from a, pv;
 
+select test.eq('invoices with no job, the card that is charged, the notices, the choices and the papers', pg_temp.newer(), 'am1@example.test true|am1@example.test true|am1@example.test 2020,am1@example.test 2021,am2@example.test 2021|am1 off,am1 off,am2 day|am2@example.test true');
+select test.eq('a gift card keeps its addresses and works by its code', (select buyer_email || ' ' || to_email from app.gift_card where code = 'A1B2C3D4A1B2C3D4') || ' ' || (pg_temp.sv('gift_balance', jsonb_build_object('code', 'A1B2C3D4A1B2C3D4')) ->> 'balance_cents'), 'am2@example.test am2@example.test 2500');
+
+-- ---- every column that holds a client is moved, or is here with the reason it stays. A new column fails this until somebody decides
+create temp table stays (col text, why text);
+insert into stays values
+  ('public.cleanguys_customers.email', 'the account itself'), ('app.account_merge.kept_email', 'the record of the merge'), ('app.account_merge.gone_email', 'the record of the merge'), ('app.client_alias.email', 'the other addresses'),
+  ('app.payment_customer.party_id', 'moved by account_merge itself when there is no card yet'), ('app.payment_customer.customer_id', 'the card provider''s own id'), ('app.card_consent.customer_id', 'the card provider''s own id'), ('app.known_device.who', 'copied by account_merge itself'),
+  ('app.contact_consent.email', 'a yes or no belongs to one address; a no is written again for the account that is kept'), ('app.email_suppression.address', 'the same'), ('app.unsubscribe_token.address', 'the same: the link of a sent email'),
+  ('app.notification_outbox.to_address', 'where an email went; the account reads all its addresses'), ('app.notice_day_line.to_address', 'the summary goes out once more to where it was going'), ('app.greeting_send.email', 'the list of one holiday, over the same day'),
+  ('app.inbound_mail.from_address', 'who wrote it'), ('app.inbound_mail.to_address', 'our own address'), ('app.chat_conversation.email', 'what the visitor typed; client_email moves'), ('app.inbox_row.email', 'built again after a merge'), ('app.inbox_row.link', 'built again after a merge'),
+  ('app.client_login.email', 'a sign-in link of minutes, for that address'), ('app.guide_me_pref.person_id', 'the sign-in, and each address keeps its own'), ('app.guide_me_run.person_id', 'the same'), ('app.guide_me_pref.person_kind', 'a kind'), ('app.guide_me_run.person_kind', 'a kind'),
+  ('app.journal_line.party_id', 'the books are never rewritten; ledger_party names the account that was kept'),
+  ('app.sign_doc_signer.email', 'where the paper was sent, part of what was signed'), ('app.sign_doc_signature.signer_email', 'the proof of a signature'), ('app.sign_request.signer_email', 'the proof of a signature'), ('app.sign_doc_signer.party_kind', 'a kind'),
+  ('app.gift_card.buyer_email', 'who paid: a refund of the card is written there, and no page lists cards by address'), ('app.gift_card.to_email', 'where the card was sent; whoever has the code uses it'),
+  ('app.lead.email', 'as the person wrote it; the inbox puts it with the account'), ('app.lead_capture.email', 'as typed, before a lead is made'), ('app.game_claim.email', 'one prize per address, as typed'), ('app.payment_unlinked.email', 'what the card provider reported, until Finance links it'),
+  ('app.referral_partner.email', 'a partner has a page and payouts of their own, apart from a client account'),
+  ('public.cleanguys_messages.sender_email', 'who wrote it'),
+  ('app.crew_lead.email', 'a crew company'), ('app.connect_account.party_id', 'a crew company'), ('app.payout.party_id', 'a crew company or a partner'), ('app.payout_bank.party_id', 'a crew company or a partner'), ('app.plan_subscription.party_id', 'a crew company'), ('app.plan_subscription.email', 'a crew company'), ('app.plan_subscription.subject', 'a crew company'),
+  ('app.sub_site.email', 'a crew company'), ('app.sub_site.domain_customer_id', 'the domain provider''s own id'), ('app.sub_lead.email', 'a client of a crew company''s own site, not ours'), ('app.sub_lead.address', 'the same'), ('app.outreach.address', 'a crew company'), ('app.outreach_basis.address', 'a crew company'), ('app.sourcing_supplier.contact_email', 'a supplier'),
+  ('public.cleanguys_fleets.owner_email', 'a crew company'), ('public.cleanguys_fleets.stripe_customer_id', 'a crew company'), ('public.cleanguys_fleets.address', 'a place'), ('public.cleanguys_fleet_applications.contact_email', 'a crew company'), ('public.cleanguys_customers.address', 'a place'), ('public.cleanguys_invoices.bill_address', 'a place'),
+  ('app.staff.email', 'staff'), ('app.investor.email', 'an investor'), ('app.gsc_link.account_email', 'our own account'), ('app.list_sort.person', 'staff'), ('app.note_post.persona_id', 'a writer'), ('app.helcim_intent.customer_code', 'the card provider''s own id'),
+  ('app.notice_choice.email', 'now, once a day or off'), ('app.upload_receipt.owner', 'an upload of minutes'), ('app.payment_fix.to_ref', 'a job or a quote');
+create temp table holds as select c.table_schema || '.' || c.table_name || '.' || c.column_name col from information_schema.columns c join information_schema.tables t using (table_schema, table_name)
+  where t.table_type = 'BASE TABLE' and c.table_schema in ('app', 'public') and c.data_type in ('text', 'uuid', 'character varying')
+    and (c.column_name ~ '(email|customer|client|party|person|referrer_id|link_to|address)' or c.column_name = 'who' or c.table_schema || '.' || c.table_name || '.' || c.column_name in (select col from stays))
+    and c.column_name not in ('email_id', 'address_line', 'customer_name')
+  union select case when f.conrelid::regclass::text like 'app.%' then '' else 'public.' end || f.conrelid::regclass || '.' || a.attname from pg_constraint f join pg_attribute a on a.attrelid = f.conrelid and a.attnum = any (f.conkey) where f.contype = 'f' and f.confrelid = 'public.cleanguys_customers'::regclass;
+create temp table moves as select case when tbl::text like 'app.%' then '' else 'public.' end || tbl || '.' || col col from app._merge_columns();
+select test.eq('every column with a client is moved or stays for a reason', (select string_agg(col, ', ' order by col) from holds where col not in (select col from moves union select col from stays)), null);
+select test.eq('none is in both, and none is gone', (select string_agg(col, ', ' order by col) from stays where col in (select col from moves) or col not in (select col from holds)), null);
+
 -- ---- every address signs in to it
 select test.eq('the other address opens the same account', pg_temp.sv('client_account', '{"email": "AM2@example.test"}'), v) from after;
+insert into public.cleanguys_invoices (job_id, customer_email, amount_cad, status, kind, title, net_cents, tax_cents) values (null, 'am2@example.test', 113, 'sent', 'free', 'A later one', 10000, 1300);
+select test.eq('a later invoice for the other address is theirs', (select customer_email || ' ' || (customer_id = a.k) from public.cleanguys_invoices, a where title = 'A later one'), 'am1@example.test true');
+delete from public.cleanguys_invoices where title = 'A later one';
 select test.eq('and its job', pg_temp.sv('client_job', jsonb_build_object('email', 'am2@example.test', 'id', job1)) ->> 'job_number', (select job_number from public.cleanguys_jobs where id = job1)) from a;
 select test.eq('a stranger still reads nothing', jsonb_array_length(pg_temp.sv('client_account', '{"email": "am3@example.test"}') -> 'jobs'), 0);
 select pg_temp.sv('client_profile_save', '{"email": "am2@example.test", "name": "Test Client", "phone": "416-555-0190", "city": "Ajax", "texts_on": "false"}');
@@ -70,6 +119,7 @@ select pg_temp.d('ja', 'admin_do', 'account_merge_undo', jsonb_build_object('id'
 select test.eq('the account that went is as it was', (select to_jsonb(c) from public.cleanguys_customers c, a where c.id = a.g), row) from before;
 select test.eq('and the one that was kept', (select to_jsonb(c) - 'welcomed_at' from public.cleanguys_customers c, a where c.id = a.k), kept_row - 'welcomed_at') from before;
 select test.eq('each list is back: ' || x, pg_temp.sv('client_account', '{"email": "am2@example.test"}') -> x, g2 -> x) from before, unnest(array['jobs', 'quotes', 'requests', 'invoices', 'documents']) x;
+select test.eq('the newer rows are back', pg_temp.newer(), t) from newer;
 select test.eq('what came after stays with the account that was kept', jsonb_array_length(pg_temp.sv('client_account', '{"email": "am1@example.test"}') -> 'jobs'), 2);
 select test.eq('both are told', (select count(*) from app.notification_outbox where template = 'account_merged' and (vars ->> 'undone')::boolean), 2::bigint);
 select test.eq('an undo is once', pg_temp.dv('ja', 'admin_do', 'account_merge_undo', jsonb_build_object('id', r ->> 'id')), 'This merge was undone already.') from done;

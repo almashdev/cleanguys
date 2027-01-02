@@ -8,7 +8,7 @@ const quiet = 'inline-flex min-h-11 items-center rounded-md border border-slate-
 
 /** A phone number on a staff page. Covered: one press shows it (the audit log keeps the press), another calls it on the shared line
  *  without showing it. `n` is which number of the record: a job has the client's and the one of the person who lets the crew in. */
-export function Phone({ value, kind, id, n = 0, none = 'Not given', link = false }: { value: string | null | undefined; kind: 'lead' | 'quote' | 'job' | 'crew' | 'client' | 'partner' | 'chat' | 'text'; id: string; n?: number; none?: string; link?: boolean }) {
+export function Phone({ value, kind, id, n = 0, none = 'Not given', link = false }: { value: string | null | undefined; kind: 'lead' | 'quote' | 'job' | 'crew' | 'client' | 'partner' | 'chat' | 'text' | 'crew_lead' | 'meeting'; id: string; n?: number; none?: string; link?: boolean }) {
   const [shown, setShown] = useState<string | null>(null), [said, setSaid] = useState(''), [busy, setBusy] = useState(false);
   if (!value) return <>{none}</>;
   if (!covered(value)) return link ? <a href={`tel:${value}`} className="whitespace-nowrap underline">{phoneText(value)}</a> : <>{phoneText(value)}</>;

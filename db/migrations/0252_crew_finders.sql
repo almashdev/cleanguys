@@ -259,6 +259,13 @@ $n$);
     when 'staff_do:crew_lead_do' then perform app.require_role('sales', 'dispatch'); return app.crew_lead_do(p);
     when 'staff_read:referrals' then$new$);
 end $$;
+-- a covered number (0246) of a company that was handed over: Show and Call for the two roles that read the page
+select pg_temp.patch_fn('app.contact_of(uuid, text, jsonb)'::regprocedure, $old$when 'text' then array['sales', 'dispatch'] end;$old$, $new$when 'text' then array['sales', 'dispatch'] when 'crew_lead' then array['sales', 'dispatch'] end;$new$);
+select pg_temp.patch_fn('app.contact_of(uuid, text, jsonb)'::regprocedure, $old$    when 'chat' then select$old$, $new$    when 'crew_lead' then select jsonb_build_object('name', o.company, 'numbers', jsonb_build_array(jsonb_build_object('label', o.contact, 'phone', o.phone))) into v from app.crew_lead o where o.id = v_id;
+    when 'chat' then select$new$);
+select pg_temp.patch_fn('app.audit_about(text)'::regprocedure, $old$      when 'partner' then$old$, $new$      when 'crew_lead' then (select o.company from app.crew_lead o where o.id = i.id)
+      when 'partner' then$new$);
+select pg_temp.patch_fn('app.audit_about(text)'::regprocedure, $old$'^[a-z]+:$old$, $new$'^[a-z_]+:$new$);
 do $$ declare f regprocedure; begin
   for f in select p.oid::regprocedure from pg_proc p where p.pronamespace = 'app'::regnamespace and (p.proname like 'crew\_lead%' or p.proname = 'crew_finders_open') loop
     execute format('revoke all on function %s from public, anon, authenticated, service_role', f);

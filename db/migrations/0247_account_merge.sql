@@ -62,19 +62,24 @@ create trigger client_alias_row before insert or update of customer_email on app
 create trigger client_alias_row before insert or update of customer_email on public.cleanguys_invoices for each row execute function app.client_alias_row('customer_email');
 create trigger client_alias_row before insert or update of email on app.quote_request for each row execute function app.client_alias_row('email');
 
--- what belongs to a client, and how each row names them. Leads stay as the person wrote them; the inbox puts them with the account
-create function app._merge_columns() returns table (tbl regclass, pk text, col text, names text, label text)
+-- what belongs to a client, and how each row names them. Leads stay as the person wrote them; the inbox puts them with the account.
+-- taken: the account that is kept has such a row already ($2 is its name), so this one stays. Every other column that holds a client is
+-- in the list of db/tests/*_account_merge.sql with the reason it stays; a new one goes here or there
+create function app._merge_columns() returns table (tbl regclass, pk text, col text, names text, label text, taken text)
 language sql immutable set search_path = '' as $$
-  values ('public.cleanguys_jobs'::regclass, 'id', 'customer_id', 'id', 'jobs'), ('public.cleanguys_jobs', 'id', 'customer_email', 'email', 'jobs'),
-    ('public.cleanguys_quotes', 'id', 'customer_id', 'id', 'quotes'), ('public.cleanguys_quotes', 'id', 'customer_email', 'email', 'quotes'),
-    ('app.job_series', 'id', 'customer_id', 'id', 'repeat plans'), ('app.job_series', 'id', 'customer_email', 'email', 'repeat plans'),
-    ('public.cleanguys_invoices', 'id', 'customer_email', 'email', 'invoices'), ('app.quote_request', 'id', 'email', 'email', 'quote requests'),
-    ('app.payment', 'id', 'party_id', 'id', 'payments'), ('app.payment_request', 'id', 'party_id', 'id', 'payment links'),
-    ('app.document', 'id', 'party_id', 'id', 'signed papers'), ('app.sign_request', 'id', 'party_id', 'id', 'papers to sign'),
-    ('app.promo_code', 'code', 'customer_id', 'id', 'reward codes'), ('app.referral', 'id', 'referrer_id', 'id', 'friends told'),
-    ('app.chat_conversation', 'id', 'client_email', 'email', 'chats'), ('app.inbound_mail', 'id', 'person', 'person', 'emails from them'),
-    ('app.phone_thread', 'id', 'person_id', 'id', null), ('app.inbox_state', 'conv', 'link_to', 'person', null),
-    ('app.push_device', 'token', 'email', 'email', 'phones with the app'), ('app.glance_phone', 'token', 'who', 'who', null), ('app.client_alias', 'email', 'customer_id', 'id', null) $$;
+  values ('public.cleanguys_jobs'::regclass, 'id', 'customer_id', 'id', 'jobs', null::text), ('public.cleanguys_jobs', 'id', 'customer_email', 'email', 'jobs', null),
+    ('public.cleanguys_quotes', 'id', 'customer_id', 'id', 'quotes', null), ('public.cleanguys_quotes', 'id', 'customer_email', 'email', 'quotes', null),
+    ('app.job_series', 'id', 'customer_id', 'id', 'repeat plans', null), ('app.job_series', 'id', 'customer_email', 'email', 'repeat plans', null),
+    ('public.cleanguys_invoices', 'id', 'customer_email', 'email', 'invoices', null), ('app.quote_request', 'id', 'email', 'email', 'quote requests', null),
+    ('app.payment', 'id', 'party_id', 'id', 'payments', null), ('app.payment_request', 'id', 'party_id', 'id', 'payment links', null),
+    ('app.document', 'id', 'party_id', 'id', 'signed papers', null), ('app.sign_request', 'id', 'party_id', 'id', 'papers to sign', null),
+    ('app.promo_code', 'code', 'customer_id', 'id', 'reward codes', null), ('app.referral', 'id', 'referrer_id', 'id', 'friends told', null),
+    ('app.chat_conversation', 'id', 'client_email', 'email', 'chats', null), ('app.inbound_mail', 'id', 'person', 'person', 'emails from them', null),
+    ('app.phone_thread', 'id', 'person_id', 'id', null, null), ('app.inbox_state', 'conv', 'link_to', 'person', null, null),
+    ('app.push_device', 'token', 'email', 'email', 'phones with the app', null), ('app.glance_phone', 'token', 'who', 'who', null, null), ('app.client_alias', 'email', 'customer_id', 'id', null, null),
+    ('app.sign_doc_signer', 'id', 'party_id', 'id', 'papers to sign', null), ('app.notice_day_line', 'id', 'who', 'who', null, null),
+    ('app.notice_choice', 'kind', 'who', 'who', null, 'exists (select 1 from app.notice_choice o where o.who = $2 and o.kind = t.kind)'),
+    ('app.season_notice', 'id', 'email', 'email', null, 'exists (select 1 from app.season_notice o where o.email = $2 and o.service_slug = t.service_slug and o.year = t.year)') $$;
 create function app._merge_name(c public.cleanguys_customers, p_names text) returns text
 language sql immutable set search_path = '' as $$
   select case p_names when 'id' then c.id::text when 'email' then lower(c.email) when 'who' then 'client:' || lower(c.email) when 'person' then 'customer:' || c.id end $$;
@@ -132,8 +137,8 @@ begin
   insert into app.account_merge (kept, gone, kept_email, gone_email, gone_row, merged_by) values (k.id, g.id, lower(k.email), lower(g.email), to_jsonb(g), p_staff) returning id into v_id;
   for r in select * from app._merge_columns() loop
     if app._merge_name(k, r.names) = app._merge_name(g, r.names) then continue; end if;
-    execute format('with u as (update %1$s set %2$I = $2::%4$s where lower(%2$I::text) = lower($1) returning %3$I::text id) select coalesce(jsonb_agg(id), ''[]'') from u', r.tbl, r.col, r.pk,
-      (select format_type(a.atttypid, a.atttypmod) from pg_catalog.pg_attribute a where a.attrelid = r.tbl and a.attname = r.col)) into v_ids using app._merge_name(g, r.names), app._merge_name(k, r.names);
+    execute format('with u as (update %1$s t set %2$I = $2::%4$s where lower(t.%2$I::text) = lower($1) and not coalesce(%5$s, false) returning t.%3$I::text id) select coalesce(jsonb_agg(id), ''[]'') from u', r.tbl, r.col, r.pk,
+      (select format_type(a.atttypid, a.atttypmod) from pg_catalog.pg_attribute a where a.attrelid = r.tbl and a.attname = r.col), coalesce(r.taken, 'false')) into v_ids using app._merge_name(g, r.names), app._merge_name(k, r.names);
     if v_ids <> '[]' then v_moved := v_moved || jsonb_build_object('tbl', r.tbl::text, 'pk', r.pk, 'col', r.col, 'old', app._merge_name(g, r.names), 'new', app._merge_name(k, r.names), 'ids', v_ids); end if;
   end loop;
   -- a saved card moves when there is none yet

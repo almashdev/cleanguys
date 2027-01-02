@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { ActionForm } from '@/features/staff/ActionForm';
 import { Card, Empty, when } from '@/features/staff/ui';
 import { callDo, saveCallHours } from '@/server/actions/staff';
-import { phoneDisplay } from '@/server/facts';
+import { Phone } from '@/features/staff/Phone';
 import { STATUS_OF, TAKES, takesFor, WEEK_DAYS, type CallPerson, type CallsOf, type CallsWeek } from './model';
 import { TimePick } from './TimePick';
 
@@ -16,7 +16,7 @@ export function CallCard({ m, hidden, back, first }: { m: CallsOf; hidden: { lea
   return (
     <Card title="Booked call">
       {c ? <div className="space-y-3 text-sm" data-testid="staff-call">
-        <p><span className="font-semibold">{c.when}</span>, {c.minutes} minutes · {c.staff ?? 'nobody yet'} · <a className="underline" href={`tel:${c.phone}`}>{phoneDisplay(c.phone)}</a></p>
+        <p><span className="font-semibold">{c.when}</span>, {c.minutes} minutes · {c.staff ?? 'nobody yet'} · <Phone value={c.phone} kind="meeting" id={c.id} link /></p>
         {c.topic ? <p className="whitespace-pre-wrap rounded-lg bg-slate-50 p-3">{c.topic}</p> : null}
         {c.past ? <div className="flex flex-wrap gap-2"><ActionForm action={callDo} label="We talked" hidden={{ ...h, id: c.id, do: 'done' }} /><ActionForm action={callDo} label="No answer" tone="quiet" hidden={{ ...h, id: c.id, do: 'missed' }} /></div> : <>
           {c.days?.length ? <details><summary className={more}>Move the call</summary><div className="mt-2"><ActionForm action={callDo} label="Move it and tell them" hidden={{ ...h, id: c.id, do: 'move' }}><TimePick days={c.days} now={c.at} /></ActionForm></div></details> : null}

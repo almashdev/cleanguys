@@ -26,7 +26,7 @@ test('the menu follows the site: roles see their pages, Admin every page', () =>
   assert.ok(!menuFor('sales').some((m) => m.href === '/staff/accounting'));
   assert.ok(menuFor('dispatch').some((m) => m.href === '/staff/expenses') && !menuFor('dispatch').some((m) => ['/staff/invoices', '/staff/statements'].includes(m.href)));
   assert.ok(!menuFor('dispatch').some((m) => m.href === '/staff/promos'));
-  assert.equal(menuFor('admin').length, 44);
+  assert.equal(menuFor('admin').length, 45);
   assert.deepEqual(menuFor(null).map((m) => m.href).slice(0, 3), ['/staff', '/staff/todos', '/staff/live']);
   assert.ok(can('admin', 'finance')); assert.ok(can('finance', 'dispatch', 'finance')); assert.ok(!can('sales', 'finance')); assert.ok(!can(null, 'sales'));
 });

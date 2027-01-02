@@ -76,5 +76,33 @@ insert into g select 'then it is over', pg_temp.say('view_as_state', jsonb_build
 update public.cleanguys_fleets set status = 'suspended' where id = (select crew from va);
 insert into g select 'a company that cannot sign in has no account to see', pg_temp.saw('ja', 'view_as_start', jsonb_build_object('kind', 'crew', 'id', crew, 'token_sha256', pg_temp.sha('va-k4'))), 'This company cannot sign in, so there is no account to see.' from va;
 select test.throws('the minutes have bounds', $$select pg_temp.d('ja', 'admin_do', 'setting_set', '{"key": "view_as_minutes", "value": 600}')$$, 'from 5 to 60');
+
+-- ---- booked calls (0257): a link is a stand-in, and where there is none a look makes none
+insert into g select 'the new pages of a client read: ' || n, pg_temp.say(n, jsonb_build_object('email', c3)) ~ '^[{\[n]', true from (select 'view:' || pg_temp.sha('va-k5') c3) q, unnest(array['client_account', 'client_notices']) n, lateral (select pg_temp.saw('ja', 'view_as_start', jsonb_build_object('kind', 'client', 'id', (select client from va), 'token_sha256', pg_temp.sha('va-k5')))) o;
+delete from app.meeting_hours where staff_id = test.id('staff:jd');
+insert into app.meeting_hours (staff_id, weekday, starts, ends, takes) select test.id('staff:jd'), d, '00:00', '23:55', 'both' from generate_series(0, 6) d;
+select public.server('sub_apply', '{"company": "Crew vaj", "contact": "Pat vaj", "email": "vaj@example.test", "phone": "416 555 0150", "services": ["gutter-cleaning"], "areas": ["ajax"]}');
+create temp table vj as select id, 'view:' || pg_temp.sha('va-k6') s, null::text tok from public.cleanguys_fleets where owner_email = 'vaj@example.test';
+update public.cleanguys_fleets set status = 'onboarding' where id = (select id from vj);
+delete from app.meeting_link where fleet_id = (select id from vj);
+select pg_temp.saw('ja', 'view_as_start', jsonb_build_object('kind', 'crew', 'id', id, 'token_sha256', pg_temp.sha('va-k6'))) from vj;
+insert into g select 'a joining company opens, with no card', h::jsonb -> 'company' ->> 'name' || '|' || (h::jsonb ->> 'call' is null), 'Crew vaj|true' from (select pg_temp.say('sub_home', jsonb_build_object('session', s)) h from vj) q;
+insert into g select 'every new page of a company reads: ' || n, pg_temp.say(n, jsonb_build_object('session', s)) ~ '^[{\[n]' from vj, unnest(array['crew_notices', 'sub_statements']) n;
+insert into g select 'and no link was made', (select count(*) from app.meeting_link where fleet_id = vj.id), 0::bigint from vj;
+update vj set tok = substring(app.meeting_url(null, id) from '[0-9a-f-]{36}$') where true;
+create temp table vc as select pg_temp.say('sub_home', jsonb_build_object('session', s))::jsonb #>> '{call,url}' url, tok from vj;
+insert into g select 'with a link the card holds a stand-in', url ~ '^/call/[0-9a-f-]{36}$' and position(tok in url) = 0 from vc;
+insert into g select 'it opens the page of the call', pg_temp.say('meeting_page', jsonb_build_object('token', substr(url, 7)))::jsonb ->> 'kind', 'crew' from vc;
+insert into g select 'and books nothing', pg_temp.say('meeting_book', jsonb_build_object('token', substr(url, 7), 'at', now() + interval '2 days')), no from vc, va;
+-- the request page of a lead: the same
+select public.server('submit_quote_request', '{"service": "gutter-cleaning", "email": "va7@example.test", "name": "Test Client", "city": "Ajax"}');
+create temp table vr as select r.view_token::text rt, (select token::text from app.meeting_link where lead_id = r.lead_id) ct, app.customer_for('va7@example.test', 'Test Client') cu from app.quote_request r where r.email = 'va7@example.test';
+select pg_temp.saw('ja', 'view_as_start', jsonb_build_object('kind', 'client', 'id', cu, 'token_sha256', pg_temp.sha('va-k7'))) from vr;
+create temp table vq as select l.shown, pg_temp.say('my_request', jsonb_build_object('token', l.shown)) page from vr, app.view_as v, lateral app.view_links(v) l where v.token_sha256 = pg_temp.sha('va-k7') and l.key = vr.rt;
+insert into g select 'a request page shows the card with a stand-in', page::jsonb #>> '{call,url}' ~ '^/call/' and ct is not null and position(ct in page) = 0 from vq, vr;
+insert into g select 'every table with a private link of a client or a company is known here', string_agg(t, ', ' order by t), 'cleanguys_invoices.view_token, cleanguys_jobs.ics_token, cleanguys_jobs.tip_token, cleanguys_quotes.view_token, job_review_ask.token, meeting_link.token, quote_request.view_token, referral_partner.view_token, role_referral.token, season_notice.token, unsubscribe_token.token'
+  from (select table_name || '.' || column_name t from information_schema.columns where table_schema in ('app', 'public') and column_name ~ 'token$' and data_type = 'uuid') q;
+delete from app.meeting_hours where staff_id = test.id('staff:jd');
+
 insert into g select 'outside a look the client still saves', pg_temp.say('client_profile_save', '{"email": "va1@example.test", "name": "Test Client", "phone": "4165550142"}'), '{"ok": true}';
 select test.eq(name, got, want) from g;
