@@ -44,7 +44,14 @@ select app.job_address_add('{"job_id": "00000000-0000-0000-0000-00000000b0a1", "
 select test.eq('the address is saved: both emails go and the To do closes', pg_temp.na(), '1 1 0');
 select test.eq('the email names the place', (select vars ->> 'address' from app.notification_outbox where to_address = 'noaddress@example.test' and template = 'client_job_scheduled'), '12 Test Street, Oakville');
 select test.throws('an address that is there is not written over', $$select app.job_address_add('{"job_id": "00000000-0000-0000-0000-00000000b0a1", "line1": "9 Other Street"}')$$, 'has its address already');
--- a client who got the email before this rule gets no second one
+-- the address is taken off and written again: the place changed, so the calendar invite follows (0256), and one reminder stays
 update public.cleanguys_jobs set service_address = '{"city": "Oakville"}' where id = '00000000-0000-0000-0000-00000000b0a1';
-update public.cleanguys_jobs set service_address = '{"city": "Oakville", "line1": "12 Test Street"}' where id = '00000000-0000-0000-0000-00000000b0a1';
-select test.eq('never the same email twice', pg_temp.na(), '1 1 0');
+select test.eq('with no address it waits again, and the reminder is off', pg_temp.na(), '1 0 1');
+update public.cleanguys_jobs set service_address = '{"city": "Oakville", "line1": "14 Test Street"}' where id = '00000000-0000-0000-0000-00000000b0a1';
+select test.eq('a new place is told once', pg_temp.na(), '2 1 0');
+-- staff chose not to tell the client, or the day is over: the address tells nobody
+insert into public.cleanguys_jobs (id, job_number, customer_email, service_address, service_type, status, fleet_id, scheduled_date, day_emailed) values
+  ('00000000-0000-0000-0000-00000000b0a2', 'CG-J-90A2', 'untold@example.test', '{"city": "Oakville"}', 'window_cleaning', 'scheduled', '00000000-0000-0000-0000-00000000f001', current_date + 10, false),
+  ('00000000-0000-0000-0000-00000000b0a3', 'CG-J-90A3', 'over@example.test', '{"city": "Oakville"}', 'window_cleaning', 'scheduled', '00000000-0000-0000-0000-00000000f001', current_date - 3, true);
+select app.job_address_add(jsonb_build_object('job_id', i, 'line1', '12 Test Street')) from unnest(array['00000000-0000-0000-0000-00000000b0a2', '00000000-0000-0000-0000-00000000b0a3']) i;
+select test.eq('an untold change and a day that is over stay untold', (select count(*) from app.notification_outbox where to_address in ('untold@example.test', 'over@example.test') and template like 'client_job_%'), 0::bigint);

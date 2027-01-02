@@ -28,27 +28,28 @@ select pg_temp.patch_fn('app.reply_watch(timestamptz)'::regprocedure, 'begin per
 
 -- ---------------------------------------------------------------- a visit is confirmed once we know where it is
 -- "You are booked" went to the client of a job with no street address. Now that email, the reminder of the evening before and the one of the
--- morning wait, and one To do asks Dispatch for the address. Once it is saved the emails go. A client who has the email already gets no second one.
+-- morning wait, and one To do asks Dispatch for the address. Once it is saved the emails go, with the place in the calendar invite.
 create function app.job_has_address(j public.cleanguys_jobs) returns boolean
 language sql immutable set search_path = pg_catalog, pg_temp as $$ select coalesce(btrim(j.service_address ->> 'line1'), '') <> '' $$;
 revoke all on function app.job_has_address(public.cleanguys_jobs) from public, anon, authenticated, service_role;
 
 select pg_temp.patch_fn('app.job_notice()'::regprocedure, $o$declare v jsonb := app.job_notice_vars(new); v_at timestamptz;$o$,
-  $n$declare v jsonb := app.job_notice_vars(new); v_at timestamptz; v_where boolean := app.job_has_address(new); v_found boolean := false;$n$);
+  $n$declare v jsonb := app.job_notice_vars(new); v_at timestamptz; v_where boolean := app.job_has_address(new); v_found boolean := false; v_wait boolean := false;$n$);
 select pg_temp.patch_fn('app.job_notice()'::regprocedure, $o$  -- booked: a crew is set, or the date of a job with a crew is set or moved
-  if new.fleet_id is not null$o$, $n$  -- the address came in: what waited for it goes out, unless staff chose not to tell the client of this change
+  if new.fleet_id is not null$o$, $n$  -- the address came in: what waited for it goes out, unless staff chose not to tell the client of this change, or the day is over
   if tg_op = 'UPDATE' and v_where and not app.job_has_address(old) then
     v_found := new.day_emailed and new.status in ('scheduled', 'assigned') and (new.scheduled_date is null or new.scheduled_date >= (now() at time zone 'America/Toronto')::date);
+    v_wait := not v_found;
     update app.todo set done_at = now(), closed_by = 'rule' where job_id = new.id and kind = 'job_address' and done_at is null;
   end if;
   if tg_op = 'UPDATE' and new.status in ('completed', 'cancelled') and old.status is distinct from new.status then
     update app.todo set done_at = now(), closed_by = 'rule' where job_id = new.id and kind = 'job_address' and done_at is null;
   end if;
   -- booked: a crew is set, or the date of a job with a crew is set or moved
-  if new.fleet_id is not null$n$);
+  if not v_wait and new.fleet_id is not null$n$);
 select pg_temp.patch_fn('app.job_notice()'::regprocedure, $o$(tg_op = 'INSERT' or new.fleet_id is distinct$o$, $n$(tg_op = 'INSERT' or v_found or new.fleet_id is distinct$n$);
-select pg_temp.patch_fn('app.job_notice()'::regprocedure, $o$    perform app.notify('client_job_scheduled', new.customer_email, v, 'client_job_scheduled:' || new.id || ':' || coalesce(new.fleet_id::text, '') || ':' || coalesce(new.scheduled_date::text, '') || ':' || coalesce(new.scheduled_time_start::text, ''));$o$, $n$    if v_where then
-      perform app.notify('client_job_scheduled', new.customer_email, v, 'client_job_scheduled:' || new.id || ':' || coalesce(new.fleet_id::text, '') || ':' || coalesce(new.scheduled_date::text, '') || ':' || coalesce(new.scheduled_time_start::text, ''));
+select pg_temp.patch_fn('app.job_notice()'::regprocedure, $o$    perform app.notify('client_job_scheduled', new.customer_email, v, 'client_job_scheduled:' || new.id || ':' || coalesce(new.fleet_id::text, '') || ':' || coalesce(new.scheduled_date::text, '') || ':' || coalesce(new.scheduled_time_start::text, '') || ':' || new.cal_seq);$o$, $n$    if v_where then
+      perform app.notify('client_job_scheduled', new.customer_email, v, 'client_job_scheduled:' || new.id || ':' || coalesce(new.fleet_id::text, '') || ':' || coalesce(new.scheduled_date::text, '') || ':' || coalesce(new.scheduled_time_start::text, '') || ':' || new.cal_seq);
     elsif current_setting('app.quiet', true) is distinct from '1' and not exists (select 1 from app.todo where job_id = new.id and kind = 'job_address' and done_at is null) then
       insert into app.todo (title, detail, priority, source, kind, role, due_at, due, job_id, url)
       values ('Add the street address of ' || coalesce(new.job_number, 'a new job'), 'The client is not told that the visit is booked until we know where it is. Ask them for the address and save it on the job. The email then goes out by itself.', 1, 'job', 'job_address', 'dispatch',

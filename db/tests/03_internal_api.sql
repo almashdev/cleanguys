@@ -48,7 +48,7 @@ select pg_temp.hub_says('{}'), pg_temp.hub_says('{"status":"ended","mv":3}');
 select test.eq('the message before the last one changes nothing', pg_temp.hub_is(), 'sales true hub-person@example.test 4 true');
 select pg_temp.hub_says('{"status":"ended","mv":5,"email":"other@example.test","role":"finance"}');
 select test.eq('an end changes that only, not the email', pg_temp.hub_is(), 'sales false hub-person@example.test 5 true');
-select pg_temp.hub_says(jsonb_build_object('status', 'ended', 'staff_id', test.id('staff:hub-new')));
+select pg_temp.hub_says(jsonb_build_object('status', 'ended', 'staff_id', test.id('staff:hub-new'), 'email', 'staff-hub-new@example.test'));
 select test.eq('the end of somebody who was never here opens nothing', (select active::text from app.staff where id = test.id('staff:hub-new')), 'false');
 create function pg_temp.hub_in(p_key text, p_mv integer, p_owner boolean default false) returns text language sql as $$
   select case when (r ->> 'refused')::boolean then 'refused' else 'in' end from public.server('staff_sync', jsonb_build_object('staff_id', test.id(p_key), 'email', replace(p_key, ':', '-') || '@example.test', 'name', 'Hub Person', 'role', 'sales', 'owner', p_owner, 'mv', p_mv, 'signed_in', true)) r $$;
