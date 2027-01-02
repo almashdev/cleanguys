@@ -111,7 +111,7 @@ function ApplyForm({ spec }: { spec: Extract<FormSpec, { kind: 'apply' }> }) {
     let live = true;
     extrasApi(api.call).referral(track.from).then((r) => {
       const d = r.ok ? r.data : null; if (!live || !d) return;
-      setV((x) => ({ ...x, contact: x.contact || d.contact || '', email: x.email || d.email || '', phone: x.phone || d.phone || '' }));
+      setV((x) => ({ ...x, company: x.company || d.company || '', contact: x.contact || d.contact || '', email: x.email || d.email || '', phone: x.phone || d.phone || '' }));
       if (d.service && spec.services.some((o) => o.slug === d.service)) setSvc((l) => (l.includes(d.service!) ? l : [...l, d.service!]));
       if (d.area && spec.areas.some((o) => o.slug === d.area)) setAreas((l) => (l.includes(d.area!) ? l : [...l, d.area!]));
     }).catch(() => undefined);

@@ -89,6 +89,7 @@
   "/staff/chat": "StaffChat",
   "/staff/check-ins": "StaffCheckIns",
   "/staff/company-documents": "StaffCompanyDocuments",
+  "/staff/crew-leads": "StaffCrewLeads",
   "/staff/data-checks": "StaffDataChecks",
   "/staff/disputes": "StaffDisputes",
   "/staff/disputes/[id]": "StaffDispute",

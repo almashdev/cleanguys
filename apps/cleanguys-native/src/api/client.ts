@@ -44,7 +44,10 @@ export interface Paper { kind: 'agreement' | 'quote' | 'invoice' | 'receipt'; id
 export interface GiftShop { on: boolean; shown: boolean; min_cents: number; max_cents: number }
 export interface GiftOrder { amount: string; buyer_name: string; buyer_email: string; to_name: string; to_email: string; message: string; send_on: string }
 export interface PartnerView { first_name: string; code: string; link: string; active: boolean; rate_bp: number; min_cents: number; leads: number; jobs: number; earned_cents: number; sent_cents: number; preparing_cents: number; owed_cents: number;
-  lines: Array<{ on: string; service: string; cents: number }>; payouts: Array<{ cents: number; sent: boolean; on: string }> }
+  lines: Array<{ on: string; service: string; cents: number }>; payouts: Array<{ cents: number; sent: boolean; on: string }>;
+  /** a crew company finder (0252): hands over companies instead of clients */
+  finder?: { open: boolean; fee_cents: number; rows: Array<{ company: string; on: string; status: string; fee_cents: number }> } | null; companies?: number; companies_active?: number }
+export interface CrewCompany { company: string; contact: string; phone: string; email: string; city: string; note: string; agreed: boolean }
 export type AskKey = 'storeys' | 'property' | 'yard' | 'driveway' | 'load';
 export interface Ask { key: AskKey; label: string; options: Array<{ value: string; label: string }> }
 export type Details = Partial<Record<AskKey, string>>;
@@ -104,6 +107,7 @@ export function makeClientApi(call: Call) {
     giftBalance: (code: string) => pub<Message>('POST', '/client/gifts/balance', { code }),
     giftUse: (on: 'quote' | 'invoice', token: string, code: string, amount: string) => pub<Message>('POST', `/client/${on}/${e(token)}/gift`, { code, amount }),
     partner: (token: string) => pub<PartnerView>('GET', `/client/partner/${e(token)}`),
+    partnerCompany: (token: string, b: CrewCompany) => pub<Message>('POST', `/client/partner/${e(token)}/company`, b),
     quote: (token: string) => pub<QuoteView>('GET', `/client/quote/${e(token)}`),
     quoteCode: (token: string, code: string) => pub<Message>('POST', `/client/quote/${e(token)}/code`, { code }),
     quoteAccept: (token: string, date: string, terms: boolean) => pub<{ sign_token: string }>('POST', `/client/quote/${e(token)}/accept`, { date, terms }),

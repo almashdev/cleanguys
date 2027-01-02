@@ -63,21 +63,38 @@ function Line({ l, before }: { l: InboxLine; before?: InboxLine }) {
   );
 }
 
+/** One person answers at a time (0250): the others read who writes, and typing says it for you. */
+function useAnswering(c: string) {
+  const [by, setBy] = useState<string | null>(null); const last = useRef(0);
+  const ask = useCallback(async (what: 'hold' | 'drop' | 'look') => { const r = await ops.inbox<{ by: string | null }>({ action: 'answering', c, do: what }); return r.ok ? r.data.by : null; }, [c]);
+  const look = useCallback(() => { void ask('look').then(setBy); }, [ask]);
+  useEvery(look, 15);
+  useEffect(() => () => { if (last.current) void ask('drop'); }, [ask]);
+  const typed = (text: string) => {
+    if (!text.trim()) { if (last.current) { last.current = 0; void ask('drop').then(setBy); } return; }
+    if (Date.now() - last.current < 30_000) return;
+    last.current = Date.now();
+    void ask('hold').then((name) => { if (name) last.current = 0; setBy(name); });
+  };
+  return { by, typed };
+}
+
 function Answer({ t, start, act }: { t: InboxThread; start: string; act: (b: Record<string, unknown>) => Promise<boolean> }) {
   const [by, setBy] = useState<Channel | undefined>(wayFirst(t)?.channel); const [text, setText] = useState(''); const [subject, setSubject] = useState<string | null>(null);
   const [held, setHeld] = useState<InboxWay | null>(null); const [busy, setBusy] = useState(false);
-  const way = wayNow(t.ways, by, held)!; const title = subject ?? answerSubject(t.lines, start); const mail = way.channel === 'email';
+  const now = useAnswering(t.c); const way = wayNow(t.ways, by, held)!; const title = subject ?? answerSubject(t.lines, start); const mail = way.channel === 'email';
   async function send() {
     setBusy(true);
     const ok = await act(mail ? { action: 'email', id: way.id, to: way.to, subject: title, body: text } : { action: 'do', do: 'reply', c: t.c, channel: way.channel, id: way.id, body: text });
     setBusy(false); setHeld(null); // refused because their address changed: it shows the new one now
-    if (ok) { setText(''); setSubject(null); } // refused: what was typed stays
+    if (ok) { setText(''); setSubject(null); now.typed(''); } // refused: what was typed stays
   }
   return (
     <View style={{ gap: space.m }}>
+      {now.by ? <Note kind="warn">{`${now.by} is answering this person now. You can read along. Write when they are done.`}</Note> : null}
       {t.ways.length > 1 ? <Chips label="Answer by" options={t.ways.map((w) => [w.channel, CHANNEL_WORD[w.channel]] as const)} value={way.channel} onChange={(v) => { setBy(v as Channel); setHeld(text ? t.ways.find((w) => w.channel === v) ?? null : null); }} /> : null}
       {mail ? <Field label="Subject" value={title} onChangeText={setSubject} maxLength={200} /> : null}
-      <Field label={way.channel === 'chat' ? 'Answer in the chat' : `${CHANNEL_WORD[way.channel]} to ${way.to ?? 'them'}`} value={text} multiline maxLength={mail ? 20000 : 2000} onChangeText={(v) => { setText(v); setHeld((h) => (v ? h ?? way : null)); }} />
+      <Field label={way.channel === 'chat' ? 'Answer in the chat' : `${CHANNEL_WORD[way.channel]} to ${way.to ?? 'them'}`} value={text} multiline maxLength={mail ? 20000 : 2000} onChangeText={(v) => { setText(v); now.typed(v); setHeld((h) => (v ? h ?? way : null)); }} />
       <Button title="Send" busy={busy} disabled={text.trim().length < (mail ? 2 : 1) || (mail && !title.trim())} onPress={send} />
     </View>
   );

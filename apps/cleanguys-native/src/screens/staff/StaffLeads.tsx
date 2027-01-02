@@ -9,7 +9,7 @@ import { beside } from '../../ui/split';
 import { ActForm, Chips, Go, ListPage, Pill, useMe, useRead, when } from './parts';
 
 // The site's /staff/leads: every form on the site, newest first. Take a lead to make it yours.
-interface Lead { id: string; created_at: string; status: string; form: string; name: string | null; city: string | null; service: string | null; owner_name: string | null; in_service_area: boolean | null; request_number: string | null }
+interface Lead { id: string; created_at: string; status: string; form: string; name: string | null; city: string | null; service: string | null; owner_name: string | null; in_service_area: boolean | null; request_number: string | null; opens_at?: string | null; claim_until?: string | null }
 const WHO = [['all', 'Everyone'], ['unassigned', 'No owner'], ['mine', 'Mine']] as const;
 const STATUS = [['open', 'Open'], ['new', 'New'], ['contacted', 'Contacted'], ['quoted', 'Quoted'], ['won', 'Won'], ['lost', 'Lost'], ['all', 'All']] as const;
 
@@ -27,9 +27,9 @@ function List({ params }: Partial<ScreenProps>) {
       render={(l) => (
         <View style={{ gap: space.s }}>
           <Go title={l.name ?? 'No name given'} trailing={when(l.created_at)} onPress={() => go('StaffLead', { id: l.id })}
-            detail={[l.request_number, l.service ?? (l.form === 'quote' ? 'Quote' : l.form === 'unfinished' ? 'Unfinished form' : 'Message'), l.city ?? 'Not given', l.in_service_area === false ? 'Outside the service area' : null, l.owner_name ? `Owner: ${l.owner_name}` : null].filter(Boolean).join(' · ')} />
+            detail={[l.request_number, l.service ?? (l.form === 'quote' ? 'Quote' : l.form === 'unfinished' ? 'Unfinished form' : 'Message'), l.city ?? 'Not given', l.in_service_area === false ? 'Outside the service area' : null, l.owner_name ? `Owner: ${l.owner_name}${l.claim_until ? ` until ${when(l.claim_until)}` : ''}` : l.opens_at ? `Open to you ${when(l.opens_at)}` : null].filter(Boolean).join(' · ')} />
           <Pill value={l.status} />
-          {l.owner_name ? null : <ActForm name="claimLead" label="Take it" kind="quiet" hidden={{ id: l.id }} onDone={r.reload} />}
+          {l.owner_name || l.opens_at ? null : <ActForm name="claimLead" label="Take it" kind="quiet" hidden={{ id: l.id }} onDone={r.reload} />}
         </View>
       )} />
   );
