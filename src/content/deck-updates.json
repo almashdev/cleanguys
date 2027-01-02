@@ -246,6 +246,18 @@
     ]
   },
   {
+    "id": "five-agents",
+    "title": "Five agents",
+    "date": "2027-01-02",
+    "summary": "Five agents with a clear job each now do the desk work, and a person decides about money.",
+    "points": [
+      "Clients: a signed-in client who writes in the chat gets an answer about their own job.",
+      "Crew companies: a message on the website goes to the agent of Dispatch, never to Sales.",
+      "Office: every work of the agents has one holder. One list holds what we tell customers, and the website uses it after an Admin says yes.",
+      "Growth: an agent drafts posts and words for a page. A person approves each one."
+    ]
+  },
+  {
     "id": "chat-cards-dec26",
     "title": "December 26, 2026: services as cards in the live chat",
     "date": "2026-12-26",

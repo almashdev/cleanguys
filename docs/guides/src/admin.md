@@ -167,17 +167,28 @@ An active subcontractor can turn on its own booking site, in its name, logo and 
 6. Signed agreements, invoices, receipts, company documents and the books are never deleted here.
 
 ## Agents {#agents}
-> blurb: Switch the agent of each role on or off, and read every step it took.
+> blurb: Five agents: switch one on, teach it an answer, and read every step it took.
 
-**Agent switches** lists one agent for each staff role: Admin, Sales, Dispatch and Finance. Every agent starts off. The server makes its key, and it must pass the academy of its role before it can be switched on.
+**Agent switches** lists five agents. The names are for the team. A client never sees one.
+
+| Agent | Its work |
+| --- | --- |
+| Felix, Sales | Visitors in the live chat, leads, quote requests, quotes that wait |
+| Olivia, Customer service | Clients with a booked or finished job, low ratings |
+| Gordon, Dispatch | New dates, crew problems, job offers, messages of crew companies. Also the **Admin** desk |
+| Victoria, Finance | Notes for a dispute, the invoice of a finished job |
+| Skye, Growth | Drafts for social media, words for a page, where leads come from, if clients were asked for a review |
 
 1. Open **Agent switches**. Each card says where the agent stands, what waits for it now, and what it did in the last 7 days.
-2. Press Switch on when the card says it is ready. Press Switch off to stop it at once.
-3. The box Extra instructions adds up to 2,000 characters that this agent reads with every item. Write facts and limits, for example a week when you take no new jobs.
-4. Under **What the agents did**, open the steps of an item to see each record it read and each change it made. Press **Run again** on one that stopped.
-5. **What the agents changed** lists each change with a link to the record and what it was before. **Undo** puts it back once. Without a button the line says why: a message is already sent, a note stays, or somebody changed the record since.
+2. An agent that was on stays on. Olivia and Skye start off, and until Olivia is on, Felix does her work. Press Switch on when the card says it is ready: the server made its key and it passed the academy of its role. Press Switch off to stop it at once.
+3. Extra instructions, one box for each desk, add up to 2,000 characters that the agent reads with every item. Write facts and limits, for example a week when you take no new jobs.
+4. **What we tell customers** is the list of answers the agents use. Add one: what a customer asks, and what we answer. For a limit pick its name, so it stays right when the setting changes. Tick the box when the website may say it too. Once a day the agents add what your team told clients: press **Yes** and the website says it as well.
+5. An agent that lacks an answer puts its question on this page. Under **Decide, and let the agent answer**, write what to do and press **Send to the agent**. It tells the client in its own words. A refund or a lower price you write to them yourself.
+6. After a phone call with agreed next steps, the agent of that client, company or lead does them and writes to the client once, unless one of you wrote to them in the last two hours.
+7. Under **What the agents did**, open the steps of an item to see each record it read and each change it made. Press **Run again** on one that stopped.
+8. **What the agents changed** lists each change with a link to the record and what it was before. **Undo** puts it back once. Without a button the line says why: a message is already sent, a note stays, or somebody changed the record since.
 
-An agent works through the same rules as a person in its role, and only with the tools on its list. It previews a change before it makes it. One item is about one person: the agent opens the records of that person only, and a chat opens no job or lead at all. It can never move money, confirm a payment, change access or change a setting. Each tool has its own limits, for example one offer at a time for a job, three emails to a lead in 30 days and no message that states an amount. When a limit stops it, the step shows the reason and a person gets a To do. The Admin agent only prepares: it gives you a To do with the change ready to make. Agents are not on **Staff access**, get no email and own no lead.
+An agent works through the same rules as a person in its role, and only with the tools on its list. It previews a change before it makes it. One item is about one person: the agent opens the records of that person only. A chat opens a job only when the client is signed in, and only their own. An agent can never move money, confirm a payment, change access or change a setting. Each tool has its own limits, for example one offer at a time for a job, three emails to a lead in 30 days and no message that states an amount. When a limit stops it, the step shows the reason and a person gets a To do. For your desk Gordon may answer a crew, write a note, add or give a To do, and give a lead to a salesperson. A company that applies, a document and every approval he only prepares. Skye writes drafts: a person approves each post and puts the words on a page. Agents are not on **Staff access**, get no email and own no lead.
 
 > Watch out: An agent answers clients in the name of CleanGuys. Read its first answers each day after you switch it on.
 

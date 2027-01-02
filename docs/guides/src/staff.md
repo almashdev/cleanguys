@@ -450,20 +450,23 @@ A crew company finder is a referral partner who brings us crew companies for a f
 ## Ask an agent {#agents}
 > blurb: What the agent of your role does, and how to ask it for something.
 
-Each staff role has one agent. It answers people who wait too long, prepares work, and gives a person everything about money, access or an upset client. An Admin switches each agent on.
+Each agent has its own work. It answers people who wait too long, prepares work, and gives a person everything about money, access or an upset client. An Admin switches each agent on.
 
-1. Open **Agents**. You see the agent of your role and whether it is on.
+1. Open **Agents**. You see the agents of your role and whether they are on: Felix, Olivia and Skye for Sales, Gordon for Dispatch, Victoria for Finance. The names are for us: never tell a client one.
 2. Write what it should do under **What should it do**, add **Details** if they help, and press **Ask**.
 3. Read the answer under **Your requests, and what your agent gave to a person** a few minutes later. Work your agent could not finish is listed there too.
 4. When it cannot finish, it opens a To do that starts with its number (AG- and digits) and says what is left. Do that step, then press **Done**.
+5. After your phone call, the agent does the next steps you agreed and sends the client one email about it. You find that email in the inbox. Write to the person yourself within two hours and it leaves them to you.
 
 | Agent | What it does by itself | What stays with you |
 | --- | --- | --- |
-| Sales | Answers late chats, messages and quote requests, opens draft quotes from our price list, follows up quiet leads | Every price and discount, sending a quote, calls |
-| Dispatch | Answers a new date a client asks for, answers a crew's question, offers jobs to available companies at the standard payout | Problems a client reports, damage, safety, added hours, companies and their documents |
-| Finance | Writes the notes for a dispute, makes the invoice of a completed job with a signed quote and nothing open on it | Every payment, refund, payout and approval |
+| Felix, Sales | Answers late chats, messages and quote requests, opens draft quotes from our price list, follows up quiet leads | Every price and discount, sending a quote, calls |
+| Olivia, Customer service | Answers clients with a booked or finished job, writes to them what was agreed on the phone, looks at each low rating and says what would put it right | Money back, damage, an upset client |
+| Gordon, Dispatch | Answers a new date a client asks for, writes to the client of a job of today or tomorrow after a call, answers a crew's question or message, offers jobs to available companies at the standard payout | Problems a client reports, damage, safety, added hours, companies and their documents |
+| Victoria, Finance | Writes the notes for a dispute, makes the invoice of a completed job with a signed quote and nothing open on it | Every payment, refund, payout and approval |
+| Skye, Growth | Drafts posts, writes words for a page, looks each week at where leads come from and if clients were asked for a review | Approving a post, putting words on a page |
 
-> Note: A lead you took is yours. The Sales agent does not see it. An agent's answer in a chat shows as CleanGuys, and you can answer in the same chat at any time. An agent does not know who writes in a chat, so it opens no job there and asks the client to sign in. It works on one person at a time, never states an amount in a message, and never follows up with somebody who opted out of our email.
+> Note: A lead you took is yours. Felix does not see it. An agent's answer in a chat shows as CleanGuys, and you can answer in the same chat at any time. In a chat an agent opens a job only for a client who is signed in, and only their own. It asks anybody else to sign in. It works on one person at a time, never states an amount in a message, and never follows up with somebody who opted out of our email.
 
 ## Work chats {#work-chats}
 > blurb: Join the WhatsApp groups and set your member tag.

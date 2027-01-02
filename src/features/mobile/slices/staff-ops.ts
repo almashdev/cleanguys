@@ -1,5 +1,5 @@
 import { answerAsk } from '@/features/staff/answering';
-import { agentState, changeRows, SOURCE_WORDS, STATUS_WORDS, type AgentOverview } from '@almash/kit/agents';
+import { agentName, agentState, changeRows, deskAction, desksOf, knownParts, SOURCE_WORDS, STATUS_WORDS, type AgentKnowledge, type AgentOverview, type KnownLine } from '@almash/kit/agents';
 import { readBugReport, BUG_STATUSES } from '@almash/kit/bug-report';
 import { learnError } from '@almash/kit/learn';
 import { asideRows, passMailOn } from '@almash/kit/mail-in';
@@ -62,9 +62,20 @@ export const READS: Record<string, Read> = {
   sign_doc: { call: 'staff_read', name: 'sign_doc', copy: 'documents', keys: { id: UUID }, defaults: { id: '' } },
   company_documents: { call: 'admin_read', name: 'company_documents', copy: 'companyDocuments' }
 };
+/** What we tell customers, as the site's page lists it: each line with what it says and its buttons. */
+function knownWords(k: AgentKnowledge) {
+  const { differ, asks, topics, off } = knownParts(k), row = (r: KnownLine, says: string, ...acts: Array<[string, string]>) => ({ id: r.id, ask: r.ask, says, acts });
+  return { names: k.settings.map((s) => `${s.write} ${s.about}`).join(', '), rows: [
+    ...differ.map((r) => row(r, `Two answers differ. In use: ${r.instead_of ?? 'no answer now'}. Your team said: ${r.answer}`, ['know_on', 'Use the new answer'], ['know_off', 'Keep the one in use'])),
+    ...asks.map((r) => row(r, `${r.answer} May the website say this too?`, ['know_on', 'Yes'], ['know_off', 'No, take it away'])),
+    ...topics.flatMap(([, rows]) => rows.filter((r) => !r.asks)).map((r) => row(r, r.answer, ['know_off', 'Take away'])),
+    ...off.map((r) => row(r, `Taken away: ${r.answer}`, ['know_on', 'Put it back']))] };
+}
 /** The Agents page in words, so the app shows what the site shows (kit agents). */
-const agentWords = (d: AgentOverview) => ({ ...d, changes: d.admin ? changeRows(d) : [], roles: d.roles.map((r) => ({ ...r, state: agentState(r), can_switch: d.admin && (r.enabled || r.has_key && r.academy.trained) })),
-  items: d.items.slice(0, 40).map((i) => ({ ...i, status_word: STATUS_WORDS[i.status], source_word: SOURCE_WORDS[i.source] })) });
+const agentWords = (d: AgentOverview) => ({ ...d, changes: d.admin ? changeRows(d) : [], known: d.admin && d.knowledge ? knownWords(d.knowledge) : null, knowledge: undefined,
+  asks: d.roles.filter((r) => r.enabled).flatMap(desksOf).map((k) => [k.role, agentName(d.roles, k.role)]),
+  roles: d.roles.map((r) => ({ ...r, title: r.name ? `${r.name}, ${r.label}` : r.label, looks_after: desksOf(r).length > 1 ? desksOf(r).map((k) => k.label).join(', ') : null, state: agentState(r), can_switch: d.admin && (r.enabled || r.has_key && r.academy.trained) })),
+  items: d.items.slice(0, 40).map((i) => ({ ...i, who: agentName(d.roles, i.role), status_word: STATUS_WORDS[i.status], source_word: SOURCE_WORDS[i.source] })) });
 /** The words the site page shows around its data, sent with the data so the app and the site read one module. */
 export function copyFor(name: string, d: unknown): Record<string, unknown> {
   const c: Record<string, unknown> = { ...COPY[READS[name]!.copy] };
@@ -91,12 +102,14 @@ export function readParams(name: string, raw: unknown): Record<string, unknown> 
 type P = Record<string, unknown>;
 interface Act { call: 'staff_do' | 'admin_do'; name: string; params: (p: P) => P; done: string }
 const a = (call: Act['call'], name: string, params: Act['params'], words: string): Act => ({ call, name, params, done: words });
+/** The app's fields as the site's form, so both go through the kit's one list of desk actions. A switch that is off is a box without its tick. */
+const deskForm = (p: P) => { const fd = new FormData(); for (const [k, v] of Object.entries(p)) if (typeof v === 'string' || v === true || k === 'on') fd.set(k, String(v)); return fd; };
 /** Every action the app may run: the same door call, parameters and words as the site's server action of that name
  *  (src/server/actions/staff.ts and company-documents.ts). The database checks the role and the rule. */
 export const ACTS: Record<string, Act> = {
   closeTodo: a('staff_do', 'todo_close', (p) => ({ id: trim(p, 'id') }), 'Done.'),
   snoozeTodo: a('staff_do', 'todo_snooze', (p) => ({ id: trim(p, 'id'), until: new Date(Date.now() + 24 * 3600_000).toISOString() }), 'Waiting until tomorrow.'),
-  agentDesk: a('staff_do', 'agent_desk', (p) => ({ action: trim(p, 'action', 20), p: { role: trim(p, 'role', 40), id: trim(p, 'id', 40), title: trim(p, 'title', 200), detail: trim(p, 'detail', 4000), on: yes(p, 'on') } }), 'Saved.'),
+  agentDesk: a('staff_do', 'agent_desk', (p) => deskAction(deskForm(p)) ?? { action: '' }, 'Saved.'),
   readAlerts: a('staff_do', 'alert_read', (p) => (trim(p, 'id') ? { id: trim(p, 'id') } : {}), 'Marked as read.'),
   setNoticePref: a('staff_do', 'notice_pref_set', (p) => ({ code: str(p, 'code'), email: yes(p, 'email') }), 'Saved.'),
   confirmWorkChat: a('staff_do', 'work_chat_confirm', (p) => ({ grp: str(p, 'grp'), joined: yes(p, 'joined'), tag_set: yes(p, 'tag_set') }), 'Saved. Welcome to the group.'),

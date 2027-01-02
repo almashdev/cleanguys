@@ -39,7 +39,7 @@ select test.eq('an ended person is not active at once', public.server('session_s
 select public.server('staff_sync', jsonb_build_object('staff_id', test.id('staff:hub'), 'email', 'hub-person@example.test', 'name', 'Hub Person', 'role', 'sales', 'status', 'active'));
 select public.server('staff_revoke', jsonb_build_object('staff_id', test.id('staff:hub')));
 select test.eq('a revoke by person ends every session from before, and leaves them staff', (select (x ->> 'revoked') || (x ->> 'active') from public.server('session_state', jsonb_build_object('sid', 'sid-3', 'staff_id', test.id('staff:hub'), 'since', extract(epoch from now())::bigint - 60)) x), 'truetrue');
--- the message as the hub sends it, with mv (0278)
+-- the message as the hub sends it, with mv (0282)
 create function pg_temp.hub_says(p jsonb) returns text language sql as $$
   select public.server('staff_sync', jsonb_build_object('staff_id', test.id('staff:hub'), 'email', 'hub-person@example.test', 'name', 'Hub Person', 'role', 'sales', 'mv', 4, 'status', 'active') || p) ->> 'ok' $$;
 create function pg_temp.hub_is() returns text language sql as $$ select concat_ws(' ', role, active::text, email, hub_mv, owner::text) from app.staff where id = test.id('staff:hub') $$;

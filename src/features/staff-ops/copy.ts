@@ -28,7 +28,7 @@ export const COPY = {
   supplierPrices: { title: 'Supplier prices', sub: 'What each company asks for the same job, and prices of supplies, side by side.', empty: 'Nothing to compare yet.', noQuote: 'No quote yet.',
     app: 'Compare the prices here. Add and confirm a price on the website.' },
   companyDocuments: { title: 'Company documents', sub: 'Articles, insurance, WSIB, licences, the lease and agreements. Add a new version instead of replacing a file: the old ones stay in the history.', empty: 'No company documents yet.' },
-  agents: { title: 'Agents', sub: 'One agent for each staff role. It answers people who wait, prepares work and hands the rest to a person. It never moves money.',
+  agents: { title: 'Agents', sub: 'Five agents, each with its own work. Each answers people who wait, prepares work and hands the rest to a person. None moves money.',
     off: 'No agent is switched on.', ask: 'Ask an agent', asked: 'What was asked and done', empty: 'Nothing yet.' },
   bugReports: { title: 'Bug reports', subAdmin: 'Everything staff sent with Report a bug, newest first. New ones are in the Almash hub inbox too.', subStaff: 'The bugs you reported, newest first, and where each one stands.', empty: 'No bug reports yet.' },
   noAccess: { title: 'This page is for Admins' }

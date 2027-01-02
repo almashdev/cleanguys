@@ -6,14 +6,14 @@ import { expectAccessible, noOverflow, signInAs, sql } from './helpers';
 // The last test switches one agent on straight in the test database (no key exists, so nothing can run) and puts it back.
 test('Admin sees every agent, all switched off, and cannot switch one on before its academy', async ({ page }) => {
   await signInAs(page, 'admin', '/admin/agents');
-  for (const role of ['admin', 'sales', 'dispatch', 'finance']) await expect(page.getByTestId(`agent-${role}`)).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Switch on the Sales agent' })).toBeDisabled();
+  for (const role of ['dispatch', 'finance', 'growth', 'sales', 'support']) await expect(page.getByTestId(`agent-${role}`)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Switch on Felix' })).toBeDisabled();
   await page.setViewportSize({ width: 360, height: 780 });
   await noOverflow(page);
   await expectAccessible(page, '/admin/agents');
 });
 
-test('Sales sees the agent of the own role only', async ({ page }) => {
+test('Sales sees the agents of Sales only', async ({ page }) => {
   await signInAs(page, 'sales', '/staff/agents');
   await expect(page.getByTestId('agent-sales')).toBeVisible();
   await expect(page.getByTestId('agent-finance')).toHaveCount(0);
