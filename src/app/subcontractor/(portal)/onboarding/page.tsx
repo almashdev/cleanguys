@@ -1,4 +1,5 @@
 import { ActionForm } from '@/features/staff/ActionForm';
+import { AGAIN } from '@/features/agreements/model';
 import { COPY } from '@/features/subs/copy';
 import { Card, Empty, PageTitle, Pill } from '@/features/staff/ui';
 import { docLabel, STEP_LABEL, subFile } from '@/features/subs/labels';
@@ -63,8 +64,9 @@ export default async function Onboarding({ searchParams }: { searchParams: Promi
             </ActionForm>) : <p className="text-sm">{COPY.account.bankClosed}</p>}
           <p className="mt-3 text-sm text-slate-600">{COPY.account.bankNote}</p>
         </Card>
+        {h.pay_terms ? <Card title={COPY.account.payTitle}><ul className="space-y-1 text-sm" data-testid="my-pay-terms">{h.pay_terms.words.map((w) => <li key={w}>{w}</li>)}{h.pay_terms.done !== null ? <li>{COPY.account.paySoFar(h.pay_terms.done, h.pay_terms.days)}</li> : null}</ul></Card> : null}
         <Card title={COPY.account.agreementTitle}>
-          {c.agreement_signed_at ? <p className="text-sm font-semibold text-emerald-800">{COPY.account.agreementSigned}</p> : approved ? (
+          {h.sign_again ? <><p className="mb-3 text-sm">{AGAIN.homeText(h.sign_again)}</p><p className="mb-3 text-sm text-slate-700">{AGAIN.homeStays}</p><ActionForm action={startSubAgreement} label={AGAIN.button} /></> : c.agreement_signed_at ? <p className="text-sm font-semibold text-emerald-800">{COPY.account.agreementSigned}</p> : approved ? (
             <><p className="mb-3 text-sm text-slate-700">{COPY.account.agreementText}</p><ActionForm action={startSubAgreement} label="Read and sign the agreement" /></>) : <p className="text-sm">This opens once your application is approved.</p>}
         </Card>
       </div>

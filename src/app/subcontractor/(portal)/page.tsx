@@ -1,13 +1,14 @@
 import Link from 'next/link';
 import '@almash/kit/steps/steps.css';
 import { StepsCard } from '@almash/kit/steps/StepsCard';
+import { AGAIN } from '@/features/agreements/model';
 import { COPY } from '@/features/subs/copy';
 import { ActionForm } from '@/features/staff/ActionForm';
 import { Card, Empty, PageTitle, Pill, when } from '@/features/staff/ui';
 import { slot } from '@/lib/clock';
 import { directions } from '@/lib/maps';
 import { dollars, longDay } from '@/lib/money';
-import { readNotices } from '@/server/actions/sub';
+import { readNotices, startSubAgreement } from '@/server/actions/sub';
 import { subCall, type SubHome } from '@/server/sub';
 
 const tap = 'inline-flex min-h-11 items-center rounded-md px-4 text-sm font-semibold';
@@ -24,6 +25,8 @@ export default async function SubHomePage() {
         {h.track ? <StepsCard t={h.track} viewer="owner" brand="CleanGuys" /> : null}
         {h.company.status === 'paused' ? (
           <Card title={COPY.home.pausedTitle}><p className="text-sm" role="status">{COPY.home.paused(h.company.paused_reason)}</p></Card>) : null}
+        {h.sign_again ? (
+          <Card title={AGAIN.home}><p className="mb-3 text-sm" role="status" data-testid="sign-again">{AGAIN.homeText(h.sign_again)}</p><p className="mb-3 text-sm text-slate-700">{AGAIN.homeStays}</p><ActionForm action={startSubAgreement} label={AGAIN.button} /></Card>) : null}
         {h.terms.length ? (
           <Card title={COPY.home.termsTitle}><ul className="divide-y divide-slate-100 text-sm" data-testid="sub-terms">{h.terms.map((t, i) => (
             <li key={i} className="py-2"><details><summary className="inline-flex min-h-11 cursor-pointer items-center font-semibold underline">From {longDay(t.from)}: {t.title}</summary><p className="mt-1 whitespace-pre-wrap text-slate-700">{t.detail}</p></details></li>))}</ul></Card>) : null}

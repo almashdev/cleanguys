@@ -9,6 +9,7 @@ export const ADMIN_NAV: ReadonlyArray<{ href: string; label: string }> = [
   { href: '/admin/customers', label: 'Customers' },
   { href: '/staff/subcontractors', label: 'Subcontractors' },
   { href: '/admin/sites', label: 'Partner sites' },
+  { href: '/admin/agreements', label: 'Agreements' },
   { href: '/admin/fleets', label: 'Old crew list' },
   { href: '/admin/invoices', label: 'Invoices' },
   { href: '/admin/financials', label: 'Financials' },
