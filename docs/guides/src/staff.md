@@ -59,6 +59,8 @@ A To-do opens by itself when a request arrives and closes by itself when it is h
 | Dispatch | Every conversation. You answer clients and chats. Somebody who is no client yet is for Sales |
 | Finance | Clients with a job. You read, the others answer |
 
+Is a phone number covered, like ••• ••• 0142? An Admin decides which roles see numbers. Press **Show number** when you need it: the press is in the audit log. Press **Call** to call on the shared line without it.
+
 > Good to know: Calls and new texts of our phone line are answered in the hub. Here you find the texts this site keeps. What a client and the crew write on a job stays on that job.
 
 ## Find, filter and sort a list {#lists}

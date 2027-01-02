@@ -87,6 +87,7 @@ Your quote comes by email with a button to see and book it. The page is private 
 10. **All documents and receipts** lists your agreements, quotes, invoices and receipts, each with a **Download**.
 11. Sometimes we ask for another day. Open the job from the email and press **Yes, that day works**, or open **That day does not work** and press **No, find another day**. Your booked day stays until you say yes.
 12. When the phone number on your account changes, or somebody signs in to it from a new device, we tell you by email. Was it not you? Reply to that email at once.
+13. Do you have two accounts, with two email addresses? Ask us to make them one. Everything is then in one account, you can sign in with either address, and we tell both by email.
 
 ## After the job {#after}
 > blurb: Book it again, or tell us something is not right.

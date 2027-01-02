@@ -31,6 +31,35 @@ An Admin has every staff page plus the **Admin** and **System** groups of the me
 2. **Invoices** lists every invoice with its job, customer, amount, status and due date. Each invoice email carries its own pay link; a payment by e-transfer or cash is recorded on the job with **Record the payment**, never by changing the invoice's status.
 3. **Clients** lists every client with their contact details, city, type and the day they joined.
 
+## See an account as they see it {#see-account}
+> blurb: Look at a client's or a company's own pages, and change nothing.
+
+1. On **Clients**, press **See their account** beside the client. For a crew company, press it on **Old crew list** or on the page of the company.
+2. Their own portal opens. The banner at the top says whose account it is and when your look ends. You read every page they have: jobs, quotes, invoices, papers, earnings.
+3. Nothing can be changed, sent, signed or paid. Each press says so.
+4. Press **Stop looking** to go back. A look ends by itself after 20 minutes; change the time in **Settings**, section staff. It also ends when you sign out.
+
+> Good to know: The audit log has who looked at whose account, and when. The client is not told. The app has the same button; there, closing the app ends the look too.
+
+## Merge two accounts of one person {#merge-accounts}
+> blurb: Two addresses, one account.
+
+1. Open **Merge accounts**. It lists accounts that share a phone number or a mailbox. Is yours not there? Search by name, email or phone, press **Keep this account** on one and **Merge this one into it** on the other.
+2. Read the page that opens: the account that stays, the one that joins it, what moves, which empty fields are filled and what to check. **Swap the two** turns it around.
+3. Two people in one home often share a phone number. Merge only when both addresses belong to one person: each of them opens the account afterwards.
+4. Press **Merge the two accounts**. Both addresses get one email. Every job, quote, invoice, payment and paper is in the one account.
+5. Was it wrong? Press **Take it back** under **Merges**. Both accounts are as they were. What came after the merge stays with the account that was kept.
+
+> Good to know: Crew companies cannot be merged. Each has its own agreement, bank account and payouts.
+
+## Who sees phone numbers {#phone-numbers}
+> blurb: Covered for the roles that do not need them.
+
+1. Open **Settings**, section staff. **Phone numbers for Sales**, **for Dispatch** and **for Finance** each take one of three words: full, press or hidden.
+2. **full** shows every number. **press** shows the last four digits and a **Show number** button; each press is in the audit log. **hidden** shows none. You always see them.
+3. **Call** works in all three: the call goes through the shared line and the number is never shown.
+4. Numbers that somebody wrote in a note, a text or an email are covered as well. With covered numbers, a search needs the whole number.
+
 ## Crews and services {#fleets-services}
 > blurb: Who does the work and what we sell.
 
