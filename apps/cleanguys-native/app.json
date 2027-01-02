@@ -662,6 +662,11 @@
             {
               "scheme": "https",
               "host": "cleanguys.ca",
+              "path": "/staff/crew-leads"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
               "path": "/staff/gift-cards"
             },
             {

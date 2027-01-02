@@ -26,6 +26,8 @@ interface Detail {
   todos: Array<{ id: string; title: string; due_at: string | null; done_at: string | null }>;
   history: Array<{ from: string | null; to: string; at: string; by: string | null }>;
   visits: Array<{ at: string; kind: string; path: string }>;
+  opens_at?: string | null; claim_until?: string | null; waves?: Array<{ name: string; wave: number; opens_at: string }> | null; answering?: string | null;
+  call_left?: 'take' | 'call' | null; call_skipped?: { why: string; by: string | null; at: string } | null;
 }
 const NEXT: Record<string, string[]> = { new: ['contacted', 'qualified', 'quoted', 'lost', 'spam'], contacted: ['qualified', 'quoted', 'won', 'lost'], qualified: ['quoted', 'won', 'lost'], quoted: ['won', 'lost'], lost: ['contacted'], spam: ['new'], won: [] };
 
@@ -53,7 +55,14 @@ export function StaffLead({ params }: ScreenProps) {
         </Card>) : null}
       {l.repeats?.length ? <><P>This person wrote again:</P>{l.repeats.map((x, i) => <Go key={x.id} title={`repeat ${i + 1}, ${when(x.created_at)}`} onPress={() => go('StaffLead', { id: x.id })} />)}</> : null}
       <Section title="Next step" right={<Pill value={l.status} />} i={0}>
-        {l.owner_id ? <P quiet>Owner: {l.owner_name}</P> : <ActForm name="claimLead" label="Take this lead" hidden={{ id: l.id }} onDone={done} />}
+        {l.answering ? <Note kind="warn">{`${l.answering} is answering this person now.`}</Note> : null}
+        {l.owner_id ? <P quiet>Owner: {l.owner_name}</P> : l.opens_at ? <P>{`It is with other people first. It is open to you ${when(l.opens_at)}.`}</P> : <ActForm name="claimLead" label="Take this lead" hidden={{ id: l.id }} onDone={done} />}
+        {l.owner_id && l.claim_until ? <P>{`${l.owner_id === me?.id ? 'Yours' : 'Theirs'} until ${when(l.claim_until)}. A call, an email, a quote or a note keeps it.`}</P> : null}
+        {l.owner_id && open && (l.owner_id === me?.id || me?.role === 'admin') ? <ActForm name="releaseLead" label="Give it back" kind="quiet" hidden={{ id: l.id }} onDone={done} /> : null}
+        {l.waves?.length ? <P quiet>{`Turns: ${l.waves.map((w) => `${w.name} ${when(w.opens_at)}`).join(', ')}`}</P> : null}
+        {l.call_left && !l.opens_at ? <Card><Note kind="warn">{`${l.call_left === 'take' ? 'Take this lead and call first.' : 'Call first.'} Save what came of the call. Then you can email them or send a quote.`}</Note>
+          {l.call_left === 'call' ? <ActForm name="skipLeadCall" label="Write without a call" kind="quiet" hidden={{ id: l.id }} onDone={done} fields={[{ k: 'why', label: 'Why (only staff read it)', max: 300, need: 'the reason' }]} /> : null}</Card> : null}
+        {l.call_skipped ? <P quiet>{`Written to without a call. ${l.call_skipped.by ?? 'Staff'}, ${when(l.call_skipped.at)}: ${l.call_skipped.why}`}</P> : null}
         {l.phone && !covered(l.phone) && l.owner_id ? <><Button title="Call on the shared line" busy={calling} onPress={call} />{callErr ? <Note kind="bad">{callErr}</Note> : null}</> : null}
         {l.text_follow ? <P quiet>{l.text_follow}</P> : null}
         {again ? <P>{`${again}.`}</P> : null}

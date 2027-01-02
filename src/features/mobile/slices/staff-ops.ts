@@ -1,3 +1,4 @@
+import { answerAsk } from '@/features/staff/answering';
 import { agentState, changeRows, SOURCE_WORDS, STATUS_WORDS, type AgentOverview } from '@almash/kit/agents';
 import { readBugReport, BUG_STATUSES } from '@almash/kit/bug-report';
 import { learnError } from '@almash/kit/learn';
@@ -142,6 +143,8 @@ async function inbox(me: AppStaff, raw: unknown): Promise<Response> {
   const b = obj(raw), action = str(b, 'action', 12);
   if (action === 'aside') return done(asideRows((await door<{ rows: MailRow[] }>(me, 'staff_read', 'mail_aside', {})).rows));
   if (action === 'customer') return UUID.test(str(b, 'id', 40)) ? done({ id: await passMailOn((p) => door(me, 'staff_do', 'mail_customer', p), str(b, 'id', 40)) }) : fail('That email was not found.', 'not_found', 404);
+  // who writes an answer now (0250): the app says so while somebody types
+  if (action === 'answering') { const p = answerAsk(b); return p ? done(await door(me, 'staff_do', 'answering', p)) : fail('Not found.', 'not_found', 404); }
   const r = await inboxFor(me, b);
   return r.ok === false ? fail(String(r.error ?? 'That did not work.').slice(0, 300), 'refused', 422) : done({ data: r.data ?? null, copy: COPY.inbox });
 }

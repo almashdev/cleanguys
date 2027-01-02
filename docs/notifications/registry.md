@@ -160,6 +160,10 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `staff_damage_claim` | staff | staff | A damage claim to decide | yes |
 | `referral_partner_invite` | client | transactional | Your referral link (a referral partner is added, or gets a new private link) | yes |
 | `referral_partner_earned` | client | transactional | Referral commission earned (the client's job is done and paid; once a job) | yes |
+| `crew_finder_invite` | client | transactional | Your crew company page (Sales add a crew company finder or send a new private link; app.crew_lead_tell) | yes |
+| `crew_finder_earned` | client | transactional | A crew company the finder handed over became active: the flat fee is earned (app.crew_lead_sync; once a company) | yes |
+| `staff_crew_lead_new` | staff | staff | A finder handed over a crew company from their page (app.crew_lead_add) | yes |
+| `staff_lead_open` | staff | staff | A lead is open to you: your turn in the waves, a colleague gave it back, or your own time ran out (app.lead_tell) | yes |
 | `subcontractor_referral_invite` | subcontractor | transactional | Your CleanGuys subcontractor application, filled in | yes |
 | `subcontractor_damage_claim` | subcontractor | transactional | A damage claim on your CleanGuys job | yes |
 | `subcontractor_fix_details` | subcontractor | transactional | Details to fix on your CleanGuys company record | yes |

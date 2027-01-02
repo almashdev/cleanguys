@@ -15,6 +15,12 @@
             "Facts only",
             "The next step and its date"
           ]
+        },
+        {
+          "caption": "A new lead can go to a few people first. It says when it is open to you. Yours until means: call, write, quote or add a note before that time, or everybody can take it again."
+        },
+        {
+          "caption": "Does it say Call first? Call, and save what came of it. You cannot call? Write why, and you can email."
         }
       ]
     },
@@ -46,6 +52,9 @@
         },
         {
           "caption": "Referral partners are realtors, property managers and cleaners who send clients. Press Add and send the link once they agree. If someone calls with a code, open the lead and press Add the referral."
+        },
+        {
+          "caption": "A crew company finder brings us crew companies for a flat fee. They are under Crew companies to call: take one, call, and press Send the application."
         },
         {
           "caption": "Gift cards appear on the site only while an Admin has them switched on. A gift card is a payment, not a discount, so it works beside a code."

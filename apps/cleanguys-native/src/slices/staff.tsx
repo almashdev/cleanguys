@@ -28,6 +28,7 @@ import { StaffListings } from '../screens/staff/StaffListings';
 import { StaffSocial } from '../screens/staff/StaffSocial';
 import { StaffGiftCards } from '../screens/staff/StaffGiftCards';
 import { StaffReferrals } from '../screens/staff/StaffReferrals';
+import { StaffCrewLeads } from '../screens/staff/StaffCrewLeads';
 import { StaffIncidents } from '../screens/staff/StaffIncidents';
 import { StaffTodos } from '../screens/staff-ops/StaffTodos';
 import { StaffInbox } from '../screens/staff-ops/StaffInbox';
@@ -82,7 +83,8 @@ export const slice: Slice = {
     StaffSocial: { title: 'Social plan', Component: () => <Gate><StaffSocial /></Gate> },
     StaffIncidents: { title: 'Problems on jobs', Component: () => <Gate><StaffIncidents /></Gate> },
     StaffReferrals: { title: 'Referral partners', Component: ({ params }) => <Gate><StaffReferrals params={params} /></Gate> },
+    StaffCrewLeads: { title: 'Crew companies to call', Component: ({ params }) => <Gate><StaffCrewLeads params={params} /></Gate> },
     StaffGiftCards: { title: 'Gift cards', Component: ({ params }) => <Gate><StaffGiftCards params={params} /></Gate> }
   },
-  links: { '/staff-restore': 'StaffRestore', '/staff': 'StaffHome', '/staff/jobs': 'StaffJobs', '/staff/jobs/:id': 'StaffJob', '/staff/quotes': 'StaffQuotes', '/staff/quotes/:id': 'StaffQuote', '/staff/leads': 'StaffLeads', '/staff/leads/:id': 'StaffLead', '/staff/disputes': 'StaffDisputes', '/staff/disputes/:id': 'StaffDispute', '/staff/subcontractors': 'StaffSubs', '/staff/subcontractors/:id': 'StaffSub', '/staff/check-ins': 'StaffCheckIns', '/staff/schedule': 'StaffSchedule', '/staff/payments': 'StaffPayments', '/staff/payouts': 'StaffPayouts', '/staff/accounting': 'StaffAccounting', '/staff/kpis': 'StaffKpis', '/staff/tips': 'StaffTips', '/staff/reviews': 'StaffReviews', '/staff/approvals': 'StaffApprovals', '/staff/promos': 'StaffPromos', '/staff/listings': 'StaffListings', '/staff/social': 'StaffSocial', '/staff/incidents': 'StaffIncidents', '/staff/referrals': 'StaffReferrals', '/staff/gift-cards': 'StaffGiftCards' }
+  links: { '/staff-restore': 'StaffRestore', '/staff': 'StaffHome', '/staff/jobs': 'StaffJobs', '/staff/jobs/:id': 'StaffJob', '/staff/quotes': 'StaffQuotes', '/staff/quotes/:id': 'StaffQuote', '/staff/leads': 'StaffLeads', '/staff/leads/:id': 'StaffLead', '/staff/disputes': 'StaffDisputes', '/staff/disputes/:id': 'StaffDispute', '/staff/subcontractors': 'StaffSubs', '/staff/subcontractors/:id': 'StaffSub', '/staff/check-ins': 'StaffCheckIns', '/staff/schedule': 'StaffSchedule', '/staff/payments': 'StaffPayments', '/staff/payouts': 'StaffPayouts', '/staff/accounting': 'StaffAccounting', '/staff/kpis': 'StaffKpis', '/staff/tips': 'StaffTips', '/staff/reviews': 'StaffReviews', '/staff/approvals': 'StaffApprovals', '/staff/promos': 'StaffPromos', '/staff/listings': 'StaffListings', '/staff/social': 'StaffSocial', '/staff/incidents': 'StaffIncidents', '/staff/referrals': 'StaffReferrals', '/staff/crew-leads': 'StaffCrewLeads', '/staff/gift-cards': 'StaffGiftCards' }
 };

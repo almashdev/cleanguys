@@ -1,4 +1,5 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
+import { CREW_LEAD_DONE } from '@/features/referrals/crew-leads';
 import { applyCheck, HubKeys, rand, standing, verifyAssertion, type CheckReply, type StaffSession } from '@almash/kit/sso';
 import { requestHubCall } from '@almash/kit/comms';
 import { callTap } from '@almash/kit/leads';
@@ -197,7 +198,7 @@ export const READS: Record<string, { call: 'staff_read' | 'admin_read'; name: st
   kpis: { call: 'staff_read', name: 'kpis', keys: { days: /^(7|30|90)$/ } }, tips: { call: 'staff_read', name: 'tips' }, reviews: { call: 'staff_read', name: 'reviews', keys: { max_stars: 'int' } },
   approvals: { call: 'staff_read', name: 'approvals' }, listings: { call: 'staff_read', name: 'listings' }, social: { call: 'staff_read', name: 'social', keys: { month: DAY } }, incidents: { call: 'staff_read', name: 'incidents' },
   promos: { call: 'admin_read', name: 'promos' },
-  crews: { call: 'staff_read', name: 'crews' }, referrals: { call: 'staff_read', name: 'referrals', keys: { id: UUID } }, gift_cards: { call: 'staff_read', name: 'gift_cards', keys: { q: /^[^\u0000-\u001f]{0,80}$/ } }
+  crews: { call: 'staff_read', name: 'crews' }, referrals: { call: 'staff_read', name: 'referrals', keys: { id: UUID } }, crew_leads: { call: 'staff_read', name: 'crew_leads', keys: { id: UUID } }, gift_cards: { call: 'staff_read', name: 'gift_cards', keys: { q: /^[^\u0000-\u001f]{0,80}$/ } }
 };
 /** The parameters a read may carry: only its listed keys, each matching its rule; anything else is dropped. */
 export function readParams(name: string, raw: unknown): Record<string, unknown> | null {
@@ -290,6 +291,8 @@ export const ACTS: Record<string, Act> = {
   decideClaim: a('staff_do', 'damage_claim_decide', (p) => ({ id: v(p, 'id'), liable: str(p, 'liable'), amount: str(p, 'amount'), resolution: str(p, 'resolution'), ...(str(p, 'override_reason') ? { override_reason: str(p, 'override_reason') } : {}) }), 'Claim decided.'),
   openDispute: a('staff_do', 'dispute_case_open', (p) => ({ job_id: str(p, 'job_id'), variant: str(p, 'variant'), reason: str(p, 'reason'), amount: str(p, 'amount'), due: str(p, 'due') }), 'Dispute opened.', { returns: 'id' }),
   setDispute: a('staff_do', 'dispute_case_set', (p) => ({ id: v(p, 'id'), ...(str(p, 'status') ? { status: str(p, 'status') } : {}), ...('notes' in p ? { notes: str(p, 'notes') } : {}) }), 'Saved.'),
+  releaseLead: a('staff_do', 'inbox_do', (p) => ({ do: 'release', c: `lead:${v(p, 'id', 40)}` }), 'Given back. Everybody can take it now.'),
+  skipLeadCall: a('staff_do', 'lead_call_skip', (p) => ({ id: v(p, 'id', 40), why: str(p, 'why', 301) }), 'Saved. You can write to them now.'),
   mergeLead: a('staff_do', 'lead_merge', (p) => ({ id: v(p, 'id'), ...(str(p, 'into') ? { into: str(p, 'into') } : {}) }), 'Merged.', { returns: 'id' }),
   referLeadAsSub: a('staff_do', 'lead_refer_sub', (p) => ({ id: v(p, 'id') }), 'Sent. They have the application by email with their details filled in.'),
   draftListing: a('staff_do', 'listing_draft', (p) => ({ service: str(p, 'service'), audience: str(p, 'audience'), channel: str(p, 'channel'), area: str(p, 'area') }), 'Draft written. Copy it to the site, then paste the live address here.'),
@@ -313,7 +316,10 @@ export const ACTS: Record<string, Act> = {
   // referral partners, gift cards and the problems clients report (referrals.ts and client-desk.ts)
   addReferralPartner: a('staff_do', 'referral_add', (p) => ({ name: v(p, 'name', 120), email: v(p, 'email', 200), phone: v(p, 'phone', 40), kind: v(p, 'kind', 20) }), 'Added. The link and the code are on the way by email.'),
   changeReferralPartner: a('staff_do', 'referral_change', (p) => ({ id: v(p, 'id', 40), do: v(p, 'do', 10) }), (p) => (v(p, 'do', 10) === 'new_link' ? 'Sent. The old private link no longer works.' : v(p, 'do', 10) === 'pause' ? 'Paused. The code brings no new leads.' : 'The code works again.')),
-  prepareReferralPayout: a('staff_do', 'referral_payout', (p) => ({ id: v(p, 'id', 40), cents: Number(v(p, 'cents', 12)) }), 'Prepared. It is sent after the hold days.', { money: 'grace' }),
+  prepareReferralPayout: a('staff_do', 'referral_payout', (p) => ({ id: v(p, 'id', 40), cents: Number(v(p, 'cents', 12)) }), (p) => (v(p, 'kind', 20) === 'crew_finder' ? 'Prepared. An Admin approves it before it goes.' : 'Prepared. It is sent after the hold days.'), { money: 'grace' }),
+  approveFinderPayout: a('admin_do', 'payout_release', (p) => ({ id: v(p, 'id', 40) }), 'Approved. It goes out like every payout.', { money: 'grace' }),
+  cancelFinderPayout: a('admin_do', 'payout_cancel', (p) => ({ id: v(p, 'id', 40), reason: v(p, 'reason') }), 'Cancelled. The fee stays owed.', { money: 'grace' }),
+  crewLeadDo: a('staff_do', 'crew_lead_do', (p) => ({ id: v(p, 'id', 40), do: v(p, 'do', 10), ...(v(p, 'do') === 'join' ? { fleet_id: v(p, 'fleet_id', 40) } : {}), ...(v(p, 'do') === 'close' ? { why: v(p, 'why') } : {}) }), (p) => CREW_LEAD_DONE[v(p, 'do', 10)] ?? 'Saved.'),
   tagReferral: a('staff_do', 'referral_lead', (p) => ({ id: v(p, 'id', 40), code: v(p, 'code', 12) }), 'Saved.'),
   giveGift: a('staff_do', 'gift_free', (p) => ({ amount: v(p, 'amount', 12), to_name: v(p, 'to_name', 120), to_email: v(p, 'to_email', 200), message: v(p, 'message', 400), send_on: v(p, 'send_on', 10), reason: v(p, 'reason') }), 'Done. The gift card goes out by email.', { money: 'grace' }),
   giftPaidByHand: a('staff_do', 'gift_mark_paid', (p) => ({ id: v(p, 'id', 40), method: v(p, 'method', 20), note: v(p, 'note') }), 'Recorded. The gift card goes out by email.', { money: 'grace' }),
@@ -375,6 +381,11 @@ export const CONFIRMS: Record<string, (me: AppStaff, p: P) => Promise<Ask>> = {
     const d = UUID.test(v(p, 'id')) ? await door<{ one: { name: string; owed_cents: number } | null }>(me, 'staff_read', 'referrals', { id: v(p, 'id') }) : null;
     if (!d?.one) return fail('That partner was not found.', 'not_found', 404);
     return { value: echo(d.one.owed_cents), words: `Prepare a payout of ${dollars(d.one.owed_cents)} to ${d.one.name}?` };
+  },
+  approveFinderPayout: async (me, p) => {
+    const d = UUID.test(v(p, 'partner')) ? await door<{ one: { name: string; payouts: Array<{ id: string; cents: number; status: string }> } | null }>(me, 'staff_read', 'referrals', { id: v(p, 'partner') }) : null;
+    const y = d?.one?.payouts.find((x) => x.id === v(p, 'id') && x.status === 'held');
+    return y ? { value: echo(y.cents), words: `Approve the payout of ${dollars(y.cents)} to ${d!.one!.name}?` } : fail('That payout is not waiting for an answer.', 'not_found', 404);
   },
   giveGift: async (_me, p) => typed(p, (d) => `Give a free gift card of ${d}? It goes out by email.`),
   giftPaidByHand: (me, p) => giftNow(me, p, (g) => `Record ${g.amount} as paid for gift card ${g.number}? The card goes out by email.`, 'amount_cents'),

@@ -49,8 +49,9 @@ A To-do opens by itself when a request arrives and closes by itself when it is h
 2. Press a conversation to read it. The jobs, quotes and leads of that person are at the top.
 3. Write your answer and press **Send**. It goes the way they wrote last: in the chat, by text or by email. When more than one is possible, choose under **Answer by**. An email and a text are signed with your name. The reply to an email comes back to the same conversation, the reply to a text comes to the hub. Somebody who texted STOP gets no text from here: call or email them.
 4. Press **Take it** so that colleagues see that you have it, and **Give back** when you stop. On a lead this makes you its owner on **Leads** too. Press **No answer needed** when nothing has to be said: a chat closes and a new lead leaves **Unanswered** until they write again.
-5. Does it ask if this is somebody we know? They typed an address, or wrote from a number, that we know. Press **Yes, link** when you are sure it is the same person, or **Not them**. A wrong link comes off again under **Linked conversations** with **Not theirs**. Linking sends nothing.
-6. On a job, **Open the conversation** under **Client** brings you here, and **Messages and history** lists every message, update, visit and job of that client.
+5. Does it say that somebody **is answering this person now**? Read along and wait. Only one person writes at a time, and it ends a few minutes after they stop.
+6. Does it ask if this is somebody we know? They typed an address, or wrote from a number, that we know. Press **Yes, link** when you are sure it is the same person, or **Not them**. A wrong link comes off again under **Linked conversations** with **Not theirs**. Linking sends nothing.
+7. On a job, **Open the conversation** under **Client** brings you here, and **Messages and history** lists every message, update, visit and job of that client.
 
 | Role | What you see |
 | --- | --- |
@@ -100,20 +101,21 @@ Every form on the site lands in **Leads**, newest first.
 
 1. Open **Leads**. Use the filters to see leads with no owner, your own, or one status.
 2. Open a lead. Read **Contact** (with the client's rewards tier), the service, the property, the address and the preferred date. **Service area** says whether the address is inside the area we serve.
-3. Press **Take this lead** to make it yours. A lead someone else owns stays theirs.
+3. Press **Take this lead** to make it yours. A lead someone else owns stays theirs. Press **Give it back** when you cannot work it: everybody can take it again. Does a new lead say **It is open to you** with a time? It is with other people first, and you get an alert when it is your turn. Does your lead say **Yours until**? Call, write, quote or add a note before that time, or it is open to everybody again.
 4. Press **Call on the shared line**. The call opens in the Almash hub and goes out from the shared number. Greet with your own name. They left no email address? Ask for it, type it under **Their email address** and press **Save email address**: a quote goes by email.
 5. After a call, press what came of it: talked, no answer, left a message, call later or not interested. Write the note first if you have one. The lead moves on by itself, and a To do opens when it is time to call again.
-6. Write what was agreed under **Notes** and press **Save note**.
-7. Choose the new status under **Move to**, add a **Next step** if there is one, and press **Save status**.
-8. They sent a message and no quote request? Under **Make a quote**, choose the service and the property and press **Build the quote**. It opens as a draft: the client gets it when you send it.
-9. Press **Dashboard** at the top of Leads to see where leads come from and what became of them: today, 7, 30 or 90 days, or all time.
-10. A request we cannot do? On the lead, open **We cannot do this one**, write the reason the client reads and press **Decline the request**. They get it by email, and if no email can reach them the page tells you to call. To ask for a detail first, write to them from **Contact**.
-11. A lead from an unfinished form with an email address has **Email the link to finish**. It sends one friendly email with the quote form, once. The lead comes back to you in two days: call them then. Nothing is sent to these people by itself.
-12. A lead with a phone number and no email can get up to four texts by itself, when an Admin has turned that on. The lead says how many went and when the next one goes. **Take this lead** stops them. When the person answers, a To do asks you to answer on the shared line.
+6. Does the lead say **Call first**? Call them and save what came of the call. Then you can email them or send a quote. You cannot call now? Open **I cannot call now**, write why and press **Write without a call**. The reason stays on the lead.
+7. Write what was agreed under **Notes** and press **Save note**.
+8. Choose the new status under **Move to**, add a **Next step** if there is one, and press **Save status**.
+9. They sent a message and no quote request? Under **Make a quote**, choose the service and the property and press **Build the quote**. It opens as a draft: the client gets it when you send it.
+10. Press **Dashboard** at the top of Leads to see where leads come from and what became of them: today, 7, 30 or 90 days, or all time.
+11. A request we cannot do? On the lead, open **We cannot do this one**, write the reason the client reads and press **Decline the request**. They get it by email, and if no email can reach them the page tells you to call. To ask for a detail first, write to them from **Contact**.
+12. A lead from an unfinished form with an email address has **Email the link to finish**. It sends one friendly email with the quote form, once. The lead comes back to you in two days: call them then. Nothing is sent to these people by itself.
+13. A lead with a phone number and no email can get up to four texts by itself, when an Admin has turned that on. The lead says how many went and when the next one goes. **Take this lead** stops them. When the person answers, a To do asks you to answer on the shared line.
 13. A lead nobody has taken is announced again every hour in the daytime, and from the second time to Admins too. Press **Take this lead** to stop it.
 14. A To do says an email does not arrive? The address is wrong or the mailbox is closed. Call the person, tell them what they missed and ask for an address that works.
 
-14. Newsletters, receipts, bank notices and sign-in codes make no lead. Press **Set aside** at the top of Leads to see them, each with the reason. Is one from a client? Press **This is a customer**: it becomes a lead with our usual answer. Press **Open** to see it.
+15. Newsletters, receipts, bank notices and sign-in codes make no lead. Press **Set aside** at the top of Leads to see them, each with the reason. Is one from a client? Press **This is a customer**: it becomes a lead with our usual answer. Press **Open** to see it.
 
 > Good to know: **Unfinished form** means that the person typed their contact in a form and left without sending it. The lead comes ten minutes later. Nothing is sent to them by itself. Reach out once: say who you are, ask if something was unclear, and offer to finish it with them.
 
@@ -277,6 +279,18 @@ This page books nothing and pays nothing. To give the job to a company at its pr
 2. A client who uses the link is tagged on the lead. Someone who calls with a code: open the lead and press **Add the referral**.
 3. The commission is earned when the job is done and paid, and taken back when the client is refunded.
 4. Finance open the partner from the To-do, check the statement and press **Prepare the payout**. It waits the hold days, then goes like any other payout.
+
+## Crew companies to call (Sales, Dispatch) {#crew-companies}
+> blurb: Companies our finders hand over, from the first call to active.
+
+A crew company finder is a referral partner who brings us crew companies for a flat fee. This is here when an Admin switched it on.
+
+1. Sales add the finder under **Referral partners** with the kind **Crew company finder**. The finder gets a private page by email and hands over companies there.
+2. Open **Crew companies to call**, open the company and press **Take this company**. Call them, then press **We talked**.
+3. They want to join? Press **Send the application**. They get it by email with their details filled in, and the status follows the application from then on.
+4. They applied with another address? Open **They applied with another address**, choose the company and press **Join the application**.
+5. It did not work out? Open **It did not work out**, write why and press **Close it**. The finder sees only that it did not work out.
+6. The fee is owed once, when the company becomes active. Finance open the finder under **Referral partners** and press **Prepare the payout**. An Admin presses **Approve it** or **Cancel it**. Nothing is paid before that.
 
 ## Documents to sign {#documents}
 > blurb: Send any PDF to one or more people, and get the signed copy with its certificate.

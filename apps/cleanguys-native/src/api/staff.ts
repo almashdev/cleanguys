@@ -77,6 +77,7 @@ export const MENU: Array<{ href: string; label: string; roles?: StaffRole[] }> =
   { href: '/admin', label: 'Jobs and money', roles: ['admin'] },
   { href: '/staff/promos', label: 'Promo codes', roles: ['admin'] },
   { href: '/staff/referrals', label: 'Referral partners', roles: ['admin', 'sales', 'finance'] },
+  { href: '/staff/crew-leads', label: 'Crew companies to call', roles: ['admin', 'sales', 'dispatch'] },
   { href: '/staff/gift-cards', label: 'Gift cards', roles: ['admin', 'sales', 'finance'] }
 ];
 export const menuFor = (role: StaffRole | null) => MENU.filter((m) => !m.roles || (role !== null && m.roles.includes(role)));
