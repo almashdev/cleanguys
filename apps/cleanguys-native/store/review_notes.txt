@@ -8,9 +8,9 @@ Location: asked for only when a crew member presses Clock in or Clock out, and r
 Camera and photos: photos a client adds to a quote request, before and after photos of a job, and a company's documents.
 Microphone: only when a signed-in staff member presses Speak or Fill by voice.
 Account deletion: clients, Settings, Your details and delete account, Delete my account (refused while a job is booked or an invoice is open, with the reason on screen, so the demo account shows that check). Crew companies, Settings, Company details, payouts and delete account, Delete our account.
-Crew screens sign in by a link or a code sent to the company's own email, so they have no password demo. Ask us and we will walk you through them.
+Crew screens: real companies sign in by a link sent to their own email. For this review, open the Sign in tab, tap Crew company, tap "I have a code" and enter the crew code given under the sign-in fields of this submission. It opens a made-up company with an offer to accept and a job today: start it, clock in, tick the checklist, send a note, finish it. Files, bank details and company details are not saved there, and the app says so.
 Chat: before the first words of a chat leave the phone, the app says that AI services run by Cloudflare and Anthropic read them, and asks. Allow and send sends them; Not now sends nothing.
 Alerts: Settings, Turn alerts on. A test alert is sent at once.
 Export compliance: only standard HTTPS (ITSAppUsesNonExemptEncryption is false).
 
-The demo account goes in the stores' sign-in fields at submission.
+The demo account goes in the stores' sign-in fields at submission, and the crew code with it (an Admin makes one on the site: Admin, Crews, App store reviewer; it works for 30 days, so make a new one for each submission).

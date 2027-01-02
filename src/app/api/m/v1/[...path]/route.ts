@@ -1,6 +1,8 @@
 import { env } from '@/lib/env';
 import { appTokens, clientOf, tokenClient } from '@/lib/supabase/token';
 import { appDevice } from '@/server/sign-in-device';
+import { DEMO_COPY } from '@/features/mobile/demo-crew';
+import { demoCodeHash, demoCrew } from '@/server/demo-crew';
 import { Refusal, server } from '@/lib/db';
 import { captureForm } from '@/server/capture';
 import { rateHit, rateKey, rateKeyOf } from '@/server/request';
@@ -11,7 +13,7 @@ import { once, ownerOf, uploadCompany } from '@/server/uploads';
 import { services } from '@/lib/services';
 import { facts } from '@/server/facts';
 import {
-  MOBILE_API_VERSION, MOBILE_MIN_BUILD, bearerToken, viewToken, matchRoute, readBooking, readClock, readCrewEmail, readCrewStatus, readLinkToken, readOfferAnswer, readPush, readRefresh, readSignIn,
+  MOBILE_API_VERSION, MOBILE_MIN_BUILD, bearerToken, demoToken, readDemoCode, viewToken, matchRoute, readBooking, readClock, readCrewEmail, readCrewStatus, readLinkToken, readOfferAnswer, readPush, readRefresh, readSignIn,
   type MobileRoute
 } from '@/features/mobile/contract';
 import { done, fail, readBody, readForm } from '@/features/mobile/respond';
@@ -40,7 +42,7 @@ async function handle(req: Request, path: string[]): Promise<Response> {
   const build = Number(req.headers.get('x-cleanguys-build') ?? '0');
   if (route.path !== '/meta' && Number.isFinite(build) && build > 0 && build < MOBILE_MIN_BUILD) return fail('Update CleanGuys to keep going.', 'update_app', 426);
   const auth = req.headers.get('authorization');
-  let email: string | null = null; let session: string | null = null;
+  let email: string | null = null; let session: string | null = null; let demo = false;
   const look = viewToken(auth);
   if (look) {
     // an Admin looks at an account: the pages of that person, to read. The database refuses every write as well
@@ -56,7 +58,8 @@ async function handle(req: Request, path: string[]): Promise<Response> {
     email = t ? await clientOf(t) : null;
     if (!email) return fail('Sign in again to continue.', 'auth', 401);
   } else if (route.auth === 'crew') {
-    const t = bearerToken(auth, 'crew');
+    demo = demoToken(auth) !== null;
+    const t = demoToken(auth) ?? bearerToken(auth, 'crew');
     if (!t) return fail('Sign in again to continue.', 'auth', 401);
     session = tokenHash(t);
   }
@@ -83,12 +86,16 @@ async function handle(req: Request, path: string[]): Promise<Response> {
     const refused = await attestGate(route, raw, req.headers.get('x-attest')).catch(() => ATTEST_DOWN);
     if (refused) return fail(refused, 'refused', 403);
   }
-  const crew = <T = Record<string, unknown>>(name: Parameters<typeof server>[0], p: Record<string, unknown> = {}) => server<T>(name, { ...p, session });
+  let crew = <T = Record<string, unknown>>(name: Parameters<typeof server>[0], p: Record<string, unknown> = {}) => server<T>(name, { ...p, session });
 
   try {
+    // an app store's reviewer in the made-up company: its answers stand in for the database, and no other write gets past here
+    const made = demo ? await demoCrew(route, session!, body) : null;
+    if (made instanceof Response) return made;
+    if (made) crew = made as typeof crew;
     // a route a slice module owns is answered by that module (it was matched above with the others)
     const owner = MODULES.find((x) => x.routes.includes(route));
-    if (owner) return await owner.handle({ req, route, params, body, email, session });
+    if (owner) return await owner.handle({ req, route, params, body, email, session, ...(made ? { call: made } : {}) });
     switch (`${route.method} ${route.path}`) {
       case 'GET /meta':
         return done({ version: MOBILE_API_VERSION, min_build: MOBILE_MIN_BUILD, site: env.siteOrigin, help: `${env.siteOrigin}/contact`, privacy: `${env.siteOrigin}/privacy`, terms: `${env.siteOrigin}/terms`,
@@ -135,6 +142,12 @@ async function handle(req: Request, path: string[]): Promise<Response> {
         const r = await server<{ days: number }>('sub_login_finish', { token_sha256: tokenHash(t), session_sha256: tokenHash(next), ...appDevice((body as { device?: unknown })?.device) });
         return done({ token: next, expires_in_days: r.days });
       }
+      case 'POST /auth/crew/code': {
+        const code = readDemoCode(body); if (!code) return fail(DEMO_COPY.wrong, 'auth', 401);
+        const next = newToken();
+        const r = await server<{ ok: boolean; busy?: boolean; days?: number }>('crew_demo_begin', { code_sha256: demoCodeHash(code), token_sha256: tokenHash(next), rate_key: (await rateKey(req.headers)) ?? 'local' });
+        return r.ok ? done({ token: `cgd_${next}`, expires_in_days: r.days }) : r.busy ? fail(DEMO_COPY.busy, 'rate', 429) : fail(DEMO_COPY.wrong, 'auth', 401);
+      }
       case 'POST /crew/sign-out': await server('sub_logout', { session }); return done({});
       case 'GET /me': return done(await server('client_account', { email }));
       case 'POST /bookings': {
@@ -153,7 +166,7 @@ async function handle(req: Request, path: string[]): Promise<Response> {
         // a step that waited for its photos has a key: sent twice it is one step
         const key = uploadKey(req.headers);
         const save = async () => { await crew('sub_job_status', { id, status: st }); return { ok: true }; };
-        if (key) await once(key, ownerOf.crew(await uploadCompany({ session: session! })), 'crew-step', save); else await save();
+        if (key && !made) await once(key, ownerOf.crew(await uploadCompany({ session: session! })), 'crew-step', save); else await save();
         return done({});
       }
       case 'POST /crew/jobs/:id/clock': {

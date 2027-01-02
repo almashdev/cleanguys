@@ -80,7 +80,7 @@ async function planPage(call: SubCall): Promise<Response> {
 
 async function handle(ctx: MobileCtx): Promise<Response> {
   const session = ctx.session!;
-  const call: SubCall = (name, p = {}) => server(name, { ...p, session }) as never;
+  const call: SubCall = ctx.call ?? ((name, p = {}) => server(name, { ...p, session }) as never);
   const { id } = ctx.params;
   const bad = (m: string) => fail(m, 'bad_request', 400);
   const notFound = () => fail('That was not found.', 'not_found', 404);
