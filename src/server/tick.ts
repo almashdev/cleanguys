@@ -163,7 +163,7 @@ export async function sendGreetings(): Promise<{ queued: number; failed: number 
   const brand = await ownBrand();
   return runGreetings({ open: () => server('greeting_open'), next: (limit) => server<GreetingRow[]>('greeting_next', { limit }), queue: async (row, w) => {
     const to = row as GreetingRow & { unsubscribe: string; mailing_address: string };
-    const m = renderEmail('holiday_greeting', { first_name: row.name, greeting: w.subject, message: w.message, solemn: row.solemn, code: w.code?.code, saves: w.code?.saves, until: w.code?.until }, { ...brand, address: to.mailing_address }, to.unsubscribe)!;
+    const m = renderEmail('holiday_greeting', { first_name: row.name, greeting: w.subject, message: w.message, solemn: row.solemn, partner: row.partner, code: w.code?.code, saves: w.code?.saves, until: w.code?.until }, { ...brand, address: to.mailing_address }, to.unsubscribe)!;
     return server<boolean>('greeting_queue', { run: row.run_id, email: row.email, subject: m.subject, html: m.html, text: m.text, unsubscribe: to.unsubscribe });
   } });
 }
@@ -235,6 +235,7 @@ export const JOBS: readonly Job[] = [
   { name: 'sign_copies', every: 1, run: () => signDocs.copies() },
   { name: 'sign_files', every: 60, run: () => signDocs.clearFiles() },
   { name: 'sign_check', dailyAt: '03:40', run: () => signDocs.check() },
+  { name: 'sign_chase', dailyAt: '09:20', run: () => signDocs.chase() },   // who has not signed gets a reminder, then the desk a To do (0282)
   { name: 'notes', every: 60, run: () => runNotes() },
   { name: 'quote_uploads', every: 60, run: () => sweepQuoteUploads() },
   { name: 'quote_followups', every: 60, run: () => server('job_quote_followups') },

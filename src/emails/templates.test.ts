@@ -160,6 +160,7 @@ describe('email templates', () => {
     expect(renderEmail('holiday_greeting', { ...v, code: 'CANADADAYGIFT27', saves: '5% off, up to $50', until: 'Thu, Jul 15, 2027' }, brand)!.text).toMatch(/5% off, up to \$50[\s\S]*CANADADAYGIFT27/);
     expect(renderEmail('holiday_greeting', v, brand)!.text).not.toMatch(/code|% off/i);
     expect(renderEmail('holiday_greeting', { ...v, solemn: true }, brand)!.text).not.toMatch(/code|quote|Visit/i);
+    expect(renderEmail('holiday_greeting', { ...v, partner: true }, brand)!.text).not.toMatch(/code|quote|Visit|agreed/i);   // a crew company: the words only
   });
   it('every email source file is covered by this test', () => {
     expect(readdirSync(new URL('.', import.meta.url)).filter((f) => f.endsWith('.ts') && !f.endsWith('.test.ts')).sort()).toEqual(['templates.ts', 'theme.ts']);
