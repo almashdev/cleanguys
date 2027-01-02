@@ -4,14 +4,14 @@ import { ActionForm } from '@/features/staff/ActionForm';
 import { SignOutForm } from '@/features/uploads/Tray';
 import { server } from '@/lib/db';
 import { askRestore } from '@/server/actions/staff';
-import { staff } from '@/server/session';
+import { readSession } from '@/server/session';
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: 'Your access | CleanGuys', robots: { index: false, follow: false } };
 
 // The only page a suspended staff member can open: why the access stopped and one button to ask for it back.
 export default async function StaffRestore() {
-  const me = await staff();
+  const me = await readSession();
   if (!me) redirect('/sign-in?next=/staff');
   const st = await server<{ suspended: boolean; reason?: string | null; requested_at?: string | null }>('staff_restore_request', { staff_id: me.id });
   if (!st.suspended) redirect('/staff');

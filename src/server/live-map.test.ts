@@ -29,17 +29,16 @@ describe('visits for the live map', () => {
     const get = async (s: unknown) => { m.staff.mockResolvedValue(s); return (await liveMap.GET(new Request('https://cleanguys.ca/api/staff/live-map'))).status; };
     m.door.mockResolvedValue({ pins: [] });
     expect(await get(null)).toBe(401);
-    expect(await get({ id: 'a', aal: 'aal2', role: 'admin', suspended: true })).toBe(401);
-    expect(await get({ id: 'a', aal: 'aal1', role: 'sales', suspended: false })).toBe(403);
-    expect(await get({ id: 'a', aal: 'aal2', role: 'dispatch', suspended: false })).toBe(403);
+    expect(await get({ id: 'a', aal: 'aal1', role: 'sales' })).toBe(403);
+    expect(await get({ id: 'a', aal: 'aal2', role: 'dispatch' })).toBe(403);
     expect(m.door).not.toHaveBeenCalled();
-    expect(await get({ id: 'a', aal: 'aal2', role: 'sales', suspended: false })).toBe(200);
+    expect(await get({ id: 'a', aal: 'aal2', role: 'sales' })).toBe(200);
     expect(m.door).toHaveBeenCalledWith({ id: 'a', aal: 'aal2' }, 'staff_read', 'live_map', {});
   });
   it('the small read asks for its part, and the app is answered by its own sign-in with the same rules', async () => {
     const url = 'https://cleanguys.ca/api/m/v1/staff/ops/live-map?now=1';
     m.door.mockResolvedValue({ at: '2026-12-25T10:00:00Z', live_now: 1, mark: '', now: [] });
-    m.staff.mockResolvedValue({ id: 'cookie', aal: 'aal2', role: 'admin', suspended: false });
+    m.staff.mockResolvedValue({ id: 'cookie', aal: 'aal2', role: 'admin' });
     expect((await liveMapFor(new Request(url), { id: 'd', aal: 'aal2', role: 'dispatch' })).status).toBe(403);
     expect((await liveMapFor(new Request(url), { id: 'b', aal: 'aal1', role: 'sales' })).status).toBe(403);
     expect(m.door).not.toHaveBeenCalled();

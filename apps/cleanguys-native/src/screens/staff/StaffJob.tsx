@@ -165,6 +165,11 @@ export function StaffJob({ params }: ScreenProps) {
           {ok('dispatch') ? j.weather.next ? day === j.weather.next ? <P>{`${shortDay(day)} is in the form below. Save it to move the job.`}</P> : <Button kind="quiet" title={`Offer another day: ${shortDay(j.weather.next)}`} onPress={() => setDay(j.weather!.next!)} /> : <P>No fine day with this crew available in the forecast yet.</P> : null}
           <WeatherSource />
         </Flag> : null}
+        {!j.address?.line1?.trim() && !['completed', 'invoiced', 'paid', 'cancelled'].includes(j.status) && ok('dispatch') ? <>
+          <P>No street address yet. The client is told that the visit is booked once it is saved.</P>
+          <ActForm name="saveJobAddress" label="Save the address" hidden={{ job_id: j.id }} onDone={done} fields={[
+            { k: 'line1', label: 'Street address', max: 160, need: 'the street address' }, { k: 'city', label: 'City', max: 80, init: j.address?.city ?? '' }, { k: 'postal', label: 'Postal code', max: 10, init: j.address?.postal ?? '' }]} />
+        </> : null}
         {['requested', 'quote_accepted', 'scheduled', 'assigned'].includes(j.status) && ok('dispatch') ? <>
           <ActForm key={day} name="scheduleJob" guide="job-schedule" label={j.date ? 'Save the new schedule' : 'Schedule the job'} hidden={{ job_id: j.id }} freeTimes={{ id: j.id }} onDone={done} fields={[
             { k: 'fleet_id', label: 'Crew', type: 'select', init: j.fleet_id ?? '', options: [['', 'Choose a crew'], ...j.crews.map((c) => [c.id, c.name] as const)] },

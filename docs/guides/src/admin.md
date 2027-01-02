@@ -173,7 +173,7 @@ An active subcontractor can turn on its own booking site, in its name, logo and 
 
 1. Open **Agent switches**. Each card says where the agent stands, what waits for it now, and what it did in the last 7 days.
 2. Press Switch on when the card says it is ready. Press Switch off to stop it at once.
-3. **Extra instructions** adds up to 2,000 characters that this agent reads with every item. Write facts and limits, for example a week when you take no new jobs.
+3. The box Extra instructions adds up to 2,000 characters that this agent reads with every item. Write facts and limits, for example a week when you take no new jobs.
 4. Under **What the agents did**, open the steps of an item to see each record it read and each change it made. Press **Run again** on one that stopped.
 5. **What the agents changed** lists each change with a link to the record and what it was before. **Undo** puts it back once. Without a button the line says why: a message is already sent, a note stays, or somebody changed the record since.
 
