@@ -23,7 +23,7 @@ export function Billing({ data, on, admin }: { data: BillingData; on?: string; a
   return (
     <div className="space-y-6">
       <p role="status" className="rounded-md border border-slate-200 bg-white p-4 text-sm" data-testid="billing-switches">{data.on ? 'Invoices of these schedules are made on their day by themselves.' : 'Billing by itself is off: no invoice is made from a schedule yet.'} {data.card_on ? 'A saved card is charged on the due day, only with the client\'s own yes.' : 'Charging a saved card is off, and clients are not asked to save one.'} {admin ? <Link href="/admin/settings" className="font-semibold underline">Open Settings</Link> : 'An Admin changes this in Settings.'}</p>
-      {data.series.length === 0 ? <Empty>No client has repeat visits yet. Dispatch starts them on a job with Repeat this job.</Empty> : data.series.map((s) => {
+      {data.series.length === 0 ? <Empty>No client has repeat visits yet. They start on a job.</Empty> : data.series.map((s) => {
         const b = s.billing;
         return (
           <Card key={s.id} title={`${s.client ?? s.email}: ${s.service}, ${every(s.every_weeks)}`} action={<Pill value={b ? b.status : 'no billing'} />}>

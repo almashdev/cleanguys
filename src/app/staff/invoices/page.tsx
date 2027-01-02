@@ -32,7 +32,7 @@ export default async function Invoices({ searchParams }: { searchParams: Promise
   const tab = (on: boolean) => `inline-flex min-h-11 items-center rounded-md px-3 text-sm font-semibold ${on ? 'bg-primary text-primary-foreground' : 'border border-slate-300 bg-white text-slate-800'}`;
   return (
     <>
-      <PageTitle title="Invoices" sub="Write one to any person or company, and bill repeat visits. The invoice of a single job is made on the job." />
+      <PageTitle title="Invoices" sub="Write one to anybody, and bill repeat visits. A single job has its own." />
       <nav aria-label="Invoices" className="mb-4 flex flex-wrap gap-2"><Link href="/staff/invoices" aria-current={repeat ? undefined : 'page'} className={tab(!repeat)}>Invoices</Link><Link href="/staff/invoices?view=repeat" aria-current={repeat ? 'page' : undefined} className={tab(repeat)}>Repeat billing</Link></nav>
       {b ? <Billing data={b} on={sp.on} admin={me.role === 'admin'} /> : null}
       {d ? <div className="space-y-6">

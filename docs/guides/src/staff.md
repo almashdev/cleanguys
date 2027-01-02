@@ -101,7 +101,7 @@ Every form on the site lands in **Leads**, newest first.
 
 1. Open **Leads**. Use the filters to see leads with no owner, your own, or one status.
 2. Open a lead. Read **Contact** (with the client's rewards tier), the service, the property, the address and the preferred date. **Service area** says whether the address is inside the area we serve.
-3. Press **Take this lead** to make it yours. A lead someone else owns stays theirs. Press **Give it back** when you cannot work it: everybody can take it again. Does a new lead say **It is open to you** with a time? It is with other people first, and you get an alert when it is your turn. Does your lead say **Yours until**? Call, write, quote or add a note before that time, or it is open to everybody again.
+3. Press **Take this lead** to make it yours. A lead someone else owns stays theirs. Press **Give it back** when you cannot work it: everybody can take it again. Does a new lead say **It is open to you** with a time? It is with other people first, and you get an alert when it is your turn. Does your lead say "Yours until"? Call, write, quote or add a note before that time, or it is open to everybody again.
 4. Press **Call on the shared line**. The call opens in the Almash hub and goes out from the shared number. Greet with your own name. They left no email address? Ask for it, type it under **Their email address** and press **Save email address**: a quote goes by email.
 5. After a call, press what came of it: talked, no answer, left a message, call later or not interested. Write the note first if you have one. The lead moves on by itself, and a To do opens when it is time to call again.
 6. Does the lead say **Call first**? Call them and save what came of the call. Then you can email them or send a quote. You cannot call now? Open **I cannot call now**, write why and press **Write without a call**. The reason stays on the lead.
@@ -247,7 +247,7 @@ CleanGuys does no work in house: every job is done by a subcontractor company. *
 
 **Write to new crew companies** (Admin, at the bottom of the page; in the app, the button at the top) invites a company from the list to apply.
 
-1. It is off at first. An Admin turns it on in **Settings**, under subcontractors. It also needs the **Mailing address** under business.
+1. It is off at first. An Admin turns it on in **Settings**, under subcontractors. It also needs the "Mailing address" under business.
 2. Choose why we may write to the address, say where you found it or how you got it, and press **Save the reason**. The law on email in Canada asks for it. Without a reason nothing can be sent.
 3. Press **Write a message**, change the words and press **Save the draft**. Read it, then press **Send this message**. Each message needs its own press, and there is a limit for a day.
 4. The line says **Sent**, **Answered** or **Applied**. An answer by email is added by itself. After an answer by phone, press **They answered**.
