@@ -31,6 +31,7 @@ import { pathFor } from './src/guide-core';
 import { BarFrame, BarProvider, type BarConfig } from '@almash/kit/native-app/bar';
 import { Overlays } from './src/overlays';
 import { SavedLine } from '@almash/kit/native-app/saved-files';
+import { askRow } from '@almash/kit/native-app/row-first';
 import { ScreenGuard } from '@almash/kit/native-app/problem';
 
 const SITE = 'https://cleanguys.ca';
@@ -82,7 +83,7 @@ function Main({ roles, fns, phone }: { roles: Role[]; fns: string[]; /** The com
           {/* the bar of a page is the kit's, with the page's buttons from bar-map.ts; the title here is what the back menu says */}
           {/* each page has its own place in the stack: without this, a page opened from a page took its place and Back skipped it */}
           <S.Screen name="Page" getId={({ params }) => `${params.screen} ${JSON.stringify(params.params ?? {})}`} options={({ route }) => ({ title: allScreens[route.params.screen]?.title ?? '', headerShown: false })}>
-            {({ route }) => { const d = allScreens[route.params.screen]; return d ? <Sides><BarFrame key={route.params.screen} at={{ path: barPath(route.params) }} title={d.title}><SavedLine /><ScreenGuard><d.Component params={route.params.params} /></ScreenGuard></BarFrame></Sides> : null; }}
+            {({ route }) => { const d = allScreens[route.params.screen]; askRow(route.params.params?.on); return d ? <Sides><BarFrame key={route.params.screen} at={{ path: barPath(route.params) }} title={d.title}><SavedLine /><ScreenGuard><d.Component params={route.params.params} /></ScreenGuard></BarFrame></Sides> : null; }}
           </S.Screen>
         </S.Navigator>
       </KeyboardAvoidingView>
