@@ -110,6 +110,15 @@ sort: 13
 
 > Tip: The Lock Screen shows the job number and the service, never the address or the pay. Open the job for those.
 
+## Delete your company account {#delete}
+> blurb: On the site or in the app, when nothing is open.
+
+1. On the site, open **Account** and go to **Delete our account**. In the app, open your company settings, or **Account** in the fleet portal.
+2. Type DELETE and press **Delete our account**.
+3. Your company details, documents and bank account are erased and everyone is signed out. Records of jobs and payouts stay for tax law.
+
+> Watch out: It is refused while a job is booked or a payout is on its way. The page says which. Finish or hand back the job, or wait for the payout.
+
 ## If something goes wrong {#trouble}
 > kind: reference
 

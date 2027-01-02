@@ -229,6 +229,17 @@
     ]
   },
   {
+    "id": "app-account-deletion",
+    "title": "January 2, 2027: a crew company deletes its account, and the app asks before AI reads a chat",
+    "date": "2027-01-02",
+    "summary": "The phone app now meets two app store rules: a company can delete its account in the app, and a person is asked before a chat is read by AI services.",
+    "points": [
+      "Crew companies: delete the account on the site or in the app, once no job is booked and no payout is on its way.",
+      "Dispatch: a deleted company shows as Deleted company and gets no more offers.",
+      "Clients: in the app, the chat asks before the first words reach an AI."
+    ]
+  },
+  {
     "id": "2027-01-answers",
     "title": "January 1, 2027: answers before you book",
     "date": "2027-01-01",

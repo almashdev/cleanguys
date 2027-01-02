@@ -1,10 +1,10 @@
--- 0235 The privacy policy says what the phone app and the crew portal handle (almash REQ-120, REQ-136): chat read by AI
+-- 0236 The privacy policy says what the phone app and the crew portal handle (almash REQ-120, REQ-136): chat read by AI
 -- services, the alert token, error reports, location at clock in and out, payout bank details, and how a crew company
 -- deletes its account. A new version that waits for an Admin's approval in Settings, like every legal text.
 insert into app.legal_text (slug, version, title, body_md)
 select slug, version + 1, title, replace(replace(body_md, $o$## Your choices$o$, $n$## Chat, phone alerts and error reports
 
-- **Chat.** What you write in the chat may be read by AI services run by Cloudflare and Anthropic to write an answer. You can ask for a person instead.
+- **Chat.** What you write in the chat may be read by AI services run by Cloudflare and Anthropic to write an answer. The phone app asks you before your first words reach them. You can ask for a person instead.
 - **Phone alerts.** When you turn alerts on, we keep the token your phone gives the app, so that alerts reach it. They travel through Google and Apple services. Turning alerts off removes it.
 - **Error reports.** When something breaks on the site or in the app, the page and the error message are sent to us. The report names no account, and email addresses in it are hidden.
 
@@ -27,4 +27,4 @@ do $$ begin
   end if;
 end $$;
 
-update app.schema_marker set version = 235, applied_at = now();
+update app.schema_marker set version = 236, applied_at = now();

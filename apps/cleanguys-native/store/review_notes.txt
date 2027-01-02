@@ -9,6 +9,7 @@ Camera and photos: photos a client adds to a quote request, before and after pho
 Microphone: only when a signed-in staff member presses Speak or Fill by voice.
 Account deletion: clients, Settings, Your details and delete account, Delete my account (refused while a job is booked or an invoice is open, with the reason on screen, so the demo account shows that check). Crew companies, Settings, Company details, payouts and delete account, Delete our account.
 Crew screens sign in by a link or a code sent to the company's own email, so they have no password demo. Ask us and we will walk you through them.
+Chat: before the first words of a chat leave the phone, the app says that AI services run by Cloudflare and Anthropic read them, and asks. Allow and send sends them; Not now sends nothing.
 Alerts: Settings, Turn alerts on. A test alert is sent at once.
 Export compliance: only standard HTTPS (ITSAppUsesNonExemptEncryption is false).
 

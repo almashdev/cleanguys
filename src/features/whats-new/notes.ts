@@ -2,6 +2,10 @@ import type { ReleaseNote } from '@almash/kit/whatsnew';
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the release name is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
+  { release: 'p2027-01-02-crew-delete', date: '2027-01-02', summary: 'A crew company can delete its own account.',
+    items: [
+      'Dispatch: a company that deletes its account shows as Deleted company and gets no more offers. Open offers to it are withdrawn. It cannot delete while a job is booked or a payout is on its way.'
+    ] },
   { release: 'p2027-01-02-app-evidence', date: '2027-01-02', summary: 'You can add evidence photos from the app.',
     items: [
       'Dispatch and Finance: on a job in the app, add up to 8 photos to a fee or a damage claim from your camera roll or camera. They send while you go on, and save by themselves when they arrive. This comes with the next app update.'
