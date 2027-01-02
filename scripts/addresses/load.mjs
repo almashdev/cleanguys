@@ -12,6 +12,8 @@ const file = process.argv[2], url = process.env.DATABASE_URL;
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 ? Number(process.argv[i + 1]) : d; };
 const MAX = arg('--max-rows', 3_000_000), MIN = arg('--min-rows', 1000);
 if (!file || !url) { console.error('usage: DATABASE_URL=... load.mjs <file.csv>'); process.exit(2); }
+// a missing file is refused here: read later, it would leave the copy open and wait for ever
+if (!fs.statSync(file, { throwIfNoEntry: false })?.isFile()) { console.error(`there is no file ${file}: nothing was changed`); process.exit(2); }
 
 const sql = postgres(url, { max: 1, onnotice: () => {}, connection: { statement_timeout: 0, application_name: 'addresses import' } });
 try {
@@ -28,7 +30,7 @@ try {
       if (!line) continue;
       const f = csvLine(line);
       if (!header) { header = headerIndex(f); if (header.street_no === undefined) throw new Error('this is not the address file: it has no street_no column'); continue; }
-      const r = served(f, header) ? odaRow(f, header) : null;
+      const town = served(f, header), r = town ? odaRow(f, header, town) : null;
       if (!r) { left++; continue; }
       if (++kept > MAX) throw new Error(`more than ${MAX} addresses: nothing was changed. Raise --max-rows if the disk has room.`);
       if (!out.write(copyLine(r))) await new Promise((res, rej) => { out.once('drain', res); out.once('error', rej); });
