@@ -28,3 +28,32 @@ update public.cleanguys_invoices set status = 'paid', paid_at = now() where id =
 select test.eq('a paid invoice says thank you with the amount', (select vars ->> 'amount' from app.notification_outbox where template = 'client_invoice_paid' and to_address = 'jo@example.test'), '$280.50');
 update public.cleanguys_fleets set status = 'active' where id = '00000000-0000-0000-0000-00000000f001';
 select test.eq('an approved crew company is told', (select count(*) from app.notification_outbox where template = 'crew_company_approved' and to_address = 'crew@example.test'), 1::bigint);
+
+-- 0279: no street address, no "you are booked": one To do, and both emails once the address is saved
+insert into public.cleanguys_jobs (id, job_number, customer_email, service_address, service_type, status)
+  values ('00000000-0000-0000-0000-00000000b0a1', 'CG-J-90A1', 'noaddress@example.test', '{"city": "Oakville"}', 'window_cleaning', 'requested');
+create function pg_temp.na() returns text language sql as $$ select (select count(*) from app.notification_outbox where to_address = 'noaddress@example.test' and template = 'client_job_scheduled') || ' ' ||
+  (select count(*) from app.notification_outbox where to_address = 'noaddress@example.test' and template = 'client_job_reminder' and status = 'queued') || ' ' || (select count(*) from app.todo where job_id = '00000000-0000-0000-0000-00000000b0a1' and kind = 'job_address' and done_at is null) $$;
+update public.cleanguys_jobs set fleet_id = '00000000-0000-0000-0000-00000000f001', scheduled_date = current_date + 10, status = 'scheduled' where id = '00000000-0000-0000-0000-00000000b0a1';
+update public.cleanguys_jobs set scheduled_date = current_date + 11 where id = '00000000-0000-0000-0000-00000000b0a1';
+select test.eq('a job with no street address is not confirmed, and one To do asks for it', pg_temp.na(), '0 0 1');
+select app.job_today_reminders(((current_date + 11)::timestamp + interval '7 hours 30 minutes') at time zone 'America/Toronto');
+select test.eq('nor is the client told on the morning', (select count(*) from app.notification_outbox where to_address = 'noaddress@example.test' and template = 'client_job_today'), 0::bigint);
+select test.throws('an address has a number', $$select app.job_address_add('{"job_id": "00000000-0000-0000-0000-00000000b0a1", "line1": "Main Street"}')$$, 'street address with its number');
+select app.job_address_add('{"job_id": "00000000-0000-0000-0000-00000000b0a1", "line1": "12 Test Street", "postal": "l6h 0a1"}');
+select test.eq('the address is saved: both emails go and the To do closes', pg_temp.na(), '1 1 0');
+select test.eq('the email names the place', (select vars ->> 'address' from app.notification_outbox where to_address = 'noaddress@example.test' and template = 'client_job_scheduled'), '12 Test Street, Oakville');
+select test.throws('an address that is there is not written over', $$select app.job_address_add('{"job_id": "00000000-0000-0000-0000-00000000b0a1", "line1": "9 Other Street"}')$$, 'has its address already');
+-- the address is taken off and written again: the place changed, so the calendar invite follows (0256), and one reminder stays
+update public.cleanguys_jobs set service_address = '{"city": "Oakville"}' where id = '00000000-0000-0000-0000-00000000b0a1';
+select test.eq('with no address it waits again, and the reminder is off', pg_temp.na(), '1 0 1');
+update public.cleanguys_jobs set service_address = '{"city": "Oakville", "line1": "14 Test Street"}' where id = '00000000-0000-0000-0000-00000000b0a1';
+select test.eq('a new place is told once', pg_temp.na(), '2 1 0');
+-- staff chose not to tell the client, or the day is over: the address tells nobody
+insert into public.cleanguys_jobs (id, job_number, customer_email, service_address, service_type, status, fleet_id, scheduled_date, day_emailed) values
+  ('00000000-0000-0000-0000-00000000b0a2', 'CG-J-90A2', 'untold@example.test', '{"city": "Oakville"}', 'window_cleaning', 'scheduled', '00000000-0000-0000-0000-00000000f001', current_date + 10, false),
+  ('00000000-0000-0000-0000-00000000b0a3', 'CG-J-90A3', 'over@example.test', '{"city": "Oakville"}', 'window_cleaning', 'scheduled', '00000000-0000-0000-0000-00000000f001', current_date - 3, true);
+select app.job_address_add(jsonb_build_object('job_id', i, 'line1', '12 Test Street')) from unnest(array['00000000-0000-0000-0000-00000000b0a2', '00000000-0000-0000-0000-00000000b0a3']) i;
+select test.eq('an untold change and a day that is over stay untold', (select count(*) from app.notification_outbox where to_address in ('untold@example.test', 'over@example.test') and template like 'client_job_%'), 0::bigint);
+update public.cleanguys_jobs set service_address = '{"city": "Oakville"}' where id = '00000000-0000-0000-0000-00000000b0a2';
+select test.throws('Email it now asks for the address', $$select app.job_tell('{"job_id": "00000000-0000-0000-0000-00000000b0a2"}')$$, 'street address on the job first');

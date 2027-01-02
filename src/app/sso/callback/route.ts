@@ -28,7 +28,9 @@ export async function GET(req: Request) {
   const c = v.claims;
   const role = ROLE_MAP[c.role];
   if (!role) return refuse('role');
-  await server('staff_sync', { staff_id: c.sub, email: c.email, name: c.name, role, owner: c.owner, signed_in: true });
+  // an assertion from before the hub ended this person, or changed their role, opens nothing
+  const entry = await server<{ refused?: boolean }>('staff_sync', { staff_id: c.sub, email: c.email, name: c.name, role, owner: c.owner, mv: c.mv, signed_in: true });
+  if (entry.refused) return refuse('token');
   const session = newSession({ sid: c.sid, sub: c.sub, role, functions: c.functions, aal: c.aal, sfa: c.sfa, mv: c.mv });
   const value = await seal(session, env.sessionSecret());
   const flags = `Path=/; Max-Age=${12 * 3600}; HttpOnly; SameSite=Lax${env.secureCookies ? '; Secure' : ''}`;

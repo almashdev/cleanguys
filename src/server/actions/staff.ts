@@ -5,7 +5,7 @@ import { socialDecideInput } from '@almash/kit/social/model';
 import { door, Refusal, showable, type DoorCall } from '@/lib/db';
 import type { DoorNames } from '@/lib/db/types';
 import { declinedWords } from '@/features/client/labels';
-import { staff } from '@/server/session';
+import { readSession, staff } from '@/server/session';
 import { redirect } from 'next/navigation';
 import { requestHubCall } from '@almash/kit/comms';
 import { greetingForm } from '@almash/kit/greetings/model';
@@ -164,6 +164,8 @@ export async function closeMonth(_: ActionState, f: FormData) { return act('staf
 export async function addJobNote(_: ActionState, f: FormData) { return act('staff_do', 'job_note', { id: str(f, 'job_id'), body: str(f, 'body') }, 'Note saved. The company sees it on the job.', jobPaths(f)); }
 export async function makeInvoice(_: ActionState, f: FormData) { return act('staff_do', 'invoice_make', { job_id: str(f, 'job_id') }, 'Invoice made and emailed to the client.', jobPaths(f)); }
 export async function addCharge(_: ActionState, f: FormData) { return act('staff_do', 'job_charge_add', { job_id: str(f, 'job_id'), label: str(f, 'label'), amount: str(f, 'amount'), kind: str(f, 'kind') === 'less' ? 'less' : 'extra', tell: tell(f) }, `Price changed. ${tell(f) ? 'The client was told in one email.' : 'The client was not emailed.'}`, jobPaths(f)); }
+/** The street address of a job that has none: the emails that waited for it go out. */
+export async function saveJobAddress(_: ActionState, f: FormData) { return act('staff_do', 'job_address', { job_id: str(f, 'job_id'), line1: str(f, 'address'), city: str(f, 'city'), postal: str(f, 'postal') }, 'Saved.', jobPaths(f)); }
 /** Sends the changes of a job that were saved without an email. */
 export async function tellJob(_: ActionState, f: FormData) { return act('staff_do', 'job_tell', { job_id: str(f, 'job_id') }, 'Emailed to the client.', jobPaths(f)); }
 /** Finance sent money back by e-Transfer or cash: written down here, never sent from here. */
@@ -328,7 +330,7 @@ export async function restoreStaff(_: ActionState, f: FormData) { return act('ad
 /** The suspended person's own request (the door is closed to them: the id comes from their signed session). */
 export async function askRestore(prev: ActionState, f: FormData): Promise<ActionState> {
   void prev; void f;
-  const s = await staff();
+  const s = await readSession();
   if (!s) return { ok: false, message: 'Your session has ended. Sign in again.' };
   try { await server('staff_restore_request', { staff_id: s.id, ask: true }); } catch (e) { return { ok: false, message: showable(e) }; }
   revalidatePath('/staff-restore');
