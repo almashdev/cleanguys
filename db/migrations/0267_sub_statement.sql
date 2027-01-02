@@ -43,15 +43,15 @@ create index sub_statement_by on app.sub_statement (approved_by);
 create table app.sub_statement_line (
   id bigint generated always as identity primary key,
   statement_id uuid not null references app.sub_statement(id) on delete cascade,
-  kind text not null check (kind in ('job', 'tip', 'payout', 'payout_back')),
+  kind text not null check (kind in ('job', 'job_back', 'tip', 'tip_back', 'payout', 'payout_back')), -- _back: the line of before is put right
   ref_id uuid not null,
   label text not null, day date not null, cents bigint not null,
   before boolean not null default false,
   client_open boolean not null default false
 );
 create index sub_statement_line_of on app.sub_statement_line (statement_id);
-create unique index sub_statement_line_once on app.sub_statement_line (kind, ref_id) where kind <> 'payout_back';
-create index sub_statement_line_back on app.sub_statement_line (ref_id) where kind = 'payout_back';
+create unique index sub_statement_line_once on app.sub_statement_line (kind, ref_id) where kind in ('job', 'tip', 'payout');
+create index sub_statement_line_back on app.sub_statement_line (ref_id) where kind in ('job_back', 'tip_back', 'payout_back');
 alter table app.sub_statement enable row level security;
 alter table app.sub_statement_line enable row level security;
 revoke all on app.sub_statement, app.sub_statement_line from public, anon, authenticated, service_role;
@@ -61,21 +61,34 @@ comment on table app.sub_statement is 'The monthly statement of a crew company. 
 create function app.job_client_open(p_job uuid) returns boolean language sql stable security definer set search_path = pg_catalog, pg_temp as $$
   select exists (select 1 from public.cleanguys_jobs j where j.id = p_job and j.status in ('completed', 'invoiced') and (app.job_money(j.id) ->> 'balance_cents')::bigint > 0) $$;
 
-/* Everything between us and a company that is on no statement yet, up to a day. What the crew earns was settled by the one payout rule when the job ended. */
+/* Everything between us and a company that is on no statement yet, up to a day. What the crew earns was settled by the one payout rule when the job ended.
+   A job, tip or payout gets one line of its own. When it changes after that (a payout cancelled, a tip split again, a transfer that came back), a second line
+   puts right the difference between what it is now and what the statements said, so all lines together are always what is true. */
 create function app.statement_events(p_fleet uuid, p_to date) returns table (kind text, ref_id uuid, label text, day date, cents bigint, client_open boolean)
 language sql stable security definer set search_path = pg_catalog, pg_temp as $$
-  select * from (
-    select 'job', s.id, 'Job ' || j.job_number || ', ' || app.services_of(j.quote_id, j.service_type), (s.decided_at at time zone 'America/Toronto')::date as day, s.payout_cents::bigint, app.job_client_open(j.id)
+  with said as (select replace(l.kind, '_back', '') as kind, l.ref_id, sum(l.cents)::bigint as cents, (array_agg(l.label order by l.id))[1] as label
+      from app.sub_statement_line l join app.sub_statement x on x.id = l.statement_id where x.fleet_id = p_fleet group by 1, 2),
+  -- net: what it is worth today, with what came back
+  is_now as (
+    select 'job' as kind, s.id as ref_id, 'Job ' || j.job_number || ', ' || app.services_of(j.quote_id, j.service_type) as label, (s.decided_at at time zone 'America/Toronto')::date as day, s.payout_cents::bigint as cents, s.payout_cents::bigint as net, s.decided_at as moved_at, j.id as job_id
       from app.sub_payout s join public.cleanguys_jobs j on j.id = s.job_id where s.fleet_id = p_fleet and s.status = 'approved' and s.payout_cents > 0
     union all
-    select 'tip', t.id, 'Tip, job ' || j.job_number, (x.paid_at at time zone 'America/Toronto')::date, t.cents::bigint, false
+    select 'tip', t.id, 'Tip, job ' || j.job_number, (x.paid_at at time zone 'America/Toronto')::date, t.cents::bigint, t.cents::bigint, null, null
       from app.tip_share t join app.tip x on x.id = t.tip_id join public.cleanguys_jobs j on j.id = x.job_id where t.fleet_id = p_fleet and t.kind = 'crew' and x.status = 'paid' and t.cents > 0
     union all
-    select 'payout', o.id, 'Paid to you, ' || o.reference, (coalesce(o.sent_at, o.updated_at) at time zone 'America/Toronto')::date, -o.amount_cents, false from app.payout o where o.party_id = p_fleet and o.status in ('sent', 'reversed')
+    select 'payout', o.id, 'Paid to you, ' || o.reference, (coalesce(o.sent_at, o.updated_at) at time zone 'America/Toronto')::date, -o.amount_cents, o.reversed_cents - o.amount_cents, o.updated_at, null from app.payout o where o.party_id = p_fleet and o.status in ('sent', 'reversed')),
+  found as (
+    select n.kind, n.ref_id, n.label, n.day, n.cents, n.job_id from is_now n where not exists (select 1 from said d where d.kind = n.kind and d.ref_id = n.ref_id)
     union all
-    select 'payout_back', o.id, 'Came back from the bank, ' || o.reference, (o.updated_at at time zone 'America/Toronto')::date, o.reversed_cents - coalesce((select sum(l.cents) from app.sub_statement_line l where l.kind = 'payout_back' and l.ref_id = o.id), 0), false
-      from app.payout o where o.party_id = p_fleet and o.status in ('sent', 'reversed') and o.reversed_cents > 0) e(kind, ref_id, label, day, cents, client_open)
-   where e.day <= p_to and e.cents <> 0 and (e.kind = 'payout_back' or not exists (select 1 from app.sub_statement_line l where l.kind = e.kind and l.ref_id = e.ref_id)) $$;
+    select 'payout_back', n.ref_id, replace(n.label, 'Paid to you', 'Came back from the bank'), (n.moved_at at time zone 'America/Toronto')::date, n.net - n.cents, null from is_now n where n.net <> n.cents and not exists (select 1 from said d where d.kind = n.kind and d.ref_id = n.ref_id)
+    union all
+    select d.kind || '_back', d.ref_id, case when d.kind = 'payout' and coalesce(n.net, 0) > d.cents then case when n.ref_id is null then 'Not sent after all, ' else 'Came back from the bank, ' end || substr(d.label, 14)
+          when d.kind = 'payout' then 'Sent again, ' || substr(d.label, 14) when coalesce(n.net, 0) < d.cents then 'Taken back: ' || d.label else 'Put back: ' || d.label end,
+        -- a tip keeps no time of its change: it goes with the month that is worked out, like the share that came in its place
+        (coalesce(n.moved_at, case d.kind when 'job' then (select s.decided_at from app.sub_payout s where s.id = d.ref_id) when 'payout' then (select o.updated_at from app.payout o where o.id = d.ref_id) end, least(now(), (p_to + time '12:00') at time zone 'America/Toronto')) at time zone 'America/Toronto')::date,
+        coalesce(n.net, 0) - d.cents, null
+      from said d left join is_now n on n.kind = d.kind and n.ref_id = d.ref_id where coalesce(n.net, 0) <> d.cents)
+  select f.kind, f.ref_id, f.label, f.day, f.cents, coalesce(app.job_client_open(f.job_id), false) from found f where f.day <= p_to and f.cents <> 0 $$;
 
 /* Works a draft out from nothing: its lines go back first, so each is counted once. Only the newest statement of a company can be a draft. */
 create function app.statement_work(p_id uuid) returns void
@@ -88,7 +101,7 @@ begin
   delete from app.sub_statement_line where statement_id = s.id;
   insert into app.sub_statement_line (statement_id, kind, ref_id, label, day, cents, before, client_open)
   select s.id, e.kind, e.ref_id, e.label, e.day, e.cents, v_prev.id is null and e.day < s.month, e.client_open from app.statement_events(s.fleet_id, v_end) e;
-  with l as (select coalesce(sum(cents) filter (where before), 0) as opening, coalesce(sum(cents) filter (where not before and kind = 'job'), 0) as earned, coalesce(sum(cents) filter (where not before and kind = 'tip'), 0) as tips, -coalesce(sum(cents) filter (where not before and kind in ('payout', 'payout_back')), 0) as paid from app.sub_statement_line where statement_id = s.id)
+  with l as (select coalesce(sum(cents) filter (where before), 0) as opening, coalesce(sum(cents) filter (where not before and kind in ('job', 'job_back')), 0) as earned, coalesce(sum(cents) filter (where not before and kind in ('tip', 'tip_back')), 0) as tips, -coalesce(sum(cents) filter (where not before and kind in ('payout', 'payout_back')), 0) as paid from app.sub_statement_line where statement_id = s.id)
   update app.sub_statement x set opening_cents = coalesce(v_prev.closing_cents, l.opening), earned_cents = l.earned, tips_cents = l.tips, paid_cents = l.paid, closing_cents = coalesce(v_prev.closing_cents, l.opening) + l.earned + l.tips - l.paid, made_at = now(),
     -- finished jobs whose pay is not approved yet: shown, never counted
     pending = (select coalesce(jsonb_agg(jsonb_build_object('label', 'Job ' || j.job_number || ', ' || app.services_of(j.quote_id, j.service_type), 'cents', p.payout_cents, 'client_open', app.job_client_open(j.id)) order by p.created_at, j.job_number), '[]'::jsonb)
@@ -121,11 +134,13 @@ declare v_id uuid; s app.sub_statement;
 begin
   perform pg_advisory_xact_lock(hashtextextended('statement:' || p_fleet, 0));
   if exists (select 1 from app.sub_statement where fleet_id = p_fleet and month >= p_month) then return null; end if;
-  insert into app.sub_statement (number, fleet_id, month) values ('CG-S-' || nextval('app.sub_statement_number'), p_fleet, p_month) returning id into v_id;
+  insert into app.sub_statement (number, fleet_id, month) values ('new ' || gen_random_uuid(), p_fleet, p_month) returning id into v_id;
   perform app.statement_work(v_id);
   select * into s from app.sub_statement where id = v_id;
   -- nothing owed, nothing moved, nothing waiting: no statement
   if s.opening_cents = 0 and s.closing_cents = 0 and s.pending = '[]' and not exists (select 1 from app.sub_statement_line where statement_id = v_id) then delete from app.sub_statement where id = v_id; return null; end if;
+  -- only now it takes its number, so none is missing in the row
+  update app.sub_statement set number = 'CG-S-' || nextval('app.sub_statement_number') where id = v_id;
   return v_id;
 end $$;
 

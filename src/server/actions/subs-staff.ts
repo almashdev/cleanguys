@@ -43,7 +43,7 @@ export async function firstCrew(_: State, f: FormData) {
 // ------------------------------------------------------------------ the crew company program (0260 to 0263)
 const from = (f: FormData) => (k: string, n?: number) => v(f, k, n);
 export async function savePayTerms(_: State, f: FormData) { return act('admin_do', 'sub_pay_terms_set', payParams(from(f)), PAY.saved, subPaths(v(f, 'id', 40))); }
-export async function markCommissionPaid(_: State, f: FormData) { return act('staff_do', 'commission_paid', { staff_id: v(f, 'staff_id', 40) }, COMMISSION.paid, ['/staff/tips']); }
+export async function markCommissionPaid(_: State, f: FormData) { return act('staff_do', 'commission_paid', { staff_id: v(f, 'staff_id', 40), cents: v(f, 'cents', 12) }, COMMISSION.paid, ['/staff/tips']); }
 /** The text goes to the database untouched: the words of an agreement are kept exactly. */
 export async function saveAgreement(_: State, f: FormData) { return act('admin_do', 'agreement_draft_save', { kind: v(f, 'kind', 60), title: v(f, 'title', 200), body: String(f.get('body') ?? ''), seen: v(f, 'seen', 60) }, AG.saved, ['/admin/agreements']); }
 export async function dropAgreement(_: State, f: FormData) { return act('admin_do', 'agreement_draft_drop', { kind: v(f, 'kind', 60) }, AG.dropped, ['/admin/agreements']); }
@@ -84,7 +84,7 @@ export async function answerIssue(_: State, f: FormData) {
 }
 export async function decidePayout(_: State, f: FormData) {
   const d = v(f, 'decision', 10);
-  return act('staff_do', 'sub_payout_decide', { id: v(f, 'id', 40), decision: d, note: v(f, 'note', 300) }, d === 'approve' ? 'Approved. It is sent after the hold days.' : 'Saved.', ['/staff/payouts']);
+  return act('staff_do', 'sub_payout_decide', { id: v(f, 'id', 40), decision: d, note: v(f, 'note', 300), ...(d === 'approve' ? { cents: v(f, 'cents', 12), commission_cents: v(f, 'commission_cents', 12) } : {}) }, d === 'approve' ? 'Approved. It is sent after the hold days.' : 'Saved.', ['/staff/payouts']);
 }
 export async function verifyPayoutBank(_: State, f: FormData) { return act('admin_do', 'payout_bank_verify', { id: v(f, 'id', 40) }, 'Verified.', ['/admin/payouts']); }
 export async function approvePayout(_: State, f: FormData) { return act('admin_do', 'payout_approve', { id: v(f, 'id', 40) }, 'Approved. It is sent through Airwallex after the hold.', ['/admin/payouts']); }

@@ -368,3 +368,10 @@ it('pay terms: only an Admin gets the fields, and the form sends what the websit
   expect(ACTS.savePayTerms!.params({ id: 'x', kind: 'rate', value: '300', from_1: '5', pay_1: '320', tell: true })).toMatchObject({ kind: 'rate', value: '300', tell: true });
   expect((ACTS.savePayTerms!.params({ from_1: '5', pay_1: '320' }).tiers as unknown[])[0]).toEqual({ from: '5', value: '320' });
 });
+
+it('the amounts of the screen go with the press, and an app from before the commission still approves', () => {
+  expect(ACTS.markCommissionPaid!.params({ staff_id: 's', cents: '1244' })).toEqual({ staff_id: 's', cents: '1244' });
+  expect(ACTS.decidePayout!.params({ id: 'x', decision: 'approve', cents: '24168', commission_cents: '688' })).toEqual({ id: 'x', decision: 'approve', note: '', cents: '24168', commission_cents: '688' });
+  expect(ACTS.decidePayout!.params({ id: 'x', decision: 'approve' })).toEqual({ id: 'x', decision: 'approve', note: '' });
+  expect((ACTS.addExpense!.done as (p: object, r: unknown) => string)({}, { ok: true, waits: true })).toMatch(/another person books it/);
+});

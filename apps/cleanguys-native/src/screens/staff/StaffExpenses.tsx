@@ -46,7 +46,7 @@ export function StaffExpenses({ params }: Partial<ScreenProps>) {
     ...(missing ? [`${missing} booked ${missing === 1 ? 'expense has' : 'expenses have'} no receipt`] : [])];
   return (
     <ListPage<Row> title="Expenses" read={r} rows={rows} empty="No expense yet." keyOf={(e) => e.id}
-      sub={d ? (d.finance ? 'Every expense with its receipt. What you record here is in the books at once; no money moves from this page.' : 'Send a receipt and Finance books it. Did you pay with your own money? You see here when it is paid back.') : undefined}
+      sub={d ? (d.finance ? 'Every expense with its receipt. What you record here is in the books at once, your own money after another person books it. No money moves from this page.' : 'Send a receipt and Finance books it. Did you pay with your own money? You see here when it is paid back.') : undefined}
       top={d ? <View style={{ gap: space.m }}>
         {d.finance && open.length ? <Section title="To look at"><Lines items={open} /></Section> : null}
         {d.finance ? <Section title="Record an expense"><ReceiptForm name="addExpense" label="Record the expense" onDone={r.reload} fields={[...bill,

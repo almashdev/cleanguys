@@ -14,7 +14,7 @@ export function CommissionCards({ c }: { c: Commission }) {
   return (<>
     <Card title={`${C.mine} (owed to you ${dollars(c.mine_owed_cents)})`}>{c.mine.length ? <Rows id="my-commission" rows={c.mine} /> : <Empty>{C.none}</Empty>}</Card>
     {c.owed?.length ? <Card title={C.owed}><ul className="space-y-3 text-sm">{c.owed.map((o) => (
-      <li key={o.staff_id} className="flex flex-wrap items-center gap-3"><span>{o.name} · {dollars(o.cents)}</span>{o.cents > 0 ? <ActionForm action={markCommissionPaid} label="Paid with pay" tone="quiet" hidden={{ staff_id: o.staff_id }} /> : <span>goes off the next pay</span>}</li>))}</ul></Card> : null}
+      <li key={o.staff_id} className="flex flex-wrap items-center gap-3"><span>{o.name} · {dollars(o.cents)}</span>{o.own ? <span>{C.ownPaid}</span> : o.cents > 0 ? <ActionForm action={markCommissionPaid} label="Paid with pay" tone="quiet" hidden={{ staff_id: o.staff_id, cents: String(o.cents) }} /> : <span>goes off the next pay</span>}</li>))}</ul></Card> : null}
     {c.all?.length ? <Card title={C.all}><Rows id="all-commission" rows={c.all} who /></Card> : null}
   </>);
 }

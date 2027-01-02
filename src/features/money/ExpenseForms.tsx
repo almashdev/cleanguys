@@ -15,7 +15,7 @@ export const SendExpense = ({ requestKey, today }: { requestKey: string; today: 
     <label className="text-sm font-semibold">What it was for<input name="memo" required minLength={3} maxLength={300} className={`${input} w-64`} /></label>
     <label className="text-sm font-semibold">Who paid<select name="paid_from" defaultValue="me" className={input}><option value="me">I did, pay me back</option><option value="1010">CleanGuys, from the bank</option><option value="1020">CleanGuys, in cash</option></select></label><Receipt needed />
   </OnceForm>);
-/** Finance: one typed in goes straight into the books. */
+/** Finance: one typed in goes straight into the books; their own pocket waits for another person. */
 export const BookExpense = ({ requestKey, today, accounts, staff }: { requestKey: string; today: string; accounts: Array<{ code: string; name: string }>; staff: Array<{ id: string; name: string }> }) => (
   <OnceForm action={addExpense} label="Record the expense" requestKey={requestKey}><Bill today={today} />
     <label className="text-sm font-semibold">For<select name="account" required defaultValue="" className={input}><option value="" disabled>Choose</option>{accounts.map((a) => <option key={a.code} value={a.code}>{a.code} {a.name}</option>)}</select></label>

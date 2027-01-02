@@ -73,10 +73,10 @@ const expense = (f: FormData) => ({ request_key: str(f, 'request_key'), spent_on
 export async function sendExpense(_: ActionState, f: FormData) {
   return withReceipt(f, true, (r) => go('expense_send', { ...expense(f), paid_from: str(f, 'paid_from'), ...r }, EXPENSES, (x) => (x.again ? 'This expense was sent already.' : 'Sent. Finance books it, and you hear it here.')));
 }
-/** Finance types one in: booked at once. "Who paid" is an account of CleanGuys, or staff:<id> for a person's own money. */
+/** Finance types one in: booked at once, except from their own pocket (another person books it). "Who paid" is an account of CleanGuys, or staff:<id> for a person's own money. */
 export async function addExpense(_: ActionState, f: FormData) {
   const by = str(f, 'paid_from');
-  return withReceipt(f, false, (r) => go('expense_add', { ...expense(f), account: str(f, 'account'), repeats: str(f, 'repeats'), ...(by.startsWith('staff:') ? { paid_from: '2230', paid_by: by.slice(6) } : { paid_from: by }), ...r }, EXPENSES, (x) => (x.again ? 'This expense is in the books already.' : 'Expense recorded in the books.')));
+  return withReceipt(f, false, (r) => go('expense_add', { ...expense(f), account: str(f, 'account'), repeats: str(f, 'repeats'), ...(by.startsWith('staff:') ? { paid_from: '2230', paid_by: by.slice(6) } : { paid_from: by }), ...r }, EXPENSES, (x) => (x.waits ? 'Sent. It is your own money, so another person books it.' : x.again ? 'This expense is in the books already.' : 'Expense recorded in the books.')));
 }
 export async function addReceipt(_: ActionState, f: FormData) {
   return withReceipt(f, true, (r) => go('expense_receipt', { id: str(f, 'id'), ...r }, EXPENSES, 'Receipt saved.'));

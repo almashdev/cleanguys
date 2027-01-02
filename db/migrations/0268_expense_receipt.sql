@@ -66,17 +66,23 @@ begin
 end $$;
 
 select pg_temp.patch_fn('app.expense_add(jsonb)'::regprocedure, $o$v_on date;
-begin$o$, $n$v_on date; v_by uuid := nullif(p ->> 'paid_by', '')::uuid; v_from text := coalesce(p ->> 'paid_from', '');
+begin$o$, $n$v_on date; v_by uuid := nullif(p ->> 'paid_by', '')::uuid; v_from text := coalesce(p ->> 'paid_from', ''); v_sent jsonb;
 begin
   if coalesce(p ->> 'request_key', '') ~ '^[0-9a-f-]{36}$' then
     perform pg_advisory_xact_lock(hashtextextended('expense:' || (p ->> 'request_key'), 0));
     select * into e from app.expense where request_key = (p ->> 'request_key')::uuid;
-    if e.id is not null then return jsonb_build_object('ok', true, 'id', e.id, 'again', true); end if;
+    if e.id is not null then return jsonb_build_object('ok', true, 'id', e.id, 'again', true, 'waits', e.status = 'waiting'); end if;
   end if;
   perform app.expense_receipt_ok(p);
   if v_from = '2230' and not exists (select 1 from app.staff where id = v_by and active and not app.is_agent(id)) then raise exception 'Choose which staff member paid.' using errcode = 'P0001'; end if;
   if v_from <> '2230' then v_by := null; end if;
-  if coalesce(p ->> 'repeats', '') not in ('', 'month', 'year') then raise exception 'Choose how often it comes back.' using errcode = 'P0001'; end if;$n$,
+  if coalesce(p ->> 'repeats', '') not in ('', 'month', 'year') then raise exception 'Choose how often it comes back.' using errcode = 'P0001'; end if;
+  -- one's own pocket: sent in like everybody's, so another person books it
+  if v_from = '2230' and app.own_money(v_by) then
+    v_sent := app.expense_send(p || '{"paid_from": "me"}');
+    update app.expense set repeats = nullif(p ->> 'repeats', '') where id = (v_sent ->> 'id')::uuid and status = 'waiting';
+    return v_sent || '{"waits": true}';
+  end if;$n$,
   $o$not in ('1010', '1020', '1000') then$o$, $n$not in ('1010', '1020', '1000', '2230') then$n$,
   $o$paid_from, recorded_by)$o$, $n$paid_from, recorded_by, paid_by, receipt_key, receipt_name, receipt_type, repeats, request_key)$n$,
   $o$p ->> 'paid_from', app.actor()) returning * into e;$o$, $n$v_from, app.actor(), v_by, nullif(p ->> 'receipt_key', ''), case when coalesce(p ->> 'receipt_key', '') <> '' then left(coalesce(nullif(btrim(p ->> 'receipt_name'), ''), 'receipt'), 200) end, case when coalesce(p ->> 'receipt_key', '') <> '' then p ->> 'receipt_type' end, nullif(p ->> 'repeats', ''), case when coalesce(p ->> 'request_key', '') ~ '^[0-9a-f-]{36}$' then (p ->> 'request_key')::uuid end) returning * into e;$n$,

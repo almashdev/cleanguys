@@ -260,7 +260,7 @@ export const ACTS: Record<string, Act> = {
   setSeries: a('staff_do', 'series_status', (p) => ({ id: v(p, 'id'), status: str(p, 'status'), reason: str(p, 'reason') }), 'Saved.'),
   recordTip: a('staff_do', 'tip_record', (p) => ({ job_id: str(p, 'job_id'), amount: str(p, 'amount'), method: str(p, 'method'), note: str(p, 'note') }), 'Tip recorded and split.'),
   markTipsPaid: a('staff_do', 'tip_staff_paid', (p) => ({ staff_id: str(p, 'staff_id') }), 'Marked as paid with pay.'),
-  markCommissionPaid: a('staff_do', 'commission_paid', (p) => ({ staff_id: str(p, 'staff_id', 40) }), COMMISSION.paid),
+  markCommissionPaid: a('staff_do', 'commission_paid', (p) => ({ staff_id: str(p, 'staff_id', 40), cents: str(p, 'cents', 12) }), COMMISSION.paid),
   overrideTip: a('admin_do', 'tip_override', (p) => ({ id: v(p, 'id'), shares: [
     ...(str(p, 'crew') && Number(str(p, 'crew')) > 0 ? [{ kind: 'crew', fleet_id: str(p, 'crew_id'), amount: str(p, 'crew') }] : []),
     ...(str(p, 'sales') && Number(str(p, 'sales')) > 0 ? [{ kind: 'sales', staff_id: str(p, 'sales_id'), amount: str(p, 'sales') }] : []),
@@ -268,7 +268,7 @@ export const ACTS: Record<string, Act> = {
   // one's own receipt and a receipt added later always carry a file: they come through /staff/expense-file, which adds it
   sendExpense: a('staff_do', 'expense_send', (p) => ({ ...bill(p), paid_from: str(p, 'paid_from', 10) }), (_, r) => (obj(r).again ? 'This expense was sent already.' : 'Sent. Finance books it, and you hear it here.'), { money: 'grace' }),
   addExpense: a('staff_do', 'expense_add', (p) => { const by = str(p, 'paid_from', 50); return { ...bill(p), account: str(p, 'account', 10), repeats: str(p, 'repeats', 10), ...(by.startsWith('staff:') ? { paid_from: '2230', paid_by: by.slice(6) } : { paid_from: by }) }; },
-    (_, r) => (obj(r).again ? 'This expense is in the books already.' : 'Expense recorded in the books.'), { money: 'grace' }),
+    (_, r) => (obj(r).waits ? 'Sent. It is your own money, so another person books it.' : obj(r).again ? 'This expense is in the books already.' : 'Expense recorded in the books.'), { money: 'grace' }),
   addReceipt: a('staff_do', 'expense_receipt', (p) => ({ id: v(p, 'id', 40) }), 'Receipt saved.', { money: 'grace' }),
   decideExpense: a('staff_do', 'expense_decide', (p) => ({ id: v(p, 'id', 40), do: v(p, 'do', 10), account: str(p, 'account', 10), tax: str(p, 'tax', 20), answer: v(p, 'answer') }), (p) => (v(p, 'do') === 'book' ? 'Booked. The person who sent it is told.' : 'Declined. The person who sent it is told.'), { money: 'grace' }),
   reimburseExpense: a('staff_do', 'expense_reimburse', (p) => ({ id: v(p, 'id', 40), do: v(p, 'do', 10), from: v(p, 'from', 10), on: v(p, 'on', 10) }), (p) => (v(p, 'do') === 'undo' ? 'Undone. It is owed again.' : 'Recorded as paid back. The person is told.'), { money: 'grace' }),
@@ -358,7 +358,8 @@ export const ACTS: Record<string, Act> = {
   voidGift: a('staff_do', 'gift_void', (p) => ({ id: v(p, 'id', 40), reason: v(p, 'reason') }), 'Voided. The code does not work any more.', { money: 'grace' }),
   giveBackGift: a('staff_do', 'gift_give_back', (p) => ({ id: v(p, 'id', 40) }), 'Recorded as given back.', { money: 'gift' }),
   bookVisit: a('staff_do', 'problem_visit', (p) => ({ id: v(p, 'id', 40), date: v(p, 'date', 10), start: v(p, 'start', 5), end: v(p, 'end', 5), fleet_id: v(p, 'fleet_id', 40), force: on(p, 'force'), force_reason: v(p, 'force_reason', 300) }), 'Booked. The client and the crew have the date by email. Nothing is charged.'),
-  decidePayout: a('staff_do', 'sub_payout_decide', (p) => ({ id: v(p, 'id', 40), decision: v(p, 'decision', 10), note: v(p, 'note', 300) }), (p) => (v(p, 'decision', 10) === 'approve' ? 'Approved. It is sent after the hold days.' : 'Saved.'))
+  // an app from before the commission sends no amounts: it still approves every payout that earns nobody a commission
+  decidePayout: a('staff_do', 'sub_payout_decide', (p) => ({ id: v(p, 'id', 40), decision: v(p, 'decision', 10), note: v(p, 'note', 300), ...(p.cents === undefined ? {} : { cents: str(p, 'cents', 12), commission_cents: str(p, 'commission_cents', 12) }) }), (p) => (v(p, 'decision', 10) === 'approve' ? 'Approved. It is sent after the hold days.' : 'Saved.'))
 };
 
 const GRACE = 'Money actions wait until the sign-in service answers again.';
@@ -629,7 +630,7 @@ export const mobileModule: MobileModule = {
       if (name === 'accounting' && d && typeof d === 'object') return done({ ...(d as object), tables: ledgerTables(d as Record<string, unknown>), csv: ledgerCsv(ledgerTables(d as Record<string, unknown>, true)), views: VIEWS });
       // pay terms and commission in the words of the page (features/subs/program), and for an Admin the fields of the form
       if (name === 'sub' && d) { const x = d as { pay_terms?: PayTerms | null }; return done({ ...x, pay_terms: x.pay_terms ? payForApp(x.pay_terms, me.role === 'admin') : null }); }
-      if (name === 'tips' && d) { const c = (d as { commission?: Commission }).commission; return done({ ...(d as object), commission: c && (c.on || c.mine.length || c.all?.length) ? { ...c, copy: { mine: COMMISSION.mine, owed: COMMISSION.owed, all: COMMISSION.all, none: COMMISSION.none }, mine: c.mine.map((r) => ({ ...r, state: COMMISSION.state(r) })), all: c.all?.map((r) => ({ ...r, state: COMMISSION.state(r) })) ?? null } : null }); }
+      if (name === 'tips' && d) { const c = (d as { commission?: Commission }).commission; return done({ ...(d as object), commission: c && (c.on || c.mine.length || c.all?.length) ? { ...c, copy: { mine: COMMISSION.mine, owed: COMMISSION.owed, all: COMMISSION.all, none: COMMISSION.none, ownPaid: COMMISSION.ownPaid }, mine: c.mine.map((r) => ({ ...r, state: COMMISSION.state(r) })), all: c.all?.map((r) => ({ ...r, state: COMMISSION.state(r) })) ?? null } : null }); }
       return done(d);
     });
     if (route === R.act) return staffDoor(ctx, (me) => act(me, v(obj(body), 'name', 40), obj(body).params));

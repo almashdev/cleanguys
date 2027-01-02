@@ -24,7 +24,7 @@ export default async function Expenses({ searchParams }: { searchParams: Promise
   const on = (await searchParams).on, today = isoDay(new Date()), missing = d.expenses.filter((e) => e.status === 'booked' && !e.has_receipt).length;
   return (
     <>
-      <PageTitle title="Expenses" sub={d.finance ? 'Every expense with its receipt. What you record here is in the books at once; no money moves from this page.' : 'Send a receipt and Finance books it. Did you pay with your own money? You see here when it is paid back.'} />
+      <PageTitle title="Expenses" sub={d.finance ? 'Every expense with its receipt. What you record here is in the books at once, your own money after another person books it. No money moves from this page.' : 'Send a receipt and Finance books it. Did you pay with your own money? You see here when it is paid back.'} />
       <div className="space-y-6">
         {d.finance && (d.owed.length || d.due.length || missing) ? <Card title="To look at"><ul className="space-y-2 text-sm" data-testid="expenses-open">
           {d.owed.map((o) => <li key={o.name}>{o.name} is owed <strong>{dollars(o.cents)}</strong></li>)}
