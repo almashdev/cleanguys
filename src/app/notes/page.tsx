@@ -1,4 +1,5 @@
 import '@almash/kit/blog/blog.css';
+import { AllServices } from '@/features/seo/AllServices';
 import { BlogIndex, indexMeta } from '@almash/kit/blog/pages';
 import { NOTES } from '@/features/notes/config';
 import { SITE } from '@/lib/site';
@@ -14,6 +15,7 @@ export default async function Notes() {
     <div className="pt-28">
       <div className="notes-page sm:px-2 lg:px-4"><BlogIndex cfg={NOTES} posts={posts} seo={SITE} /></div>
       {posts.length ? null : <div className="mx-auto max-w-7xl px-4 pb-16 sm:px-6 lg:px-8"><div className="max-w-4xl"><SeasonCalendar /></div></div>}
+      <div className="mx-auto max-w-7xl px-4 pb-16 sm:px-6 lg:px-8"><AllServices /></div>
     </div>
   );
 }

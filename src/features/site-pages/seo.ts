@@ -16,6 +16,26 @@ import { factSentence } from '@/server/seo-page';
 export const linkSection = (id: string, heading: string, links: VizLink[]): VizSection => ({ id, heading, icon: 'route', paras: [], links });
 /** Every service we offer except the ones the page is about: the same list on every page family. */
 const everyService = (href: (slug: string) => string, ...not: string[]): VizLink[] => QUOTE_SERVICES.filter((s) => !not.includes(s.slug)).map((s) => ({ href: href(s.slug), label: s.name }));
+/** The list bar of every page family that is not about one service: all of them, linked. */
+export const allServicesSection = (): VizSection => linkSection('all', 'All our services', everyService((s) => `/services/${s}`));
+/** One service against each of the others, here or in a place. A pair has one address, in alphabetical order. */
+export const compareLinks = (s: { slug: string; name: string }, place?: { slug: string; name: string } | null): VizLink[] => QUOTE_SERVICES.filter((o) => o.slug !== s.slug).map((o) => {
+  const [a, b] = s.slug < o.slug ? [s, o] : [o, s];
+  return { href: `/versus/${a.slug}/${b.slug}${place ? `/in/${place.slug}` : ''}`, label: `${a.name} or ${b.name}${place ? ` in ${place.name}` : ''}` };
+});
+/** The ways from a service page into its other page families: by property, by occasion, and against another service. */
+export const serviceFamilySections = (s: { slug: string; name: string }): VizSection[] => [
+  linkSection('for', `${s.name} by property and occasion`, [
+    ...PROPERTY_TYPES.map((p) => ({ href: `/get/${s.slug}/${p.slug}`, label: `${s.name} for ${withArticle(p.name)}` })),
+    ...USE_CASES.map((u) => ({ href: `/get/${s.slug}/for/${u.slug}`, label: `${s.name}: ${u.name.toLowerCase()}` }))
+  ]),
+  linkSection('compare', `Compare ${s.name.toLowerCase()} with another service`, compareLinks(s))
+];
+/** The description of a place hub, 70 to 160 characters however long the name of the place. */
+export function hubDescription(label: string, served: boolean): string {
+  const full = served ? `Window cleaning, gutter cleaning, pressure washing, snow removal and more in ${label}. Get a written quote within one business day.` : `CleanGuys works in the Greater Toronto Area. Service in ${label} is coming soon.`;
+  return full.length <= 160 ? full : cut(served ? `Exterior property services in ${label}. Get a written quote within one business day.` : full, 160);
+}
 export const shortDate = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString('en-CA', { month: 'short', day: 'numeric', timeZone: 'UTC' });
 export const dollars = (cents: number) => `$${(cents / 100).toLocaleString('en-CA', { maximumFractionDigits: 0 })}`;
 export interface Qa { question: string; answer: string }
@@ -58,7 +78,7 @@ export function placeContent(pg: SeoPage, text: KitText): PlaceContent {
 }
 
 // ---- /get/... ---------------------------------------------------------------------------------------------------------
-export interface Loaded { a: Addr; place: Place | null; area: Area | null; svc: { slug: string; name: string; summary: string; seasonal: boolean; from_price_cents: number | null }; /** the everyday names of the service, said once on the page */ also: string[]; /** the places whose services have pages of their own (homesOf) */ homes?: ReadonlySet<string> }
+export interface Loaded { a: Addr; place: Place | null; area: Area | null; svc: { slug: string; name: string; summary: string; seasonal: boolean; from_price_cents: number | null; price_covers?: string | null }; /** the everyday names of the service, said once on the page */ also: string[]; /** the places whose services have pages of their own (homesOf) */ homes?: ReadonlySet<string> }
 /** "a house", "an office". */
 export const withArticle = (name: string) => `${/^[aeiou]/i.test(name) ? 'an' : 'a'} ${name.toLowerCase()}`;
 /** A title of 20 to 60 characters: the page's words, said shorter and shorter; a few very long places run over 60. */
@@ -120,6 +140,7 @@ export function gridContent(l: Loaded, pg: SeoPage | null, path: string, idx: Pl
     { href: `/services/${svc.slug}`, label: place ? `${svc.name}: price, visit and preparation` : `${svc.name} across the GTA` },
     ...(place ? [{ href: `/in/${place.slug}`, label: `Exterior services in ${place.name}` }] : []),
     ...(place ? near.map((n) => ({ href: inPlace(n.slug), label: `${w.name} in ${n.name}` })) : []),
+    ...(place ? compareLinks(svc, place) : []),
     ...PROPERTY_TYPES.filter((p) => p.slug !== a.property).map((p) => ({ href: `/get/${svc.slug}/${p.slug}${a.mods.map((m) => `/${m}`).join('')}${a.use ? `/for/${a.use}` : ''}${a.place ? `/in/${a.place}` : ''}`, label: `${svc.name} for ${withArticle(p.name)}` })),
     ...(place ? [] : USE_CASES).filter((u) => u.slug !== a.use).map((u) => ({ href: `/get/${svc.slug}${a.property ? `/${a.property}` : ''}${a.mods.map((m) => `/${m}`).join('')}/for/${u.slug}${a.place ? `/in/${a.place}` : ''}`, label: `${svc.name}: ${u.name.toLowerCase()}` })),
     ...(place ? [] : MOD_DIMS).flatMap((d) => (a.mods.length >= MAX_MODS && !a.mods.some((m) => modBySlug(m)!.dim === MOD_DIMS.indexOf(d)) ? [] : d.options).filter((o) => !a.mods.includes(o.slug)).slice(0, 2).map((o) => { const next = [...a.mods.filter((m) => modBySlug(m)!.dim !== MOD_DIMS.indexOf(d)), o.slug].sort((x, y) => modBySlug(x)!.dim - modBySlug(y)!.dim); return { href: pathOf({ ...a, mods: next }), label: `${svc.name}: ${o.name.toLowerCase()}` }; }))
@@ -165,6 +186,7 @@ export function hubContent(place: Place, area: Area | null, services: Array<{ sl
     sections: [
       ...(place.population && !board.own ? [{ id: 'population', heading: `About ${place.name}`, icon: 'users', paras: [`${place.name} has about ${place.population.toLocaleString('en-CA')} people (GeoNames, CC BY 4.0).`], stats: [{ value: place.population.toLocaleString('en-CA'), label: `People in ${place.name}`, key: true, icon: 'users' }] }] : []),
       ...(ok ? board.sections : []),
+      ...(ok ? [] : [allServicesSection()]),
       ...(ok ? [linkSection('services', `Services in ${place.name}`, services.map((s) => ({ href: area && place.slug === homeSlug(area) ? `/services/${s.slug}/${area.slug}` : `/get/${s.slug}/in/${place.slug}`, label: `${s.name} in ${place.name}` })))] : []),
       ...(kids.length ? [linkSection('kids', place.kind === 'country' ? 'Provinces' : 'Biggest places', kids.map((q) => ({ href: `/in/${q.slug}`, label: q.name })))] : []),
       ...(near.length ? [linkSection('near', 'Nearby places', near.map((q) => ({ href: `/in/${q.slug}`, label: q.name })))] : [])
@@ -173,11 +195,11 @@ export function hubContent(place: Place, area: Area | null, services: Array<{ sl
 }
 
 // ---- /versus/... ------------------------------------------------------------------------------------------------------
-export interface VersusService { slug: string; name: string; summary: string; seasonal: boolean; from_price_cents: number | null }
+export interface VersusService { slug: string; name: string; summary: string; seasonal: boolean; from_price_cents: number | null; price_covers?: string | null }
 export interface VersusContent { title: string; lead: string; sections: VizSection[]; path: string; ok: boolean; where: string }
 export function versusContent(a: VersusService, b: VersusService, place: Place | null, ok: boolean): VersusContent {
   const path = `/versus/${a.slug}/${b.slug}${place ? `/in/${place.slug}` : ''}`; const where = place ? ` in ${place.name}` : '';
-  const price = (s: VersusService) => (s.from_price_cents ? `From $${(s.from_price_cents / 100).toLocaleString('en-CA', { maximumFractionDigits: 0 })}` : 'Written quote');
+  const price = (s: VersusService) => (s.from_price_cents ? `From $${(s.from_price_cents / 100).toLocaleString('en-CA', { maximumFractionDigits: 0 })}${s.price_covers ? ` (${s.price_covers})` : ''}` : 'Written quote');
   const months = (s: VersusService) => goodMonths(s.slug) ?? (s.seasonal ? 'Seasonal' : 'Any month');
   const others = everyService((s) => `/services/${s}`, a.slug, b.slug);
   const rows: Array<[string, string, string]> = [['What it covers', a.summary, b.summary], ['Price', price(a), price(b)], ['Good months', months(a), months(b)]];

@@ -42,3 +42,5 @@ export const estimateLines = (e: Estimate): string[] =>
 /** "From $150" for each service with a set price, by slug (the catalogue's kinds). */
 export const fromPrices = (kinds: ReadonlyArray<{ code: string; from_cents: number | null; covers?: string | null }> | undefined): Record<string, string> =>
   Object.fromEntries((kinds ?? []).flatMap((k) => (k.from_cents === null ? [] : [[k.code, `From ${rangeText(k.from_cents, k.from_cents)}${k.covers ? ` (${k.covers})` : ''}`]])));
+/** A page about a home, or about a business or a whole building. */
+export const isHome = (property: string): boolean => ['residential', 'house', 'townhouse', 'condo'].includes(property);

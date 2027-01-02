@@ -17,6 +17,7 @@ import { h2, h3, img, para, plain, run, shell, tel, trailOf, wa, type Action, ty
 import { htmlToBlocks } from './html';
 import { FOR_WHO, seasonCalendar, serviceSections } from './service-sections';
 import { vizToBlocks } from './viz-blocks';
+import { allServicesSection, serviceFamilySections } from './seo';
 import { CANCEL, cancelItems, type Policy } from './policy';
 
 export interface Ctx { origin: string; phone: string; phoneDisplay: string; email: string; hours: string; googleUrl: string; homestarsUrl: string; /** "From $150" by service, for the ones with a set price */ from?: Record<string, string> }
@@ -25,6 +26,9 @@ export const ctxOf = (f: Facts, origin: string): Ctx => ({ origin, phone: f.supp
 const page = (path: string, title: string, trail: Array<readonly [string, string?]>, blocks: Blk[], description?: string): PageDoc => ({ path, title, trail: trailOf(trail), blocks, seo: description ? { description } : undefined });
 const estimate = (label = HERO.estimate, href = '#quote'): Action => ({ label, href, kind: 'primary' });
 const serviceCard = (c: Ctx, s: (typeof services)[number], compact = false): Card => compact ? { title: s.name, href: `/services/${s.slug}` } : { title: s.name, body: s.description, image: img(c.origin, s.heroImage), href: `/services/${s.slug}`, badge: c.from?.[s.slug] ?? 'We confirm the price first', cta: SERVICES_HEAD.more };
+
+/** The list bar of the pages that are not about one service: the same as the website's. */
+const allServices = (): Blk[] => vizToBlocks([allServicesSection()]);
 
 // ---- the sections the home page and others share ---------------------------------------------------------------------
 // the services page has no quote form of its own (the site's button there points at #quote, which that page lacks), so its button opens the quote page
@@ -91,13 +95,14 @@ export function howItWorksDoc(): PageDoc {
 export function faqDoc(): PageDoc {
   return page('/faq', 'FAQ', [['FAQ']], [
     shell(FAQ_PAGE.title, FAQ_PAGE.intro), { type: 'faq', items: [...HOME_FAQ, ...CARE_FAQ, ...MORE_FAQ].map((q) => ({ question: q.question, answer: q.answer })) },
-    { type: 'text', runs: [run('Still have a question? '), run('Contact CleanGuys', { href: '/contact' }), run(' or '), run('ask for a free estimate', { href: '/quote' }), run('.')] }
+    { type: 'text', runs: [run('Still have a question? '), run('Contact CleanGuys', { href: '/contact' }), run(' or '), run('ask for a free estimate', { href: '/quote' }), run('.')] },
+    ...allServices()
   ], PAGES.faq.description);
 }
 /** /answers: every question with its answer. */
 export function answersDoc(): PageDoc {
   return page('/answers', 'Answers', [['Answers']], [
-    shell(PAGES.answers.label), { type: 'cards', items: ANSWERS.map((a) => ({ title: a.question, body: a.answer, href: answerPath(a) })) }
+    shell(PAGES.answers.label), { type: 'cards', items: ANSWERS.map((a) => ({ title: a.question, body: a.answer, href: answerPath(a) })) }, ...allServices()
   ], PAGES.answers.description);
 }
 export function answerDoc(slug: string): PageDoc | null {
@@ -105,7 +110,8 @@ export function answerDoc(slug: string): PageDoc | null {
   return a ? page(answerPath(a), a.question, [['Answers', '/answers'], [a.question]], [
     { type: 'hero', title: a.question, lead: a.answer, tone: 'light', actions: [{ label: a.links[0]![0], href: a.links[0]![1], kind: 'primary' }] },
     ...a.parts.flatMap((p): Blk[] => [h2(p.heading), ...(p.text ? [para(p.text)] : []), ...(p.points?.length ? [{ type: 'list' as const, items: p.points.map((x) => [run(x)]) }] : []), ...(p.steps?.length ? [{ type: 'list' as const, ordered: true, items: p.steps.map((x) => [run(x)]) }] : [])]),
-    { type: 'links', title: 'Go further', items: a.links.slice(1).map(([label, href]) => ({ label, href })) }
+    { type: 'links', title: 'Go further', items: a.links.slice(1).map(([label, href]) => ({ label, href })) },
+    ...allServices()
   ], a.description) : null;
 }
 export function contactDoc(c: Ctx): PageDoc {
@@ -154,13 +160,13 @@ export function subcontractorDoc(svc: Array<{ slug: string; name: string }>, are
 }
 
 // ---- service and location pages ---------------------------------------------------------------------------------------
-export function serviceDoc(c: Ctx, slug: string, fromCents: number | null = null): PageDoc | null {
+export function serviceDoc(c: Ctx, slug: string, fromCents: number | null = null, covers: string | null = null): PageDoc | null {
   const s = getServiceBySlug(slug); if (!s) return null;
   return page(`/services/${s.slug}`, s.name, [['Services', '/services'], [s.name]], [
     { type: 'hero', title: `${s.name} in Toronto and the GTA`, lead: s.description, image: img(c.origin, s.heroImage), imageAlt: s.name, tone: 'dark', actions: [estimate()] },
     ...s.fullDescription.map((t) => para(t)),
     h2("What's Included"), { type: 'list', items: s.includes.map(plain) },
-    h2("Who It's For"), { type: 'chips', items: [{ label: FOR_WHO[s.forWho] }] }, ...vizToBlocks(serviceSections(s, fromCents)),
+    h2("Who It's For"), { type: 'chips', items: [{ label: FOR_WHO[s.forWho] }] }, ...vizToBlocks([...serviceSections(s, fromCents, covers), ...serviceFamilySections(s)]),
     { type: 'cta', title: 'Get a Free Estimate', body: `Ready to get started? Request your free estimate for ${s.name.toLowerCase()} today.`, actions: [estimate(), { label: `Or call us directly: ${c.phoneDisplay}`, href: tel(c.phone), kind: 'quiet' }] },
     h2('Other Services', { center: true }), { type: 'cards', layout: 'compact', items: getOtherServices(s.slug).map((o) => serviceCard(c, o, true)) },
     ...reviewsSection(c), ...quoteSection(c, { service: s.slug })
@@ -172,7 +178,7 @@ export function locationDoc(c: Ctx, slug: string): PageDoc | null {
     { type: 'hero', title: `Exterior Property Services in ${l.city}`, lead: d.lead, actions: [{ label: `Get a Free Estimate in ${l.city}`, href: '#quote', kind: 'primary' }] },
     { type: 'stats', items: d.stats.map((x) => ({ ...x })) },
     h2(CITY.homes(l.city)), para(d.homes.text), { type: 'table', head: [d.homes.caption, ''], rows: d.homes.bars.map((b) => [b.label, b.text]) },
-    h2(CITY.services(l.city)), { type: 'cards', items: d.services.map((s) => ({ title: s.name, body: s.note, href: s.href })) }, { type: 'chips', items: d.others.map((s) => ({ label: s.name, href: s.href })) },
+    h2(CITY.services(l.city)), { type: 'cards', items: d.services.map((s) => ({ title: s.name, body: s.note, href: s.href, badge: c.from?.[s.slug] })) }, { type: 'chips', items: d.others.map((s) => ({ label: s.name, href: s.href })) },
     h2(CITY.season(l.city)), para(d.season.text), { type: 'table', head: ['Service', 'Good months'], rows: d.season.rows.map((r) => [r.names.join(', '), r.span]) },
     h2(CITY.rules(l.city)), ...d.rules.flatMap((r): Blk[] => [h3(r.title), { type: 'text', runs: [run(`${r.text} `), run(r.source, { href: r.url }), run('.')] }]),
     ...(d.bylaws ? [{ type: 'links', items: [{ label: d.bylaws.label, href: d.bylaws.url }] } as Blk] : []),
@@ -196,28 +202,30 @@ export function blogDoc(list: PostCardIn[]): PageDoc {
   const blocks: Blk[] = [shell(BLOG_PAGE.title, BLOG_PAGE.intro)];
   if (!list.length) blocks.push(...emptyBlog());
   else blocks.push({ type: 'cards', items: list.map((p) => ({ title: p.title, body: p.excerpt, badge: day(p.published_at), href: `/blog/${p.slug}`, image: p.cover_url ?? undefined, cta: 'Read the guide' })) });
-  return page('/blog', 'Blog', [['Blog']], blocks, PAGES.blog.description);
+  return page('/blog', 'Blog', [['Blog']], [...blocks, ...allServices()], PAGES.blog.description);
 }
 export function blogPostDoc(c: Ctx, p: PostCardIn & { body_html: string }): PageDoc {
   return page(`/blog/${p.slug}`, p.title, [['Blog', '/blog'], [p.title]], [
     shell(p.title, `${day(p.published_at)} · ${p.author}`), ...htmlToBlocks(p.body_html, c.origin),
-    { type: 'text', runs: [run('Ask CleanGuys for a free estimate', { href: '/quote' }), run(' or '), run('read more property care tips', { href: '/blog' }), run('.')] }
+    { type: 'text', runs: [run('Ask CleanGuys for a free estimate', { href: '/quote' }), run(' or '), run('read more property care tips', { href: '/blog' }), run('.')] },
+    ...allServices()
   ], p.excerpt);
 }
 export interface NoteIn { slug: string; title: string; description: string; bodyMd: string; publishedAt: string | null; byline: string }
 export function notesDoc(brand: string, list: NoteIn[]): PageDoc {
   return page('/notes', 'Notes', [['Notes']], [
-    shell(`Notes from ${brand}`), ...(list.length ? [] : emptyBlog()), { type: 'cards', items: list.map((p) => ({ title: p.title, body: p.description, badge: [p.byline, p.publishedAt ? day(p.publishedAt) : ''].filter(Boolean).join(' · '), href: `/notes/${p.slug}`, cta: 'Read the note' })) }
+    shell(`Notes from ${brand}`), ...(list.length ? [] : emptyBlog()), { type: 'cards', items: list.map((p) => ({ title: p.title, body: p.description, badge: [p.byline, p.publishedAt ? day(p.publishedAt) : ''].filter(Boolean).join(' · '), href: `/notes/${p.slug}`, cta: 'Read the note' })) },
+    ...allServices()
   ]);
 }
 export function notePostDoc(c: Ctx, p: NoteIn): PageDoc {
-  return page(`/notes/${p.slug}`, p.title, [['Notes', '/notes'], [p.title]], [shell(p.title, [p.byline, p.publishedAt ? day(p.publishedAt) : ''].filter(Boolean).join(' · ')), ...htmlToBlocks(render(p.bodyMd, { idPrefix: 'b' }).html, c.origin)], p.description);
+  return page(`/notes/${p.slug}`, p.title, [['Notes', '/notes'], [p.title]], [shell(p.title, [p.byline, p.publishedAt ? day(p.publishedAt) : ''].filter(Boolean).join(' · ')), ...htmlToBlocks(render(p.bodyMd, { idPrefix: 'b' }).html, c.origin), ...allServices()], p.description);
 }
 export interface GuideIn { title: string; blurb: string; sections: Array<{ slug: string; title: string; blurb: string; html: string }> }
 export function guideDoc(c: Ctx, g: GuideIn): PageDoc {
   const blocks: Blk[] = [shell(g.title, g.blurb || undefined), { type: 'links', title: 'Contents', items: g.sections.map((s) => ({ label: s.title, href: `#${s.slug}` })) }];
   for (const s of g.sections) blocks.push({ ...h2(s.title, { id: s.slug }) }, ...(s.blurb ? [para(s.blurb)] : []), ...htmlToBlocks(s.html, c.origin));
-  return page('/guide', g.title, [['Client guide']], blocks, PAGES.guide.description);
+  return page('/guide', g.title, [['Client guide']], [...blocks, ...allServices()], PAGES.guide.description);
 }
 export interface LegalIn { slug: 'privacy' | 'terms'; title: string; body_md: string; effective_on: string; version: number }
 export function legalDoc(c: Ctx, t: LegalIn): PageDoc {
