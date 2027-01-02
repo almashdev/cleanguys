@@ -8,7 +8,7 @@ import { QuoteForm } from "@/components/quote-form"
 import { QUOTE_COPY } from "@/features/client/quote-copy"
 import { QUOTE_SERVICES } from "@/lib/quote-options"
 import { server } from "@/lib/db"
-import { clientEmail } from "@/server/client"
+import { clientUser } from "@/server/client"
 import type { Account } from "@/features/client/labels"
 
 export const metadata: Metadata = pageMeta(SITE, PAGES.quote)
@@ -22,7 +22,7 @@ export default async function QuotePage({ searchParams }: { searchParams: Promis
   const offer = typeof friend === "string" && /^[A-Za-z0-9]{8}$/.test(friend) ? await server<{ percent: number } | null>("refer_offer", { code: friend }).catch(() => null) : null
   const last = typeof again === "string" && /^[0-9a-f-]{36}$/.test(again) ? await server<Again | null>("again_prefill", { token: again }).catch(() => null) : null
   // a signed-in client does not type again what we know
-  const mail = last ? null : await clientEmail().catch(() => null)
+  const mail = last ? null : await clientUser().then((u) => (u && u.email === u.shown ? u.email : null), () => null)
   const me = mail ? (await server<Account>("client_account", { email: mail }).catch(() => null))?.customer : null
   const known = mail ? { email: mail, name: me?.name ?? "", phone: me?.phone ?? "", address: me?.address ?? "", city: me?.city ?? "" } : undefined
   const picked = QUOTE_SERVICES.find((s) => s.slug === (last?.service ?? service))?.slug

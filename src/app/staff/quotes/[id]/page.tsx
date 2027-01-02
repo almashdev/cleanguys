@@ -9,7 +9,7 @@ import { TellClient } from '@/features/staff/TellClient';
 import { requireStaff } from '@/server/session';
 import { RequestBits, type RequestInfo } from '@/features/quote/RequestBits';
 import { staffTierLine, type RewardStatus } from '@/features/client/rewards';
-import { phoneDisplay } from '@/server/facts';
+import { Phone } from '@/features/staff/Phone';
 
 interface Line { label: string; kind: string; quantity: number; unit_cents: number; total_cents: number; service_slug: string | null }
 interface Quote {
@@ -98,7 +98,7 @@ export default async function QuotePage({ params }: { params: Promise<{ id: stri
               <p className="text-sm text-slate-700">The client's page: <a className="underline" href={`/q/${q.token}`}>open the quote as the client sees it</a></p>
             </div>
           </Card>
-          <Card title="Contact"><p className="text-sm">{q.email}<br />{q.phone ? phoneDisplay(q.phone) : 'No phone'}</p>{q.rewards ? <p className="mt-2 text-sm" data-testid="client-tier">{staffTierLine(q.rewards)}</p> : null}{q.preferred_date ? <p className="mt-2 text-sm text-slate-700">Asked for {longDay(q.preferred_date)}</p> : null}</Card>
+          <Card title="Contact"><div className="text-sm">{q.email}<br /><Phone value={q.phone} kind="quote" id={q.id} none="No phone" /></div>{q.rewards ? <p className="mt-2 text-sm" data-testid="client-tier">{staffTierLine(q.rewards)}</p> : null}{q.preferred_date ? <p className="mt-2 text-sm text-slate-700">Asked for {longDay(q.preferred_date)}</p> : null}</Card>
           <Card title="History">{q.history.length ? <ul className="space-y-1 text-sm">{q.history.map((h, i) => <li key={i}>{h.summary} · {when(h.at)}</li>)}</ul> : <Empty>Nothing yet.</Empty>}</Card>
         </div>
       </div>

@@ -4,7 +4,7 @@ select test.suite('23 r2 rest');
 create temp table j23 as select pg_temp.booked('rina.search@example.test', 12) as id;
 select test.eq('search finds a job by its number, the exact number first', (pg_temp.d('jd', 'staff_read', 'jobs', jsonb_build_object('q', (select lower(job_number) from public.cleanguys_jobs where id = (select id from j23)))) -> 0 ->> 'id')::uuid, (select id from j23));
 select test.eq('search finds a job by the client''s email in any filter', (pg_temp.d('jd', 'staff_read', 'jobs', '{"q":"RINA.SEARCH","filter":"cancelled"}') -> 0 ->> 'id')::uuid, (select id from j23));
-select test.eq('search finds a job by the last digits of the phone', jsonb_array_length(pg_temp.d('jf', 'staff_read', 'jobs', '{"q":"555-0142"}')) > 0, true);
+select test.eq('search finds a job by the last digits of the phone', jsonb_array_length(pg_temp.d('jd', 'staff_read', 'jobs', '{"q":"555-0142"}')) > 0, true);
 select test.eq('a search with no match is empty', jsonb_array_length(pg_temp.d('jd', 'staff_read', 'jobs', '{"q":"no such job zzz"}')), 0);
 
 select test.throws('the second contact needs a real phone', format($$select pg_temp.sv('client_contact_save', '{"email":"rina.search@example.test","job_id":"%s","name":"Neighbour Ned","phone":"12"}')$$, (select id from j23)), 'phone number');

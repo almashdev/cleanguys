@@ -27,7 +27,8 @@ export const STAFF_MENU: readonly MenuGroup[] = [
     { href: '/staff/visitors', label: 'Visitors', roles: SELL },
     { href: '/staff/reviews', label: 'Reviews', roles: DESK },
     { href: '/staff/documents', label: 'Documents to sign', roles: ALL },
-    { href: '/admin/customers', label: 'Clients', roles: A }
+    { href: '/admin/customers', label: 'Clients', roles: A },
+    { href: '/admin/merge', label: 'Merge accounts', roles: A }
   ] },
   { title: 'Jobs', items: [
     { href: '/staff/jobs', label: 'Jobs', roles: ALL },

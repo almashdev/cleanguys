@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { LookBanner } from '@/features/view-as/Banner';
 import { PageShell } from '@/components/page-shell';
 import { ClientForm } from '@/features/client/ClientForm';
 import { server } from '@/lib/db';
@@ -31,6 +32,7 @@ export default async function InvoicePage({ params }: { params: Promise<{ token:
   const open = i.status !== 'paid' && i.status !== 'void';
   return (
     <PageShell title={`Invoice ${i.number}`} intro={`${i.first_name ? `Thanks, ${i.first_name}. ` : ''}${i.service}${i.job_number ? `, job ${i.job_number}` : ''}${i.date ? `, ${longDay(i.date)}` : ''}.`} trail={[['Your invoice']]} path="/invoice" seo={b.seo}>
+      <LookBanner />
       <section className="rounded-xl border border-border bg-card p-6">
         <dl className="divide-y divide-border text-base">
           {i.kind === 'final' ? i.lines.map((l, n) => <div key={n} className="flex justify-between gap-6 py-2"><dt className="text-foreground">{l.label}</dt><dd className="text-right text-foreground">{dollars(l.total_cents)}</dd></div>) : null}

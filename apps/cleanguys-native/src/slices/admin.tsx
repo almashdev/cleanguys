@@ -3,6 +3,7 @@ import { AdminHome } from '../screens/admin/AdminHome';
 import { AdminJobs } from '../screens/admin/AdminJobs';
 import { AdminJob } from '../screens/admin/AdminJob';
 import { AdminCustomers } from '../screens/admin/AdminCustomers';
+import { AdminMerge } from '../screens/admin/AdminMerge';
 import { AdminFinancials } from '../screens/admin/AdminFinancials';
 import { AdminFleets } from '../screens/admin/AdminFleets';
 import { AdminInvoices } from '../screens/admin/AdminInvoices';
@@ -30,6 +31,7 @@ export const slice: Slice = {
     AdminJobs: { title: 'Jobs', Component: ({ params }) => <AdminJobs params={params} /> },
     AdminJob: { title: 'Job', Component: ({ params }) => <AdminJob params={params} /> },
     AdminCustomers: { title: 'Customers', Component: () => <AdminCustomers /> },
+    AdminMerge: { title: 'Merge accounts', Component: () => <AdminMerge /> },
     AdminFinancials: { title: 'Financials', Component: () => <AdminFinancials /> },
     AdminFleets: { title: 'Old crew list', Component: () => <AdminFleets /> },
     AdminInvoices: { title: 'Invoices', Component: () => <AdminInvoices /> },
@@ -49,7 +51,7 @@ export const slice: Slice = {
     AdminInvestors: { title: 'Investors', Component: () => <AdminInvestors /> }
   },
   links: {
-    '/admin': 'AdminHome', '/admin/jobs': 'AdminJobs', '/admin/jobs/:id': 'AdminJob', '/admin/quotes': 'StaffQuotes', '/admin/customers': 'AdminCustomers',
+    '/admin': 'AdminHome', '/admin/jobs': 'AdminJobs', '/admin/jobs/:id': 'AdminJob', '/admin/quotes': 'StaffQuotes', '/admin/customers': 'AdminCustomers', '/admin/merge': 'AdminMerge',
     '/admin/financials': 'AdminFinancials', '/admin/fleets': 'AdminFleets', '/admin/invoices': 'AdminInvoices', '/admin/services': 'AdminServices',
     '/admin/audit': 'AdminAudit', '/admin/logs': 'AdminLogs', '/admin/payouts': 'AdminPayouts', '/admin/settings': 'AdminSettings', '/admin/sites': 'AdminSites',
     '/admin/staff-access': 'AdminStaffAccess', '/admin/self-healing': 'AdminSelfHealing', '/admin/reply-channels': 'AdminReplyChannels', '/admin/files': 'AdminFiles', '/admin/lens': 'AdminLens', '/admin/agents': 'StaffAgents', '/admin/academy': 'AdminAcademy', '/admin/deck': 'AdminDeck', '/admin/investors': 'AdminInvestors'

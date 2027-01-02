@@ -28,7 +28,8 @@ export function createStaffApi(call: Call) {
     read: <T>(name: string, params: Record<string, string | number> = {}) => call<T>('staff', 'POST', '/staff/read', { name, params }),
     // evidence photos have their own route (a larger body, the fee checked before anything is stored)
     act: (name: string, params: Params, key?: string) => call<Done>('staff', 'POST', name === 'attachEvidence' ? '/staff/evidence' : '/staff/act', { name, params }, key),
-    callLead: (id: string) => call<{ url: string }>('staff', 'POST', '/staff/call', { id }),
+    call: (kind: string, id: string, n = 0) => call<{ url: string }>('staff', 'POST', '/staff/call', { kind, id, n: String(n) }),
+    showNumber: (kind: string, id: string) => call<{ numbers: Array<{ label: string; phone: string }> }>('staff', 'POST', '/staff/number', { kind, id }),
     file: (key: string) => call<{ type: string; data: string }>('staff', 'POST', '/staff/file', { key })
   };
 }

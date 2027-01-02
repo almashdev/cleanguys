@@ -13,7 +13,9 @@ import { closeFlag, decideSub, firstCrew, flagSub, nudgeCrew, reviewDocument, se
 import { requireStaff } from '@/server/session';
 import { DataCheckPopup, type Issue } from '@/features/checks/DataCheckPopup';
 import { answerDataCheck, remindDataCheck } from '@/server/actions/staff';
-import { phoneDisplay } from '@/server/facts';
+import { ADMIN_COPY } from '@/features/admin/copy';
+import { seeAccount } from '@/server/actions/view-as';
+import { Phone } from '@/features/staff/Phone';
 
 interface Sub {
   id: string; name: string; status: string; paused_reason: string | null; decline_reason: string | null; contact_name: string | null; legal_name: string | null; business_number: string | null; email: string; phone: string | null;
@@ -110,7 +112,7 @@ export default async function SubPage({ params }: { params: Promise<{ id: string
             <dl className="space-y-1 text-sm">
               <div><dt className="inline text-slate-700">Legal name: </dt><dd className="inline">{s.legal_name ?? 'not given'}</dd></div>
               <div><dt className="inline text-slate-700">Business number: </dt><dd className="inline">{s.business_number ?? 'not given'}</dd></div>
-              <div><dt className="inline text-slate-700">Contact: </dt><dd className="inline">{s.contact_name ?? ''} · {s.email} · {phoneDisplay(s.phone ?? '')}</dd></div>
+              <div><dt className="inline text-slate-700">Contact: </dt><dd className="inline">{s.contact_name ?? ''} · {s.email} · <Phone value={s.phone} kind="crew" id={s.id} none="no phone" /></dd></div>
               <div><dt className="inline text-slate-700">Address: </dt><dd className="inline">{[s.address, s.city, s.postal].filter(Boolean).join(', ') || 'not given'}</dd></div>
               <div><dt className="inline text-slate-700">Services: </dt><dd className="inline">{s.services.join(', ')}</dd></div>
               <div><dt className="inline text-slate-700">Areas: </dt><dd className="inline">{s.areas.join(', ')}</dd></div>
@@ -119,6 +121,7 @@ export default async function SubPage({ params }: { params: Promise<{ id: string
               {s.about ? <div><dt className="text-slate-700">About</dt><dd>{s.about}</dd></div> : null}
               <div><dt className="inline text-slate-700">Agreement: </dt><dd className="inline">{s.agreement_signed_at ? `signed ${when(s.agreement_signed_at)}` : 'not signed'}</dd></div>
             </dl>
+            {me.role === 'admin' && !['declined', 'suspended'].includes(s.status) ? <div className="mt-4"><ActionForm action={seeAccount} label={ADMIN_COPY.look.see} tone="quiet" hidden={{ kind: 'crew', id: s.id }} /></div> : null}
           </Card>
           <Card title="Payouts">{s.payouts.length === 0 ? <Empty>No payout yet.</Empty> : <Listed id="company-payouts" filters={['Status']} by={s.payouts.map((p) => ({ Job: p.job_number, Status: p.status }))}><ul className="space-y-1 text-sm">{s.payouts.map((p) => <li key={p.id}>{p.job_number} · {dollars(p.payout_cents)} · <Pill value={p.status} /></li>)}</ul></Listed>}</Card>
           {dispatch && ['active', 'paused', 'onboarding', 'suspended'].includes(s.status) ? (

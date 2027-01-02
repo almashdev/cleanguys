@@ -84,6 +84,9 @@ export function bearerToken(h: string | null | undefined, who: Who): string | nu
   return m ? m[1]! : null;
 }
 
+/** The key of an Admin's look at an account (0245): `cgv_` and 43 characters, so it is never taken for a crew's or a staff member's token. */
+export const viewToken = (h: string | null | undefined): string | null => /^Bearer cgv_([A-Za-z0-9_-]{43})$/.exec((h ?? '').slice(0, 100))?.[1] ?? null;
+
 const obj = (b: unknown): Record<string, unknown> => (b && typeof b === 'object' ? (b as Record<string, unknown>) : {});
 const s = (v: unknown, n: number) => (typeof v === 'string' ? v.trim().slice(0, n) : '');
 

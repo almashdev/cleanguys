@@ -16,6 +16,7 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | --- | --- | --- | --- | --- |
 | `account_sign_in_link` | account | account | Your CleanGuys sign-in link | yes |
 | `account_security_notice` | account | account | A change to your CleanGuys account (the phone number on it changed, app.client_profile_save; a sign-in from a new device, app.sign_in_seen) | yes |
+| `account_merged` | account | account | Your CleanGuys accounts are now one (an Admin merged two accounts of one client, or took it back; both addresses are told once, app._merge_tell) | yes |
 | `client_account_created` | client | transactional | Welcome to CleanGuys (the first sign-in; app.client_welcome) | yes |
 | `client_continue_request` | client | transactional | Finish your CleanGuys quote request (Sales press Email the link to finish on a lead from an unfinished form, once; app.lead_finish_link) | yes |
 | `client_request_received` | client | transactional | We got your quote request | yes |

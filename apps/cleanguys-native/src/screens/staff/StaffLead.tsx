@@ -1,7 +1,8 @@
 import { Linking, View } from 'react-native';
 import { Button, Card, Note, P } from '@almash/kit/native-app/ui';
 import { Empty } from '../../ui/rows';
-import { phoneText } from '../../ui/phone';
+import { covered } from '../../ui/phone';
+import { PhoneNumber } from './PhoneNumber';
 import { space } from '@almash/kit/native-app/theme';
 import { dollars } from '../../api/staff';
 import { staffTierLine, type RewardStatus } from '../../api/rewards';
@@ -37,7 +38,7 @@ export function StaffLead({ params }: ScreenProps) {
   const done = () => r.reload();
   async function call() {
     setCalling(true); setCallErr(null);
-    const a = await staff.callLead(l!.id); setCalling(false);
+    const a = await staff.call('lead', l!.id); setCalling(false);
     if (a.ok) Linking.openURL(a.data.url); else setCallErr(a.error);
   }
   return (
@@ -53,7 +54,7 @@ export function StaffLead({ params }: ScreenProps) {
       {l.repeats?.length ? <><P>This person wrote again:</P>{l.repeats.map((x, i) => <Go key={x.id} title={`repeat ${i + 1}, ${when(x.created_at)}`} onPress={() => go('StaffLead', { id: x.id })} />)}</> : null}
       <Section title="Next step" right={<Pill value={l.status} />} i={0}>
         {l.owner_id ? <P quiet>Owner: {l.owner_name}</P> : <ActForm name="claimLead" label="Take this lead" hidden={{ id: l.id }} onDone={done} />}
-        {l.phone && l.owner_id ? <><Button title="Call on the shared line" busy={calling} onPress={call} />{callErr ? <Note kind="bad">{callErr}</Note> : null}</> : null}
+        {l.phone && !covered(l.phone) && l.owner_id ? <><Button title="Call on the shared line" busy={calling} onPress={call} />{callErr ? <Note kind="bad">{callErr}</Note> : null}</> : null}
         {l.text_follow ? <P quiet>{l.text_follow}</P> : null}
         {again ? <P>{`${again}.`}</P> : null}
         {l.phone && open && (me?.role === 'sales' || me?.role === 'admin') ? <><P quiet>How did the call go?</P>{CALL_TAPS.map((t) => <ActForm key={t.key} name="callResult" label={`${t.label}: ${t.next.charAt(0).toLowerCase()}${t.next.slice(1)}`} kind="quiet" hidden={{ id: l.id, tap: t.key }} onDone={done} />)}</> : null}
@@ -63,7 +64,7 @@ export function StaffLead({ params }: ScreenProps) {
       </Section>
       <Section title="Contact" i={1}>
         <Facts rows={[
-          ['Phone', l.phone ? <Button kind="quiet" title={phoneText(l.phone)} onPress={() => Linking.openURL(`tel:${l.phone}`)} /> : 'Not given'],
+          ['Phone', <PhoneNumber key="p" value={l.phone} kind="lead" id={l.id} />],
           ['Email', l.email ? <Button kind="quiet" title={l.email} onPress={() => Linking.openURL(`mailto:${l.email}`)} /> : 'Not given'],
           ['City', [l.city, l.postal].filter(Boolean).join(', ') || 'Not given'],
           ['Service area', l.in_service_area === true ? 'Inside' : l.in_service_area === false ? 'Outside the service area' : 'Not known yet'], ...(l.rewards ? [['Rewards', staffTierLine(l.rewards)] as [string, string]] : [])]} />

@@ -13,6 +13,7 @@ export interface AdminOpen { kind: 'pdf' | 'link'; url: string }
 export function createAdminApi(call: Call) {
   return {
     read: <T>(name: string, params: Record<string, string> = {}) => call<T>('staff', 'POST', '/admin/read', { name, params }),
+    see: (kind: 'client' | 'crew', id: string) => call<Done & { look: { key: string; kind: string; name: string; ends_at: string } }>('staff', 'POST', '/admin/act', { name: 'seeAccount', params: { kind, id } }),
     act: (name: string, params: AdminParams) => call<Done>('staff', 'POST', '/admin/act', { name, params }),
     version: (id: string) => call<AdminOpen>('staff', 'POST', '/admin/investors/version', { id })
   };

@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { LookBanner } from '@/features/view-as/Banner';
 import { PageShell } from '@/components/page-shell';
 import { ClientForm } from '@/features/client/ClientForm';
 import { field, labelCls } from '@/features/client/fields';
@@ -48,6 +49,7 @@ export default async function QuotePage({ params, searchParams }: { params: Prom
   const step = q.status === 'accepted' ? 4 : q.signed_at ? 3 : 1;
   return (
     <PageShell title={`Quote ${q.number}`} intro={first ? `Thanks, ${first}. Here is your quote for ${q.service.toLowerCase()}.` : `Here is your quote for ${q.service.toLowerCase()}.`} trail={[['Your quote']]} path="/q" seo={b.seo}>
+      <LookBanner />
       <div className="space-y-10">
         <section aria-labelledby="price" className="rounded-xl border border-border bg-card p-6">
           <h2 id="price" className="font-heading text-2xl font-bold text-foreground">The work and the price</h2>

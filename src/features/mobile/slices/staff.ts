@@ -453,12 +453,18 @@ async function evidence(me: AppStaff, req: Request, raw: unknown): Promise<Respo
   return done({ message: 'Evidence saved.' });
 }
 
+/** One covered number, by a press that the audit log keeps (0246). */
+async function showNumber(me: AppStaff, raw: unknown): Promise<Response> {
+  const b = obj(raw);
+  return done(await door<{ numbers: Array<{ label: string; phone: string }> }>(me, 'staff_do', 'contact_show', { kind: v(b, 'kind', 10), id: v(b, 'id', 40) }));
+}
+
 /** Call on the shared line: the hub places the call in its browser phone from the shared number (Sales: only a lead
  *  they own). The answer is the hub's phone page, which the app opens. */
 async function callLead(me: AppStaff, raw: unknown): Promise<Response> {
-  const id = v(obj(raw), 'id', 40);
-  if (!UUID.test(id)) return fail('That lead was not found.', 'not_found', 404);
-  const t = await door<{ phone: string; name: string | null; about: { kind: string; id: string } }>(me, 'staff_read', 'lead_call', { id });
+  const b = obj(raw), id = v(b, 'id', 40);
+  if (!UUID.test(id)) return fail('That was not found.', 'not_found', 404);
+  const t = await door<{ phone: string; name: string | null; about: { kind: string; id: string } }>(me, 'staff_do', 'contact_call', { kind: v(b, 'kind', 10) || 'lead', id, n: v(b, 'n', 1) });
   let base: string | null = null;
   try { base = env.hubInternalUrl(); } catch { base = null; }
   const k = env.toHub;
@@ -487,7 +493,8 @@ const R = {
   act: r('POST', '/staff/act', 60, 'Staff: one of the staff pages\' actions, by name'),
   evidence: r('POST', '/staff/evidence', 20, 'Staff: photos and a note as evidence for a fee or a damage claim'),
   evidencePhoto: { ...r('POST', '/staff/evidence-photo', 60, 'Staff: one evidence photo, sent in the background before the save'), form: true as const },
-  call: r('POST', '/staff/call', 10, 'Staff: call a lead on the shared line'),
+  call: r('POST', '/staff/call', 10, 'Staff: call a person on the shared line'),
+  number: r('POST', '/staff/number', 30, 'Staff: show one covered phone number'),
   file: r('POST', '/staff/file', 60, 'Staff: a private file (photo, evidence, document)')
 };
 
@@ -523,6 +530,7 @@ export const mobileModule: MobileModule = {
     if (route === R.act) return staffDoor(ctx, (me) => act(me, v(obj(body), 'name', 40), obj(body).params));
     if (route === R.evidence) return staffDoor(ctx, (me) => evidence(me, req, obj(body).params));
     if (route === R.evidencePhoto) return staffDoor(ctx, (me) => evidencePhoto(me, req, body));
+    if (route === R.number) return staffDoor(ctx, (me) => showNumber(me, body));
     if (route === R.call) return staffDoor(ctx, (me) => callLead(me, body));
     if (route === R.file) return staffDoor(ctx, () => file(body));
     return fail('Not found.', 'not_found', 404);

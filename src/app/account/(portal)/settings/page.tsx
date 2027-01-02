@@ -7,20 +7,20 @@ import { NoticeCard } from '@/features/notices/NoticeCard';
 import { Card, PageTitle } from '@/features/staff/ui';
 import { server } from '@/lib/db';
 import { saveNotices, saveProfile } from '@/server/actions/client';
-import { clientEmail } from '@/server/client';
+import { clientUser } from '@/server/client';
 import { phoneDisplay } from '@/server/facts';
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const two = (n: number) => String(n).padStart(2, '0');
 
 export default async function Settings() {
-  const email = (await clientEmail())!;
+  const { email, shown } = (await clientUser())!;
   const [a, notices] = await Promise.all([server<Account>('client_account', { email }), server<NoticeChoice[]>('client_notices', { email })]);
   const c = a.customer;
   const [month = '', day = ''] = (c?.birthday ?? '').split('-');
   return (
     <div className="max-w-xl">
-      <PageTitle title="Settings" sub={`Signed in as ${email}`} />
+      <PageTitle title="Settings" sub={`Signed in as ${shown}`} />
       <div className="space-y-6">
       <Card title="Your details">
         <ClientForm action={saveProfile} label="Save">

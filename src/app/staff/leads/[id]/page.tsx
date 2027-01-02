@@ -15,7 +15,8 @@ import { dollars } from '@/lib/money';
 import { requireStaff } from '@/server/session';
 import { RequestBits, type RequestInfo } from '@/features/quote/RequestBits';
 import { staffTierLine, type RewardStatus } from '@/features/client/rewards';
-import { phoneDisplay } from '@/server/facts';
+import { Phone } from '@/features/staff/Phone';
+import { covered } from '@/lib/phone';
 
 interface Detail {
   rewards: RewardStatus | null; text_follow?: string | null; hot?: string | null; follow_up_at?: string | null; quote_services?: Array<{ slug: string; name: string }> | null;
@@ -59,7 +60,7 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
           {/* density-allow: most cards show only at their own step of the lead */}
           <Card title="Next step" action={<Pill value={l.status} />}>
             {l.owner_id ? <p className="mb-3 text-sm text-slate-700">Owner: {l.owner_name}</p> : <div className="mb-4"><ActionForm action={claimLead} label="Take this lead" hidden={{ id: l.id }} /></div>}
-            {l.phone && l.owner_id ? <div className="mb-4"><ActionForm action={callLead} label="Call on the shared line" hidden={{ id: l.id }} /></div> : null}
+            {l.phone && !covered(l.phone) && l.owner_id ? <div className="mb-4"><ActionForm action={callLead} label="Call on the shared line" hidden={{ id: l.id }} /></div> : null}
             {l.text_follow ? <p className="mb-3 text-sm text-slate-700" data-testid="text-follow">{l.text_follow}</p> : null}
             {again ? <p className="mb-3 text-sm font-semibold">{again}.</p> : null}
             {l.phone && open && (me.role === 'sales' || me.role === 'admin') ? <div className="mb-4"><CallResult id={l.id} act={callResult} /></div> : null}
@@ -72,7 +73,7 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
           </Card>
           <Card title="Contact">
             <dl className="grid gap-3 text-sm sm:grid-cols-2">
-              <div><dt className="text-slate-700">Phone</dt><dd className="font-semibold">{l.phone ? phoneDisplay(l.phone) : 'Not given'}</dd></div>
+              <div><dt className="text-slate-700">Phone</dt><dd className="font-semibold"><Phone value={l.phone} kind="lead" id={l.id} /></dd></div>
               <div><dt className="text-slate-700">Email</dt><dd className="font-semibold">{l.email || me.role === 'sales' || me.role === 'admin' ? <LeadEmailBox to={l.email} add={addLeadAddress.bind(null, l.id)} send={emailLead.bind(null, l.id)} /> : 'Not given'}</dd></div>
               <div><dt className="text-slate-700">City</dt><dd className="font-semibold">{[l.city, l.postal].filter(Boolean).join(', ') || 'Not given'}</dd></div>
               <div><dt className="text-slate-700">Service area</dt><dd className="font-semibold">{l.in_service_area === true ? 'Inside' : l.in_service_area === false ? 'Outside the service area' : 'Not known yet'}</dd></div>

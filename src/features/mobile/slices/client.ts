@@ -18,6 +18,7 @@ import { learn } from '@/features/learn/server';
 import { dollars } from '@/lib/money';
 import { paperPdf, type Paper } from '@/server/paper-pdf';
 import { addQuotePhoto } from '@/server/quote-photos';
+import { deleteMergedSignIns } from '@/server/client';
 import { provenSession } from '@/server/almash-login';
 import { appDevice } from '@/server/sign-in-device';
 import { storeFile } from '@/server/sub';
@@ -479,7 +480,8 @@ async function handle(ctx: MobileCtx): Promise<Response> {
       const t = bearerToken(req.headers.get('authorization'), 'client'); const s = tokenClient();
       const user = t && s ? (await s.auth.getUser(t)).data.user : null;
       if (!user) return fail('Sign in again to continue.', 'auth', 401);
-      await server('client_delete', { email: mine });
+      const gone = await server<{ also?: string[] } | null>('client_delete', { email: mine });
+      await deleteMergedSignIns(gone?.also?.filter((x) => x !== mine.toLowerCase()));
       // the sign-in itself is removed, as the site does after the details are cleared
       await createServiceClient().auth.admin.deleteUser(user.id).catch(() => undefined);
       return done({ message: 'Your account is deleted.' });

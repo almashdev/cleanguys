@@ -12,6 +12,7 @@
   "/admin/jobs": "AdminJobs",
   "/admin/jobs/[id]": "AdminJob",
   "/admin/logs": "AdminLogs",
+  "/admin/merge": "AdminMerge",
   "/admin/payouts": "AdminPayouts",
   "/admin/quotes": "none: redirect to /staff/quotes (the app opens StaffQuotes)",
   "/admin/reply-channels": "AdminReplyChannels",

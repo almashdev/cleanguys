@@ -11,6 +11,7 @@ import { button, esc, facts, layout, p, safeUrl, THEME, type Brand, type Part } 
 export const CATALOGUE = defineTemplates({
   account_sign_in_link: { category: 'account', subject: 'Your CleanGuys sign-in link' },
   account_security_notice: { category: 'account', subject: 'A change to your CleanGuys account' },
+  account_merged: { category: 'account', subject: 'Your CleanGuys accounts are now one' },
   client_account_created: { category: 'transactional', subject: 'Welcome to CleanGuys' },
   client_continue_request: { category: 'transactional', subject: 'Finish your CleanGuys quote request' },
   client_message_received: { category: 'transactional', subject: 'We got your message' },
@@ -186,6 +187,14 @@ export const TEMPLATES: Record<string, Template> = {
     return { kind: 'account', subject: 'Your CleanGuys sign-in link', preheader: 'One tap to sign in. The link works once.', heading: 'Sign in to CleanGuys',
       bodyHtml: p(hello(v)) + p('Use the button to sign in. The link works once and stays valid for 15 minutes.') + button('Sign in', url) + p('If you did not ask for this, you can ignore this email.'),
       bodyText: `${helloText(v)}\n\nSign in to CleanGuys. The link works once and stays valid for 15 minutes:\n${url}\n\nIf you did not ask for this, you can ignore this email.` };
+  },
+  account_merged: (v, b) => {
+    const undone = v.undone === true, kept = s(v.kept), other = s(v.other);
+    const what = undone ? `We took back the merge of your two accounts, ${kept} and ${other}. Each address opens its own account again, with its own jobs, quotes and invoices.`
+      : `Your two accounts, ${kept} and ${other}, are now one. Every job, quote, invoice and payment is there. You can sign in with either address, and our emails go to ${kept}.`;
+    const wrong = `If one of these addresses is not yours, reply to this email or call us at once${undone ? '' : ', and we take it back'}.`;
+    return { kind: 'account', subject: undone ? 'Your CleanGuys accounts are separate again' : 'Your CleanGuys accounts are now one', preheader: undone ? 'Each address opens its own account again' : 'Everything is in one account', heading: undone ? 'Two accounts again' : 'One account now',
+      bodyHtml: p(hello(v)) + p(esc(what)) + p(esc(wrong)) + button('Open your account', safeUrl('/account', b)), bodyText: `${helloText(v)}\n\n${what}\n\n${wrong}\n${b.origin}/account` };
   },
   account_security_notice: (v, b) => {
     const what = s(v.change, 'Your sign-in details changed');
