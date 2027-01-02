@@ -13,7 +13,7 @@ update public.cleanguys_fleets set teams = 1 where id = (select id from c);
 
 -- 1. the nearest free times
 select pg_temp.plan((select a from j), '09:00', '11:00');
-select test.throws('a taken time is refused as before', $$select pg_temp.plan((select b from j), '10:00', '12:00')$$, 'not free then: Busy with job');
+select test.throws('a taken time is refused as before', $$select pg_temp.plan((select b from j), '10:00', '12:00')$$, 'not available then: Busy with job');
 create temp table f as select pg_temp.free((select b from j), '10:00', '12:00') as x;
 select test.eq('the first offer is the same day, the nearest free start with travel time', (select x -> 0 -> 'set' ->> 'start' from f), '11:30');
 select test.eq('it keeps the length of the job', (select x -> 0 -> 'set' ->> 'end' from f), '13:30');
@@ -29,7 +29,7 @@ select test.eq('taking the offer books it', (select status || ' ' || scheduled_t
 insert into app.crew_time_off (fleet_id, from_day, to_day, reason) select id, (select day from w) + 1, (select day from w) + 1, 'Private reason' from c;
 create function pg_temp.ask(p_day date, p_more jsonb default '{}') returns jsonb language sql as $$
   select pg_temp.sv('job_change_ask', jsonb_build_object('email', 'start-a@example.test', 'job_id', (select a from j), 'kind', 'reschedule', 'date', p_day) || p_more) $$;
-select test.throws('a day the crew is off is refused', $$select pg_temp.ask((select day + 1 from w))$$, 'crew is not free that day');
+select test.throws('a day the crew is off is refused', $$select pg_temp.ask((select day + 1 from w))$$, 'crew is not available that day');
 create temp table g as select pg_temp.sv('client_free_days', jsonb_build_object('email', 'start-a@example.test', 'id', (select a from j), 'date', (select day + 1 from w))) as x;
 select test.eq('three free days and the asked day anyway', (select jsonb_array_length(x) from g), 4);
 select test.eq('the last one asks for the day anyway', (select x -> 3 -> 'set' ->> 'anyway' from g), '1');
