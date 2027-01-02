@@ -232,6 +232,16 @@
     ]
   },
   {
+    "id": "app-evidence-photos",
+    "title": "January 2, 2027: evidence photos from the app",
+    "date": "2027-01-02",
+    "summary": "Staff can add the photos for a fee or a damage claim from their phone at the moment they need them.",
+    "points": [
+      "Dispatch and Finance: the job page in the app takes up to 8 photos for a fee or a damage claim. They send in the background and save when they arrive.",
+      "Crew companies: in the app, the insurance and WSIB proof can also be chosen from the phone's photos."
+    ]
+  },
+  {
     "id": "2027-01-answers",
     "title": "January 1, 2027: answers before you book",
     "date": "2027-01-01",

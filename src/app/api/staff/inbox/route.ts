@@ -1,7 +1,7 @@
 import { inboxFor } from '@/server/inbox';
 import { staff } from '@/server/session';
 
-// The inbox of the staff portal (0233; kit inbox). Who is asking comes from the signed-in session, never from the request body.
+// The inbox of the staff portal (0234; kit inbox). Who is asking comes from the signed-in session, never from the request body.
 export const dynamic = 'force-dynamic';
 const H = { 'cache-control': 'private, no-store' };
 export async function POST(req: Request) {

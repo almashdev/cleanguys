@@ -1,6 +1,7 @@
 // The SEO pages (place pages, the grid, place hubs, service against service, partner sites) as page documents.
 import type { KitText } from '@/features/kit/engine';
 import { dollars } from '@/lib/money';
+import { isHome } from '@/lib/quote-options';
 import type { Area } from '@/lib/seo/grid';
 import { type Place, type PlaceIndex, placeIndex } from '@/lib/seo/world';
 import type { PartnerSite } from '@/server/partner';
@@ -8,7 +9,7 @@ import type { SeoPage } from '@/server/seo-page';
 import { h2, para, shell, trailOf, run, tel, type Blk, type PageDoc } from './doc';
 import { type Ctx, quoteSection } from './pages';
 import { vizToBlocks } from './viz-blocks';
-import { gridContent, hubContent, placeContent, placesContent, versusContent, type Loaded, type Qa, type VersusService } from './seo';
+import { allServicesSection, gridContent, hubContent, placeContent, placesContent, versusContent, type Loaded, type Qa, type VersusService } from './seo';
 
 export { vizToBlocks };
 
@@ -32,7 +33,7 @@ export function gridDoc(c: Ctx, l: Loaded, pg: SeoPage | null, path: string, idx
     blocks: [
       { type: 'hero', title: g.heading, lead: g.lead, actions: g.ok ? [{ label: g.cta, href: '#quote', kind: 'primary' }] : undefined, points: g.also ? [g.also] : undefined },
       ...vizToBlocks(g.sections), ...(g.sources.length ? [para(`Sources: ${g.sources.join('; ')}.`)] : []), ...faqBlocks(g.qa, g.qaTitle), ...vizToBlocks([{ id: 'more', heading: 'More from CleanGuys', paras: [], links: g.more }]),
-      ...(g.ok ? quoteSection(c, { service: l.svc.slug, city: l.area?.name ?? l.place?.name, propertyType: l.a.property === 'commercial' ? 'commercial' : l.a.property ? 'residential' : undefined }) : [])
+      ...(g.ok ? quoteSection(c, { service: l.svc.slug, city: l.area?.name ?? l.place?.name, propertyType: l.a.property ? (isHome(l.a.property) ? 'residential' : 'commercial') : undefined }) : [])
     ]
   };
 }
@@ -46,7 +47,7 @@ export function placesIndexDoc(areas: Parameters<typeof placesContent>[0]): Page
     path: '/in', title: p.title, trail: trailOf([['Places']]),
     blocks: [
       shell(p.title, p.lead), { type: 'cards', items: p.cities.map((c) => ({ title: c.name, body: c.note, href: c.href })) },
-      ...(p.more.length ? [h2(p.moreTitle), { type: 'chips', items: p.more } as Blk] : []), h2(p.beyondTitle), para(p.beyond), { type: 'chips', items: p.beyondLinks }
+      ...(p.more.length ? [h2(p.moreTitle), { type: 'chips', items: p.more } as Blk] : []), h2(p.beyondTitle), para(p.beyond), { type: 'chips', items: p.beyondLinks }, ...vizToBlocks([allServicesSection()])
     ]
   };
 }

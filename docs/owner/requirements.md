@@ -125,7 +125,7 @@
 
 ### One inbox for staff, emails set aside, slow pages (platform REQ-150)
 - Status: in progress
-- Proof: db/migrations/0233_one_inbox.sql, src/server/inbox.ts, src/app/staff/inbox/page.tsx, src/app/staff/leads/page.tsx, src/instrumentation.ts, apps/cleanguys-native/src/screens/staff-ops/StaffInbox.tsx
+- Proof: db/migrations/0234_one_inbox.sql, src/server/inbox.ts, src/app/staff/inbox/page.tsx, src/app/staff/leads/page.tsx, src/instrumentation.ts, apps/cleanguys-native/src/screens/staff-ops/StaffInbox.tsx
 - Test: db/tests/99_zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_inbox.sql
 - Asked: Jan 2 2027 (through the coordinator)
 - Rule: a typed address never opens a client's record. Linking sends nothing. Finance reads and does not answer. Sign-in codes and bank mail are for an Admin only.

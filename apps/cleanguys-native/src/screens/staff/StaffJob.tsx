@@ -5,11 +5,13 @@ import { Empty } from '../../ui/rows';
 import { phoneText } from '../../ui/phone';
 import { space } from '@almash/kit/native-app/theme';
 import { can, dollars, longDay } from '../../api/staff';
+import { MultiPhoto } from '@almash/kit/native-app/upload-parts';
+import { LATER, uploads, useArrived } from '../../uploads';
 import { staffTierLine, type RewardStatus } from '../../api/rewards';
 import type { ScreenProps } from '../../slice';
 import { useGo } from '../../nav';
 import { Flag, upper, WeatherSource } from '../../ui/flag';
-import { ActForm, Facts, FilePhoto, Go, Page, Pill, Section, useMe, useOpen, useRead, when, type F } from './parts';
+import { ActForm, Facts, FilePhoto, Go, Page, Pill, Section, staff, useMe, useOpen, useRead, when, type F } from './parts';
 import { FLAG_KINDS, SEVERITY } from './labels';
 import { ANYWAY, FixPayment, METHODS, NoTransfer, whichInvoice, type FixPay } from './PayFix';
 import { DataChecks, type Issue } from './DataCheckPopup';
@@ -99,10 +101,33 @@ function JobSubs({ job, dispatch, reload }: { job: Job; dispatch: boolean; reloa
   );
 }
 
-/** Evidence photos: the crew's job photos can stand in; new photos come from the website's form until the app has a picker. */
+/** The evidence on file. The crew's job photos can stand in for new ones. */
 function Evidence({ items, label }: { items: Ev[]; label: string }) {
   const photos = items.filter((e) => e.key);
   return photos.length ? <>{photos.map((e, i) => <FilePhoto key={e.id} fileKey={e.key!} alt={`${label} ${i + 1}`} />)}</> : null;
+}
+
+/** Evidence for a fee or a claim, many photos at once. They send behind the person, and the save waits for them. */
+function AttachEvidence({ target, jobId, number, label, fields, quiet, onDone }: { target: { charge_id: string } | { claim_id: string }; jobId: string; number: string; label: string; fields: F[]; quiet?: boolean; onDone: () => void }) {
+  const [kind, id] = Object.entries(target)[0] as [string, string]; const group = `evidence:${id}`;
+  useArrived(group, onDone);
+  const act: typeof staff.act = async (name, p) => {
+    const jobs = uploads.group(group);
+    if (jobs.some((x) => x.state === 'refused')) return { ok: false, code: 'refused', error: 'One photo was not sent. Press Retry or Remove on it first.' };
+    if (uploads.unsent(group)) {
+      return uploads.finishWhenSent({ group, kind: 'evidence', args: { role: 'staff', ...p }, label: `Evidence for ${number}`, href: `/staff/jobs/${jobId}` })
+        ? { ok: true, data: { message: LATER } } : { ok: false, code: 'auth', error: uploads.words.signIn };
+    }
+    const r = await staff.act(name, jobs.length ? { ...p, uploads: uploads.results(group).map((x) => String(x.upload)) } : p);
+    if (r.ok) uploads.clear(group);
+    return r;
+  };
+  return (
+    <View style={{ gap: space.s }}>
+      <MultiPhoto box={uploads} group={group} sender="evidence" args={{ role: 'staff', kind, id }} max={8} maxMb={10} label="Photos (up to 8)" />
+      <ActForm name="attachEvidence" label={label} kind={quiet ? 'quiet' : 'primary'} hidden={{ job_id: jobId, ...target }} onDone={onDone} fields={fields} act={act} />
+    </View>
+  );
 }
 
 export function StaffJob({ params }: ScreenProps) {
@@ -239,7 +264,7 @@ export function StaffJob({ params }: ScreenProps) {
               {c.override_reason ? <P quiet>Admin override: {c.override_reason}</P> : null}
               {c.evidence_status === 'needs_evidence' ? <>
                 <Note kind="warn">Blocked. Still needed: {c.evidence?.missing.join('; ')}.</Note>
-                <ActForm name="attachEvidence" label="Attach the evidence" hidden={{ job_id: j.id, charge_id: c.id }} onDone={done} fields={[...photoBox, { k: 'note', label: 'What happened', type: 'area', max: 1000 }]} />
+                <AttachEvidence target={{ charge_id: c.id }} jobId={j.id} number={j.job_number} label="Attach the evidence" onDone={done} fields={[...photoBox, { k: 'note', label: 'What happened', type: 'area', max: 1000 }]} />
                 <ActForm name="removeFee" label="Remove this fee" kind="quiet" hidden={{ job_id: j.id, charge_id: c.id }} onDone={done} />
                 {role === 'admin' ? <ActForm name="overrideEvidence" label="Bill it without the evidence" kind="quiet" hidden={{ job_id: j.id, charge_id: c.id }} onDone={done} fields={[{ k: 'reason', label: 'Reason (kept in the audit log)', max: 500, need: 'the reason' }]} /> : null}
               </> : null}
@@ -256,7 +281,7 @@ export function StaffJob({ params }: ScreenProps) {
               <P>{d.description}</P>
               <Evidence items={d.items} label={`Photo of claim ${d.number}`} />
               {d.status === 'open' ? <>
-                {photoBox.length ? <ActForm name="attachEvidence" label="Add photos" kind="quiet" hidden={{ job_id: j.id, claim_id: d.id }} onDone={done} fields={photoBox} /> : null}
+                <AttachEvidence target={{ claim_id: d.id }} jobId={j.id} number={d.number} label="Save the photos" quiet onDone={done} fields={photoBox} />
                 <ActForm name="decideClaim" label="Decide the claim" hidden={{ job_id: j.id, id: d.id }} onDone={done} fields={[
                   { k: 'liable', label: 'Who is liable', type: 'select', options: [['client', 'The client (adds a damage fee)'], ['crew', 'The crew'], ['company', 'CleanGuys'], ['nobody', 'Nobody']] },
                   { k: 'amount', label: 'Cost ($)', type: 'money', init: d.amount_cents ? (d.amount_cents / 100).toFixed(2) : '' }, { k: 'resolution', label: 'Outcome', max: 1000 },

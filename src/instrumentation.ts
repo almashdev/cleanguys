@@ -1,4 +1,4 @@
-// How long each staff page takes to open (0233, kit page-time): the pattern of its address and the milliseconds, no person. An Admin gets one To do a day at most.
+// How long each staff page takes to open (0234, kit page-time): the pattern of its address and the milliseconds, no person. An Admin gets one To do a day at most.
 export async function register() {
   if (process.env.NEXT_RUNTIME !== 'nodejs') return;
   const { watchPages } = await import('@almash/kit/page-time');

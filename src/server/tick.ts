@@ -174,7 +174,7 @@ export async function sendTexts(): Promise<{ sent: number }> {
   if (!due.length) return { sent: 0 };
   const outcomes: Array<{ id: string; status: string; error?: string }> = [];
   for (const t of due) {
-    // an answer from the inbox (0233) has its own words; the hub signs it with the first name
+    // an answer from the inbox (0234) has its own words; the hub signs it with the first name
     const body = t.body ?? URGENT_TEXT[t.template ?? '']?.(t.vars ?? {}, env.siteOrigin);
     if (!body) { outcomes.push({ id: t.id, status: 'failed', error: 'no text for this notice' }); continue; }
     try {
@@ -208,7 +208,7 @@ export const JOBS: readonly Job[] = [
   { name: 'today_reminders', every: 15, run: () => server('job_today_reminders') },
   { name: 'crew_week', every: 30, run: () => server('job_crew_week') },
   { name: 'book_again', dailyAt: '10:20', run: () => server('job_book_again') },
-  { name: 'slow_pages', every: 60, run: () => server('job_slow_pages') },   // one To do a day with the slowest staff pages (0233)
+  { name: 'slow_pages', every: 60, run: () => server('job_slow_pages') },   // one To do a day with the slowest staff pages (0234)
   { name: 'staff_digest', every: 30, run: () => server('job_staff_digest') },
   { name: 'bank_receipts', every: 1, run: () => matchEtransfers() },
   { name: 'balance_chase', dailyAt: '10:05', run: () => server('job_balance_chase') },

@@ -3,7 +3,7 @@ import type { Metadata } from 'next';
 import { ArrowRight } from 'lucide-react';
 import { PageShell } from '@/components/page-shell';
 import { linkSection, VizBoard } from '@/features/seo/board';
-import { placesContent } from '@/features/site-pages/seo';
+import { allServicesSection, placesContent } from '@/features/site-pages/seo';
 import { pageMeta } from '@/lib/meta';
 import { SITE } from '@/lib/site';
 import { catalogue } from '@/server/facts';
@@ -22,7 +22,7 @@ export default async function Places() {
           </Link></li>
         ))}
       </ul>
-      <div className="mt-10"><VizBoard sections={[...(p.more.length ? [linkSection('more', p.moreTitle, p.more)] : []), { ...linkSection('beyond', p.beyondTitle, p.beyondLinks), paras: [p.beyond] }]} /></div>
+      <div className="mt-10"><VizBoard sections={[...(p.more.length ? [linkSection('more', p.moreTitle, p.more)] : []), { ...linkSection('beyond', p.beyondTitle, p.beyondLinks), paras: [p.beyond] }, allServicesSection()]} /></div>
     </PageShell>
   );
 }

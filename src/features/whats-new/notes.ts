@@ -11,6 +11,10 @@ export const STAFF_NOTES: ReleaseNote[] = [
       'Admin: a To do names the staff pages that were slow yesterday.',
       'The app has the same inbox.'
     ] },
+  { release: 'p2027-01-02-app-evidence', date: '2027-01-02', summary: 'You can add evidence photos from the app.',
+    items: [
+      'Dispatch and Finance: on a job in the app, add up to 8 photos to a fee or a damage claim from your camera roll or camera. They send while you go on, and save by themselves when they arrive. This comes with the next app update.'
+    ] },
   { release: 'p2027-01-01-gaps', date: '2027-01-01', summary: 'You see it when a job is paid twice, and when something is wrong during a job.',
     items: [
       'Finance: a To do says when more came in than a job costs. Refund it on the job, press I gave back, or Keep it as credit. It closes by itself.',

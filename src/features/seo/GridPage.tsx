@@ -10,6 +10,7 @@ import { linkSection, VizBoard, VizFaq } from '@/features/seo/board';
 import { gridContent, words, type Loaded } from '@/features/site-pages/seo';
 import { pageMeta } from '@/lib/meta';
 import { SITE } from '@/lib/site';
+import { isHome } from '@/lib/quote-options';
 import { facts, phoneDisplay } from '@/server/facts';
 import { findGrid } from '@/server/grid';
 import { seoPage } from '@/server/seo-page';
@@ -57,7 +58,7 @@ export async function GridPage({ parts }: { parts: string[] }) {
         <VizFaq items={c.qa} title={c.qaTitle} />
         <VizBoard idPrefix="vzl" sections={[linkSection('more', 'More from CleanGuys', c.more)]} />
       </div></section>
-      {c.ok ? <QuoteForm defaultService={svc.slug} defaultCity={area?.name ?? place?.name} defaultPropertyType={a.property === 'commercial' ? 'commercial' : a.property ? 'residential' : undefined} phone={f.support_phone} phoneDisplay={phoneDisplay(f.support_phone)} /> : null}
+      {c.ok ? <QuoteForm defaultService={svc.slug} defaultCity={area?.name ?? place?.name} defaultPropertyType={a.property ? (isHome(a.property) ? 'residential' : 'commercial') : undefined} phone={f.support_phone} phoneDisplay={phoneDisplay(f.support_phone)} /> : null}
       <JsonLd nodes={[
         c.ok ? serviceLd(SITE, { name: c.heading, path, description: svc.summary, serviceType: svc.name, areaServed: [area?.name ?? place?.name ?? 'Greater Toronto Area'], fromPriceCents: svc.from_price_cents ?? undefined, currency: 'CAD' }) : null,
         c.dataFacts.length >= 3 ? faq(c.qa) : null

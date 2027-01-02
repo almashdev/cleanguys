@@ -4,7 +4,7 @@
 import { isoDay } from '@almash/kit/time';
 import type { Answer } from '@almash/kit/native-app/api-core';
 
-type Call = <T>(who: 'public' | 'staff', method: 'GET' | 'POST', path: string, body?: unknown) => Promise<Answer<T>>;
+type Call = <T>(who: 'public' | 'staff', method: 'GET' | 'POST', path: string, body?: unknown, key?: string) => Promise<Answer<T>>;
 export type StaffRole = 'admin' | 'sales' | 'dispatch' | 'finance';
 export interface StaffMe { id: string; name: string; role: StaffRole; functions: string[]; suspended: boolean; grace: boolean; restore: { reason: string | null; requested_at: string | null } | null }
 export interface SignedIn { token: string; role: StaffRole; name: string; functions: string[]; expires_at: string }
@@ -27,7 +27,7 @@ export function createStaffApi(call: Call) {
     restore: () => call<{ message: string }>('staff', 'POST', '/staff/restore', {}),
     read: <T>(name: string, params: Record<string, string | number> = {}) => call<T>('staff', 'POST', '/staff/read', { name, params }),
     // evidence photos have their own route (a larger body, the fee checked before anything is stored)
-    act: (name: string, params: Params) => call<Done>('staff', 'POST', name === 'attachEvidence' ? '/staff/evidence' : '/staff/act', { name, params }),
+    act: (name: string, params: Params, key?: string) => call<Done>('staff', 'POST', name === 'attachEvidence' ? '/staff/evidence' : '/staff/act', { name, params }, key),
     callLead: (id: string) => call<{ url: string }>('staff', 'POST', '/staff/call', { id }),
     file: (key: string) => call<{ type: string; data: string }>('staff', 'POST', '/staff/file', { key })
   };
