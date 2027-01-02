@@ -2,7 +2,8 @@
 // Draws the store screenshots listed in store/screenshots.json from the app's own screens in a browser, with made-up people.
 // Start the walk's local stack first and leave it up, then run this:
 //   scripts/walk.mjs --keep --only none        (in one terminal)
-//   scripts/store-shots.mjs [--only duo]       (in another; writes store/screenshots/<device>/NN.png)
+//   scripts/store-shots.mjs [--only duo]       (in another; writes the plain captures to /tmp/cg-captures/<device>/NN.png)
+// then, from the repo root:  node node_modules/@almash/kit/bin/native-store-frame.mjs /tmp/cg-captures
 // The status bar is drawn here. Compare with a build on a real phone before a release.
 import { mkdirSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -13,6 +14,7 @@ const APP = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const { chromium } = createRequire(path.resolve(APP, '../../package.json'))('@playwright/test');
 const PORT = Number(process.env.PORT ?? 3103); const STATIC = `http://127.0.0.1:${PORT + 300}`;
 const OUT = process.env.OUT ?? '/tmp/cg-walk';
+const CAPTURES = process.env.CAPTURES ?? '/tmp/cg-captures';
 const ids = JSON.parse(readFileSync(path.join(OUT, 'ids.json'), 'utf8'));
 const list = JSON.parse(readFileSync(path.join(APP, 'store/screenshots.json'), 'utf8'));
 const only = process.argv[process.argv.indexOf('--only') + 1];
@@ -25,8 +27,10 @@ const DEVICES = {
 // the walk's people carry test words; the pictures show made-up names that read like a home
 const NAMES = [['Nia Test', 'Nia Moore'], ['Omar Test', 'Omar Reyes'], ['Test Lane', 'Maple Lane'], ['Alpha Exterior', 'Northside Exterior']];
 const API = 'https://cleanguys.ca/api/m/v1';
+// today's job gets a before photo from the site's own pictures, and its note a few words, so the screen is not half empty
+const BEFORE = readFileSync(path.resolve(APP, '../../public/images/gutter-cleaning.webp')).toString('base64');
 // the walk's photos are flat colour blocks and its job has a windy day: neither belongs in a store picture
-const tidy = (k, v) => (k === 'photos' && Array.isArray(v) ? [] : k === 'weather' ? null : v);
+const tidy = (k, v) => (k === 'photos' && Array.isArray(v) ? [] : k === 'weather' ? null : k === 'job' && v?.job_number ? { ...v, photos: [{ id: 'store', kind: 'before', key: 'store-before' }] } : v);
 
 const press = (t, name) => t.getByRole('button', { name, exact: true }).locator('visible=true').first().click({ timeout: 8000 });
 const tab = (t, name) => t.getByRole('tab', { name }).locator('visible=true').first().click({ timeout: 8000 });
@@ -37,7 +41,7 @@ const OPEN = {
   ClientJob: ['client', async (t) => { await t.goto(`${STATIC}/account/jobs/${ids.today}`); }],
   ClientInvoice: ['client', async (t) => { await t.goto(`${STATIC}/invoice/${ids.invoice_token}`); }],
   CrewHome: ['crew', async () => {}],
-  CrewJob: ['crew', async (t) => { await tab(t, 'Jobs'); await t.getByRole('button', { name: /Gutter Cleaning/i }).locator('visible=true').first().click({ timeout: 8000 }); await t.getByText('Clock and notes').locator('visible=true').first().evaluate((e) => e.scrollIntoView({ block: 'start' })); }]
+  CrewJob: ['crew', async (t) => { await tab(t, 'Jobs'); await t.getByRole('button', { name: /Gutter Cleaning/i }).locator('visible=true').first().click({ timeout: 8000 }); await t.getByText('Clock and notes').locator('visible=true').first().evaluate((e) => e.scrollIntoView({ block: 'start' })); await t.getByRole('textbox', { name: /Note for Dispatch/i }).locator('visible=true').first().fill('Side gate is open. Starting at the back.'); }]
 };
 
 /** The clock and battery a phone draws itself. */
@@ -48,8 +52,8 @@ function statusBar({ top, right, android, width }) {
   const clock = `<b style="font:600 ${android ? 13 : 16}px -apple-system,Inter,Roboto,Arial,sans-serif;color:${ink}">9:41</b>`;
   const side = right && !top; // an iPhone Duo keeps them in the strip at its side
   d.style.cssText = `position:fixed;z-index:99999;pointer-events:none;display:flex;align-items:center;` + (side
-    ? `right:0;top:18px;width:${right}px;flex-direction:column;gap:8px`
-    : `left:0;top:0;width:${width}px;height:${top}px;box-sizing:border-box;justify-content:space-between;padding:0 ${top > 50 ? 44 : 16}px`);
+    ? `right:0;top:40px;width:${right}px;flex-direction:column;gap:8px`
+    : `left:0;top:0;width:${width}px;height:${top}px;box-sizing:border-box;justify-content:space-between;padding:0 ${Math.max(top > 50 ? 44 : 16, Math.round(width * 0.055))}px`);
   d.innerHTML = `${clock}<span style="display:flex;gap:6px;align-items:center">${signal}${battery}</span>`;
   document.body.appendChild(d);
 }
@@ -58,7 +62,7 @@ const browser = await chromium.launch().catch(() => chromium.launch({ executable
 for (const [device, [width_, height_]] of Object.entries(list.devices)) {
   if (process.argv.includes('--only') && !device.includes(only)) continue;
   const [scale, [top, right, bottom, left]] = DEVICES[device];
-  const dir = path.join(APP, 'store/screenshots', device); mkdirSync(dir, { recursive: true });
+  const dir = path.join(CAPTURES, device); mkdirSync(dir, { recursive: true });
   for (const [i, shot] of list.shots.entries()) {
     const [who, go] = OPEN[shot.screen];
     const { store } = await (await fetch(`${STATIC}/__p?who=${who}`)).json();
@@ -68,6 +72,7 @@ for (const [device, [width_, height_]] of Object.entries(list.devices)) {
       const q = route.request(); const h = { ...q.headers() }; delete h.origin; delete h.referer;
       const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
       if (q.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
+      if (q.url().includes('/crew/file?key=store-before')) return route.fulfill({ status: 200, headers: { 'content-type': 'application/json', ...cors }, body: JSON.stringify({ ok: true, data: { content_type: 'image/webp', data: BEFORE } }) });
       const r = await fetch(q.url().replace(API, `http://127.0.0.1:${PORT}/api/m/v1`), { method: q.method(), headers: h, body: q.method() === 'GET' ? undefined : q.postData() });
       const type = r.headers.get('content-type') ?? 'application/json';
       let body = Buffer.from(await r.arrayBuffer());

@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { Button, Card, H2, Note, P } from '@almash/kit/native-app/ui';
 import { turnOffAlerts, turnOnAlerts } from '../../push';
+import { clearRole } from '../../session';
 import { Bank, Details } from './CrewOnboarding';
+import { DeleteCompany } from './DeleteCompany';
 import { PageList, crewApi, useLoad, Waiting } from './parts';
 import { Title } from '../../ui/title';
 
@@ -17,6 +19,7 @@ export function CrewSettings() {
       <Button title="Turn alerts on" onPress={async () => setMsg((await turnOnAlerts()).message)} />
       <Button kind="quiet" title="Stop alerts on this phone" onPress={async () => { await turnOffAlerts(); setMsg('Alerts are off for this phone.'); }} />
       {msg ? <Note kind="warn">{msg}</Note> : null}</Card>,
-    <Bank key="b" d={d} done={reload} />
+    <Bank key="b" d={d} done={reload} />,
+    <DeleteCompany key="x" remove={async (confirm) => { const r = await crewApi.deleteAccount(confirm); if (r.ok) await clearRole('crew'); return r; }} />
   ]} />;
 }

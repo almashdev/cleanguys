@@ -4,7 +4,7 @@ import { Card, Empty, PageTitle, Pill } from '@/features/staff/ui';
 import { docLabel, STEP_LABEL, subFile } from '@/features/subs/labels';
 import { SaveWithPhotos } from '@/features/uploads/parts';
 import { longDay } from '@/lib/money';
-import { saveSubBank, saveSubProfile, startSubAgreement } from '@/server/actions/sub';
+import { deleteSubAccount, saveSubBank, saveSubProfile, startSubAgreement } from '@/server/actions/sub';
 import { subCall, type SubHome } from '@/server/sub';
 import { phoneDisplay } from '@/server/facts';
 
@@ -62,6 +62,10 @@ export default async function Onboarding({ searchParams }: { searchParams: Promi
               </div>
             </ActionForm>) : <p className="text-sm">{COPY.account.bankClosed}</p>}
           <p className="mt-3 text-sm text-slate-600">{COPY.account.bankNote}</p>
+        </Card>
+        <Card title={COPY.account.deleteTitle}>
+          <p className="mb-3 text-sm text-slate-700">{COPY.account.deleteText}</p>
+          <ActionForm action={deleteSubAccount} label={COPY.account.deleteTitle}><label className="block w-full text-sm font-semibold sm:w-56">{COPY.account.deleteConfirm}<input name="confirm" autoComplete="off" className={input} /></label></ActionForm>
         </Card>
         <Card title={COPY.account.agreementTitle}>
           {c.agreement_signed_at ? <p className="text-sm font-semibold text-emerald-800">{COPY.account.agreementSigned}</p> : approved ? (

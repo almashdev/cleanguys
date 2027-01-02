@@ -38,11 +38,11 @@ All data is encrypted in transit. Used for tracking: none.
 | Crash logs | App errors, with no account, email or long number | No | App functionality | Yes |
 
 Google names: Audio is "Voice or sound recordings", Customer support is "Other in-app messages", Purchase history is "Purchase history", Device ID is "Device or other IDs", Crash logs is "Crash logs".
-Service providers that process data for us (not "shared" in Google's sense): email delivery, hosting, Google Firebase (alert delivery), Cloudflare (speech to text).
+Service providers that process data for us (not "shared" in Google's sense): email delivery, hosting, Google Firebase (alert delivery), Cloudflare (speech to text and written chat answers), Anthropic (written chat answers).
 
 ### Account deletion
 
-In the app: Settings, Your details and delete account, Delete my account (clients). Web address for Google Play: https://cleanguys.ca/account/settings. Kept: records of paid work, with the email only.
+In the app: clients, Settings, Your details and delete account, Delete my account. Crew companies, Settings, Company details, payouts and delete account, Delete our account (the fleet portal: Account, Delete our account). Web addresses for Google Play: https://cleanguys.ca/account/settings (clients) and https://cleanguys.ca/subcontractor/onboarding (crew companies). Kept: records of paid work (a client's with the email only; a company's jobs, payouts and signed agreement, with its contact details erased).
 
 ### Permissions (words as in app.json)
 
@@ -51,6 +51,16 @@ Camera and photos (quote, job and company pictures), microphone (Speak, staff), 
 ### Reviewer sign-in (make at submission, never write it here)
 
 A client account with a password, on a mailbox the company owns, holding one booked job, one finished job with an invoice and one open quote. It goes in the stores' sign-in fields. Crew screens sign in by an emailed link only, so the reviewer cannot open them with a password.
+
+The site has no screen that sets a password. Make the account with its password in the sign-in service, on the server, with the site's own service key (both stay in the shell's variables, never in a file of the repo):
+
+```
+curl -sS -X POST "https://api.cleanguys.ca/auth/v1/admin/users" \
+  -H "apikey: $SUPABASE_SERVICE_ROLE_KEY" -H "Authorization: Bearer $SUPABASE_SERVICE_ROLE_KEY" -H "Content-Type: application/json" \
+  -d "{\"email\":\"$DEMO_EMAIL\",\"password\":\"$DEMO_PASSWORD\",\"email_confirm\":true}"
+```
+
+Then sign in once with it in the app, and book its jobs with that email.
 
 ## Search words
 

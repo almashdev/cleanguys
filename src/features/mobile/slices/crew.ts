@@ -8,7 +8,7 @@ import { paymentsReady } from '@/integrations/payments';
 import { env } from '@/lib/env';
 import { dollars } from '@/lib/money';
 import { learn } from '@/features/learn/server';
-import { storeFile, type SubHome } from '@/server/sub';
+import { deleteCompany, storeFile, type SubHome } from '@/server/sub';
 import { uploadKey } from '@almash/kit/uploads/server';
 import { once, ownerOf, receive, uploadCompany, uploadedKeys } from '@/server/uploads';
 import { done, fail, received, type MobileCtx, type MobileModule } from '../respond';
@@ -30,6 +30,7 @@ export const routes: readonly MobileRoute[] = [
   r('POST', '/crew/bank', 20, 'Save the payout bank account'),
   r('POST', '/crew/agreement', 20, 'Start the subcontractor agreement; answers the signing token'),
   r('POST', '/crew/notices/read', 30, 'Mark all notices read'),
+  r('POST', '/crew/delete', 3, 'Delete the company account'),
   r('GET', '/crew/jobs-page', 120, 'Jobs: open and done with the words'),
   r('GET', '/crew/job-page/:id', 120, 'One job or offer with the words'),
   r('POST', '/crew/jobs/:id/checklist', 60, 'Save the ticked checklist lines'),
@@ -123,6 +124,10 @@ async function handle(ctx: MobileCtx): Promise<Response> {
       return ok(COPY.account.bankDone);
     }
     case 'POST /crew/agreement': return done(await startAgreement(call));
+    case 'POST /crew/delete': {
+      await deleteCompany(session, String((ctx.body as { confirm?: unknown } | null)?.confirm ?? '').slice(0, 20));
+      return ok('Your company account is deleted.');
+    }
     case 'POST /crew/notices/read': { await call('sub_notices_read', {}); return ok('All read.'); }
 
     case 'GET /crew/jobs-page': {

@@ -9,7 +9,7 @@ import { bankParams, buyPlanWith, changePlanWith, checkDomainWith, colourRefusal
 import { COPY } from '@/features/subs/copy';
 import { rateKey } from '@/server/request';
 import { headers } from 'next/headers';
-import { clearSubCookie, newToken, setSubCookie, storeFile, subCall, subSession, tokenHash } from '@/server/sub';
+import { clearSubCookie, deleteCompany, newToken, setSubCookie, storeFile, subCall, subSession, tokenHash } from '@/server/sub';
 import { once, ownerOf, sentIds, uploadCompany, uploadedKeys } from '@/server/uploads';
 
 // What a subcontractor company does: apply, sign in, onboard, answer offers and run the job day. Each action passes
@@ -201,4 +201,12 @@ export async function sendPartnerQuote(_: SubState, f: FormData): Promise<SubSta
   const labels = f.getAll('label').map(String), qty = f.getAll('quantity').map(String), unit = f.getAll('unit').map(String);
   const lines = labels.map((label, i) => ({ label: label.trim().slice(0, 120), quantity: (qty[i] ?? '1').trim() || '1', unit: (unit[i] ?? '').trim() })).filter((l) => l.label || l.unit);
   return run('wl_quote_send', { id, lines, note: str(f, 'note', 1000) }, COPY.lead.quoteDone, ['/subcontractor/site', `/subcontractor/site/leads/${id}`]);
+}
+
+export async function deleteSubAccount(_: SubState, f: FormData): Promise<SubState> {
+  const session = await subSession();
+  if (!session) redirect('/subcontractor/sign-in');
+  try { await deleteCompany(session, str(f, 'confirm', 20)); } catch (e) { return { ok: false, message: showable(e) }; }
+  await clearSubCookie();
+  redirect('/?account=deleted');
 }

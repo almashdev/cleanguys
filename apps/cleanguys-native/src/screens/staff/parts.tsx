@@ -157,7 +157,7 @@ export function FormFields({ fields, values, set }: { fields: F[]; values: Recor
       if (f.type === 'date') return <DateField key={f.k} label={f.label} value={text} onChange={(v) => set(f.k, v)} optional={!f.need} />;
       if (f.type === 'time') return <TimeField key={f.k} label={f.label} value={text} onChange={(v) => set(f.k, v)} />;
       return <Field key={f.k} label={f.label} value={text} onChangeText={(t) => set(f.k, t)} maxLength={f.max ?? (f.type === 'area' ? 4000 : 300)} multiline={f.type === 'area'} placeholder={f.placeholder}
-        keyboardType={f.type === 'money' ? 'decimal-pad' : f.type === 'int' ? 'number-pad' : f.type === 'url' ? 'url' : f.type === 'email' ? 'email-address' : f.type === 'phone' ? 'phone-pad' : 'default'} autoCapitalize={f.type === 'url' || f.type === 'email' ? 'none' : 'sentences'} />;
+        keyboardType={f.type === 'money' ? 'decimal-pad' : f.type === 'int' ? 'number-pad' : f.type === 'url' ? 'url' : f.type === 'email' ? 'email-address' : f.type === 'phone' ? 'phone-pad' : undefined} autoCapitalize={f.type === 'url' || f.type === 'email' ? 'none' : 'sentences'} />;
     })}</>
   );
 }

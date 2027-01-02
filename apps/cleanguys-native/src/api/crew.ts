@@ -66,6 +66,7 @@ export function createCrewApi(call: Call) {
     saveBank: (b: { holder: string; institution_no: string; transit_no: string; account_no: string }) => post('/crew/bank', b),
     startAgreement: () => post<{ token: string }>('/crew/agreement'),
     readNotices: () => post('/crew/notices/read'),
+    deleteAccount: (confirm: string) => post('/crew/delete', { confirm }),
     jobs: () => get<JobsPage>('/crew/jobs-page'),
     job: (id: string) => get<JobPage>(`/crew/job-page/${seg(id)}`),
     status: (id: string, status: 'en_route' | 'in_progress' | 'completed', key?: string) => post(`/crew/jobs/${seg(id)}/status`, { status }, key),
