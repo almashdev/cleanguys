@@ -54,7 +54,7 @@ sort: 13
 1. Open **Calendar**. **Next two weeks** shows each day's hours and your jobs.
 2. Under **Working hours**, tick the days you work, set the hours and how many **Teams working at once**, then press **Save the hours**. Until you save, the standard hours apply.
 3. Away? Write the **First day** and **Last day** and press **Add time off**. No offers come for those days. A job you already have on them stays yours, and Dispatch are told so they can move it.
-4. Offers come only for times you are free, with travel time between jobs. You cannot accept a job your calendar has no room for.
+4. Offers come only for times you are available, with travel time between jobs. You cannot accept a job your calendar has no room for.
 5. On the job day, press **Clock in** when you arrive and **Clock out** when you leave. Your phone may ask for its place; the clock works without it. Write a **Note for Dispatch** and press **Send the note** for anything they should know. Your hours show on **Earnings**.
 
 ## Tell Dispatch about a problem {#problems}

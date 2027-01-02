@@ -228,7 +228,7 @@ export function ActForm({ name, label, hidden = {}, fields = [], kind = 'primary
       <FormFields fields={fields} values={values} set={set} />
       {guide ? <GuideTarget name={guide}><Button title={label} kind={kind} busy={busy} onPress={go} /></GuideTarget> : <Button title={label} kind={folds ? 'primary' : kind} busy={busy} onPress={go} />}
       {msg?.ok ? <Sent tap={false}>{msg.text}</Sent> : msg ? <Note kind="bad">{msg.text}</Note> : null}
-      {free.length ? <><P quiet>Free instead. A tap fills the form; nothing is saved until you press the button.</P>{free.map((f) => <Button key={f.label} kind="quiet" title={f.label} onPress={() => { setValues((o) => ({ ...o, ...f.set })); setFree([]); setMsg(null); }} />)}</> : null}
+      {free.length ? <><P quiet>Available instead. A tap fills the form; nothing is saved until you press the button.</P>{free.map((f) => <Button key={f.label} kind="quiet" title={f.label} onPress={() => { setValues((o) => ({ ...o, ...f.set })); setFree([]); setMsg(null); }} />)}</> : null}
       <ConfirmSheet ask={ask?.c ?? null} busy={busy} onCancel={() => setAsk(null)} onConfirm={() => { if (ask) send(confirmed(ask.params, ask.c) as Params); }} />
     </View></Fold>
   );

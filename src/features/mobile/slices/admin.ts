@@ -9,7 +9,8 @@ import type { ReplyChannelRow } from '@almash/kit/reply-watch/model';
 import { door, server, type DoorCall } from '@/lib/db';
 import type { DoorNames } from '@/lib/db/types';
 import { settingText } from '@/features/admin/setting-text';
-import { ADMIN_COPY, ADMIN_NAV, JOB_FILTERS, JOB_STATUSES, JOB_WORKING, sitePlanLine, sitesSub, staffAccessSub, type SitePlanRow } from '@/features/admin/copy';
+import { ADMIN_COPY, ADMIN_NAV, JOB_FILTERS, JOB_STATUSES, jobChoices, sitePlanLine, sitesSub, staffAccessSub, type SitePlanRow } from '@/features/admin/copy';
+import { dueWords, type FilesKept } from '@/features/admin/files-kept';
 import { stuckPayout, type StuckPayout } from '@/features/admin/payouts';
 import { dollars } from '@/lib/money';
 import { adminCustomers, adminDashboard, adminFinancials, adminFleetFee, adminFleets, adminInvoiceStatus, adminInvoices, adminJob, adminJobMessage, adminJobSave, adminJobs, adminServiceSave, adminServices } from '@/features/admin/legacy';
@@ -57,7 +58,7 @@ export const READS: Record<string, (me: AppStaff, p: P) => Promise<unknown>> = {
     const status = str(p, 'status', 20);
     return { rows: await adminJobs(me, { status: (JOB_FILTERS as readonly string[]).includes(status) && status ? status : undefined, fleet: id(p, 'fleet') || undefined }), filters: JOB_FILTERS, copy: ADMIN_COPY.jobs };
   },
-  job: async (me, p) => { const j = id(p) ? await adminJob(me, id(p)) : null; return j ? { ...j, statuses: JOB_WORKING.includes(j.job.status) ? JOB_WORKING : [j.job.status], copy: ADMIN_COPY.job } : null; },
+  job: async (me, p) => { const j = id(p) ? await adminJob(me, id(p)) : null; return j ? { ...j, statuses: jobChoices(j.job.status), copy: ADMIN_COPY.job } : null; },
   customers: async (me) => ({ rows: await adminCustomers(me), copy: ADMIN_COPY.customers }),
   financials: async (me) => ({ ...(await adminFinancials(me)), copy: ADMIN_COPY.financials }),
   fleets: async (me) => ({ ...(await adminFleets(me)), copy: ADMIN_COPY.fleets }),
@@ -84,6 +85,7 @@ export const READS: Record<string, (me: AppStaff, p: P) => Promise<unknown>> = {
   },
   staff_access: async (me) => { const d = await door<{ days: number }>(me, 'admin_read', 'staff_access'); return { ...d, sub: staffAccessSub(d.days), copy: ADMIN_COPY.staffAccess }; },
   replyChannels: async (me) => ({ rows: await door<ReplyChannelRow[]>(me, 'admin_read', 'reply_channels'), copy: ADMIN_COPY.replyChannels }),
+  files: async (me) => { const d = await door<FilesKept>(me, 'admin_read', 'files_kept'); return { ...d, line: dueWords(d), copy: ADMIN_COPY.files }; },
   lens: async (me) => ({ overview: await door(me, 'staff_read', 'lens', { name: 'lens_overview', p: { days: 7 } }), copy: ADMIN_COPY.lens }),
   heal: async (me) => {
     const status = await server<HealStatus>('kit_heal_status', { p_by: me.id });
@@ -130,6 +132,9 @@ export const CONFIRMS: Record<string, (me: AppStaff, p: P) => Promise<Ask>> = {
   },
   releasePayout: stuckAsk(false),
   cancelPayout: stuckAsk(true),
+  switchFiles: async (_me, p) => (str(p, 'on', 5) === 'true'
+    ? { value: str(p, 'seen', 9), words: `Delete ${str(p, 'seen', 9)} files past their keep time, and later ones on time? They cannot be brought back.` }
+    : { value: 'off', words: 'Stop deleting? Every file stays.' }),
   switchPayouts: async (_me, p) => (str(p, 'on', 5) === 'true'
     ? { value: 'on', words: 'Turn payouts on? Approved payouts start to go out through Airwallex.' }
     : { value: 'off', words: 'Turn payouts off? Nothing more is sent until they are turned on again.' })
@@ -189,6 +194,8 @@ export const ACTS: Record<string, (me: AppStaff, p: P) => Promise<Out>> = {
   // /admin/staff-access
   restoreStaff: (me, p) => doorAct(me, 'admin_do', 'staff_restore', { staff_id: str(p, 'staff_id', 40) }, 'Access restored. They were emailed.'),
   // /admin/payouts (subs-staff.ts)
+  switchFiles: (me, p) => doorAct(me, 'admin_do', 'files_switch', { on: str(p, 'on', 5) === 'true', seen: str(p, 'seen', 9) }, str(p, 'on', 5) === 'true' ? 'On. Files past their keep time go in the next hours.' : 'Off. Nothing is deleted.'),
+  endFileHold: (me, p) => doorAct(me, 'admin_do', 'file_hold_end', { id: id(p), reason: str(p, 'reason') }, 'The hold is over. The files follow their keep time again.'),
   switchPayouts: (me, p) => doorAct(me, 'admin_do', 'payout_switch', { on: str(p, 'on', 5) === 'true' }, 'Saved.'),
   verifyPayoutBank: (me, p) => doorAct(me, 'admin_do', 'payout_bank_verify', { id: str(p, 'id', 40) }, 'Verified.'),
   releasePayout: (me, p) => doorAct(me, 'admin_do', 'payout_release', { id: str(p, 'id', 40), checked: p.checked === true }, 'Released. Approve it to send it again.'),

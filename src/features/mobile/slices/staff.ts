@@ -10,6 +10,8 @@ import { newToken, storeFile, tokenHash } from '@/server/sub';
 import { giveBackGiftCard } from '@/server/gift-refund';
 import { sendRefund } from '@/server/refund';
 import { documents } from '@/integrations/esign';
+import { GONE, wentOnTime } from '@/server/files-kept';
+import { stepSaid } from '@/features/staff/steps';
 import { ledgerCsv, ledgerTables, VIEWS } from '@/features/staff/ledger';
 import { declinedWords } from '@/features/client/labels';
 import { dollars } from '@/lib/money';
@@ -240,7 +242,7 @@ export const ACTS: Record<string, Act> = {
   withdrawQuote: a('staff_do', 'quote_withdraw', (p) => ({ id: v(p, 'id'), reason: str(p, 'reason') }), 'Withdrawn. The client was told.'),
   reopenQuote: a('staff_do', 'quote_reopen', (p) => ({ id: v(p, 'id') }), 'Reopened as a draft.'),
   bookQuoteNow: a('staff_do', 'quote_book_now', (p) => ({ id: v(p, 'id'), reason: str(p, 'reason'), date: str(p, 'date') }), 'Booked. The job is on the Dispatch list.'),
-  scheduleJob: a('staff_do', 'job_schedule', (p) => ({ id: str(p, 'job_id'), fleet_id: str(p, 'fleet_id'), date: str(p, 'date'), start: str(p, 'start'), end: str(p, 'end'), force: on(p, 'force'), tell: tells(p) }), (p) => (tells(p) ? 'Scheduled. The client and the company have the date by email.' : 'Scheduled. The company has the date by email; the client was not emailed.')),
+  scheduleJob: a('staff_do', 'job_schedule', (p) => ({ id: str(p, 'job_id'), fleet_id: str(p, 'fleet_id'), date: str(p, 'date'), start: str(p, 'start'), end: str(p, 'end'), force: on(p, 'force'), force_reason: str(p, 'force_reason'), tell: tells(p) }), (p) => (tells(p) ? 'Scheduled. The client and the company have the date by email.' : 'Scheduled. The company has the date by email; the client was not emailed.')),
   repeatJob: a('staff_do', 'series_make', (p) => ({ id: str(p, 'job_id'), every_weeks: str(p, 'every_weeks'), until: str(p, 'until') }), 'The job repeats. The client was emailed; each visit is made ahead of time.'),
   setSeries: a('staff_do', 'series_status', (p) => ({ id: v(p, 'id'), status: str(p, 'status'), reason: str(p, 'reason') }), 'Saved.'),
   recordTip: a('staff_do', 'tip_record', (p) => ({ job_id: str(p, 'job_id'), amount: str(p, 'amount'), method: str(p, 'method'), note: str(p, 'note') }), 'Tip recorded and split.'),
@@ -264,7 +266,9 @@ export const ACTS: Record<string, Act> = {
   keepCredit: a('staff_do', 'paid_over_keep', (p) => ({ job_id: str(p, 'job_id'), amount: str(p, 'amount'), note: str(p, 'note') }), 'Recorded as credit. It shows on this job.', { money: 'grace' }),
   endCredit: a('staff_do', 'paid_over_keep_end', (p) => ({ job_id: str(p, 'job_id'), id: str(p, 'id'), note: str(p, 'note') }), 'The credit ended. What is still too much is a To do again.', { money: 'grace' }),
   gaveBack: a('staff_do', 'refund_hand_done', (p) => ({ job_id: str(p, 'job_id'), amount: str(p, 'amount') }), 'Recorded. The client has a receipt by email.', { money: 'grace' }),
-  answerChange: a('staff_do', 'job_change_decide', (p) => ({ id: v(p, 'id'), approve: str(p, 'answer') === 'approve', answer: str(p, 'note') }), 'Answered. The client was emailed.'),
+  answerChange: a('staff_do', 'job_change_decide', (p) => ({ id: v(p, 'id'), approve: str(p, 'answer') === 'approve', answer: str(p, 'note'), force: on(p, 'force'), force_reason: str(p, 'force_reason') }), 'Answered. The client was emailed.'),
+  fixStep: a('staff_do', 'job_step_fix', (p) => ({ id: str(p, 'job_id'), to: str(p, 'to'), at: str(p, 'date') ? `${str(p, 'date')}T${str(p, 'time') || '12:00'}` : '', reason: str(p, 'reason'), tell: on(p, 'tell') }), (_, r) => stepSaid(r)),
+  holdFiles: a('staff_do', 'file_hold', (p) => ({ job_id: str(p, 'job_id'), reason: str(p, 'reason') }), 'On hold. The files of this job stay until an Admin ends it.'),
   proposeDate: a('staff_do', 'job_date_propose', (p) => ({ job_id: str(p, 'job_id'), date: str(p, 'date'), note: str(p, 'note') }), 'Sent. The client answers from the email. The booked day stays until they say yes.'),
   withdrawDate: a('staff_do', 'job_date_withdraw', (p) => ({ job_id: str(p, 'job_id') }), 'Taken back. The booked day stays.'),
   cancelJobStaff: a('staff_do', 'job_cancel', (p) => ({ id: str(p, 'job_id'), reason: str(p, 'reason') }), 'Cancelled. The client was told and any refund is on Approvals.'),
@@ -316,7 +320,7 @@ export const ACTS: Record<string, Act> = {
   sendGiftAgain: a('staff_do', 'gift_resend', (p) => ({ id: v(p, 'id', 40), to_email: v(p, 'to_email', 200) }), 'Sent again.'),
   voidGift: a('staff_do', 'gift_void', (p) => ({ id: v(p, 'id', 40), reason: v(p, 'reason') }), 'Voided. The code does not work any more.', { money: 'grace' }),
   giveBackGift: a('staff_do', 'gift_give_back', (p) => ({ id: v(p, 'id', 40) }), 'Recorded as given back.', { money: 'gift' }),
-  bookVisit: a('staff_do', 'problem_visit', (p) => ({ id: v(p, 'id', 40), date: v(p, 'date', 10), start: v(p, 'start', 5), end: v(p, 'end', 5), fleet_id: v(p, 'fleet_id', 40), force: on(p, 'force') }), 'Booked. The client and the crew have the date by email. Nothing is charged.'),
+  bookVisit: a('staff_do', 'problem_visit', (p) => ({ id: v(p, 'id', 40), date: v(p, 'date', 10), start: v(p, 'start', 5), end: v(p, 'end', 5), fleet_id: v(p, 'fleet_id', 40), force: on(p, 'force'), force_reason: v(p, 'force_reason', 300) }), 'Booked. The client and the crew have the date by email. Nothing is charged.'),
   decidePayout: a('staff_do', 'sub_payout_decide', (p) => ({ id: v(p, 'id', 40), decision: v(p, 'decision', 10), note: v(p, 'note', 300) }), (p) => (v(p, 'decision', 10) === 'approve' ? 'Approved. It is sent after the hold days.' : 'Saved.'))
 };
 
@@ -468,7 +472,7 @@ async function file(raw: unknown): Promise<Response> {
   const key = v(obj(raw), 'key', 200);
   if (!FILE.test(key)) return fail('That file was not found.', 'not_found', 404);
   const f = await documents().get(key);
-  if (!f) return fail('That file was not found.', 'not_found', 404);
+  if (!f) return fail((await wentOnTime(key)) ? GONE : 'That file was not found.', 'not_found', 404);
   return done({ type: f.contentType, data: Buffer.from(f.body as Uint8Array).toString('base64') });
 }
 

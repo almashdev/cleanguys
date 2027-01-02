@@ -67,6 +67,7 @@ export const STAFF_MENU: readonly MenuGroup[] = [
     { href: '/admin/settings', label: 'Settings', roles: A },
     { href: '/admin/staff-access', label: 'Staff access', roles: A },
     { href: '/staff/company-documents', label: 'Company documents', roles: A },
+    { href: '/admin/files', label: 'Files kept', roles: A },
     { href: '/admin/investors', label: 'Investors', roles: A },
     { href: '/admin/deck', label: 'Investor deck', roles: A }
   ] },

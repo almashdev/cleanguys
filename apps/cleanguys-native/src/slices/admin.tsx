@@ -14,6 +14,7 @@ import { AdminSettings } from '../screens/admin/AdminSettings';
 import { AdminSites } from '../screens/admin/AdminSites';
 import { AdminStaffAccess } from '../screens/admin/AdminStaffAccess';
 import { AdminSelfHealing } from '../screens/admin/AdminSelfHealing';
+import { AdminFiles } from '../screens/admin/AdminFiles';
 import { AdminReplyChannels } from '../screens/admin/AdminReplyChannels';
 import { AdminLens } from '../screens/admin/AdminLens';
 import { AdminAcademy } from '../screens/admin/AdminAcademy';
@@ -40,6 +41,7 @@ export const slice: Slice = {
     AdminSites: { title: 'Partner sites', Component: () => <AdminSites /> },
     AdminStaffAccess: { title: 'Staff access', Component: () => <AdminStaffAccess /> },
     AdminSelfHealing: { title: 'Self-healing', Component: () => <AdminSelfHealing /> },
+    AdminFiles: { title: 'Files kept', Component: () => <AdminFiles /> },
     AdminReplyChannels: { title: 'Reply channels', Component: () => <AdminReplyChannels /> },
     AdminLens: { title: 'Lens', Component: () => <AdminLens /> },
     AdminAcademy: { title: 'Academy setup', Component: () => <AdminAcademy /> },
@@ -50,6 +52,6 @@ export const slice: Slice = {
     '/admin': 'AdminHome', '/admin/jobs': 'AdminJobs', '/admin/jobs/:id': 'AdminJob', '/admin/quotes': 'StaffQuotes', '/admin/customers': 'AdminCustomers',
     '/admin/financials': 'AdminFinancials', '/admin/fleets': 'AdminFleets', '/admin/invoices': 'AdminInvoices', '/admin/services': 'AdminServices',
     '/admin/audit': 'AdminAudit', '/admin/logs': 'AdminLogs', '/admin/payouts': 'AdminPayouts', '/admin/settings': 'AdminSettings', '/admin/sites': 'AdminSites',
-    '/admin/staff-access': 'AdminStaffAccess', '/admin/self-healing': 'AdminSelfHealing', '/admin/reply-channels': 'AdminReplyChannels', '/admin/lens': 'AdminLens', '/admin/agents': 'StaffAgents', '/admin/academy': 'AdminAcademy', '/admin/deck': 'AdminDeck', '/admin/investors': 'AdminInvestors'
+    '/admin/staff-access': 'AdminStaffAccess', '/admin/self-healing': 'AdminSelfHealing', '/admin/reply-channels': 'AdminReplyChannels', '/admin/files': 'AdminFiles', '/admin/lens': 'AdminLens', '/admin/agents': 'StaffAgents', '/admin/academy': 'AdminAcademy', '/admin/deck': 'AdminDeck', '/admin/investors': 'AdminInvestors'
   }
 };

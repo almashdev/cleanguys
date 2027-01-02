@@ -1,5 +1,6 @@
 import { server, Refusal } from '@/lib/db';
 import { documents } from '@/integrations/esign';
+import { GONE, wentOnTime } from '@/server/files-kept';
 import { COPY } from '@/features/subs/copy';
 import { STEP_LABEL } from '@/features/subs/labels';
 import { bankParams, buyPlanWith, changePlanWith, checkDomainWith, colourRefusal, startAgreement, type SubCall } from '@/features/subs/glue';
@@ -195,7 +196,7 @@ async function handle(ctx: MobileCtx): Promise<Response> {
       const allowed = await call<{ ok: boolean }>('sub_file_ok', { key }).then((x) => x.ok).catch(() => false);
       if (!allowed) return notFound();
       const f = await documents().get(key);
-      if (!f) return notFound();
+      if (!f) return (await wentOnTime(key)) ? fail(GONE, 'not_found', 404) : notFound();
       const bytes = f.body as Uint8Array;
       if (bytes.byteLength > MAX_FILE) return fail('This file is too large to show here.', 'refused', 413);
       return done({ content_type: f.contentType, data: Buffer.from(bytes).toString('base64') });
