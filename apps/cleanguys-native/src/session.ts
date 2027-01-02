@@ -83,7 +83,7 @@ export const tokenFor = async (who: Role): Promise<string | null> => (look ? nul
 /** The sign-in a voice clip goes with: any of this phone's that may speak. */
 export async function voiceToken(): Promise<string | null> {
   const roles = await getRoles();
-  for (const r of ['staff', 'crew', 'fleet', 'client'] as const) if (roles.includes(r)) { const t = await tokenFor(r); if (t) return t; }
+  for (const r of ['staff', 'crew', 'fleet', 'client'] as const) if (roles.includes(r)) { const t = await tokenFor(r); if (t && !t.startsWith('cgd_')) return t; }   // a reviewer's made-up company has no voice of its own
   return null;
 }
 const pushRole = async (): Promise<'client' | 'crew'> => ((await getRoles()).includes('crew') ? 'crew' : 'client');

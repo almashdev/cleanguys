@@ -10,18 +10,19 @@ import { door } from '@/lib/db';
 import { longDay } from '@/lib/money';
 import { saveDeskFee } from '@/server/actions/admin-desk';
 import { announceTerms, cancelTerms } from '@/server/actions/staff';
-import { seeAccount } from '@/server/actions/view-as';
+import { makeDemoCode, seeAccount, stopDemoCode } from '@/server/actions/view-as';
 import { decideApplication, setSubStatus } from '@/server/actions/subs-staff';
 import { requireAdmin } from '@/server/session';
 import { dateTo } from '@/lib/clock';
 import { phoneDisplay } from '@/server/facts';
 
-const C = ADMIN_COPY.fleets;
+const C = ADMIN_COPY.fleets, D = ADMIN_COPY.demo;
+interface DemoCode { id: string; made_at: string; ends_at: string; used_at: string | null; by: string | null }
 interface Terms { first_day: string; rows: Array<{ id: string; title: string; detail: string; effective_on: string; by: string | null; cancelled: boolean; open: boolean }> }
 
 export default async function AdminFleetsPage() {
   const me = await requireAdmin('/admin/fleets');
-  const [{ fleets, applications }, terms] = await Promise.all([adminFleets(me), door<Terms>(me, 'admin_read', 'sub_terms')]);
+  const [{ fleets, applications }, terms, codes] = await Promise.all([adminFleets(me), door<Terms>(me, 'admin_read', 'sub_terms'), door<DemoCode[]>(me, 'admin_read', 'crew_demo_codes')]);
   const crews = fleets.filter((f) => f.status !== 'applied' && f.status !== 'pending');
   return (
     <>
@@ -86,6 +87,15 @@ export default async function AdminFleetsPage() {
               <p><span className="font-semibold">{t.title}</span> · {C.termsFrom.toLowerCase()} {longDay(t.effective_on)}{t.cancelled ? ` · ${C.termsOff}` : ''}</p>
               <details><summary className="inline-flex min-h-11 cursor-pointer items-center text-teal-800 underline">{C.termsRead}</summary><p className="whitespace-pre-wrap">{t.detail}</p></details>
               {t.open ? <ActionForm action={cancelTerms} label={C.termsCancel} tone="quiet" hidden={{ id: t.id }} /> : null}
+            </li>))}</ul> : null}
+        </Card>
+        <Card title={D.title}>
+          <p className="mb-3 text-sm text-slate-700">{D.sub}</p>
+          <ActionForm action={makeDemoCode} label={D.make} tone="quiet" />
+          {codes.length ? <ul className="mt-3 divide-y divide-slate-200 text-sm" data-testid="desk-demo-codes">{codes.map((c) => (
+            <li key={c.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+              <p>{D.works} {dateTo(c.ends_at)} · {c.used_at ? `${D.used} ${dateTo(c.used_at)}` : D.unused}{c.by ? ` · ${c.by}` : ''}</p>
+              <ActionForm action={stopDemoCode} label={D.stop} tone="quiet" hidden={{ id: c.id }} />
             </li>))}</ul> : null}
         </Card>
       </div>

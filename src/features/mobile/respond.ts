@@ -1,4 +1,5 @@
 import type { Received } from '@/server/uploads';
+import type { SubCall } from '@/features/subs/glue';
 import type { MobileAnswer, MobileRoute } from './contract';
 
 // One answer shape for every mobile route: { ok: true, data } or { ok: false, error, code }.
@@ -39,6 +40,7 @@ async function readBytes(req: Request, cap: number): Promise<Buffer | null> {
 export interface MobileCtx {
   req: Request; route: MobileRoute; params: Record<string, string>; body: unknown;
   email: string | null; session: string | null;
+  /** Set for a reviewer's made-up company (0281): what the crew's pages ask in place of the database. */ call?: SubCall;
 }
 /** A slice of the API (public pages, client, crew, partners, staff, Admin). A module with `auth: 'module'` routes
  *  checks its own callers (and answers `fail(..., 'auth', 401)` when they are not signed in). */

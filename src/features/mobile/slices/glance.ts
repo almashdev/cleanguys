@@ -34,8 +34,8 @@ export function readCard(b: unknown): Record<string, unknown> | null {
   return key && /^[a-z][a-z_]{1,23}:[A-Za-z0-9-]{1,64}$/.test(key) && activity ? { token, key, activity, live: hex(o.live) } : null;
 }
 
-async function open(who: Record<string, unknown>, body: unknown): Promise<Response> {
-  const a = await server<{ showing: string | null; seen: string[]; facts: GlanceFacts }>('glance_open', { ...readPhone(body), ...who });
+async function open(who: Record<string, unknown>, body: unknown, ask: typeof server = server): Promise<Response> {
+  const a = await ask<{ showing: string | null; seen: string[]; facts: GlanceFacts }>('glance_open', { ...readPhone(body), ...who });
   const { view, refused } = glanceView(a.facts);
   // what was refused and why, never the words themselves
   if (refused.length) console.warn(`glance ${a.facts.kind}: ${refused.join('; ')}`);
@@ -44,12 +44,12 @@ async function open(who: Record<string, unknown>, body: unknown): Promise<Respon
 async function handle(ctx: MobileCtx): Promise<Response> {
   const who = { kind: ctx.route.auth, email: ctx.email, session: ctx.session };
   switch (ctx.route.path) {
-    case '/glance': case '/crew/glance': return open(who, ctx.body);
+    case '/glance': case '/crew/glance': return open(who, ctx.body, ctx.call as typeof server | undefined);
     // a suspended person gets through to the database, whose "sign in again" makes the app empty the widget
     case '/staff/glance': return staffDoor(ctx, (me) => open({ kind: 'staff', staff_id: me.id }, ctx.body), { suspended: true });
     case '/glance/card': case '/crew/glance/card': {
       const c = readCard(ctx.body);
-      return c ? done(await server('glance_card', { ...c, ...who })) : fail('That is not a card.', 'bad_request', 400);
+      return c ? done(await (ctx.call ?? server)('glance_card', { ...c, ...who })) : fail('That is not a card.', 'bad_request', 400);
     }
     case '/glance/forget': {
       const token = readPhone(ctx.body).token;

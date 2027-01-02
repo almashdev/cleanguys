@@ -86,6 +86,8 @@ export function createApi(base: string, build: number, store: TokenStore, f: Fet
     refresh: (refresh_token: string) => call<Tokens>('public', 'POST', '/auth/refresh', { refresh_token }),
     crewBegin: (email: string) => call<{ message: string }>('public', 'POST', '/auth/crew/begin', { email }),
     crewFinish: (token: string, device?: string) => call<{ token: string; expires_in_days: number }>('public', 'POST', '/auth/crew/finish', { token, device }),
+    /** An app store reviewer's code: opens the site's made-up crew company. */
+    crewCode: (code: string) => call<{ token: string; expires_in_days: number }>('public', 'POST', '/auth/crew/code', { code }),
     signOut: () => call<Record<string, never>>('client', 'POST', '/auth/sign-out', {}),
     crewSignOut: () => call<Record<string, never>>('crew', 'POST', '/crew/sign-out', {}),
     me: () => call<Account>('client', 'GET', '/me'),
