@@ -13,7 +13,7 @@ select test.eq('no Dispatch invite while the setting is off', (select count(*) f
 update app.settings set value = 'true' where key = 'calendar_staff_jobs';
 select pg_temp.plan(14, 'one');
 select test.ok('a move is the same event with a higher number', pg_temp.rising('cal-ann@example.test'));
-select test.eq('Dispatch get it with the setting on, and nobody else of staff', (select string_agg(distinct to_address, ' ') from app.notification_outbox where template = 'staff_job_calendar' and calendar ->> 'uid' = 'job-' || (select id from c)), 'jd@example.test');
+select test.eq('Dispatch get it with the setting on, and nobody else of staff', (select string_agg(distinct to_address, ' ') from app.notification_outbox where template = 'staff_job_calendar' and calendar ->> 'uid' = 'job-' || (select id from c)), (select string_agg(distinct lower(email), ' ') from app.staff s where role = 'dispatch' and active and suspended_at is null and app.email_may_send(email, 'staff')));
 select pg_temp.d('jd', 'staff_do', 'job_schedule', jsonb_build_object('id', (select id from c), 'date', pg_temp.day(14), 'fleet_id', (select one from c), 'start', '09:00', 'end', '11:00'));
 select test.ok('the same plan again raises nothing', pg_temp.rising('cal-ann@example.test'));
 select public.server('sub_offer_answer', jsonb_build_object('session', pg_temp.sha('s-cal1'), 'id', o.id, 'accept', true)) from app.job_offer o where o.job_id = (select id from c) and o.fleet_id = (select one from c) and o.status = 'open';

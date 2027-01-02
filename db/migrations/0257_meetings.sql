@@ -155,21 +155,27 @@ select pg_temp.patch_fn('app.push_title(text)'::regprocedure, $old$    when 'sub
     when 'subcontractor_call_reminder' then 'Your call is soon'
     when 'subcontractor_week' then$new$);
 
+-- a tap on the phone alert opens the call page
+select pg_temp.patch_fn('app.push_on_email()'::regprocedure, $old$  else v_url := coalesce(substring(coalesce(new.vars ->> 'quote_url'$old$, $new$  elsif new.template like 'client\_call\_%' then v_url := coalesce(substring(new.vars ->> 'call_url' from '^https?://[^/]+(/call/[0-9a-f-]+)'), v_url);
+  else v_url := coalesce(substring(coalesce(new.vars ->> 'quote_url'$new$);
+
 -- p_what: booked, moved, cancelled or reminder
 create function app.meeting_tell_them(m app.meeting, p_what text) returns void
 language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
-declare k app.meeting_link; w jsonb; v jsonb; v_key text := m.id || ':' || m.seq;
+declare k app.meeting_link; w jsonb; v jsonb; v_key text := m.id || ':' || m.seq; v_code text;
 begin
   select * into k from app.meeting_link where id = m.link_id;
+  v_code := case when k.fleet_id is null then case p_what when 'booked' then 'client_call_booked' when 'moved' then 'client_call_moved' when 'cancelled' then 'client_call_cancelled' else 'client_call_reminder' end
+    else case p_what when 'booked' then 'subcontractor_call_booked' when 'moved' then 'subcontractor_call_moved' when 'cancelled' then 'subcontractor_call_cancelled' else 'subcontractor_call_reminder' end end;
   w := app.meeting_party(k);
   v := jsonb_build_object('meeting_id', m.id, 'first_name', w ->> 'first_name', 'when', app.meeting_when(m.starts_at), 'minutes', (extract(epoch from m.ends_at - m.starts_at) / 60)::integer::text, 'phone_end', right(m.phone, 4),
     'with', (select split_part(name, ' ', 1) from app.staff where id = m.staff_id), 'call_url', app.setting_text('site_origin') || '/call/' || k.token, 'by_us', m.cancelled_by = 'staff', 'reason', m.cancel_reason);
-  if k.fleet_id is null then perform app.notify('client_call_' || p_what, w ->> 'email', v, 'client_call_' || p_what || ':' || v_key);
-  else perform app.sub_tell(k.fleet_id, 'subcontractor_call_' || p_what, case p_what when 'booked' then 'Your call is booked: ' when 'moved' then 'Your call moved to ' when 'cancelled' then 'Cancelled: your call of ' else 'Soon: your call of ' end || app.meeting_when(m.starts_at), '/onboarding', v, v_key); end if;
+  if k.fleet_id is null then perform app.notify(v_code, w ->> 'email', v, v_code || ':' || v_key);
+  else perform app.sub_tell(k.fleet_id, v_code, case p_what when 'booked' then 'Your call is booked: ' when 'moved' then 'Your call moved to ' when 'cancelled' then 'Cancelled: your call of ' else 'Soon: your call of ' end || app.meeting_when(m.starts_at), '/onboarding', v, v_key); end if;
 end $$;
 create function app.meeting_tell_staff(m app.meeting, p_staff uuid, p_what text) returns void
 language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
-declare w jsonb; v_code text := 'staff_call_' || p_what; v_title text; s app.staff;
+declare w jsonb; v_code text := case p_what when 'booked' then 'staff_call_booked' when 'moved' then 'staff_call_moved' when 'cancelled' then 'staff_call_cancelled' else 'staff_call_reminder' end; v_title text; s app.staff;
 begin
   select * into s from app.staff where id = p_staff and active and suspended_at is null;
   if s.id is null then return; end if;
@@ -248,7 +254,7 @@ begin
   if k.lead_id is not null then
     update app.lead set phone = coalesce(phone, v_phone), owner_id = coalesce(owner_id, v_staff), claimed_at = coalesce(claimed_at, now()), updated_at = now() where id = k.lead_id;
     update app.todo set assignee = v_staff where lead_id = k.lead_id and done_at is null and assignee is null;
-    perform app.lead_say(k.lead_id, case when v_old.id is null then 'Booked a call: ' else 'The call moved to ' end || app.meeting_when(m.starts_at) || '.');
+    perform app.lead_say(k.lead_id, case when v_old.id is null then 'Booked a call: ' else 'The call moved to ' end || app.meeting_when(m.starts_at));
   end if;
   insert into app.activity (kind, summary, url) values ('call', case when v_old.id is null then 'Call booked with ' else 'Call moved with ' end || coalesce(w ->> 'name', 'a lead') || ', ' || app.meeting_when(m.starts_at), w ->> 'page');
   return m;
@@ -264,7 +270,7 @@ begin
   perform app.meeting_todo(m);
   if p_tell then perform app.meeting_tell_them(m, 'cancelled'); end if;
   if m.staff_id is distinct from app.actor() then perform app.meeting_tell_staff(m, m.staff_id, 'cancelled'); end if;
-  if k.lead_id is not null then perform app.lead_say(k.lead_id, case p_by when 'them' then 'They cancelled the call of ' else 'We cancelled the call of ' end || app.meeting_when(m.starts_at) || '.' || coalesce(' ' || m.cancel_reason, '')); end if;
+  if k.lead_id is not null then perform app.lead_say(k.lead_id, case p_by when 'them' then 'They cancelled the call of ' else 'We cancelled the call of ' end || app.meeting_when(m.starts_at) || coalesce(' ' || m.cancel_reason, '')); end if;
   insert into app.activity (kind, summary, url) values ('call', 'Call cancelled with ' || coalesce(w ->> 'name', 'a lead') || ', ' || app.meeting_when(m.starts_at), w ->> 'page');
 end $$;
 

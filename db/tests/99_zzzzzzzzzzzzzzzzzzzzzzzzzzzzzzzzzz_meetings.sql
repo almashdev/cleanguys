@@ -17,6 +17,9 @@ create function pg_temp.call(p_email text) returns app.meeting language sql as $
 create function pg_temp.hours(p_who text, p_takes text, p_from text, p_to text) returns jsonb language sql as $$ select jsonb_build_object('staff_id', test.id('staff:' || p_who), 'takes', p_takes, 'hours', (select jsonb_object_agg(d::text, jsonb_build_array(p_from, p_to)) from generate_series(0, 6) d)) $$;
 create function pg_temp.cal(p_to text) returns text language sql as $$ select coalesce(string_agg(calendar ->> 'method' || (calendar ->> 'seq'), ' ' order by (calendar ->> 'seq')::int, created_at, calendar ->> 'method' desc), '') from app.notification_outbox where to_address = p_to and calendar ->> 'uid' like 'call-%' $$;
 
+-- another file leaves this address as one that bounces
+delete from app.email_suppression where address in ('js@example.test', 'js2@example.test', 'jd@example.test', 'ja@example.test');
+
 -- ---- off until hours are set
 select pg_temp.ask('mt-ann@example.test');
 select test.eq('no hours: no link in the email and no card', (pg_temp.vars('mt-ann@example.test', 'client_request_received') ? 'call_url')::text || (select count(*) from app.meeting_link), 'false0');
@@ -108,7 +111,17 @@ select test.ok('Sales cannot send it the link', pg_temp.say('js', 'staff_do', 'm
 select pg_temp.d('jd', 'staff_do', 'sub_decide', jsonb_build_object('id', (select id from public.cleanguys_fleets where owner_email = 'mt-crew@example.test'), 'approve', false, 'reason', 'Outside our area for now.'));
 select test.eq('declined: the call is cancelled and they know', (pg_temp.call('mt-crew@example.test')).status || pg_temp.cal('mt-crew@example.test'), 'cancelledREQUEST0 CANCEL1');
 
+-- ---- two leads of one person become one
+create temp table m1 as select (public.server('submit_contact', '{"email":"mt-two@example.test","name":"Two Heron","message":"Do you do gutters","path":"/contact"}') ->> 'lead_id')::uuid as id;
+create temp table m2 as select (pg_temp.ask('mt-two@example.test') ->> 'lead_id')::uuid as id;
+select pg_temp.d('js', 'staff_do', 'lead_claim', jsonb_build_object('id', id)) from (select id from m1 union all select id from m2) x;
+select public.server('meeting_book', jsonb_build_object('token', (select token from app.meeting_link where lead_id = (select id from m2)), 'at', (select two from t), 'phone', '905 555 0162'));
+select pg_temp.d('js', 'staff_do', 'lead_merge', jsonb_build_object('id', (select id from m2)));
+select test.eq('the call goes along to the lead that stays', pg_temp.d('js', 'staff_read', 'lead', jsonb_build_object('id', (select id from m1))) #>> '{meeting,call,start}', '09:30');
+
 -- ---- the client asks to be deleted
+select public.server('client_delete', '{"email":"mt-two@example.test"}');
+select test.eq('their calls and links go with them', (select count(*) from app.meeting_link where lead_id in (select id from m1 union all select id from m2)) || (select count(*) from app.meeting where phone = '+19055550162')::text, '00');
 select pg_temp.d('ja', 'admin_do', 'meeting_hours_save', jsonb_build_object('staff_id', test.id('staff:js'), 'takes', 'lead', 'hours', '{}'::jsonb));
 select test.eq('no hours again: everything is closed', pg_temp.page('mt-bob@example.test') ->> 'open', 'false');
 select test.eq('no browser role reads a call', (select count(*) from unnest(array['anon', 'authenticated']) r, unnest(array['app.meeting', 'app.meeting_link', 'app.meeting_hours', 'app.meeting_off']) t where has_table_privilege(r, t, 'select')), 0::bigint);
