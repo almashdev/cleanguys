@@ -186,6 +186,34 @@ select test.eq('the same number as the list', (select string_agg(pg_temp.d(w, 's
   (select string_agg(pg_temp.d(w, 'staff_read', 'inbox') #>> '{counts,waiting}', ' ' order by w) from unnest(array['ja', 'js', 'js2', 'jd', 'jf']) w));
 select test.eq('one thread reads as in the whole', (select count(*) from (select distinct conv, key from app._inbox_all()) c where (select array_agg(t order by t.conv, t.last_at, t.words) from app._inbox_thread(c.conv) t) is distinct from (select array_agg(a order by a.conv, a.last_at, a.words) from app._inbox_all() a where a.key = c.key)), 0::bigint);
 
+-- ---- a large inbox is read from the kept rows: the same lists for every role, with our texts, clients and chats, also after a change in this minute
+create or replace function app._inbox_big() returns integer language sql immutable set search_path = pg_catalog as $$ select 0 $$;
+-- other tests made a lead and its email at one moment: which of the two gives the words is open there, all else is compared
+create function pg_temp.rows(p jsonb) returns jsonb language sql as $$ select (p - 'rows') || jsonb_build_object('rows', jsonb_agg(case when r ->> 'name' like '%Ibis%' then r else r - 'words' end order by o)) from jsonb_array_elements(p -> 'rows') with ordinality x(r, o) $$;
+create function pg_temp.wrong() returns text language plpgsql as $$
+declare w text; t text; a jsonb; b jsonb; v_was timestamptz; v text := '';
+begin
+  foreach w in array array['ja', 'js', 'js2', 'jd', 'jf'] loop foreach t in array array['waiting', 'mine', 'link', 'all', 'aside'] loop
+    a := pg_temp.d(w, 'staff_read', 'inbox', jsonb_build_object('tab', t));
+    select ticked_at into v_was from app.inbox_sync; update app.inbox_sync set ticked_at = null where one;
+    b := pg_temp.d(w, 'staff_read', 'inbox', jsonb_build_object('tab', t)); update app.inbox_sync set ticked_at = v_was where one;
+    if pg_temp.rows(a) is distinct from pg_temp.rows(b) then v := v || w || ' ' || t || '; '; end if;
+  end loop; end loop;
+  return v || case when app._inbox_ready() then '' else 'not the large way' end;
+end $$;
+select app.inbox_minute();
+select test.eq('a large inbox lists the same', pg_temp.wrong(), '');
+insert into app.phone_message (id, thread_id, direction, at, body, kind) values ('ib-m6', test.id('ib:t2'), 'in', clock_timestamp(), 'Ibis this minute', 'reply');
+insert into app.lead (name, email, message, status, form, source) values ('Nin Ibis', 'ib-nin@example.test', 'Ibis nine', 'new', 'contact', 'website');
+select pg_temp.does('js', 'done', 'lead:' || pg_temp.a('l7'));
+select app.inbox_minute();
+select test.eq('and after what changed', pg_temp.wrong(), '');
+create or replace function app._inbox_big() returns integer language sql immutable set search_path = pg_catalog as $$ select 2000 $$;
+-- once an hour it is counted again
+update app.inbox_sync set full_at = full_at - interval '2 hours' where one;
+select app.inbox_minute();
+select test.ok('a small one is built for each look again', not app._inbox_ready());
+
 -- ---- the first day, the days an email is kept, an account that is deleted, agents
 insert into app.lead (id, name, email, message, source, created_at) values (test.id('ib:old'), 'Old Ibis', 'ib-old@example.test', 'Ibis long ago', 'website', now() - interval '30 days');
 select app.inbox_start();

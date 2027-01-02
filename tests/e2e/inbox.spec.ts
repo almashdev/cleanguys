@@ -74,8 +74,9 @@ test('the inbox: one conversation for a person, answered by email, linked by a p
   await expect(row).toContainText('Somebody who sells to us');
   await shot('aside'); await expectAccessible(page, 'set aside'); await noOverflow(page);
   await row.getByRole('button', { name: 'This is a customer' }).click();
-  await expect(row).toContainText('It is a lead now');
-  await row.getByRole('link', { name: 'Open' }).click();
+  // the list refreshes by itself and the row goes: the words and the address of the lead are read in one step
+  const said = await row.getByRole('link', { name: 'Open' }).evaluate((a) => ({ words: a.parentElement!.textContent, url: a.getAttribute('href')! }));
+  expect(said.words).toContain('It is a lead now'); await page.goto(said.url);
   await page.waitForURL(/\/staff\/leads\/[0-9a-f-]{36}$/);
   await expect(page.getByText(`Pia ${tag}`).first()).toBeVisible();
   await shot('lead');
