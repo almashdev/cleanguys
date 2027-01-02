@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Linking, View } from 'react-native';
 import { Button, Card, Note, P } from '@almash/kit/native-app/ui';
 import { Empty } from '../../ui/rows';
-import { phoneText } from '../../ui/phone';
+import { PhoneNumber } from './PhoneNumber';
 import { space } from '@almash/kit/native-app/theme';
 import { can, dollars, longDay } from '../../api/staff';
 import { staffTierLine, type RewardStatus } from '../../api/rewards';
@@ -202,9 +202,9 @@ export function StaffJob({ params }: ScreenProps) {
       <Section title="Client" i={3}>
         {j.client ? <><P>{j.client.name ?? 'No name'}</P>
           <Button kind="quiet" title={j.client.email} onPress={() => Linking.openURL(`mailto:${j.client!.email}`)} />
-          {j.client.phone ? <Button kind="quiet" title={phoneText(j.client.phone)} onPress={() => Linking.openURL(`tel:${j.client!.phone}`)} /> : <P quiet>No phone</P>}{j.rewards ? <P>{staffTierLine(j.rewards)}</P> : null}
+          <PhoneNumber value={j.client.phone} kind="job" id={j.id} none="No phone" />{j.rewards ? <P>{staffTierLine(j.rewards)}</P> : null}
           {j.client.person ? <><Go title="Open the conversation" onPress={() => go('StaffInbox', { id: j.client!.person! })} /><Go title="Messages and history" onPress={() => go('StaffHistory', { id: j.client!.person! })} /></> : null}</> : <Empty title="No client record." />}
-        {j.alt_contact ? <P>{`Lets the crew in: ${j.alt_contact.name}${j.alt_contact.phone ? `, ${phoneText(j.alt_contact.phone)}` : ''}`}</P> : null}
+        {j.alt_contact ? <><P>{`Lets the crew in: ${j.alt_contact.name}`}</P>{j.alt_contact.phone ? <PhoneNumber value={j.alt_contact.phone} kind="job" id={j.id} n={1} /> : null}</> : null}
       </Section>
       <Section title="Repeat visits" i={4}>
         {j.series ? <>

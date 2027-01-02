@@ -807,6 +807,11 @@
             {
               "scheme": "https",
               "host": "cleanguys.ca",
+              "path": "/admin/merge"
+            },
+            {
+              "scheme": "https",
+              "host": "cleanguys.ca",
               "path": "/admin/financials"
             },
             {
