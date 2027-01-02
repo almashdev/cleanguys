@@ -41,14 +41,16 @@ export function headerIndex(header: string[]): Record<string, number> {
 }
 
 const plain = (s: string | undefined) => (s ?? '').toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, ' ').trim();
-/** The municipalities we serve, as the file may write them ("Halton Hills", "HALTON HILLS"). */
-export const servedBy = (names: readonly string[]): ((f: string[], idx: Record<string, number>) => boolean) => {
+/** The town of a row in the municipalities we serve, or null. The file may write them in its own way ("Halton Hills", "HALTON HILLS"). */
+export const servedBy = (names: readonly string[]): ((f: string[], idx: Record<string, number>) => string | null) => {
   const set = new Set(names.map(plain).filter(Boolean));
-  return (f, idx) => ['csdname', 'city'].some((k) => idx[k] !== undefined && set.has(plain(f[idx[k]!])));
+  // the town to show: the file's own town when we know it by that name, or else its municipality ("Former Toronto" is Toronto). A picked
+  // address then always has a town the quote form knows.
+  return (f, idx) => { for (const k of ['city', 'csdname']) { const v = idx[k] === undefined ? '' : f[idx[k]!] ?? ''; if (set.has(plain(v))) return v; } return null; };
 };
 
 /** One ODA row to a row of app.ca_address, or null when it has no number or no street: a form needs both. */
-export function odaRow(f: string[], idx: Record<string, number>): AddressRow | null {
+export function odaRow(f: string[], idx: Record<string, number>, town?: string): AddressRow | null {
   const g = (k: string) => (idx[k] === undefined ? undefined : f[idx[k]!]);
   const street = clip(g('street') || [g('str_name'), g('str_type'), g('str_dir')].filter((x) => x && x.trim()).join(' '), 120);
   if (!street || !/^\d/.test((g('street_no') ?? '').trim())) return null;
@@ -60,7 +62,7 @@ export function odaRow(f: string[], idx: Record<string, number>): AddressRow | n
     num: clip(g('street_no'), 20),
     street: titleCase(street),
     unit: clip(g('unit'), 20),
-    city: (() => { const c = clip(g('city') || g('csdname'), 80); return c ? titleCase(c) : null; })(),
+    city: (() => { const c = clip(town || g('city') || g('csdname'), 80); return c ? titleCase(c) : null; })(),
     postal: pm ? `${pm[1]} ${pm[2]}` : null,
     lat: lat !== null && lat >= 40 && lat <= 84 ? lat : null,
     lng: lng !== null && lng >= -142 && lng <= -52 ? lng : null

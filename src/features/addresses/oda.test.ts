@@ -15,7 +15,10 @@ describe('the open address file', () => {
   });
   it('keeps the municipalities we serve only', () => {
     const ours = servedBy(['Oakville', 'Whitchurch-Stouffville']);
-    expect([ours(row({}), head), ours(row({ csd: 'WHITCHURCH STOUFFVILLE' }), head), ours(row({ csd: 'Ottawa' }), head), ours(row({ csd: 'Ottawa', city: 'oakville' }), head)]).toEqual([true, true, false, true]);
+    expect([ours(row({}), head), ours(row({ csd: 'WHITCHURCH STOUFFVILLE' }), head), ours(row({ csd: 'Ottawa' }), head), ours(row({ csd: 'Ottawa', city: 'oakville' }), head)]).toEqual(['Oakville', 'WHITCHURCH STOUFFVILLE', null, 'oakville']);
+    expect(servedBy(['Toronto', 'Scarborough'])(row({ csd: 'Toronto', city: 'Former Toronto' }), head)).toBe('Toronto');
+    expect(servedBy(['Toronto', 'Scarborough'])(row({ csd: 'Toronto', city: 'Scarborough' }), head)).toBe('Scarborough');
+    expect(odaRow(row({ csd: 'Toronto', city: 'Former Toronto' }), head, 'Toronto')!.city).toBe('Toronto');
   });
   it('writes quotes and commas so that COPY reads them back', () => {
     expect(copyLine({ province: 'ON', num: '12', street: 'The "Old", Road', unit: null, city: null, postal: null, lat: 43, lng: null })).toBe('ON,12,"The ""Old"", Road",,,,43,\n');
