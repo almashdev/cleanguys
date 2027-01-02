@@ -9,7 +9,7 @@ import { FLAG_KINDS, staffFile } from './labels';
 
 interface Subs {
   default_payout_cents: number; net_cents: number; margin_pct: number; payout_cents: number | null;
-  matching: Array<{ id: string; name: string; rating: number | null; review_count: number | null; open_flags: number }>;
+  matching: Array<{ id: string; name: string; payout_cents: number; rating: number | null; review_count: number | null; open_flags: number }>;
   offers: Array<{ id: string; company: string; mode: string; status: string; payout_cents: number; expires_at: string; reason: string | null; created_at: string }>;
   issues: Array<{ id: string; company: string; kind: string; body: string; status: string; answer: string | null; created_at: string }>;
   photos: Array<{ kind: string; key: string }>; rating: { stars: number; note: string | null } | null; client_rating: { stars: number; note: string | null } | null;
@@ -31,10 +31,10 @@ export async function JobSubs({ me, job }: { me: Staff; job: { id: string; statu
         <div className="space-y-4">
           <p className="text-sm text-slate-700">Price before tax {dollars(s.net_cents)}. Standard payout {dollars(s.default_payout_cents)} (CleanGuys keeps {s.margin_pct} percent). {s.matching.length} active compan{s.matching.length === 1 ? 'y does' : 'ies do'} this service in this area.</p>
           <ActionForm action={offerJob} label="Offer to every matching company" hidden={{ job_id: job.id, mode: 'first_come' }}>
-            <label className="text-sm font-semibold">Payout ($, empty for the standard)<input name="payout" inputMode="decimal" className={`${input} w-32`} /></label>
+            <label className="text-sm font-semibold">Payout ($, empty for its own pay terms)<input name="payout" inputMode="decimal" className={`${input} w-32`} /></label>
           </ActionForm>
           <ActionForm action={offerJob} label="Offer to this company only" tone="quiet" hidden={{ job_id: job.id, mode: 'assigned' }}>
-            <label className="text-sm font-semibold">Company<select name="fleet_id" className={input}><option value="">Choose a company</option>{s.matching.map((m) => <option key={m.id} value={m.id}>{m.name}{m.rating ? `, ${Number(m.rating).toFixed(1)} of 5` : ''}{m.open_flags ? `, ${m.open_flags} flags` : ''}</option>)}</select></label>
+            <label className="text-sm font-semibold">Company<select name="fleet_id" className={input}><option value="">Choose a company</option>{s.matching.map((m) => <option key={m.id} value={m.id}>{m.name}, {dollars(m.payout_cents)}{m.rating ? `, ${Number(m.rating).toFixed(1)} of 5` : ''}{m.open_flags ? `, ${m.open_flags} flags` : ''}</option>)}</select></label>
             <label className="text-sm font-semibold">Payout ($)<input name="payout" inputMode="decimal" className={`${input} w-32`} /></label>
           </ActionForm>
         </div>) : null}

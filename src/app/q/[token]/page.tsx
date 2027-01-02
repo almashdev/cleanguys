@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { LookBanner } from '@/features/view-as/Banner';
 import { PageShell } from '@/components/page-shell';
 import { ClientForm } from '@/features/client/ClientForm';
 import { field, labelCls } from '@/features/client/fields';
@@ -48,6 +49,7 @@ export default async function QuotePage({ params, searchParams }: { params: Prom
   const step = q.status === 'accepted' ? 4 : q.signed_at ? 3 : 1;
   return (
     <PageShell title={`Quote ${q.number}`} intro={first ? `Thanks, ${first}. Here is your quote for ${q.service.toLowerCase()}.` : `Here is your quote for ${q.service.toLowerCase()}.`} trail={[['Your quote']]} path="/q" seo={b.seo}>
+      <LookBanner />
       <div className="space-y-10">
         <section aria-labelledby="price" className="rounded-xl border border-border bg-card p-6">
           <h2 id="price" className="font-heading text-2xl font-bold text-foreground">The work and the price</h2>
@@ -87,7 +89,7 @@ export default async function QuotePage({ params, searchParams }: { params: Prom
               <div className="mt-6">
                 <ClientForm action={acceptQuote} label="Continue to the agreement" hidden={{ token }} testId="accept-form">
                   <label className={labelCls}>The date you would like us to come<input type="date" name="date" required min={q.min_date} defaultValue={q.chosen_date ?? (q.preferred_date && q.preferred_date >= q.min_date ? q.preferred_date : '')} className={field} /></label>
-                  <p className="text-sm text-muted-foreground">We confirm the crew and the arrival window by email. Weather can move a date; we then offer the next free day at the same price.</p>
+                  <p className="text-sm text-muted-foreground">We confirm the crew and the arrival window by email. Weather can move a date; we then offer the next available day at the same price.</p>
                   <label className="flex items-start gap-3 text-base text-foreground"><input type="checkbox" name="terms" className="mt-1 h-5 w-5" /><span>I accept the {b.partner ? 'service terms in the agreement I sign next' : <Link href="/terms" className="text-primary underline">service terms</Link>}, including the cancellation terms: free up to {q.cancel.free_hours} hours before, {q.cancel.mid_pct}% of the total kept from the deposit between {q.cancel.free_hours} and {q.cancel.late_hours} hours, {q.cancel.late_pct}% under {q.cancel.late_hours} hours.</span></label>
                 </ClientForm>
               </div>

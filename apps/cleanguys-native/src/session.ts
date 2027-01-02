@@ -48,9 +48,27 @@ export const apiBase = extra.apiBase ?? 'https://cleanguys.ca/api/m/v1';
 export const apiBuild = extra.build ?? 1;
 /** What was opened before opens with no signal, for the person who opened it (src/kept.ts). */
 const saved = startSaved({ base: apiBase, keep: KEEP, strip: STRIP, version: Constants.expoConfig?.version ?? '0' });
+// An Admin looks at an account (the site's server/view-as.ts): its key stands in for the sign-in of that portal, in memory only, so closing
+// the app ends it here. Nothing is sent or kept meanwhile; this phone's own sign-ins stay as they are.
+export interface Look { role: 'client' | 'crew'; key: string; name: string; ends_at: string }
+let look: Look | null = null;
+const lookers = new Set<() => void>();
+export const lookNow = (): Look | null => look;
+export const onLook = (l: () => void): (() => void) => { lookers.add(l); return () => { lookers.delete(l); }; };
+export const LOOKING = 'You are looking at this account as an Admin. Nothing can be changed here.';
+export function startLook(l: { key: string; kind: string; name: string; ends_at: string }): void { look = { role: l.kind === 'crew' ? 'crew' : 'client', key: l.key, name: l.name, ends_at: l.ends_at }; lookers.forEach((x) => x()); }
+export async function stopLook(): Promise<void> {
+  const was = look; if (!was) return;
+  look = null; lookers.forEach((x) => x());
+  // a photo or form that was tried meanwhile never goes out
+  if (!(await getRoles()).includes(was.role)) await gone(was.role);
+  await call('staff', 'POST', '/admin/act', { name: 'stopLook', params: { key: was.key } });
+}
+
 const store: TokenStore = {
-  get: (who) => get(K.token(who)),
+  get: async (who) => (look ? (who === look.role ? look.key : null) : get(K.token(who))),
   async refresh() {
+    if (look) return null;
     const r = await get(K.refresh); if (!r) return null;
     const a = await createApi(apiBase, apiBuild, { get: async () => null, refresh: async () => null }).refresh(r);
     // only the server's refusal ends the client's sign-in; no signal or a fault leaves it, and never touches another portal's
@@ -58,9 +76,10 @@ const store: TokenStore = {
     await keepToken('client', a.data.token, a.data.refresh_token); return a.data.token;
   }
 };
-const raw = createApi(apiBase, apiBuild, store, saved.wrap(fetch) as never, attest);
+const keeping = saved.wrap(fetch) as typeof fetch;
+const raw = createApi(apiBase, apiBuild, store, ((url: string, init: RequestInit) => (look ? fetch(url, init) : keeping(url, init))) as never, attest);
 /** The token a file is sent with (src/uploads.ts). */
-export const tokenFor = raw.token;
+export const tokenFor = async (who: Role): Promise<string | null> => (look ? null : raw.token(who));
 /** The sign-in a voice clip goes with: any of this phone's that may speak. */
 export async function voiceToken(): Promise<string | null> {
   const roles = await getRoles();
@@ -72,6 +91,8 @@ const listeners = new Set<(method: string, path: string) => void>();
 /** Told after a call that reached the site and was accepted (the widget and card follow a crew's job this way, src/glance.ts). */
 export const onWrite = (l: (method: string, path: string) => void): void => { listeners.add(l); };
 const call: typeof raw.call = async (who, method, path, body, key) => {
+  // 'offline', so a step of this phone's own work that waits for its turn is kept, not dropped
+  if (look && method === 'POST') return { ok: false, code: 'offline', error: LOOKING } as never;
   const r = await raw.call(who, method, path, body, key);
   if (r.ok && method === 'POST') listeners.forEach((l) => l(method, path));
   return r as never;

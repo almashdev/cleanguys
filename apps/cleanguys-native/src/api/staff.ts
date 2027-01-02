@@ -27,8 +27,12 @@ export function createStaffApi(call: Call) {
     restore: () => call<{ message: string }>('staff', 'POST', '/staff/restore', {}),
     read: <T>(name: string, params: Record<string, string | number> = {}) => call<T>('staff', 'POST', '/staff/read', { name, params }),
     // evidence photos have their own route (a larger body, the fee checked before anything is stored)
-    act: (name: string, params: Params, key?: string) => call<Done>('staff', 'POST', name === 'attachEvidence' ? '/staff/evidence' : '/staff/act', { name, params }, key),
-    callLead: (id: string) => call<{ url: string }>('staff', 'POST', '/staff/call', { id }),
+    // an expense with the picture of its receipt has its own route too
+    act: (name: string, params: Params, key?: string) => call<Done>('staff', 'POST', name === 'attachEvidence' ? '/staff/evidence' : params.receipt ? '/staff/expense-file' : '/staff/act', { name, params }, key),
+    /** The receipt of an expense, or a company's statement as a PDF. */
+    paper: (kind: 'receipt' | 'statement', id: string) => call<{ type: string; name: string; data: string }>('staff', 'POST', '/staff/paper', { kind, id }),
+    call: (kind: string, id: string, n = 0) => call<{ url: string }>('staff', 'POST', '/staff/call', { kind, id, n: String(n) }),
+    showNumber: (kind: string, id: string) => call<{ numbers: Array<{ label: string; phone: string }> }>('staff', 'POST', '/staff/number', { kind, id }),
     file: (key: string) => call<{ type: string; data: string }>('staff', 'POST', '/staff/file', { key })
   };
 }
@@ -40,7 +44,7 @@ export const MENU: Array<{ href: string; label: string; roles?: StaffRole[] }> =
   { href: '/staff/todos', label: 'To do' },
   { href: '/staff/live', label: 'Live' },
   { href: '/staff/unanswered', label: 'Unanswered', roles: ['admin', 'sales', 'dispatch'] },
-  { href: '/staff/messages', label: 'Messages', roles: ['admin', 'sales', 'dispatch'] },
+  { href: '/staff/inbox', label: 'Inbox', roles: ['admin', 'sales', 'dispatch', 'finance'] },
   { href: '/staff/chat', label: 'Live chat', roles: ['admin', 'sales', 'dispatch'] },
   { href: '/staff/search', label: 'Search', roles: ['admin', 'sales', 'dispatch', 'finance'] },
   { href: '/staff/leads', label: 'Leads', roles: ['admin', 'sales'] },
@@ -58,6 +62,9 @@ export const MENU: Array<{ href: string; label: string; roles?: StaffRole[] }> =
   { href: '/staff/incidents', label: 'Problems', roles: ['admin', 'dispatch'] },
   { href: '/staff/kpis', label: 'Numbers', roles: ['admin', 'finance', 'sales'] },
   { href: '/staff/payments', label: 'Payments', roles: ['admin', 'finance'] },
+  { href: '/staff/invoices', label: 'Invoices to anyone', roles: ['admin', 'finance'] },
+  { href: '/staff/statements', label: 'Company statements', roles: ['admin', 'finance'] },
+  { href: '/staff/expenses', label: 'Expenses' },
   { href: '/staff/tips', label: 'Tips' },
   { href: '/staff/payouts', label: 'Payouts', roles: ['admin', 'finance'] },
   { href: '/staff/accounting', label: 'Accounting', roles: ['admin', 'finance'] },
@@ -76,6 +83,7 @@ export const MENU: Array<{ href: string; label: string; roles?: StaffRole[] }> =
   { href: '/admin', label: 'Jobs and money', roles: ['admin'] },
   { href: '/staff/promos', label: 'Promo codes', roles: ['admin'] },
   { href: '/staff/referrals', label: 'Referral partners', roles: ['admin', 'sales', 'finance'] },
+  { href: '/staff/crew-leads', label: 'Crew companies to call', roles: ['admin', 'sales', 'dispatch'] },
   { href: '/staff/gift-cards', label: 'Gift cards', roles: ['admin', 'sales', 'finance'] }
 ];
 export const menuFor = (role: StaffRole | null) => MENU.filter((m) => !m.roles || (role !== null && m.roles.includes(role)));

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Linking, View } from 'react-native';
 import { Button, Card, Note, P } from '@almash/kit/native-app/ui';
 import { Empty } from '../../ui/rows';
-import { phoneText } from '../../ui/phone';
+import { PhoneNumber } from './PhoneNumber';
 import { space } from '@almash/kit/native-app/theme';
 import { can, dollars, longDay } from '../../api/staff';
 import { MultiPhoto } from '@almash/kit/native-app/upload-parts';
@@ -18,6 +18,7 @@ import { ANYWAY, FixPayment, METHODS, NoTransfer, whichInvoice, type FixPay } fr
 import { DataChecks, type Issue } from './DataCheckPopup';
 import { shortDay, slot } from '../../ui/month';
 import { Ready } from '../../ui/ready';
+import { BOOK_ANYWAY, STEP_WORDS, stepChoices, type Step } from '../../api/steps';
 import type { ReadyLine } from '@almash/kit/ready/model';
 
 // The site's /staff/jobs/[id]: one job for Dispatch, Finance and Sales. Booking and schedule, the subcontractor side,
@@ -28,18 +29,19 @@ interface Ev { id: string; kind: string; key: string | null; note: string | null
 interface Job {
   rewards: RewardStatus | null;
   id: string; job_number: string; status: string; service: string; address: { line1?: string; city?: string; postal?: string } | null; date: string | null; preferred_date: string | null; notes: string | null;
-  cancelled_by: string | null; cancel_reason: string | null; alt_contact: { name: string; phone: string | null } | null; start: string | null; end: string | null; fleet_id: string | null; site: boolean; crews: Array<{ id: string; name: string }>; client: { name: string | null; email: string; phone: string | null } | null; crew: string | null;
+  cancelled_by: string | null; cancel_reason: string | null; alt_contact: { name: string; phone: string | null } | null; start: string | null; end: string | null; fleet_id: string | null; site: boolean; crews: Array<{ id: string; name: string }>; client: { person: string | null; name: string | null; email: string; phone: string | null } | null; crew: string | null;
   quote: { id: string; number: string; signed_at: string | null; deposit_cents: number; deposit_paid_at: string | null; booked_by: string | null; book_reason: string | null } | null;
   lines: Array<{ label: string; quantity: number; total_cents: number }>;
   changes: Array<{ id: string; kind: string; new_date: string | null; hours: number | null; note: string | null; status: string; answer: string | null; created_at: string }>;
   proposals?: Array<{ id: string; new_date: string; note: string | null; status: string; answer: string | null; ends_at: string; created_at: string }>;
   todos: Array<{ id: string; title: string; done_at: string | null }>;
-  money: { total_cents: number; paid_cents: number; balance_cents: number; payments: Pay[]; charges: Array<{ id: string; kind: string; label: string; amount_cents: number; tax_cents: number; invoiced: boolean; emailed: boolean; evidence_status: string; override_reason: string | null;
+  money: { total_cents: number; paid_cents: number; balance_cents: number; on_invoice?: { id: string; number: string; status: string } | null; payments: Pay[]; charges: Array<{ id: string; kind: string; label: string; amount_cents: number; tax_cents: number; invoiced: boolean; emailed: boolean; evidence_status: string; override_reason: string | null;
       evidence: { photos: number; photos_needed: number; how: string; missing: string[]; items: Ev[] } | null }>;
     invoices: Array<{ id: string; number: string; amount_cents: number; status: string; due_date: string | null; token: string }>; refunds: Array<{ id: string; amount_cents: number; reason: string; status: string; asked_by: string; error: string | null }> };
   cancel: { fee_cents: number; refund_cents: number; paid_cents: number }; refund_limit_cents: number; manual_limit_cents: number | null;
   to_invoice_cents: number; hand_back_cents: number; over_cents?: number; kept?: Array<{ id: string; cents: number; left_cents: number; note: string; at: string; changed_why: string | null }>; not_emailed: boolean; history: Array<{ summary: string; at: string }>;
   weather: { why: string; summary: string | null; next: string | null } | null;
+  booked_anyway?: { reason: string; by: string | null } | null; steps?: Step[] | null; file_hold?: { id: string; reason: string; by: string | null; at: string } | null;
   ready: ReadyLine[] | null; clash: string | null; free: Array<{ id: string; name: string; why: string | null; next: { date: string; start: string } | null }> | null;
   notes_crew: Array<{ body: string; at: string; by: string | null; crew: boolean }>; clock: Array<{ in: string; out: string | null; minutes: number | null; at_in: boolean; at_out: boolean }>;
   series: { id: string; number: string; every_weeks: number; next_on: string; until_on: string | null; status: string } | null;
@@ -50,7 +52,7 @@ interface Job {
 }
 interface Subs {
   default_payout_cents: number; net_cents: number; margin_pct: number; payout_cents: number | null;
-  matching: Array<{ id: string; name: string; rating: number | null; review_count: number | null; open_flags: number }>;
+  matching: Array<{ id: string; name: string; payout_cents?: number; rating: number | null; review_count: number | null; open_flags: number }>;
   offers: Array<{ id: string; company: string; mode: string; status: string; payout_cents: number; expires_at: string; reason: string | null; created_at: string }>;
   issues: Array<{ id: string; company: string; kind: string; body: string; status: string; answer: string | null; created_at: string }>;
   photos: Array<{ kind: string; key: string }>; rating: { stars: number; note: string | null } | null; client_rating: { stars: number; note: string | null } | null;
@@ -70,9 +72,9 @@ function JobSubs({ job, dispatch, reload }: { job: Job; dispatch: boolean; reloa
       {job.site ? <P quiet>Booked on the company's own partner site: the job is theirs. CleanGuys keeps the platform fee from the payout.</P> : null}
       {offerable && dispatch ? <>
         <P quiet>{`Price before tax ${dollars(s.net_cents)}. Standard payout ${dollars(s.default_payout_cents)} (CleanGuys keeps ${s.margin_pct} percent). ${s.matching.length} active compan${s.matching.length === 1 ? 'y does' : 'ies do'} this service in this area.`}</P>
-        <ActForm name="offerJob" label="Offer to every matching company" hidden={{ job_id: job.id, mode: 'first_come' }} onDone={done} fields={[{ k: 'payout', label: 'Payout ($, empty for the standard)', type: 'money' }]} />
+        <ActForm name="offerJob" label="Offer to every matching company" hidden={{ job_id: job.id, mode: 'first_come' }} onDone={done} fields={[{ k: 'payout', label: 'Payout ($, empty for its own pay terms)', type: 'money' }]} />
         <ActForm name="offerJob" label="Offer to this company only" kind="quiet" hidden={{ job_id: job.id, mode: 'assigned' }} onDone={done} fields={[
-          { k: 'fleet_id', label: 'Company', type: 'select', need: 'the company', options: [['', 'Choose a company'], ...s.matching.map((m) => [m.id, `${m.name}${m.rating ? `, ${Number(m.rating).toFixed(1)} of 5` : ''}${m.open_flags ? `, ${m.open_flags} flags` : ''}`] as const)] },
+          { k: 'fleet_id', label: 'Company', type: 'select', need: 'the company', options: [['', 'Choose a company'], ...s.matching.map((m) => [m.id, `${m.name}${m.payout_cents ? `, ${dollars(m.payout_cents)}` : ''}${m.rating ? `, ${Number(m.rating).toFixed(1)} of 5` : ''}${m.open_flags ? `, ${m.open_flags} flags` : ''}`] as const)] },
           { k: 'payout', label: 'Payout ($)', type: 'money' }]} />
       </> : null}
       {s.offers.length ? <><P>Offers</P>{s.offers.map((o) => <P key={o.id} quiet>{[o.company, o.mode === 'assigned' ? 'assigned' : 'first come', dollars(o.payout_cents), o.status.replace(/_/g, ' '), o.status === 'open' ? `until ${when(o.expires_at)}` : null, o.reason].filter(Boolean).join(' · ')}</P>)}</> : null}
@@ -160,20 +162,21 @@ export function StaffJob({ params }: ScreenProps) {
         {where ? <Button kind="quiet" title="Open in maps" onPress={() => Linking.openURL(`https://maps.google.com/?q=${encodeURIComponent(where)}`)} /> : null}
         {j.weather ? <Flag title="Weather on the day">
           <P>{`${upper(j.weather.why)}.${j.weather.summary ? ` ${j.weather.summary}` : ''}`}</P>
-          {ok('dispatch') ? j.weather.next ? day === j.weather.next ? <P>{`${shortDay(day)} is in the form below. Save it to move the job.`}</P> : <Button kind="quiet" title={`Offer another day: ${shortDay(j.weather.next)}`} onPress={() => setDay(j.weather!.next!)} /> : <P>No fine day with this crew free in the forecast yet.</P> : null}
+          {ok('dispatch') ? j.weather.next ? day === j.weather.next ? <P>{`${shortDay(day)} is in the form below. Save it to move the job.`}</P> : <Button kind="quiet" title={`Offer another day: ${shortDay(j.weather.next)}`} onPress={() => setDay(j.weather!.next!)} /> : <P>No fine day with this crew available in the forecast yet.</P> : null}
           <WeatherSource />
         </Flag> : null}
         {['requested', 'quote_accepted', 'scheduled', 'assigned'].includes(j.status) && ok('dispatch') ? <>
           <ActForm key={day} name="scheduleJob" guide="job-schedule" label={j.date ? 'Save the new schedule' : 'Schedule the job'} hidden={{ job_id: j.id }} freeTimes={{ id: j.id }} onDone={done} fields={[
             { k: 'fleet_id', label: 'Crew', type: 'select', init: j.fleet_id ?? '', options: [['', 'Choose a crew'], ...j.crews.map((c) => [c.id, c.name] as const)] },
             { k: 'date', label: 'Date', type: 'date', init: day || (j.date ?? j.preferred_date ?? '') }, { k: 'start', label: 'Arrives from', type: 'time', init: j.start?.slice(0, 5) ?? '' },
-            { k: 'end', label: 'Until', type: 'time', init: j.end?.slice(0, 5) ?? '' }, { k: 'force', label: 'Book anyway', type: 'switch' }, { k: 'tell', label: 'Tell the client by email', type: 'switch', init: true }]} />
-          <P quiet>The client is emailed the crew and the window, gets a reminder the evening before, and the To-do closes itself. A crew that is not free is refused unless you tick Book anyway; a clash alerts Dispatch.</P>
+            { k: 'end', label: 'Until', type: 'time', init: j.end?.slice(0, 5) ?? '' }, ...BOOK_ANYWAY, { k: 'tell', label: 'Tell the client by email', type: 'switch', init: true }]} />
+          <P quiet>The client is emailed the crew and the window, and gets a reminder the evening before. A crew that is not available is refused unless you turn on Book anyway and write why.</P>
         </> : null}
         {j.clash ? <Note kind="bad">Calendar clash: {j.clash}</Note> : null}
+        {j.booked_anyway ? <P>{`Booked anyway${j.booked_anyway.by ? ` by ${j.booked_anyway.by}` : ''}: ${j.booked_anyway.reason}`}</P> : null}
         {j.free?.length && ok('dispatch', 'sales') ? <>
-          <Button kind="quiet" title={`Who is free (${j.free.filter((c) => !c.why).length} of ${j.free.length} free)`} onPress={() => setShowFree(!showFree)} />
-          {showFree ? j.free.map((c) => <P key={c.id}>{`${c.name}: ${c.why ? `${c.why}${c.next ? `; next free ${longDay(c.next.date)} at ${slot(c.next.start)}` : ''}` : 'free'}`}</P>) : null}
+          <Button kind="quiet" title={`Who is available (${j.free.filter((c) => !c.why).length} of ${j.free.length} available)`} onPress={() => setShowFree(!showFree)} />
+          {showFree ? j.free.map((c) => <P key={c.id}>{`${c.name}: ${c.why ? `${c.why}${c.next ? `; next available ${longDay(c.next.date)} at ${slot(c.next.start)}` : ''}` : 'available'}`}</P>) : null}
         </> : null}
         {j.cancel_reason ? <P>Cancelled by {j.cancelled_by}: {j.cancel_reason}</P> : null}
         {j.lines.map((l, i) => <P key={i}>{`${l.label} · ${dollars(l.total_cents)}`}</P>)}
@@ -193,7 +196,7 @@ export function StaffJob({ params }: ScreenProps) {
             <P>{`${c.kind === 'reschedule' ? `New date: ${longDay(c.new_date)}` : `${c.hours} added hours`} · ${when(c.created_at)}`}</P><Pill value={c.status} />
             {c.note ? <P quiet>{c.note}</P> : null}{c.answer ? <P quiet>Answer: {c.answer}</P> : null}
             {c.status === 'waiting' && ok('dispatch') ? <ActForm name="answerChange" label="Send the answer" hidden={{ id: c.id, job_id: j.id }} onDone={done} fields={[
-              { k: 'answer', label: 'Answer', type: 'select', options: [['approve', 'Approve'], ['decline', 'Decline']] }, { k: 'note', label: 'Note for the client (needed to decline)', max: 500 }]} /> : null}
+              { k: 'answer', label: 'Answer', type: 'select', options: [['approve', 'Approve'], ['decline', 'Decline']] }, { k: 'note', label: 'Note for the client (needed to decline)', max: 500 }, ...(c.kind === 'reschedule' ? BOOK_ANYWAY : [])]} /> : null}
           </View>))}
       </Section>
       <Section title="Money" i={2}>
@@ -203,7 +206,7 @@ export function StaffJob({ params }: ScreenProps) {
         {j.money.payments.length ? j.money.payments.map((p) => <P key={p.id} quiet>{[when(p.created_at), dollars(p.amount_cents), p.kind === 'manual' ? p.method : p.card ?? 'card', p.status.replace(/_/g, ' '), p.refunded_cents ? `refunded ${dollars(p.refunded_cents)}` : null, p.error, p.reference, p.from_bank ? 'from its bank email' : null].filter(Boolean).join(' · ')}</P>) : <Empty title="No payment yet." />}
         {ok('finance') ? <FixPayment job={j.id} payments={j.money.payments.filter((p) => p.can_fix)} onDone={done} /> : null}
         <P>Invoices</P>
-        {j.money.invoices.length ? j.money.invoices.map((i) => <P key={i.id} quiet>{[i.number, dollars(i.amount_cents), i.status.replace(/_/g, ' '), i.due_date ? `due ${shortDay(i.due_date)}` : null].filter(Boolean).join(' · ')}</P>) : <Empty title="No invoice yet." />}
+        {j.money.invoices.length ? j.money.invoices.map((i) => <P key={i.id} quiet>{[i.number, dollars(i.amount_cents), i.status.replace(/_/g, ' '), i.due_date ? `due ${shortDay(i.due_date)}` : null].filter(Boolean).join(' · ')}</P>) : j.money.on_invoice ? <Go title={`On the monthly invoice ${j.money.on_invoice.number}`} status={j.money.on_invoice.status} onPress={() => go('StaffInvoices', { on: j.money.on_invoice!.id })} /> : <Empty title="No invoice yet." />}
         {j.money.charges.length ? <><P>Price changes</P>{j.money.charges.map((c) => <P key={c.id} quiet>{`${c.label} · ${c.amount_cents < 0 ? `minus ${dollars(-c.amount_cents)} and ${dollars(-c.tax_cents)} HST` : `${dollars(c.amount_cents)} plus ${dollars(c.tax_cents)} HST`}${c.invoiced ? ' · invoiced' : ''}${c.emailed ? '' : ' · not emailed'}${c.evidence_status === 'needs_evidence' ? ' · blocked: waiting for evidence' : c.evidence_status === 'overridden' ? ' · evidence overridden by an Admin' : ''}`}</P>)}</> : null}
         {j.money.refunds.length ? <><P>Refunds</P>{j.money.refunds.map((x) => <P key={x.id} quiet>{[dollars(x.amount_cents), x.reason, x.asked_by, x.status.replace(/_/g, ' '), x.error].filter(Boolean).join(' · ')}</P>)}</> : null}
         {j.hand_back_cents > 0 && ok('finance') ? <><P>{`Too much was paid, or the price went down after a payment by hand. Send ${dollars(j.hand_back_cents)} back by e-Transfer or cash, then record it here.`}</P><ActForm name="gaveBack" label={`I gave back ${dollars(j.hand_back_cents)}`} hidden={{ job_id: j.id, amount: (j.hand_back_cents / 100).toFixed(2) }} onDone={done} /></> : null}
@@ -230,12 +233,23 @@ export function StaffJob({ params }: ScreenProps) {
       <Section title="Client" i={3}>
         {j.client ? <><P>{j.client.name ?? 'No name'}</P>
           <Button kind="quiet" title={j.client.email} onPress={() => Linking.openURL(`mailto:${j.client!.email}`)} />
-          {j.client.phone ? <Button kind="quiet" title={phoneText(j.client.phone)} onPress={() => Linking.openURL(`tel:${j.client!.phone}`)} /> : <P quiet>No phone</P>}{j.rewards ? <P>{staffTierLine(j.rewards)}</P> : null}</> : <Empty title="No client record." />}
-        {j.alt_contact ? <P>{`Lets the crew in: ${j.alt_contact.name}${j.alt_contact.phone ? `, ${phoneText(j.alt_contact.phone)}` : ''}`}</P> : null}
+          <PhoneNumber value={j.client.phone} kind="job" id={j.id} none="No phone" />{j.rewards ? <P>{staffTierLine(j.rewards)}</P> : null}
+          {j.client.person ? <><Go title="Open the conversation" onPress={() => go('StaffInbox', { id: j.client!.person! })} /><Go title="Messages and history" onPress={() => go('StaffHistory', { id: j.client!.person! })} /></> : null}</> : <Empty title="No client record." />}
+        {j.alt_contact ? <><P>{`Lets the crew in: ${j.alt_contact.name}`}</P>{j.alt_contact.phone ? <PhoneNumber value={j.alt_contact.phone} kind="job" id={j.id} n={1} /> : null}</> : null}
       </Section>
+      {j.steps ? <Section title="Steps of the day" i={4}>
+        {j.steps.length ? j.steps.map((s) => <View key={s.step}><P>{`${STEP_WORDS[s.step] ?? s.step} · ${when(s.at)}`}</P>{s.by ? <P quiet>{`Put right by ${s.by}: ${s.reason}`}</P> : null}</View>) : <P quiet>The crew has not started yet.</P>}
+        {ok('dispatch') && !['invoiced', 'paid', 'cancelled'].includes(j.status) ? <>
+          <ActForm key={j.status} name="fixStep" label="Put a step right" kind="quiet" hidden={{ job_id: j.id }} onDone={done} fields={[
+            { k: 'to', label: 'What to change', type: 'select', init: '', need: 'what to change', options: [['', 'Choose'], ...stepChoices(j.status, j.steps)] },
+            { k: 'date', label: 'Day it happened (empty: now)', type: 'date' }, { k: 'time', label: 'Time it happened', type: 'time' },
+            { k: 'reason', label: 'Why', max: 300, need: 'why' }, { k: 'tell', label: 'Tell the crew, and the client when it is news', type: 'switch' }]} />
+          <P quiet>Nobody is told unless you turn it on. Taking back done also takes back a crew payout that nobody approved yet; once it is approved, the job stays done.</P></> : null}
+      </Section> : null}
       <Section title="Repeat visits" i={4}>
         {j.series ? <>
           <P>{`${j.series.number}: every ${j.series.every_weeks === 1 ? 'week' : `${j.series.every_weeks} weeks`}, next ${longDay(j.series.next_on)}${j.series.until_on ? `, until ${longDay(j.series.until_on)}` : ''}`}</P><Pill value={j.series.status} />
+          {ok('finance') ? <Go title="Billing of these visits" onPress={() => go('StaffInvoices', { view: 'repeat', on: j.series!.id })} /> : null}
           {ok('dispatch') && j.series.status !== 'ended' ? <>
             {j.series.status === 'active' ? <ActForm name="setSeries" label="Pause" kind="quiet" hidden={{ id: j.series.id, status: 'paused', job_id: j.id }} onDone={done} /> : <ActForm name="setSeries" label="Resume" kind="quiet" hidden={{ id: j.series.id, status: 'active', job_id: j.id }} onDone={done} />}
             <ActForm name="setSeries" label="End the repeat" kind="quiet" hidden={{ id: j.series.id, status: 'ended', job_id: j.id }} onDone={done} />
@@ -254,6 +268,10 @@ export function StaffJob({ params }: ScreenProps) {
         {j.notes_crew.map((x, i) => <View key={i}><P quiet>{`${x.by ?? (x.crew ? 'Crew' : 'Dispatch')} · ${when(x.at)}`}</P><P>{x.body}</P></View>)}
         {ok('dispatch') ? <ActForm name="addJobNote" label="Add the note" kind="quiet" hidden={{ job_id: j.id }} onDone={done} fields={[{ k: 'body', label: 'Note for the crew', type: 'area', max: 2000, need: 'the note' }]} /> : null}
       </Section>
+      {ok('dispatch', 'finance') ? <Section title="Keep the files" i={7}>
+        {j.file_hold ? <P>{`On hold: nothing of this job is deleted. ${j.file_hold.reason} · ${j.file_hold.by ?? 'Staff'} · ${when(j.file_hold.at)}. An Admin ends it on Files kept.`}</P>
+          : <ActForm name="holdFiles" label="Put a hold on the files" kind="quiet" hidden={{ job_id: j.id }} onDone={done} fields={[{ k: 'reason', label: 'Why (a lawyer, an insurer, a case you expect)', max: 300, need: 'why' }]} />}
+      </Section> : null}
       <Section title="To do" i={7}>{j.todos.length ? j.todos.map((t) => <P key={t.id}>{t.done_at ? 'Done: ' : ''}{t.title}</P>) : <Empty title="Nothing open." />}</Section>
       {j.status !== 'cancelled' && ok('dispatch', 'finance') ? (
         <Section title="Fees and their evidence" i={8}>

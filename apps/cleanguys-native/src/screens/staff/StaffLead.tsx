@@ -1,7 +1,8 @@
 import { Linking, View } from 'react-native';
 import { Button, Card, Note, P } from '@almash/kit/native-app/ui';
 import { Empty } from '../../ui/rows';
-import { phoneText } from '../../ui/phone';
+import { covered } from '../../ui/phone';
+import { PhoneNumber } from './PhoneNumber';
 import { space } from '@almash/kit/native-app/theme';
 import { dollars } from '../../api/staff';
 import { staffTierLine, type RewardStatus } from '../../api/rewards';
@@ -9,13 +10,15 @@ import type { ScreenProps } from '../../slice';
 import { useGo } from '../../nav';
 import { RequestBits, type RequestInfo } from './RequestBits';
 import { ActForm, Facts, Go, Page, Pill, Section, staff, useMe, useRead, when } from './parts';
+import { CallCard, type CallsOf } from './StaffCalls';
 import { useState } from 'react';
 import { CALL_TAPS, nextLine } from '@almash/kit/leads';
 
 // The site's /staff/leads/[id]: one lead. Take it, call it on the shared line, move its status, build the quote from
 // its request, note it, merge a repeat, or send a contractor the subcontractor application.
 interface Detail {
-  rewards: RewardStatus | null; hot?: string | null; follow_up_at?: string | null; quote_services?: Array<{ slug: string; name: string }> | null;
+  meeting?: CallsOf;
+  rewards: RewardStatus | null; text_follow?: string | null; hot?: string | null; follow_up_at?: string | null; quote_services?: Array<{ slug: string; name: string }> | null;
   id: string; created_at: string; status: string; form: string; name: string | null; email: string | null; phone: string | null; city: string | null; postal: string | null; service: string | null;
   source_detail: string | null; search_terms: string | null; landing: string | null; campaign: string | null; referred_by: string | null; merged_into: string | null;
   duplicate_of: { id: string; name: string | null; created_at: string; status: string } | null; repeats: Array<{ id: string; created_at: string; form: string }>;
@@ -25,6 +28,8 @@ interface Detail {
   todos: Array<{ id: string; title: string; due_at: string | null; done_at: string | null }>;
   history: Array<{ from: string | null; to: string; at: string; by: string | null }>;
   visits: Array<{ at: string; kind: string; path: string }>;
+  opens_at?: string | null; claim_until?: string | null; waves?: Array<{ name: string; wave: number; opens_at: string }> | null; answering?: string | null;
+  call_left?: 'take' | 'call' | null; call_skipped?: { why: string; by: string | null; at: string } | null;
 }
 const NEXT: Record<string, string[]> = { new: ['contacted', 'qualified', 'quoted', 'lost', 'spam'], contacted: ['qualified', 'quoted', 'won', 'lost'], qualified: ['quoted', 'won', 'lost'], quoted: ['won', 'lost'], lost: ['contacted'], spam: ['new'], won: [] };
 
@@ -37,7 +42,7 @@ export function StaffLead({ params }: ScreenProps) {
   const done = () => r.reload();
   async function call() {
     setCalling(true); setCallErr(null);
-    const a = await staff.callLead(l!.id); setCalling(false);
+    const a = await staff.call('lead', l!.id); setCalling(false);
     if (a.ok) Linking.openURL(a.data.url); else setCallErr(a.error);
   }
   return (
@@ -52,22 +57,32 @@ export function StaffLead({ params }: ScreenProps) {
         </Card>) : null}
       {l.repeats?.length ? <><P>This person wrote again:</P>{l.repeats.map((x, i) => <Go key={x.id} title={`repeat ${i + 1}, ${when(x.created_at)}`} onPress={() => go('StaffLead', { id: x.id })} />)}</> : null}
       <Section title="Next step" right={<Pill value={l.status} />} i={0}>
-        {l.owner_id ? <P quiet>Owner: {l.owner_name}</P> : <ActForm name="claimLead" label="Take this lead" hidden={{ id: l.id }} onDone={done} />}
-        {l.phone && l.owner_id ? <><Button title="Call on the shared line" busy={calling} onPress={call} />{callErr ? <Note kind="bad">{callErr}</Note> : null}</> : null}
+        {l.answering ? <Note kind="warn">{`${l.answering} is answering this person now.`}</Note> : null}
+        {l.owner_id ? <P quiet>Owner: {l.owner_name}</P> : l.opens_at ? <P>{`It is with other people first. It is open to you ${when(l.opens_at)}.`}</P> : <ActForm name="claimLead" label="Take this lead" hidden={{ id: l.id }} onDone={done} />}
+        {l.owner_id && l.claim_until ? <P>{`${l.owner_id === me?.id ? 'Yours' : 'Theirs'} until ${when(l.claim_until)}. A call, an email, a quote or a note keeps it.`}</P> : null}
+        {l.owner_id && open && (l.owner_id === me?.id || me?.role === 'admin') ? <ActForm name="releaseLead" label="Give it back" kind="quiet" hidden={{ id: l.id }} onDone={done} /> : null}
+        {l.waves?.length ? <P quiet>{`Turns: ${l.waves.map((w) => `${w.name} ${when(w.opens_at)}`).join(', ')}`}</P> : null}
+        {l.call_left && !l.opens_at ? <Card><Note kind="warn">{`${l.call_left === 'take' ? 'Take this lead and call first.' : 'Call first.'} Save what came of the call. Then you can email them or send a quote.`}</Note>
+          {l.call_left === 'call' ? <ActForm name="skipLeadCall" label="Write without a call" kind="quiet" hidden={{ id: l.id }} onDone={done} fields={[{ k: 'why', label: 'Why (only staff read it)', max: 300, need: 'the reason' }]} /> : null}</Card> : null}
+        {l.call_skipped ? <P quiet>{`Written to without a call. ${l.call_skipped.by ?? 'Staff'}, ${when(l.call_skipped.at)}: ${l.call_skipped.why}`}</P> : null}
+        {l.phone && !covered(l.phone) && l.owner_id ? <><Button title="Call on the shared line" busy={calling} onPress={call} />{callErr ? <Note kind="bad">{callErr}</Note> : null}</> : null}
+        {l.text_follow ? <P quiet>{l.text_follow}</P> : null}
         {again ? <P>{`${again}.`}</P> : null}
         {l.phone && open && (me?.role === 'sales' || me?.role === 'admin') ? <><P quiet>How did the call go?</P>{CALL_TAPS.map((t) => <ActForm key={t.key} name="callResult" label={`${t.label}: ${t.next.charAt(0).toLowerCase()}${t.next.slice(1)}`} kind="quiet" hidden={{ id: l.id, tap: t.key }} onDone={done} />)}</> : null}
         {next.length ? <ActForm name="setLeadStatus" label="Save status" hidden={{ id: l.id }} onDone={done} fields={[
           { k: 'status', label: 'Move to', type: 'select', options: next.map((s) => [s, s] as const) }, { k: 'next_step', label: 'Next step (optional)', max: 200, init: l.next_step ?? '' }]} />
           : <P quiet>This lead is closed as {l.status}.</P>}
       </Section>
+      {me?.role === 'sales' || me?.role === 'admin' ? <CallCard m={l.meeting} hidden={{ lead_id: l.id }} first={(l.name ?? '').split(' ')[0] ?? ''} done={done} i={1} /> : null}
       <Section title="Contact" i={1}>
         <Facts rows={[
-          ['Phone', l.phone ? <Button kind="quiet" title={phoneText(l.phone)} onPress={() => Linking.openURL(`tel:${l.phone}`)} /> : 'Not given'],
-          ['Email', l.email ? <Button kind="quiet" title={l.email} onPress={() => Linking.openURL(`mailto:${l.email}`)} /> : 'Not given'],
+          ['Phone', <PhoneNumber key="p" value={l.phone} kind="lead" id={l.id} />],
+          ['Email', l.email ? <Button kind="quiet" title={l.email} onPress={() => go('StaffInbox', { id: `lead:${l.id}` })} /> : 'Not given'],
           ['City', [l.city, l.postal].filter(Boolean).join(', ') || 'Not given'],
           ['Service area', l.in_service_area === true ? 'Inside' : l.in_service_area === false ? 'Outside the service area' : 'Not known yet'], ...(l.rewards ? [['Rewards', staffTierLine(l.rewards)] as [string, string]] : [])]} />
         {!l.email && (me?.role === 'sales' || me?.role === 'admin') ? <ActForm name="addLeadEmail" label="Save email address" kind="quiet" hidden={{ id: l.id }} onDone={done} fields={[{ k: 'email', label: 'Their email address', type: 'email', max: 254, need: 'their email address' }]} /> : null}
         {l.message ? <Card><P>{l.message}</P></Card> : null}
+        <Button kind="quiet" title="Open the conversation" onPress={() => go('StaffInbox', { id: `lead:${l.id}` })} />
       </Section>
       {l.quote_services && (me?.role === 'sales' || me?.role === 'admin') ? (
         <Section title="Make a quote" i={2}>

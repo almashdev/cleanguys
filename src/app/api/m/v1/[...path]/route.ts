@@ -6,11 +6,12 @@ import { captureForm } from '@/server/capture';
 import { rateHit, rateKey, rateKeyOf } from '@/server/request';
 import { newToken, tokenHash } from '@/server/sub';
 import { uploadKey } from '@almash/kit/uploads/server';
+import { LOOKING, viewOf } from '@/server/view-as';
 import { once, ownerOf, uploadCompany } from '@/server/uploads';
 import { services } from '@/lib/services';
 import { facts } from '@/server/facts';
 import {
-  MOBILE_API_VERSION, MOBILE_MIN_BUILD, bearerToken, matchRoute, readBooking, readClock, readCrewEmail, readCrewStatus, readLinkToken, readOfferAnswer, readPush, readRefresh, readSignIn,
+  MOBILE_API_VERSION, MOBILE_MIN_BUILD, bearerToken, viewToken, matchRoute, readBooking, readClock, readCrewEmail, readCrewStatus, readLinkToken, readOfferAnswer, readPush, readRefresh, readSignIn,
   type MobileRoute
 } from '@/features/mobile/contract';
 import { done, fail, readBody, readForm } from '@/features/mobile/respond';
@@ -40,7 +41,17 @@ async function handle(req: Request, path: string[]): Promise<Response> {
   if (route.path !== '/meta' && Number.isFinite(build) && build > 0 && build < MOBILE_MIN_BUILD) return fail('Update CleanGuys to keep going.', 'update_app', 426);
   const auth = req.headers.get('authorization');
   let email: string | null = null; let session: string | null = null;
-  if (route.auth === 'client') {
+  const look = viewToken(auth);
+  if (look) {
+    // an Admin looks at an account: the pages of that person, to read. The database refuses every write as well
+    if (req.method !== 'GET') return fail(LOOKING, 'refused', 403);
+    const v = await viewOf(look).catch(() => undefined);
+    if (v === undefined) return fail('Not available right now. Try again in a minute.', 'refused', 503);
+    if (!v) return fail('Your look at this account has ended. Open it again from the client or the company.', 'auth', 401);
+    if (route.auth === 'client' && v.kind === 'client') email = v.who;
+    else if (route.auth === 'crew' && v.kind === 'crew') session = v.who;
+    else if (route.auth !== 'public') return fail('This page is not part of the account you are looking at.', 'refused', 403);
+  } else if (route.auth === 'client') {
     const t = bearerToken(auth, 'client');
     email = t ? await clientOf(t) : null;
     if (!email) return fail('Sign in again to continue.', 'auth', 401);

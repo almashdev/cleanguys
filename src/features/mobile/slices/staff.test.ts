@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 // Staff in the app: the token, the hub check, the door and the allow-lists. Every refusal path is here.
 const db = vi.hoisted(() => ({ server: vi.fn(), door: vi.fn() }));
 const hub = vi.hoisted(() => ({ post: vi.fn(), ask: vi.fn() }));
-const lim = vi.hoisted(() => ({ hit: vi.fn(async () => true), store: vi.fn() }));
+const lim = vi.hoisted(() => ({ hit: vi.fn(async () => true), store: vi.fn(), drop: vi.fn(async () => undefined) }));
 const used = vi.hoisted(() => new Set<string>());
 vi.mock('@/server/request', () => ({ rateHit: lim.hit, rateKeyOf: async (w: string) => `k:${w}` }));
 vi.mock('@/lib/db', () => ({ server: db.server, door: db.door }));
@@ -11,7 +11,7 @@ vi.mock('@/lib/env', () => ({ env: { slug: 'cleanguys', hubIssuer: 'https://hub.
 vi.mock('@/server/session', () => ({ hubData: hub.post, hubAsk: hub.ask, ROLES: ['admin', 'sales', 'dispatch', 'finance'], ROLE_MAP: { admin: 'admin', sales: 'sales' } }));
 vi.mock('@/server/sub', () => ({ newToken: () => 'T'.repeat(43), tokenHash: (t: string) => `h:${t}`, storeFile: lim.store }));
 vi.mock('@/integrations/payments', () => ({ payments: () => ({ adapter: { refund: vi.fn() } }) }));
-vi.mock('@/integrations/esign', () => ({ documents: () => ({ get: vi.fn() }) }));
+vi.mock('@/integrations/esign', () => ({ documents: () => ({ get: vi.fn(), delete: lim.drop }) }));
 vi.mock('@/features/staff/ledger', () => ({ VIEWS: { tb: 'Trial balance', gl: 'General ledger' }, ledgerTables: () => [], ledgerCsv: () => '' }));
 
 import { ACTS, mobileModule as mod, openFlow, readParams, sealFlow, staffDoor, staffSession, READS } from './staff';
@@ -31,7 +31,7 @@ const signedIn = (o: Record<string, unknown> = {}) => db.server.mockImplementati
   if (name === 'sso_jti_remember') return { fresh: used.has(p.jti!) ? false : (used.add(p.jti!), true) };
   return row(o);
 });
-beforeEach(() => { db.server.mockReset(); db.door.mockReset(); hub.post.mockReset(); hub.ask.mockReset(); lim.hit.mockReset(); lim.hit.mockResolvedValue(true); lim.store.mockReset(); used.clear(); });
+beforeEach(() => { db.server.mockReset(); db.door.mockReset(); hub.post.mockReset(); hub.ask.mockReset(); lim.hit.mockReset(); lim.hit.mockResolvedValue(true); lim.store.mockReset(); lim.drop.mockClear(); used.clear(); });
 
 describe('staffSession', () => {
   it('has no one without a well formed bearer token, and never asks the database then', async () => {
@@ -204,6 +204,26 @@ describe('reads and actions', () => {
     expect((await call('/staff/act', { name: 'voidGift', params: { id: TOKEN, number: 'GC-7' } })).status).toBe(404);
     expect(db.door).not.toHaveBeenCalledWith(expect.anything(), 'staff_do', expect.anything(), expect.anything());
   });
+  it('a finder\'s payout is approved by its amount, and only while it waits', async () => {
+    signedIn({ role: 'admin' }); const id = '0b9c1f7e-6f5f-4c52-8d2f-5d9f0b7a1c11';
+    db.door.mockResolvedValue({ one: { name: 'Fay Finder', payouts: [{ id: 'y1', cents: 10000, status: 'held' }, { id: 'y2', cents: 5000, status: 'sent' }] } });
+    const go = (params: Record<string, unknown>) => call('/staff/act', { name: 'approveFinderPayout', params: { partner: id, ...params } });
+    const c = (await go({ id: 'y1' })).json.data!.confirm as { confirm_id: string };
+    expect(c).toMatchObject({ amount: '100.00', message: 'Approve the payout of $100.00 to Fay Finder?' });
+    expect((await go({ id: 'y2' })).status).toBe(404);
+    expect(db.door).not.toHaveBeenCalledWith(expect.anything(), 'admin_do', expect.anything(), expect.anything());
+    expect((await go({ id: 'y1', confirm: true, confirm_id: c.confirm_id, confirm_amount: '100.00' })).status).toBe(200);
+    expect(db.door).toHaveBeenLastCalledWith(expect.anything(), 'admin_do', 'payout_release', { id: 'y1' });
+  });
+  it('a crew company step passes only what that step needs, and Give it back is the one of the inbox', async () => {
+    signedIn(); db.door.mockResolvedValue({ ok: true });
+    await call('/staff/act', { name: 'crewLeadDo', params: { id: 'c1', do: 'take', why: 'x', fleet_id: 'f' } });
+    expect(db.door).toHaveBeenLastCalledWith(expect.anything(), 'staff_do', 'crew_lead_do', { id: 'c1', do: 'take' });
+    await call('/staff/act', { name: 'crewLeadDo', params: { id: 'c1', do: 'close', why: 'No van' } });
+    expect(db.door).toHaveBeenLastCalledWith(expect.anything(), 'staff_do', 'crew_lead_do', { id: 'c1', do: 'close', why: 'No van' });
+    await call('/staff/act', { name: 'releaseLead', params: { id: 'l1' } });
+    expect(db.door).toHaveBeenLastCalledWith(expect.anything(), 'staff_do', 'inbox_do', { do: 'release', c: 'lead:l1' });
+  });
   it('an e-Transfer and a payment put right confirm the amount the database has, and a wrong amount is never read as taking it back', async () => {
     signedIn({ role: 'finance' });
     db.door.mockResolvedValue({ waiting: [{ id: 'b1', amount_cents: 11300 }], open: [{ item: 'invoice:1', number: 'J-5001' }], money: { payments: [{ id: 'p1', amount_cents: 11300, can_fix: true }, { id: 'p2', amount_cents: 11300, can_fix: false }] }, loose: [{ id: 'p3', amount_cents: 5000, can_fix: true }] });
@@ -218,6 +238,45 @@ describe('reads and actions', () => {
     expect((await ask('fixPayment', { payment_id: 'p3', do: 'gave_back', reason: 'sent it back' })).json.data!.confirm).toMatchObject({ amount: '50.00', message: 'Write down that $50.00 went back to the client? They get an email.' });
     expect((await ask('fixPayment', { job_id: 'j', payment_id: 'p2', do: 'take_back', reason: 'typed twice' })).status).toBe(404);
     expect(db.door).not.toHaveBeenCalledWith(expect.anything(), 'staff_do', expect.anything(), expect.anything());
+  });
+  it('an invoice to anyone is sent only after its total was shown, and the lines go on as typed', async () => {
+    signedIn({ role: 'finance' });
+    db.door.mockImplementation(async (_s: unknown, call: string) => (call === 'staff_read' ? { tax_bp: 1300, invoices: [] } : { number: 'CG-I-1', amount_cents: 22600 }));
+    const params = { request_key: 'k', email: 'client@example.test', title: 'Gutters', lines: [{ label: 'Gutters', quantity: '2', unit: '100', taxed: 'yes' }, { label: '', quantity: '1', unit: '', taxed: 'yes' }] };
+    const c = (await call('/staff/act', { name: 'writeInvoice', params })).json.data!.confirm as { amount: string; confirm_id: string; message: string };
+    expect(c.amount).toBe('226.00'); expect(c.message).toContain('$200.00 and $26.00 HST');
+    expect(db.door).not.toHaveBeenCalledWith(expect.anything(), 'staff_do', expect.anything(), expect.anything());
+    const sent = await call('/staff/act', { name: 'writeInvoice', params: { ...params, confirm: true, confirm_id: c.confirm_id, confirm_amount: c.amount } });
+    expect(sent.json.data!.message).toContain('CG-I-1 of $226.00');
+    expect(db.door).toHaveBeenLastCalledWith(expect.anything(), 'staff_do', 'invoice_write', expect.objectContaining({ request_key: 'k', lines: [{ label: 'Gutters', quantity: '2', unit: '100', taxed: true }] }));
+    expect((await call('/staff/act', { name: 'writeInvoice', params: { ...params, lines: [] } })).status).toBe(400);
+  });
+  it('a payment on an invoice to anyone is found there, and a split asks with the part that moves', async () => {
+    signedIn({ role: 'finance' }); db.door.mockResolvedValue({ invoices: [{ id: 'i1', number: 'CG-I-1', amount_cents: 11300, left_cents: 0, payments: [{ id: 'p1', amount_cents: 11300, can_fix: true }] }] });
+    const ask = (params: Record<string, unknown>) => call('/staff/act', { name: 'fixPayment', params: { invoice_id: 'i1', payment_id: 'p1', reason: 'two jobs', ...params } });
+    expect((await ask({ do: 'split', amount: '40', to: 'CG-J-2' })).json.data!.confirm).toMatchObject({ amount: '40.00', message: 'Move $40.00 of the $113.00 to CG-J-2? Both clients get an email.' });
+    expect((await ask({ do: 'split', amount: '', to: 'CG-J-2' })).status).toBe(400);
+    expect((await ask({ do: 'take_back', invoice_id: 'i2' })).status).toBe(404);
+  });
+  it('a statement that changed since it was read is not approved', async () => {
+    signedIn({ role: 'finance' }); const id = '0b9c1f7e-6f5f-4c52-8d2f-5d9f0b7a1c11';
+    db.door.mockResolvedValue({ statements: [{ id, company: 'Bright Crew', month: '2027-01-01', closing_cents: -500, status: 'draft' }] });
+    expect((await call('/staff/act', { name: 'approveStatement', params: { id, closing_cents: '100' } })).status).toBe(409);
+    expect((await call('/staff/act', { name: 'approveStatement', params: { id, closing_cents: '-500' } })).json.data!.confirm).toMatchObject({ amount: '-5.00', message: 'Approve the January 2027 statement of Bright Crew with minus $5.00 carried forward? The company gets the email.' });
+  });
+  it('a receipt is stored first and taken away when the expense is refused; a key the phone names is never used', async () => {
+    signedIn({ role: 'sales' }); lim.store.mockResolvedValue({ ok: true, key: 'receipts/a.jpg' });
+    db.door.mockResolvedValueOnce({ id: 'e1' });
+    const params = { request_key: 'k', vendor: 'Shop', amount: '5', memo: 'Soap', paid_from: 'me', receipt: 'aGk=', receipt_key: 'sub-docs/other.pdf' };
+    expect((await call('/staff/expense-file', { name: 'sendExpense', params })).json.data!.message).toContain('Sent.');
+    expect(db.door).toHaveBeenCalledWith(expect.anything(), 'staff_do', 'expense_send', expect.objectContaining({ receipt_key: 'receipts/a.jpg', receipt_type: 'image/jpeg', paid_from: 'me' }));
+    db.door.mockResolvedValueOnce({ id: 'e1' }); await call('/staff/act', { name: 'sendExpense', params });
+    expect(db.door.mock.lastCall![3]).not.toHaveProperty('receipt_key');
+    expect(lim.drop).not.toHaveBeenCalled();
+    db.door.mockRejectedValueOnce(new Error('month closed')); await expect(call('/staff/expense-file', { name: 'sendExpense', params })).rejects.toThrow('month closed');
+    expect(lim.drop).toHaveBeenCalledWith('receipts/a.jpg');
+    expect((await call('/staff/expense-file', { name: 'askRefund', params })).status).toBe(404);
+    expect((await call('/staff/expense-file', { name: 'sendExpense', params: { ...params, receipt: '' } })).status).toBe(400);
   });
   it('refuses a confirm without the amount it showed, and an amount that is not dollars', async () => {
     signedIn();
@@ -296,4 +355,23 @@ it('a decline says whether the client was emailed or has to be called', async ()
   const decline = async (emailed: boolean) => { db.door.mockResolvedValueOnce({ ok: true, emailed }); return (await call('/staff/act', { name: 'declineRequest', params: { request_id: row().staff_id, message: 'Too far.' } })).json.data?.message; };
   expect(await decline(true)).toMatch(/gets your reason by email/);
   expect(await decline(false)).toMatch(/No email could be sent.*Call them/);
+});
+
+it('pay terms: only an Admin gets the fields, and the form sends what the website sends', async () => {
+  const t = { kind: 'split', value: 7250, tiers: [{ from: 10, value: 7500 }], site_fee_bps: null, note: null, words: ['72.5 percent of the price.'], done: 1, now: 7250, set_at: null, set_by: null, commission: null, suggested: null, staff: [], before: [] };
+  for (const role of ['admin', 'dispatch']) {
+    db.server.mockResolvedValue(row({ role })); db.door.mockResolvedValue({ id: 'x', pay_terms: t });
+    const d = (await call('/staff/read', { name: 'sub', params: { id: row().staff_id } })).json.data as { pay_terms: { lines: string[]; fields: Array<{ k: string; init?: string }> | null } };
+    expect(d.pay_terms.lines[1]).toBe('Now: 1 finished job counts, so it gets 72.5 percent.');
+    if (role === 'admin') expect(d.pay_terms.fields!.find((f) => f.k === 'pay_1')!.init).toBe('75'); else expect(d.pay_terms.fields).toBeNull();
+  }
+  expect(ACTS.savePayTerms!.params({ id: 'x', kind: 'rate', value: '300', from_1: '5', pay_1: '320', tell: true })).toMatchObject({ kind: 'rate', value: '300', tell: true });
+  expect((ACTS.savePayTerms!.params({ from_1: '5', pay_1: '320' }).tiers as unknown[])[0]).toEqual({ from: '5', value: '320' });
+});
+
+it('the amounts of the screen go with the press, and an app from before the commission still approves', () => {
+  expect(ACTS.markCommissionPaid!.params({ staff_id: 's', cents: '1244' })).toEqual({ staff_id: 's', cents: '1244' });
+  expect(ACTS.decidePayout!.params({ id: 'x', decision: 'approve', cents: '24168', commission_cents: '688' })).toEqual({ id: 'x', decision: 'approve', note: '', cents: '24168', commission_cents: '688' });
+  expect(ACTS.decidePayout!.params({ id: 'x', decision: 'approve' })).toEqual({ id: 'x', decision: 'approve', note: '' });
+  expect((ACTS.addExpense!.done as (p: object, r: unknown) => string)({}, { ok: true, waits: true })).toMatch(/another person books it/);
 });

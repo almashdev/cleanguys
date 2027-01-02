@@ -18,9 +18,9 @@ export default async function StaffLayout({ children }: { children: React.ReactN
   // the academy gate (off unless an Admin turns it on): until their path is passed, only the academy and the guide open
   const path = (await headers()).get('x-path') ?? '/staff';
   // one round of reads after the sign-in check (release 48 speed): the gate, the name, the unread count and the sorts of the lists together
-  const [gate, who, alerts, sorts] = await Promise.all([
+  const [gate, who, alerts, waiting, sorts] = await Promise.all([
     gateAllows(path, LEARN) ? null : learn.gate(me.id).catch(() => null),
-    door<{ name: string }>(me, 'staff_read', 'whoami'), door<{ unread: number }>(me, 'staff_read', 'alerts').catch(() => ({ unread: 0 })), sortsOf(me.id)]);
+    door<{ name: string }>(me, 'staff_read', 'whoami'), door<{ unread: number }>(me, 'staff_read', 'alerts').catch(() => ({ unread: 0 })), door<number>(me, 'staff_read', 'inbox_waiting').catch(() => 0), sortsOf(me.id)]);
   if (gate?.blocked) redirect(LEARN.academy);
-  return <StaffShell me={me} name={who.name} unread={alerts.unread} sorts={sorts}><Live topics={['leads', 'todos', 'alerts', 'visitors', 'activity', 'quotes', 'jobs', 'approvals', 'subs', 'payouts', 'sites', 'listings', 'disputes', 'social']} />{children}</StaffShell>;
+  return <StaffShell me={me} name={who.name} unread={alerts.unread} waiting={waiting} sorts={sorts}><Live topics={['leads', 'messages', 'todos', 'alerts', 'visitors', 'activity', 'quotes', 'jobs', 'approvals', 'subs', 'payouts', 'sites', 'listings', 'disputes', 'social']} />{children}</StaffShell>;
 }

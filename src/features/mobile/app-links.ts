@@ -9,9 +9,9 @@ export const APP_PATHS: readonly string[] = [
   '/subcontractor/sign-in', '/subcontractor/sign-in/*',
   // client: the account, the quote form and every private link page from an email or a text
   '/account', '/account/request', '/account/history', '/account/notifications', '/account/guide', '/account/settings', '/account/documents', '/account/jobs/:id', '/gift-cards', '/refer/:token',
-  '/quote', '/my-request/:token', '/q/:token', '/sign/:token', '/pay/:token', '/invoice/:token', '/review/:token', '/tip/:token',
+  '/quote', '/my-request/:token', '/call/:token', '/q/:token', '/sign/:token', '/pay/:token', '/invoice/:token', '/review/:token', '/tip/:token',
   // crew
-  '/subcontractor', '/subcontractor/jobs', '/subcontractor/jobs/:id', '/subcontractor/earnings', '/subcontractor/calendar', '/subcontractor/onboarding',
+  '/subcontractor', '/subcontractor/jobs', '/subcontractor/jobs/:id', '/subcontractor/earnings', '/subcontractor/statements', '/subcontractor/calendar', '/subcontractor/onboarding',
   '/subcontractor/guide', '/subcontractor/site', '/subcontractor/site/leads/:id',
   // fleet and investor
   '/fleet', '/fleet/jobs', '/fleet/jobs/:id', '/fleet/earnings', '/fleet/account', '/investor', '/investor/documents', '/investor/updates',
@@ -22,13 +22,13 @@ export const APP_PATHS: readonly string[] = [
   '/wl/:host', '/wl/:host/quote', '/wl/:host/privacy', '/wl/:host/services/:slug', '/wl/:host/missing',
   // staff, staff pages and Admin
   '/staff-restore', '/staff', '/staff/jobs', '/staff/jobs/:id', '/staff/quotes', '/staff/quotes/:id', '/staff/leads', '/staff/leads/:id', '/staff/disputes',
-  '/staff/disputes/:id', '/staff/subcontractors', '/staff/subcontractors/:id', '/staff/check-ins', '/staff/schedule', '/staff/payments', '/staff/payouts',
-  '/staff/accounting', '/staff/kpis', '/staff/tips', '/staff/reviews', '/staff/approvals', '/staff/promos', '/staff/listings', '/staff/social', '/staff/incidents', '/staff/referrals', '/staff/gift-cards',
-  '/staff/unanswered', '/staff/agents', '/staff/bug-reports', '/staff/no-access', '/staff/company-documents', '/staff/documents', '/staff/documents/:id', '/staff/supplier-prices', '/staff/seo', '/staff/messages', '/staff/work-chats',
+  '/staff/disputes/:id', '/staff/subcontractors', '/staff/subcontractors/:id', '/staff/check-ins', '/staff/schedule', '/staff/payments', '/staff/payouts', '/staff/invoices', '/staff/statements', '/staff/expenses',
+  '/staff/accounting', '/staff/kpis', '/staff/tips', '/staff/reviews', '/staff/approvals', '/staff/promos', '/staff/listings', '/staff/social', '/staff/incidents', '/staff/referrals', '/staff/crew-leads', '/staff/gift-cards',
+  '/staff/unanswered', '/staff/agents', '/staff/bug-reports', '/staff/no-access', '/staff/company-documents', '/staff/documents', '/staff/documents/:id', '/staff/supplier-prices', '/staff/seo', '/staff/messages', '/staff/inbox', '/staff/work-chats',
   '/staff/chat', '/staff/todos', '/staff/data-checks', '/staff/search', '/staff/games', '/staff/guide', '/staff/live', '/staff/alerts', '/staff/academy',
   '/staff/academy/:slug', '/staff/visitors',
-  '/admin', '/admin/jobs', '/admin/jobs/:id', '/admin/quotes', '/admin/customers', '/admin/financials', '/admin/fleets', '/admin/invoices', '/admin/services',
-  '/admin/audit', '/admin/logs', '/admin/payouts', '/admin/settings', '/admin/sites', '/admin/staff-access', '/admin/self-healing', '/admin/reply-channels', '/admin/lens', '/admin/agents', '/admin/academy',
+  '/admin', '/admin/jobs', '/admin/jobs/:id', '/admin/quotes', '/admin/customers', '/admin/merge', '/admin/financials', '/admin/fleets', '/admin/invoices', '/admin/services',
+  '/admin/audit', '/admin/logs', '/admin/payouts', '/admin/settings', '/admin/sites', '/admin/agreements', '/admin/staff-access', '/admin/self-healing', '/admin/reply-channels', '/admin/files', '/admin/lens', '/admin/agents', '/admin/academy',
   '/admin/deck', '/admin/investors'
 ];
 

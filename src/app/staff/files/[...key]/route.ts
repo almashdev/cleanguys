@@ -1,4 +1,5 @@
 import { documents } from '@/integrations/esign';
+import { missingFile } from '@/server/files-kept';
 import { staff } from '@/server/session';
 
 // A private file for staff: subcontractor documents, photos of a quote request, job photos, fee and claim evidence and partner logos, never a public link.
@@ -8,6 +9,6 @@ export async function GET(_req: Request, { params }: { params: Promise<{ key: st
   const key = (await params).key.join('/');
   if (!KEY.test(key)) return new Response('Not found', { status: 404 });
   const f = await documents().get(key);
-  if (!f) return new Response('Not found', { status: 404 });
+  if (!f) return missingFile(key);
   return new Response(new Blob([f.body as BlobPart], { type: f.contentType }), { headers: { 'content-type': f.contentType, 'cache-control': 'private, no-store', 'x-content-type-options': 'nosniff', 'content-disposition': 'inline' } });
 }

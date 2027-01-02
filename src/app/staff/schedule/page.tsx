@@ -8,6 +8,8 @@ import { longDay } from '@/lib/money';
 import { WeatherSource, WeekGrid, type Crew } from '@/features/staff-ops/WeekGrid';
 import { setSeries } from '@/server/actions/staff';
 import { requireStaff } from '@/server/session';
+import { CallsOnSchedule } from '@/features/meetings/StaffCalls';
+import type { CallPerson, CallsWeek } from '@/features/meetings/model';
 
 interface Board {
   from: string; days: string[];
@@ -24,6 +26,7 @@ export default async function Schedule({ searchParams }: { searchParams: Promise
   let b: Board;
   try { b = await door<Board>(me, 'staff_read', 'sched_board', /^\d{4}-\d{2}-\d{2}$/.test(asked ?? '') ? { from: asked } : {}); } catch (e) { if (e instanceof Refusal) return <Refused why={e.message} />; throw e; }
   const today = isoDay();
+  const [calls, people] = await Promise.all([me.role === 'finance' ? null : door<CallsWeek>(me, 'staff_read', 'meetings', { from: b.from }), me.role === 'admin' ? door<{ people: CallPerson[] }>(me, 'admin_read', 'meeting_hours').then((r) => r.people) : null]);
   const dispatch = me.role === 'admin' || me.role === 'dispatch';
   return (
     <>
@@ -46,6 +49,7 @@ export default async function Schedule({ searchParams }: { searchParams: Promise
             </Card>
           </div>
         </div>
+        {calls && (calls.set || people) ? <CallsOnSchedule w={calls} people={people} /> : null}
         <Card title={`Repeat visits (${b.series.length})`}>
           {b.series.length === 0 ? <Empty>No job repeats yet. Open a job and use Repeat this job.</Empty> : (
             <Listed id="repeat-visits" filters={['Status', 'Service', 'Crew']} by={b.series.map((s) => ({ Client: s.client, Status: s.status, Service: s.service, Crew: s.company ?? 'No usual company' }))}><ul className="divide-y divide-slate-100 text-sm" data-testid="series-list">{b.series.map((s) => (

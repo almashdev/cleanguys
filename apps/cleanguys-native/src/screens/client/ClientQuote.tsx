@@ -30,7 +30,7 @@ function Booking({ q, token, reload }: { q: QuoteView; token: string; reload: ()
       {!q.signed_at ? (
         <>
           <DateField label="The date you would like us to come" value={date} onChange={setDate} min={q.min_date} />
-          <P quiet>We confirm the crew and the arrival window by email. Weather can move a date; we then offer the next free day at the same price.</P>
+          <P quiet>We confirm the crew and the arrival window by email. Weather can move a date; we then offer the next available day at the same price.</P>
           <Check on={terms} onChange={setTerms}>{`I accept the service terms, including the cancellation terms: free up to ${q.cancel.free_hours} hours before, ${q.cancel.mid_pct}% of the total kept from the deposit between ${q.cancel.free_hours} and ${q.cancel.late_hours} hours, ${q.cancel.late_pct}% under ${q.cancel.late_hours} hours.`}</Check>
           <Msg m={act.msg} />
           <Button title="Continue to the agreement" busy={act.busy} onPress={() => isDay(date) ? act.run(() => cl.quoteAccept(token, date, terms), (d) => go('ClientSign', { token: d.sign_token, q: token })) : act.say('Choose the date you would like us to come.')} />

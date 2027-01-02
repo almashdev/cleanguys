@@ -12,7 +12,8 @@ import { beside } from '../../ui/split';
 import { SwitchRow, ListPage } from '../staff/parts';
 import { replyReach, tasteLine } from '@almash/kit/src/chat/reply-path.ts';
 import { ops } from './parts';
-import { phoneText } from '../../ui/phone';
+import { PhoneNumber } from '../staff/PhoneNumber';
+import { covered, phoneText } from '../../ui/phone';
 import { Title } from '../../ui/title';
 
 // The site's /staff/chat (kit chat inbox): every visitor chat, the assistant's replies and the hand-overs waiting for a
@@ -75,7 +76,8 @@ function Open({ id }: { id: string }) {
     <Screen>
       <Title>{t.name ?? t.number}</Title>
       <Badge kind={t.status === 'waiting' ? 'warn' : t.status === 'closed' ? 'accent' : 'ok'}>{CHAT_WORDS[t.status] ?? t.status}</Badge>
-      <P quiet>{[t.email, t.phone && phoneText(t.phone), t.page].filter(Boolean).join(' · ') || 'No contact yet'}{t.visitor_online ? ' · on the site now' : ''}</P>
+      <P quiet>{[t.email, t.phone && !covered(t.phone) && phoneText(t.phone), t.page].filter(Boolean).join(' · ') || 'No contact yet'}{t.visitor_online ? ' · on the site now' : ''}</P>
+      {covered(t.phone) ? <PhoneNumber value={t.phone} kind="chat" id={t.id} /> : null}
       {t.reason ? <Note kind="warn">{`Handed over: ${t.reason}`}</Note> : null}
       {tasteLine(t.tastes) ? <P>{tasteLine(t.tastes)}</P> : null}
       {t.status !== 'human' && t.status !== 'closed' ? <Button title="Take this chat" busy={busy} onPress={() => act('take')} /> : null}
@@ -99,4 +101,6 @@ function Open({ id }: { id: string }) {
   );
 }
 function List({ params }: ScreenProps) { return params.id ? <Open id={params.id} /> : <Inbox />; }
-export const StaffChat = beside({ opens: ['StaffChat'], title: 'Live chat', icon: 'chat', empty: 'Choose a chat to see it here.' }, List);
+const Chats = beside({ opens: ['StaffChat'], title: 'Live chat', icon: 'chat', empty: 'Choose a chat to see it here.' }, List);
+/** An alert or a line of Unanswered opens one chat: /staff/chat?c= */
+export function StaffChat({ params }: ScreenProps) { return <Chats params={params.c && !params.id ? { id: params.c } : params} />; }

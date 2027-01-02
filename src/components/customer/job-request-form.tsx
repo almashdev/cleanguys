@@ -1,6 +1,7 @@
 'use client';
 import { startTransition, useActionState } from 'react';
 import { KeepForm } from '@almash/kit/forms/keep';
+import { AddressInput } from '@/features/forms/AddressInput';
 import { field, labelCls } from '@/features/client/fields';
 import { askQuote } from '@/server/actions/client';
 
@@ -12,7 +13,7 @@ export default function JobRequestForm({ services, address, city, today }: { ser
     <form onSubmit={(e) => { e.preventDefault(); const f = new FormData(e.currentTarget); startTransition(() => run(f)); }} className="space-y-5 rounded-xl border border-slate-200 bg-white p-5">
       <KeepForm name="job-request" />
       <label className={labelCls}>Service<select name="service" required defaultValue="" className={field}><option value="" disabled>Choose a service</option>{services.map((s) => <option key={s.slug} value={s.slug}>{s.name}</option>)}</select></label>
-      <label className={labelCls}>Address<input name="address" required maxLength={200} defaultValue={address} autoComplete="street-address" className={field} /></label>
+      <label className={labelCls}>Address<AddressInput label="Address" required maxLength={200} defaultValue={address} className={field} /></label>
       <label className={labelCls}>City<input name="city" maxLength={80} defaultValue={city} autoComplete="address-level2" className={field} /></label>
       <label className={labelCls}>The date you prefer (optional)<input name="preferred_date" type="date" min={today} className={field} /></label>
       <label className={labelCls}>What should we know? (optional)<textarea name="notes" rows={4} maxLength={2000} data-guide="client-request-notes" className={`${field} py-2`} /></label>

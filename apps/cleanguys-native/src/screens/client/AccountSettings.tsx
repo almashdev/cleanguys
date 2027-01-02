@@ -4,7 +4,9 @@ import { Button, Card, Field, H2, P } from '@almash/kit/native-app/ui';
 import { clearRole } from '../../session';
 import { Check, Form, Loaded, Msg, cl, useAct, useLoad } from './parts';
 import { PickField } from '../../ui/fields';
+import { NoticeCard } from '../../ui/notices';
 import { phoneText } from '../../ui/phone';
+import { AddressField } from '../../ui/address';
 import { Title } from '../../ui/title';
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -26,7 +28,7 @@ export function AccountSettings() {
           <Field label="Name" value={f.name} onChangeText={set('name')} maxLength={120} autoComplete="name" textContentType="name" />
           <Field label="Mobile phone" value={f.phone} onChangeText={set('phone')} keyboardType="phone-pad" autoComplete="tel" textContentType="telephoneNumber" />
           <Check on={f.texts_on} onChange={(v) => setF((x) => ({ ...x, texts_on: v }))}>Text me when it is urgent. A card that did not go through, your crew on the way, your job done. Emails always come.</Check>
-          <Field label="Address" value={f.address} onChangeText={set('address')} maxLength={200} autoComplete="street-address" textContentType="streetAddressLine1" />
+          <AddressField label="Address" value={f.address} onChange={set('address')} onPick={(x) => setF((o) => ({ ...o, address: x.line, city: x.city ?? o.city }))} />
           <Field label="City" value={f.city} onChangeText={set('city')} maxLength={80} textContentType="addressCity" />
           {a.rewards?.birthday_percent || a.customer?.birthday ? <View style={{ gap: 8 }}>
             <PickField label="Birthday month (optional)" value={month} options={[['', 'None'], ...MONTHS.map((m, i) => [two(i + 1), m] as [string, string])]} onChange={(v) => set('birthday')(v ? `${v}-${day}` : '')} />
@@ -35,6 +37,7 @@ export function AccountSettings() {
           <Msg m={save.msg} />
           <Button title="Save" busy={save.busy} onPress={() => month && !day ? save.say('Choose the day of your birthday too.') : save.run(() => cl.profile(f), s.load)} />
         </Card>
+        <NoticeCard load={cl.notices} save={cl.saveNotices} again={a} />
         <Card>
           <H2>Delete my account</H2>
           <P>Your name, phone and address are removed and your sign-in is closed. Records of paid work stay for tax law, with your email only. You cannot delete while a job is booked or an invoice is open.</P>

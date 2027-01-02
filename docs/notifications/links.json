@@ -7,6 +7,7 @@
   },
   "datesAfter": "0227",
   "pages": {
+    "/subcontractor app.notice_choice_email": "each line opens the page of its own notice; the portal is only for a notice that names none",
     "/admin/logs app.job_log": "the failed run is listed on this page",
     "/admin/logs app.site_check_record": "the failed check is listed on this page",
     "/admin/settings app.text_result": "the text line is set on this page",
@@ -19,6 +20,8 @@
     "/account app.push_test": "it only says that alerts work, there is nothing to open",
     "/staff/todos app._agent_own_tool": "the To do is made in the same step and is listed on this page",
     "/admin/services app.job_kind_watch": "it is about every service without a price",
-    "/admin/logs app.mail_failed": "it is about all failed emails, which are listed here"
+    "/admin/logs app.mail_failed": "it is about all failed emails, which are listed here",
+    "/admin/self-healing app._slow_pages_todo": "it is about the speed of the site as a whole: the To do itself names the slow pages",
+    "/staff/expenses app.job_expense_reminder": "it is about the whole month: a receipt is sent from this page, which also lists what has none"
   }
 }

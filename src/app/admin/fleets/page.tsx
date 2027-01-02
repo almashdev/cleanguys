@@ -10,6 +10,7 @@ import { door } from '@/lib/db';
 import { longDay } from '@/lib/money';
 import { saveDeskFee } from '@/server/actions/admin-desk';
 import { announceTerms, cancelTerms } from '@/server/actions/staff';
+import { seeAccount } from '@/server/actions/view-as';
 import { decideApplication, setSubStatus } from '@/server/actions/subs-staff';
 import { requireAdmin } from '@/server/session';
 import { dateTo } from '@/lib/clock';
@@ -56,7 +57,7 @@ export default async function AdminFleetsPage() {
                   <Fact label={C.areas}>{f.service_areas?.map(areaWord).join(', ') || C.notSet}</Fact>
                 </dl>
                 {f.paused_reason ? <p className="text-sm">{C.pausedFor}: {f.paused_reason}</p> : null}
-                <p><Link href={`/staff/subcontractors/${f.id}`} className="inline-flex min-h-11 items-center text-sm text-teal-800 underline" aria-label={`${C.open}: ${f.name}`}>{C.open}</Link></p>
+                <div className="flex flex-wrap items-center gap-4"><Link href={`/staff/subcontractors/${f.id}`} className="inline-flex min-h-11 items-center text-sm text-teal-800 underline" aria-label={`${C.open}: ${f.name}`}>{C.open}</Link>{['declined', 'suspended'].includes(f.status) ? null : <ActionForm action={seeAccount} label={ADMIN_COPY.look.see} tone="quiet" hidden={{ kind: 'crew', id: f.id }} />}</div>
                 <details>
                   <summary className="inline-flex min-h-11 cursor-pointer items-center text-sm font-semibold text-teal-800 underline">Change the fee or the status<span className="sr-only"> of {f.name}</span></summary>
                   <div className="mt-2 space-y-4">

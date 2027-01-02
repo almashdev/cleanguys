@@ -5,10 +5,13 @@ import { Listed } from '@almash/kit/list/listed';
 import { door, showable } from '@/lib/db';
 import { env } from '@/lib/env';
 import { requireStaff } from '@/server/session';
+import { Phone } from '@/features/staff/Phone';
+import { covered } from '@/lib/phone';
 import { phoneDisplay } from '@/server/facts';
 
 // Everyone who waits for a person in this site (1061, 0230), oldest first, late ones marked. Texts and calls live in the hub.
 interface Row { kind: string; ref: string; who: string; since: string; preview: string; url: string; minutes: number; late: boolean; phone: string | null }
+const CAN_CALL: Record<string, 'lead' | 'text' | 'chat'> = { lead: 'lead', text: 'text', chat: 'chat' };
 export default async function Unanswered() {
   const me = await requireStaff('/staff/unanswered');
   let v: { sla_minutes: number; rows: Row[] }, refused = '';
@@ -29,7 +32,7 @@ export default async function Unanswered() {
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                   <span className={`text-sm font-semibold ${r.late ? 'text-red-800' : 'text-slate-800'}`}>{wait(r.minutes)}</span>
-                  {r.phone ? <a href={`tel:${r.phone}`} className="inline-flex min-h-11 items-center rounded-md bg-primary px-4 text-sm font-semibold text-primary-foreground">Call</a> : null}
+                  {covered(r.phone) && CAN_CALL[r.kind] ? <Phone value={r.phone} kind={CAN_CALL[r.kind]!} id={r.ref} /> : r.phone && !covered(r.phone) ? <a href={`tel:${r.phone}`} className="inline-flex min-h-11 items-center rounded-md bg-primary px-4 text-sm font-semibold text-primary-foreground">Call</a> : null}
                   <Link href={r.url} className="inline-flex min-h-11 items-center rounded-md border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-900">{WAITS[r.kind]?.act ?? 'Open'}</Link>
                 </div>
               </li>

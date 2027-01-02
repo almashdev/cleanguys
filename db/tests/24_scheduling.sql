@@ -6,7 +6,7 @@ create temp table k as select pg_temp.company('sch1') as c1, pg_temp.company('sc
   ((now() at time zone 'America/Toronto')::date + 7 + ((3 - extract(dow from (now() at time zone 'America/Toronto')::date + 7)::integer + 7) % 7))::date as wed;
 create temp table jj as select pg_temp.booked('sched.a@example.test', 20) as a, pg_temp.booked('sched.b@example.test', 20) as b, pg_temp.booked('sched.c@example.test', 20) as c, pg_temp.booked('sched.d@example.test', 20) as d;
 create function pg_temp.sched(p_job uuid, p_fleet uuid, p_day date, p_start text, p_end text, p_force boolean default false) returns jsonb language sql as $$
-  select pg_temp.d('jd', 'staff_do', 'job_schedule', jsonb_build_object('id', p_job, 'fleet_id', p_fleet, 'date', p_day, 'start', p_start, 'end', p_end, 'force', p_force)) $$;
+  select pg_temp.d('jd', 'staff_do', 'job_schedule', jsonb_build_object('id', p_job, 'fleet_id', p_fleet, 'date', p_day, 'start', p_start, 'end', p_end, 'force', p_force, 'force_reason', 'Agreed with the crew')) $$;
 
 -- the calendar rules
 select test.eq('a company is free in its standard hours', app.crew_conflict((select c1 from k), (select wed from k), '09:00', '11:00'), null);
@@ -15,7 +15,7 @@ select test.ok('a window past the day is refused', app.crew_conflict((select c1 
 select pg_temp.sched((select a from jj), (select c1 from k), (select wed from k), '09:00', '11:00');
 select test.eq('the job is scheduled with its company', (select fleet_id from public.cleanguys_jobs where id = (select a from jj)), (select c1 from k));
 select test.ok('the company is told the job is theirs', exists (select 1 from app.notification_outbox where template = 'subcontractor_job_confirmed' and to_address = 'sch1@example.test'));
-select test.throws('an overlapping window is refused', format($$select pg_temp.sched('%s', '%s', '%s', '10:00', '12:00')$$, (select b from jj), (select c1 from k), (select wed from k)), 'not free then: Busy with job');
+select test.throws('an overlapping window is refused', format($$select pg_temp.sched('%s', '%s', '%s', '10:00', '12:00')$$, (select b from jj), (select c1 from k), (select wed from k)), 'not available then: Busy with job');
 select test.throws('the travel time counts', format($$select pg_temp.sched('%s', '%s', '%s', '11:15', '13:00')$$, (select b from jj), (select c1 from k), (select wed from k)), 'with travel time');
 select test.lives('right after the travel time is free', format($$select pg_temp.sched('%s', '%s', '%s', '11:30', '13:00')$$, (select b from jj), (select c1 from k), (select wed from k)));
 select test.eq('no clash alert for a clean schedule', (select count(*) from app.alert where code = 'staff_calendar_conflict' and url = '/staff/jobs/' || (select b from jj)), 0::bigint);

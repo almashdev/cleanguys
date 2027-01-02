@@ -7,7 +7,7 @@ import { ActForm, Go, ListPage, Pill, useRead, when } from './parts';
 
 // The site's /staff/approvals: refunds that wait. Above the Finance limit an Admin approves, never the one who asked;
 // refunds owed after a cancellation Finance sends within the limit.
-interface Ask { id: string; job_id: string; job_number: string; amount_cents: number; reason: string; status: string; asked_by: string; mine: boolean; decided_by: string | null; created_at: string; error: string | null; by_hand: boolean }
+interface Ask { id: string; job_id: string | null; invoice_id?: string | null; job_number: string; amount_cents: number; reason: string; status: string; asked_by: string; mine: boolean; decided_by: string | null; created_at: string; error: string | null; by_hand: boolean }
 
 export function StaffApprovals() {
   const go = useGo();
@@ -18,7 +18,7 @@ export function StaffApprovals() {
       top={<P quiet>{[`${rows.filter((x) => x.status === 'waiting').length} waiting`, rows.some((x) => x.status === 'approved') ? `${rows.filter((x) => x.status === 'approved').length} to check` : ''].filter(Boolean).join(', ')}</P>} empty="Nothing waits for approval." keyOf={(x) => x.id}
       render={(x) => (
         <View style={{ gap: space.s }}>
-          <Go title={`${dollars(x.amount_cents)} on ${x.job_number}`} detail={[x.reason, `asked by ${x.asked_by}`, when(x.created_at), x.decided_by ? `decided by ${x.decided_by}` : null, x.status === 'approved' ? null : x.error].filter(Boolean).join(' · ')} onPress={() => go('StaffJob', { id: x.job_id })} />
+          <Go title={`${dollars(x.amount_cents)} on ${x.job_number}`} detail={[x.reason, `asked by ${x.asked_by}`, when(x.created_at), x.decided_by ? `decided by ${x.decided_by}` : null, x.status === 'approved' ? null : x.error].filter(Boolean).join(' · ')} onPress={() => (x.job_id ? go('StaffJob', { id: x.job_id }) : go('StaffInvoices', { on: x.invoice_id ?? '' }))} />
           {x.status === 'waiting' && !x.mine
             ? <ActForm name="decideRefund" label="Save" hidden={{ id: x.id, amount: (x.amount_cents / 100).toFixed(2) }} fields={[{ k: 'answer', label: 'Decision', type: 'select', options: [['approve', 'Approve and send'], ['decline', 'Decline']] }]} onDone={r.reload} />
             : x.status === 'approved'

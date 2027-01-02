@@ -129,7 +129,7 @@ delete from app.todo where job_id = (select id from el_job) and title like 'Agre
 select test.eq('a yes to a day the crew lost is no move', public.server('job_date_answer', jsonb_build_object('email', 'el-job@example.test', 'job_id', (select id from el_job), 'id', (select id from el_p), 'accept', true)) ->> 'status', 'clash');
 select test.ok('the visit stays, the client hears we call, Dispatch has the To do', (select scheduled_date = pg_temp.today() + 5 from public.cleanguys_jobs where id = (select id from el_job))
   and exists (select 1 from app.notification_outbox where template = 'client_date_expired' and to_address = 'el-job@example.test' and vars ->> 'taken' = 'true')
-  and exists (select 1 from app.todo where job_id = (select id from el_job) and title like 'Agree a day%' and detail like '%no longer free%' and done_at is null));
+  and exists (select 1 from app.todo where job_id = (select id from el_job) and title like 'Agree a day%' and detail like '%no longer available%' and done_at is null));
 delete from app.crew_time_off where reason = 'el test';
 -- no, then yes
 update el_p set id = pg_temp.ask((select d[1] from el_days));

@@ -6,7 +6,8 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 - Phone alerts: clients (every transactional client email) and crew companies (every portal notice), through Firebase (0070_phone_alerts.sql, 0143_glance.sql). Staff and investors: none yet
 - Widget, Lock Screen and Dynamic Island card: 0143_glance.sql, src/features/mobile/glance-view.ts
 - What each event shows on a phone and the page a tap opens: map.json, checked by `npm run check:notifications`
-- SMS: text_outbox through the hub gateway (tick.ts; app.outbox_urgent_text)
+- SMS: text_outbox through the hub gateway (tick.ts; app.outbox_urgent_text). A lead with a phone number only: up to four texts by day, off until an Admin turns it on (app.lead_text_go, 0242)
+- What a client or a crew company chose (0240): app.notice_kind lists what they may change; the three outboxes obey it. A notice with no kind always comes
 - In-app: notifications table (0010_notifications.sql); no rule table
 
 ## Emails
@@ -15,6 +16,7 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | --- | --- | --- | --- | --- |
 | `account_sign_in_link` | account | account | Your CleanGuys sign-in link | yes |
 | `account_security_notice` | account | account | A change to your CleanGuys account (the phone number on it changed, app.client_profile_save; a sign-in from a new device, app.sign_in_seen) | yes |
+| `account_merged` | account | account | Your CleanGuys accounts are now one (an Admin merged two accounts of one client, or took it back; both addresses are told once, app._merge_tell) | yes |
 | `client_account_created` | client | transactional | Welcome to CleanGuys (the first sign-in; app.client_welcome) | yes |
 | `client_continue_request` | client | transactional | Finish your CleanGuys quote request (Sales press Email the link to finish on a lead from an unfinished form, once; app.lead_finish_link) | yes |
 | `client_request_received` | client | transactional | We got your quote request | yes |
@@ -27,12 +29,16 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `staff_job_failed` | staff | staff | Scheduled task failed | yes |
 | `client_quote_ready` | client | transactional | Your CleanGuys quote is ready | yes |
 | `client_job_scheduled` | client | transactional | Your CleanGuys job is booked | yes |
+| `client_day_summary` | client | transactional | Your CleanGuys day in one email (17:00, only for who chose one email a day; app.job_notice_day) | yes |
 | `client_job_reminder` | client | transactional | Your CleanGuys crew comes tomorrow | yes |
 | `client_job_en_route` | client | transactional | Your CleanGuys crew is on the way | yes |
 | `client_job_started` | client | transactional | Your CleanGuys crew has started | yes |
 | `client_job_completed` | client | transactional | Your CleanGuys job is done | yes |
 | `client_invoice_ready` | client | transactional | Your CleanGuys invoice | yes |
 | `client_invoice_paid` | client | transactional | Payment received, thank you | yes |
+| `client_invoice_cancelled` | client | transactional | Your invoice is cancelled (an invoice to anyone or of a month of repeat visits; app.invoice_void) | yes |
+| `client_card_on` | client | transactional | Your card pays your repeat visits (the client ticked the box while paying; app.card_landed) | yes |
+| `client_card_off` | client | transactional | Your card is off (the client, Finance or the end of the billing; app.card_end) | yes |
 | `crew_company_approved` | crew | transactional | Your company is active on CleanGuys | yes |
 | `client_quote_reminder` | client | transactional | Your CleanGuys quote ends soon | yes |
 | `client_quote_expired` | client | transactional | Your CleanGuys quote has ended | yes |
@@ -61,6 +67,8 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `staff_approval_needed` | staff | staff | A refund waits for approval | yes |
 | `staff_change_request` | staff | staff | A client asks for a change | yes |
 | `staff_cancellation_received` | staff | staff | A client cancelled a job | yes |
+| `staff_digest_evening` | staff | staff | Your CleanGuys evening digest: the day and what waits, by role (18:00, each person can mute it; app.job_staff_digest_evening) | yes |
+| `staff_digest_week` | staff | staff | Your CleanGuys week: 7 days beside the 7 before, by role (Friday 16:00, each person can mute it; app.job_staff_digest_week) | yes |
 | `staff_digest_morning` | staff | staff | Your CleanGuys morning digest | yes |
 | `subcontractor_application_received` | subcontractor | transactional | We got your CleanGuys subcontractor application | yes |
 | `subcontractor_onboarding` | subcontractor | transactional | You are approved: set up your CleanGuys account | yes |
@@ -81,8 +89,11 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `subcontractor_quality_flag` | subcontractor | transactional | A quality concern on your CleanGuys work | yes |
 | `subcontractor_payout_approved` | subcontractor | transactional | Payout approved | yes |
 | `subcontractor_payout_sent` | subcontractor | transactional | Payout sent | yes |
+| `subcontractor_statement_ready` | subcontractor | transactional | Your monthly statement (Finance approved it; app.statement_approve) | yes |
 | `subcontractor_site_live` | subcontractor | transactional | Your partner site is live | yes |
 | `staff_ledger_statement` | staff | staff | The month in the books | yes |
+| `staff_expense_waiting` | staff | staff | An expense waits for Finance (app.expense_send) | yes |
+| `staff_receipts_due` | staff | staff | Send your receipts, once a month (job expense_reminder) | yes |
 | `client_chat_reply` | client | transactional | A reply to your chat | yes |
 | `client_lead_reply` | client | transactional | An answer to your message (the Sales agent answers a message or a quote request from the site, REQ-050) | yes |
 | `client_tip_thanks` | client | transactional | Thanks for your tip | yes |
@@ -101,11 +112,30 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `client_date_expired` | client | transactional | The new date we asked for is closed (no answer in 72 hours; app.job_date_watch) | yes |
 | `client_change_expired` | client | transactional | The day you asked for has passed (we gave no answer in time; app.job_date_watch) | yes |
 | `client_book_again` | client | marketing | Ready for the next clean (60 days after a finished job, once per job, only with marketing consent and the switch for offer emails; app.job_book_again, daily at 10:20) | yes |
+| `subcontractor_day_summary` | subcontractor | transactional | Your CleanGuys day in one email (17:00, only for who chose one email a day; app.job_notice_day) | yes |
 | `subcontractor_week` | subcontractor | transactional | Your week with CleanGuys (Monday morning, nothing when there is nothing to say; app.job_crew_week) | yes |
 | `subcontractor_terms_change` | subcontractor | transactional | A change to your terms (an Admin announces it at least 14 days ahead; app.sub_terms_announce) | yes |
 | `subcontractor_terms_cancelled` | subcontractor | transactional | A terms change is off (app.sub_terms_cancel) | yes |
 | `subcontractor_fee_change` | subcontractor | transactional | The fee of your CleanGuys site changed (app.wl_site_admin) | yes |
+| `subcontractor_pay_terms` | subcontractor | transactional | An Admin sets the pay terms of a company and ticks "Email the company" (app.sub_terms_set) | yes |
+| `subcontractor_sign_again` | subcontractor | transactional | An Admin asks the companies to sign a new version of the agreement, and the reminders before the date (app.sub_resign_ask, app.sub_resign_tick; off by default) | yes |
+| `subcontractor_invite` | prospective crew company | marketing | An Admin approves one message to a company that does not work with us yet (app.outreach_approve; off by default, a cap per day, unsubscribe link) | yes |
 | `staff_date_answered` | staff | staff | A client answered a new date, or the time ran out (app.date_proposal_over) | yes |
+| `client_call_invite` | client | transactional | Book a call with CleanGuys (staff press Email the link; app.meeting_do) | yes |
+| `client_call_booked` | client | transactional | Your call is booked, with a calendar invite (app.meeting_put) | yes |
+| `client_call_moved` | client | transactional | Your call moved, by them or by staff, with the changed invite (app.meeting_put) | yes |
+| `client_call_cancelled` | client | transactional | Your call is cancelled, by them or by staff, with the cancellation for the calendar (app.meeting_stop) | yes |
+| `client_call_reminder` | client | transactional | We call you soon, once (app.meetings_tick) | yes |
+| `subcontractor_call_invite` | crew | transactional | Book a call with CleanGuys (staff press Email the link; app.meeting_do) | yes |
+| `subcontractor_call_booked` | crew | transactional | Your call is booked, with a calendar invite (app.meeting_put) | yes |
+| `subcontractor_call_moved` | crew | transactional | Your call moved, by them or by staff, with the changed invite (app.meeting_put) | yes |
+| `subcontractor_call_cancelled` | crew | transactional | Your call is cancelled, by them or by staff, with the cancellation for the calendar (app.meeting_stop) | yes |
+| `subcontractor_call_reminder` | crew | transactional | We call you soon, once (app.meetings_tick) | yes |
+| `staff_call_booked` | staff | staff | A call was booked with you, or given to you (app.meeting_tell_staff) | yes |
+| `staff_call_moved` | staff | staff | A call of yours moved | yes |
+| `staff_call_cancelled` | staff | staff | A call of yours is cancelled, or a colleague has it | yes |
+| `staff_call_reminder` | staff | staff | A call of yours is soon | yes |
+| `staff_job_calendar` | staff | staff | A job for the calendar of each Dispatch person: booked, moved or cancelled (off: Settings, Scheduling, Calendar invites for Dispatch) | yes |
 | `client_problem_received` | client | transactional | We got your report on a job, also while the crew is at work (app.client_problem_add) | yes |
 | `client_problem_answered` | client | transactional | Our answer to that report (app.job_issue_close) | yes |
 | `client_review_request` | client | transactional | How did we do? (once, 24 h after a job is done; app.job_reviews, hourly tick) | yes |
@@ -116,6 +146,7 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `staff_calendar_conflict` | staff | staff | A calendar clash | yes |
 | `staff_recurring_changed` | staff | staff | A client changed repeat visits | yes |
 | `subcontractor_job_moved` | subcontractor | transactional | A job moved | yes |
+| `subcontractor_step_changed` | subcontractor | transactional | A job step was changed | yes |
 | `subcontractor_photos_missing` | subcontractor | transactional | Photos missing | yes |
 | `subcontractor_job_cancelled` | subcontractor | transactional | A job was cancelled | yes |
 | `client_recurring_set` | client | transactional | Your repeat visits are set | yes |
@@ -153,6 +184,10 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `staff_damage_claim` | staff | staff | A damage claim to decide | yes |
 | `referral_partner_invite` | client | transactional | Your referral link (a referral partner is added, or gets a new private link) | yes |
 | `referral_partner_earned` | client | transactional | Referral commission earned (the client's job is done and paid; once a job) | yes |
+| `crew_finder_invite` | client | transactional | Your crew company page (Sales add a crew company finder or send a new private link; app.crew_lead_tell) | yes |
+| `crew_finder_earned` | client | transactional | A crew company the finder handed over became active: the flat fee is earned (app.crew_lead_sync; once a company) | yes |
+| `staff_crew_lead_new` | staff | staff | A finder handed over a crew company from their page (app.crew_lead_add) | yes |
+| `staff_lead_open` | staff | staff | A lead is open to you: your turn in the waves, a colleague gave it back, or your own time ran out (app.lead_tell) | yes |
 | `subcontractor_referral_invite` | subcontractor | transactional | Your CleanGuys subcontractor application, filled in | yes |
 | `subcontractor_damage_claim` | subcontractor | transactional | A damage claim on your CleanGuys job | yes |
 | `subcontractor_fix_details` | subcontractor | transactional | Details to fix on your CleanGuys company record | yes |
