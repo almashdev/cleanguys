@@ -17,6 +17,7 @@ import { SITE } from "@/lib/site"
 import { catalogue, facts, phoneDisplay } from "@/server/facts"
 import { linkSection, VizBoard } from "@/features/seo/board"
 import { FOR_WHO, serviceSections } from "@/features/site-pages/service-sections"
+import { serviceFamilySections } from "@/features/site-pages/seo"
 
 interface PageProps {
   params: Promise<{ service: string }>
@@ -48,6 +49,7 @@ export default async function ServicePage({ params }: PageProps) {
   const cat = await catalogue().catch(() => null)
   const places = (cat?.areas ?? locations.map((l) => ({ slug: l.slug, name: l.city }))).map((a) => ({ href: `/services/${service.slug}/${a.slug}`, label: a.name }))
   const IconComponent = service.icon
+  const own = cat?.services.find((s) => s.slug === service.slug)
 
   return (
     <>
@@ -161,7 +163,7 @@ export default async function ServicePage({ params }: PageProps) {
 
       {/* When to book, how often, how a visit goes, and the same service place by place */}
       <section className="bg-background pb-20 md:pb-28"><div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <VizBoard sections={[...serviceSections(service, cat?.services.find((s) => s.slug === service.slug)?.from_price_cents), linkSection("places", `${service.name} near you`, places)]} />
+        <VizBoard sections={[...serviceSections(service, own?.from_price_cents, own?.price_covers), linkSection("places", `${service.name} near you`, places), ...serviceFamilySections(service)]} />
       </div></section>
 
       {/* Related Services */}

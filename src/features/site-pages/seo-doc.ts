@@ -8,7 +8,7 @@ import type { SeoPage } from '@/server/seo-page';
 import { h2, para, shell, trailOf, run, tel, type Blk, type PageDoc } from './doc';
 import { type Ctx, quoteSection } from './pages';
 import { vizToBlocks } from './viz-blocks';
-import { gridContent, hubContent, placeContent, placesContent, versusContent, type Loaded, type Qa, type VersusService } from './seo';
+import { allServicesSection, gridContent, hubContent, placeContent, placesContent, versusContent, type Loaded, type Qa, type VersusService } from './seo';
 
 export { vizToBlocks };
 
@@ -46,7 +46,7 @@ export function placesIndexDoc(areas: Parameters<typeof placesContent>[0]): Page
     path: '/in', title: p.title, trail: trailOf([['Places']]),
     blocks: [
       shell(p.title, p.lead), { type: 'cards', items: p.cities.map((c) => ({ title: c.name, body: c.note, href: c.href })) },
-      ...(p.more.length ? [h2(p.moreTitle), { type: 'chips', items: p.more } as Blk] : []), h2(p.beyondTitle), para(p.beyond), { type: 'chips', items: p.beyondLinks }
+      ...(p.more.length ? [h2(p.moreTitle), { type: 'chips', items: p.more } as Blk] : []), h2(p.beyondTitle), para(p.beyond), { type: 'chips', items: p.beyondLinks }, ...vizToBlocks([allServicesSection()])
     ]
   };
 }
