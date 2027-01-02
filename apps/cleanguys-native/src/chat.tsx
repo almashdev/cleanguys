@@ -8,7 +8,7 @@ import { useVisitorChat } from '@almash/kit/chat/use-visitor-chat';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { extrasApi } from './api/extras';
 import { chatToken, keepChatToken, visitorId } from './local';
-import { api, apiBase } from './session';
+import { api, apiBase, onRoleGone } from './session';
 import { SHEET } from './ui/shape';
 import { offerChat } from './top-bar';
 
@@ -17,6 +17,8 @@ import { offerChat } from './top-bar';
 const x = extrasApi(api.call);
 const post = async (body: Record<string, unknown>) => { const r = await x.chat(body); return r.ok ? r.data : null; };
 const keep = { get: chatToken, set: keepChatToken };
+// the talk of a client who signs out leaves this phone with them
+onRoleGone(async (role) => { if (role === 'client' || role === null) await keepChatToken(null); });
 
 export function ChatLauncher({ page, openPage }: { page: string; openPage: (path: string) => void }) {
   const { c, reduce } = useTheme();

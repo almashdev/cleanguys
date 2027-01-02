@@ -86,14 +86,15 @@ Your quote comes by email with a button to see and book it. The page is private 
 9. **Send a friend** has your own link. Your friend gets a percent off a first job, and you get a code by email once that job is paid.
 10. **All documents and receipts** lists your agreements, quotes, invoices and receipts, each with a **Download**.
 11. Sometimes we ask for another day. Open the job from the email and press **Yes, that day works**, or open **That day does not work** and press **No, find another day**. Your booked day stays until you say yes.
-12. When the phone number on your account changes, we tell you by email. Was it not you? Reply to that email at once.
+12. When the phone number on your account changes, or somebody signs in to it from a new device, we tell you by email. Was it not you? Reply to that email at once.
 
 ## After the job {#after}
 > blurb: Book it again, or tell us something is not right.
 
 1. Open the finished job in your account. **Book again** asks for a new quote for the same work at the same address in one tap.
 2. Something missed, not clean or damaged? Open **Report a problem**, say what and where, add photos and press **Send the report**. You have two weeks after the job. We answer by email.
-3. Your report and our answer show on the job. When we come back to make it right, the day shows there too and there is nothing to pay.
+3. Something wrong while the crew is at work? Open the job and press **Something wrong right now?** Dispatch sees it at once and the crew is told. If anyone is hurt or in danger, call 911 first.
+4. Your report and our answer show on the job. When we come back to make it right, the day shows there too and there is nothing to pay.
 
 ## Rate your job {#rate}
 > blurb: Tell us how the job went, in a few seconds.

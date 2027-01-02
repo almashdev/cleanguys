@@ -14,7 +14,7 @@ import { pageMeta } from "@/lib/meta"
 import { cityLocal } from "@/lib/seo/city"
 import { getServiceBySlug } from "@/lib/services"
 import { SITE } from "@/lib/site"
-import { facts, phoneDisplay } from "@/server/facts"
+import { facts, phoneDisplay, servicePrices } from "@/server/facts"
 
 interface PageProps {
   params: Promise<{ city: string }>
@@ -42,7 +42,7 @@ export default async function LocationPage({ params }: PageProps) {
   const location = getLocationBySlug(city)
   const d = cityLocal(city)
   if (!location || !d) notFound()
-  const f = await facts()
+  const [f, from] = await Promise.all([facts(), servicePrices()])
   const top = Math.max(...d.homes.bars.map((b) => b.value))
 
   return (
@@ -108,6 +108,7 @@ export default async function LocationPage({ params }: PageProps) {
                       <ArrowRight className="ml-auto h-5 w-5 shrink-0 text-muted-foreground group-hover:text-primary" aria-hidden="true" />
                     </span>
                     <span className="mt-4 text-lg text-muted-foreground leading-relaxed">{s.note}</span>
+                    {from[s.slug] ? <span className="mt-3 text-lg font-semibold text-foreground">{from[s.slug]}</span> : null}
                   </Link>
                 </li>
               )

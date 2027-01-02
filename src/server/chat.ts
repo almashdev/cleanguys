@@ -9,9 +9,10 @@ import { siteAi } from './site-ai';
 type J = Record<string, unknown>;
 const call = (name: string, p: J) => server<J>(`kit_chat_${name}` as 'kit_chat_open', p);
 
-// The database side of live chat: every call is one public.server name, with the arguments the SQL function takes.
-const db: ChatDb = {
-  open: (p) => call('open', { p }),
+// The database side of live chat: every call is one public.server name, with the arguments the SQL function takes. `client` is the
+// proven address of the signed-in client: a chat they open is theirs, with the name of their record, whatever the page sent.
+const chatDb = (client: string | null): ChatDb => ({
+  open: (p) => call('open', { p: client ? { ...p, name: undefined, email: undefined, phone: undefined, client } : p }),
   poll: (token, after) => call('poll', { p_token: token, p_after: after }),
   typing: async (token) => Boolean(await call('typing', { p_token: token })),
   visitorMessage: (token, body) => call('visitor_message', { p_token: token, p_body: body }),
@@ -20,7 +21,7 @@ const db: ChatDb = {
   contact: (token, p) => call('contact', { p_token: token, p }),
   staffNote: (token, note) => call('staff_note', { p_token: token, p_note: note }),
   taste: (token, p) => call('taste', { p_token: token, p })
-};
+});
 const staffDb: StaffDb = {
   inbox: (by, p) => call('inbox', { p_by: by, p }),
   counts: (by) => call('counts', { p_by: by }),
@@ -39,8 +40,10 @@ export async function chatBrand(lead: Lead = async () => ({ ok: false })) {
   return cleanguysChat({ facts: { phone: phoneDisplay(f.support_phone), email: f.support_email, hours: f.hours_line }, lead });
 }
 
-/** One visitor request, answered in plain code (kit rulesAgent, REQ-086), then through the website's AI (REQ-142); what neither can answer goes to an agent or staff. */
-export async function chatVisitor(body: J, headers: Headers): Promise<J> {
+/** One visitor request, answered in plain code (kit rulesAgent, REQ-086), then through the website's AI (REQ-142); what neither can answer goes to an agent or staff.
+ *  A chat of a client answers only to that client, signed in (0230): anybody else with its key hears "not found", and the page lets go of the key. */
+export async function chatVisitor(body: J, headers: Headers, client: string | null): Promise<J> {
+  if (body.token && body.action !== 'open' && body.action !== 'hello' && !(await server<boolean>('chat_mine', { token: String(body.token), client }).catch(() => false))) return { ok: false, error: 'not_found' };
   const rk = await rateKey(headers);
   const brand = await chatBrand(async (p) => {
     try {
@@ -49,7 +52,7 @@ export async function chatVisitor(body: J, headers: Headers): Promise<J> {
     } catch (e) { return { ok: false, message: e instanceof Error ? e.message : 'not saved' }; }
   });
   return visitorAction({
-    db,
+    db: chatDb(client),
     greeting: () => GREETING,
     choices: () => ['What services do you have?', 'What areas do you cover?', 'I want a free quote'],
     answer: async (st, text) => codeThenAi(brand, siteAi(), { history: st.history, text, liked: st.liked, passed: st.passed, page: st.page, item: st.item, name: st.name, email: st.email, phone: st.phone }),

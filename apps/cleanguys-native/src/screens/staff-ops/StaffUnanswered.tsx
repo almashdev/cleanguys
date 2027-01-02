@@ -6,24 +6,24 @@ import { Pill, ListPage, useOpen, when } from '../staff/parts';
 import { useOps } from './parts';
 import { phoneText } from '../../ui/phone';
 
-// The site's /staff/unanswered: every new lead and every text with no reply, oldest first, late ones marked.
+// The site's /staff/unanswered: everyone who waits for a person, oldest first, late ones marked.
 type Row = Unanswered['rows'][number] & { wait: string };
 export function StaffUnanswered() {
   const r = useOps<{ sla_minutes: number; rows: Row[] }>('unanswered', {}, 15); const open = useOpen();
   const rows = r.data?.rows ?? []; const late = rows.filter((x) => x.late).length;
   return (
     <ListPage<Row> bare title={r.copy.title ?? 'Unanswered'} sub={r.copy.sub} read={r} rows={rows} keyOf={(x) => `${x.kind}-${x.ref}`} empty={r.copy.empty ?? ''}
-      top={<H2>{`${rows.length} waiting${late ? `, ${late} late` : ''}`}</H2>}
+      top={<><H2>{`${rows.length} waiting${late ? `, ${late} late` : ''}`}</H2>{r.copy.line ? <P quiet>{r.copy.line}</P> : null}</>}
       render={(x) => {
         const go = open(x.url);
         return (
           <Card>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: space.s }}><P>{x.who === x.phone ? phoneText(x.who) : x.who}</P><Pill value={x.late ? 'hot' : 'waiting'} /></View>
-            <P quiet>{`${x.kind === 'lead' ? 'New lead' : 'Text'} · since ${when(x.since)} · ${x.wait}`}</P>
+            <P quiet>{`${x.label ?? x.kind} · since ${when(x.since)} · ${x.wait}`}</P>
             <P>{x.preview}</P>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
               {x.phone ? <Button title="Call" onPress={() => Linking.openURL(telUrl(x.phone!))} /> : null}
-              {go ? <Button kind="quiet" title={x.kind === 'lead' ? 'Open' : 'Reply'} onPress={go} /> : null}
+              {go ? <Button kind="quiet" title={x.act ?? 'Open'} onPress={go} /> : null}
             </View>
           </Card>
         );

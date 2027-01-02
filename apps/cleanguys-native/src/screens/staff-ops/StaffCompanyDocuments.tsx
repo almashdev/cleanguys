@@ -1,3 +1,4 @@
+import { stop } from '@almash/kit/time';
 import { useState } from 'react';
 import { View } from 'react-native';
 import { Done } from '@almash/kit/native-app/Done';
@@ -60,7 +61,7 @@ export function StaffCompanyDocuments() {
       <Section title="Add a document"><OpsForm name="saveCompanyDocument" label="Add document" fields={fieldsOf(kinds)} onDone={() => r.reload()} /></Section>
       {rows.length === 0 ? <Empty title={r.copy.empty ?? ''} /> : rows.map((d, i) => (
         <Section key={d.id} title={`${d.title} (${kind(d.kind)})`} i={i + 1} right={d.archived ? <Pill value="archived" /> : undefined}>
-          <P>{d.version === 0 || !d.current ? 'No file yet.' : `Version ${d.version}, added ${when(d.current.created_at)}.`}{d.expires_on ? ` Ends ${d.expires_on}${d.days_left !== null && d.days_left <= 30 ? ` (${daysWords(d.days_left)})` : ''}.` : ''}{d.notes ? ` ${d.notes}` : ''}</P>
+          <P>{d.version === 0 || !d.current ? 'No file yet.' : `Version ${d.version}, added ${stop(when(d.current.created_at))}`}{d.expires_on ? ` Ends ${d.expires_on}${d.days_left !== null && d.days_left <= 30 ? ` (${daysWords(d.days_left)})` : ''}.` : ''}{d.notes ? ` ${d.notes}` : ''}</P>
           {d.current ? <Download id={d.current.id} label="Download" /> : null}
           {!d.archived ? <Card><NewVersion id={d.id} onDone={() => r.reload()} /></Card> : null}
           {d.history.length > 1 ? <><P quiet>{`Earlier versions (${d.history.length - 1})`}</P>{d.history.slice(1).map((h) => <View key={h.id} style={{ gap: space.xs }}><P quiet>{`Version ${h.version}, ${when(h.created_at)}${h.note ? `: ${h.note}` : ''}`}</P><Download id={h.id} label={`Download version ${h.version}`} /></View>)}</> : null}

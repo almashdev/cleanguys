@@ -1,3 +1,4 @@
+import { stop } from '@almash/kit/time';
 import Link from 'next/link';
 import { ActionForm } from '@/features/staff/ActionForm';
 import { Card, Empty, PageTitle, when } from '@/features/staff/ui';
@@ -41,7 +42,7 @@ export default async function SeoPage({ searchParams }: { searchParams: Promise<
               <dl className="grid gap-4 sm:grid-cols-4">
                 {[['Clicks', s.link.clicks.toLocaleString('en-CA')], ['Shown', s.link.impressions.toLocaleString('en-CA')], ['Click rate', pct(s.link.ctr)], ['Average position', pos(s.link.position)]].map(([k, v]) => <div key={k}><dt className="text-xs font-semibold uppercase tracking-wide text-slate-700">{k}</dt><dd className="text-2xl font-extrabold text-slate-900">{v || '0'}</dd></div>)}
               </dl>
-              <p className="mt-3 text-sm text-slate-700">{s.link.property ?? 'Property not picked yet'}, connected as {s.link.account_email ?? 'a Google account'}. {s.link.last_sync_at ? `Last read ${when(s.link.last_sync_at)}, for ${s.link.window_start} to ${s.link.window_end}.` : 'Not read yet: the first read happens within an hour.'} {s.link.sitemap_at ? `Sitemap sent ${when(s.link.sitemap_at)}.` : ''}</p>
+              <p className="mt-3 text-sm text-slate-700">{s.link.property ?? 'Property not picked yet'}, connected as {s.link.account_email ?? 'a Google account'}. {s.link.last_sync_at ? `Last read ${when(s.link.last_sync_at)}, for ${s.link.window_start} to ${s.link.window_end}.` : 'Not read yet: the first read happens within an hour.'} {s.link.sitemap_at ? `Sitemap sent ${stop(when(s.link.sitemap_at))}` : ''}</p>
               {s.link.last_error && <p className="mt-2 text-sm font-semibold text-red-800">{s.link.last_error}</p>}
               {admin && <div className="mt-3"><ActionForm action={disconnectGsc} label="Disconnect Google" tone="quiet" /></div>}
             </>

@@ -152,6 +152,8 @@ export async function addCharge(_: ActionState, f: FormData) { return act('staff
 /** Sends the changes of a job that were saved without an email. */
 export async function tellJob(_: ActionState, f: FormData) { return act('staff_do', 'job_tell', { job_id: str(f, 'job_id') }, 'Emailed to the client.', jobPaths(f)); }
 /** Finance sent money back by e-Transfer or cash: written down here, never sent from here. */
+export async function keepCredit(_: ActionState, f: FormData) { return money('staff_do', 'paid_over_keep', { job_id: str(f, 'job_id'), amount: str(f, 'amount'), note: str(f, 'note') }, 'Recorded as credit. It shows on this job.', jobPaths(f)); }
+export async function endCredit(_: ActionState, f: FormData) { return money('staff_do', 'paid_over_keep_end', { job_id: str(f, 'job_id'), id: str(f, 'id'), note: str(f, 'note') }, 'The credit ended. What is still too much is a To do again.', jobPaths(f)); }
 export async function gaveBack(_: ActionState, f: FormData) { return money('staff_do', 'refund_hand_done', { job_id: str(f, 'job_id'), amount: str(f, 'amount') }, 'Recorded. The client has a receipt by email.', jobPaths(f)); }
 export async function answerChange(_: ActionState, f: FormData) { return act('staff_do', 'job_change_decide', { id: id(f), approve: str(f, 'answer') === 'approve', answer: str(f, 'note') }, 'Answered. The client was emailed.', jobPaths(f)); }
 export async function proposeDate(_: ActionState, f: FormData) { return act('staff_do', 'job_date_propose', { job_id: str(f, 'job_id'), date: str(f, 'new_date'), note: str(f, 'note') }, 'Sent. The client answers from the email. The booked day stays until they say yes.', jobPaths(f)); }

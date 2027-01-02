@@ -1,4 +1,6 @@
 import { chatVisitor } from '@/server/chat';
+import { clientOf } from '@/lib/supabase/token';
+import { bearerToken } from '@/features/mobile/contract';
 import { rateHit, rateKey } from '@/server/request';
 import { done, fail } from '@/features/mobile/respond';
 
@@ -11,5 +13,7 @@ export async function chatAnswer(req: Request, body: unknown): Promise<Response>
   const key = await rateKey(req.headers);
   const heavy = o.action === 'send' || o.action === 'open' || o.action === 'contact';
   if (!(await rateHit(heavy ? 'chat_send' : 'chat_poll', key, heavy ? 20 : 120, '1 minute'))) return fail('Slow down a little, then try again.', 'rate', 429, { 'retry-after': '30' });
-  return done(await chatVisitor(o, req.headers));
+  // a signed-in client's app sends the sign-in with every chat request (apps/cleanguys-native/src/api.ts)
+  const jwt = bearerToken(req.headers.get('authorization'), 'client');
+  return done(await chatVisitor(o, req.headers, jwt ? await clientOf(jwt).catch(() => null) : null));
 }

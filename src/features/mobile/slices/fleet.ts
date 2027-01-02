@@ -1,4 +1,5 @@
 import { isoDay } from '@almash/kit/time';
+import { appDevice } from '@/server/sign-in-device';
 import { Refusal, server } from '@/lib/db';
 import type { ServerName } from '@/lib/db/types';
 import { THEME } from '@/emails/theme';
@@ -85,7 +86,7 @@ async function handle(ctx: MobileCtx): Promise<Response> {
   if (key === 'POST /fleet/auth/finish') {
     const code = readCode(body); if (!code) return fail('That code does not look right. It has 16 letters and numbers.', 'bad_request', 400);
     const token = newSessionToken();
-    try { await server('sub_login_finish', { token_sha256: codeHash(code), session_sha256: sha256Hex(token) }); }
+    try { await server('sub_login_finish', { token_sha256: codeHash(code), session_sha256: sha256Hex(token), ...appDevice((body as { device?: unknown })?.device) }); }
     catch (e) { if (e instanceof Refusal) return fail('That code was used or has expired. Ask for a new one.', 'auth', 401); throw e; }
     return done({ token });
   }

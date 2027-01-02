@@ -1,4 +1,4 @@
--- 0228 The privacy policy says what the phone app and the crew portal handle (almash REQ-120, REQ-136): chat read by AI
+-- 0234 The privacy policy says what the phone app and the crew portal handle (almash REQ-120, REQ-136): chat read by AI
 -- services, the alert token, error reports, location at clock in and out, payout bank details, and how a crew company
 -- deletes its account. A new version that waits for an Admin's approval in Settings, like every legal text.
 insert into app.legal_text (slug, version, title, body_md)
@@ -27,4 +27,4 @@ do $$ begin
   end if;
 end $$;
 
-update app.schema_marker set version = 228, applied_at = now();
+update app.schema_marker set version = 234, applied_at = now();

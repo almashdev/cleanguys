@@ -16,7 +16,7 @@ import { gridCounts } from '@/server/grid';
 import { bestText, priceText, termLabel, totalText, type QuoteBoard } from '@almash/kit/supplier-quotes';
 import { signDocs } from '@/server/sign-docs';
 import { learn } from '@/features/learn/server';
-import { BUCKET, COPY, KINDS, sla, wait } from '@/features/staff-ops/copy';
+import { BUCKET, COPY, KINDS, WAITS, sla, wait } from '@/features/staff-ops/copy';
 import type { MobileRoute } from '../contract';
 import { forApps } from '../guide-blocks';
 import { done, fail, type MobileModule } from '../respond';
@@ -250,7 +250,7 @@ export const mobileModule: MobileModule = {
       if (name === 'search' && trim(p, 'q', 80).length < 2) return done({ copy: copyFor(name, null), data: [] });
       let d = await door<unknown>(me, spec.call, spec.name as DoorNames[typeof spec.call], p);
       if (name === 'seo') d = { ...(d as object), grid: await gridCounts().catch(() => null), keys: !!gscConfig(env.siteOrigin).keys };
-      if (name === 'unanswered') d = { ...(d as { rows: Array<{ minutes: number }> }), rows: (d as { rows: Array<{ minutes: number }> }).rows.map((x) => ({ ...x, wait: wait(x.minutes) })) };
+      if (name === 'unanswered') d = { ...(d as { rows: Array<{ minutes: number }> }), rows: (d as { rows: Array<{ minutes: number }> }).rows.map((x) => ({ ...x, label: WAITS[(x as { kind?: string }).kind ?? '']?.label, act: WAITS[(x as { kind?: string }).kind ?? '']?.act, wait: wait(x.minutes) })) };
       if (name === 'agents') d = agentWords(d as AgentOverview);
       return done({ copy: copyFor(name, d), data: d });
     });

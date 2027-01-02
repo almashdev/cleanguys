@@ -1,5 +1,5 @@
 import 'server-only';
-import { catalogue } from './facts';
+import { catalogue, priceFor } from './facts';
 import type { Loaded } from '@/features/site-pages/seo';
 import { gridTotal, homesOf, oneAddress, parseVersus, pathOf, PROPERTY_TYPES, servedMap, USE_CASES, type Addr } from '@/lib/seo/grid';
 import { placeBySlug, placeIndex } from '@/lib/seo/world';
@@ -25,7 +25,7 @@ export async function findGrid(a: Addr): Promise<Loaded & { moved: string | null
   const place = a.place ? placeBySlug(a.place) : null; if (a.place && !place) return null;
   const area = place ? servedMap(areas).get(place.slug) ?? null : null;
   const own = { ...a, term: canon }, homes = homesOf(areas), one = oneAddress(own, homes);
-  return { a: own, place, area, svc, homes, moved: one !== pathOf(a) ? one : null, also: cat.terms.filter((x) => x.canonical === canon).map((x) => x.slug.replace(/-/g, ' ')) };
+  return { a: own, place, area, svc: priceFor(svc, own.property), homes, moved: one !== pathOf(a) ? one : null, also: cat.terms.filter((x) => x.canonical === canon).map((x) => x.slug.replace(/-/g, ' ')) };
 }
 /** A service-against-service address with its two services and place, or null. */
 export async function findVersus(parts: string[]) {

@@ -8,6 +8,7 @@ import { Refusal, server, showable } from '@/lib/db';
 import { bankParams, buyPlanWith, changePlanWith, checkDomainWith, colourRefusal, startAgreement } from '@/features/subs/glue';
 import { COPY } from '@/features/subs/copy';
 import { rateKey } from '@/server/request';
+import { thisDevice } from '@/server/sign-in-device';
 import { headers } from 'next/headers';
 import { clearSubCookie, deleteCompany, newToken, setSubCookie, storeFile, subCall, subSession, tokenHash } from '@/server/sub';
 import { once, ownerOf, sentIds, uploadCompany, uploadedKeys } from '@/server/uploads';
@@ -69,7 +70,7 @@ export async function finishSubLink(_: SubState, f: FormData): Promise<SubState>
   const token = str(f, 'token', 80);
   const session = newToken();
   let days = 30;
-  try { days = (await server<{ days: number }>('sub_login_finish', { token_sha256: tokenHash(token), session_sha256: tokenHash(session) })).days; } catch (e) { return { ok: false, message: showable(e) }; }
+  try { days = (await server<{ days: number }>('sub_login_finish', { token_sha256: tokenHash(token), session_sha256: tokenHash(session), ...(await thisDevice()) })).days; } catch (e) { return { ok: false, message: showable(e) }; }
   await setSubCookie(session, days);
   redirect('/subcontractor');
 }

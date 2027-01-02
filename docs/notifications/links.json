@@ -1,0 +1,24 @@
+{
+  "under": [
+    "/subcontractor"
+  ],
+  "ignore": {
+    "/account/jobs": "the form a request came from, kept with the lead, not a link"
+  },
+  "datesAfter": "0227",
+  "pages": {
+    "/admin/logs app.job_log": "the failed run is listed on this page",
+    "/admin/logs app.site_check_record": "the failed check is listed on this page",
+    "/admin/settings app.text_result": "the text line is set on this page",
+    "/staff/accounting app.ledger_sweep": "the payment never reached the books, so it has no row there: the page lists what waits",
+    "/admin/settings app.job_staff_inactivity": "the links are pasted on this page",
+    "/staff/academy app.job_academy_nudges": "the next section opens from this page",
+    "/admin/self-healing app.heal_alert_admins": "it is about the site as a whole: the page shows what was fixed and what is open",
+    "/staff/seo app.gsc_sync_finish": "the connection itself is made on this page",
+    "/subcontractor app.push_test": "it only says that alerts work, there is nothing to open",
+    "/account app.push_test": "it only says that alerts work, there is nothing to open",
+    "/staff/todos app._agent_own_tool": "the To do is made in the same step and is listed on this page",
+    "/admin/services app.job_kind_watch": "it is about every service without a price",
+    "/admin/logs app.mail_failed": "it is about all failed emails, which are listed here"
+  }
+}

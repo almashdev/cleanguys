@@ -49,7 +49,7 @@ describe('the confirm step of a money action', () => {
     expect(fieldsHash({ a: 2 })).not.toBe(fieldsHash({ a: 3 }));
   });
   it('reads typed dollars', () => {
-    expect(typedCents('25')).toBe(2500); expect(typedCents('$1,130.50')).toBe(113050); expect(typedCents('0')).toBeNull(); expect(typedCents('ten')).toBeNull();
+    expect(typedCents('25')).toBe(2500); expect(typedCents('$1,130.50')).toBe(113050); expect(typedCents('12,50')).toBe(1250); expect(typedCents('$1,250')).toBe(125000); expect(typedCents('0')).toBeNull(); expect(typedCents('ten')).toBeNull();
     expect(echo(113050)).toBe('1130.50');
   });
 });

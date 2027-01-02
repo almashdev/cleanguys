@@ -13,6 +13,7 @@ import "@/portable/motion/tokens.css"
 import "@almash/kit/motion/motion.css"
 import "@almash/kit/loader/loader.css"
 import { MotionRuntime } from "@almash/kit/motion"
+import { Amounts } from "@almash/kit/forms/amounts"
 import { RouteProgress } from "@/components/loader/RouteProgress"
 import { Navbar } from "@/components/navbar"
 import { Footer } from "@/components/footer"
@@ -85,7 +86,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
     return (
       <html lang="en-CA" className={`${dmSans.variable} ${barlowCondensed.variable}`}>
         <head><DomGuard /></head>
-        <body className="font-sans antialiased"><StaleGuard /><RouteProgress /><PartnerChrome site={p}>{children}</PartnerChrome><RequestTray /><MotionRuntime hooks={MOTION_HOOKS} /><ButtonMotion /><SelectSearch /></body>
+        <body className="font-sans antialiased"><StaleGuard /><RouteProgress /><PartnerChrome site={p}>{children}</PartnerChrome><RequestTray /><MotionRuntime hooks={MOTION_HOOKS} /><ButtonMotion /><SelectSearch /><Amounts /></body>
       </html>
     )
   }
@@ -106,7 +107,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
         <Beacon />
         {f.cookie_notice_on ? <Lens /> : null}
         <PublicOnly><PublicChat /><GameGate /></PublicOnly>
-        <MotionRuntime hooks={MOTION_HOOKS} /><ButtonMotion /><SelectSearch />
+        <MotionRuntime hooks={MOTION_HOOKS} /><ButtonMotion /><SelectSearch /><Amounts />
         <JsonLd nodes={[
           organization(SITE, { description: PAGES.home.description, email: f.support_email, phone: f.support_phone, foundingYear: f.founded_year, address: { city: "Toronto", region: "ON", country: "CA" } }),
           website(SITE),

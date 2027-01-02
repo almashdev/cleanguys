@@ -1,5 +1,6 @@
 import { env } from '@/lib/env';
 import { appTokens, clientOf, tokenClient } from '@/lib/supabase/token';
+import { appDevice } from '@/server/sign-in-device';
 import { Refusal, server } from '@/lib/db';
 import { captureForm } from '@/server/capture';
 import { rateHit, rateKey, rateKeyOf } from '@/server/request';
@@ -94,6 +95,7 @@ async function handle(req: Request, path: string[]): Promise<Response> {
         const s = tokenClient(); if (!s) return fail('Sign-in is not available right now.', 'refused', 503);
         const { data, error } = await s.auth.signInWithPassword({ email: b.v.email, password: b.v.password });
         if (error || !data.session) return fail('That email and password do not match. Try again, or get a code by email.', 'auth', 401);
+        await server('client_signed_in', { email: data.user?.email ?? b.v.email, ...appDevice((body as { device?: unknown })?.device) }).catch(() => undefined);   // a phone we have not seen is told by email
         return done(appTokens(data.session));
       }
       case 'POST /auth/refresh': {
@@ -119,7 +121,7 @@ async function handle(req: Request, path: string[]): Promise<Response> {
       case 'POST /auth/crew/finish': {
         const t = readLinkToken(body); if (!t) return fail('That sign-in link is not valid. Ask for a new one.', 'auth', 401);
         const next = newToken();
-        const r = await server<{ days: number }>('sub_login_finish', { token_sha256: tokenHash(t), session_sha256: tokenHash(next) });
+        const r = await server<{ days: number }>('sub_login_finish', { token_sha256: tokenHash(t), session_sha256: tokenHash(next), ...appDevice((body as { device?: unknown })?.device) });
         return done({ token: next, expires_in_days: r.days });
       }
       case 'POST /crew/sign-out': await server('sub_logout', { session }); return done({});
