@@ -131,7 +131,9 @@ An agent works through the same rules as a person in its role, and only with the
 2. A suspended person sees only the page to ask for access back. You are alerted when they ask. Press **Restore access** and they are emailed.
 3. Paste the two WhatsApp group invite links in **Settings**, section staff. Until both are there, a To-do stays open and new staff cannot finish Work chats.
 4. A fee without its evidence is blocked for everyone. On the job, only you can press **Bill it without the evidence**, with the reason. The same goes for deciding a damage claim without its photos.
-5. Fee amounts, the days before suspension, academy reminder days, the repeat lead window and the days before a listing is renewed are all in **Settings**.
+5. How leads reach Sales is under **Settings**, Leads and follow-up. **New leads go out in waves** gives a new lead to a few people first and to the next ones after some minutes. **A taken lead goes back after** opens it again when nothing was done. **Call a lead before the first email or quote** makes staff call first, or write why not. All three are off until you switch them on. **Hold while somebody writes an answer** is on: one person answers at a time.
+6. **Crew company finders** under **Settings**, Referral partners, needs its fee too. A finder's payout waits for you: open the To do, look at the companies, and press **Approve it** or **Cancel it**.
+7. Fee amounts, the days before suspension, academy reminder days, the repeat lead window and the days before a listing is renewed are all in **Settings**.
 
 > Tip: When the shared phone line runs out of text credits you are alerted once a day. Clients still get every email; texts start again by themselves once the line is topped up.
 
