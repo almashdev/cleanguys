@@ -14,6 +14,8 @@ import { stuckPayout, type StuckPayout } from '@/features/admin/payouts';
 import { dollars } from '@/lib/money';
 import { adminCustomers, adminDashboard, adminFinancials, adminFleetFee, adminFleets, adminInvoiceStatus, adminInvoices, adminJob, adminJobMessage, adminJobSave, adminJobs, adminServiceSave, adminServices } from '@/features/admin/legacy';
 import { learn } from '@/features/learn/server';
+import { tokenHash } from '@/server/sub';
+import { newView } from '@/server/view-as';
 import { investorDeps } from '@/server/investor';
 import { deck } from '@/content/deck';
 import updates from '@/content/deck-updates.json';
@@ -58,7 +60,9 @@ export const READS: Record<string, (me: AppStaff, p: P) => Promise<unknown>> = {
     return { rows: await adminJobs(me, { status: (JOB_FILTERS as readonly string[]).includes(status) && status ? status : undefined, fleet: id(p, 'fleet') || undefined }), filters: JOB_FILTERS, copy: ADMIN_COPY.jobs };
   },
   job: async (me, p) => { const j = id(p) ? await adminJob(me, id(p)) : null; return j ? { ...j, statuses: JOB_WORKING.includes(j.job.status) ? JOB_WORKING : [j.job.status], copy: ADMIN_COPY.job } : null; },
-  customers: async (me) => ({ rows: await adminCustomers(me), copy: ADMIN_COPY.customers }),
+  customers: async (me) => ({ rows: await adminCustomers(me), copy: { ...ADMIN_COPY.customers, see: ADMIN_COPY.look.see } }),
+  merges: async (me, p) => ({ ...(await door<P>(me, 'admin_read', 'account_merges', { q: str(p, 'q', 80) })), copy: ADMIN_COPY.merge }),
+  mergePreview: async (me, p) => ({ ...(await door<P>(me, 'admin_read', 'account_merge_preview', { keep: id(p, 'keep'), gone: id(p, 'gone') })), copy: ADMIN_COPY.merge }),
   financials: async (me) => ({ ...(await adminFinancials(me)), copy: ADMIN_COPY.financials }),
   fleets: async (me) => ({ ...(await adminFleets(me)), copy: ADMIN_COPY.fleets }),
   invoices: async (me) => ({ rows: await adminInvoices(me), copy: ADMIN_COPY.invoices }),
@@ -98,7 +102,7 @@ export const READS: Record<string, (me: AppStaff, p: P) => Promise<unknown>> = {
 };
 
 // ------------------------------------------------------------------ actions: the pages' forms, by name
-type Out = { message: string } | { refused: string };
+type Out = { message: string; look?: { key: string; kind: string; name: string; ends_at: string } } | { refused: string };
 const said = (r: AdminResult): Out => (r.ok ? { message: r.message } : { refused: r.message });
 const doorAct = async <C extends DoorCall>(me: AppStaff, call: C, name: DoorNames[C], p: P, words: string): Promise<Out> => { await door(me, call, name, p); return { message: words }; };
 const legacy = (why: string | null, words: string): Out => (why ? { refused: why } : { message: words });
@@ -175,6 +179,16 @@ export const ACTS: Record<string, (me: AppStaff, p: P) => Promise<Out>> = {
     if (!approve && reason.length < 3) return { refused: 'Write the reason. It goes to the applicant.' };
     return doorAct(me, 'staff_do', 'sub_decide', { id: fleetId, approve, reason }, approve ? 'Approved. The company is emailed to set up its account.' : 'Declined. The company is emailed the reason.');
   },
+  // "See their account" (server/actions/view-as.ts): the key goes to this phone only, and the app sends it in place of its own sign-in
+  seeAccount: async (me, p) => {
+    const { key, hash } = newView();
+    const v = await door<{ kind: string; name: string; ends_at: string }>(me, 'admin_do', 'view_as_start', { kind: str(p, 'kind', 10), id: id(p), token_sha256: hash, sid: me.sid });
+    return { message: `You are looking at ${v.name}'s account.`, look: { key: `cgv_${key}`, kind: v.kind, name: v.name, ends_at: v.ends_at } };
+  },
+  stopLook: async (_me, p) => { await server('view_as_end', { token_sha256: tokenHash(str(p, 'key', 60).replace(/^cgv_/, '')) }); return { message: 'Closed.' }; },
+  // /admin/merge (server/actions/merge.ts)
+  merge: (me, p) => doorAct(me, 'admin_do', 'account_merge', { keep: id(p, 'keep'), gone: id(p, 'gone'), fingerprint: str(p, 'fingerprint', 64) }, ADMIN_COPY.merge.done),
+  mergeUndo: (me, p) => doorAct(me, 'admin_do', 'account_merge_undo', { id: id(p) }, ADMIN_COPY.merge.undone),
   // /admin/services: the price, its unit and whether the site offers a service
   serviceSave: async (me, p) => {
     const slug = str(p, 'id', 60); const price = str(p, 'base_price_cad', 12);

@@ -7,15 +7,19 @@ import { server } from '@/lib/db';
 import { documents, PRIVATE_BUCKET } from '@/integrations/esign';
 import { verifiedEmail } from '@/lib/identity';
 import { configured } from '@/server/client';
+import { looking, LOOKING, viewNow } from '@/server/view-as';
 
 // Guards and private files for the existing client and crew portals (their data goes through public.server since 0121).
 const SIGNED_SECONDS = 600;
 
 /** The signed-in crew company, or null: a client account is not a crew, and a declined or suspended company has no portal. */
 export const crewOf = cache(async (): Promise<{ email: string; fleet: { id: string; name: string; status: string } } | null> => {
-  if (!configured()) return null;
-  const { data: { user } } = await (await createClient()).auth.getUser();
-  const email = verifiedEmail(user);
+  const v = await viewNow();
+  let email: string | null = v && v !== 'ended' && v.kind === 'crew' ? v.who : null;
+  if (!v) {
+    if (!configured()) return null;
+    email = verifiedEmail((await (await createClient()).auth.getUser()).data.user);
+  }
   if (!email) return null;
   const fleet = await server<{ id: string; name: string; status: string } | null>('fleet_web', { op: 'whoami', crew_email: email });
   return fleet ? { email, fleet } : null;
@@ -29,6 +33,7 @@ export async function crewCall<T = Record<string, unknown>>(op: string, p: Recor
 
 /** A photo or logo read from its own bytes, stored under a key the server made, in the private bucket. */
 export async function storePrivate(file: File, prefix: string): Promise<{ ok: true; key: string } | { ok: false; message: string }> {
+  if (await looking()) return { ok: false, message: LOOKING };
   const bytes = new Uint8Array(await file.arrayBuffer());
   const check = checkUpload(bytes, RULES.photo);
   if (!check.ok) return check;

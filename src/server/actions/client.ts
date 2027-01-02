@@ -271,8 +271,10 @@ export async function deleteAccount(_: ClientState, f: FormData): Promise<Client
   const email = await mine();
   if (!email) return { ok: false, message: 'Sign in again to continue.' };
   if (String(f.get('confirm') ?? '').trim().toLowerCase() !== 'delete') return { ok: false, message: 'Type DELETE to confirm.' };
-  try { await server('client_delete', { email }); } catch (e) { return { ok: false, message: showable(e) }; }
-  const { deleteClientSignIn } = await import('@/server/client');
+  let gone: { also?: string[] };
+  try { gone = await server<{ also?: string[] }>('client_delete', { email }); } catch (e) { return { ok: false, message: showable(e) }; }
+  const { deleteClientSignIn, deleteMergedSignIns } = await import('@/server/client');
+  await deleteMergedSignIns(gone?.also?.filter((x) => x !== email.toLowerCase()));
   await deleteClientSignIn();
   redirect('/?account=deleted');
 }

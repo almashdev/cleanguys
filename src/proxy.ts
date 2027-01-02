@@ -1,4 +1,5 @@
 import { serverFetch } from '@/lib/supabase/auth-fetch';
+import { VIEW_COOKIE } from '@/lib/view-cookie';
 import { SESSION_COOKIE } from '@/lib/supabase/cookie';
 import { signInService } from '@/lib/supabase/service';
 import { NextResponse, type NextRequest } from 'next/server';
@@ -87,7 +88,9 @@ export async function proxy(req: NextRequest) {
     const { data: { user } } = await supabase.auth.getUser();
     const login = path.startsWith('/fleet') ? '/fleet/login' : '/account/login';
     // these run signed out: the page of the emailed link, and the Almash login's two routes, which finish the sign-in themselves (REQ-114)
-    if (!user && path !== login && path !== '/account/login/link' && !path.startsWith('/account/almash/')) {
+    // an Admin who looks at an account has no client sign-in: the layout asks the database if the look is open
+    const look = req.cookies.has(VIEW_COOKIE(https));
+    if (!user && !look && path !== login && path !== '/account/login/link' && !path.startsWith('/account/almash/')) {
       const to = new URL(login, req.url);
       // the page they wanted opens after the sign-in; a form or an app's fetch is not a page
       if (req.method === 'GET' && path !== login.replace('/login', '')) to.searchParams.set('next', safeNext(path + req.nextUrl.search, login.replace('/login', '')));

@@ -9,6 +9,7 @@ import { env } from '@/lib/env';
 import { server } from '@/lib/db';
 import type { ServerName } from '@/lib/db/types';
 import { documents } from '@/integrations/esign';
+import { looking, LOOKING, viewNow } from '@/server/view-as';
 
 // The subcontractor portal's sign-in: a one-use link by email, then a session cookie. Only the SHA-256 of each token
 // is in the database (app.sub_login, app.sub_session); every read and write passes the session's hash and the
@@ -20,6 +21,8 @@ const TOKEN = /^[A-Za-z0-9_-]{30,64}$/;
 
 /** The session hash of this request, or null (no cookie, or a malformed one). */
 export const subSession = cache(async (): Promise<string | null> => {
+  const v = await viewNow();
+  if (v) return v !== 'ended' && v.kind === 'crew' ? v.who : null;
   const t = (await cookies()).get(subCookie())?.value;
   return t && TOKEN.test(t) ? tokenHash(t) : null;
 });
@@ -57,6 +60,7 @@ export interface SubJobRow { id: string; job_number: string; status: string; ser
 /** A photo or document read from its own bytes, stored under a key the server made, in the private store. */
 export async function storeFile(file: File, prefix: string, rule: 'photo' | 'document'): Promise<{ ok: true; key: string } | { ok: false; message: string }> {
   if (!file || typeof file.arrayBuffer !== 'function' || file.size === 0) return { ok: false, message: 'Choose a file first.' };
+  if (await looking()) return { ok: false, message: LOOKING };
   const bytes = new Uint8Array(await file.arrayBuffer());
   const check = checkUpload(bytes, RULES[rule]);
   if (!check.ok) return check;

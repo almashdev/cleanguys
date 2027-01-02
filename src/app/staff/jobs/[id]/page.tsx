@@ -17,7 +17,7 @@ import { WeatherSource } from '@/features/staff-ops/WeekGrid';
 import { JobSubs } from '@/features/subs/JobSubs';
 import { SaveWithPhotos } from '@/features/uploads/parts';
 import { DataCheckPopup, type Issue } from '@/features/checks/DataCheckPopup';
-import { phoneDisplay } from '@/server/facts';
+import { Phone } from '@/features/staff/Phone';
 import { LeadEmailBox } from '@almash/kit/ui/lead-email-box';
 import '@almash/kit/ui/lead-email.css';
 import { History } from '@almash/kit/inbox/History';
@@ -186,10 +186,10 @@ export default async function JobPage({ params, searchParams }: { params: Promis
           </Card>
         </div>
         <div className="min-w-0 space-y-6">
-          <Card title="Client">{j.client ? <p className="text-sm">{j.client.name ?? 'No name'}<br />{j.client.person && me.role !== 'finance' ? null : <>{j.client.email}<br /></>}{j.client.phone ? phoneDisplay(j.client.phone) : 'No phone'}{j.rewards ? <span className="mt-2 block" data-testid="client-tier">{staffTierLine(j.rewards)}</span> : null}</p> : <Empty>No client record.</Empty>}
+          <Card title="Client">{j.client ? <div className="text-sm">{j.client.name ?? 'No name'}<br />{j.client.person && me.role !== 'finance' ? null : <>{j.client.email}<br /></>}<Phone value={j.client.phone} kind="job" id={j.id} none="No phone" />{j.rewards ? <span className="mt-2 block" data-testid="client-tier">{staffTierLine(j.rewards)}</span> : null}</div> : <Empty>No client record.</Empty>}
             {j.client?.person && me.role !== 'finance' ? <div className="mt-3 text-sm"><LeadEmailBox to={j.client.email} send={emailLead.bind(null, `inbox:${j.client.person}`)} /></div> : null}
             {j.client?.person ? <p className="mt-3 text-sm"><Link className="font-semibold underline" href={`/staff/inbox?c=${j.client.person}`}>Open the conversation</Link></p> : null}
-            {j.alt_contact ? <p className="mt-3 text-sm">Lets the crew in: {j.alt_contact.name}{j.alt_contact.phone ? `, ${phoneDisplay(j.alt_contact.phone)}` : ''}</p> : null}</Card>
+            {j.alt_contact ? <div className="mt-3 text-sm">Lets the crew in: {j.alt_contact.name}{j.alt_contact.phone ? <>, <Phone value={j.alt_contact.phone} kind="job" id={j.id} n={1} /></> : null}</div> : null}</Card>
           {j.client?.person ? <Card title="Messages and history"><History person={j.client.person} /></Card> : null}
           <Card title="Repeat visits">
             {j.series ? (
