@@ -14,6 +14,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { visitorIds } from "@/features/track/ids"
+import { AddressInput } from "@/features/forms/AddressInput"
 import { Turnstile } from "@/features/forms/Turnstile"
 import { asksFor, QUOTE_ASKS, QUOTE_SERVICES, rangeText, SET_PRICE_NOTE, EXTRA_NOTE, MORE_NOTE, estimateLines, hasExtra, type Details, type Estimate } from "@/lib/quote-options"
 import { QUOTE_COPY } from "@/features/client/quote-copy"
@@ -27,6 +28,8 @@ import { shrinkPhoto, UNREADABLE } from "./photos-client"
 // and a quote request; the photos then go behind the visitor with the private token the answer carries, on any page they open.
 interface Result { ok: boolean; message: string; field?: string; number?: string; token?: string; inServiceArea?: boolean | null; quote?: { token?: string; total_cents?: number } | null }
 interface Pic { id: number; file: File; url: string }
+/** The look of the other fields here (components/ui/input). */
+const ADDRESS_LOOK = "placeholder:text-muted-foreground border-input w-full min-w-0 rounded-md border bg-transparent px-3 text-lg py-6 h-9 shadow-xs outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px]"
 const LABELS: Record<string, string> = { name: "your name", contact: "a phone number or an email address", service: "the service you need" }
 const STEPS = ["Work", "Property", "Contact"] as const
 const HOMES = [["house", "House"], ["townhouse", "Townhouse"], ["condo", "Condo"], ["commercial", "Commercial"]] as const
@@ -319,7 +322,7 @@ export function QuoteFormClient({ defaultPropertyType, defaultService, defaultCi
                 ))}
                 <div>
                   <Label htmlFor="address" className="text-lg font-medium mb-2 block">Street address</Label>
-                  <Input type="text" id="address" name="address" defaultValue={again?.address ?? known?.address} autoComplete="address-line1" className="text-lg md:text-lg py-6" placeholder="123 Main Street" />
+                  <AddressInput label="Street address" id="address" defaultValue={again?.address ?? known?.address} autoComplete="address-line1" maxLength={200} className={ADDRESS_LOOK} placeholder="123 Main Street" />
                 </div>
                 <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
                   <div>

@@ -1,3 +1,4 @@
+import { AddressInput } from '@/features/forms/AddressInput';
 import { ActionForm } from '@/features/staff/ActionForm';
 import { COPY } from '@/features/subs/copy';
 import { Card, Empty, PageTitle, Pill } from '@/features/staff/ui';
@@ -30,7 +31,7 @@ export default async function Onboarding({ searchParams }: { searchParams: Promi
               <label className="text-sm font-semibold">Contact person<input name="contact_name" defaultValue={c.contact_name ?? ''} required maxLength={120} autoComplete="name" className={input} /></label>
               <label className="text-sm font-semibold">Business number (optional)<input name="business_number" defaultValue={c.business_number ?? ''} maxLength={20} placeholder="123456789RT0001" className={input} /></label>
               <label className="text-sm font-semibold">Phone<input name="phone" type="tel" defaultValue={phoneDisplay(c.phone ?? '')} required autoComplete="tel" className={input} /></label>
-              <label className="text-sm font-semibold sm:col-span-2">Business address<input name="address" defaultValue={c.address ?? ''} required maxLength={200} autoComplete="street-address" className={input} /></label>
+              <label className="text-sm font-semibold sm:col-span-2">Business address<AddressInput label="Business address" defaultValue={c.address ?? ''} required maxLength={200} className={input} /></label>
               <label className="text-sm font-semibold">City<input name="city" defaultValue={c.city ?? ''} required maxLength={80} className={input} /></label>
               <label className="text-sm font-semibold">Postal code<input name="postal" defaultValue={c.postal ?? ''} maxLength={10} autoComplete="postal-code" className={input} /></label>
             </div>

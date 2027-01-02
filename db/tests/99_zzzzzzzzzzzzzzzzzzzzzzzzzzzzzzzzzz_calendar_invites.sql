@@ -1,0 +1,32 @@
+-- 0256 Calendar invites with the emails about a job: one UID, a rising SEQUENCE, REQUEST and CANCEL, only to who has the event.
+set timezone to 'America/Toronto';
+select test.suite('calendar invites');
+\ir _jobs.psql
+create function pg_temp.day(n integer) returns text language sql as $$ select (d + case when extract(dow from d) = 0 then 1 else 0 end)::text from (select (now() at time zone 'America/Toronto')::date + n as d) x $$;
+create temp table c as select pg_temp.booked('cal-ann@example.test', 12) as id, pg_temp.company('cal1') as one, pg_temp.company('cal2') as two;
+create function pg_temp.plan(p_day integer, p_co text, p_start text default '09:00') returns void language sql as $$ select pg_temp.d('jd', 'staff_do', 'job_schedule', jsonb_build_object('id', (select id from c), 'date', pg_temp.day(p_day), 'fleet_id', case p_co when 'one' then (select one from c) else (select two from c) end, 'start', p_start, 'end', '11:00')) $$;
+create function pg_temp.cal(p_to text) returns text language sql as $$ select coalesce(string_agg(calendar ->> 'method', ' ' order by (calendar ->> 'seq')::int, created_at, id), '') from app.notification_outbox where to_address = p_to and calendar is not null $$;
+create function pg_temp.rising(p_to text) returns boolean language sql as $$ select count(distinct calendar ->> 'uid') = 1 and count(distinct calendar ->> 'seq') = count(*) from app.notification_outbox where to_address = p_to and calendar is not null and template <> 'client_booking_confirmed' $$;
+select pg_temp.plan(12, 'one');
+select test.eq('the client has the day and the window', (select calendar ->> 'start' from app.notification_outbox where to_address = 'cal-ann@example.test' and template = 'client_job_scheduled'), pg_temp.day(12) || 'T09:00');
+select test.eq('no Dispatch invite while the setting is off', (select count(*) from app.notification_outbox where template = 'staff_job_calendar'), 0::bigint);
+update app.settings set value = 'true' where key = 'calendar_staff_jobs';
+select pg_temp.plan(14, 'one');
+select test.ok('a move is the same event with a higher number', pg_temp.rising('cal-ann@example.test'));
+select test.eq('Dispatch get it with the setting on, and nobody else of staff', (select string_agg(distinct to_address, ' ') from app.notification_outbox where template = 'staff_job_calendar' and calendar ->> 'uid' = 'job-' || (select id from c)), 'jd@example.test');
+select pg_temp.d('jd', 'staff_do', 'job_schedule', jsonb_build_object('id', (select id from c), 'date', pg_temp.day(14), 'fleet_id', (select one from c), 'start', '09:00', 'end', '11:00'));
+select test.ok('the same plan again raises nothing', pg_temp.rising('cal-ann@example.test'));
+select public.server('sub_offer_answer', jsonb_build_object('session', pg_temp.sha('s-cal1'), 'id', o.id, 'accept', true)) from app.job_offer o where o.job_id = (select id from c) and o.fleet_id = (select one from c) and o.status = 'open';
+create temp table crew1 as select pg_temp.cal('cal1@example.test') as m;
+select pg_temp.plan(14, 'two');
+select test.ok('the crew that lost the job gets a cancellation only if it had the invite', (select case when m = '' then pg_temp.cal('cal1@example.test') = '' else pg_temp.cal('cal1@example.test') like '%CANCEL' end from crew1));
+select pg_temp.d('jd', 'staff_do', 'job_cancel', jsonb_build_object('id', (select id from c), 'reason', 'The ground is frozen.'));
+select test.eq('cancelled for the client, last', pg_temp.cal('cal-ann@example.test') like '%REQUEST CANCEL', true);
+select test.eq('and for Dispatch, once', pg_temp.cal('jd@example.test') like '%REQUEST CANCEL', true);
+select test.eq('the download says it is cancelled', (select public.server('job_ics', jsonb_build_object('token', ics_token)) ->> 'cancelled' from public.cleanguys_jobs where id = (select id from c)), 'true');
+select app.notify('client_job_cancelled', 'cal-else@example.test', jsonb_build_object('job_number', (select job_number from public.cleanguys_jobs where id = (select id from c))));
+select test.eq('an address that never had it gets the email and no cancellation', pg_temp.cal('cal-else@example.test'), '');
+update app.settings set value = 'false' where key = 'calendar_invites_on';
+create temp table c2 as select pg_temp.booked('cal-off@example.test', 12) as id;
+select test.eq('the switch off: the emails go without an invite', (select count(*) filter (where calendar is not null) || ' of ' || (count(*) > 0)::text from app.notification_outbox where to_address = 'cal-off@example.test'), '0 of true');
+update app.settings set value = 'true' where key = 'calendar_invites_on'; update app.settings set value = 'false' where key = 'calendar_staff_jobs';

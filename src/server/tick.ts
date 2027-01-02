@@ -10,6 +10,8 @@ import { server } from '@/lib/db';
 import { signDocs } from './sign-docs';
 import { renderEmail, URGENT_TEXT } from '@/emails/templates';
 import type { Brand } from '@/emails/theme';
+import { markInvite, withInvites, type Invite } from '@/lib/invites';
+import type { CalendarRow } from '@/lib/ics';
 import { runPdfJobs, signedCopyHandler } from '@almash/kit/esign';
 import { documents, esignDb } from '@/integrations/esign';
 import { hubPost } from './session';
@@ -29,7 +31,7 @@ import { runGreetings, type GreetingRow } from '@almash/kit/greetings/model';
 // The minute tick: one endpoint the server's scheduler calls every minute. Each job says how often it runs; one
 // failing job never stops the next, and every run is logged (three failures in a row tell the Admins).
 interface Claimed {
-  rows: Array<{ id: string; to_address: string; subject: string; html: string; body_text: string; category: string; attempts: number; unsubscribe_url: string | null; template: string | null; vars: Record<string, unknown>; reply_to: string | null; site_id: string | null }>;
+  rows: Array<{ id: string; to_address: string; subject: string; html: string; body_text: string; category: string; attempts: number; unsubscribe_url: string | null; template: string | null; vars: Record<string, unknown>; reply_to: string | null; site_id: string | null; /** the invite this email carries (0256) */ calendar?: CalendarRow | null }>;
   suppressed: string[]; unsubscribed: string[]; ses_used_today: number; resend_used_today: number;
   /** why the provider refuses, while mail waits and none left in the last half hour (0188) */
   refused?: string | null;
@@ -79,25 +81,27 @@ export async function sendOutbox(now = new Date()): Promise<{ sent: number; held
   // one send per sender: CleanGuys' own mail, and each partner site's mail from its own name with its reply address
   const groups = new Map<string, { from: string; rows: OutboxRow[] }>([['', { from: `${c.settings.from_name} <${c.settings.from_address}>`, rows: [] }]]);
   const unrendered: Array<{ id: string; error: string }> = [];
+  const invites = new Map<string, Invite>();
   for (const r of c.rows) {
     const site = r.site_id ? c.sites?.[r.site_id] : undefined;
     if (r.site_id && (!site || !/^no-reply@[a-z0-9.-]+\.[a-z]{2,}$/.test(site.from))) { unrendered.push({ id: r.id, error: 'partner sender not set' }); continue; }
     const b = site ? { name: site.name, origin: site.origin, phone: site.phone, email: site.email, legalName: site.legal_name, address: site.address, tagline: '', partner: { color: site.color, logo: site.logo === true } } : brand;
     // a holiday greeting was written when it was queued (sendGreetings); every other row is written here
-    const m = r.template && r.template !== 'holiday_greeting' ? renderEmail(r.template, site ? partnerVars(r.vars, site.origin) : r.vars, b, r.unsubscribe_url) : { subject: r.subject, html: r.html, text: r.body_text };
+    const m = r.template && r.template !== 'holiday_greeting' ? renderEmail(r.template, { ...(site ? partnerVars(r.vars, site.origin) : r.vars), ...(r.calendar ? { invite: r.calendar.method } : {}) }, b, r.unsubscribe_url) : { subject: r.subject, html: r.html, text: r.body_text };
     // a row with no template, or a category the routing does not know, is failed and never sent
     if (!m || !m.subject || !isMessageCategory(r.category)) { unrendered.push({ id: r.id, error: 'no template or unknown category' }); continue; }
     subjects.set(r.id, m.subject);
+    if (r.calendar) invites.set(r.id, { calendar: r.calendar, to: r.to_address, by: { name: b.name, email: b.email || (site ? site.from : r.reply_to ?? c.settings.from_address) } });
     const key = site ? r.site_id! : '';
     if (!groups.has(key)) groups.set(key, { from: `${site!.name.replace(/[<>"]/g, '')} <${site!.from}>`, rows: [] });
-    groups.get(key)!.rows.push({ id: r.id, to: r.to_address, subject: m.subject, html: m.html, text: m.text, category: r.category, attempts: r.attempts, unsubscribeUrl: r.unsubscribe_url ?? undefined,
+    groups.get(key)!.rows.push({ id: r.id, to: r.to_address, subject: m.subject, html: r.calendar ? markInvite(m.html, r.id) : m.html, text: m.text, category: r.category, attempts: r.attempts, unsubscribeUrl: r.unsubscribe_url ?? undefined,
       replyTo: site ? site.email : r.reply_to ?? undefined });
   }
-  const out: Awaited<ReturnType<typeof runOutbox>> = [];
+  const out: Awaited<ReturnType<typeof runOutbox>> = [], by = senders(), via: Senders = by.ses ? { ses: withInvites(by.ses, invites) } : by;
   let sesUsed = c.ses_used_today;
   for (const g of groups.values()) {
     if (!g.rows.length) continue;
-    const res = await runOutbox(g.rows, g.from, senders(), {
+    const res = await runOutbox(g.rows, g.from, via, {
       now: now.getTime(), suppressed: new Set(c.suppressed), sesUsedToday: sesUsed, sesDailyCap: c.settings.ses_daily_cap, sesEnabled: c.settings.ses_enabled,
       // every category goes through Amazon SES (kit 0.4, owner Dec 5 2026: no Resend)
       unsubscribed: new Set(c.unsubscribed),
@@ -202,6 +206,7 @@ export const JOBS: readonly Job[] = [
   { name: 'notes', every: 60, run: () => runNotes() },
   { name: 'quote_uploads', every: 60, run: () => sweepQuoteUploads() },
   { name: 'quote_followups', every: 60, run: () => server('job_quote_followups') },
+  { name: 'meetings', every: 5, run: () => server('job_meetings') },   // booked calls (0257): the reminder, and a colleague when somebody left
   { name: 'lead_follow', every: 5, run: () => server('job_lead_follow') },   // forms left unfinished (0176)
   // 0219: new dates that wait for an answer, the morning of a visit, the week of a crew company, book again (an offer email)
   { name: 'date_watch', every: 15, run: () => server('job_date_watch') },

@@ -159,6 +159,21 @@ export const CATALOGUE = defineTemplates({
   subcontractor_damage_claim: { category: 'transactional', subject: 'A damage claim on your CleanGuys job' },
   subcontractor_fix_details: { category: 'transactional', subject: 'Details to fix on your CleanGuys company record' },
   client_fix_details: { category: 'transactional', subject: 'Details to check before your CleanGuys job' },
+  client_call_invite: { category: 'transactional', subject: 'Book a call with CleanGuys' },
+  client_call_booked: { category: 'transactional', subject: 'Your call with CleanGuys is booked' },
+  client_call_moved: { category: 'transactional', subject: 'Your call with CleanGuys moved' },
+  client_call_cancelled: { category: 'transactional', subject: 'Your call with CleanGuys is cancelled' },
+  client_call_reminder: { category: 'transactional', subject: 'We call you soon' },
+  subcontractor_call_invite: { category: 'transactional', subject: 'Book a call with CleanGuys' },
+  subcontractor_call_booked: { category: 'transactional', subject: 'Your call with CleanGuys is booked' },
+  subcontractor_call_moved: { category: 'transactional', subject: 'Your call with CleanGuys moved' },
+  subcontractor_call_cancelled: { category: 'transactional', subject: 'Your call with CleanGuys is cancelled' },
+  subcontractor_call_reminder: { category: 'transactional', subject: 'We call you soon' },
+  staff_call_booked: { category: 'staff', subject: 'A call was booked with you' },
+  staff_call_moved: { category: 'staff', subject: 'A call of yours moved' },
+  staff_call_cancelled: { category: 'staff', subject: 'A call of yours is cancelled' },
+  staff_call_reminder: { category: 'staff', subject: 'A call of yours is soon' },
+  staff_job_calendar: { category: 'staff', subject: 'A job for your calendar' },
   admin_digest: { category: 'staff', subject: 'Your CleanGuys daily summary' }
 });
 
@@ -171,6 +186,9 @@ const sentence = (v: unknown): string => (s(v) ? `${s(v)}${/[.!?]$/.test(s(v)) ?
 const days = (v: unknown, fallback = '') => `${s(v, fallback)} ${s(v, fallback) === '1' ? 'day' : 'days'}`;
 const fromTo = (v: unknown): string => s(v).replace(' and ', ' to ');
 const names = (v: unknown): string => s(v).split(/,\s*/).filter(Boolean).map((x) => (/^[a-z0-9-]+$/.test(x) ? x.charAt(0).toUpperCase() + x.slice(1).replace(/-/g, ' ') : x)).join(', ');
+/** "Prefer to talk?" with the private link to book a call. Nothing while nobody takes calls (0257). */
+const callLine = (v: Vars, b: Brand) => (s(v.call_url) ? { html: p(`Prefer to talk? <a href="${esc(safeUrl(v.call_url, b))}">Book a call</a> and we call you at a time you choose.`), text: `\n\nPrefer to talk? Book a call and we call you at a time you choose: ${safeUrl(v.call_url, b)}` } : { html: '', text: '' });
+const withCall = (m: Part, v: Vars, b: Brand): Part => ({ ...m, bodyHtml: m.bodyHtml + callLine(v, b).html, bodyText: m.bodyText + callLine(v, b).text });
 const hello = (v: Vars) => (s(v.first_name) ? `Hi ${esc(s(v.first_name))},` : 'Hi,');
 const helloText = (v: Vars) => (s(v.first_name) ? `Hi ${s(v.first_name)},` : 'Hi,');
 
@@ -205,8 +223,8 @@ export const TEMPLATES: Record<string, Template> = {
       ? 'Your address looks to be outside the area our crews cover today. We saved your request and will contact you if we can help.'
       : 'A member of our team reviews every request. You will get your quote by email within one business day.';
     return { kind: 'client', subject: `We got your quote request ${s(v.number)}`, preheader: out ? 'Saved. Your address is outside our area today.' : 'Your quote is on its way within one business day.', heading: 'We got your request',
-      bodyHtml: p(hello(v)) + p(`Thanks for asking CleanGuys for a quote.`) + facts([['Request', s(v.number)], [label, s(v.service)], ...(s(v.area) ? [['Area', s(v.area)] as [string, string]] : [])]) + p(esc(next)) + (s(v.request_url) ? button('See your request', url) : '') + p(more),
-      bodyText: `${helloText(v)}\n\nThanks for asking CleanGuys for a quote.\n\nRequest: ${s(v.number)}\n${label}: ${s(v.service)}${s(v.area) ? `\nArea: ${s(v.area)}` : ''}\n\n${next}${s(v.request_url) ? `\n\nSee your request: ${url}` : ''}\n\n${more}` };
+      bodyHtml: p(hello(v)) + p(`Thanks for asking CleanGuys for a quote.`) + facts([['Request', s(v.number)], [label, s(v.service)], ...(s(v.area) ? [['Area', s(v.area)] as [string, string]] : [])]) + p(esc(next)) + (s(v.request_url) ? button('See your request', url) : '') + callLine(v, b).html + p(more),
+      bodyText: `${helloText(v)}\n\nThanks for asking CleanGuys for a quote.\n\nRequest: ${s(v.number)}\n${label}: ${s(v.service)}${s(v.area) ? `\nArea: ${s(v.area)}` : ''}\n\n${next}${s(v.request_url) ? `\n\nSee your request: ${url}` : ''}${callLine(v, b).text}\n\n${more}` };
   },
   client_game_code: (v, b) => {
     const url = safeUrl(v.quote_url ?? '/quote', b);
@@ -257,8 +275,8 @@ export const TEMPLATES: Record<string, Template> = {
       lines: ['We are coming back to put your job right. There is nothing to pay for this visit.'], rows: rowsOf([['Date', v.date], ['Arrival window', fromTo(v.window)], ['Visit', v.job_number]]), cta: ['See the visit', '/account'], after: ['Does the day not work? Reply to this email and we will find another.'] });
     const rows: Array<[string, string]> = [['Job', s(v.job_number)], ['Service', s(v.service, 'Exterior cleaning')], ['Date', s(v.date, 'We will confirm the date')], ...(s(v.window) ? [['Arrival window', fromTo(v.window)] as [string, string]] : [])];
     return { kind: 'client', subject: 'Your CleanGuys job is booked', preheader: s(v.date) ? `Your crew comes on ${s(v.date)}.` : 'A crew is assigned to your job.', heading: 'Your job is booked',
-      bodyHtml: p(hello(v)) + p('A CleanGuys crew is assigned to your job.') + facts(rows) + p('Please leave gates unlocked and move cars, furniture and planters away from the areas we clean.') + button('See your job', safeUrl('/account/jobs', b)) + (s(v.ics_url) ? p(`<a href="${esc(safeUrl(v.ics_url, b))}">Add it to your calendar</a>`) : ''),
-      bodyText: `${helloText(v)}\n\nA CleanGuys crew is assigned to your job.\n${rows.map(([k, x]) => `${k}: ${x}`).join('\n')}\n\nPlease leave gates unlocked and move cars, furniture and planters away from the areas we clean.\n${b.origin}/account/jobs${s(v.ics_url) ? `\n\nAdd it to your calendar: ${safeUrl(v.ics_url, b)}` : ''}` };
+      bodyHtml: p(hello(v)) + p('A CleanGuys crew is assigned to your job.') + facts(rows) + p('Please leave gates unlocked and move cars, furniture and planters away from the areas we clean.') + button('See your job', safeUrl('/account/jobs', b)) + (s(v.ics_url) && !s(v.invite) ? p(`<a href="${esc(safeUrl(v.ics_url, b))}">Add it to your calendar</a>`) : ''),
+      bodyText: `${helloText(v)}\n\nA CleanGuys crew is assigned to your job.\n${rows.map(([k, x]) => `${k}: ${x}`).join('\n')}\n\nPlease leave gates unlocked and move cars, furniture and planters away from the areas we clean.\n${b.origin}/account/jobs${s(v.ics_url) && !s(v.invite) ? `\n\nAdd it to your calendar: ${safeUrl(v.ics_url, b)}` : ''}` };
   },
   client_job_reminder: (v, b) => simple({ kind: 'client', v, b, subject: 'Your CleanGuys crew comes tomorrow', preheader: `${s(v.date, 'Tomorrow')}${s(v.window) ? `, ${s(v.window)}` : ''}${stop(v.window)}`, heading: 'See you tomorrow',
     lines: [`Your CleanGuys crew comes tomorrow${s(v.date) ? `, ${s(v.date)}` : ''}${s(v.window) ? `, between ${s(v.window)}` : ''}${stop(v.window)}`], rows: visitRows(v),
@@ -330,9 +348,9 @@ Object.assign(TEMPLATES, {
   client_quote_reminder: (v, b) => simple({ kind: 'client', v, b, subject: 'Your CleanGuys quote ends soon', preheader: `Your quote ${s(v.number)} is open until ${s(v.valid_until)}.`, heading: 'Your quote ends soon',
     lines: [`Your quote for ${s(v.service, 'your job')} is open until ${s(v.valid_until, 'soon')}. Book it before then to keep the price and your spot in our calendar.`],
     rows: rowsOf([['Quote', v.number], ['Total with HST', v.amount]]), cta: ['See and book your quote', v.quote_url ?? '/account'], after: ['Want to change something first? Reply to this email and we will adjust it.'] }),
-  client_message_received: (v, b) => simple({ kind: 'client', v, b, subject: 'We got your message', preheader: 'A person answers within one business day.', heading: 'We got your message',
+  client_message_received: (v, b) => withCall(simple({ kind: 'client', v, b, subject: 'We got your message', preheader: 'A person answers within one business day.', heading: 'We got your message',
     lines: ['Thank you for writing to CleanGuys. A person on our team reads your message and answers within one business day.'],
-    cta: ['Ask for a quote', '/quote'], after: ['Anything to add? Reply to this email. Did you not write to us? Then you can ignore it.'] }),
+    cta: ['Ask for a quote', '/quote'], after: ['Anything to add? Reply to this email. Did you not write to us? Then you can ignore it.'] }), v, b),
   client_request_declined: (v, b) => simple({ kind: 'client', v, b, subject: 'About your CleanGuys quote request', preheader: 'We cannot take this one on. The reason is inside.', heading: 'About your request',
     lines: [`Thank you for asking us${s(v.service) ? ` about ${s(v.service)}` : ''}. We cannot take on request ${s(v.number)}.`, sentence(v.reason)], cta: ['See what we do', '/services'], after: ['Did we get something wrong, or can it be done another way? Reply to this email and we will look again.'] }),
   // the whole deposit, or the rest of it when a part is in
@@ -439,9 +457,9 @@ const sub = (o: { v: Vars; b: Brand; subject: string; preheader: string; heading
   simple({ kind: 'client', v: o.v, b: o.b, subject: o.subject, preheader: o.preheader, heading: o.heading, lines: o.lines, rows: o.rows, cta: [o.cta ?? 'Open the subcontractor portal', o.v.url ?? '/subcontractor'], after: o.after });
 const docKind = (v: Vars) => s(v.kind, 'insurance');
 Object.assign(TEMPLATES, {
-  subcontractor_application_received: (v, b) => simple({ kind: 'client', v, b, subject: 'We got your CleanGuys subcontractor application', preheader: 'Dispatch reviews it within two business days.', heading: 'Thanks for applying',
+  subcontractor_application_received: (v, b) => withCall(simple({ kind: 'client', v, b, subject: 'We got your CleanGuys subcontractor application', preheader: 'Dispatch reviews it within two business days.', heading: 'Thanks for applying',
     lines: [`Thanks for applying to take jobs with CleanGuys as ${s(v.company, 'a subcontractor')}.`, 'Our dispatch team reviews every application within two business days. When you are approved you get an email to set up your account: business details, insurance and WSIB proof, payouts and the agreement.'],
-    after: ['Questions in the meantime? Reply to this email.'] }),
+    after: ['Questions in the meantime? Reply to this email.'] }), v, b),
   subcontractor_onboarding: (v, b) => sub({ v, b, subject: 'You are approved: set up your CleanGuys account', preheader: 'Five short steps and job offers start.', heading: 'Your application is approved',
     lines: [`Welcome. ${s(v.company, 'Your company')} is approved to work with CleanGuys. Sign in with this email address and finish five steps:`, 'Your business details. Your services and areas. Insurance and WSIB proof with their expiry dates. Your payout account. The subcontractor agreement, signed online.', 'When every step is done your company is active and job offers start.'],
     cta: 'Set up your account' }),
@@ -622,6 +640,32 @@ export const URGENT_TEXT: Record<string, (v: Vars, origin: string) => string> = 
   client_balance_final: (v, o) => `Reminder: invoice ${s(v.number)} for ${s(v.amount)} is still open. Pay here: ${safeUrl(v.pay_url ?? '/account', { origin: o } as Brand)}`
 };
 
+// Booked calls (0257) and the job invite for Dispatch (0256). A client and a company read the same words; the button opens their private call page.
+const callRows = (v: Vars): Row[] => rowsOf([['When', v.when], ['How long', s(v.minutes) ? `${s(v.minutes)} minutes` : ''], ['Who calls', v.with], ['Number we call', s(v.phone_end) ? `ends in ${s(v.phone_end)}` : '']]);
+const callMail = (what: 'invite' | 'booked' | 'moved' | 'cancelled' | 'reminder'): Template => (v, b) => {
+  const when = s(v.when, 'the time you chose');
+  const o = {
+    invite: { subject: 'Book a call with CleanGuys', preheader: 'Choose a time that suits you. We call you.', heading: 'Book a call with us', lines: ['Would a short call help? Choose a time that suits you and we call you then.'], cta: 'Choose a time', after: ['Prefer to write? Reply to this email.'] },
+    booked: { subject: 'Your call with CleanGuys is booked', preheader: `${when}. We call you.`, heading: 'Your call is booked', lines: [`We call you on ${when}${stop(when)}`], cta: 'Move or cancel the call', after: ['You do not need to do anything. Keep your phone near you at that time.'] },
+    moved: { subject: 'Your call with CleanGuys moved', preheader: `The new time is ${when}${stop(when)}`, heading: 'Your call moved', lines: [`Your call has a new time: ${when}${stop(when)}`], cta: 'Move or cancel the call', after: ['Does the new time not work? Choose another one on the page.'] },
+    cancelled: { subject: 'Your call with CleanGuys is cancelled', preheader: `The call of ${when} is off.`, heading: 'Your call is cancelled', lines: [v.by_us === true ? `We are sorry: we had to cancel your call of ${when}${stop(when)}` : `Your call of ${when} is cancelled, as you asked.`, ...(v.by_us === true && s(v.reason) ? [sentence(v.reason)] : [])], cta: 'Choose another time', after: ['Is writing easier? Reply to this email.'] },
+    reminder: { subject: `We call you ${when}`, preheader: 'Keep your phone near you.', heading: 'We call you soon', lines: [`We call you on ${when}${stop(when)}`], cta: 'Move or cancel the call', after: ['Is it a bad moment after all? Move the call on the page before it starts.'] }
+  }[what];
+  return simple({ kind: 'client', v, b, ...o, rows: what === 'invite' || what === 'cancelled' ? undefined : callRows(v), cta: [o.cta, v.call_url ?? '/contact'] });
+};
+const staffCall = (subject: string, line: string): Template => (v, b) => simple({ kind: 'staff', v, b, greet: false, subject: s(v.title, subject), preheader: s(v.when), heading: subject, lines: [line],
+  rows: rowsOf([['With', v.who], ['When', v.when], ['About', v.topic], ['Why', v.reason]]), cta: [s(v.kind) === 'crew' ? 'Open the company' : 'Open the lead', v.url ?? '/staff/schedule'] });
+for (const who of ['client', 'subcontractor']) for (const what of ['invite', 'booked', 'moved', 'cancelled', 'reminder'] as const) TEMPLATES[`${who}_call_${what}`] = callMail(what);
+Object.assign(TEMPLATES, {
+  staff_call_booked: staffCall('A call was booked with you', 'You call them at this time. The To do holds it, and the number is on their page.'),
+  staff_call_moved: staffCall('A call of yours moved', 'The call has a new time. The To do moved with it.'),
+  staff_call_cancelled: staffCall('A call of yours is cancelled', 'This call is no longer yours to make. The time is open again.'),
+  staff_call_reminder: staffCall('A call of yours is soon', 'You call them at this time. Press Done on their page after the call.'),
+  staff_job_calendar: (v, b) => simple({ kind: 'staff', v, b, greet: false, subject: s(v.title, 'A job for your calendar'), preheader: s(v.date), heading: v.cancelled === true ? 'A job is off your calendar' : v.moved === true ? 'A job moved' : 'A job for your calendar',
+    lines: [v.cancelled === true ? `Job ${s(v.job_number)} is cancelled, or it has no crew or day any more.` : `Job ${s(v.job_number)} ${v.moved === true ? 'has a change' : 'has a crew and a day'}.`],
+    rows: v.cancelled === true ? undefined : rowsOf([['Job', v.job_number], ['Service', v.service], ['Date', v.date], ['Arrival window', v.window], ['Crew', v.crew]]), cta: ['Open the job', v.url ?? '/staff/schedule'] })
+} satisfies Record<string, Template>);
+
 /** Emails that go on their own beside the kinds the kit already keeps apart (sign-in, money, papers, late, safety,
  *  summaries, marketing): the crew is on the way now. */
 export const GO_ALONE: readonly string[] = ['client_job_en_route'];
@@ -629,7 +673,8 @@ export const GO_ALONE: readonly string[] = ['client_job_en_route'];
 export function renderEmail(code: string, vars: Vars, brand: Brand, unsubscribeUrl?: string | null): { subject: string; html: string; text: string } | null {
   const t = TEMPLATES[code];
   if (!t) return null;
-  const m = layout({ ...t(vars ?? {}, brand), unsubscribeUrl }, brand);
+  const part = t(vars ?? {}, brand), file = s(vars?.invite) === 'CANCEL' ? 'The attached file takes it out of your calendar.' : s(vars?.invite) ? 'The calendar invite is attached.' : '';
+  const m = layout({ ...part, ...(file ? { bodyHtml: part.bodyHtml + p(file), bodyText: `${part.bodyText}\n\n${file}` } : {}), unsubscribeUrl }, brand);
   const r = brand.partner ? partnerSkin(m, brand, brand.partner.color) : m;
   return { ...r, html: markTogether(r.html, code, (CATALOGUE as Record<string, { category: string }>)[code]?.category ?? 'transactional', GO_ALONE) };
 }

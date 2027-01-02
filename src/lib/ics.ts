@@ -1,25 +1,23 @@
-// A calendar invite (RFC 5545) for one job: local Toronto time, the window when it is set (a whole day when not),
-// the street as the place. A cancelled job is sent as cancelled, so a calendar that has it removes it.
-export interface IcsJob { job_number: string; service: string; date: string; start: string | null; end: string | null; address: string; cancelled: boolean; updated_at: string; brand: string }
-const esc = (s: string) => s.replace(/\\/g, '\\\\').replace(/;/g, '\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
-const day = (d: string) => d.replace(/-/g, '');
-const at = (d: string, t: string) => `${day(d)}T${t.replace(/:/g, '').slice(0, 4)}00`;
-const stamp = (iso: string) => new Date(iso).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
-/** Fold lines at 75 octets, as the format asks. */
-const fold = (line: string) => line.length <= 74 ? line : line.match(/.{1,73}/g)!.join('\r\n ');
+// Calendar invites for a job and for a booked call, from what the database says about the event (0256). The same event is the attachment of an
+// email (REQUEST or CANCEL) and the download on the job page (PUBLISH): one UID, and the SEQUENCE the database raises with every change.
+import { buildIcs, torontoTime, type IcsMethod } from '@almash/kit/calendar';
 
-export function jobIcs(j: IcsJob, host: string): string {
-  const next = new Date(`${j.date}T00:00:00Z`); next.setUTCDate(next.getUTCDate() + 1);
-  const when = j.start
-    ? [`DTSTART;TZID=America/Toronto:${at(j.date, j.start)}`, `DTEND;TZID=America/Toronto:${at(j.date, j.end ?? addHours(j.start, 2))}`]
-    : [`DTSTART;VALUE=DATE:${day(j.date)}`, `DTEND;VALUE=DATE:${next.toISOString().slice(0, 10).replace(/-/g, '')}`];
-  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', `PRODID:-//${esc(j.brand)}//Job//EN`, 'CALSCALE:GREGORIAN', `METHOD:${j.cancelled ? 'CANCEL' : 'PUBLISH'}`, 'BEGIN:VEVENT',
-    `UID:${j.job_number}@${host}`, `DTSTAMP:${stamp(j.updated_at)}`, `SEQUENCE:${Math.floor(new Date(j.updated_at).getTime() / 1000) % 2147483647}`, ...when,
-    `SUMMARY:${esc(`${j.brand}: ${j.service} (job ${j.job_number})`)}`, ...(j.address ? [`LOCATION:${esc(j.address)}`] : []),
-    `DESCRIPTION:${esc(j.start ? 'The crew arrives in this window.' : 'The arrival window is emailed before the day.')}`, `STATUS:${j.cancelled ? 'CANCELLED' : 'CONFIRMED'}`, 'END:VEVENT', 'END:VCALENDAR'];
-  return lines.map(fold).join('\r\n') + '\r\n';
-}
-function addHours(t: string, h: number): string {
-  const [hh, mm] = t.split(':').map(Number);
-  return `${String(Math.min((hh ?? 0) + h, 23)).padStart(2, '0')}:${String(mm ?? 0).padStart(2, '0')}`;
+export interface CalendarRow { method: IcsMethod; uid: string; seq: number; day: string; start: string | null; end: string | null; title: string; about?: string | null; place?: string | null }
+export interface IcsSender { name: string; email: string }
+
+const at = (wall: string) => { const n = wall.split(/\D/).map(Number); return torontoTime(n[0]!, n[1]!, n[2]!, n[3] ?? 0, n[4] ?? 0); };
+const compact = (day: string) => day.replace(/-/g, '');
+
+/** The .ics text. No start: the whole day, which leaves the day open in a calendar and rings no alarm. */
+export function eventIcs(c: CalendarRow, by: IcsSender, to?: string, cancelled = c.method === 'CANCEL'): string {
+  const timed = Boolean(c.start && c.end);
+  const text = buildIcs({
+    method: c.method, uid: c.uid, sequence: c.seq, start: timed ? at(c.start!) : at(`${c.day}T00:00`), end: timed ? at(c.end!) : at(`${c.day}T23:00`),
+    summary: `${by.name}: ${c.title}`, description: c.about ?? undefined, location: c.place ?? undefined, organizer: { name: by.name, email: by.email }, attendee: to ? { email: to } : undefined, prodId: `-//${by.name.replace(/[^\w .-]/g, '')}//Calendar//EN`
+  }).replace(/RSVP=TRUE/, 'RSVP=FALSE');   // an answer would land in the inbox of the team: moving and cancelling is done on the page
+  const own = cancelled && c.method === 'PUBLISH' ? text.replace('STATUS:CONFIRMED', 'STATUS:CANCELLED').replace(/BEGIN:VALARM[\s\S]*?END:VALARM\r\n/, '') : text;
+  if (timed) return own;
+  const next = new Date(`${c.day}T00:00:00Z`); next.setUTCDate(next.getUTCDate() + 1);
+  return own.replace(/DTSTART;TZID[^\r]*/, `DTSTART;VALUE=DATE:${compact(c.day)}`).replace(/DTEND;TZID[^\r]*/, `DTEND;VALUE=DATE:${compact(next.toISOString().slice(0, 10))}`)
+    .replace('TRANSP:OPAQUE', 'TRANSP:TRANSPARENT').replace(/BEGIN:VALARM[\s\S]*?END:VALARM\r\n/, '');
 }
