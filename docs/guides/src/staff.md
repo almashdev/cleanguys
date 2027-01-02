@@ -97,7 +97,7 @@ A list with 8 rows or more has tools above it.
 ## Work a lead (Sales) {#leads}
 > blurb: From a form on the site to a quote and a booked job.
 
-Every form on the site lands in **Leads**, newest first.
+Every form on the site lands in **Leads**. The ones to call now are first, with the reason under the name: contact is due, just came in, asked for a price.
 
 1. Open **Leads**. Use the filters to see leads with no owner, your own, or one status.
 2. Open a lead. Read **Contact** (with the client's rewards tier), the service, the property, the address and the preferred date. **Service area** says whether the address is inside the area we serve.

@@ -345,7 +345,7 @@ export async function emailLead(id: string, v: { subject: string; body: string }
   return sendLeadEmail({ brand: investorDeps().brand, id, subject: v.subject, body: v.body, from: me.name, send: (p) => door(s, 'staff_do', 'lead_email', p), refusal: (e) => (e instanceof Refusal ? e.message : null) });
 }
 
-/** "This is a customer" on an email that was set aside (0234): it goes on as if it had just come in. */
+/** "This is a customer" on an email that was set aside (0236): it goes on as if it had just come in. */
 export async function mailCustomer(id: string): Promise<{ ok: true; url: string } | { ok: false; message: string }> {
   const s = await staff();
   if (!s) return { ok: false, message: 'Your session has ended. Sign in again.' };

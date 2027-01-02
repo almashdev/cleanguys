@@ -1,4 +1,4 @@
--- 0234 One inbox (REQ-150): one conversation a client over chat, emails and forms; a typed address opens no client; each role sees and answers
+-- 0236 One inbox (REQ-150): one conversation a client over chat, emails and forms; a typed address opens no client; each role sees and answers
 -- what it may; the answer comes back to the same conversation; emails that were set aside; slow staff pages.
 set timezone to 'America/Toronto';
 select test.suite('one inbox');

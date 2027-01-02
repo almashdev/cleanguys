@@ -10,7 +10,7 @@ const named = (d: unknown): unknown => {
   const h = d as { rows?: HistoryRow[] };
   return Array.isArray(h?.rows) ? { ...h, rows: h.rows.map((r) => (r.kind === 'update' && r.title && Object.hasOwn(CATALOGUE, r.title) ? { ...r, title: CATALOGUE[r.title as keyof typeof CATALOGUE].subject } : r)) } : d;
 };
-/** One request of the inbox (0234, kit inbox), for the website's page and the app's. The database decides what this person sees and may do. */
+/** One request of the inbox (0236, kit inbox), for the website's page and the app's. The database decides what this person sees and may do. */
 export async function inboxFor(me: { id: string; aal: string }, body: Record<string, unknown>): Promise<Record<string, unknown>> {
   const from = body.action === 'email' ? (await door<{ name: string }>(me, 'staff_read', 'whoami')).name : '';   // an email is signed with their name
   return inboxAction({

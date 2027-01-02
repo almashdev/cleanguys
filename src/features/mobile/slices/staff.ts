@@ -17,6 +17,7 @@ import { totals, type Line } from '@/features/money/lines';
 import { documents } from '@/integrations/esign';
 import { GONE, wentOnTime } from '@/server/files-kept';
 import { stepSaid } from '@/features/staff/steps';
+import { heatLine, type Heat } from '@/features/staff/heat';
 import { ledgerCsv, ledgerTables, VIEWS } from '@/features/staff/ledger';
 import { declinedWords } from '@/features/client/labels';
 import { callSaid, hoursInput, hoursSaid } from '@/features/meetings/model';
@@ -631,6 +632,8 @@ export const mobileModule: MobileModule = {
       // pay terms and commission in the words of the page (features/subs/program), and for an Admin the fields of the form
       if (name === 'sub' && d) { const x = d as { pay_terms?: PayTerms | null }; return done({ ...x, pay_terms: x.pay_terms ? payForApp(x.pay_terms, me.role === 'admin') : null }); }
       if (name === 'tips' && d) { const c = (d as { commission?: Commission }).commission; return done({ ...(d as object), commission: c && (c.on || c.mine.length || c.all?.length) ? { ...c, copy: { mine: COMMISSION.mine, owed: COMMISSION.owed, all: COMMISSION.all, none: COMMISSION.none, ownPaid: COMMISSION.ownPaid }, mine: c.mine.map((r) => ({ ...r, state: COMMISSION.state(r) })), all: c.all?.map((r) => ({ ...r, state: COMMISSION.state(r) })) ?? null } : null }); }
+      // the reason as one line, as on the page
+      if (name === 'leads' && Array.isArray(d)) return done((d as Array<{ heat: Heat }>).map((l) => ({ ...l, heat: heatLine(l.heat) })));
       return done(d);
     });
     if (route === R.act) return staffDoor(ctx, (me) => act(me, v(obj(body), 'name', 40), obj(body).params));

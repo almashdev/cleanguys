@@ -11,6 +11,7 @@ import { door, server } from '@/lib/db';
 import type { DoorNames } from '@/lib/db/types';
 import { env } from '@/lib/env';
 import { SCHEMA_MARKER } from '@/lib/schema-marker';
+import { mayChat } from '@/features/staff/menu';
 import { chatStaff } from '@/server/chat';
 import { inboxFor } from '@/server/inbox';
 import { bugReportRoute, bugShot, storeBugReport } from '@/server/bug-report';
@@ -132,6 +133,7 @@ async function act(me: AppStaff, name: string, raw: unknown): Promise<Response> 
 const CHAT = new Set(['inbox', 'counts', 'thread', 'reply', 'take', 'release', 'note', 'typing', 'close', 'reopen']);
 async function chat(me: AppStaff, raw: unknown): Promise<Response> {
   const b = obj(raw);
+  if (!mayChat(me.role)) return fail('Your role does not include this.', 'refused', 403);
   if (!CHAT.has(str(b, 'action', 20))) return fail('Not found.', 'not_found', 404);
   const body = { action: b.action, status: str(b, 'status', 12), id: str(b, 'id', 60), body: str(b, 'body', 2000), after: Number(b.after) || 0, limit: Math.min(100, Number(b.limit) || 50) };
   const out = await chatStaff(me.id, body);

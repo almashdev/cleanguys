@@ -13,9 +13,9 @@ select test.eq('the assistant answers an ai chat', (app.chat_visitor_message(:'t
 select test.eq('an empty message is refused', app.chat_visitor_message(:'tok', '   ') ->> 'error', 'length');
 select test.eq('the assistant reply is stored', app.chat_ai_reply(:'tok', '{"body": "From a list price.", "meta": {"cents": [12000]}}') ->> 'ok', 'true');
 select test.eq('handoff: the chat waits', app.chat_handoff(:'tok', 'asked for a person') ->> 'status', 'waiting');
-select test.eq('handoff alerts every active staff member once', (select count(*)::int from app.alert where code = 'chat_waiting'), (select count(*)::int from app.staff where active));
+select test.eq('handoff alerts every person who may chat, once', (select count(*)::int from app.alert where code = 'chat_waiting'), (select count(*)::int from app.staff where active and (owner or role in ('admin', 'sales', 'dispatch'))));
 select app.chat_handoff(:'tok', 'again');
-select test.eq('and not twice for the same message', (select count(*)::int from app.alert where code = 'chat_waiting'), (select count(*)::int from app.staff where active));
+select test.eq('and not twice for the same message', (select count(*)::int from app.alert where code = 'chat_waiting'), (select count(*)::int from app.staff where active and (owner or role in ('admin', 'sales', 'dispatch'))));
 select test.eq('a waiting chat is not answered by the assistant', (app.chat_visitor_message(:'tok', 'Hello?') ->> 'ai')::boolean, false);
 select test.eq('a late assistant reply is dropped', (app.chat_ai_reply(:'tok', '{"body": "late"}') ->> 'dropped')::boolean, true);
 select test.eq('a staff-only note is hidden from the visitor', app.chat_staff_note(:'tok', 'Ai paused') ->> 'ok', 'true');

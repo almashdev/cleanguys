@@ -21,6 +21,11 @@ export const STAFF_NOTES: ReleaseNote[] = [
       'Admin: a To do names the staff pages that were slow yesterday.',
       'The app has the same inbox.'
     ] },
+  { release: 'p2027-01-02-hottest-leads', date: '2027-01-02', summary: 'Leads show who to call now first.',
+    items: [
+      'Sales: Leads starts with the hottest lead, and says why under the name: contact is due, just came in, asked for a price. Pick Newest first to see them by time.',
+      'Live chat is for Sales, Dispatch and Admin. Finance no longer opens it.'
+    ] },
   { release: 'p2027-01-02-app-evidence', date: '2027-01-02', summary: 'You can add evidence photos from the app.',
     items: [
       'Dispatch and Finance: on a job in the app, add up to 8 photos to a fee or a damage claim from your camera roll or camera. They send while you go on, and save by themselves when they arrive. This comes with the next app update.'

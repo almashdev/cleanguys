@@ -164,6 +164,9 @@ describe('chat', () => {
     expect(m.chat).toHaveBeenCalledWith(m.me.id, expect.objectContaining({ action: 'inbox', status: 'open' }));
     expect((await call('/staff/ops/chat', { action: 'purge' })).status).toBe(404);
     expect(m.chat).toHaveBeenCalledTimes(1);
+    m.me.role = 'finance';
+    expect((await call('/staff/ops/chat', { action: 'inbox' })).status).toBe(403);
+    expect(m.chat).toHaveBeenCalledTimes(1);
   });
   it('shows a refusal in its words', async () => {
     m.chat.mockResolvedValue({ ok: false, error: 'Not yours.' });

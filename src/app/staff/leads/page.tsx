@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { ActionForm } from '@/features/staff/ActionForm';
+import { heatLine, type Heat } from '@/features/staff/heat';
 import { Card, Empty, PageTitle, Pill, when } from '@/features/staff/ui';
 import { Listed } from '@almash/kit/list/listed';
 import { door, showable } from '@/lib/db';
@@ -11,7 +12,7 @@ import '@almash/kit/lead-dashboard/lead-dashboard.css';
 import { MailAside } from '@almash/kit/mail-in/MailAside';
 import type { MailRow } from '@almash/kit/mail-in/MailList';
 
-interface Lead { id: string; created_at: string; status: string; form: string; name: string | null; city: string | null; service: string | null; owner_name: string | null; in_service_area: boolean | null; request_number: string | null; opens_at: string | null; claim_until: string | null }
+interface Lead { id: string; created_at: string; status: string; form: string; in_service_area: boolean | null; heat: Heat; name: string | null; city: string | null; service: string | null; owner_name: string | null; request_number: string | null; opens_at: string | null; claim_until: string | null }
 const WHO = [['all', 'Everyone'], ['unassigned', 'No owner'], ['mine', 'Mine']] as const;
 const STATUS = [['open', 'Open'], ['new', 'New'], ['contacted', 'Contacted'], ['quoted', 'Quoted'], ['won', 'Won'], ['lost', 'Lost'], ['all', 'All']] as const;
 
@@ -38,7 +39,7 @@ export default async function Leads({ searchParams }: { searchParams: Promise<{ 
   const link = (w: string, s: string) => `/staff/leads?who=${w}&status=${s}`;
   return (
     <>
-      <PageTitle title="Leads" sub="Every form on the site lands here, newest first. Take a lead to make it yours." />
+      <PageTitle title="Leads" sub="The ones to call now are first. Take a lead to make it yours." />
       {views}
       {refused ? <Empty>{refused}</Empty> : (
         <Card title={`${leads.length} lead${leads.length === 1 ? '' : 's'}`}>
@@ -47,14 +48,14 @@ export default async function Leads({ searchParams }: { searchParams: Promise<{ 
             <p className="flex flex-wrap items-center gap-1">{STATUS.map(([k, l]) => <Link key={k} href={link(who, k)} aria-current={status === k ? 'true' : undefined} className={`inline-flex min-h-9 items-center rounded-full px-3 ${status === k ? 'bg-primary text-primary-foreground' : 'bg-slate-100 text-slate-800'}`}>{l}</Link>)}</p>
           </div>
           {leads.length === 0 ? <Empty>No leads match. When someone sends a form it shows here within seconds.</Empty> : (
-            <Listed id="leads" order="newest" filters={['Asked for', 'Status', 'Owner']} by={leads.map((l) => ({ Name: l.name, Received: when(l.created_at), 'Asked for': l.service ?? (l.form === 'quote' ? 'Quote' : 'Message'), Status: l.status, Owner: l.owner_name ?? 'No owner' }))}><div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Leads">
+            <Listed id="leads" order={!['won', 'lost'].includes(status) ? 'usual' : 'newest'} filters={['Asked for', 'Status', 'Owner']} by={leads.map((l) => ({ Name: l.name, Received: when(l.created_at), 'Asked for': l.service ?? (l.form === 'quote' ? 'Quote' : 'Message'), Status: l.status, Owner: l.owner_name ?? 'No owner' }))}><div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Leads">
               <table className="w-full min-w-[640px] rows-on-phone text-left text-sm" data-testid="leads-table">
                 <thead><tr className="border-b border-slate-200 text-slate-700"><th className="py-2 pr-3 font-semibold">Received</th><th className="py-2 pr-3 font-semibold">Who</th><th className="py-2 pr-3 font-semibold">Asked for</th><th className="py-2 pr-3 font-semibold">Where</th><th className="py-2 pr-3 font-semibold">Status</th><th className="py-2 font-semibold">Owner</th></tr></thead>
                 <tbody>
                   {leads.map((l) => (
                     <tr key={l.id} className="border-b border-slate-100 align-top">
                       <td className="py-3 pr-3 whitespace-nowrap">{when(l.created_at)}</td>
-                      <td className="py-3 pr-3"><Link href={`/staff/leads/${l.id}`} className="font-semibold text-slate-900 underline">{l.name ?? 'No name given'}</Link>{l.request_number ? <span className="block text-xs text-slate-700">{l.request_number}</span> : null}</td>
+                      <td className="py-3 pr-3"><Link href={`/staff/leads/${l.id}`} className="font-semibold text-slate-900 underline">{l.name ?? 'No name given'}</Link>{l.request_number ? <span className="block text-xs text-slate-700">{l.request_number}</span> : null}{heatLine(l.heat) ? <span className="block text-xs text-slate-700" data-testid="lead-heat">{heatLine(l.heat)}</span> : null}</td>
                       <td className="py-3 pr-3" data-th="Asked for">{l.service ?? (l.form === 'quote' ? 'Quote' : l.form === 'unfinished' ? 'Unfinished form' : 'Message')}</td>
                       <td className="py-3 pr-3" data-th="Where">{l.city ?? 'Not given'}{l.in_service_area === false ? <span className="block text-xs font-semibold text-red-800">Outside the service area</span> : null}</td>
                       <td className="py-3 pr-3"><Pill value={l.status} /></td>

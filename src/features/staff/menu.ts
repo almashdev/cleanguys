@@ -6,6 +6,8 @@ const A = ['admin'] as const;
 const SELL = ['admin', 'sales'] as const;
 const DESK = ['admin', 'sales', 'dispatch'] as const;
 const ALL = ['admin', 'sales', 'dispatch', 'finance'] as const;
+/** Live chat is for the people who answer clients (0067): the page, its address and the app ask this. */
+export const mayChat = (role: string): boolean => (DESK as readonly string[]).includes(role);
 const RUN = ['admin', 'dispatch'] as const;
 const MONEY = ['admin', 'finance'] as const;
 

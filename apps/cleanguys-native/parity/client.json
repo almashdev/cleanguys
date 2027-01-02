@@ -15,6 +15,7 @@
   "/q/[token]": "ClientQuote",
   "/quote": "ClientQuoteForm",
   "/review/[token]": "ClientReview",
+  "/document/[token]": "none: a signer's private link from an email opens in the browser, where the PDF is read, filled in and signed",
   "/sign/[token]": "ClientSign",
   "/tip/[token]": "ClientTip",
   "/refer/[token]": "MyReferrals",

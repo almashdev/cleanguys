@@ -178,7 +178,7 @@ language sql stable set search_path = '' as $$
 select pg_temp.patch_fn('app._inbox_list(uuid, text, text, integer, app.inbox_at[], integer)'::regprocedure,
   $old$lower(concat_ws(' ', h.name, h.email, h.phone, h.words)) like '%' || replace(replace(p_q, '\', '\\'), '%', '\%') || '%'$old$, $new$app._inbox_says(h.name, h.email, h.phone, h.words, p_q)$new$);
 
--- the inbox had its own rule for Finance (0234): it is this one now
+-- the inbox had its own rule for Finance (0236): it is this one now
 create or replace function app._inbox_shown(p_staff uuid, j jsonb) returns jsonb
 language sql stable set search_path = app, pg_temp as $$ select j $$;
 
