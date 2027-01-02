@@ -261,6 +261,16 @@ describe('reads and actions', () => {
     expect(db.door).toHaveBeenNthCalledWith(2, expect.anything(), 'staff_do', 'fee_evidence_attach', expect.objectContaining({ charge_id: 'c1', keys: [`evidence/${job}/a.jpg`] }));
     expect((await call('/staff/act', { name: 'attachEvidence', params: {} })).status).toBe(404);
   });
+  it('a save that names photos sent ahead takes only this person\u2019s uploads for that fee, checked in the database', async () => {
+    const job = '1c2d3e4f-0000-4000-8000-000000000001', upload = '2d3e4f5a-0000-4000-8000-000000000002';
+    db.server.mockImplementation(async (name: string) => (name === 'upload_answers' ? [`evidence/${job}/b.jpg`] : row()));
+    const r = await call('/staff/evidence', { params: { charge_id: 'c1', job_id: job, uploads: [upload] } });
+    expect(r.json.data).toEqual({ message: 'Evidence saved.' });
+    expect(db.server).toHaveBeenCalledWith('upload_answers', { owner: 'staff-0b9c1f7e-6f5f-4c52-8d2f-5d9f0b7a1c11', place: 'evidence', about: 'c1', keys: [upload] });
+    expect(db.door).toHaveBeenCalledWith(expect.anything(), 'staff_do', 'fee_evidence_attach', expect.objectContaining({ charge_id: 'c1', keys: [`evidence/${job}/b.jpg`] }));
+    expect((await call('/staff/evidence-photo', { kind: 'job_id', id: job })).status).toBe(422);
+    expect((await call('/staff/evidence-photo', { kind: 'charge_id', id: job }, null)).status).toBe(401);
+  });
   it('a suspended person reaches only who-am-I and the restore request', async () => {
     db.server.mockResolvedValue(row({ suspended: true }));
     expect((await call('/staff/read', { name: 'overview' })).status).toBe(403);

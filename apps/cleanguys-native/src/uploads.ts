@@ -8,6 +8,7 @@ import type { Answer } from './api';
 import { cl } from './screens/client/parts';
 import { crewApi } from './screens/crew/parts';
 import { fleet } from './screens/fleet/data';
+import { staff } from './screens/staff/parts';
 import { apiBase, apiBuild, getRoles, onRoleGone, tokenFor, type Role } from './session';
 
 // Photos and files that go out behind the person (kit uploads, REQ-112): one queue for the phone. One phone may hold several
@@ -61,12 +62,13 @@ export const uploads = createAppUploads({
   senders: {
     crewPhoto: route('crew', (a) => `/crew/jobs/${a.id}/photos`), crewFile: route('crew', () => '/crew/documents/file'), fleetPhoto: route('fleet', (a) => `/fleet/jobs/${a.id}/photos`),
     problem: route('client', (a) => `/client/jobs/${a.id}/problem-photo`), request: route(null, (a) => `/client/request/${a.token}/photos`),
-    [BUG_SHOT]: route('staff', () => BUGS, 'shot')
+    evidence: route('staff', () => '/staff/evidence-photo'), [BUG_SHOT]: route('staff', () => BUGS, 'shot')
   },
   finishers: {
     crewStep: step((a, key) => crewApi.status(a.id!, a.status as 'completed', key)), fleetStep: step((a, key) => fleet.advance(a.id!, a.status!, places.get(a.id!) ?? null, key)),
     document: save((a, files, key) => crewApi.sentDocument(a.kind as 'wsib', a.expires_on!, ids(files)[0] ?? '', key)),
     problem: save((a, files, key) => cl.jobProblem(a.id!, { kind: a.kind!, body: a.body!, uploads: ids(files) }, key)),
+    evidence: save((a, files, key) => { const { role: _, ...fields } = a; return staff.act('attachEvidence', { ...fields, uploads: ids(files) }, key); }),
     [BUG_REPORT]: bugReportFinisher(sendBug)
   }
 });
