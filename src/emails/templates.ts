@@ -653,8 +653,8 @@ const callMail = (what: 'invite' | 'booked' | 'moved' | 'cancelled' | 'reminder'
   }[what];
   return simple({ kind: 'client', v, b, ...o, rows: what === 'invite' || what === 'cancelled' ? undefined : callRows(v), cta: [o.cta, v.call_url ?? '/contact'] });
 };
-const staffCall = (subject: string, line: string): Template => (v, b) => simple({ kind: 'staff', v, b, greet: false, subject: s(v.title, subject), preheader: s(v.when), heading: subject, lines: [line],
-  rows: rowsOf([['With', v.who], ['When', v.when], ['About', v.topic], ['Why', v.reason]]), cta: [s(v.kind) === 'crew' ? 'Open the company' : 'Open the lead', v.url ?? '/staff/schedule'] });
+const staffCall = (subject: string, line: string): Template => (v, b) => simple({ kind: 'staff', v, b, greet: false, subject: s(v.title, subject), preheader: s(v.when), heading: subject,
+    lines: [line], rows: rowsOf([['With', v.who], ['When', v.when], ['About', v.topic], ['Why', v.reason]]), cta: [s(v.kind) === 'crew' ? 'Open the company' : 'Open the lead', v.url ?? '/staff/schedule'] });
 for (const who of ['client', 'subcontractor']) for (const what of ['invite', 'booked', 'moved', 'cancelled', 'reminder'] as const) TEMPLATES[`${who}_call_${what}`] = callMail(what);
 Object.assign(TEMPLATES, {
   staff_call_booked: staffCall('A call was booked with you', 'You call them at this time. The To do holds it, and the number is on their page.'),

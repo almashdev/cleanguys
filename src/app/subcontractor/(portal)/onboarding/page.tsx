@@ -23,6 +23,7 @@ export default async function Onboarding({ searchParams }: { searchParams: Promi
       <PageTitle title={COPY.account.title} sub={COPY.account.sub} />
       {sp.signed ? <p role="status" className="mb-4 rounded-md bg-emerald-50 p-3 text-sm font-semibold text-emerald-900">{COPY.account.signed}</p> : null}
       <ul className="mb-6 grid gap-2 text-sm sm:grid-cols-3" aria-label="Your steps">{Object.entries(h.steps).map(([k, ok]) => <li key={k} className="rounded-lg border border-slate-200 bg-white p-3">{STEP_LABEL[k] ?? k}{done(ok)}</li>)}</ul>
+      {h.call ? <p className="mb-6 text-sm" data-testid="sub-call">{h.call.when ? <>We call you on {h.call.when} <a href={h.call.url} className="font-semibold underline">Move or cancel the call</a></> : <>Questions about joining? <a href={h.call.url} className="font-semibold underline">Book a call</a> and we call you at a time you choose.</>}</p> : null}
       <div className="space-y-6">
         <Card title="Business details, services and areas">
           <ActionForm action={saveSubProfile} label="Save the details">

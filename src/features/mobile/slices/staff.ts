@@ -12,6 +12,7 @@ import { sendRefund } from '@/server/refund';
 import { documents } from '@/integrations/esign';
 import { ledgerCsv, ledgerTables, VIEWS } from '@/features/staff/ledger';
 import { declinedWords } from '@/features/client/labels';
+import { callSaid, hoursInput, hoursSaid } from '@/features/meetings/model';
 import { dollars } from '@/lib/money';
 import { rateHit, rateKeyOf } from '@/server/request';
 import { bearerToken, readSignIn, type MobileRoute } from '../contract';
@@ -187,7 +188,7 @@ export const READS: Record<string, { call: 'staff_read' | 'admin_read'; name: st
   subs: { call: 'staff_read', name: 'subs', keys: { filter: /^(all|applied|onboarding|active|paused)$/ } }, sub: { call: 'staff_read', name: 'sub', keys: { id: UUID } },
   start_checks: { call: 'staff_read', name: 'start_checks' },
   job_free_times: { call: 'staff_read', name: 'job_free_times', keys: { id: UUID, issue_id: UUID, fleet_id: UUID, date: DAY, start: /^\d{2}:\d{2}$/, end: /^\d{2}:\d{2}$/ } },
-  photo_checks: { call: 'staff_read', name: 'photo_checks', keys: { days: 'int' } }, sched_board: { call: 'staff_read', name: 'sched_board', keys: { from: DAY } },
+  photo_checks: { call: 'staff_read', name: 'photo_checks', keys: { days: 'int' } }, sched_board: { call: 'staff_read', name: 'sched_board', keys: { from: DAY } }, meetings: { call: 'staff_read', name: 'meetings', keys: { from: DAY } }, meeting_hours: { call: 'admin_read', name: 'meeting_hours' },
   payments: { call: 'staff_read', name: 'payments' }, bank_receipts: { call: 'staff_read', name: 'bank_receipts' }, sub_payouts: { call: 'staff_read', name: 'sub_payouts' },
   accounting: { call: 'staff_read', name: 'accounting', keys: { view: new RegExp(`^(${Object.keys(VIEWS).join('|')})$`), from: DAY, to: DAY, account: /^\d{4}$/ } },
   kpis: { call: 'staff_read', name: 'kpis', keys: { days: /^(7|30|90)$/ } }, tips: { call: 'staff_read', name: 'tips' }, reviews: { call: 'staff_read', name: 'reviews', keys: { max_stars: 'int' } },
@@ -227,6 +228,8 @@ export const ACTS: Record<string, Act> = {
   setLeadStatus: a('staff_do', 'lead_status', (p) => ({ id: v(p, 'id'), status: str(p, 'status'), next_step: str(p, 'next_step') }), 'Status saved.'),
   addLeadEmail: a('staff_do', 'lead_email_add', (p) => ({ id: v(p, 'id'), email: str(p, 'email') }), 'Saved.'),
   declineRequest: a('staff_do', 'quote_request_decline', (p) => ({ id: str(p, 'request_id'), message: str(p, 'message') }), (_, r) => declinedWords(r)),
+  callDo: a('staff_do', 'meeting', (p) => ({ do: v(p, 'do', 10), id: v(p, 'id', 40), lead_id: v(p, 'lead_id', 40), fleet_id: v(p, 'fleet_id', 40), at: str(p, 'at'), reason: str(p, 'reason') }), (p, r) => callSaid(v(p, 'do', 10), r)),
+  saveCallHours: a('admin_do', 'meeting_hours_save', (p) => hoursInput((k) => str(p, k), () => Object.keys(p).filter((k) => /^off_\d{4}-\d{2}-\d{2}$/.test(k) && on(p, k)).map((k) => k.slice(4))), (_, r) => hoursSaid(r)),
   sendFinishLink: a('staff_do', 'lead_finish_link', (p) => ({ id: v(p, 'id') }), 'Sent. Call them in two days if the request did not come.'),
   addLeadNote: a('staff_do', 'lead_note', (p) => ({ id: v(p, 'id'), body: str(p, 'body') }), 'Note saved.'),
   callResult: a('staff_do', 'lead_outcome', (p) => callTap({ get: (k) => p[k] }) ?? {}, 'Saved. The next step is set.'),

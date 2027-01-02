@@ -13,11 +13,14 @@ import '@almash/kit/leads/leads.css';
 import { dateTo } from '@/lib/clock';
 import { dollars } from '@/lib/money';
 import { requireStaff } from '@/server/session';
+import { CallCard } from '@/features/meetings/StaffCalls';
+import type { CallsOf } from '@/features/meetings/model';
 import { RequestBits, type RequestInfo } from '@/features/quote/RequestBits';
 import { staffTierLine, type RewardStatus } from '@/features/client/rewards';
 import { phoneDisplay } from '@/server/facts';
 
 interface Detail {
+  meeting: CallsOf;
   rewards: RewardStatus | null; hot?: string | null; follow_up_at?: string | null; quote_services?: Array<{ slug: string; name: string }> | null;
   id: string; created_at: string; status: string; form: string; name: string | null; email: string | null; phone: string | null; city: string | null; postal: string | null; service: string | null;
   source_detail: string | null; search_terms: string | null; landing: string | null; campaign: string | null; referred_by: string | null; merged_into: string | null;
@@ -69,6 +72,7 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
               </ActionForm>
             ) : <p className="text-sm text-slate-700">This lead is closed as {l.status}.</p>}
           </Card>
+          {me.role === 'sales' || me.role === 'admin' ? <CallCard m={l.meeting} hidden={{ lead_id: l.id }} back={`/staff/leads/${l.id}`} first={(l.name ?? '').split(' ')[0] ?? ''} /> : null}
           <Card title="Contact">
             <dl className="grid gap-3 text-sm sm:grid-cols-2">
               <div><dt className="text-slate-700">Phone</dt><dd className="font-semibold">{l.phone ? phoneDisplay(l.phone) : 'Not given'}</dd></div>
