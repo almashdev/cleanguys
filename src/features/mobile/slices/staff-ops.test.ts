@@ -172,6 +172,16 @@ describe('chat', () => {
   });
 });
 
+describe('who is answering', () => {
+  it('asks the database for one conversation, and nothing else', async () => {
+    m.door.mockResolvedValue({ by: 'Ana' });
+    expect((await call('/staff/ops/inbox', { action: 'answering', c: 'lead:1', do: 'hold', x: 1 })).json.data).toEqual({ by: 'Ana' });
+    expect(m.door).toHaveBeenCalledWith(m.me, 'staff_do', 'answering', { c: 'lead:1', do: 'hold' });
+    expect((await call('/staff/ops/inbox', { action: 'answering', c: 'lead:1', do: 'take' })).status).toBe(404);
+    expect(m.door).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe('academy', () => {
   it('uses the signed-in person for every call and checks its input', async () => {
     m.learn.section.mockResolvedValue({ slug: 'a-b' });

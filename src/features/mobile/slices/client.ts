@@ -55,6 +55,7 @@ export const routes: readonly MobileRoute[] = [
   r('POST', '/client/gifts/buy', 'public', 5, 'Buy a gift card: makes its pay link', true),
   look('/client/gifts/balance', 10, 'What is left on a gift card', 'Read-only: the code is the key, and ten tries an hour stop guessing'),
   r('GET', '/client/partner/:token', 'public', 60, 'A referral partner\'s own page by its private link'),
+  r('POST', '/client/partner/:token/company', 'public', 10, 'A crew company finder hands over a company on their own page'),
   r('GET', '/client/quote/:token', 'public', 60, 'A quote by its private link'),
   r('POST', '/client/quote/:token/code', 'public', 20, 'Apply a promo or prize code to a quote'),
   r('POST', '/client/quote/:token/accept', 'public', 20, 'Accept a quote: the date and the terms, then the agreement'),
@@ -276,6 +277,12 @@ async function handle(ctx: MobileCtx): Promise<Response> {
     case 'GET /client/partner/:token': {
       const v = UUID_TOKEN.test(token) ? await server('referral_view', { token }) : null;
       return v ? done(v) : notFound('That page');
+    }
+    case 'POST /client/partner/:token/company': {
+      if (!UUID_TOKEN.test(token)) return notFound('That page');
+      if (await busy(req, 'crew_lead', 20)) return slow();
+      await server('crew_lead_add', { token, company: str(o.company, 120), contact: str(o.contact, 120), email: str(o.email, 200), phone: str(o.phone, 40), city: str(o.city, 80), note: str(o.note, 1001), agreed: o.agreed === true ? 'on' : '' });
+      return done({ message: 'Thank you. We call them next, and your list shows where it stands.' });
     }
     case 'GET /client/request/:token': {
       if (!UUID_TOKEN.test(token)) return notFound('That request');

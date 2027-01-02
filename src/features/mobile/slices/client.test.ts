@@ -74,6 +74,16 @@ describe('the newer client routes', () => {
     expect((await call('POST', `client/invoice/${TOKEN}/gift`, { code: 'ABCD', amount: '1' }, false)).status).toBe(429);
     expect(db.calls).not.toContain('gift_use'); expect(db.calls).not.toContain('gift_balance');
   });
+  it('a finder hands over a company by their own link, with a limit and the tick passed as it is', async () => {
+    const sent: unknown[] = [];
+    expect((await call('POST', 'client/partner/nope/company', { company: 'Blue Hose' }, false)).status).toBe(404);
+    db.answer = (n, p) => { if (n === 'crew_lead_add') sent.push(p); return n === 'rate_check' ? { ok: true } : {}; };
+    expect((await call('POST', `client/partner/${TOKEN}/company`, { company: 'Blue Hose', contact: 'Bea Hose', phone: '+1 555 0110', agreed: 'yes' }, false)).status).toBe(200);
+    expect(sent).toEqual([{ token: TOKEN, company: 'Blue Hose', contact: 'Bea Hose', email: '', phone: '+1 555 0110', city: '', note: '', agreed: '' }]);
+    db.answer = (n) => (n === 'rate_check' ? { ok: false } : {}); db.calls = [];
+    expect((await call('POST', `client/partner/${TOKEN}/company`, { company: 'Blue Hose', agreed: true }, false)).status).toBe(429);
+    expect(db.calls).not.toContain('crew_lead_add');
+  });
   it('passes only a code that looks like one, and shows papers to the signed-in client alone', async () => {
     expect((await call('GET', 'client/friend/short', {}, false)).status).toBe(200); expect(db.calls).not.toContain('refer_offer');
     for (const p of ['client/papers', 'client/refer', `client/papers/quote/${TOKEN}`]) expect((await call('GET', p, {}, false)).status).toBe(401);

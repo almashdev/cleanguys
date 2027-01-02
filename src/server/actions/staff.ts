@@ -34,6 +34,10 @@ async function act<C extends DoorCall>(call: C, name: DoorNames[C], p: Record<st
 const id = (f: FormData) => String(f.get('id') ?? '');
 
 export async function claimLead(_: ActionState, f: FormData) { return act('staff_do', 'lead_claim', { id: id(f) }, 'This lead is yours.', ['/staff/leads', `/staff/leads/${id(f)}`]); }
+/** Give a lead back: the same as Give back in the inbox, so both say the same. */
+export async function releaseLead(_: ActionState, f: FormData) { return act('staff_do', 'inbox_do', { do: 'release', c: `lead:${id(f)}` }, 'Given back. Everybody can take it now.', ['/staff/leads', `/staff/leads/${id(f)}`]); }
+/** Write first without a call (0251): the reason stays on the lead. */
+export async function skipLeadCall(_: ActionState, f: FormData) { return act('staff_do', 'lead_call_skip', { id: id(f), why: String(f.get('why') ?? '') }, 'Saved. You can write to them now.', [`/staff/leads/${id(f)}`]); }
 export async function setLeadStatus(_: ActionState, f: FormData) { return act('staff_do', 'lead_status', { id: id(f), status: String(f.get('status') ?? ''), next_step: String(f.get('next_step') ?? '') }, 'Status saved.', ['/staff/leads', `/staff/leads/${id(f)}`, '/staff/todos']); }
 export async function declineRequest(_: ActionState, f: FormData) { return act('staff_do', 'quote_request_decline', { id: str(f, 'request_id'), message: str(f, 'message') }, declinedWords, ['/staff/leads', `/staff/leads/${id(f)}`]); }
 export async function sendFinishLink(_: ActionState, f: FormData) { return act('staff_do', 'lead_finish_link', { id: id(f) }, 'Sent. Call them in two days if the request did not come.', ['/staff/leads', `/staff/leads/${id(f)}`]); }

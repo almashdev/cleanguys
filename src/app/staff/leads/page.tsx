@@ -11,7 +11,7 @@ import '@almash/kit/lead-dashboard/lead-dashboard.css';
 import { MailAside } from '@almash/kit/mail-in/MailAside';
 import type { MailRow } from '@almash/kit/mail-in/MailList';
 
-interface Lead { id: string; created_at: string; status: string; form: string; name: string | null; city: string | null; service: string | null; owner_name: string | null; in_service_area: boolean | null; request_number: string | null }
+interface Lead { id: string; created_at: string; status: string; form: string; name: string | null; city: string | null; service: string | null; owner_name: string | null; in_service_area: boolean | null; request_number: string | null; opens_at: string | null; claim_until: string | null }
 const WHO = [['all', 'Everyone'], ['unassigned', 'No owner'], ['mine', 'Mine']] as const;
 const STATUS = [['open', 'Open'], ['new', 'New'], ['contacted', 'Contacted'], ['quoted', 'Quoted'], ['won', 'Won'], ['lost', 'Lost'], ['all', 'All']] as const;
 
@@ -58,7 +58,8 @@ export default async function Leads({ searchParams }: { searchParams: Promise<{ 
                       <td className="py-3 pr-3" data-th="Asked for">{l.service ?? (l.form === 'quote' ? 'Quote' : l.form === 'unfinished' ? 'Unfinished form' : 'Message')}</td>
                       <td className="py-3 pr-3" data-th="Where">{l.city ?? 'Not given'}{l.in_service_area === false ? <span className="block text-xs font-semibold text-red-800">Outside the service area</span> : null}</td>
                       <td className="py-3 pr-3"><Pill value={l.status} /></td>
-                      <td className="min-w-24 py-3" data-th="Owner">{l.owner_name ?? <ActionForm action={claimLead} label="Take it" hidden={{ id: l.id }} />}</td>
+                      <td className="min-w-24 py-3" data-th="Owner">{l.owner_name ? <>{l.owner_name}{l.claim_until ? <span className="block text-xs text-slate-700">until {when(l.claim_until)}</span> : null}</>
+                        : l.opens_at ? <span className="text-slate-700">Open to you {when(l.opens_at)}</span> : <ActionForm action={claimLead} label="Take it" hidden={{ id: l.id }} />}</td>
                     </tr>
                   ))}
                 </tbody>

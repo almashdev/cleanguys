@@ -52,7 +52,7 @@ function utmOf(raw: string): Record<string, string> {
   try { const o = JSON.parse(raw || '{}') as Record<string, unknown>; return Object.fromEntries(['utm_source', 'utm_medium', 'utm_campaign'].filter((k) => typeof o[k] === 'string').map((k) => [k, String(o[k]).slice(0, 80)])); } catch { return {}; }
 }
 /** What a referral from Sales already knows about the applicant (good once, for 30 days). */
-export async function referralPrefill(token: string): Promise<{ contact: string | null; email: string | null; phone: string | null; service: string | null; area: string | null } | null> {
+export async function referralPrefill(token: string): Promise<{ contact: string | null; email: string | null; phone: string | null; service: string | null; area: string | null; company?: string | null } | null> {
   if (!/^[0-9a-f-]{36}$/.test(token)) return null;
   return server('sub_referral_prefill', { token });
 }

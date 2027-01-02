@@ -204,6 +204,26 @@ describe('reads and actions', () => {
     expect((await call('/staff/act', { name: 'voidGift', params: { id: TOKEN, number: 'GC-7' } })).status).toBe(404);
     expect(db.door).not.toHaveBeenCalledWith(expect.anything(), 'staff_do', expect.anything(), expect.anything());
   });
+  it('a finder\'s payout is approved by its amount, and only while it waits', async () => {
+    signedIn({ role: 'admin' }); const id = '0b9c1f7e-6f5f-4c52-8d2f-5d9f0b7a1c11';
+    db.door.mockResolvedValue({ one: { name: 'Fay Finder', payouts: [{ id: 'y1', cents: 10000, status: 'held' }, { id: 'y2', cents: 5000, status: 'sent' }] } });
+    const go = (params: Record<string, unknown>) => call('/staff/act', { name: 'approveFinderPayout', params: { partner: id, ...params } });
+    const c = (await go({ id: 'y1' })).json.data!.confirm as { confirm_id: string };
+    expect(c).toMatchObject({ amount: '100.00', message: 'Approve the payout of $100.00 to Fay Finder?' });
+    expect((await go({ id: 'y2' })).status).toBe(404);
+    expect(db.door).not.toHaveBeenCalledWith(expect.anything(), 'admin_do', expect.anything(), expect.anything());
+    expect((await go({ id: 'y1', confirm: true, confirm_id: c.confirm_id, confirm_amount: '100.00' })).status).toBe(200);
+    expect(db.door).toHaveBeenLastCalledWith(expect.anything(), 'admin_do', 'payout_release', { id: 'y1' });
+  });
+  it('a crew company step passes only what that step needs, and Give it back is the one of the inbox', async () => {
+    signedIn(); db.door.mockResolvedValue({ ok: true });
+    await call('/staff/act', { name: 'crewLeadDo', params: { id: 'c1', do: 'take', why: 'x', fleet_id: 'f' } });
+    expect(db.door).toHaveBeenLastCalledWith(expect.anything(), 'staff_do', 'crew_lead_do', { id: 'c1', do: 'take' });
+    await call('/staff/act', { name: 'crewLeadDo', params: { id: 'c1', do: 'close', why: 'No van' } });
+    expect(db.door).toHaveBeenLastCalledWith(expect.anything(), 'staff_do', 'crew_lead_do', { id: 'c1', do: 'close', why: 'No van' });
+    await call('/staff/act', { name: 'releaseLead', params: { id: 'l1' } });
+    expect(db.door).toHaveBeenLastCalledWith(expect.anything(), 'staff_do', 'inbox_do', { do: 'release', c: 'lead:l1' });
+  });
   it('an e-Transfer and a payment put right confirm the amount the database has, and a wrong amount is never read as taking it back', async () => {
     signedIn({ role: 'finance' });
     db.door.mockResolvedValue({ waiting: [{ id: 'b1', amount_cents: 11300 }], open: [{ item: 'invoice:1', number: 'J-5001' }], money: { payments: [{ id: 'p1', amount_cents: 11300, can_fix: true }, { id: 'p2', amount_cents: 11300, can_fix: false }] }, loose: [{ id: 'p3', amount_cents: 5000, can_fix: true }] });

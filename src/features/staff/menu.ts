@@ -55,6 +55,7 @@ export const STAFF_MENU: readonly MenuGroup[] = [
     { href: '/staff/listings', label: 'Listings', roles: DESK },
     { href: '/staff/social', label: 'Social plan', roles: SELL },
     { href: '/staff/referrals', label: 'Referral partners', roles: ['admin', 'finance', 'sales'] },
+    { href: '/staff/crew-leads', label: 'Crew companies to call', roles: DESK },
     { href: '/staff/promos', label: 'Promo codes', roles: A },
     { href: '/staff/games', label: 'Prize games', roles: SELL },
     { href: '/admin/sites', label: 'Partner sites', roles: A }
