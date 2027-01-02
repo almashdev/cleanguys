@@ -2,7 +2,7 @@ import 'server-only';
 import { cache } from 'react';
 import { sharedRead } from '@almash/kit/db';
 import { server } from '@/lib/db';
-import { fromPrices } from '@/lib/quote-options';
+import { fromPrices, isHome } from '@/lib/quote-options';
 
 export interface Facts {
   business_name: string; legal_name: string; tagline: string; founded_year: number; site_origin: string; support_phone: string; support_email: string;
@@ -37,7 +37,7 @@ export const withSetPrice = <T extends { slug: string; from_price_cents: number 
 };
 /** A set price is for a home: the quote form never books one for a business or a whole building, so their pages name none. */
 export const priceFor = <T extends { from_price_cents: number | null; price_covers?: string | null }>(s: T, property: string | null): T =>
-  property && !['residential', 'house', 'townhouse', 'condo'].includes(property) ? { ...s, from_price_cents: null, price_covers: null } : s;
+  property && !isHome(property) ? { ...s, from_price_cents: null, price_covers: null } : s;
 export const catalogue = cache(async (): Promise<Catalogue> => {
   const c = await sharedRead('catalogue', () => server<Catalogue>('catalogue'));
   return { ...c, services: c.services.map((s) => withSetPrice(s, c.kinds)) };

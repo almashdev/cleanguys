@@ -7,6 +7,7 @@ import { QUOTE_SERVICES } from '@/lib/quote-options';
 import { parse, parseVersus } from '@/lib/seo/grid';
 import { ownLabel, placeIndex } from '@/lib/seo/world';
 import { SITE } from '@/lib/site';
+import { isHome } from '@/lib/quote-options';
 import { FALLBACK_FACTS, priceFor, withSetPrice } from '@/server/facts';
 import type { PageDoc } from './doc';
 import { answerDoc, answersDoc, blogDoc, blogPostDoc, commercialDoc, ctxOf, faqDoc, guideDoc, locationDoc, notePostDoc, notesDoc, serviceDoc, servicesDoc } from './pages';
@@ -72,6 +73,8 @@ describe('what the pages say', () => {
   });
   it('a business or a whole building is shown no set price', () => {
     expect(['office', 'retail-store', 'commercial', 'apartment-building'].map((p) => priceFor(sv, p).from_price_cents)).toEqual([null, null, null, null]);
+    // the same rule picks the property on the quote form: an office page must not start at House, which can be booked at the home price
+    expect(['house', 'townhouse', 'condo', 'office', 'retail-store', 'apartment-building'].map(isHome)).toEqual([true, true, true, false, false, false]);
     expect([null, 'house', 'condo'].map((p) => priceFor(sv, p).from_price_cents)).toEqual([15000, 15000, 15000]);
   });
   it('every place hub has a description of 70 to 160 characters', () => {
