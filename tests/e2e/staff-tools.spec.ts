@@ -30,7 +30,7 @@ test('leads: the one to call now is first, with the reason, for Sales and Admin'
     const names = await rows.allInnerTexts(), at = (n: string) => names.findIndex((t) => t.includes(`${n} ${tag}`));
     expect(at('Hot'), role).toBeGreaterThanOrEqual(0);
     expect(at('Cool') === -1 || at('Hot') < at('Cool'), `${role}: the hot one is above the newer cool one`).toBe(true);
-    await expect(rows.nth(at('Hot')).getByTestId('lead-heat')).toHaveText('Hot: contact is due, asked for a quote, left a phone number');
+    await expect(rows.nth(at('Hot')).getByTestId('lead-heat')).toHaveText('Hot: contact is due, asked for a price, left a phone number');
     await page.getByRole('link', { name: `Hot ${tag}` }).click();
     await expect(page.getByTestId('lead-hot')).toContainText('Tapped to call or write');
   }
