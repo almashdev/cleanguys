@@ -89,6 +89,7 @@ A list with 8 rows or more has tools above it.
 1. Open **Alerts**. Under **Your notification preferences** every notice your role can get is listed with what triggers it.
 2. Every notice shows in the portal. Press the button beside one to turn its email off or on.
 3. Notices about money, security and access always come by email: they say Email always on.
+4. Your morning digest, evening digest and weekly digest are in the same list: turn off each one you do not want. A quiet day sends no evening digest.
 
 ## Work a lead (Sales) {#leads}
 > blurb: From a form on the site to a quote and a booked job.
@@ -106,8 +107,9 @@ Every form on the site lands in **Leads**, newest first.
 9. Press **Dashboard** at the top of Leads to see where leads come from and what became of them: today, 7, 30 or 90 days, or all time.
 10. A request we cannot do? On the lead, open **We cannot do this one**, write the reason the client reads and press **Decline the request**. They get it by email, and if no email can reach them the page tells you to call. To ask for a detail first, write to them from **Contact**.
 11. A lead from an unfinished form with an email address has **Email the link to finish**. It sends one friendly email with the quote form, once. The lead comes back to you in two days: call them then. Nothing is sent to these people by itself.
-12. A lead nobody has taken is announced again every hour in the daytime, and from the second time to Admins too. Press **Take this lead** to stop it.
-13. A To do says an email does not arrive? The address is wrong or the mailbox is closed. Call the person, tell them what they missed and ask for an address that works.
+12. A lead with a phone number and no email can get up to four texts by itself, when an Admin has turned that on. The lead says how many went and when the next one goes. **Take this lead** stops them. When the person answers, a To do asks you to answer on the shared line.
+13. A lead nobody has taken is announced again every hour in the daytime, and from the second time to Admins too. Press **Take this lead** to stop it.
+14. A To do says an email does not arrive? The address is wrong or the mailbox is closed. Call the person, tell them what they missed and ask for an address that works.
 
 14. Newsletters, receipts, bank notices and sign-in codes make no lead. Press **Set aside** at the top of Leads to see them, each with the reason. Is one from a client? Press **This is a customer**: it becomes a lead with our usual answer. Press **Open** to see it.
 

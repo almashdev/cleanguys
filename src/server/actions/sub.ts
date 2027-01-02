@@ -6,6 +6,7 @@ import { isHuman } from '@/server/human';
 import { env } from '@/lib/env';
 import { Refusal, server, showable } from '@/lib/db';
 import { bankParams, buyPlanWith, changePlanWith, checkDomainWith, colourRefusal, startAgreement } from '@/features/subs/glue';
+import { choicesFromForm, CREW_NOTICE_COPY } from '@/features/notices/choices';
 import { COPY } from '@/features/subs/copy';
 import { rateKey } from '@/server/request';
 import { thisDevice } from '@/server/sign-in-device';
@@ -32,6 +33,9 @@ async function forCompany(f: FormData, place: string, save: (company: string) =>
   try { const company = await uploadCompany({ session }); return await once(f.get('key'), ownerOf.crew(company), place, () => save(company)); }
   catch (e) { if (e instanceof Refusal) return { ok: false, message: e.message }; throw e; }
 }
+
+/** What we send you (0240): every kind in one save. */
+export async function saveSubNotices(_: SubState, f: FormData): Promise<SubState> { return run('crew_notices_save', { choices: choicesFromForm(f) }, CREW_NOTICE_COPY.saved, ['/subcontractor/onboarding']); }
 
 // ------------------------------------------------------------------ the public application
 export async function applySub(_: SubState, f: FormData): Promise<SubState> {

@@ -12,6 +12,7 @@ import { quoteExtras, requestMessage, type SetQuote } from '@/server/capture';
 import { Refusal, server } from '@/lib/db';
 import { createServiceClient } from '@/lib/supabase/server';
 import { dateAnswered, INVOICE_STATUS, JOB_STATUS, JOB_STEPS, QUOTE_STATUS } from '@/features/client/labels';
+import { choicesFromBody, CLIENT_NOTICE_COPY } from '@/features/notices/choices';
 import { QUOTE_COPY } from '@/features/client/quote-copy';
 import { learn } from '@/features/learn/server';
 import { dollars } from '@/lib/money';
@@ -89,6 +90,8 @@ export const routes: readonly MobileRoute[] = [
   r('GET', '/client/papers/:kind/:id', 'client', 30, 'One quote, invoice or receipt as a PDF'),
   r('POST', '/client/request', 'client', 5, 'Ask for a quote from the account'),
   r('POST', '/client/profile', 'client', 20, 'Save my details'),
+  r('GET', '/client/notices', 'client', 60, 'What we send you: each kind by email, text and phone alert'),
+  r('POST', '/client/notices', 'client', 20, 'Save what we send you'),
   r('POST', '/client/repeat', 'client', 20, 'Pause, start or stop repeat visits'),
   r('POST', '/client/delete', 'client', 3, 'Delete my account'),
   r('GET', '/client/guide', 'client', 60, 'The client guide'),
@@ -468,6 +471,8 @@ async function handle(ctx: MobileCtx): Promise<Response> {
       return done({ number: x.number, token: x.token, quote: x.quote, message: requestMessage(x) });
     }
     case 'POST /client/profile': return jobAnswer(ctx, () => server('client_profile_save', { email: mine, name: str(o.name, 120), phone: str(o.phone, 30), address: str(o.address, 200), city: str(o.city, 80), texts_on: o.texts_on === true, ...(typeof o.birthday === 'string' ? { birthday: str(o.birthday, 10) } : {}) }), 'Saved.');
+    case 'GET /client/notices': return done({ choices: await server('client_notices', { email: mine }), copy: CLIENT_NOTICE_COPY });
+    case 'POST /client/notices': return done({ choices: (await server<{ choices: unknown }>('client_notices_save', { email: mine, choices: choicesFromBody(ctx.body) })).choices, copy: CLIENT_NOTICE_COPY });
     case 'POST /client/repeat': return jobAnswer(ctx, () => server('client_series_set', { email: mine, id: str(o.id, 40), status: str(o.status, 12), reason: str(o.reason, 300) }), 'Saved. Our dispatch team was told.');
     case 'POST /client/delete': {
       if (str(o.confirm, 20).toLowerCase() !== 'delete') return bad('Type DELETE to confirm.');

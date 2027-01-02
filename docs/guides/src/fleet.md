@@ -97,6 +97,7 @@ sort: 13
 1. When something on your company record needs fixing, a notice shows at the top of the portal: insurance or WSIB missing or expired, no payout account, a phone number that is not valid, or an address outside Ontario.
 2. Press **Open Account to fix these details** and fix each one. The notice goes away by itself.
 3. Reported damage on a job? Choose damage when you tell Dispatch about a problem and add photos to the job. Dispatch open a claim, look at the photos and decide. You are emailed the outcome and can reply with your own photos.
+4. **Account** also has **What we send you**: for job offers, your site and your week, choose each email as it happens, one email a day where it is offered, or none, and switch texts and phone alerts on or off. Press **Save my choices**. Payouts, papers, the agreement and changes to your jobs always come by email, and everything stays in your portal.
 
 ## Your day on your phone {#phone}
 > blurb: The widget, the job timer on the Lock Screen and the menu on the icon.

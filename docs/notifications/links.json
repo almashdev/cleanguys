@@ -7,6 +7,7 @@
   },
   "datesAfter": "0227",
   "pages": {
+    "/subcontractor app.notice_choice_email": "each line opens the page of its own notice; the portal is only for a notice that names none",
     "/admin/logs app.job_log": "the failed run is listed on this page",
     "/admin/logs app.site_check_record": "the failed check is listed on this page",
     "/admin/settings app.text_result": "the text line is set on this page",

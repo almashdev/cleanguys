@@ -23,6 +23,8 @@ export const CATALOGUE = defineTemplates({
   client_change_expired: { category: 'transactional', subject: 'The day you asked for has passed' },
   client_book_again: { category: 'marketing', subject: 'Ready for the next clean?' },
   subcontractor_week: { category: 'transactional', subject: 'Your week with CleanGuys' },
+  client_day_summary: { category: 'transactional', subject: 'Your CleanGuys day in one email' },
+  subcontractor_day_summary: { category: 'transactional', subject: 'Your CleanGuys day in one email' },
   subcontractor_terms_change: { category: 'transactional', subject: 'A change to your CleanGuys terms' },
   subcontractor_terms_cancelled: { category: 'transactional', subject: 'A CleanGuys terms change is off' },
   subcontractor_fee_change: { category: 'transactional', subject: 'The fee of your CleanGuys site changed' },
@@ -72,6 +74,8 @@ export const CATALOGUE = defineTemplates({
   staff_change_request: { category: 'staff', subject: 'A client asks for a change' },
   staff_cancellation_received: { category: 'staff', subject: 'A client cancelled a job' },
   staff_digest_morning: { category: 'staff', subject: 'Your CleanGuys morning digest' },
+  staff_digest_evening: { category: 'staff', subject: 'Your CleanGuys evening digest' },
+  staff_digest_week: { category: 'staff', subject: 'Your CleanGuys week' },
   subcontractor_application_received: { category: 'transactional', subject: 'We got your CleanGuys subcontractor application' },
   subcontractor_onboarding: { category: 'transactional', subject: 'You are approved: set up your CleanGuys account' },
   subcontractor_step: { category: 'transactional', subject: 'Your next step to get job offers' },
@@ -320,6 +324,23 @@ const gift = (v: Vars) => v.gift === true || v.gift === 'true';
 /** How money went back that no card company sent; empty for a card or a gift card. */
 const backByHand = (v: Vars): string => ({ cash: 'in cash', etransfer: 'by e-Transfer', cheque: 'by cheque', bank: 'by bank transfer', other: 'by hand' } as Record<string, string>)[s(v.method)] ?? '';
 const changeWhat = (v: Vars) => (s(v.kind) === 'add_hours' ? `${s(v.hours, 'More')} added hours` : `a new date${s(v.date) ? ` (${s(v.date)})` : ''}`);
+/** The rows of a digest or the lines of a day, made by the database: label and value, or title and page. */
+const listOf = (x: unknown): Array<Record<string, unknown>> => (Array.isArray(x) ? x.filter((r): r is Record<string, unknown> => typeof r === 'object' && r !== null) : []);
+const pairs = (x: unknown): Row[] => listOf(x).map((r) => [s(r.label), s(r.value, '0')] as Row);
+/** An evening or weekly digest: what was done, then what waits. */
+const digest = (o: { v: Vars; b: Brand; subject: string; preheader: string; heading: string; line: string; none: string; waits: string }): Part => {
+  const did = pairs(o.v.did), waits = pairs(o.v.waits), m = simple({ kind: 'staff', v: o.v, b: o.b, greet: false, subject: o.subject, preheader: o.preheader, heading: o.heading, lines: [did.length ? o.line : o.none], rows: did });
+  const url = safeUrl('/staff', o.b), last = `You can switch this digest off on your alerts page.`;
+  return { ...m, bodyHtml: m.bodyHtml + (waits.length ? p(esc(o.waits)) + facts(waits) : p('Nothing waits for you.')) + button('Open the staff portal', url) + p(esc(last)),
+    bodyText: [m.bodyText, waits.length ? `${o.waits}\n${waits.map(([k, x]) => `${k}: ${x}`).join('\n')}` : 'Nothing waits for you.', `Open the staff portal: ${url}`, last].join('\n\n') };
+};
+/** One email a day (0240): every notice of the kinds the reader set to that, each with its page. */
+const daySummary = (v: Vars, b: Brand, home: string): Part => {
+  const lines = listOf(v.lines), n = lines.length, url = (r: Record<string, unknown>) => safeUrl(r.url || home, b);
+  const m = simple({ kind: 'client', v, b, greet: false, subject: n === 1 ? 'Your CleanGuys day: 1 update' : n ? `Your CleanGuys day: ${n} updates` : 'Your CleanGuys day in one email', preheader: n ? s(lines[0]!.title) : 'Everything new today.', heading: 'Your day in one email', lines: ['You asked for one email a day. Here is everything new.'] });
+  return { ...m, bodyHtml: m.bodyHtml + lines.map((r) => p(`<a href="${esc(url(r))}" style="color:${THEME.tealDark};">${esc(s(r.title))}</a>`)).join(''), bodyText: [m.bodyText, ...lines.map((r) => `${s(r.title)}: ${url(r)}`)].join('\n\n') };
+};
+
 const DIGEST: Record<string, Array<[string, string]>> = {
   admin: [['todos', 'Open To-dos'], ['new_leads', 'New leads'], ['quotes_ending', 'Quotes ending in 2 days'], ['unscheduled', 'Jobs to schedule'], ['jobs_today', 'Jobs today'], ['refunds', 'Refunds to approve'], ['overdue', 'Invoices past due']],
   sales: [['todos', 'Your open To-dos'], ['new_leads', 'New leads'], ['quotes_open', 'Quotes waiting for a yes'], ['quotes_ending', 'Quotes ending in 2 days']],
@@ -431,7 +452,13 @@ Object.assign(TEMPLATES, {
     const list = DIGEST[s(v.role)] ?? DIGEST.admin!;
     return simple({ kind: 'staff', v, b, subject: 'Your CleanGuys morning digest', preheader: `${s(v.todos, '0')} open To-dos today.`, heading: `Good morning${s(v.first_name) ? `, ${s(v.first_name)}` : ''}`, greet: false,
       lines: [`Here is where things stand on ${s(v.date, 'today')}.`], rows: list.map(([k, label]) => [label, s(v[k], '0')] as Row), cta: ['Open the staff portal', '/staff'] });
-  }
+  },
+  staff_digest_evening: (v, b) => digest({ v, b, subject: `Your day at CleanGuys: ${s(v.date, 'today')}`, preheader: 'What happened today and what waits for tomorrow.', heading: `Good evening${s(v.first_name) ? `, ${s(v.first_name)}` : ''}`,
+    line: `This is what happened on ${s(v.date, 'this day')}.`, none: `A quiet day: nothing new on ${s(v.date, 'this day')}.`, waits: 'This waits for tomorrow:' }),
+  staff_digest_week: (v, b) => digest({ v, b, subject: `Your week at CleanGuys, to ${s(v.date, 'today')}`, preheader: 'The last 7 days beside the 7 before.', heading: `Your week${s(v.first_name) ? `, ${s(v.first_name)}` : ''}`,
+    line: `${s(v.from, 'The last 7 days')} to ${s(v.date, 'today')}, beside the 7 days before.`, none: 'A quiet week: nothing new in the last 7 days.', waits: 'This waits for you:' }),
+  client_day_summary: (v, b) => daySummary(v, b, '/account'),
+  subcontractor_day_summary: (v, b) => daySummary(v, b, '/subcontractor')
 } satisfies Record<string, Template>);
 
 // Subcontractors (0037) and partner sites (0038): every step of a company's work with CleanGuys, in CleanGuys' look.
@@ -629,10 +656,11 @@ export const URGENT_TEXT: Record<string, (v: Vars, origin: string) => string> = 
  *  summaries, marketing): the crew is on the way now. */
 export const GO_ALONE: readonly string[] = ['client_job_en_route'];
 /** Emails to one person that are due in the same minute go as one (kit email/combine). */
-export function renderEmail(code: string, vars: Vars, brand: Brand, unsubscribeUrl?: string | null): { subject: string; html: string; text: string } | null {
+export function renderEmail(code: string, vars: Vars, brand: Brand, unsubscribeUrl?: string | null, tunable = false): { subject: string; html: string; text: string } | null {
   const t = TEMPLATES[code];
   if (!t) return null;
-  const m = layout({ ...t(vars ?? {}, brand), unsubscribeUrl }, brand);
+  const choicesUrl = (tunable || code.endsWith('_day_summary')) && !brand.partner ? brand.origin + (code.startsWith('subcontractor_') ? '/subcontractor/onboarding#notices' : '/account/settings#notices') : null;
+  const m = layout({ ...t(vars ?? {}, brand), unsubscribeUrl, choicesUrl }, brand);
   const r = brand.partner ? partnerSkin(m, brand, brand.partner.color) : m;
   return { ...r, html: markTogether(r.html, code, (CATALOGUE as Record<string, { category: string }>)[code]?.category ?? 'transactional', GO_ALONE) };
 }

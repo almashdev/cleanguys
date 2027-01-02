@@ -4,6 +4,7 @@ import { Button, Card, Field, H2, P } from '@almash/kit/native-app/ui';
 import { clearRole } from '../../session';
 import { Check, Form, Loaded, Msg, cl, useAct, useLoad } from './parts';
 import { PickField } from '../../ui/fields';
+import { NoticeCard } from '../../ui/notices';
 import { phoneText } from '../../ui/phone';
 import { Title } from '../../ui/title';
 
@@ -35,6 +36,7 @@ export function AccountSettings() {
           <Msg m={save.msg} />
           <Button title="Save" busy={save.busy} onPress={() => month && !day ? save.say('Choose the day of your birthday too.') : save.run(() => cl.profile(f), s.load)} />
         </Card>
+        <NoticeCard load={cl.notices} save={cl.saveNotices} again={a} />
         <Card>
           <H2>Delete my account</H2>
           <P>Your name, phone and address are removed and your sign-in is closed. Records of paid work stay for tax law, with your email only. You cannot delete while a job is booked or an invoice is open.</P>

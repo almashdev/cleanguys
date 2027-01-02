@@ -1,3 +1,4 @@
+import { choicesFromBody, CREW_NOTICE_COPY } from '@/features/notices/choices';
 import { server, Refusal } from '@/lib/db';
 import { documents } from '@/integrations/esign';
 import { GONE, wentOnTime } from '@/server/files-kept';
@@ -31,6 +32,8 @@ export const routes: readonly MobileRoute[] = [
   r('POST', '/crew/bank', 20, 'Save the payout bank account'),
   r('POST', '/crew/agreement', 20, 'Start the subcontractor agreement; answers the signing token'),
   r('POST', '/crew/notices/read', 30, 'Mark all notices read'),
+  r('GET', '/crew/notice-choices', 60, 'What we send you: each kind by email, text and phone alert'),
+  r('POST', '/crew/notice-choices', 20, 'Save what we send you'),
   r('GET', '/crew/jobs-page', 120, 'Jobs: open and done with the words'),
   r('GET', '/crew/job-page/:id', 120, 'One job or offer with the words'),
   r('POST', '/crew/jobs/:id/checklist', 60, 'Save the ticked checklist lines'),
@@ -125,6 +128,8 @@ async function handle(ctx: MobileCtx): Promise<Response> {
     }
     case 'POST /crew/agreement': return done(await startAgreement(call));
     case 'POST /crew/notices/read': { await call('sub_notices_read', {}); return ok('All read.'); }
+    case 'GET /crew/notice-choices': return done({ choices: await call('crew_notices'), copy: CREW_NOTICE_COPY });
+    case 'POST /crew/notice-choices': return done({ choices: (await call<{ choices: unknown }>('crew_notices_save', { choices: choicesFromBody(ctx.body) })).choices, copy: CREW_NOTICE_COPY });
 
     case 'GET /crew/jobs-page': {
       const d = await call<{ open: unknown[]; done: unknown[] }>('sub_jobs'); const c = COPY.jobs;

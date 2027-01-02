@@ -1,13 +1,14 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 // A job whose one step failed must say so (0188): three failures in a row tell the Admins, "finished" tells nobody.
+vi.hoisted(() => Object.assign(process.env, { HUB_INTERNAL_URL: 'https://hub.example.test', HUB_KEY_ID: 'k', HUB_KEY_SECRET: 's' }));
 const calls: Array<{ name: string; p: unknown }> = [];
 let answers: Record<string, unknown> = {};
 vi.mock('server-only', () => ({}));
 vi.mock('@/lib/db', async (real) => ({ ...(await real<object>()), server: async (name: string, p: unknown) => { calls.push({ name, p }); return answers[name]; } }));
 vi.mock('@/integrations/weather', () => ({ forecast: async () => { throw new Error('no answer'); } }));
 vi.mock('./facts', () => ({ facts: async () => ({ business_name: 'CleanGuys', support_phone: '', support_email: '', legal_name: '', mailing_address: '', tagline: '' }) }));
-const { JOBS, fakeMail, readWeather, sendOutbox } = await import('./tick');
+const { JOBS, fakeMail, lineSays, readWeather, sendOutbox, sendTexts } = await import('./tick');
 const run = (name: string) => JOBS.find((j) => j.name === name)!.run(new Date());
 const row = (id: string) => ({ id, to_address: `${id}@example.test`, subject: '', html: '', body_text: '', category: 'transactional', attempts: 0, unsubscribe_url: null, template: 'client_quote_ready', vars: {}, reply_to: null, site_id: null });
 const claim = (...ids: string[]) => ({ rows: ids.map(row), suppressed: [], unsubscribed: [], ses_used_today: 0, resend_used_today: 0,
@@ -45,5 +46,32 @@ describe('a job that did nothing says so', () => {
   it('the forecast: no answer is a failure', async () => {
     answers = { weather_begin: { west: -80, south: 43, east: -79, north: 44 } };
     await expect(readWeather()).rejects.toThrow('no answer');
+  });
+});
+
+describe('texts to a lead who left only a phone number (0242)', () => {
+  const since = '2027-01-04T15:00:00.000Z', ev = (o: object) => ({ channel: 'text', direction: 'out', at: '2027-01-04T17:00:00.000Z', duration: null, ...o });
+  it('reads from the shared line who spoke, and whether our text stands there', () => {
+    expect(lineSays([], { since, first_at: null })).toEqual({ heard: '', seen: false });
+    expect(lineSays([ev({})], { since, first_at: '2027-01-04T16:30:00.000Z' })).toEqual({ heard: '', seen: true });
+    expect(lineSays([ev({ direction: 'in' })], { since, first_at: null }).heard).toBe('them');
+    expect(lineSays([ev({ direction: 'in', at: '2027-01-01T10:00:00.000Z' })], { since, first_at: null }).heard).toBe('');   // from before they asked
+    expect(lineSays([ev({ channel: 'call', duration: 40 })], { since, first_at: null }).heard).toBe('us');
+    expect(lineSays([ev({ channel: 'call', duration: 0 })], { since, first_at: null }).heard).toBe('');
+  });
+  it('the line does not answer: no text, and the run says so', async () => {
+    answers = { lead_texts_due: [{ lead_id: 'l1', phone: '+15550100171', step: 1, since, first_at: null }] };
+    vi.stubGlobal('fetch', async () => new Response('', { status: 503 }));
+    await expect(run('lead_texts')).rejects.toThrow('Texts to leads wait');
+    expect(calls.map((c) => c.name)).toEqual(['lead_texts_due']);
+  });
+  it('words no colleague wrote leave as a notice that can wait, a reply keeps its name', async () => {
+    const sent: Array<Record<string, unknown>> = [];
+    vi.stubGlobal('fetch', async (_: string, o: RequestInit) => { sent.push(JSON.parse(String(o.body))); return Response.json({ data: { id: 'x' } }); });
+    const t = { to_phone: '+15550100171', template: null, vars: {}, thread_id: 't1' };
+    answers = { text_claim: [{ ...t, id: '1', body: 'Hi', signed_by: null }, { ...t, id: '2', body: 'Hello', signed_by: 'Dana' }] };
+    expect((await sendTexts()).sent).toBe(2);
+    expect(sent[0]).toMatchObject({ kind: 'marketing', urgent: false }); expect(sent[0]).not.toHaveProperty('signed_by');
+    expect(sent[1]).toMatchObject({ kind: 'transactional', signed_by: 'Dana' });
   });
 });

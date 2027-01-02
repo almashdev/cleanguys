@@ -12,6 +12,7 @@ import { renderEmail, URGENT_TEXT } from '@/emails/templates';
 import type { Brand } from '@/emails/theme';
 import { runPdfJobs, signedCopyHandler } from '@almash/kit/esign';
 import { documents, esignDb } from '@/integrations/esign';
+import { hubCommsHistory } from '@almash/kit/comms';
 import { hubPost } from './session';
 import { queueManualPayouts, runPayouts } from '@almash/kit/payments';
 import { payDb, payments, paymentsReady, sendAirwallexPayouts } from '@/integrations/payments';
@@ -30,7 +31,7 @@ import { runGreetings, type GreetingRow } from '@almash/kit/greetings/model';
 // The minute tick: one endpoint the server's scheduler calls every minute. Each job says how often it runs; one
 // failing job never stops the next, and every run is logged (three failures in a row tell the Admins).
 interface Claimed {
-  rows: Array<{ id: string; to_address: string; subject: string; html: string; body_text: string; category: string; attempts: number; unsubscribe_url: string | null; template: string | null; vars: Record<string, unknown>; reply_to: string | null; site_id: string | null }>;
+  rows: Array<{ id: string; to_address: string; subject: string; html: string; body_text: string; category: string; attempts: number; unsubscribe_url: string | null; template: string | null; vars: Record<string, unknown>; reply_to: string | null; site_id: string | null; /** they may choose whether this kind comes (0240) */ tunable?: boolean }>;
   suppressed: string[]; unsubscribed: string[]; ses_used_today: number; resend_used_today: number;
   /** why the provider refuses, while mail waits and none left in the last half hour (0188) */
   refused?: string | null;
@@ -85,7 +86,7 @@ export async function sendOutbox(now = new Date()): Promise<{ sent: number; held
     if (r.site_id && (!site || !/^no-reply@[a-z0-9.-]+\.[a-z]{2,}$/.test(site.from))) { unrendered.push({ id: r.id, error: 'partner sender not set' }); continue; }
     const b = site ? { name: site.name, origin: site.origin, phone: site.phone, email: site.email, legalName: site.legal_name, address: site.address, tagline: '', partner: { color: site.color, logo: site.logo === true } } : brand;
     // a holiday greeting was written when it was queued (sendGreetings); every other row is written here
-    const m = r.template && r.template !== 'holiday_greeting' ? renderEmail(r.template, site ? partnerVars(r.vars, site.origin) : r.vars, b, r.unsubscribe_url) : { subject: r.subject, html: r.html, text: r.body_text };
+    const m = r.template && r.template !== 'holiday_greeting' ? renderEmail(r.template, site ? partnerVars(r.vars, site.origin) : r.vars, b, r.unsubscribe_url, r.tunable === true) : { subject: r.subject, html: r.html, text: r.body_text };
     // a row with no template, or a category the routing does not know, is failed and never sent
     if (!m || !m.subject || !isMessageCategory(r.category)) { unrendered.push({ id: r.id, error: 'no template or unknown category' }); continue; }
     subjects.set(r.id, m.subject);
@@ -179,7 +180,9 @@ export async function sendTexts(): Promise<{ sent: number }> {
     const body = t.body ?? URGENT_TEXT[t.template ?? '']?.(t.vars ?? {}, env.siteOrigin);
     if (!body) { outcomes.push({ id: t.id, status: 'failed', error: 'no text for this notice' }); continue; }
     try {
-      const r = (await hubPost('/internal/v1/comms/text', { to: t.to_phone, body, kind: 'transactional', idempotency_key: `cleanguys:${t.id}`, ...(t.body ? { signed_by: t.signed_by ?? '', about: { kind: 'conversation', id: t.thread_id } } : {}) })) as { data?: { id?: string; refused?: string } } | null;
+      const r = (await hubPost('/internal/v1/comms/text', { to: t.to_phone, body, idempotency_key: `cleanguys:${t.id}`,
+        // words no colleague wrote (0242, a lead who left only a phone number): the hub adds our name and how to stop, and keeps quiet hours
+        ...(t.body && !t.signed_by ? { kind: 'marketing', urgent: false } : { kind: 'transactional', ...(t.body ? { signed_by: t.signed_by, about: { kind: 'conversation', id: t.thread_id } } : {}) }) })) as { data?: { id?: string; refused?: string } } | null;
       if (r?.data?.id) outcomes.push({ id: t.id, status: 'sent' });
       // out of credits pauses the line (0050): the email of the same notice stands in, and one text retries every 30 minutes
       else if (r?.data?.refused && /credit|balance|funds|payment_required/i.test(r.data.refused)) outcomes.push({ id: t.id, status: 'paused', error: r.data.refused });
@@ -188,6 +191,28 @@ export async function sendTexts(): Promise<{ sent: number }> {
   }
   await server('text_result', { outcomes });
   return { sent: outcomes.filter((o) => o.status === 'sent').length };
+}
+
+/** Leads who left only a phone number (0242): whether one answered stands only on the shared line, so it is asked before
+ *  each text. No answer from the line, no text: the run fails and the Admins hear it after three in a row. */
+export async function leadTexts(): Promise<{ sent: number; ended: number }> {
+  const due = await server<Array<{ lead_id: string; phone: string; step: number; since: string; first_at: string | null }>>('lead_texts_due');
+  const n = { sent: 0, ended: 0 }; let down = '';
+  for (const d of due) {
+    const h = await hubCommsHistory({ base: env.hubInternalUrl(), keyId: env.toHub.keyId ?? '', secret: env.toHub.secret ?? '' }, { phone: d.phone });
+    if (!h.ok) { down = h.message; continue; }
+    const r = await server<{ sent: boolean; why?: string }>('lead_text_go', { lead_id: d.lead_id, step: d.step, ...lineSays(h.data.events, d) });
+    if (r.sent) n.sent++; else if (r.why === 'answered' || r.why === 'taken') n.ended++;
+  }
+  if (down) throw new Error(`Texts to leads wait: ${down}`);
+  return n;
+}
+/** What the shared line says about a lead: who spoke since they asked, and whether our first text stands there. */
+export function lineSays(events: ReadonlyArray<{ channel: string; direction: string; at: string; duration: number | null }>, d: { since: string; first_at: string | null }): { heard: 'them' | 'us' | ''; seen: boolean } {
+  const since = Date.parse(d.since), first = d.first_at ? Date.parse(d.first_at) : NaN;
+  const now = events.filter((e) => Date.parse(e.at) >= since);
+  return { heard: now.some((e) => e.direction === 'in') ? 'them' : now.some((e) => e.channel === 'call' && (e.duration ?? 0) > 0) ? 'us' : '',
+    seen: events.some((e) => e.channel === 'text' && e.direction === 'out' && Date.parse(e.at) >= first) };
 }
 
 /** Signed service agreements: the PDF copy with its certificate, made after the signature so nobody waits for it. */
@@ -204,6 +229,8 @@ export const JOBS: readonly Job[] = [
   { name: 'quote_uploads', every: 60, run: () => sweepQuoteUploads() },
   { name: 'quote_followups', every: 60, run: () => server('job_quote_followups') },
   { name: 'lead_follow', every: 5, run: () => server('job_lead_follow') },   // forms left unfinished (0176)
+  { name: 'lead_texts', every: 5, run: () => leadTexts() },   // leads with a phone number only, off until an Admin turns it on (0242)
+  { name: 'notice_day', every: 30, run: () => server('job_notice_day') },   // one email a day for who chose that (0240)
   // 0219: new dates that wait for an answer, the morning of a visit, the week of a crew company, book again (an offer email)
   { name: 'date_watch', every: 15, run: () => server('job_date_watch') },
   { name: 'today_reminders', every: 15, run: () => server('job_today_reminders') },
@@ -211,6 +238,8 @@ export const JOBS: readonly Job[] = [
   { name: 'book_again', dailyAt: '10:20', run: () => server('job_book_again') },
   { name: 'slow_pages', every: 60, run: () => server('job_slow_pages') },   // one To do a day with the slowest staff pages (0234)
   { name: 'staff_digest', every: 30, run: () => server('job_staff_digest') },
+  { name: 'staff_digest_evening', every: 30, run: () => server('job_staff_digest_evening') },   // and the week (0241): who mutes one gets none
+  { name: 'staff_digest_week', every: 30, run: () => server('job_staff_digest_week') },
   { name: 'bank_receipts', every: 1, run: () => matchEtransfers() },
   { name: 'balance_chase', dailyAt: '10:05', run: () => server('job_balance_chase') },
   // before the outbox: a greeting held past its day is dropped before anything is sent

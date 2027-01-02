@@ -1,4 +1,5 @@
 'use server';
+import { choicesFromForm, CLIENT_NOTICE_COPY } from '@/features/notices/choices';
 import { dateAnswered } from '@/features/client/labels';
 import type { SetQuote } from '@/server/capture';
 import { headers } from 'next/headers';
@@ -239,6 +240,14 @@ export async function saveProfile(_: ClientState, f: FormData): Promise<ClientSt
   catch (e) { return { ok: false, message: showable(e) }; }
   revalidatePath('/account/settings');
   return { ok: true, message: 'Saved.' };
+}
+/** What we send you (0240): every kind in one save. */
+export async function saveNotices(_: ClientState, f: FormData): Promise<ClientState> {
+  const email = await mine();
+  if (!email) return { ok: false, message: 'Sign in again to continue.' };
+  try { await server('client_notices_save', { email, choices: choicesFromForm(f) }); } catch (e) { return { ok: false, message: showable(e) }; }
+  revalidatePath('/account/settings');
+  return { ok: true, message: CLIENT_NOTICE_COPY.saved };
 }
 export async function saveContact(_: ClientState, f: FormData): Promise<ClientState> {
   const email = await mine();

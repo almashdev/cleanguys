@@ -15,7 +15,7 @@ import { CALL_TAPS, nextLine } from '@almash/kit/leads';
 // The site's /staff/leads/[id]: one lead. Take it, call it on the shared line, move its status, build the quote from
 // its request, note it, merge a repeat, or send a contractor the subcontractor application.
 interface Detail {
-  rewards: RewardStatus | null; hot?: string | null; follow_up_at?: string | null; quote_services?: Array<{ slug: string; name: string }> | null;
+  rewards: RewardStatus | null; text_follow?: string | null; hot?: string | null; follow_up_at?: string | null; quote_services?: Array<{ slug: string; name: string }> | null;
   id: string; created_at: string; status: string; form: string; name: string | null; email: string | null; phone: string | null; city: string | null; postal: string | null; service: string | null;
   source_detail: string | null; search_terms: string | null; landing: string | null; campaign: string | null; referred_by: string | null; merged_into: string | null;
   duplicate_of: { id: string; name: string | null; created_at: string; status: string } | null; repeats: Array<{ id: string; created_at: string; form: string }>;
@@ -54,6 +54,7 @@ export function StaffLead({ params }: ScreenProps) {
       <Section title="Next step" right={<Pill value={l.status} />} i={0}>
         {l.owner_id ? <P quiet>Owner: {l.owner_name}</P> : <ActForm name="claimLead" label="Take this lead" hidden={{ id: l.id }} onDone={done} />}
         {l.phone && l.owner_id ? <><Button title="Call on the shared line" busy={calling} onPress={call} />{callErr ? <Note kind="bad">{callErr}</Note> : null}</> : null}
+        {l.text_follow ? <P quiet>{l.text_follow}</P> : null}
         {again ? <P>{`${again}.`}</P> : null}
         {l.phone && open && (me?.role === 'sales' || me?.role === 'admin') ? <><P quiet>How did the call go?</P>{CALL_TAPS.map((t) => <ActForm key={t.key} name="callResult" label={`${t.label}: ${t.next.charAt(0).toLowerCase()}${t.next.slice(1)}`} kind="quiet" hidden={{ id: l.id, tap: t.key }} onDone={done} />)}</> : null}
         {next.length ? <ActForm name="setLeadStatus" label="Save status" hidden={{ id: l.id }} onDone={done} fields={[
