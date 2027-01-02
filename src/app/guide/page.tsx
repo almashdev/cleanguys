@@ -1,4 +1,5 @@
 import '@almash/kit/learn/learn.css';
+import { AllServices } from '@/features/seo/AllServices';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { PageShell } from '@/components/page-shell';
@@ -26,6 +27,7 @@ export default async function Guide() {
           </section>
         ))}
       </div>
+      <AllServices />
     </PageShell>
   );
 }
