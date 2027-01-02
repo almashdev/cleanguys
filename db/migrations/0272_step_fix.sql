@@ -134,7 +134,7 @@ select pg_temp.patch_fn('app.sub_job_finish(uuid)'::regprocedure, $o$  perform a
   end if;$n$);
 -- a held payout of a job that is open again waits for the job
 select pg_temp.patch_fn('app.sub_payout_decide(jsonb)'::regprocedure, $o$  if v_do = 'approve' then$o$, $n$  if v_do = 'approve' then
-    if j.status not in ('completed', 'invoiced', 'paid') then raise exception 'This job is open again. Its payout waits until the job is done.' using errcode = 'P0001'; end if;$n$);
+    if app.step_rank(j.status) < 3 then raise exception 'This job is open again. Its payout waits until the job is done.' using errcode = 'P0001'; end if;$n$);
 select pg_temp.patch_fn('app.job_reviews()'::regprocedure, 'b.redo_of is null and', 'b.redo_of is null and not b.done_quietly and');
 select pg_temp.patch_fn('app.job_photo_watch()'::regprocedure, $o$' || case when r.fleet_id is null then 'No crew is on the job.' else$o$, $n$' || case when r.fleet_id is null then 'No crew is on the job.' when r.done_quietly then 'Dispatch marked the job done, so the crew was not reminded.' else$n$);
 select pg_temp.patch_fn('app.job_photo_watch()'::regprocedure, 'if r.fleet_id is not null then', 'if r.fleet_id is not null and not r.done_quietly then');
@@ -171,10 +171,10 @@ begin
   return v_out;
 end $$;
 
-select pg_temp.patch_fn('app.door(uuid,text,text,text,jsonb)'::regprocedure, $o$    when 'staff_do:invoice_make' then$o$, $n$    when 'staff_do:job_step_fix' then perform app.require_role('dispatch'); return app.job_step_fix(p);
-    when 'staff_do:invoice_make' then$n$);
-select pg_temp.patch_fn('public.server(text, jsonb)'::regprocedure, $o$    when 'job_start_watch' then return$o$, $n$    when 'job_unfinished_watch' then return app.job_unfinished_watch();
-    when 'job_start_watch' then return$n$);
+select pg_temp.patch_fn('app.door(uuid, text, text, text, jsonb)'::regprocedure, $old$    when 'staff_do:invoice_make' then$old$, $new$    when 'staff_do:job_step_fix' then perform app.require_role('dispatch'); return app.job_step_fix(p);
+    when 'staff_do:invoice_make' then$new$);
+select pg_temp.patch_fn('public.server(text, jsonb)'::regprocedure, $old$    when 'job_start_watch' then return$old$, $new$    when 'job_unfinished_watch' then return app.job_unfinished_watch();
+    when 'job_start_watch' then return$new$);
 
 revoke all on function app.step_rank(text), app.step_words(text), app.job_steps(uuid), app.job_step_fix(jsonb), app.job_unfinished_watch(timestamptz) from public, anon, authenticated, service_role;
 update app.schema_marker set version = 272, applied_at = now();

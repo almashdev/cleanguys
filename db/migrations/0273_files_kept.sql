@@ -192,15 +192,15 @@ end $$;
 
 select pg_temp.patch_fn('app.job_get(jsonb)'::regprocedure, $o$    || jsonb_build_object('steps',$o$, $n$    || jsonb_build_object('file_hold', (select jsonb_build_object('id', h.id, 'reason', h.reason, 'by', (select name from app.staff where id = h.by_staff), 'at', h.at) from app.file_hold h where h.job_id = j.id and h.ended_at is null),
       'steps',$n$);
-select pg_temp.patch_fn('app.door(uuid,text,text,text,jsonb)'::regprocedure, $o$    when 'staff_do:job_step_fix' then$o$, $n$    when 'admin_read:files_kept' then return app.files_kept(p);
+select pg_temp.patch_fn('app.door(uuid, text, text, text, jsonb)'::regprocedure, $old$    when 'staff_do:job_step_fix' then$old$, $new$    when 'admin_read:files_kept' then return app.files_kept(p);
     when 'admin_do:files_switch' then return app.files_switch(p);
     when 'staff_do:file_hold' then perform app.require_role('dispatch', 'finance'); return app.file_hold_add(p);
     when 'admin_do:file_hold_end' then return app.file_hold_end(p);
-    when 'staff_do:job_step_fix' then$n$);
-select pg_temp.patch_fn('public.server(text, jsonb)'::regprocedure, $o$    when 'job_unfinished_watch' then$o$, $n$    when 'files_to_delete' then return app.files_to_delete();
+    when 'staff_do:job_step_fix' then$new$);
+select pg_temp.patch_fn('public.server(text, jsonb)'::regprocedure, $old$    when 'job_unfinished_watch' then$old$, $new$    when 'files_to_delete' then return app.files_to_delete();
     when 'files_gone' then return app.files_gone(p);
     when 'file_is_gone' then return to_jsonb(exists (select 1 from app.file_gone where key = p ->> 'key'));
-    when 'job_unfinished_watch' then$n$);
+    when 'job_unfinished_watch' then$new$);
 
 revoke all on function app.job_file_hold(uuid), app.files_all(), app.file_keep_months(text), app.files_due(), app.files_kept(jsonb), app.files_switch(jsonb), app.files_settings_guard(), app.files_to_delete(), app.files_gone(jsonb), app.file_hold_add(jsonb), app.file_hold_end(jsonb)
   from public, anon, authenticated, service_role;

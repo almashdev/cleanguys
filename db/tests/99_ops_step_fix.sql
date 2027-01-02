@@ -44,7 +44,7 @@ insert into app.sub_payout (job_id, fleet_id, rule, gross_cents, payout_cents, k
 select test.eq('taken back to started', pg_temp.fix('jd', (select a from jj), 'in_progress') ->> 'fix', 'undo');
 select test.eq('the undecided payout is gone and the job is open', (select (select count(*) from app.sub_payout where job_id = j.id) || ' ' || status || ' ' || coalesce(sub_done_at::text, 'open') from public.cleanguys_jobs j where id = (select a from jj)), '0 in_progress open');
 select pg_temp.fix('jd', (select a from jj), 'completed');
-insert into app.sub_payout (job_id, fleet_id, rule, gross_cents, payout_cents, kept_cents, status) select a, (select c1 from k), 'margin', 100000, 60000, 40000, 'approved' from jj on conflict (job_id) do update set status = 'approved';
+insert into app.sub_payout (job_id, fleet_id, rule, gross_cents, payout_cents, kept_cents, status, decided_at) select a, (select c1 from k), 'margin', 100000, 60000, 40000, 'approved', now() from jj on conflict (job_id) do update set status = 'approved', decided_at = now();
 create temp table m as select (select count(*) from app.journal) as j, (select count(*) from app.payment) as p;
 select test.throws('an approved payout stops the undo, for an Admin too', $$select pg_temp.fix('ja', (select a from jj), 'scheduled')$$, 'Money that moved is not undone');
 select test.eq('the payout stands', (select status from app.sub_payout where job_id = (select a from jj)), 'approved');
@@ -65,3 +65,9 @@ select test.eq('one To do', (select count(*) from app.todo where job_id = (selec
 select pg_temp.fix('jd', (select b from jj), 'completed');
 select app.job_unfinished_watch((pg_temp.today() + time '21:00') at time zone 'America/Toronto');
 select test.eq('closed when the step is right', (select count(*) from app.todo where job_id = (select b from jj) and title like '%not marked done' and done_at is null), 0::bigint);
+-- a held payout of a job that is open again waits
+select pg_temp.job('step.c@example.test') as c \gset
+select pg_temp.fix('jd', :'c', 'completed');
+insert into app.sub_payout (job_id, fleet_id, rule, gross_cents, payout_cents, kept_cents, status) select :'c', (select c1 from k), 'margin', 100000, 60000, 40000, 'held' on conflict (job_id) do update set status = 'held';
+select pg_temp.fix('jd', :'c', 'in_progress');
+select test.throws('a held payout of a job that is open again is not approved', format($$select pg_temp.d('ja', 'staff_do', 'sub_payout_decide', '{"id":"%s","decision":"approve"}')$$, (select id from app.sub_payout where job_id = :'c')), 'open again');
