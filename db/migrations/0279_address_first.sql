@@ -78,4 +78,8 @@ revoke all on function app.job_address_add(jsonb) from public, anon, authenticat
 select pg_temp.patch_fn('app.door(uuid, text, text, text, jsonb)'::regprocedure, $old$    when 'staff_do:job_tell' then$old$, $new$    when 'staff_do:job_address' then perform app.require_role('dispatch'); return app.job_address_add(p);
     when 'staff_do:job_tell' then$new$);
 
+-- the line "Full address" of the list before a job opens that box
+select pg_temp.patch_fn('app.job_ready(public.cleanguys_jobs,boolean)'::regprocedure, $o$'There is no street address on this job. Ask the client.', 'who', case when p_crew then 'Dispatch' end)$o$,
+  $n$'There is no street address on this job. Ask the client.', 'who', case when p_crew then 'Dispatch' end, 'href', case when not p_crew then v_page || '#address' end, 'act', 'Add it')$n$);
+
 update app.schema_marker set version = 279, applied_at = now();

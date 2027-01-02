@@ -74,7 +74,7 @@ export default async function JobPage({ params, searchParams }: { params: Promis
       <DataCheckPopup issues={j.data_checks ?? []} who={j.client?.name ?? 'this client'} />
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="min-w-0 space-y-6 lg:col-span-2">
-          {j.ready && !j.site ? <GoodToGo lines={j.ready.map((l) => (can('dispatch') || !l.href?.includes('#schedule')) && (can('sales') || !l.href?.startsWith('/staff/quotes/')) ? l : { ...l, href: null })} what="this job" /> : null}
+          {j.ready && !j.site ? <GoodToGo lines={j.ready.map((l) => (can('dispatch') || !/#(schedule|address)$/.test(l.href ?? '')) && (can('sales') || !l.href?.startsWith('/staff/quotes/')) ? l : { ...l, href: null })} what="this job" /> : null}
           {/* density-allow: a job holds its booking, money, photos and evidence, and many cards show only when there is something in them */}
           <Card title="Booking" action={<Pill value={j.status} />}>
             <dl className="grid gap-3 text-sm sm:grid-cols-2">
@@ -84,9 +84,9 @@ export default async function JobPage({ params, searchParams }: { params: Promis
               <div><dt className="text-slate-700">Agreement</dt><dd className="font-semibold">{j.quote?.signed_at ? `Signed ${when(j.quote.signed_at)}` : j.quote?.booked_by ? `Booked by ${j.quote.booked_by}: ${j.quote.book_reason}` : 'Not signed'}</dd></div>
             </dl>
             {!j.address?.line1?.trim() && !['completed', 'invoiced', 'paid', 'cancelled'].includes(j.status) && can('dispatch') ? (
-              <div className="mt-4 rounded-md border border-amber-300 bg-amber-50 p-3" data-testid="job-address"><p className="mb-3 text-sm text-amber-950">No street address yet. The client is told that the visit is booked once it is saved.</p>
+              <div className="mt-4 scroll-mt-24 rounded-md border border-amber-300 bg-amber-50 p-3" id="address" data-testid="job-address"><p className="mb-3 text-sm text-amber-950">No street address yet. The client is told that the visit is booked once it is saved.</p>
                 <ActionForm action={saveJobAddress} label="Save the address" hidden={{ job_id: j.id }}>
-                  <label className="text-sm font-semibold">Street address<AddressInput label="Street address" required maxLength={160} autoComplete="off" className={input} /></label>
+                  <label className="w-full text-sm font-semibold sm:w-80">Street address<AddressInput label="Street address" required maxLength={160} autoComplete="off" className={`${input} w-full`} /></label>
                   <label className="text-sm font-semibold">City<input name="city" maxLength={80} defaultValue={j.address?.city ?? ''} className={input} /></label>
                   <label className="text-sm font-semibold">Postal code<input name="postal" maxLength={10} defaultValue={j.address?.postal ?? ''} className={input} /></label>
                 </ActionForm></div>
