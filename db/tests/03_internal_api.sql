@@ -2,7 +2,7 @@ select test.suite('03 internal API');
 select public.server('submit_quote_request', '{"service":"window-cleaning","email":"api-lead@example.test","phone":"+15550100101","name":"Api Lead","city":"Markham"}');
 insert into public.cleanguys_customers (id, email, name, phone) values (test.id('cust:api'), 'api-client@example.test', 'Api Client', '(555) 010-0102');
 insert into public.cleanguys_jobs (id, job_number, customer_id, customer_email, service_address, service_type, status, quoted_amount_cad) values
-  (test.id('job:api'), 'CG-T-0001', test.id('cust:api'), 'api-client@example.test', '{"city":"Markham"}', 'Window Cleaning', 'scheduled', 249.50);
+  (test.id('job:api'), 'CG-T-0001', test.id('cust:api'), 'api-client@example.test', '{"line1":"1 Test St","city":"Markham"}', 'Window Cleaning', 'scheduled', 249.50);
 insert into public.cleanguys_invoices (job_id, customer_email, amount_cad, status, paid_at) values (test.id('job:api'), 'api-client@example.test', 100.25, 'paid', now());
 
 create function pg_temp.keys(j jsonb) returns text language sql as $$ select string_agg(k, ',' order by k) from jsonb_object_keys(j) k $$;
@@ -49,7 +49,14 @@ select test.eq('the message before the last one changes nothing', pg_temp.hub_is
 select pg_temp.hub_says('{"status":"ended","mv":5,"email":"other@example.test","role":"finance"}');
 select test.eq('an end changes that only, not the email', pg_temp.hub_is(), 'sales false hub-person@example.test 5 true');
 select pg_temp.hub_says(jsonb_build_object('status', 'ended', 'staff_id', test.id('staff:hub-new')));
-select test.ok('the end of somebody who was never here adds nobody', not exists (select 1 from app.staff where id = test.id('staff:hub-new')));
+select test.eq('the end of somebody who was never here opens nothing', (select active::text from app.staff where id = test.id('staff:hub-new')), 'false');
+create function pg_temp.hub_in(p_key text, p_mv integer, p_owner boolean default false) returns text language sql as $$
+  select case when (r ->> 'refused')::boolean then 'refused' else 'in' end from public.server('staff_sync', jsonb_build_object('staff_id', test.id(p_key), 'email', replace(p_key, ':', '-') || '@example.test', 'name', 'Hub Person', 'role', 'sales', 'owner', p_owner, 'mv', p_mv, 'signed_in', true)) r $$;
+select test.eq('a sign-in under way when the hub ended the person opens nothing', (select string_agg(pg_temp.hub_in(k, m), ' ' order by k, m) from (values ('staff:hub-new', 3), ('staff:hub-new', 4), ('staff:hub', 4), ('staff:hub', 5)) x(k, m))
+  || ' ' || (select string_agg(active::text, ' ') from app.staff where id in (test.id('staff:hub'), test.id('staff:hub-new'))), 'refused refused refused refused false false');
+select public.server('staff_sync', jsonb_build_object('staff_id', test.id('staff:hub-new'), 'email', 'staff-hub-new@example.test', 'role', 'sales', 'status', 'active', 'mv', 5));
+select test.eq('let back in by the hub, they sign in', pg_temp.hub_in('staff:hub-new', 5) || ' ' || (select active::text from app.staff where id = test.id('staff:hub-new')), 'in true');
+select test.eq('with a role from before a change they do not', public.server('staff_sync', jsonb_build_object('staff_id', test.id('staff:hub-new'), 'email', 'staff-hub-new@example.test', 'role', 'admin', 'mv', 4, 'signed_in', true)) ->> 'refused', 'true');
 select pg_temp.hub_says('{"mv":6}');
 update app.staff set owner = false where id = test.id('staff:hub');
 create function pg_temp.since(p interval) returns text language sql as $$ select public.server('session_state', jsonb_build_object('sid', 'sid-4', 'staff_id', test.id('staff:hub'), 'since', extract(epoch from now() - p)::bigint)) ->> 'revoked' $$;

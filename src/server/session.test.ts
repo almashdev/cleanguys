@@ -55,6 +55,8 @@ describe('the hub on a person', () => {
     const person = { staff_id, email: 'a@example.test', name: 'A', role: 'sales', status: 'active', mv: 4 };
     expect(await say('/staff/sync', { ...person, functions: [] })).toEqual({ status: 200, call: ['staff_sync', person] });
     expect(await say('/staff/revoke', { staff_id, before })).toEqual({ status: 200, call: ['staff_revoke', { sid: null, staff_id, before }] });
+    expect((await say('/staff/sync', { ...person, role: 'operations' })).call).toEqual(['staff_sync', { ...person, role: 'dispatch' }]);
+    expect((await say('/staff/sync', { ...person, role: 'field' })).call).toEqual(['staff_sync', { ...person, role: null, status: 'ended' }]);
     expect((await say('/staff/sync', { staff_id })).status).toBe(400);
   });
 });

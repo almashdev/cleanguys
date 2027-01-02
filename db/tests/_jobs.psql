@@ -19,7 +19,7 @@ end $$;
 create or replace function pg_temp.booked(p_email text, p_days integer, p_direct boolean default false) returns uuid language plpgsql as $$
 declare r jsonb; q jsonb;
 begin
-  r := public.server('submit_quote_request', jsonb_build_object('service', 'gutter-cleaning', 'email', p_email, 'name', 'Test Client', 'phone', '+14165550142', 'city', 'Ajax'));
+  r := public.server('submit_quote_request', jsonb_build_object('service', 'gutter-cleaning', 'email', p_email, 'name', 'Test Client', 'phone', '+14165550142', 'address', '12 Test Street', 'city', 'Ajax'));
   q := public.door(test.id('staff:js'), 'aal2', 'staff_do', 'quote_draft', jsonb_build_object('request_id', (select id from app.quote_request where number = r ->> 'number')));
   perform public.door(test.id('staff:js'), 'aal2', 'staff_do', 'quote_save', jsonb_build_object('id', q ->> 'id', 'lines', '[{"label":"Gutter cleaning","unit":"1000"}]'::jsonb));
   perform public.door(test.id('staff:js'), 'aal2', 'staff_do', 'quote_send', jsonb_build_object('id', q ->> 'id'));

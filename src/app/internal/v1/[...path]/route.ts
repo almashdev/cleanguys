@@ -4,6 +4,7 @@ import { HubKeys } from '@almash/kit/sso';
 import { env } from '@/lib/env';
 import { Refusal, server } from '@/lib/db';
 import { liveMap } from '@/server/live-map';
+import { ROLE_MAP } from '@/server/session';
 import type { ServerName } from '@/lib/db/types';
 import { SCHEMA_MARKER } from '@/lib/schema-marker';
 
@@ -79,7 +80,9 @@ const routes: Record<string, Route> = {
   'POST /staff/sync': { handle: async (c) => {
     const b = (c.body ?? {}) as Row;
     if (!UUID.test(String(b.staff_id)) || (b.status !== 'active' && b.status !== 'ended')) throw new ApiFailure(400, 'bad_request', 'staff_id and status are required.');
-    try { return { data: await server('staff_sync', { staff_id: b.staff_id, email: b.email, name: b.name, role: b.role, status: b.status, mv: Number.isInteger(b.mv) ? b.mv : null }) }; }
+    // the role as at sign-in; one this business does not have is no access, never a default
+    const role = ROLE_MAP[String(b.role)] ?? null;
+    try { return { data: await server('staff_sync', { staff_id: b.staff_id, email: b.email, name: b.name, role, status: role ? b.status : 'ended', mv: Number.isInteger(b.mv) ? b.mv : null }) }; }
     catch (e) { if (e instanceof Refusal) throw new ApiFailure(422, 'refused', e.message); throw e; }
   } },
   'POST /staff/revoke': { handle: async (c) => {

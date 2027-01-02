@@ -28,3 +28,23 @@ update public.cleanguys_invoices set status = 'paid', paid_at = now() where id =
 select test.eq('a paid invoice says thank you with the amount', (select vars ->> 'amount' from app.notification_outbox where template = 'client_invoice_paid' and to_address = 'jo@example.test'), '$280.50');
 update public.cleanguys_fleets set status = 'active' where id = '00000000-0000-0000-0000-00000000f001';
 select test.eq('an approved crew company is told', (select count(*) from app.notification_outbox where template = 'crew_company_approved' and to_address = 'crew@example.test'), 1::bigint);
+
+-- 0279: no street address, no "you are booked": one To do, and both emails once the address is saved
+insert into public.cleanguys_jobs (id, job_number, customer_email, service_address, service_type, status)
+  values ('00000000-0000-0000-0000-00000000b0a1', 'CG-J-90A1', 'noaddress@example.test', '{"city": "Oakville"}', 'window_cleaning', 'requested');
+create function pg_temp.na() returns text language sql as $$ select (select count(*) from app.notification_outbox where to_address = 'noaddress@example.test' and template = 'client_job_scheduled') || ' ' ||
+  (select count(*) from app.notification_outbox where to_address = 'noaddress@example.test' and template = 'client_job_reminder' and status = 'queued') || ' ' || (select count(*) from app.todo where job_id = '00000000-0000-0000-0000-00000000b0a1' and kind = 'job_address' and done_at is null) $$;
+update public.cleanguys_jobs set fleet_id = '00000000-0000-0000-0000-00000000f001', scheduled_date = current_date + 10, status = 'scheduled' where id = '00000000-0000-0000-0000-00000000b0a1';
+update public.cleanguys_jobs set scheduled_date = current_date + 11 where id = '00000000-0000-0000-0000-00000000b0a1';
+select test.eq('a job with no street address is not confirmed, and one To do asks for it', pg_temp.na(), '0 0 1');
+select app.job_today_reminders(((current_date + 11)::timestamp + interval '7 hours 30 minutes') at time zone 'America/Toronto');
+select test.eq('nor is the client told on the morning', (select count(*) from app.notification_outbox where to_address = 'noaddress@example.test' and template = 'client_job_today'), 0::bigint);
+select test.throws('an address has a number', $$select app.job_address_add('{"job_id": "00000000-0000-0000-0000-00000000b0a1", "line1": "Main Street"}')$$, 'street address with its number');
+select app.job_address_add('{"job_id": "00000000-0000-0000-0000-00000000b0a1", "line1": "12 Test Street", "postal": "l6h 0a1"}');
+select test.eq('the address is saved: both emails go and the To do closes', pg_temp.na(), '1 1 0');
+select test.eq('the email names the place', (select vars ->> 'address' from app.notification_outbox where to_address = 'noaddress@example.test' and template = 'client_job_scheduled'), '12 Test Street, Oakville');
+select test.throws('an address that is there is not written over', $$select app.job_address_add('{"job_id": "00000000-0000-0000-0000-00000000b0a1", "line1": "9 Other Street"}')$$, 'has its address already');
+-- a client who got the email before this rule gets no second one
+update public.cleanguys_jobs set service_address = '{"city": "Oakville"}' where id = '00000000-0000-0000-0000-00000000b0a1';
+update public.cleanguys_jobs set service_address = '{"city": "Oakville", "line1": "12 Test Street"}' where id = '00000000-0000-0000-0000-00000000b0a1';
+select test.eq('never the same email twice', pg_temp.na(), '1 1 0');

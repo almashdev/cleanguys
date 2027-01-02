@@ -34,8 +34,8 @@ select test.eq('every foreign key has an index',
 -- the browser roles read no portal table: the pages read through the server, which checks the email and picks the columns
 insert into public.cleanguys_fleets (id, slug, name, owner_email) values (test.id('fleet:a'), 'crew-a', 'Crew A', 'crew-a@example.test'), (test.id('fleet:b'), 'crew-b', 'Crew B', 'crew-b@example.test');
 insert into public.cleanguys_jobs (id, customer_email, fleet_id, service_address, service_type) values
-  (test.id('job:1'), 'client-1@example.test', test.id('fleet:a'), '{"city":"Toronto"}', 'Window Cleaning'),
-  (test.id('job:2'), 'client-2@example.test', test.id('fleet:b'), '{"city":"Oakville"}', 'Gutter Cleaning');
+  (test.id('job:1'), 'client-1@example.test', test.id('fleet:a'), '{"line1":"1 Test St","city":"Toronto"}', 'Window Cleaning'),
+  (test.id('job:2'), 'client-2@example.test', test.id('fleet:b'), '{"line1":"1 Test St","city":"Oakville"}', 'Gutter Cleaning');
 insert into public.cleanguys_messages (job_id, sender_type, sender_email, message) values (test.id('job:2'), 'admin', 'staff@example.test', 'Gate code is on file');
 begin;
   set local role authenticated;

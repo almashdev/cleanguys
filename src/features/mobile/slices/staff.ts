@@ -177,7 +177,8 @@ async function finish(body: unknown): Promise<Response> {
   const c = v.claims;
   const role = ROLE_MAP[c.role];
   if (!role) return fail(PROBLEM.unknown_role!, 'auth', 401);
-  await server('staff_sync', { staff_id: c.sub, email: c.email, name: c.name, role, owner: c.owner, signed_in: true });
+  const entry = await server<{ refused?: boolean }>('staff_sync', { staff_id: c.sub, email: c.email, name: c.name, role, owner: c.owner, mv: c.mv, signed_in: true });
+  if (entry?.refused) return fail('That sign-in could not be confirmed. Start again.', 'auth', 401);
   const token = newToken();
   const device = typeof o.device === 'string' ? o.device.trim().slice(0, 80) : '';
   const s = await server<{ expires_at: string; role: string; name: string }>('staff_app_session_start', { token_sha256: tokenHash(token), staff_id: c.sub, sid: c.sid, aal: c.aal, sfa: c.sfa, mv: c.mv, device });
@@ -295,6 +296,7 @@ export const ACTS: Record<string, Act> = {
   addJobNote: a('staff_do', 'job_note', (p) => ({ id: str(p, 'job_id'), body: str(p, 'body') }), 'Note saved. The company sees it on the job.'),
   makeInvoice: a('staff_do', 'invoice_make', (p) => ({ job_id: str(p, 'job_id') }), 'Invoice made and emailed to the client.'),
   addCharge: a('staff_do', 'job_charge_add', (p) => ({ job_id: str(p, 'job_id'), label: str(p, 'label'), amount: str(p, 'amount'), kind: str(p, 'kind') === 'less' ? 'less' : 'extra', tell: tells(p) }), (p) => `Price changed. ${tells(p) ? 'The client was told in one email.' : 'The client was not emailed.'}`),
+  saveJobAddress: a('staff_do', 'job_address', (p) => ({ job_id: str(p, 'job_id'), line1: str(p, 'line1'), city: str(p, 'city'), postal: str(p, 'postal') }), 'Saved.'),
   tellJob: a('staff_do', 'job_tell', (p) => ({ job_id: str(p, 'job_id') }), 'Emailed to the client.'),
   keepCredit: a('staff_do', 'paid_over_keep', (p) => ({ job_id: str(p, 'job_id'), amount: str(p, 'amount'), note: str(p, 'note') }), 'Recorded as credit. It shows on this job.', { money: 'grace' }),
   endCredit: a('staff_do', 'paid_over_keep_end', (p) => ({ job_id: str(p, 'job_id'), id: str(p, 'id'), note: str(p, 'note') }), 'The credit ended. What is still too much is a To do again.', { money: 'grace' }),

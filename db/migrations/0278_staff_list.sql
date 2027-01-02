@@ -22,9 +22,17 @@ select pg_temp.patch_fn('app.staff_sync(jsonb)'::regprocedure, $o$  insert into 
   on conflict (id) do update set email = excluded.email, name = excluded.name, role = case when excluded.active then excluded.role else st.role end,
     owner = excluded.owner, active = excluded.active, last_sign_in_at = coalesce(excluded.last_sign_in_at, st.last_sign_in_at);
 $o$, $n$  perform 1 from app.staff where id = (p ->> 'staff_id')::uuid for update;
+  -- a sign-in that was under way when the hub ended the person, or changed their role, opens nothing
+  if (p ->> 'signed_in')::boolean and not coalesce((p ->> 'owner')::boolean, false) and exists (select 1 from app.staff where id = (p ->> 'staff_id')::uuid
+      and ((p ->> 'mv')::integer < hub_mv or ((p ->> 'mv')::integer = hub_mv and not active))) then return jsonb_build_object('refused', true); end if;
   if exists (select 1 from app.staff where id = (p ->> 'staff_id')::uuid and (p ->> 'mv')::integer < hub_mv) then return jsonb_build_object('ok', true); end if;
   if p ->> 'status' = 'ended' then
     update app.staff set active = false, hub_mv = coalesce((p ->> 'mv')::integer, hub_mv) where id = (p ->> 'staff_id')::uuid;
+    -- nobody here yet: kept as ended, with no access, so that the rule above knows them
+    if not found and nullif(p ->> 'email', '') is not null then
+      insert into app.staff (id, email, name, role, active, hub_mv) values ((p ->> 'staff_id')::uuid, lower(p ->> 'email'), coalesce(nullif(p ->> 'name', ''), split_part(p ->> 'email', '@', 1)),
+        case when p ->> 'role' in ('admin', 'sales', 'dispatch', 'finance') then p ->> 'role' else 'sales' end, false, (p ->> 'mv')::integer) on conflict do nothing;
+    end if;
   else
     insert into app.staff as st (id, email, name, role, owner, active, hub_mv, last_sign_in_at)
     values ((p ->> 'staff_id')::uuid, lower(p ->> 'email'), coalesce(nullif(p ->> 'name', ''), split_part(p ->> 'email', '@', 1)), coalesce(nullif(p ->> 'role', ''), 'sales'),

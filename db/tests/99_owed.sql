@@ -12,7 +12,7 @@ create function pg_temp.price(p_job uuid, p_kind text, p_amount text, p_tell boo
 create function pg_temp.quoted(p_email text, p_unit text) returns jsonb language plpgsql as $$
 declare r jsonb; q jsonb;
 begin
-  r := public.server('submit_quote_request', jsonb_build_object('service', 'gutter-cleaning', 'email', p_email, 'name', 'Olive Test', 'phone', '+15550100142', 'city', 'Ajax'));
+  r := public.server('submit_quote_request', jsonb_build_object('service', 'gutter-cleaning', 'email', p_email, 'name', 'Olive Test', 'phone', '+15550100142', 'address', '12 Test Street', 'city', 'Ajax'));
   q := pg_temp.d('js', 'staff_do', 'quote_draft', jsonb_build_object('request_id', (select id from app.quote_request where number = r ->> 'number')));
   perform pg_temp.d('js', 'staff_do', 'quote_save', jsonb_build_object('id', q ->> 'id', 'lines', jsonb_build_array(jsonb_build_object('label', 'Gutter cleaning', 'unit', p_unit), jsonb_build_object('label', 'Downspouts', 'unit', '100'))));
   perform pg_temp.d('js', 'staff_do', 'quote_send', jsonb_build_object('id', q ->> 'id'));
