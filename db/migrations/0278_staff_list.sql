@@ -21,11 +21,14 @@ select pg_temp.patch_fn('app.staff_sync(jsonb)'::regprocedure, $o$  insert into 
           coalesce((p ->> 'owner')::boolean, false), coalesce(p ->> 'status', 'active') <> 'ended', case when (p ->> 'signed_in')::boolean then now() end)
   on conflict (id) do update set email = excluded.email, name = excluded.name, role = case when excluded.active then excluded.role else st.role end,
     owner = excluded.owner, active = excluded.active, last_sign_in_at = coalesce(excluded.last_sign_in_at, st.last_sign_in_at);
-$o$, $n$  perform 1 from app.staff where id = (p ->> 'staff_id')::uuid for update;
+$o$, $n$  -- one at a time for a person, also while they have no row yet: a sign-in and an end cannot pass each other
+  perform pg_advisory_xact_lock(hashtext('staff_sync:' || (p ->> 'staff_id')));
   -- a sign-in that was under way when the hub ended the person, or changed their role, opens nothing
   if (p ->> 'signed_in')::boolean and not coalesce((p ->> 'owner')::boolean, false) and exists (select 1 from app.staff where id = (p ->> 'staff_id')::uuid
       and ((p ->> 'mv')::integer < hub_mv or ((p ->> 'mv')::integer = hub_mv and not active))) then return jsonb_build_object('refused', true); end if;
-  if exists (select 1 from app.staff where id = (p ->> 'staff_id')::uuid and (p ->> 'mv')::integer < hub_mv) then return jsonb_build_object('ok', true); end if;
+  -- an owner signs in without a membership (mv 0): that is never an old message
+  if not (coalesce((p ->> 'signed_in')::boolean, false) and coalesce((p ->> 'owner')::boolean, false))
+    and exists (select 1 from app.staff where id = (p ->> 'staff_id')::uuid and (p ->> 'mv')::integer < hub_mv) then return jsonb_build_object('ok', true); end if;
   if p ->> 'status' = 'ended' then
     update app.staff set active = false, hub_mv = coalesce((p ->> 'mv')::integer, hub_mv) where id = (p ->> 'staff_id')::uuid;
     -- nobody here yet: kept as ended, with no access, so that the rule above knows them
@@ -38,7 +41,7 @@ $o$, $n$  perform 1 from app.staff where id = (p ->> 'staff_id')::uuid for updat
     values ((p ->> 'staff_id')::uuid, lower(p ->> 'email'), coalesce(nullif(p ->> 'name', ''), split_part(p ->> 'email', '@', 1)), coalesce(nullif(p ->> 'role', ''), 'sales'),
             coalesce((p ->> 'owner')::boolean, false), true, (p ->> 'mv')::integer, case when (p ->> 'signed_in')::boolean then now() end)
     on conflict (id) do update set email = excluded.email, name = excluded.name, role = excluded.role, owner = case when p ? 'owner' then excluded.owner else st.owner end,
-      active = true, hub_mv = coalesce(excluded.hub_mv, st.hub_mv), last_sign_in_at = coalesce(excluded.last_sign_in_at, st.last_sign_in_at);
+      active = true, hub_mv = greatest(excluded.hub_mv, st.hub_mv), last_sign_in_at = coalesce(excluded.last_sign_in_at, st.last_sign_in_at);
   end if;
 $n$);
 -- a revoke with a moment (a new authenticator) ends the sessions from before it only

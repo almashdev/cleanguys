@@ -55,3 +55,5 @@ insert into public.cleanguys_jobs (id, job_number, customer_email, service_addre
   ('00000000-0000-0000-0000-00000000b0a3', 'CG-J-90A3', 'over@example.test', '{"city": "Oakville"}', 'window_cleaning', 'scheduled', '00000000-0000-0000-0000-00000000f001', current_date - 3, true);
 select app.job_address_add(jsonb_build_object('job_id', i, 'line1', '12 Test Street')) from unnest(array['00000000-0000-0000-0000-00000000b0a2', '00000000-0000-0000-0000-00000000b0a3']) i;
 select test.eq('an untold change and a day that is over stay untold', (select count(*) from app.notification_outbox where to_address in ('untold@example.test', 'over@example.test') and template like 'client_job_%'), 0::bigint);
+update public.cleanguys_jobs set service_address = '{"city": "Oakville"}' where id = '00000000-0000-0000-0000-00000000b0a2';
+select test.throws('Email it now asks for the address', $$select app.job_tell('{"job_id": "00000000-0000-0000-0000-00000000b0a2"}')$$, 'street address on the job first');

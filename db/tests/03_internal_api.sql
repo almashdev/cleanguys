@@ -54,6 +54,9 @@ create function pg_temp.hub_in(p_key text, p_mv integer, p_owner boolean default
   select case when (r ->> 'refused')::boolean then 'refused' else 'in' end from public.server('staff_sync', jsonb_build_object('staff_id', test.id(p_key), 'email', replace(p_key, ':', '-') || '@example.test', 'name', 'Hub Person', 'role', 'sales', 'owner', p_owner, 'mv', p_mv, 'signed_in', true)) r $$;
 select test.eq('a sign-in under way when the hub ended the person opens nothing', (select string_agg(pg_temp.hub_in(k, m), ' ' order by k, m) from (values ('staff:hub-new', 3), ('staff:hub-new', 4), ('staff:hub', 4), ('staff:hub', 5)) x(k, m))
   || ' ' || (select string_agg(active::text, ' ') from app.staff where id in (test.id('staff:hub'), test.id('staff:hub-new'))), 'refused refused refused refused false false');
+select pg_temp.hub_in('staff:hub-new', 0, true) as owner_in \gset
+select test.eq('an owner signs in without a membership, and the count stays', :'owner_in' || (select ' ' || active || ' ' || hub_mv from app.staff where id = test.id('staff:hub-new')), 'in true 4');
+update app.staff set owner = false, active = false where id = test.id('staff:hub-new');
 select public.server('staff_sync', jsonb_build_object('staff_id', test.id('staff:hub-new'), 'email', 'staff-hub-new@example.test', 'role', 'sales', 'status', 'active', 'mv', 5));
 select test.eq('let back in by the hub, they sign in', pg_temp.hub_in('staff:hub-new', 5) || ' ' || (select active::text from app.staff where id = test.id('staff:hub-new')), 'in true');
 select test.eq('with a role from before a change they do not', public.server('staff_sync', jsonb_build_object('staff_id', test.id('staff:hub-new'), 'email', 'staff-hub-new@example.test', 'role', 'admin', 'mv', 4, 'signed_in', true)) ->> 'refused', 'true');

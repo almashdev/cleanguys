@@ -61,6 +61,10 @@ select pg_temp.patch_fn('app.job_today_reminders(timestamptz)'::regprocedure, $o
 -- "Email the client" on a job with no address: the changes of the price go, the day follows by itself once the address is saved
 select pg_temp.patch_fn('app.job_tell(jsonb)'::regprocedure, $o$and j.status in ('scheduled', 'assigned') then$o$, $n$and j.status in ('scheduled', 'assigned') and app.job_has_address(j) then$n$);
 
+-- with nothing else to tell, it says what is missing in place of "Emailed"
+select pg_temp.patch_fn('app.job_tell(jsonb)'::regprocedure, $o$  if j.status = 'cancelled' then raise$o$, $n$  if v_ids is null and j.status in ('scheduled', 'assigned') and not app.job_has_address(j) then raise exception 'Write the street address on the job first. Then press Email it now.' using errcode = 'P0001'; end if;
+  if j.status = 'cancelled' then raise$n$);
+
 -- the address box on the job, for Dispatch, only while there is none
 create function app.job_address_add(p jsonb) returns jsonb language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
 declare j public.cleanguys_jobs; v_line text := left(btrim(coalesce(p ->> 'line1', '')), 160); v_city text := nullif(left(btrim(coalesce(p ->> 'city', '')), 80), ''); v_post text := nullif(upper(left(btrim(coalesce(p ->> 'postal', '')), 10)), '');
@@ -81,5 +85,14 @@ select pg_temp.patch_fn('app.door(uuid, text, text, text, jsonb)'::regprocedure,
 -- the line "Full address" of the list before a job opens that box
 select pg_temp.patch_fn('app.job_ready(public.cleanguys_jobs,boolean)'::regprocedure, $o$'There is no street address on this job. Ask the client.', 'who', case when p_crew then 'Dispatch' end)$o$,
   $n$'There is no street address on this job. Ask the client.', 'who', case when p_crew then 'Dispatch' end, 'href', case when not p_crew then v_page || '#address' end, 'act', 'Add it')$n$);
+
+-- the jobs that wait for an address today: their reminders wait too, so Dispatch hears it now
+update app.notification_outbox o set status = 'suppressed', dedupe_key = null from public.cleanguys_jobs j
+ where o.template = 'client_job_reminder' and o.status = 'queued' and o.dedupe_key like 'client_job_reminder:' || j.id || ':%' and not app.job_has_address(j);
+insert into app.todo (title, detail, priority, source, kind, role, due_at, due, job_id, url)
+select 'Add the street address of ' || coalesce(j.job_number, 'a job'), 'The client gets no reminder of the visit until we know where it is. Ask them for the address and save it on the job. The email then goes out by itself.', 1, 'job', 'job_address', 'dispatch',
+    now() + interval '4 hours', (now() at time zone 'America/Toronto')::date, j.id, '/staff/jobs/' || j.id
+  from public.cleanguys_jobs j where j.status in ('scheduled', 'assigned') and j.fleet_id is not null and j.day_emailed and not app.job_has_address(j)
+   and j.scheduled_date >= (now() at time zone 'America/Toronto')::date;
 
 update app.schema_marker set version = 279, applied_at = now();
