@@ -84,9 +84,10 @@ select test.eq('and one Finance to-do', (select count(*)::int from app.todo wher
 select test.ok('the crew sees the payout and where it is', pg_temp.f('op1@example.test', 'earnings') -> 'jobs' @> '[{"job_number":"OP-1","payout_status":"waiting"}]' and (pg_temp.f('op1@example.test', 'earnings') #>> '{jobs,0,fleet_payout_cad}')::numeric > 0);
 select app.sub_job_finish(test.id('job:op1'));
 select test.eq('finishing twice pays once', (select count(*)::int from app.sub_payout where job_id = test.id('job:op1')) + (select count(*)::int from app.todo where job_id = test.id('job:op1') and kind = 'sub_payout'), 2);
--- an Admin who finishes a job by hand opens the same payout
-select pg_temp.save('job:op2', 'completed', 'fleet:op2');
-select test.eq('an Admin''s "completed" opens the payout too', (select count(*)::int from app.sub_payout where job_id = test.id('job:op2')), 1);
+-- an Admin who marks a job done for the crew opens the same payout; the older page sends them to the step with its reason
+select test.throws('the older page does not finish a job for the crew', $$select pg_temp.save('job:op2', 'completed', 'fleet:op2')$$, 'Put a step right');
+select pg_temp.d('opa', 'staff_do', 'job_step_fix', jsonb_build_object('id', test.id('job:op2'), 'to', 'completed', 'reason', 'The crew has no phone today'));
+select test.eq('an Admin''s "done" opens the payout too', (select count(*)::int from app.sub_payout where job_id = test.id('job:op2')), 1);
 -- services saved in the older words match the offers
 select pg_temp.f('op2@example.test', 'account_save', '{"name":"Old Crew Two","phone":"","services":["window_cleaning","window-cleaning"],"service_areas":["North York","Oakville"]}');
 select test.eq('services and areas are kept under the catalogue''s names', (select services::text || service_areas::text from public.cleanguys_fleets where id = test.id('fleet:op2')), '{window-cleaning}{north-york,oakville}');

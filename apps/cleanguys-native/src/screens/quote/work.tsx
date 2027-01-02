@@ -4,6 +4,7 @@ import { Card, Field, Note, P, Pressy } from '@almash/kit/native-app/ui';
 import { HIT, radius, space, type, useTheme } from '@almash/kit/native-app/theme';
 import { answersFor, asksFor, askWords, rangeText, type Details, type Estimate, type QuoteOptions, type QuoteWork } from '../../api/client';
 import { DateField } from '../../ui/fields';
+import { AddressField } from '../../ui/address';
 import { Icon } from '../../ui/icons';
 import { torontoToday } from '../../ui/month';
 import { Choice, cl } from '../client/parts';
@@ -70,7 +71,7 @@ export function PropertyFields({ w, opt, children }: { w: Work; opt: QuoteOption
     <>
       <Choice label="Property type" value={work.property_type} options={HOMES} onChange={(v) => set({ property_type: v })} />
       {w.asks.map((q) => <Choice key={q.key} label={`${q.label} (optional)`} value={work.details[q.key] ?? ''} options={q.options} onChange={answer(q.key)} />)}
-      <Field label="Street address" value={work.address} onChangeText={(v) => set({ address: v })} autoComplete="street-address" textContentType="streetAddressLine1" placeholder="123 Main Street" />
+      <AddressField label="Street address" value={work.address} onChange={(v) => set({ address: v })} onPick={(x) => set({ address: x.line, city: x.city ?? work.city, postal: x.postal ?? work.postal })} placeholder="123 Main Street" />
       <Field label="City" value={work.city} onChangeText={(v) => set({ city: v })} autoComplete="postal-address-locality" textContentType="addressCity" placeholder="Toronto" />
       <Field label="Postal code" value={work.postal} onChangeText={(v) => set({ postal: v })} autoCapitalize="characters" autoComplete="postal-code" textContentType="postalCode" placeholder="M4C 1A1" />
       <DateField label="Preferred date (optional)" value={work.preferred_date} onChange={(v) => set({ preferred_date: v })} min={torontoToday()} optional empty="No preference" />

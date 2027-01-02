@@ -93,7 +93,7 @@ test('a refund above the Finance limit waits for an Admin, never the one who ask
   end $$; select job_id from public.cleanguys_quotes where customer_email = '${email}'`).split('\n').pop()!;
   await signInAs(page, 'finance', `/staff/jobs/${jobId}`);
   await page.getByLabel('Amount ($)').last().fill('260');
-  await page.getByLabel('Why').fill('Two windows were missed');
+  await page.getByRole('textbox', { name: 'Why', exact: true }).first().fill('Two windows were missed');
   await page.getByRole('button', { name: 'Refund' }).click();
   await expect(page.getByText('It waits for an Admin who did not ask for it.')).toBeVisible();
   const jobNumber = sql(`select job_number from public.cleanguys_jobs where id = '${jobId}'`);

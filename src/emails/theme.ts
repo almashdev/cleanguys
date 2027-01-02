@@ -23,7 +23,9 @@ export const facts = (rows: Array<[string, string]>): string =>
   `<table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="margin:0 0 20px;border:1px solid ${THEME.line};border-radius:8px;">${rows.map(([k, v], i) =>
     `<tr><td style="padding:10px 14px;font:600 13px/1.4 ${FONT};color:${THEME.muted};width:38%;${i ? `border-top:1px solid ${THEME.line};` : ''}">${esc(k)}</td><td style="padding:10px 14px;font:400 15px/1.4 ${FONT};color:${THEME.ink};${i ? `border-top:1px solid ${THEME.line};` : ''}">${esc(v)}</td></tr>`).join('')}</table>`;
 
-export interface Part { subject: string; preheader: string; heading: string; bodyHtml: string; bodyText: string; kind: 'client' | 'staff' | 'account'; unsubscribeUrl?: string | null }
+export interface Part { subject: string; preheader: string; heading: string; bodyHtml: string; bodyText: string; kind: 'client' | 'staff' | 'account'; unsubscribeUrl?: string | null;
+  /** Where the reader chooses what comes and how often (0240): on a notice they may change, nothing on the others. */
+  choicesUrl?: string | null }
 
 export function layout(part: Part, brand: Brand): { subject: string; html: string; text: string } {
   const phone = brand.phone.replace(/\D/g, '').slice(-10);
@@ -32,7 +34,8 @@ export function layout(part: Part, brand: Brand): { subject: string; html: strin
   const footerLines = part.kind === 'staff'
     ? [`${brand.name} staff notice. Change which notices you get in the staff portal.`]
     : [`${brand.name}: exterior property care across Toronto and the GTA.`, `Questions? Reply to this email${phoneShown ? ` or call ${phoneShown}` : ''}.`, legal];
-  const unsub = part.unsubscribeUrl ? `<a href="${esc(part.unsubscribeUrl)}" style="color:${THEME.muted};text-decoration:underline;">Unsubscribe</a>` : '';
+  const quiet = (label: string, url: string | null | undefined) => (url ? `<a href="${esc(url)}" style="color:${THEME.muted};text-decoration:underline;">${label}</a>` : '');
+  const unsub = [quiet('Choose what we send you', part.choicesUrl), quiet('Unsubscribe', part.unsubscribeUrl)].filter(Boolean).join(' | ');
   const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light"><title>${esc(part.subject)}</title></head>
 <body style="margin:0;padding:0;background:${THEME.mist};">
 <div style="display:none;max-height:0;overflow:hidden;opacity:0;">${esc(part.preheader)}</div>
@@ -48,6 +51,6 @@ ${part.kind === 'staff' ? '' : `<p style="margin:8px 0 0;font:400 16px/1.6 ${FON
 ${footerLines.filter(Boolean).map((l) => `<p style="margin:0 0 6px;font:400 13px/1.5 ${FONT};color:${THEME.muted};">${esc(l)}</p>`).join('')}
 ${unsub ? `<p style="margin:6px 0 0;font:400 13px/1.5 ${FONT};color:${THEME.muted};">${unsub}</p>` : ''}
 </td></tr></table></td></tr></table></body></html>`;
-  const text = [part.heading, '', part.bodyText.trim(), '', part.kind === 'staff' ? '' : `The ${brand.name} team`, '', ...footerLines.filter(Boolean), part.unsubscribeUrl ? `Unsubscribe: ${part.unsubscribeUrl}` : ''].filter((l, i, a) => !(l === '' && a[i - 1] === '')).join('\n').trim();
+  const text = [part.heading, '', part.bodyText.trim(), '', part.kind === 'staff' ? '' : `The ${brand.name} team`, '', ...footerLines.filter(Boolean), part.choicesUrl ? `Choose what we send you: ${part.choicesUrl}` : '', part.unsubscribeUrl ? `Unsubscribe: ${part.unsubscribeUrl}` : ''].filter((l, i, a) => !(l === '' && a[i - 1] === '')).join('\n').trim();
   return { subject: part.subject, html, text };
 }

@@ -86,9 +86,17 @@ export const COPY = {
     payoutsTitle: 'Payouts',
     payoutsEmpty: 'No payout yet. Finish a job and its payout shows here.'
   },
+  statements: {
+    title: 'Statements',
+    sub: 'One page a month: what was carried in, each job once, what was paid, and what is carried on.',
+    empty: 'No statement yet. The first one comes after a month with finished jobs, once CleanGuys Finance approved it.',
+    pdf: 'Download PDF',
+    back: 'Back to earnings',
+    open: 'Monthly statements'
+  },
   calendar: {
     title: 'Calendar',
-    sub: 'Your hours, your time off and your next two weeks. Offers come only for times you are free, with travel time between jobs.',
+    sub: 'Your hours, your time off and your next two weeks. Offers come only for times you are available, with travel time between jobs.',
     nextTitle: 'Next two weeks',
     hoursTitle: 'Working hours',
     hoursCustom: 'Your own hours.',
@@ -118,6 +126,8 @@ export const COPY = {
     bankClosed: 'This opens once your application is approved.',
     bankDone: 'Saved. We check it with you before payouts use it.',
     bankNote: 'We keep the number encrypted and show only the last four digits. A new account is checked again before it is used.',
+    payTitle: 'What you are paid',
+    paySoFar: (n: number, days: number) => `You finished ${n} job${n === 1 ? '' : 's'} in the last ${days} days.`,
     deleteTitle: 'Delete our account',
     deleteText: 'Your company details, documents and bank account are erased and everyone is signed out. Records of jobs and payouts stay for tax law. You cannot delete while a job is booked or a payout is on its way.',
     deleteConfirm: 'Type DELETE to confirm',

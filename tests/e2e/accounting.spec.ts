@@ -12,14 +12,18 @@ test('Finance keep the books: views, an expense, an entry and its reversal, CSV 
     await expect(page.getByRole('heading', { level: 1, name: 'Accounting' })).toBeVisible();
   }
   await expect(page.getByText('Payouts owed').first()).toBeVisible();
-  await page.goto('/staff/accounting?view=journal');
   const today = sql(`select to_char((now() at time zone 'America/Toronto')::date, 'YYYY-MM-DD')`);
-  await page.locator('input[name="spent_on"]').fill(today);
-  await page.locator('input[name="vendor"]').fill('Ladder Supply Co');
-  await page.locator('input[name="amount"]').fill('113');
-  await page.locator('input[name="tax"]').fill('13');
-  await page.getByRole('button', { name: 'Record the expense' }).click();
+  await page.goto('/staff/expenses');
+  const book = page.locator('form').filter({ has: page.getByRole('button', { name: 'Record the expense' }) });
+  await book.locator('input[name="spent_on"]').fill(today);
+  await book.locator('input[name="vendor"]').fill('Ladder Supply Co');
+  await book.locator('input[name="amount"]').fill('113');
+  await book.locator('input[name="tax"]').fill('13');
+  await book.locator('select[name="account"]').selectOption({ index: 1 });
+  await book.getByRole('button', { name: 'Record the expense' }).click();
   await expect(page.getByText('Expense recorded in the books.')).toBeVisible();
+  await expectAccessible(page, 'Expenses');
+  await page.goto('/staff/accounting?view=journal');
   await page.locator('input[name="memo"][required]').fill('Opening bank balance');
   await page.locator('select[name="account_1"]').selectOption('1010');
   await page.locator('input[name="debit_1"]').fill('250');

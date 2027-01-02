@@ -29,6 +29,25 @@ select test.eq('a chat gets the fixed text, with no record opened', pg_temp.end_
 select test.eq('a lead too', pg_temp.end_it('sales', pg_temp.start('sales', 'lead:' || :'lead')), 'handed_back true');
 select test.eq('the visitor reads it in the chat', (select count(*) from app.chat_message where conversation_id = test.id('aa:chat') and sender = 'staff' and body = app._agent_hold_text()), 1::bigint);
 select test.eq('each has one To do', pg_temp.todo('chat:' || test.id('aa:chat')) || '' || pg_temp.todo('lead:' || :'lead'), '11');
+-- a person writes to them now (0250): the fixed text waits for that, and goes when nobody answered
+create function pg_temp.hold(p_lead uuid, p_mins integer) returns void language sql as $$ insert into app.answer_hold (conv, staff_id, until) values ('lead:' || p_lead, test.id('aa:sup'), clock_timestamp() + make_interval(mins => p_mins)) on conflict (conv) do update set until = excluded.until $$;
+create function pg_temp.told(p_lead uuid) returns bigint language sql as $$ select count(*) from app.lead_note where lead_id = p_lead and body = 'Emailed the client: ' || app._agent_hold_text() $$;
+create function pg_temp.sweep() returns void language sql as $$ update app.agent_setting set swept_at = null; select pg_temp.op('sales', 'sweep') $$;
+select public.server('submit_contact', jsonb_build_object('email', x || '@guards-check.example', 'name', 'Hold ' || x, 'message', 'Do you clean gutters in Ajax?')) from unnest(array['holda', 'holdb']) x;
+update app.lead set created_at = now() - interval '30 minutes' where email like 'hold_@guards-check.example';
+select id as ha from app.lead where email = 'holda@guards-check.example' \gset
+select id as hb from app.lead where email = 'holdb@guards-check.example' \gset
+select pg_temp.sweep(); select pg_temp.hold(:'ha', 3), pg_temp.hold(:'hb', 3);
+update app.agent_item set status = 'cancelled' where status = 'queued' and split_part(source_ref, '@', 1) not in ('lead:' || :'ha', 'lead:' || :'hb');
+select test.eq('no agent begins while a person writes', pg_temp.op('sales', 'next') ->> 'item', null);
+select pg_temp.start('sales', 'lead:' || :'ha') as ia \gset
+select pg_temp.start('sales', 'lead:' || :'hb') as ib \gset
+select test.throws('and one that runs cannot send', format('select app._agent_own(%L, ''lead_reply'', %L)', (select staff_id from app.agent_role where role = 'sales'), jsonb_build_object('id', :'ha', 'body', app._agent_hold_text())), 'is answering this person now');
+select test.eq('the fixed text waits, the To do is there', pg_temp.end_it('sales', :'ia') || pg_temp.end_it('sales', :'ib') || pg_temp.told(:'ha') || pg_temp.todo('lead:' || :'ha'), 'handed_back falsehanded_back false01');
+select pg_temp.sweep(); select test.eq('it waits as long as the person writes', pg_temp.told(:'ha'), 0::bigint);
+update app.lead set status = 'contacted', last_contact_at = now(), owner_id = test.id('aa:sup') where id = :'hb';
+select pg_temp.hold(:'ha', -1), pg_temp.hold(:'hb', -1); select pg_temp.sweep(); select pg_temp.sweep();
+select test.eq('the hold ran out: it goes once; who was answered gets none', pg_temp.told(:'ha') || ' ' || pg_temp.told(:'hb'), '1 0');
 -- an Admin writes the decision: the agent tells them, although the fixed text went out before (tried and taken back, so the To dos below stay)
 insert into app.staff (id, email, name, role) values (test.id('aa:adm'), 'aa-admin@example.test', 'Ada Admin', 'admin');
 create function pg_temp.decided(p_role text, p_kind text, p_id uuid, p_read text, p_tool text, p_key text) returns text language plpgsql as $$

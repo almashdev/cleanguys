@@ -8,6 +8,7 @@ import type { ScreenProps } from '../../slice';
 import { useGo } from '../../nav';
 import { WeatherSource } from '../../ui/flag';
 import { ActForm, Go, Page, Pill, Section, useMe, useRead } from './parts';
+import { CallsOnSchedule } from './StaffCalls';
 import { shortDay, slot } from '../../ui/month';
 
 // The site's /staff/schedule: the week board for Dispatch. Each company's days (hours, time off, jobs with any clash),
@@ -53,6 +54,7 @@ export function StaffSchedule({ params }: Partial<ScreenProps>) {
               </Card>))}
           </Section>))}
         {b.crews.some((c) => c.days.some((d) => d.jobs.some((j) => j.weather))) ? <WeatherSource /> : null}
+        {me && me.role !== 'finance' ? <CallsOnSchedule from={b.from} admin={me.role === 'admin'} i={b.crews.length + 1} /> : null}
         <Section title={`Repeat visits (${b.series.length})`} i={b.crews.length + 1}>
           {b.series.length === 0 ? <Empty title="No job repeats yet. Open a job and use Repeat this job." /> : b.series.map((s) => (
             <View key={s.id} style={{ gap: space.s, paddingBottom: space.m }}>

@@ -1,10 +1,10 @@
 import Link from 'next/link';
 import { isoDay } from '@almash/kit/time';
 import { ActionForm } from '@/features/staff/ActionForm';
-import { Card, Empty, PageTitle, Refused } from '@/features/staff/ui';
+import { BTN2, Card, Empty, PageTitle, Refused } from '@/features/staff/ui';
 import { VIEWS, isDay, isView, ledgerTables } from '@/features/staff/ledger';
 import { door, Refusal } from '@/lib/db';
-import { addExpense, closeMonth, postEntry } from '@/server/actions/staff';
+import { closeMonth, postEntry } from '@/server/actions/staff';
 import { requireStaff } from '@/server/session';
 
 // Accounting: CleanGuys' own books. Every money event is posted as a balanced entry within five minutes, once. Finance
@@ -36,8 +36,8 @@ export default async function Accounting({ searchParams }: { searchParams: Promi
         <label className="text-sm font-semibold">{asOf ? 'As of' : 'To'}<input type="date" name="to" defaultValue={String(d.to ?? '')} className={input} /></label>
         {view === 'gl' ? <label className="text-sm font-semibold">Account (blank: all)<input name="account" inputMode="numeric" maxLength={4} defaultValue={sp.account ?? ''} className={`${input} w-28`} /></label> : null}
         <button className="inline-flex min-h-11 items-center rounded-md bg-primary px-4 text-sm font-semibold text-primary-foreground">Show</button>
-        <a className="inline-flex min-h-11 items-center text-sm font-semibold underline" href={`/staff/accounting/export?${qs(view, { format: 'csv', ...acct })}`} data-testid="ledger-csv">Download CSV</a>
-        <a className="inline-flex min-h-11 items-center text-sm font-semibold underline" href={`/staff/accounting/export?${qs(view, { format: 'pdf', ...acct })}`}>Download PDF</a>
+        <a className={BTN2} href={`/staff/accounting/export?${qs(view, { format: 'csv', ...acct })}`} data-testid="ledger-csv">Download CSV</a>
+        <a className={BTN2} href={`/staff/accounting/export?${qs(view, { format: 'pdf', ...acct })}`}>Download PDF</a>
       </form>
       {Number(d.problems) > 0 ? <p role="alert" className="mb-4 rounded-md bg-red-50 p-3 text-sm text-red-900">{Number(d.problems)} money events could not be posted. They are on the To do list for Finance.</p> : null}
       <div className="space-y-6">
@@ -50,18 +50,7 @@ export default async function Accounting({ searchParams }: { searchParams: Promi
           </Card>))}
         {view === 'journal' ? (
           <>
-            <Card title="Record an expense">
-              <ActionForm action={addExpense} label="Record the expense">
-                <label className="text-sm font-semibold">Paid on<input type="date" name="spent_on" required className={input} /></label>
-                <label className="text-sm font-semibold">For<select name="account" className={input}>{accounts.filter((a) => a.expense).map((a) => <option key={a.code} value={a.code}>{a.code} {a.name}</option>)}</select></label>
-                <label className="text-sm font-semibold">Paid to<input name="vendor" required maxLength={120} className={input} /></label>
-                <label className="text-sm font-semibold">Total with tax ($)<input name="amount" inputMode="decimal" required className={`${input} w-28`} /></label>
-                <label className="text-sm font-semibold">GST/HST on the bill ($)<input name="tax" inputMode="decimal" className={`${input} w-28`} /></label>
-                <label className="text-sm font-semibold">Paid from<select name="paid_from" className={input}><option value="1010">Bank account</option><option value="1020">Cash</option><option value="1000">Card processor balance (Airwallex)</option></select></label>
-                <label className="text-sm font-semibold">Note<input name="memo" maxLength={300} className={input} /></label>
-              </ActionForm>
-              <p className="mt-2 text-xs text-slate-700">The GST/HST is an input tax credit on line 106 of the return. Keep the receipt.</p>
-            </Card>
+            <Card title="Expenses"><p className="text-sm"><Link href="/staff/expenses" className="inline-flex min-h-11 items-center font-semibold underline">Record an expense with its receipt</Link></p></Card>
             <Card title="Write a manual entry">
               <p className="mb-3 text-sm text-slate-700">For what the books do not post themselves: a remittance to the CRA, an opening balance, a correction. Debits must equal credits. Entries are never changed; reverse one instead.</p>
               <ActionForm action={postEntry} label="Post the entry">

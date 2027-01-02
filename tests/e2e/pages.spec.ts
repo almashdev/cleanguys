@@ -1,7 +1,7 @@
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { expect, test } from '@playwright/test';
-import { expectAccessible, labelsInButtons, signInAs } from './helpers';
+import { expectAccessible, labelsInButtons, signInAs, sql, unique } from './helpers';
 
 const PUBLIC = ['/', '/services', '/services/gutter-cleaning', '/locations/toronto', '/services/gutter-cleaning/oakville', '/get/window-cleaning/in/canada-ontario-the-annex', '/get/window-cleaning/condo/for/move-out', '/in/canada-ontario-toronto', '/versus/gutter-cleaning/window-cleaning', '/get/window-cleaning/in/canada-ontario-thunder-bay', '/commercial', '/about', '/quote', '/contact', '/faq', '/how-it-works', '/cancellation-policy', '/guide', '/blog', '/careers', '/privacy', '/terms', '/sign-in', '/become-a-subcontractor', '/subcontractor/sign-in'];
 
@@ -57,8 +57,8 @@ test('the cookie notice: essential only by default, the choice is kept', async (
 test('staff portal as every role: each page opens or is refused by role, with no accessibility problem', async ({ page }) => {
   // 80 page loads with an accessibility scan each: on the shared 2-CPU build machine under load this passes 3 minutes
   test.setTimeout(480_000);
-  const desks: Record<string, string[]> = { '/staff/unanswered': ['admin', 'sales', 'dispatch'], '/staff/messages': ['admin', 'sales', 'dispatch'], '/staff/search': ['admin', 'sales', 'dispatch', 'finance'], '/staff/kpis': ['admin', 'sales', 'finance'], '/staff/incidents': ['admin', 'dispatch'], '/staff/check-ins': ['admin', 'dispatch'], '/staff/reviews': ['admin', 'sales', 'dispatch'] };
-  const pages = { all: ['/staff', '/staff/live', '/staff/todos', '/staff/alerts', '/staff/guide', '/staff/academy', '/staff/jobs', '/staff/schedule', '/staff/tips', '/staff/subcontractors', '/staff/agents'], sales: ['/staff/leads', '/staff/visitors', '/staff/games', '/staff/quotes'], finance: ['/staff/payments', '/staff/approvals', '/staff/payouts', '/staff/accounting'], admin: ['/admin/settings', '/admin/logs', '/admin/audit', '/admin/academy', '/admin/deck', '/staff/promos', '/admin/sites', '/admin/agents'] };
+  const desks: Record<string, string[]> = { '/staff/unanswered': ['admin', 'sales', 'dispatch'], '/staff/inbox': ['admin', 'sales', 'dispatch', 'finance'], '/staff/search': ['admin', 'sales', 'dispatch', 'finance'], '/staff/kpis': ['admin', 'sales', 'finance'], '/staff/incidents': ['admin', 'dispatch'], '/staff/check-ins': ['admin', 'dispatch'], '/staff/reviews': ['admin', 'sales', 'dispatch'] };
+  const pages = { all: ['/staff', '/staff/live', '/staff/todos', '/staff/alerts', '/staff/guide', '/staff/academy', '/staff/jobs', '/staff/schedule', '/staff/tips', '/staff/subcontractors', '/staff/agents'], sales: ['/staff/leads', '/staff/visitors', '/staff/games', '/staff/quotes'], finance: ['/staff/payments', '/staff/approvals', '/staff/payouts', '/staff/accounting'], admin: ['/admin/settings', '/admin/logs', '/admin/audit', '/admin/academy', '/admin/deck', '/staff/promos', '/admin/sites', '/admin/agreements', '/admin/agents'] };
   for (const role of ['admin', 'sales', 'dispatch', 'finance'] as const) {
     await page.context().clearCookies();
     await signInAs(page, role);
@@ -96,6 +96,18 @@ test('signed out: portals send you to sign-in, the old admin cookie opens nothin
   expect((await request.get('/internal/v1/health')).status()).toBe(401);
   expect((await request.get('/internal/v1/health', { headers: { 'cf-ray': 'x' } })).status()).toBe(404);
   expect((await request.post('/api/jobs/tick')).status()).toBe(404);
+});
+
+test('Done on a Today row closes that To do and stays on the page', async ({ page }) => {
+  const title = unique('Call back about a window quote');
+  sql(`insert into app.todo (title, priority, due_at, url) values ('${title}', 1, now() - interval '30 days', '/staff/leads/00000000-0000-4000-8000-000000000001')`);
+  await signInAs(page, 'admin');
+  const row = page.getByRole('listitem').filter({ hasText: title });
+  // the row's link opens the record; it is a full finger's height, and it leaves the button beside it free to press
+  expect((await row.getByRole('link', { name: title }).boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await row.getByRole('button', { name: 'Done' }).click();
+  await expect(row).toHaveCount(0);
+  expect(new URL(page.url()).pathname).toBe('/staff');
 });
 
 test('sign out revokes the session', async ({ page }) => {

@@ -7,6 +7,7 @@ import { catalogue } from '@/server/facts';
 import { signedUrl, storePrivate, withSignedUrls } from '@/server/legacy-portal';
 import { rateKey, rateKeyOf, rateHit } from '@/server/request';
 import { dollarsToCents, earningTotals, FLEET_COPY, FLEET_JOB_FILTERS, FLEET_STATUS_FLOW, type EarningJob } from '@/features/site-pages/fleet';
+import { choicesFromBody, CREW_NOTICE_COPY } from '@/features/notices/choices';
 import { uploadKey } from '@almash/kit/uploads/server';
 import { once, ownerOf, receive, uploadCompany } from '@/server/uploads';
 import { deleteCompany } from '@/server/sub';
@@ -34,6 +35,8 @@ export const routes: readonly MobileRoute[] = [
   R('GET', '/fleet/earnings', 'module', 120, 'Finished jobs, each with its payout'),
   R('GET', '/fleet/account', 'module', 120, 'The company profile'),
   R('POST', '/fleet/account', 'module', 20, 'Save the company profile and logo'),
+  R('GET', '/fleet/notices', 'module', 60, 'What we send you: each kind by email, text and phone alert'),
+  R('POST', '/fleet/notices', 'module', 20, 'Save what we send you'),
   R('POST', '/fleet/delete', 'module', 3, 'Delete the company account'),
   R('POST', '/fleet/push', 'module', 20, 'Fleet: turn phone alerts on for this phone'),
   R('POST', '/fleet/push/remove', 'module', 20, 'Fleet: turn phone alerts off for this phone'),
@@ -163,6 +166,8 @@ async function handle(ctx: MobileCtx): Promise<Response> {
         const a = await db<Record<string, unknown>>('account', session);
         return done({ name: a.name, phone: a.phone ?? '', email: a.email, plan: a.plan, services: a.services, service_areas: a.service_areas, logo_url: (await signedUrl(a.logo_key as string | null)) ?? a.logo_url ?? null });
       }
+      case 'GET /fleet/notices': return done({ choices: await server('crew_notices', { session }), copy: CREW_NOTICE_COPY });
+      case 'POST /fleet/notices': return done({ choices: (await server<{ choices: unknown }>('crew_notices_save', { session, choices: choicesFromBody(body) })).choices, copy: CREW_NOTICE_COPY });
       case 'POST /fleet/account': {
         const a = readAccount(body); if (!a) return fail('Enter your business name.', 'bad_request', 400);
         const img = obj(body).logo_base64; let logo_key: string | null = null;

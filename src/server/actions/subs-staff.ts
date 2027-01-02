@@ -4,6 +4,8 @@ import { revalidatePath } from 'next/cache';
 import { door, showable, type DoorCall } from '@/lib/db';
 import type { DoorNames } from '@/lib/db/types';
 import { ADMIN_COPY } from '@/features/admin/copy';
+import { AG, AGAIN } from '@/features/agreements/model';
+import { basisParams, COMMISSION, messageParams, OUTREACH, outreachWords, PAY, payParams } from '@/features/subs/program';
 import { staff } from '@/server/session';
 
 // Staff actions on subcontractor companies, offers, payouts and partner sites. Each goes through the door: the
@@ -38,6 +40,22 @@ export async function firstCrew(_: State, f: FormData) {
   const on = v(f, 'on', 5) === 'true';
   return act('admin_do', 'crew_first', { id: v(f, 'id', 40), on }, on ? 'Saved. It gets each new job it can do.' : 'Saved. Dispatch offer new jobs by hand again.', subPaths(v(f, 'id', 40)));
 }
+// ------------------------------------------------------------------ the crew company program (0260 to 0263)
+const from = (f: FormData) => (k: string, n?: number) => v(f, k, n);
+export async function savePayTerms(_: State, f: FormData) { return act('admin_do', 'sub_pay_terms_set', payParams(from(f)), PAY.saved, subPaths(v(f, 'id', 40))); }
+export async function markCommissionPaid(_: State, f: FormData) { return act('staff_do', 'commission_paid', { staff_id: v(f, 'staff_id', 40), cents: v(f, 'cents', 12) }, COMMISSION.paid, ['/staff/tips']); }
+/** The text goes to the database untouched: the words of an agreement are kept exactly. */
+export async function saveAgreement(_: State, f: FormData) { return act('admin_do', 'agreement_draft_save', { kind: v(f, 'kind', 60), title: v(f, 'title', 200), body: String(f.get('body') ?? ''), seen: v(f, 'seen', 60) }, AG.saved, ['/admin/agreements']); }
+export async function dropAgreement(_: State, f: FormData) { return act('admin_do', 'agreement_draft_drop', { kind: v(f, 'kind', 60) }, AG.dropped, ['/admin/agreements']); }
+export async function publishAgreement(_: State, f: FormData) { return act('admin_do', 'agreement_publish', { kind: v(f, 'kind', 60), seen: v(f, 'seen', 60), read: v(f, 'read', 5) === 'true' }, AG.published, ['/admin/agreements']); }
+export async function askAgain(_: State, f: FormData) { return act('admin_do', 'agreement_again', { what: v(f, 'what', 1000), due_on: v(f, 'due_on', 10) }, AGAIN.sent, ['/admin/agreements']); }
+export async function askAgainStop(_: State, f: FormData) { return act('admin_do', 'agreement_again_cancel', { id: v(f, 'id', 40) }, AGAIN.cancelled, ['/admin/agreements']); }
+const SOURCING = ['/staff/supplier-prices'];
+export async function outreachBasis(_: State, f: FormData) { return act('admin_do', 'outreach_basis', basisParams(from(f)), OUTREACH.basisDone, SOURCING); }
+export async function outreachSave(_: State, f: FormData) { return act('admin_do', 'outreach_save', messageParams(from(f)), OUTREACH.saved, SOURCING); }
+export async function outreachApprove(_: State, f: FormData) { return act('admin_do', 'outreach_approve', { id: v(f, 'id', 40), seen: v(f, 'seen', 60) }, OUTREACH.sent, SOURCING); }
+export async function outreachDo(_: State, f: FormData) { return act('admin_do', 'outreach_do', { id: v(f, 'id', 40), do: v(f, 'do', 10), note: v(f, 'note', 500) }, outreachWords(v(f, 'do', 10)), SOURCING); }
+
 export async function nudgeCrew(_: State, f: FormData) {
   return act('staff_do', 'crew_step_nudge', { id: v(f, 'id', 40) }, 'Reminder sent.', subPaths(v(f, 'id', 40)));
 }
@@ -66,7 +84,7 @@ export async function answerIssue(_: State, f: FormData) {
 }
 export async function decidePayout(_: State, f: FormData) {
   const d = v(f, 'decision', 10);
-  return act('staff_do', 'sub_payout_decide', { id: v(f, 'id', 40), decision: d, note: v(f, 'note', 300) }, d === 'approve' ? 'Approved. It is sent after the hold days.' : 'Saved.', ['/staff/payouts']);
+  return act('staff_do', 'sub_payout_decide', { id: v(f, 'id', 40), decision: d, note: v(f, 'note', 300), ...(d === 'approve' ? { cents: v(f, 'cents', 12), commission_cents: v(f, 'commission_cents', 12) } : {}) }, d === 'approve' ? 'Approved. It is sent after the hold days.' : 'Saved.', ['/staff/payouts']);
 }
 export async function verifyPayoutBank(_: State, f: FormData) { return act('admin_do', 'payout_bank_verify', { id: v(f, 'id', 40) }, 'Verified.', ['/admin/payouts']); }
 export async function approvePayout(_: State, f: FormData) { return act('admin_do', 'payout_approve', { id: v(f, 'id', 40) }, 'Approved. It is sent through Airwallex after the hold.', ['/admin/payouts']); }

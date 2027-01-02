@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { Card, Empty, PageTitle, Pill, when } from '@/features/staff/ui';
 import { COPY } from '@/features/subs/copy';
 import { dollars } from '@/lib/money';
@@ -11,6 +12,7 @@ export default async function Earnings() {
   return (
     <>
       <PageTitle title={COPY.earnings.title} sub={COPY.earnings.sub} />
+      <p className="mb-4 text-sm"><Link href="/subcontractor/statements" className="inline-flex min-h-11 items-center font-semibold underline">{COPY.statements.open}</Link></p>
       <div className="mb-6 grid gap-4 sm:grid-cols-2">
         <div className="rounded-xl border border-slate-200 bg-white p-5"><p className="text-3xl font-bold">{dollars(d.totals.waiting)}</p><p className="mt-1 text-sm text-slate-700">{COPY.earnings.waiting}</p></div>
         <div className="rounded-xl border border-slate-200 bg-white p-5"><p className="text-3xl font-bold">{dollars(d.totals.sent)}</p><p className="mt-1 text-sm text-slate-700">{COPY.earnings.sent}</p></div>

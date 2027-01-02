@@ -1,14 +1,19 @@
 // The crew (subcontractor) API: typed wrappers on api.call for the routes in src/features/mobile/slices/crew.ts and the
 // built-in /crew/* routes. Pure TypeScript (no React Native import) so it runs under node --test. The words on every page
 // come from the server (src/features/subs/copy.ts), so the site and the app read the same sentences.
+import type { NoticePage, NoticeSave } from './notices';
 import type { Track } from '@almash/kit/steps';
 import type { ReadyLine } from '@almash/kit/ready/model';
 import type { Answer } from '@almash/kit/native-app/api-core';
+import type { FileData } from '../open-file';
 import { meridiem } from '../ui/month.ts';
 
 export type Call = <T>(who: 'crew', method: 'GET' | 'POST', path: string, body?: unknown, key?: string) => Promise<Answer<T>>;
 const seg = (s: string) => encodeURIComponent(s);
 
+/** A month of a crew company: what was carried in, each line once, what is carried on (the same for Finance and the company). */
+export interface Statement { id: string; number: string; month: string; status: string; company: string; opening_cents: number; earned_cents: number; tips_cents: number; paid_cents: number; closing_cents: number; uncollected_cents: number; note: string | null;
+  pending: Array<{ label: string; cents: number; client_open: boolean }>; lines: Array<{ kind: string; label: string; day: string; cents: number; client_open: boolean }> }
 export interface Msg { message: string }
 export interface JobRow { id: string; job_number: string; status: string; service: string; city: string | null; date: string | null; start: string | null; end: string | null; payout_cents: number | null; site: boolean; area?: string | null; address?: string | null }
 export interface Notice { id: number; title: string; url: string; at: string; read: boolean }
@@ -23,7 +28,7 @@ export interface Dashboard {
   company: Company; steps: Record<string, boolean>; offers: Array<JobRow & { offer_id: string; mode: string; offer_payout_cents: number; expires_at: string }>; today: JobRow[]; upcoming: JobRow[];
   notices: Notice[]; unread: number; checks: Issue[]; copy: Record<string, string | null>;
 }
-export interface Account { company: Company; steps: Record<string, boolean>; documents: Doc[]; options: Options; bank: { holder: string; last4: string; verified: boolean } | null; step_labels: Record<string, string>; approved: boolean; copy: Record<string, string> }
+export interface Account { company: Company; /** What the company is paid, in words; a site from before pay terms sends none. */ pay_terms?: { words: string[] } | null; call?: { url: string; when: string | null } | null; steps: Record<string, boolean>; documents: Doc[]; options: Options; bank: { holder: string; last4: string; verified: boolean } | null; step_labels: Record<string, string>; approved: boolean; copy: Record<string, string> }
 export interface JobsPage { open: JobRow[]; done: JobRow[]; copy: Record<string, string> }
 export interface JobDetail {
   id: string; job_number: string; status: string; service: string; city: string | null; area?: string | null; date: string | null; start: string | null; end: string | null; payout_cents: number | null; site: boolean; mine: boolean;
@@ -65,6 +70,8 @@ export function createCrewApi(call: Call) {
     sentDocument: (kind: 'insurance' | 'wsib', expires_on: string, upload: string, key?: string) => post('/crew/documents', { kind, expires_on, upload }, key),
     saveBank: (b: { holder: string; institution_no: string; transit_no: string; account_no: string }) => post('/crew/bank', b),
     startAgreement: () => post<{ token: string }>('/crew/agreement'),
+    notices: () => get<NoticePage>('/crew/notice-choices'),
+    saveNotices: (choices: NoticeSave[]) => post<NoticePage>('/crew/notice-choices', { choices }),
     readNotices: () => post('/crew/notices/read'),
     deleteAccount: (confirm: string) => post('/crew/delete', { confirm }),
     jobs: () => get<JobsPage>('/crew/jobs-page'),
@@ -75,6 +82,8 @@ export function createCrewApi(call: Call) {
     note: (id: string, body: string) => post(`/crew/jobs/${seg(id)}/note`, { body }),
     issue: (id: string, kind: string, body: string) => post(`/crew/jobs/${seg(id)}/issue`, { kind, body }),
     reply: (offerId: string, answer: 'accept' | 'decline', reason: string) => post(`/crew/offers/${seg(offerId)}/reply`, { answer, reason }),
+    statements: () => get<{ rows: Statement[]; copy: Record<string, string> }>('/crew/statements'),
+    statementPdf: (id: string) => get<FileData>(`/crew/statements/${encodeURIComponent(id)}`),
     earnings: () => get<Earnings>('/crew/earnings'),
     calendar: () => get<Calendar>('/crew/calendar'),
     saveHours: (b: Hours) => post('/crew/hours', b),

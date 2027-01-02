@@ -10,6 +10,7 @@ import { Problem, useLoad } from '../partners/hooks';
 import { pickImage } from '../partners/media';
 import { fleetAlertsOff, fleetAlertsOn } from './alerts';
 import { fleet, useFleetCopy } from './data';
+import { NoticeCard } from '../../ui/notices';
 import { phoneText } from '../../ui/phone';
 import { Title } from '../../ui/title';
 
@@ -77,6 +78,7 @@ export function FleetAccount() {
             <Button title="Turn alerts on" onPress={async () => { const r = await fleetAlertsOn(); setMsg({ kind: r.ok ? 'ok' : 'warn', text: r.message }); }} />
             <Button kind="quiet" title="Stop alerts on this phone" onPress={async () => { await fleetAlertsOff(); setMsg({ kind: 'ok', text: 'Alerts are off for this phone.' }); }} />
           </Card>
+          <NoticeCard load={fleet.notices} save={fleet.saveNotices} />
           <Button kind="quiet" title="Sign out" onPress={signOut} busy={out} />
           <DeleteCompany remove={async (confirm) => { const r = await fleet.deleteAccount(confirm); if (r.ok) { await fleetAlertsOff().catch(() => {}); await clearRole('fleet'); } return r; }} />
         </>

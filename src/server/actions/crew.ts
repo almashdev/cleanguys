@@ -1,6 +1,7 @@
 'use server';
 import { revalidatePath } from 'next/cache';
-import { showable } from '@/lib/db';
+import { choicesFromForm, CREW_NOTICE_COPY } from '@/features/notices/choices';
+import { server, showable } from '@/lib/db';
 import { catalogue } from '@/server/facts';
 import { crewCall, crewOf, storePrivate } from '@/server/legacy-portal';
 import { once, ownerOf } from '@/server/uploads';
@@ -28,6 +29,14 @@ export async function crewStep(_: State, f: FormData): Promise<State> {
   return once(f.get('key'), ownerOf.crew(crew.fleet.id), 'fleet-step', () => run('status', { id, status, lat: v(f, 'lat', 12), lng: v(f, 'lng', 12) }, 'Saved.', jobPaths(id ?? '')));
 }
 export async function crewMessage(_: State, f: FormData) { const id = v(f, 'id', 40); return run('message', { id, message: v(f, 'message', 2000) }, 'Sent.', [`/fleet/jobs/${id}`]); }
+/** What we send you (0240): every kind in one save. */
+export async function crewNotices(_: State, f: FormData): Promise<State> {
+  const crew = await crewOf();
+  if (!crew) return no(ENDED);
+  try { await server('crew_notices_save', { crew_email: crew.email, choices: choicesFromForm(f) }); } catch (e) { return no(showable(e)); }
+  revalidatePath('/fleet/account');
+  return { ok: true, message: CREW_NOTICE_COPY.saved };
+}
 export async function crewAccount(_: State, f: FormData): Promise<State> {
   if (!(await crewOf())) return no(ENDED);
   const logo = f.get('logo');

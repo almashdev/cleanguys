@@ -4,6 +4,8 @@ import { dayClockTo } from '@/lib/clock';
 // Small portal parts shared by every staff and admin page.
 // the kit clock: the same text on the server and in the browser (CarmaCars r46)
 export const when = (iso: string | null | undefined): string => (iso ? dayClockTo(iso) : '');
+/** A second action as a button, never a bare underlined link (44 px on a phone). */
+export const BTN2 = 'inline-flex min-h-11 items-center rounded-md border border-slate-300 bg-white px-3 text-sm font-semibold text-slate-800 hover:border-teal-600';
 const TONES: Record<string, string> = {
   new: 'bg-amber-100 text-amber-900', contacted: 'bg-sky-100 text-sky-900', qualified: 'bg-sky-100 text-sky-900', quoted: 'bg-indigo-100 text-indigo-900', won: 'bg-emerald-100 text-emerald-900',
   lost: 'bg-slate-200 text-slate-800', spam: 'bg-slate-200 text-slate-800', hot: 'bg-red-100 text-red-900', warm: 'bg-amber-100 text-amber-900', cold: 'bg-slate-200 text-slate-800',

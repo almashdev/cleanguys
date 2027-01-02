@@ -7,15 +7,22 @@ import { ActionForm } from '@/features/staff/ActionForm';
 import { Card, Empty, PageTitle, Refused, Pill, when } from '@/features/staff/ui';
 import { Listed } from '@almash/kit/list/listed';
 import { docLabel, FIRST_WORDS, FLAG_KINDS, staffFile, STATUS_WORDS, STEP_LABEL } from '@/features/subs/labels';
+import { PayTermsCard } from '@/features/subs/PayTermsCard';
+import type { PayTerms } from '@/features/subs/program';
 import { door, Refusal } from '@/lib/db';
 import { dollars, longDay } from '@/lib/money';
 import { closeFlag, decideSub, firstCrew, flagSub, nudgeCrew, reviewDocument, setSubStatus } from '@/server/actions/subs-staff';
 import { requireStaff } from '@/server/session';
 import { DataCheckPopup, type Issue } from '@/features/checks/DataCheckPopup';
 import { answerDataCheck, remindDataCheck } from '@/server/actions/staff';
-import { phoneDisplay } from '@/server/facts';
+import { ADMIN_COPY } from '@/features/admin/copy';
+import { seeAccount } from '@/server/actions/view-as';
+import { Phone } from '@/features/staff/Phone';
+import { CallCard } from '@/features/meetings/StaffCalls';
+import type { CallsOf } from '@/features/meetings/model';
 
 interface Sub {
+  meeting: CallsOf;
   id: string; name: string; status: string; paused_reason: string | null; decline_reason: string | null; contact_name: string | null; legal_name: string | null; business_number: string | null; email: string; phone: string | null;
   address: string | null; city: string | null; postal: string | null; years: number | null; crew_size: number | null; about: string | null; services: string[]; areas: string[]; rating: number | null; review_count: number | null;
   applied_at: string; activated_at: string | null; agreement_signed_at: string | null; decided_by: string | null; steps: Record<string, boolean>; payouts_account: { payouts_enabled: boolean; currently_due: string[] } | null;
@@ -25,6 +32,7 @@ interface Sub {
   flags: Array<{ id: string; kind: string; severity: string; note: string; status: string; answer: string | null; created_at: string; job_number: string | null; raised_by: string }>;
   payouts: Array<{ id: string; job_number: string; payout_cents: number; status: string; created_at: string }>;
   data_checks: Issue[]; source: string | null; source_campaign: string | null; referred_by: string | null; first_choice: boolean; track: Track | null;
+  pay_terms: PayTerms | null; agreement_version: number | null; agreement_current: number | null; sign_again_by: string | null;
 }
 const input = 'mt-1 block min-h-11 rounded-md border border-slate-300 bg-white px-2';
 
@@ -38,7 +46,7 @@ export default async function SubPage({ params }: { params: Promise<{ id: string
   const dispatch = me.role === 'admin' || me.role === 'dispatch';
   return (
     <>
-      <p className="mb-2 text-sm"><Link href="/staff/subcontractors" className="text-teal-800 underline">Subcontractors</Link> / {s.name}</p>
+      <p className="crumbs mb-2 text-sm"><Link href="/staff/subcontractors" className="text-teal-800 underline">Subcontractors</Link> / {s.name}</p>
       <PageTitle title={s.name} sub={`${STATUS_WORDS[s.status] ?? s.status}${s.first_choice && s.status === 'active' ? ', first choice for new jobs' : ''}${s.paused_reason ? `: ${s.paused_reason}` : ''} · applied ${when(s.applied_at)}${s.rating ? ` · ${Number(s.rating).toFixed(1)} of 5 from ${s.review_count}` : ''}`} />
       {s.source || s.referred_by ? <p className="mb-4 text-sm text-slate-700" data-testid="sub-source">Came from: {s.source ?? 'not known'}{s.source_campaign ? ` (listing ${s.source_campaign})` : ''}{s.referred_by ? ` · referred by ${s.referred_by}` : ''}</p> : null}
       <DataCheckPopup issues={s.data_checks ?? []} who={s.name}>
@@ -62,6 +70,7 @@ export default async function SubPage({ params }: { params: Promise<{ id: string
                 </ActionForm>
               </div>
             </Card>) : null}
+          {dispatch ? <CallCard m={s.meeting} hidden={{ fleet_id: s.id }} back={`/staff/subcontractors/${s.id}`} first={(s.contact_name ?? '').split(' ')[0] ?? ''} /> : null}
           {s.track?.stage ? (
             <Card title="Joining"><StepsCard t={s.track} viewer="staff" brand="CleanGuys" supplier="the company" script={{ first_name: (s.contact_name ?? '').split(' ')[0] || 'there' }}
               actions={s.track.actor === 'owner' && dispatch ? <ActionForm action={nudgeCrew} label="Email a reminder" tone="quiet" hidden={{ id: s.id }} /> : null} /></Card>) : null}
@@ -110,16 +119,18 @@ export default async function SubPage({ params }: { params: Promise<{ id: string
             <dl className="space-y-1 text-sm">
               <div><dt className="inline text-slate-700">Legal name: </dt><dd className="inline">{s.legal_name ?? 'not given'}</dd></div>
               <div><dt className="inline text-slate-700">Business number: </dt><dd className="inline">{s.business_number ?? 'not given'}</dd></div>
-              <div><dt className="inline text-slate-700">Contact: </dt><dd className="inline">{s.contact_name ?? ''} · {s.email} · {phoneDisplay(s.phone ?? '')}</dd></div>
+              <div><dt className="inline text-slate-700">Contact: </dt><dd className="inline">{s.contact_name ?? ''} · {s.email} · <Phone value={s.phone} kind="crew" id={s.id} none="no phone" /></dd></div>
               <div><dt className="inline text-slate-700">Address: </dt><dd className="inline">{[s.address, s.city, s.postal].filter(Boolean).join(', ') || 'not given'}</dd></div>
               <div><dt className="inline text-slate-700">Services: </dt><dd className="inline">{s.services.join(', ')}</dd></div>
               <div><dt className="inline text-slate-700">Areas: </dt><dd className="inline">{s.areas.join(', ')}</dd></div>
               {s.years != null ? <div><dt className="inline text-slate-700">Years in business: </dt><dd className="inline">{s.years}</dd></div> : null}
               {s.crew_size ? <div><dt className="inline text-slate-700">Crew size: </dt><dd className="inline">{s.crew_size}</dd></div> : null}
               {s.about ? <div><dt className="text-slate-700">About</dt><dd>{s.about}</dd></div> : null}
-              <div><dt className="inline text-slate-700">Agreement: </dt><dd className="inline">{s.agreement_signed_at ? `signed ${when(s.agreement_signed_at)}` : 'not signed'}</dd></div>
+              <div><dt className="inline text-slate-700">Agreement: </dt><dd className="inline">{s.agreement_signed_at ? `signed ${when(s.agreement_signed_at)}${s.agreement_version ? `, version ${s.agreement_version}` : ''}${s.sign_again_by ? `. Asked to sign version ${s.agreement_current} by ${longDay(s.sign_again_by)}` : ''}` : 'not signed'}</dd></div>
             </dl>
+            {me.role === 'admin' && !['declined', 'suspended'].includes(s.status) ? <div className="mt-4"><ActionForm action={seeAccount} label={ADMIN_COPY.look.see} tone="quiet" hidden={{ kind: 'crew', id: s.id }} /></div> : null}
           </Card>
+          {s.pay_terms && !['declined', 'suspended'].includes(s.status) ? <PayTermsCard id={s.id} t={s.pay_terms} admin={me.role === 'admin'} /> : null}
           <Card title="Payouts">{s.payouts.length === 0 ? <Empty>No payout yet.</Empty> : <Listed id="company-payouts" filters={['Status']} by={s.payouts.map((p) => ({ Job: p.job_number, Status: p.status }))}><ul className="space-y-1 text-sm">{s.payouts.map((p) => <li key={p.id}>{p.job_number} · {dollars(p.payout_cents)} · <Pill value={p.status} /></li>)}</ul></Listed>}</Card>
           {dispatch && ['active', 'paused', 'onboarding', 'suspended'].includes(s.status) ? (
             <Card title="Pause or resume">

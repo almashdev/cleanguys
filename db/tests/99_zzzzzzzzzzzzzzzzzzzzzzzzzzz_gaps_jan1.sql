@@ -214,7 +214,7 @@ select test.ok('no key, no chat', not pg_temp.mine('x', null));
 select pg_temp.sv('kit_chat_visitor_message', jsonb_build_object('p_token', tok, 'p_body', 'My number is 416 555 0177, are you there?')) from ch;
 update app.chat_conversation set status = 'waiting', human_requested_at = now() - interval '90 minutes' where token = (select tok from ch);
 create function pg_temp.waits(p_who text, p_kind text) returns text language sql as $$ select coalesce(string_agg((x ->> 'who') || '|' || (x ->> 'url') || '|' || (x ->> 'late'), ',' order by x ->> 'who'), 'none') from jsonb_array_elements(pg_temp.d(p_who, 'staff_read', 'unanswered') -> 'rows') x where x ->> 'kind' = p_kind $$;
-select test.ok('a waiting chat is on Unanswered, late', pg_temp.waits('js', 'chat') like '%Rory Points|/staff/chat|true%');
+select test.ok('a waiting chat is on Unanswered, late', pg_temp.waits('js', 'chat') like '%Rory Points|/staff/chat?c=' || (select id from app.chat_conversation where token = (select tok from ch)) || '|true%');
 create function pg_temp.say(p text) returns jsonb language sql as $$ select pg_temp.sv('kit_chat_staff_do', jsonb_build_object('p_by', test.id('staff:js'), 'p_action', 'reply', 'p', jsonb_build_object('id', (select id from app.chat_conversation where token = (select tok from ch)), 'body', p))) $$;
 select test.throws('a chat answer with a stranger''s number', $$select pg_temp.say('Call Lee at 416 555 0188')$$, 'Take out 416 555 0188: a message to a client carries our own phone number only.');
 select pg_temp.say('We call you on 416 555 0177.');

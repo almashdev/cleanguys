@@ -4,6 +4,7 @@ import { P } from '@almash/kit/native-app/ui';
 import { Empty } from '../../ui/rows';
 import { space } from '@almash/kit/native-app/theme';
 import { Chips, Page, Pill, Section } from '../staff/parts';
+import { SeeAccount } from './SeeAccount';
 import { AdminForm, useAdminRead, type Copy } from './parts';
 
 // The site's /admin/fleets (the crews): each crew with its plan, fee and rating; turn on, suspend with a reason or
@@ -25,6 +26,7 @@ export function AdminFleets() {
               <P>{f.name}</P>
               <P quiet>{[f.owner_email, `${cols.plan}: ${f.plan}`, `${cols.rating}: ${f.rating ? `${f.rating} (${f.review_count})` : C.notSet}`, `${cols.payout}: ${f.stripe_account_id ? C.connected : C.notSet}`].join(' · ')}</P>
               <Pill value={f.status} />
+              {['declined', 'suspended'].includes(f.status) ? null : <SeeAccount kind="crew" id={f.id} name={f.name} />}
               <AdminForm name="fleetSave" label={C.save} kind="quiet" keep hidden={{ id: f.id }} onDone={r.reload} fields={[{ k: 'platform_fee_pct', label: cols.fee, type: 'int', init: String(f.platform_fee_pct), need: 'the fee' }]} />
               {['paused', 'suspended'].includes(f.status) ? <AdminForm name="fleetSave" label={C.approve} hidden={{ id: f.id, status: 'active' }} onDone={r.reload} /> : null}
               {['active', 'paused', 'onboarding'].includes(f.status) ? <AdminForm name="fleetSave" label={C.suspend} kind="quiet" hidden={{ id: f.id, status: 'suspended' }} onDone={r.reload} fields={[{ k: 'reason', label: C.suspendReason, max: 300, need: 'the reason' }]} /> : null}

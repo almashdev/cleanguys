@@ -5,6 +5,7 @@ import { clearRole } from '../../session';
 import { Bank, Details } from './CrewOnboarding';
 import { DeleteCompany } from './DeleteCompany';
 import { PageList, crewApi, useLoad, Waiting } from './parts';
+import { NoticeCard } from '../../ui/notices';
 import { Title } from '../../ui/title';
 
 /** Settings for a crew sign-in (Settings.tsx opens this): company details, phone alerts and payout details, as the site's Account page offers them. */
@@ -19,6 +20,7 @@ export function CrewSettings() {
       <Button title="Turn alerts on" onPress={async () => setMsg((await turnOnAlerts()).message)} />
       <Button kind="quiet" title="Stop alerts on this phone" onPress={async () => { await turnOffAlerts(); setMsg('Alerts are off for this phone.'); }} />
       {msg ? <Note kind="warn">{msg}</Note> : null}</Card>,
+    <NoticeCard key="n" load={crewApi.notices} save={crewApi.saveNotices} />,
     <Bank key="b" d={d} done={reload} />,
     <DeleteCompany key="x" remove={async (confirm) => { const r = await crewApi.deleteAccount(confirm); if (r.ok) await clearRole('crew'); return r; }} />
   ]} />;

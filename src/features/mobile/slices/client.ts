@@ -12,11 +12,13 @@ import { quoteExtras, requestMessage, type SetQuote } from '@/server/capture';
 import { Refusal, server } from '@/lib/db';
 import { createServiceClient } from '@/lib/supabase/server';
 import { dateAnswered, INVOICE_STATUS, JOB_STATUS, JOB_STEPS, QUOTE_STATUS } from '@/features/client/labels';
+import { choicesFromBody, CLIENT_NOTICE_COPY } from '@/features/notices/choices';
 import { QUOTE_COPY } from '@/features/client/quote-copy';
 import { learn } from '@/features/learn/server';
 import { dollars } from '@/lib/money';
 import { paperPdf, type Paper } from '@/server/paper-pdf';
 import { addQuotePhoto } from '@/server/quote-photos';
+import { deleteMergedSignIns } from '@/server/client';
 import { provenSession } from '@/server/almash-login';
 import { appDevice } from '@/server/sign-in-device';
 import { storeFile } from '@/server/sub';
@@ -55,6 +57,7 @@ export const routes: readonly MobileRoute[] = [
   r('POST', '/client/gifts/buy', 'public', 5, 'Buy a gift card: makes its pay link', true),
   look('/client/gifts/balance', 10, 'What is left on a gift card', 'Read-only: the code is the key, and ten tries an hour stop guessing'),
   r('GET', '/client/partner/:token', 'public', 60, 'A referral partner\'s own page by its private link'),
+  r('POST', '/client/partner/:token/company', 'public', 10, 'A crew company finder hands over a company on their own page'),
   r('GET', '/client/quote/:token', 'public', 60, 'A quote by its private link'),
   r('POST', '/client/quote/:token/code', 'public', 20, 'Apply a promo or prize code to a quote'),
   r('POST', '/client/quote/:token/accept', 'public', 20, 'Accept a quote: the date and the terms, then the agreement'),
@@ -69,7 +72,12 @@ export const routes: readonly MobileRoute[] = [
   r('GET', '/client/pay/:token', 'public', 60, 'A pay link: what is due and how to pay'),
   r('POST', '/client/pay/:token/sent', 'public', 20, 'Say that the e-Transfer is sent'),
   r('GET', '/client/invoice/:token', 'public', 60, 'An invoice by its private link'),
+  r('GET', '/client/invoice/:token/pdf', 'public', 20, 'The invoice as a PDF'),
   r('POST', '/client/invoice/:token/pay', 'public', 20, 'Start the payment of an invoice'),
+  r('GET', '/client/address', 'public', 120, 'Address suggestions while a person types: ?q='),
+  r('GET', '/client/call/:token', 'public', 60, 'The page to book, move or cancel a call, by its private link'),
+  r('POST', '/client/call/:token', 'public', 20, 'Book or move the call: a time and a phone number'),
+  r('POST', '/client/call/:token/cancel', 'public', 20, 'Cancel the call'),
   r('GET', '/client/tip/:token', 'public', 60, 'The tip page by its private link'),
   r('POST', '/client/tip/:token/pay', 'public', 20, 'Start the payment of a tip'),
   r('GET', '/client/review/:token', 'public', 60, 'The review page by its private link'),
@@ -89,9 +97,12 @@ export const routes: readonly MobileRoute[] = [
   r('GET', '/client/papers/:kind/:id', 'client', 30, 'One quote, invoice or receipt as a PDF'),
   r('POST', '/client/request', 'client', 5, 'Ask for a quote from the account'),
   r('POST', '/client/profile', 'client', 20, 'Save my details'),
+  r('GET', '/client/notices', 'client', 60, 'What we send you: each kind by email, text and phone alert'),
+  r('POST', '/client/notices', 'client', 20, 'Save what we send you'),
   r('POST', '/client/repeat', 'client', 20, 'Pause, start or stop repeat visits'),
   r('POST', '/client/delete', 'client', 3, 'Delete my account'),
   r('GET', '/client/guide', 'client', 60, 'The client guide'),
+  r('POST', '/client/card-off', 'client', 20, 'Take the saved card of repeat invoices off'),
   r('GET', '/client/documents/:id', 'client', 30, 'A signed agreement: a short-lived link to the file')
 ];
 
@@ -277,6 +288,12 @@ async function handle(ctx: MobileCtx): Promise<Response> {
       const v = UUID_TOKEN.test(token) ? await server('referral_view', { token }) : null;
       return v ? done(v) : notFound('That page');
     }
+    case 'POST /client/partner/:token/company': {
+      if (!UUID_TOKEN.test(token)) return notFound('That page');
+      if (await busy(req, 'crew_lead', 20)) return slow();
+      await server('crew_lead_add', { token, company: str(o.company, 120), contact: str(o.contact, 120), email: str(o.email, 200), phone: str(o.phone, 40), city: str(o.city, 80), note: str(o.note, 1001), agreed: o.agreed === true ? 'on' : '' });
+      return done({ message: 'Thank you. We call them next, and your list shows where it stands.' });
+    }
     case 'GET /client/request/:token': {
       if (!UUID_TOKEN.test(token)) return notFound('That request');
       const v = await server('my_request', { token });
@@ -359,13 +376,34 @@ async function handle(ctx: MobileCtx): Promise<Response> {
     }
     case 'GET /client/invoice/:token': {
       if (!UUID_TOKEN.test(token) || !(await ours('invoice', token))) return notFound('That invoice');
-      const i = await server('invoice_view', { token });
-      return i ? done(i) : notFound('That invoice');
+      const i = await server<Record<string, unknown> | null>('invoice_view', { token });
+      return i ? done(cardsOff() ? { ...i, card_offer: null } : i) : notFound('That invoice');
+    }
+    case 'GET /client/invoice/:token/pdf': {
+      if (!UUID_TOKEN.test(token) || !(await ours('invoice', token))) return notFound('That invoice');
+      const i = await server<Paper | null>('invoice_paper', { token });
+      return i ? done({ type: 'application/pdf', name: `cleanguys-invoice-${i.number}.pdf`, data: Buffer.from(await paperPdf(i)).toString('base64') }) : notFound('That invoice');
     }
     case 'POST /client/invoice/:token/pay': {
       if (!UUID_TOKEN.test(token) || !(await ours('invoice', token))) return notFound('That invoice');
       if (await busy(req, 'pay', 20)) return slow();
-      return done({ pay_token: await payLink('invoice_pay_begin', token, readTip(body)) });
+      return done({ pay_token: await payLink('invoice_pay_begin', token, { ...readTip(body), ...(o.save_card === true ? { save_card: true } : {}) }) });
+    }
+    case 'GET /client/address': {
+      const q = str(new URL(req.url).searchParams.get('q'), 120);
+      return done(q.length < 4 ? { items: [] } : await server('address_suggest', { q, rate_key: await rateKey(req.headers) }).catch(() => ({ items: [] })));
+    }
+    case 'GET /client/call/:token': {
+      const c = UUID_TOKEN.test(token) ? await server('meeting_page', { token }) : null;
+      return c ? done(c) : notFound('That call link');
+    }
+    case 'POST /client/call/:token':
+    case 'POST /client/call/:token/cancel': {
+      if (!UUID_TOKEN.test(token)) return notFound('That call link');
+      if (await busy(req, 'call', 30)) return slow();
+      if (ctx.route.path.endsWith('/cancel')) { await server('meeting_cancel', { token }); return done({ message: 'The call is cancelled.' }); }
+      const b = await server<{ when: string }>('meeting_book', { token, at: str(o.at, 40), phone: str(o.phone, 30), topic: str(o.topic, 500) });
+      return done({ message: `We call you on ${b.when} The details are in your email.` });
     }
     case 'GET /client/tip/:token': {
       if (!UUID_TOKEN.test(token) || !(await ours('tip', token))) return notFound('That tip link');
@@ -468,13 +506,16 @@ async function handle(ctx: MobileCtx): Promise<Response> {
       return done({ number: x.number, token: x.token, quote: x.quote, message: requestMessage(x) });
     }
     case 'POST /client/profile': return jobAnswer(ctx, () => server('client_profile_save', { email: mine, name: str(o.name, 120), phone: str(o.phone, 30), address: str(o.address, 200), city: str(o.city, 80), texts_on: o.texts_on === true, ...(typeof o.birthday === 'string' ? { birthday: str(o.birthday, 10) } : {}) }), 'Saved.');
+    case 'GET /client/notices': return done({ choices: await server('client_notices', { email: mine }), copy: CLIENT_NOTICE_COPY });
+    case 'POST /client/notices': return done({ choices: (await server<{ choices: unknown }>('client_notices_save', { email: mine, choices: choicesFromBody(ctx.body) })).choices, copy: CLIENT_NOTICE_COPY });
     case 'POST /client/repeat': return jobAnswer(ctx, () => server('client_series_set', { email: mine, id: str(o.id, 40), status: str(o.status, 12), reason: str(o.reason, 300) }), 'Saved. Our dispatch team was told.');
     case 'POST /client/delete': {
       if (str(o.confirm, 20).toLowerCase() !== 'delete') return bad('Type DELETE to confirm.');
       const t = bearerToken(req.headers.get('authorization'), 'client'); const s = tokenClient();
       const user = t && s ? (await s.auth.getUser(t)).data.user : null;
       if (!user) return fail('Sign in again to continue.', 'auth', 401);
-      await server('client_delete', { email: mine });
+      const gone = await server<{ also?: string[] } | null>('client_delete', { email: mine });
+      await deleteMergedSignIns(gone?.also?.filter((x) => x !== mine.toLowerCase()));
       // the sign-in itself is removed, as the site does after the details are cleared
       await createServiceClient().auth.admin.deleteUser(user.id).catch(() => undefined);
       return done({ message: 'Your account is deleted.' });
@@ -484,6 +525,7 @@ async function handle(ctx: MobileCtx): Promise<Response> {
       if (!g) return done({ guide: null });
       return done({ guide: { title: g.title, blurb: g.blurb, site: env.siteOrigin, sections: g.sections.map((s) => ({ slug: s.slug, title: s.title, blurb: s.blurb, blocks: guideBlocks(s.html) })) } });
     }
+    case 'POST /client/card-off': return jobAnswer(ctx, () => server('client_card_off', { email: mine, id: str(o.id, 40) }), 'Your card is off. You pay each invoice yourself from now on.');
     case 'GET /client/documents/:id': {
       if (!UUID_TOKEN.test(id)) return notFound('That document');
       const d = await server<{ storage_key: string; filename: string } | null>('client_document', { email: mine, id });

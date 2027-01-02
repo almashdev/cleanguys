@@ -4,7 +4,7 @@ select test.suite('23 r2 rest');
 create temp table j23 as select pg_temp.booked('rina.search@example.test', 12) as id;
 select test.eq('search finds a job by its number, the exact number first', (pg_temp.d('jd', 'staff_read', 'jobs', jsonb_build_object('q', (select lower(job_number) from public.cleanguys_jobs where id = (select id from j23)))) -> 0 ->> 'id')::uuid, (select id from j23));
 select test.eq('search finds a job by the client''s email in any filter', (pg_temp.d('jd', 'staff_read', 'jobs', '{"q":"RINA.SEARCH","filter":"cancelled"}') -> 0 ->> 'id')::uuid, (select id from j23));
-select test.eq('search finds a job by the last digits of the phone', jsonb_array_length(pg_temp.d('jf', 'staff_read', 'jobs', '{"q":"555-0142"}')) > 0, true);
+select test.eq('search finds a job by the last digits of the phone', jsonb_array_length(pg_temp.d('jd', 'staff_read', 'jobs', '{"q":"555-0142"}')) > 0, true);
 select test.eq('a search with no match is empty', jsonb_array_length(pg_temp.d('jd', 'staff_read', 'jobs', '{"q":"no such job zzz"}')), 0);
 
 select test.throws('the second contact needs a real phone', format($$select pg_temp.sv('client_contact_save', '{"email":"rina.search@example.test","job_id":"%s","name":"Neighbour Ned","phone":"12"}')$$, (select id from j23)), 'phone number');
@@ -17,7 +17,7 @@ select test.eq('the client sees it on the job', pg_temp.sv('client_job', jsonb_b
 -- the calendar invite: only once a date is set, and only with the job's own token
 select test.eq('no invite before the date is set', pg_temp.sv('client_job', jsonb_build_object('email', 'rina.search@example.test', 'id', (select id from j23))) ->> 'ics_token', null);
 select pg_temp.d('jd', 'staff_do', 'job_schedule', jsonb_build_object('id', (select id from j23), 'date', (((now() at time zone 'America/Toronto')::date + 12) + case when extract(dow from (now() at time zone 'America/Toronto')::date + 12) = 0 then 1 else 0 end)::text, 'fleet_id', pg_temp.company('r2a'), 'start', '09:00', 'end', '11:00'));
-select test.eq('the invite reads the day and window', (select pg_temp.sv('job_ics', jsonb_build_object('token', ics_token)) ->> 'start' from public.cleanguys_jobs where id = (select id from j23)), '09:00:00');
+select test.eq('the invite reads the day and window', (select pg_temp.sv('job_ics', jsonb_build_object('token', ics_token)) ->> 'start' from public.cleanguys_jobs where id = (select id from j23)), (select scheduled_date || 'T09:00' from public.cleanguys_jobs where id = (select id from j23)));
 select test.eq('a wrong token reads nothing', pg_temp.sv('job_ics', jsonb_build_object('token', gen_random_uuid())), null);
 select test.ok('the booked email links the invite', exists (select 1 from app.notification_outbox where template = 'client_job_scheduled' and to_address = 'rina.search@example.test' and vars ->> 'ics_url' like '%/api/job-ics/%'));
 

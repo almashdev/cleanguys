@@ -8,13 +8,13 @@ import { door, Refusal } from '@/lib/db';
 import { dollars } from '@/lib/money';
 import { setDispute } from '@/server/actions/staff';
 import { requireStaff } from '@/server/session';
-import { phoneDisplay } from '@/server/facts';
+import { Phone } from '@/features/staff/Phone';
 
 interface Charge { id: string; label: string; amount_cents: number; tax_cents: number; evidence_status: string; note: string | null; override_reason: string | null; evidence: { photos: number; items: Array<{ kind: string; key: string | null; note: string | null; at: string }> } | null }
 interface Pack {
   case: { id: string; number: string; variant: string; reason: string; amount_cents: number | null; due_at: string | null; status: string; notes: string | null; processor_id: string | null };
   letter: string; business: { name: string; legal_name: string; address: string; phone: string; email: string };
-  job: { id: string; job_number: string; status: string; service: string; address: { line1?: string; city?: string; postal?: string } | null; date: string | null; start: string | null; end: string | null; crew: string | null; done_at: string | null };
+  job: { id: string; job_number: string; status: string; service: string; address: { line1?: string; city?: string; postal?: string } | null; date: string | null; start: string | null; end: string | null; crew: string | null; done_at: string | null; done_written_at?: string | null };
   client: { name: string | null; email: string; phone: string | null } | null; request: { number: string; created_at: string; source: string | null; landing: string | null } | null;
   quote: { number: string; total_cents: number; signed_at: string | null; deposit_cents: number; deposit_paid_at: string | null } | null;
   signatures: Array<{ signed_at: string; name: string | null; method: string; ip: string | null; device: string | null; content_sha256: string; subject: string }>;
@@ -38,7 +38,7 @@ export default async function DisputePage({ params }: { params: Promise<{ id: st
   const c = p.case; const j = p.job;
   return (
     <>
-      <p className="mb-2 text-sm print:hidden"><Link href="/staff/disputes" className="text-teal-800 underline">Disputes</Link> / {c.number}</p>
+      <p className="crumbs mb-2 text-sm print:hidden"><Link href="/staff/disputes" className="text-teal-800 underline">Disputes</Link> / {c.number}</p>
       <PageTitle title={`Dispute ${c.number}`} sub={`Job ${j.job_number} · ${c.reason.replace(/_/g, ' ')}${c.amount_cents ? ` · ${dollars(c.amount_cents)}` : ''}${c.due_at ? ` · due ${when(c.due_at)}` : ''}`} />
       <div className="mb-6 flex flex-wrap items-end gap-4 print:hidden">
         <PrintButton label="Print the pack or save it as a PDF" /><Pill value={c.status} />
@@ -55,7 +55,7 @@ export default async function DisputePage({ params }: { params: Promise<{ id: st
           <div className="mt-4 print:hidden"><ActionForm action={setDispute} label="Save notes" tone="quiet" hidden={{ id: c.id }}><label className="w-full text-sm font-semibold">Notes added to the letter<textarea name="notes" defaultValue={c.notes ?? ''} rows={3} maxLength={4000} className="mt-1 block w-full rounded-md border border-slate-300 p-2" /></label></ActionForm></div>
         </Card>
         <Card title="1. The client and the agreement">
-          <p className="text-sm">{p.client?.name ?? 'Client'} · {p.client?.email} · {p.client?.phone ? phoneDisplay(p.client.phone) : 'no phone'}</p>
+          <div className="text-sm">{p.client?.name ?? 'Client'} · {p.client?.email} · <Phone value={p.client?.phone} kind="job" id={p.job.id} none="no phone" /></div>
           {p.request ? <p className="text-sm">Quote request {p.request.number}, sent {when(p.request.created_at)}{p.request.source ? ` (came from ${p.request.source})` : ''}.</p> : null}
           {p.quote ? <p className="text-sm">Quote {p.quote.number} for {dollars(p.quote.total_cents)}{p.quote.signed_at ? `, signed ${when(p.quote.signed_at)}` : ', not signed'}{p.quote.deposit_paid_at ? `; deposit ${dollars(p.quote.deposit_cents)} paid ${stop(when(p.quote.deposit_paid_at))}` : '.'}</p> : <Empty>No quote on this job.</Empty>}
           <H>Signing proof</H>
@@ -65,7 +65,7 @@ export default async function DisputePage({ params }: { params: Promise<{ id: st
           <p className="mt-2 text-sm">Earlier jobs for this client: {p.history.jobs}, paid in full: {p.history.paid}.</p>
         </Card>
         <Card title="2. The work">
-          <p className="text-sm">{j.service} at {[j.address?.line1, j.address?.city, j.address?.postal].filter(Boolean).join(', ') || 'no address'} on {j.date ?? 'no date'}{j.crew ? `, by ${j.crew}` : ''}{j.done_at ? `; marked done ${stop(when(j.done_at))}` : '.'} Status: {j.status.replace(/_/g, ' ')}.</p>
+          <p className="text-sm">{j.service} at {[j.address?.line1, j.address?.city, j.address?.postal].filter(Boolean).join(', ') || 'no address'} on {j.date ?? 'no date'}{j.crew ? `, by ${j.crew}` : ''}{j.done_at ? `; done ${j.done_written_at ? `${when(j.done_at)}, written down by staff ${stop(when(j.done_written_at))}` : stop(when(j.done_at))}` : '.'} Status: {j.status.replace(/_/g, ' ')}.</p>
           <H>Clock record</H>
           {p.clock.length ? <ul className="mt-1 space-y-1 text-sm">{p.clock.map((t, i) => <li key={i}>In {when(t.in)}{t.place_in ? ' (at the place)' : ''} · out {t.out ? when(t.out) : 'open'}{t.place_out ? ' (at the place)' : ''}{t.minutes ? ` · ${t.minutes} minutes` : ''}</li>)}</ul> : <Empty>No clock record.</Empty>}
           <H>Photos ({p.photos.length})</H>

@@ -26,7 +26,7 @@ const CLIENT: Group[] = [
   { ...HELP, items: [i('/account/guide', 'Guide', 'book', 'How to use your account'), ...HELP.items, i('/cancellation-policy', 'Cancellation policy', 'calendar')] }
 ];
 const CREW: Group[] = [
-  { title: 'Work', items: [i('/subcontractor', 'Today', 'today'), i('/subcontractor/jobs', 'Jobs', 'jobs'), i('/subcontractor/calendar', 'Calendar', 'calendar', 'Hours, teams and time off'), i('/subcontractor/earnings', 'Earnings', 'money', 'Payouts and tips')] },
+  { title: 'Work', items: [i('/subcontractor', 'Today', 'today'), i('/subcontractor/jobs', 'Jobs', 'jobs'), i('/subcontractor/calendar', 'Calendar', 'calendar', 'Hours, teams and time off'), i('/subcontractor/earnings', 'Earnings', 'money', 'Payouts and tips'), i('/subcontractor/statements', 'Statements', 'folder', 'One page a month')] },
   { title: 'Your company', items: [i('/subcontractor/onboarding', 'Account', 'user', 'Details, documents, payout account, agreement'), i('/subcontractor/site', 'My site', 'globe', 'Your own booking site and its requests')] },
   { title: 'Help', items: [i('/subcontractor/guide', 'Guide', 'book', 'How to take offers, run a job and get paid'), i('/contact', 'Contact us', 'phone')] }
 ];
@@ -34,23 +34,23 @@ const FLEET: Group[] = [{ title: 'Your fleet', items: [i('/fleet', 'Home', 'home
 const INVESTOR: Group[] = [{ title: 'Investor portal', items: [i('/investor', 'Home', 'home'), i('/investor/documents', 'Documents', 'folder'), i('/investor/updates', 'Updates', 'bell')] }, { title: 'Help', items: [i('/contact', 'Contact us', 'phone')] }];
 
 const ICON: Record<string, IconName> = {
-  '/staff': 'home', '/staff/todos': 'todo', '/staff/live': 'today', '/staff/unanswered': 'alert', '/staff/messages': 'chat', '/staff/chat': 'chat', '/staff/search': 'search', '/staff/leads': 'user', '/staff/listings': 'map', '/staff/social': 'globe',
+  '/staff': 'home', '/staff/todos': 'todo', '/staff/live': 'today', '/staff/unanswered': 'alert', '/staff/inbox': 'mail', '/staff/chat': 'chat', '/staff/search': 'search', '/staff/leads': 'user', '/staff/listings': 'map', '/staff/social': 'globe',
   '/staff/quotes': 'quote', '/staff/jobs': 'jobs', '/staff/schedule': 'calendar', '/staff/subcontractors': 'crew', '/staff/reviews': 'star', '/staff/company-documents': 'folder', '/staff/documents': 'quote', '/staff/supplier-prices': 'money', '/staff/check-ins': 'phone', '/staff/incidents': 'alert', '/staff/kpis': 'chart',
-  '/staff/payments': 'money', '/staff/tips': 'gift', '/staff/payouts': 'money', '/staff/accounting': 'chart', '/staff/approvals': 'check', '/staff/disputes': 'shield', '/staff/data-checks': 'check', '/staff/visitors': 'globe', '/staff/seo': 'search', '/staff/games': 'gift',
-  '/staff/alerts': 'bell', '/staff/guide': 'book', '/staff/academy': 'star', '/staff/work-chats': 'chat', '/staff/bug-reports': 'tools', '/admin': 'chart', '/staff/promos': 'gift', '/staff/gift-cards': 'gift', '/staff/referrals': 'user'
+  '/staff/payments': 'money', '/staff/invoices': 'quote', '/staff/statements': 'folder', '/staff/expenses': 'money', '/staff/tips': 'gift', '/staff/payouts': 'money', '/staff/accounting': 'chart', '/staff/approvals': 'check', '/staff/disputes': 'shield', '/staff/data-checks': 'check', '/staff/visitors': 'globe', '/staff/seo': 'search', '/staff/games': 'gift',
+  '/staff/alerts': 'bell', '/staff/guide': 'book', '/staff/academy': 'star', '/staff/work-chats': 'chat', '/staff/bug-reports': 'tools', '/admin': 'chart', '/staff/promos': 'gift', '/staff/gift-cards': 'gift', '/staff/referrals': 'user', '/staff/crew-leads': 'crew'
 };
 const STAFF_GROUPS: Array<[string, string[]]> = [
-  ['Now', ['/staff', '/staff/todos', '/staff/live', '/staff/unanswered', '/staff/messages', '/staff/chat', '/staff/alerts', '/staff/search']],
-  ['Leads and quotes', ['/staff/leads', '/staff/quotes', '/staff/documents', '/staff/referrals', '/staff/visitors', '/staff/reviews']],
+  ['Now', ['/staff', '/staff/todos', '/staff/live', '/staff/inbox', '/staff/unanswered', '/staff/chat', '/staff/alerts', '/staff/search']],
+  ['Leads and quotes', ['/staff/leads', '/staff/quotes', '/staff/documents', '/staff/referrals', '/staff/crew-leads', '/staff/visitors', '/staff/reviews']],
   ['Jobs and crews', ['/staff/jobs', '/staff/schedule', '/staff/subcontractors', '/staff/supplier-prices', '/staff/check-ins', '/staff/incidents', '/staff/data-checks']],
-  ['Money', ['/staff/payments', '/staff/payouts', '/staff/approvals', '/staff/disputes', '/staff/accounting', '/staff/kpis', '/staff/tips', '/staff/gift-cards', '/admin']],
+  ['Money', ['/staff/payments', '/staff/invoices', '/staff/payouts', '/staff/statements', '/staff/expenses', '/staff/approvals', '/staff/disputes', '/staff/accounting', '/staff/kpis', '/staff/tips', '/staff/gift-cards', '/admin']],
   ['Growth', ['/staff/listings', '/staff/social', '/staff/seo', '/staff/games', '/staff/promos']],
   ['Team and help', ['/staff/work-chats', '/staff/guide', '/staff/academy', '/staff/company-documents', '/staff/bug-reports']]
 ];
 const ADMIN: Group[] = [
-  { title: 'Admin: business', items: [i('/admin/jobs', 'All jobs', 'jobs'), i('/admin/customers', 'Customers', 'user'), i('/admin/financials', 'Financials', 'chart'), i('/admin/invoices', 'Invoices', 'quote'), i('/admin/payouts', 'Payouts to banks', 'money'), i('/admin/services', 'Services and prices', 'services'), i('/admin/sites', 'Partner sites', 'globe'), i('/admin/fleets', 'Old crew list', 'crew')] },
+  { title: 'Admin: business', items: [i('/admin/jobs', 'All jobs', 'jobs'), i('/admin/customers', 'Customers', 'user'), i('/admin/merge', 'Merge accounts', 'user'), i('/admin/financials', 'Financials', 'chart'), i('/admin/invoices', 'All invoices', 'quote'), i('/admin/payouts', 'Payouts to banks', 'money'), i('/admin/services', 'Services and prices', 'services'), i('/admin/sites', 'Partner sites', 'globe'), i('/admin/agreements', 'Agreements', 'quote'), i('/admin/fleets', 'Old crew list', 'crew')] },
   { title: 'Admin: people and records', items: [i('/admin/staff-access', 'Staff access', 'shield'), i('/admin/academy', 'Academy setup', 'star'), i('/admin/audit', 'Audit', 'history'), i('/admin/logs', 'Logs', 'folder'), i('/admin/investors', 'Investors', 'user'), i('/admin/deck', 'Investor deck', 'folder')] },
-  { title: 'Admin: system', items: [i('/admin/settings', 'Business settings', 'settings'), i('/admin/reply-channels', 'Reply channels', 'chat'), i('/admin/self-healing', 'Self-healing', 'tools'), i('/admin/lens', 'Lens', 'search')] }
+  { title: 'Admin: system', items: [i('/admin/settings', 'Business settings', 'settings'), i('/admin/reply-channels', 'Reply channels', 'chat'), i('/admin/files', 'Files kept', 'folder'), i('/admin/self-healing', 'Self-healing', 'tools'), i('/admin/lens', 'Lens', 'search')] }
 ];
 
 /** The staff pages one role may open, grouped (the site's menu rule decides; a page no group names lands in the last). */

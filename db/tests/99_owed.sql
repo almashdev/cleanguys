@@ -157,7 +157,7 @@ create temp table j5 as select pg_temp.booked('eve.owed@example.test', 5) as id;
 create temp table c5 as select pg_temp.company('owedcrew') as id;
 create temp table m5 as select count(*) n from app.notification_outbox where to_address = 'eve.owed@example.test';
 select pg_temp.price((select id from j5), 'extra', '60', false);
-select pg_temp.d('jd', 'staff_do', 'job_schedule', jsonb_build_object('id', (select id from j5), 'date', pg_temp.today() + 6, 'fleet_id', (select id from c5), 'force', true, 'tell', false));
+select pg_temp.d('jd', 'staff_do', 'job_schedule', jsonb_build_object('id', (select id from j5), 'date', pg_temp.today() + 6, 'fleet_id', (select id from c5), 'force', true, 'force_reason', 'Agreed with the crew', 'tell', false));
 select test.eq('no email of either change', (select count(*) from app.notification_outbox where to_address = 'eve.owed@example.test' and template <> 'client_job_reminder'), (select n from m5));
 select test.eq('the job says so', pg_temp.d('jd', 'staff_read', 'job', jsonb_build_object('id', (select id from j5))) ->> 'not_emailed', 'true');
 select test.eq('and its history, twice', (select count(*) from app.activity where url = '/staff/jobs/' || (select id from j5) and summary like '%(not emailed)'), 2::bigint);

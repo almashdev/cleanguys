@@ -1,13 +1,15 @@
 import { isoDay } from '@almash/kit/time';
 import Link from 'next/link';
 import { ActionForm } from '@/features/staff/ActionForm';
-import { Card, Empty, PageTitle, Refused, Pill } from '@/features/staff/ui';
+import { BTN2, Card, Empty, PageTitle, Refused, Pill } from '@/features/staff/ui';
 import { Listed } from '@almash/kit/list/listed';
 import { door, Refusal } from '@/lib/db';
 import { longDay } from '@/lib/money';
 import { WeatherSource, WeekGrid, type Crew } from '@/features/staff-ops/WeekGrid';
 import { setSeries } from '@/server/actions/staff';
 import { requireStaff } from '@/server/session';
+import { CallsOnSchedule } from '@/features/meetings/StaffCalls';
+import type { CallPerson, CallsWeek } from '@/features/meetings/model';
 
 interface Board {
   from: string; days: string[];
@@ -24,6 +26,7 @@ export default async function Schedule({ searchParams }: { searchParams: Promise
   let b: Board;
   try { b = await door<Board>(me, 'staff_read', 'sched_board', /^\d{4}-\d{2}-\d{2}$/.test(asked ?? '') ? { from: asked } : {}); } catch (e) { if (e instanceof Refusal) return <Refused why={e.message} />; throw e; }
   const today = isoDay();
+  const [calls, people] = await Promise.all([me.role === 'finance' ? null : door<CallsWeek>(me, 'staff_read', 'meetings', { from: b.from }), me.role === 'admin' ? door<{ people: CallPerson[] }>(me, 'admin_read', 'meeting_hours').then((r) => r.people) : null]);
   const dispatch = me.role === 'admin' || me.role === 'dispatch';
   return (
     <>
@@ -32,7 +35,7 @@ export default async function Schedule({ searchParams }: { searchParams: Promise
         <Link href={`/staff/schedule?from=${shift(b.from, -7)}`} className="inline-flex min-h-11 items-center rounded-md border border-slate-300 bg-white px-3 font-semibold">Week before</Link>
         <span className="font-semibold">{longDay(b.from)} to {longDay(shift(b.from, 6))}</span>
         <Link href={`/staff/schedule?from=${shift(b.from, 7)}`} className="inline-flex min-h-11 items-center rounded-md border border-slate-300 bg-white px-3 font-semibold">Week after</Link>
-        <Link href="/staff/schedule" className="inline-flex min-h-11 items-center px-2 underline">This week</Link>
+        <Link href="/staff/schedule" className={BTN2}>This week</Link>
       </nav>
       <div className="space-y-6">
         <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_14rem]">
@@ -46,6 +49,7 @@ export default async function Schedule({ searchParams }: { searchParams: Promise
             </Card>
           </div>
         </div>
+        {calls && (calls.set || people) ? <CallsOnSchedule w={calls} people={people} /> : null}
         <Card title={`Repeat visits (${b.series.length})`}>
           {b.series.length === 0 ? <Empty>No job repeats yet. Open a job and use Repeat this job.</Empty> : (
             <Listed id="repeat-visits" filters={['Status', 'Service', 'Crew']} by={b.series.map((s) => ({ Client: s.client, Status: s.status, Service: s.service, Crew: s.company ?? 'No usual company' }))}><ul className="divide-y divide-slate-100 text-sm" data-testid="series-list">{b.series.map((s) => (

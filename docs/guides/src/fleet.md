@@ -12,7 +12,9 @@ sort: 13
 2. Dispatch answers within two business days by email. Once you are approved, open the subcontractor portal, type your **Email address** and press **Email me a sign-in link**.
 3. Open the link in the email and press **Sign in**. The link works once, for 15 minutes. Your sign-in then lasts 30 days on that device.
 4. **Home** shows the one thing to do now, why, and how long it takes. Press **Do it now** to open it on the **Account** page. **All steps** shows the whole list. If a step waits, we send you a reminder by email after 2, 5 and 10 days.
-5. Later on, a change to how we work together is announced at least 14 days ahead, by email and under **Changes to the terms** on **Home**. Tap it to read the whole change.
+5. Questions while you join? When **Book a call** is in the email or on the **Account** page, press it and choose a time: Dispatch call you then. The same page moves or cancels the call.
+6. Later on, a change to how we work together is announced at least 14 days ahead, by email and under **Changes to the terms** on **Home**. Tap it to read the whole change.
+7. **Account** shows **What you are paid**. When the agreement has a new version, **Home** says what changed and the day to sign by: press **Read and sign the new agreement**. The one you signed stays in place until then.
 
 | Step | What to do |
 | --- | --- |
@@ -54,7 +56,7 @@ sort: 13
 1. Open **Calendar**. **Next two weeks** shows each day's hours and your jobs.
 2. Under **Working hours**, tick the days you work, set the hours and how many **Teams working at once**, then press **Save the hours**. Until you save, the standard hours apply.
 3. Away? Write the **First day** and **Last day** and press **Add time off**. No offers come for those days. A job you already have on them stays yours, and Dispatch are told so they can move it.
-4. Offers come only for times you are free, with travel time between jobs. You cannot accept a job your calendar has no room for.
+4. Offers come only for times you are available, with travel time between jobs. You cannot accept a job your calendar has no room for.
 5. On the job day, press **Clock in** when you arrive and **Clock out** when you leave. Your phone may ask for its place; the clock works without it. Write a **Note for Dispatch** and press **Send the note** for anything they should know. Your hours show on **Earnings**.
 
 ## Tell Dispatch about a problem {#problems}
@@ -71,6 +73,14 @@ sort: 13
 2. A finished job's payout waits for approval. Once approved it is deposited to your bank account after the hold days; you get an email when it is approved and when it is sent.
 3. A payout waits while a problem or a serious quality concern on that job is open.
 4. On Monday morning you get one email: the jobs you finished last week, the pay that was approved and the jobs booked for the week.
+
+## Monthly statements {#statements}
+> blurb: One page a month with every job and payment.
+
+1. Open **Earnings**, then **Monthly statements**. You get an email when a new one is ready.
+2. It starts with what was carried in, lists each finished job, tip and payment once, and ends with what is carried on.
+3. A job the client has not paid CleanGuys for yet says so. It is on your statement all the same.
+4. Press **Download PDF** to keep it. Something not right? Call or write to us.
 
 ## Tips {#tips}
 > blurb: Tips from clients, paid out in full.
@@ -97,6 +107,7 @@ sort: 13
 1. When something on your company record needs fixing, a notice shows at the top of the portal: insurance or WSIB missing or expired, no payout account, a phone number that is not valid, or an address outside Ontario.
 2. Press **Open Account to fix these details** and fix each one. The notice goes away by itself.
 3. Reported damage on a job? Choose damage when you tell Dispatch about a problem and add photos to the job. Dispatch open a claim, look at the photos and decide. You are emailed the outcome and can reply with your own photos.
+4. **Account** also has **What we send you**: for job offers, your site and your week, choose each email as it happens, one email a day where it is offered, or none, and switch texts and phone alerts on or off. Press **Save my choices**. Payouts, papers, the agreement and changes to your jobs always come by email, and everything stays in your portal.
 
 ## Your day on your phone {#phone}
 > blurb: The widget, the job timer on the Lock Screen and the menu on the icon.

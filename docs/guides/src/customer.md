@@ -10,7 +10,7 @@ sort: 12
 
 1. Open Get a quote.
 2. Under **Work**, tick every service you need and press **Next**.
-3. Under **Property**, choose the **Property type** and answer what you can. Write the **Street address**, the **City** and the **Postal code**, and a **Preferred date** if you have one. Add up to six photos.
+3. Under **Property**, choose the **Property type** and answer what you can. Write the **Street address** (start with the number, then choose yours from the list, or type it yourself), the **City** and the **Postal code**, and a **Preferred date** if you have one. Add up to six photos.
 4. A gate code goes under **Getting in**. Only the crew that does your job sees it.
 5. A service with **From** and a price on our website has a set price. **Book it** opens this form with the service chosen, and you see your price as soon as you answer the questions about size. Words beside the price, like "outside only" or "one visit", say what it covers; for more, write it under **Details** and we send you a quote. Other services show a price range or no price: then we confirm the price first.
 6. Under **Contact**, write your **Full name** and a **Phone number** or an **Email address** (or both). Press **Send My Request**. You see your request number and a link to **See your request**.
@@ -24,6 +24,8 @@ sort: 12
 > blurb: The private page in your confirmation email.
 
 The link in your confirmation email opens a page only you can see. It lists what you asked for, and you can add photos there until the quote is settled.
+
+Prefer to talk? When **Book a call** is in the email or on the page, press it, choose the **Day** and the **Time**, and press **Book the call**. We call you then. The same page has **Move the call** and **Cancel the call**.
 
 | Status | What it means |
 | --- | --- |
@@ -65,6 +67,8 @@ Your quote comes by email with a button to see and book it. The page is private 
 3. Paying by Interac e-Transfer? The payment page shows the address, the message to write and the amount. Press **I sent the e-Transfer** when it is done: your account then says it is on its way, and a receipt follows by email. If it does not work, an email says why and what is still to pay.
 4. The price changed after the work? One email says what changed, the new total and what is left. When the price went down after you paid, the difference comes back to you, and the job says so.
 5. Got a gift card? Open **Have a gift card?** on the invoice, or on your quote once it is signed, type the code and press **Use my gift card**. Use all of it or a part; what is left stays on the card. The CleanGuys app has the same button, and **Gift cards** and **Documents** in its menu.
+6. Do we visit again and again? Your invoice comes after each visit, or once a month for all visits. When the page offers it, tick the box to let your card pay these invoices on the due day. You can press **Take my card off** in your account at any time.
+7. **Download PDF** on the invoice keeps a copy.
 
 ## Tip your crew {#tip}
 > blurb: Thank the crew after the job.
@@ -79,14 +83,15 @@ Your quote comes by email with a button to see and book it. The page is private 
 2. Press **Email me a sign-in link**, open the link in the email we send and press **Sign in**. The link works once, for 15 minutes. In the CleanGuys app we email you a code instead: type it in the app. Or press **Continue with your Almash account** to use one login for every Almash business.
 3. Your account starts with **Still to pay**: every open amount with its own way to pay, and the total when there are two or more. The rest of a finished job shows there as soon as its invoice is made. Below it are **Your next visit** with its date, crew and address, your open **Quotes**, your **Documents and invoices** and the **Latest updates** we sent you.
 4. **Ask for a quote** asks for another service: choose the **Service**, write the **Address** and press **Send my request**.
-5. Open a job to see its progress, its photos before and after and messages from us. From there you can **Move the date (same price)**, **Add hours to the job** or **Cancel the job**. If your crew is booked on the day you ask for, you see the nearest days they are free: tap one to ask for it, or ask for your day anyway. Once the date is set, **Add the visit to your calendar** downloads an invite. Someone else lets the crew in? Write their name and mobile under **Someone else lets the crew in** and press **Save the contact**.
+5. Open a job to see its progress, its photos before and after and messages from us. From there you can **Move the date (same price)**, **Add hours to the job** or **Cancel the job**. If your crew is booked on the day you ask for, you see the nearest days they are available: tap one to ask for it, or ask for your day anyway. Once the date is set, **Add the visit to your calendar** downloads an invite; the emails about the visit carry it too, and it moves when the visit moves. Someone else lets the crew in? Write their name and mobile under **Someone else lets the crew in** and press **Save the contact**.
 6. **History** lists past jobs, invoices and quotes.
-7. **Settings** keeps your name, mobile phone and address; press **Save**. Untick **Text me when it is urgent** to get emails only. **Repeat visits** on your account shows the next visit: **Pause the visits**, **Start the visits again** or **Stop the visits** at any time. You can move a visit online up to two times and not in the last 24 hours; after that, call us. **Birthday** is a month and a day, and you can leave it out. **Delete my account** removes your details once nothing is booked or owed.
+7. **Settings** keeps your name, mobile phone and address; press **Save**. Untick **Text me when it is urgent** to get emails only. Under **What we send you** you choose for each kind how it comes: each email as it happens, one email a day or none, and if a text or a phone alert comes too. Press **Save my choices**. Quotes, agreements, bookings, changes to your day, payments and sign-in always come by email. **Repeat visits** on your account shows the next visit: **Pause the visits**, **Start the visits again** or **Stop the visits** at any time. You can move a visit online up to two times and not in the last 24 hours; after that, call us. **Birthday** is a month and a day, and you can leave it out. **Delete my account** removes your details once nothing is booked or owed.
 8. **Rewards** shows your tier, what is left to the next one and any code of your own. Paid jobs of the last 12 months count. Your tier's discount is on every new quote by itself. Gave us your birthday? Your own code shows here that day, works once and ends on the date beside it. One discount per quote: the larger one applies.
 9. **Send a friend** has your own link. Your friend gets a percent off a first job, and you get a code by email once that job is paid.
 10. **All documents and receipts** lists your agreements, quotes, invoices and receipts, each with a **Download**.
 11. Sometimes we ask for another day. Open the job from the email and press **Yes, that day works**, or open **That day does not work** and press **No, find another day**. Your booked day stays until you say yes.
 12. When the phone number on your account changes, or somebody signs in to it from a new device, we tell you by email. Was it not you? Reply to that email at once.
+13. Do you have two accounts, with two email addresses? Ask us to make them one. Everything is then in one account, you can sign in with either address, and we tell both by email.
 
 ## After the job {#after}
 > blurb: Book it again, or tell us something is not right.

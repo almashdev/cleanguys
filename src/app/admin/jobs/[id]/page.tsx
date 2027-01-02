@@ -1,7 +1,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
-import { ADMIN_COPY, JOB_WORKING } from '@/features/admin/copy';
+import { ADMIN_COPY, jobChoices, JOB_WORKING } from '@/features/admin/copy';
 import { deskInput, Fact } from '@/features/admin/desk-ui';
 import { adminJob } from '@/features/admin/legacy';
 import { plainWord } from '@/features/admin/words';
@@ -49,7 +49,7 @@ export default async function AdminJobPage({ params }: { params: Promise<{ id: s
             {open ? null : <p className="mb-4 rounded-md bg-slate-50 p-3 text-sm">{C.closed}</p>}
             <ActionForm action={saveDeskJob} label={C.save} hidden={{ id: job.id, ...(open ? {} : { status: job.status, fleet_id: job.fleet_id ?? '' }) }}>
               {open ? <>
-                <label className="w-full text-sm font-semibold sm:w-56">{C.status}<select key={`s-${job.status}`} name="status" defaultValue={job.status} className={deskInput}>{JOB_WORKING.map((s) => <option key={s} value={s}>{plainWord(s)}</option>)}</select></label>
+                <label className="w-full text-sm font-semibold sm:w-56">{C.status}<select key={`s-${job.status}`} name="status" defaultValue={job.status} className={deskInput}>{jobChoices(job.status).map((s) => <option key={s} value={s}>{plainWord(s)}</option>)}</select></label>
                 <label className="w-full text-sm font-semibold sm:w-56">{C.fleet}<select key={`f-${job.fleet_id}`} name="fleet_id" defaultValue={job.fleet_id ?? ''} className={deskInput}><option value="">{C.unassigned}</option>{d.fleets.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}</select></label>
               </> : null}
               <label className="w-full text-sm font-semibold">{C.internalNotes}<textarea key={`n-${job.internal_notes}`} name="internal_notes" rows={3} maxLength={4000} defaultValue={job.internal_notes ?? ''} className={`${deskInput} py-2`} /></label>

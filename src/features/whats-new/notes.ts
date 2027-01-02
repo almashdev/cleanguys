@@ -6,6 +6,30 @@ export const STAFF_NOTES: ReleaseNote[] = [
     items: [
       'Dispatch: a company that deletes its account shows as Deleted company and gets no more offers. Open offers to it are withdrawn. It cannot delete while a job is booked or a payout is on its way.'
     ] },
+  { release: 'p2027-01-03-finish', date: '2027-01-02', summary: 'Calls by appointment, invoices to anyone, company statements, and more you can put right yourself.',
+    items: [
+      'Sales: a lead says when it is open to you and until when it is yours. You see who is answering a person now, and Give it back frees a lead.',
+      'Sales and Dispatch: once an Admin sets Call hours on Schedule, a lead or a company that is joining can book a call with you. Crew companies handed over by a finder are under Crew companies to call.',
+      'Dispatch: book over a clash with a reason. Put a step of the day right, and nobody is told unless you tick it. A job still open in the evening gives you a To do.',
+      'Finance: write an invoice to any person or company, bill repeat visits, approve the monthly statement of each crew company, book receipts and money owed back, and split a payment.',
+      'Finance: phone numbers are covered. Press Show number or Call.',
+      'Everybody: send a receipt on Expenses, or take its picture in the app. You get a digest in the evening and on Friday; turn each off on Alerts.',
+      'Admin: see an account as the client or the company sees it, merge two accounts of one person, change the text of agreements, set what each company is paid, invite new companies, and see which old files would be deleted. What sends, charges or deletes by itself starts switched off in Settings.'
+    ] },
+  { release: 'p2027-01-02-inbox', date: '2027-01-02', summary: 'One inbox: every chat, text, email and form of a person in one conversation.',
+    items: [
+      'Inbox takes the place of Messages. Who waits longest comes first, and your answer goes out by chat, text or email from the same page.',
+      'Sales and Dispatch: open a job or a lead and press Open the conversation. A job also lists every message and update of its client.',
+      'Sales: emails that made no lead are under Set aside on Leads, each with the reason. Press This is a customer to make one a lead.',
+      'Finance: read what a client with a job wrote to us. The others answer.',
+      'Admin: a To do names the staff pages that were slow yesterday.',
+      'The app has the same inbox.'
+    ] },
+  { release: 'p2027-01-02-hottest-leads', date: '2027-01-02', summary: 'Leads show who to call now first.',
+    items: [
+      'Sales: Leads starts with the hottest lead, and says why under the name: contact is due, just came in, asked for a price. Pick Newest first to see them by time.',
+      'Live chat is for Sales, Dispatch and Admin. Finance no longer opens it.'
+    ] },
   { release: 'p2027-01-02-app-evidence', date: '2027-01-02', summary: 'You can add evidence photos from the app.',
     items: [
       'Dispatch and Finance: on a job in the app, add up to 8 photos to a fee or a damage claim from your camera roll or camera. They send while you go on, and save by themselves when they arrive. This comes with the next app update.'

@@ -1,3 +1,4 @@
+import { BOOK_ANYWAY } from '../../api/steps';
 import { View } from 'react-native';
 import { P } from '@almash/kit/native-app/ui';
 import { space } from '@almash/kit/native-app/theme';
@@ -19,7 +20,7 @@ function Visit({ x, done }: { x: Row; done: () => void }) {
       <ActForm key={crews.length} name="bookVisit" label={x.visit ? 'Move the visit' : 'Book a free visit'} kind="quiet" hidden={{ id: x.id }} freeTimes={{ issue_id: x.id }} onDone={done} fields={[
         { k: 'date', label: 'Day', type: 'date', need: 'the day' }, { k: 'start', label: 'From', type: 'time' }, { k: 'end', label: 'To', type: 'time' },
         { k: 'fleet_id', label: 'Crew', type: 'select', init: x.fleet_id ?? '', need: 'the crew', options: [['', 'Choose a crew'], ...crews.map((c) => [c.id, c.name] as const)] },
-        { k: 'force', label: 'Book anyway when the crew is busy', type: 'switch' }]} />
+        ...BOOK_ANYWAY]} />
     </>
   );
 }

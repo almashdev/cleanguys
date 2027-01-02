@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { AppState, KeyboardAvoidingView, Platform, View } from 'react-native';
 import { NavigationContainer, DefaultTheme, DarkTheme, createNavigationContainerRef, StackActions, type LinkingOptions } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
@@ -14,7 +14,8 @@ import { Button, H1, Note, P, Screen, Skeleton } from '@almash/kit/native-app/ui
 import { linkToken, type Meta } from './src/api';
 import { SessionCtx, type AppSession } from './src/app-session';
 import { brand } from './src/brand';
-import { api, clearAll, clearRole, getFunctions, getRoles, saveCrew, saveFunctions, unlock, type Role } from './src/session';
+import { api, clearAll, clearRole, getFunctions, getRoles, lookNow, onLook, saveCrew, saveFunctions, stopLook, unlock, type Role } from './src/session';
+import { LookBanner } from './src/look-banner';
 import { refreshAlerts } from './src/push';
 import { glance } from './src/glance';
 import { QUICK } from './src/quick';
@@ -103,8 +104,11 @@ function Root() {
   const { c } = useTheme();
   const [state, setState] = useState<'loading' | 'locked' | 'in' | 'update'>('loading');
   const [roles, setRoles] = useState<Role[]>([]); const [fns, setFns] = useState<string[]>([]); const [meta, setMeta] = useState<Meta | null>(null); const [note, setNote] = useState<string | null>(null);
+  // an Admin looks at somebody's account: the app shows that person's portal until the look ends
+  const look = useSyncExternalStore(onLook, lookNow); useEffect(() => { goHome(); }, [look]);
   const open = useRef(false); // unlocked since the app came to the front
   const check = useCallback(async () => {
+    if (lookNow()) return; // this phone's own sign-ins are asked again after the look
     // the app opens at once on what the phone holds; the server is asked meanwhile, so no signal never means a blank screen
     api.meta().then((m) => { if (m.ok) setMeta(m.data); else if (m.code === 'update_app') setState('update'); }).catch(() => {});
     const held = await getRoles();
@@ -155,21 +159,22 @@ function Root() {
     });
     return () => s.remove();
   }, [state, roles.length]);
-  const session = useMemo<AppSession>(() => ({
+  const session = useMemo<AppSession>(() => look ? { roles: [look.role], fns: [], meta, refresh: check, signOut: stopLook } : ({
     roles, fns, meta, refresh: check,
     signOut: async (r) => {
       if (r === 'client') await api.signOut(); else if (r === 'crew') await api.crewSignOut();
       if (r === 'staff') { forgetMe(); await saveFunctions([]); }
       await clearRole(r); await check();
     }
-  }), [roles, fns, meta, check]);
+  }), [roles, fns, meta, check, look]);
   if (state === 'loading') return <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }}><Screen><Skeleton lines={4} /></Screen></SafeAreaView>;
   if (state === 'update') return <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }}><Screen><H1>Update CleanGuys</H1><P>This version is too old to work with the site. The new one takes a minute.</P><Button title="Open the store" onPress={() => Linking.openURL(STORE)} /></Screen></SafeAreaView>;
   if (state === 'locked') return <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }}><Screen><H1>CleanGuys is locked</H1><Button title="Unlock" onPress={check} /><Button kind="quiet" title="Sign out" onPress={async () => { await clearAll(); forgetMe(); check(); }} /></Screen></SafeAreaView>;
   return (
     <SessionCtx.Provider value={session}>
       {note ? <SafeAreaView edges={['top', 'left', 'right']} style={{ backgroundColor: c.card, padding: 16, gap: 8 }}><Note kind="bad">{note}</Note><Button kind="quiet" title="Close" onPress={() => setNote(null)} /></SafeAreaView> : null}
-      <Main roles={roles} fns={fns} phone={meta?.phone || null} />
+      {look ? <LookBanner look={look} /> : null}
+      <Main roles={session.roles} fns={session.fns} phone={meta?.phone || null} />
     </SessionCtx.Provider>
   );
 }

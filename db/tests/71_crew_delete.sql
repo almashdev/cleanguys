@@ -15,6 +15,7 @@ create temp table d (tag text primary key, id uuid);
 insert into d values ('gone', pg_temp.crew('gone')), ('busy', pg_temp.crew('busy')), ('owed', pg_temp.crew('owed'));
 insert into app.push_device (token, kind, fleet_id, platform) values (repeat('t', 40), 'crew', (select id from d where tag = 'gone'), 'ios');
 insert into app.sub_document (fleet_id, kind, file_key, expires_on) values ((select id from d where tag = 'gone'), 'wsib', 'sub-docs/2027/01/a.pdf', current_date + 90);
+insert into app.meeting_link (fleet_id) values ((select id from d where tag = 'gone'));
 create temp table j as select pg_temp.booked('del.client@example.test', 5) as id;
 update public.cleanguys_jobs set fleet_id = (select id from d where tag = 'busy'), status = 'scheduled' where id = (select id from j);
 
@@ -31,6 +32,14 @@ select test.eq('the company is erased', (select name || ':' || status || ':' || 
 select test.eq('its address is gone', (select count(*) from public.cleanguys_fleets where owner_email = 'gone@example.test'), 0::bigint);
 select test.eq('alerts, documents and sessions are gone', (select count(*) from app.push_device where fleet_id = (select id from d where tag = 'gone'))
   + (select count(*) from app.sub_document where fleet_id = (select id from d where tag = 'gone')) + (select count(*) from app.sub_session where fleet_id = (select id from d where tag = 'gone')), 0::bigint);
+select test.eq('its booking link is gone', (select count(*) from app.meeting_link where fleet_id = (select id from d where tag = 'gone')), 0::bigint);
 select test.eq('it is in the audit log', (select count(*) from app.audit_log where action = 'sub.delete'), 1::bigint);
 select test.throws('the session no longer works', $$select pg_temp.del('gone')$$, 'Sign in again');
 select test.lives('the same address can apply again', $$select public.server('sub_apply', '{"company":"Crew gone","contact":"Pat","email":"gone@example.test","phone":"4165550150","services":["gutter-cleaning"],"areas":["ajax"]}')$$);
+-- the privacy words about the app are a draft: the site keeps showing the approved text until an Admin approves them
+select test.eq('the new privacy version waits for an Admin', (select bool_and(approved_at is null) from app.legal_text where slug = 'privacy' and body_md like '%## Crew companies%'), true);
+create temp table v1 as select approved_at from app.legal_text where slug = 'privacy' and version = 1;
+update app.legal_text set approved_at = now() where slug = 'privacy' and version = 1;
+select test.eq('the site shows the approved text, not the draft', (select public.server('legal_current', '{"slug":"privacy"}') ->> 'body_md' like '%## Crew companies%'), false);
+-- put back: other tests read which privacy text is shown
+update app.legal_text set approved_at = (select approved_at from v1) where slug = 'privacy' and version = 1;

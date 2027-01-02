@@ -140,6 +140,12 @@ test('a client changes their details, and deletes the account once nothing is bo
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(page.getByText('Saved.')).toBeVisible();
   expect(sql(`select name from public.cleanguys_customers where email = '${s.client}'`)).toBe('Sam Renamed');
+  const visit = page.getByRole('group', { name: 'Your visit' });
+  await visit.getByLabel('Email').selectOption('off');
+  await page.getByRole('button', { name: 'Save my choices' }).click();
+  await expect(page.getByText('Saved. It counts from now on.')).toBeVisible();
+  await expect(visit.getByLabel('Email')).toHaveValue('off');
+  expect(sql(`select email from app.notice_choice where who = 'client:${s.client}' and kind = 'visits'`)).toBe('off');
   const del = page.getByLabel('Type DELETE to confirm');
   await del.fill('DELETE');
   await page.getByRole('button', { name: 'Delete my account' }).click();
@@ -252,8 +258,14 @@ test('the Admin pages: every page opens, and a job, an invoice, a crew, an appli
   await page.getByLabel('Write to the crew').fill('Park on the street');
   await page.getByRole('button', { name: 'Send', exact: true }).click();
   await expect(page.getByTestId('desk-messages')).toContainText('Park on the street');
-  await page.locator('#main select[name=status]').selectOption('completed');
-  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  // the crew's steps are put right on the job, with a reason (0272)
+  await page.goto(`/staff/jobs/${s.job('D')}`);
+  await page.getByText('Put a step right', { exact: true }).click();
+  await page.getByLabel('What to change').selectOption('completed');
+  await page.locator('#steps').getByLabel('Why').fill('The crew forgot to press it');
+  await page.getByRole('button', { name: 'Save the step' }).click();
+  await expect(page.getByText('The job is done now. Nobody was told.')).toBeVisible();
+  await opens(page, `/admin/jobs/${s.job('D')}`, `Job ${s.t}-D`);
   await page.getByRole('button', { name: 'Make the invoice' }).click();
   await expect(page.getByText(/^Open invoice/)).toBeVisible();
 

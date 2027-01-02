@@ -8,6 +8,26 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* the staff portal's Today head and rows (kit ui/today.css, almash REQ-159) in our colours */
+:root {
+  --today-bg: #052626;
+  --today-accent: #22b8b8;
+  --today-accent-ink: #042222;
+  --today-tile: #ffffff;
+  --today-tile-ink: #0f172a;
+  --today-note: #475569;
+  --today-mark: #0f766e;
+  --today-danger: #b91c1c;
+  --today-radius: 0.5rem;
+}
+/* eight figures: two rows of four on a wide screen. A figure a role may not open is a plain box and does not lift */
+@media (min-width: 48rem) { .today-hero .today-hero__tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.today-hero div.today-tile:hover { transform: none; box-shadow: none; }
+/* a row's link is a full finger's height; the same margin takes the room back, so no gap opens under its words (the 48 px rule below) */
+.today-rows a.today-row__open { min-height: 44px; padding-block: 10px; margin-block: -10px; }
+/* the way back above a record: a full finger's height */
+.crumbs a { display: inline-flex; min-height: 44px; align-items: center; }
+
 :root {
   /* CleanGuys Brand Colors */
   /* Primary: Teal #009B9B from logo */
@@ -326,8 +346,10 @@ dialog, [role="dialog"], [data-slot="dialog-content"], [data-slot="sheet-content
   table.quote-lines td[data-th]::before { content: attr(data-th); font-weight: 600; color: #334155; }
   table.quote-lines td :is(input, select) { width: 100%; margin-top: 0; }
 }
-/* what is chosen has one colour in every portal: the tabs of the live chat, Lens and the live map take the brand's */
-.akch, .akch-launch, .akch-nudge, .akch-tabs { --brand: var(--primary); --on-brand: var(--primary-foreground); }
+/* what is chosen has one colour in every portal: the tabs of the live chat and the inbox, Lens and the live map take the brand's */
+.akch, .akch-launch, .akch-nudge, .akch-tabs, .aki, .aki-history { --brand: var(--primary); --on-brand: var(--primary-foreground); }
+/* the kit's quiet words: --muted is a surface here */
+.aki, .aki-history { --muted: var(--muted-foreground); --soft: oklch(0.96 0.012 193); }
 .lm { --lm-accent: var(--primary); --lm-accent-ink: var(--primary-foreground); }
 .lens-seg.lens-seg { border-radius: 1.25rem; }
 button.lens-seg__b.is-on, button.lens-btn--main { background: var(--primary); border-color: var(--primary); color: var(--primary-foreground); box-shadow: none; }
@@ -448,3 +470,6 @@ html:root { --bm-ledge: oklch(0.36 0.09 193 / 0.85); --bm-glow: rgb(255 255 255 
 :root { --stp-accent: #0f766e; --stp-on: #ffffff; --stp-text: #0f172a; --stp-card: #ffffff; --stp-line: #e2e8f0; --stp-muted: #475569; --stp-radius: 12px; --stp-radius-in: 6px; }
 /* Guide me (kit guide-me) in our own colours */
 :root { --gm-accent: var(--primary); --gm-on-accent: var(--primary-foreground); }
+/* the history stands in the narrow column of a job: the time above the words */
+.aki-history { font-size: 0.9rem; }
+.aki-history li { grid-template-columns: minmax(0, 1fr); gap: 0.15rem; }
