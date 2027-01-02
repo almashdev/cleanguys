@@ -7,6 +7,7 @@
   "document_withdrawn": {"roles": ["account"], "channels": ["email"], "surfaces": [], "opens": null, "why": "the link is private, so it goes by email only and opens in the browser"},
   "staff_document_signed": {"roles": ["staff"], "channels": ["email"], "surfaces": [], "opens": "/staff/documents", "why": "email only: the desk gets a To-do as well"},
   "account_sign_in_link": {"roles": ["account"], "channels": ["email"], "surfaces": [], "opens": null, "why": "account: email only"},
+  "account_merged": {"roles": ["account"], "channels": ["email"], "surfaces": [], "opens": null, "why": "account: email only"},
   "account_security_notice": {"roles": ["account"], "channels": ["email"], "surfaces": [], "opens": null, "why": "account: email only"},
   "client_account_created": {"roles": ["client"], "channels": ["email", "push"], "surfaces": ["alert"], "opens": "/account"},
   "client_continue_request": {"roles": ["client"], "channels": ["email"], "surfaces": [], "opens": null, "why": "a request that was never sent: there is no account to open yet"},
