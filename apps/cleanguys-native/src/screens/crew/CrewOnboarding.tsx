@@ -49,7 +49,7 @@ function Proof({ kind, company, done }: { kind: 'insurance' | 'wsib'; company: s
   const file = uploads.group(group)[0];
   // a paper about the person: one file, never kept on the phone after it is sent
   const o = { group, sender: 'crewFile', args: { role: 'crew', kind }, keep: false, max: 1, maxMb: 15 };
-  const pick = async (from: 'photo' | 'file') => setMsg(from === 'photo' ? await uploads.pick('camera', o) : await chooseFile(o));
+  const pick = async (from: 'camera' | 'library' | 'file') => setMsg(from === 'file' ? await chooseFile(o) : await uploads.pick(from, o));
   const miss = [...(isDay(exp) ? [] : ['the day it expires']), ...(file ? [] : ['the file'])];
   const send = () => {
     if (uploads.unsent(group)) { setMsg(uploads.finishWhenSent({ group, kind: 'document', args: { role: 'crew', kind, expires_on: exp }, label: docLabel(kind), href: '/subcontractor/onboarding', keep: false }) ? 'Saves by itself when the file arrives. You can carry on.' : uploads.words.signIn); return; }
@@ -59,7 +59,7 @@ function Proof({ kind, company, done }: { kind: 'insurance' | 'wsib'; company: s
     <Card><H2>{kind === 'wsib' ? 'Upload the WSIB proof' : 'Upload the insurance proof'}</H2>
       {file ? <><P quiet>{file.state === 'refused' ? file.error ?? '' : file.state === 'done' ? 'The file is sent. Press Upload to save it.' : 'Your file is on its way.'}</P>
         {file.state === 'refused' ? <Button kind="quiet" title="Retry" onPress={() => uploads.retry(file.id)} /> : null}<Button kind="quiet" title="Take it off" onPress={() => uploads.remove(file.id)} /></>
-        : <><Button kind="quiet" title="Take a photo" onPress={() => pick('photo')} /><Button kind="quiet" title="Choose a PDF or photo" onPress={() => pick('file')} /></>}
+        : <><Button kind="quiet" title="Take a photo" onPress={() => pick('camera')} /><Button kind="quiet" title="Choose from your photos" onPress={() => pick('library')} /><Button kind="quiet" title="Choose a PDF or file" onPress={() => pick('file')} /></>}
       {msg ? <P>{msg}</P> : null}
       <DateField label="Expires on" value={exp} onChange={setExp} min={torontoToday()} far />
       <Missing list={miss} />
