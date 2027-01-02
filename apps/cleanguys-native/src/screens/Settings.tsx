@@ -14,7 +14,7 @@ import { LinkRow, Lined } from '../ui/rows';
 import { Title } from '../ui/title';
 
 const WHO: Record<Role, { name: string; screen: string; link: string }> = {
-  client: { name: 'Client account', screen: 'AccountSettings', link: 'Your details and delete account' }, crew: { name: 'Crew company', screen: 'CrewSettings', link: 'Company details and payouts' },
+  client: { name: 'Client account', screen: 'AccountSettings', link: 'Your details and delete account' }, crew: { name: 'Crew company', screen: 'CrewSettings', link: 'Company details, payouts and delete account' },
   staff: { name: 'Staff', screen: 'StaffSettings', link: 'Your sign-in' }, fleet: { name: 'Fleet', screen: 'FleetAccount', link: 'Fleet account' }, investor: { name: 'Investor portal', screen: 'InvestorSettings', link: 'Your access' }
 };
 

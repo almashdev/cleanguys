@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { AppState, KeyboardAvoidingView, Platform, View } from 'react-native';
-import { NavigationContainer, DefaultTheme, DarkTheme, createNavigationContainerRef, type LinkingOptions } from '@react-navigation/native';
+import { NavigationContainer, DefaultTheme, DarkTheme, createNavigationContainerRef, StackActions, type LinkingOptions } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { SafeAreaProvider, SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
@@ -25,7 +25,9 @@ import { keepSentBy, visitorId } from './src/local';
 import { allLinks, allScreens } from './src/slices';
 import { signIns } from './src/screens/AccountTab';
 import { forgetMe } from './src/screens/staff/parts';
-import { Shell } from './src/shell';
+import { Shell, tabsOf } from './src/shell';
+import { jumpToTab, setTabPaths } from './src/tab-jump';
+import { viewsFor } from './src/menu';
 import { useTopButtons } from './src/top-bar';
 import { BAR, appPath } from './src/bar-map';
 import { pathFor } from './src/guide-core';
@@ -46,15 +48,17 @@ const nav = createNavigationContainerRef<Stack>();
 const linking: LinkingOptions<Stack> = {
   prefixes: [SITE, 'cleanguys://', Linking.createURL('/')],
   getStateFromPath: (path) => {
+    if (jumpToTab(`/${path.replace(/^\//, '')}`)) return { routes: [{ name: 'Home' }] };
     const m = matchLink(path, allLinks);
     return m && allScreens[m.screen] ? { routes: [{ name: 'Home' }, { name: 'Page', params: m }] } : { routes: [{ name: 'Home' }] };
   }
 };
 
-const openPath = (path: string) => { const m = matchLink(path, allLinks); if (m && allScreens[m.screen] && nav.isReady()) nav.navigate('Page', m); };
 const taps = { initial: () => getInitialNotification(getMessaging()), opened: (l: (m: { data?: Record<string, unknown> }) => void) => onNotificationOpenedApp(getMessaging(), l) };
 
-const goBack = () => nav.goBack(); const canGoBack = () => nav.isReady() && nav.canGoBack(); const goHome = () => { if (nav.isReady()) nav.navigate('Home'); };
+const goBack = () => nav.goBack(); const canGoBack = () => nav.isReady() && nav.canGoBack(); // popTo: in this navigator `navigate` would put a second Home on top
+const goHome = () => { if (nav.isReady()) nav.dispatch(StackActions.popTo('Home')); };
+const openPath = (path: string) => { if (jumpToTab(path)) { goHome(); return; } const m = matchLink(path, allLinks); if (m && allScreens[m.screen] && nav.isReady()) nav.navigate('Page', m); };
 const goTo = (screen: string) => { if (nav.isReady()) nav.navigate('Page', { screen, params: {} }); };
 /** The site's page an opened screen stands for, for its buttons in the bar. */
 const barPath = (p: Stack['Page']) => pathFor({ name: 'Page', params: p }, allLinks, null) || appPath(p.screen);
@@ -69,6 +73,8 @@ function Sides({ children }: { children: ReactNode }) {
 function Main({ roles, fns, phone }: { roles: Role[]; fns: string[]; /** The company's line, as the site says it. */ phone: string | null }) {
   const { c, dark } = useTheme(); const [ready, setReady] = useState(false);
   const base = dark ? DarkTheme : DefaultTheme;
+  // set while drawing, so a link that started the app already finds the tabs
+  useMemo(() => setTabPaths(viewsFor(roles).flatMap((v) => tabsOf(v, fns).map((t) => t.path))), [roles, fns]);
   // a tapped alert and a pick from the icon's menu open their page once the navigation is ready, also when they started the app
   useQuickActions(QuickActions, QUICK, [...roles, ...fns], openPath, ready);
   useAlertTaps(Notifications, taps, openPath, ready);

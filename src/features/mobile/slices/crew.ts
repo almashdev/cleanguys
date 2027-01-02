@@ -12,7 +12,7 @@ import { paymentsReady } from '@/integrations/payments';
 import { env } from '@/lib/env';
 import { dollars } from '@/lib/money';
 import { learn } from '@/features/learn/server';
-import { storeFile, type SubHome } from '@/server/sub';
+import { deleteCompany, storeFile, type SubHome } from '@/server/sub';
 import { uploadKey } from '@almash/kit/uploads/server';
 import { once, ownerOf, receive, uploadCompany, uploadedKeys } from '@/server/uploads';
 import { done, fail, received, type MobileCtx, type MobileModule } from '../respond';
@@ -36,6 +36,7 @@ export const routes: readonly MobileRoute[] = [
   r('POST', '/crew/notices/read', 30, 'Mark all notices read'),
   r('GET', '/crew/notice-choices', 60, 'What we send you: each kind by email, text and phone alert'),
   r('POST', '/crew/notice-choices', 20, 'Save what we send you'),
+  r('POST', '/crew/delete', 3, 'Delete the company account'),
   r('GET', '/crew/jobs-page', 120, 'Jobs: open and done with the words'),
   r('GET', '/crew/job-page/:id', 120, 'One job or offer with the words'),
   r('POST', '/crew/jobs/:id/checklist', 60, 'Save the ticked checklist lines'),
@@ -134,6 +135,10 @@ async function handle(ctx: MobileCtx): Promise<Response> {
       return ok(COPY.account.bankDone);
     }
     case 'POST /crew/agreement': return done(await startAgreement(call));
+    case 'POST /crew/delete': {
+      await deleteCompany(session, String((ctx.body as { confirm?: unknown } | null)?.confirm ?? '').slice(0, 20));
+      return ok('Your company account is deleted.');
+    }
     case 'POST /crew/notices/read': { await call('sub_notices_read', {}); return ok('All read.'); }
     case 'GET /crew/notice-choices': return done({ choices: await call('crew_notices'), copy: CREW_NOTICE_COPY });
     case 'POST /crew/notice-choices': return done({ choices: (await call<{ choices: unknown }>('crew_notices_save', { choices: choicesFromBody(ctx.body) })).choices, copy: CREW_NOTICE_COPY });

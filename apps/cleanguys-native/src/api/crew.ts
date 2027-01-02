@@ -73,6 +73,7 @@ export function createCrewApi(call: Call) {
     notices: () => get<NoticePage>('/crew/notice-choices'),
     saveNotices: (choices: NoticeSave[]) => post<NoticePage>('/crew/notice-choices', { choices }),
     readNotices: () => post('/crew/notices/read'),
+    deleteAccount: (confirm: string) => post('/crew/delete', { confirm }),
     jobs: () => get<JobsPage>('/crew/jobs-page'),
     job: (id: string) => get<JobPage>(`/crew/job-page/${seg(id)}`),
     status: (id: string, status: 'en_route' | 'in_progress' | 'completed', key?: string) => post(`/crew/jobs/${seg(id)}/status`, { status }, key),

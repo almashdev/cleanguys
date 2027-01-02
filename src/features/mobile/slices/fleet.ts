@@ -10,6 +10,7 @@ import { dollarsToCents, earningTotals, FLEET_COPY, FLEET_JOB_FILTERS, FLEET_STA
 import { choicesFromBody, CREW_NOTICE_COPY } from '@/features/notices/choices';
 import { uploadKey } from '@almash/kit/uploads/server';
 import { once, ownerOf, receive, uploadCompany } from '@/server/uploads';
+import { deleteCompany } from '@/server/sub';
 import { done, fail, received, type MobileCtx, type MobileModule } from '../respond';
 import { readPush, type MobileRoute } from '../contract';
 import { LEGAL_LINE, codeEmail, codeHash, newCode, newSessionToken, normCode, sessionToken, sha256Hex } from './partner-code';
@@ -36,6 +37,7 @@ export const routes: readonly MobileRoute[] = [
   R('POST', '/fleet/account', 'module', 20, 'Save the company profile and logo'),
   R('GET', '/fleet/notices', 'module', 60, 'What we send you: each kind by email, text and phone alert'),
   R('POST', '/fleet/notices', 'module', 20, 'Save what we send you'),
+  R('POST', '/fleet/delete', 'module', 3, 'Delete the company account'),
   R('POST', '/fleet/push', 'module', 20, 'Fleet: turn phone alerts on for this phone'),
   R('POST', '/fleet/push/remove', 'module', 20, 'Fleet: turn phone alerts off for this phone'),
   R('POST', '/fleet/push/test', 'module', 6, 'Fleet: send a test alert')
@@ -100,6 +102,7 @@ async function handle(ctx: MobileCtx): Promise<Response> {
     // every call is also limited per session, so one phone cannot flood a company's jobs
     if (!(await rateHit(`m:fleet:${route.path}`, await rateKeyOf(session), route.perMinute, '1 minute'))) return fail('Too many tries. Wait a minute and try again.', 'rate', 429);
     switch (key) {
+      case 'POST /fleet/delete': await deleteCompany(session, str(obj(body).confirm, 20)); return done({});
       case 'POST /fleet/sign-out': await server('sub_logout', { session }); return done({});
       case 'GET /fleet/home': {
         const h = await db<{ fleet: { id: string; name: string; plan: string }; earnings: { this_month: number; last_month: number }; today: Record<string, unknown>[]; upcoming: Record<string, unknown>[] }>('home', session);

@@ -21,7 +21,7 @@ export function FleetJob({ params }: ScreenProps) {
   const id = params.id ?? ''; const { copy } = useFleetCopy();
   const { data: j, setData, err, code, loading, reload } = useLoad(() => fleet.job(id), [id]);
   const [busy, setBusy] = useState(false); const [note, setNote] = useState<{ kind: 'ok' | 'bad' | 'warn'; text: string } | null>(null);
-  const [text, setText] = useState('');
+  const [text, setText] = useState(''); const [unsent, setUnsent] = useState<string | null>(null);
   useArrived(id, reload);
   // the photo a step needs may still be on its way: the step can be pressed, and waits for it
   const coming = uploads.group(`job:${id}:${j?.next?.next === 'completed' ? 'after' : 'before'}`).some((x) => x.state !== 'refused');
@@ -40,8 +40,9 @@ export function FleetJob({ params }: ScreenProps) {
   }
   async function send() {
     if (!text.trim()) return;
+    setUnsent(null);
     const r = await fleet.message(id, text.trim());
-    if (r.ok) { success(); setText(''); patch((x) => ({ ...x, messages: [...x.messages, r.data] })); } else setNote({ kind: 'bad', text: r.error });
+    if (r.ok) { success(); setText(''); patch((x) => ({ ...x, messages: [...x.messages, r.data] })); } else setUnsent(r.error);
   }
   return (
     <>
@@ -103,6 +104,7 @@ export function FleetJob({ params }: ScreenProps) {
               {j.messages.length === 0 ? <Empty title={copy?.copy.noMessages ?? 'No messages'} /> : j.messages.map((m, i) => <Reveal key={m.id} i={i}><Card><P quiet>{words(m.sender_type)}</P><P>{m.message}</P></Card></Reveal>)}
               <Field label="Message" value={text} onChangeText={setText} placeholder={copy?.copy.messagePlaceholder ?? 'Message admin...'} multiline maxLength={2000} />
               <Button title="Send" onPress={send} disabled={!text.trim()} />
+              {unsent ? <Note kind="bad">{unsent}</Note> : null}
             </Card>
           </>
         ) : null}

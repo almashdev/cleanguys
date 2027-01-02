@@ -71,10 +71,11 @@ export async function hands({ kind, id, demo, out, people, photo, sim, duo, open
     const { data: held = {} } = await (await fetch(`${SITE}/client/sign/${r.sign_token}`)).json(); console.log(`signature: the site says ${held.status}`);
     if (held.status !== 'signed') throw new Error(`the site holds the agreement as "${held.status}"`);
   });
+  let allowed = false; // the app asks once before chat words reach an AI (kit AiAsk) and keeps the answer on the phone
   for (const tone of ['light', 'dark']) {
     await dress(tone);
     await step(`form ${tone}`, async () => { await become('client'); await open('account/request'); finger(['type', 'Notes (optional)', 'The gate is on the left side', `form-${tone}`]); });
-    await step(`chat ${tone}`, async () => { await become('client'); await open('account/settings'); finger(['tap', 'Chat'], ['wait', 2], ['type', 'Your message', 'Do you clean gutters in winter', `chat-${tone}`], ['tap', 'Send'], ['wait', 4], ['shot', `chat-${tone}-answer`]); });
+    await step(`chat ${tone}`, async () => { await become('client'); await open('account/settings'); finger(['tap', 'Chat'], ['wait', 2], ['type', 'Your message', 'Do you clean gutters in winter', `chat-${tone}`], ['tap', 'Send'], ...(allowed ? [] : [['wait', 2], ['press', 'Allow and send']]), ['wait', 4], ['shot', `chat-${tone}-answer`]); allowed = true; });
     let was = null; for (const [who, page] of LISTS) await step(`${page} ${tone}`, async () => { if (who !== was) await become(who); was = who; await open(page); finger(['shot', `list-${tone}-${page.replace(/\W/g, '_')}`]); });
   }
   if (kind === 'duo') {

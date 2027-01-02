@@ -1,10 +1,10 @@
-CleanGuys looks after the outside of homes and businesses across Toronto and the GTA: window cleaning, gutter cleaning, pressure washing, driveway sealing, landscaping and snow removal.
+CleanGuys looks after the outside of homes and businesses across Toronto and the GTA: window cleaning, gutter (eavestrough) cleaning, pressure washing, driveway sealing, landscaping, snow removal, junk removal and leaf and spring cleanup.
 
 For clients
-- Ask for a free quote. No account needed.
+- Ask for a free quote. No account needed. Add photos of the work if you like.
 - Read your quote line by line, pick a day and sign the agreement on your phone.
 - See your next visit and each step of the job, with before and after photos.
-- Pay your invoice, tip your crew and rate the work.
+- See your invoice, pay it by Interac e-Transfer or by card on our website, tip your crew and rate the work.
 - Ask to move a date, add hours or cancel, with the cost shown first.
 - See your rewards and every past job, invoice and quote.
 
@@ -19,5 +19,6 @@ For everyone
 - Alerts for quotes, jobs and invoices, only if you turn them on.
 - Unlock with your face or fingerprint.
 - Light and dark, and it follows your phone's text size.
+- A home screen widget shows your next job.
 
 You can delete your client account in the app: Settings, then Your details and delete account.
