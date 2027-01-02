@@ -13,7 +13,7 @@ end $$;
 select pg_temp.patch_fn('app.refund_event(jsonb)'::regprocedure, $o$'/staff/payments'$o$, $n$'/staff/payments?on=' || v_id$n$);
 select pg_temp.patch_fn('app.payment_notice()'::regprocedure, $o$'/staff/payments'$o$, $n$'/staff/payments?on=' || new.id$n$);
 select pg_temp.patch_fn('app.refund_ask(jsonb)'::regprocedure, $o$'/staff/approvals'$o$, $n$'/staff/approvals?on=' || a.id$n$);
-select pg_temp.patch_fn('app.job_cancel_do(cleanguys_jobs,text,text,integer)'::regprocedure, $o$'/staff/approvals'$o$, $n$'/staff/approvals?on=' || (select a.id from app.refund_ask a where a.job_id = j.id and a.status = 'waiting' order by a.created_at desc limit 1)$n$);
+select pg_temp.patch_fn('app.job_cancel_do(cleanguys_jobs,text,text,integer)'::regprocedure, $o$'/staff/approvals'$o$, $n$'/staff/approvals' || coalesce('?on=' || (select a.id from app.refund_ask a where a.job_id = j.id and a.status = 'waiting' order by a.created_at desc limit 1), '')$n$);
 select pg_temp.patch_fn('app.wl_site_save(jsonb)'::regprocedure, $o$'/admin/sites'$o$, $n$'/admin/sites?on=' || f.id$n$);
 select pg_temp.patch_fn('app.series_set(uuid,text,text,text)'::regprocedure, $o$'/staff/schedule',
       json$o$, $n$'/staff/schedule?on=' || s.id,
@@ -37,12 +37,12 @@ select pg_temp.patch_fn('app.client_problem_add(jsonb)'::regprocedure, $o$'/staf
     jsonb_$o$, $n$'/staff/incidents?on=' || i.id,
     jsonb_$n$);
 select pg_temp.patch_fn('app.refund_todo(app.refund_ask,text,text)'::regprocedure, $o$'/staff/approvals'$o$, $n$'/staff/approvals?on=' || a.id$n$);
-select pg_temp.patch_fn('app.job_credit_sync(uuid)'::regprocedure, $o$'/staff/approvals'$o$, $n$'/staff/approvals?on=' || (select x.id from app.refund_ask x where x.job_id = p_job and x.status = 'waiting' order by x.created_at desc limit 1)$n$);
+select pg_temp.patch_fn('app.job_credit_sync(uuid)'::regprocedure, $o$'/staff/approvals'$o$, $n$'/staff/approvals' || coalesce('?on=' || (select x.id from app.refund_ask x where x.job_id = p_job and x.status = 'waiting' order by x.created_at desc limit 1), '')$n$);
 select pg_temp.patch_fn('app.etransfer_sent(jsonb)'::regprocedure, $o$'/staff/payments'$o$, $n$'/staff/payments?on=' || r.reference$n$);
 select pg_temp.patch_fn('app._bank_todo(text,text,text)'::regprocedure, $o$'/staff/payments'$o$, $n$'/staff/payments' || case when p_ref = 'unproven' then '' else '?on=' || p_ref end$n$);
 select pg_temp.patch_fn('app.deposit_quote_over()'::regprocedure, $o$'/staff/payments'$o$, $n$'/staff/payments' || coalesce('?on=' || (select y.id from app.payment y where y.reference = new.number order by y.created_at desc limit 1), '')$n$);
 select pg_temp.patch_fn('app.deposit_rest_chase()'::regprocedure, $o$'/staff/payments'$o$, $n$'/staff/payments?on=' || q.number$n$);
-select pg_temp.patch_fn('app.payment_fix(jsonb)'::regprocedure, $o$'/staff/payouts'$o$, $n$'/staff/payouts?on=' || (select x.id from app.sub_payout x where x.job_id = k.job_id)$n$);
+select pg_temp.patch_fn('app.payment_fix(jsonb)'::regprocedure, $o$'/staff/payouts'$o$, $n$'/staff/payouts' || coalesce('?on=' || (select x.id from app.sub_payout x where x.job_id = k.job_id limit 1), '')$n$);
 
 -- what is still open from before: the same rule, where the To do says which row it was made for
 update app.todo t set url = split_part(t.url, '#', 1) || case when t.url like '%?%' then '&' else '?' end || 'on=' || split_part(t.source, ':', 2) || coalesce('#' || nullif(split_part(t.url, '#', 2), ''), '')
