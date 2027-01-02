@@ -1,4 +1,4 @@
--- 0233: one heat rule, the hub reads what the person wrote, a waiting chat says the last three messages, live chat by role.
+-- 0234: one heat rule, the hub reads what the person wrote, a waiting chat says the last three messages, live chat by role.
 select test.suite('72 staff tools');
 insert into app.staff (id, email, name, role, owner, active) select test.id('staff:t72-' || r), 't72.' || r || '@example.test', 'T72 ' || r, r, false, true from unnest(array['admin', 'sales', 'dispatch', 'finance']) r;
 create function pg_temp.door(p_role text, p_call text, p_name text, p jsonb default '{}') returns jsonb language sql as $$ select public.door(test.id('staff:t72-' || p_role), 'aal2', p_call, p_name, p) $$;

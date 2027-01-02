@@ -15,8 +15,10 @@ import { ledgerCsv, ledgerTables, VIEWS } from '@/features/staff/ledger';
 import { declinedWords } from '@/features/client/labels';
 import { dollars } from '@/lib/money';
 import { rateHit, rateKeyOf } from '@/server/request';
+import { uploadKey } from '@almash/kit/uploads/server';
+import { once, ownerOf, receive, uploadedKeys } from '@/server/uploads';
 import { bearerToken, readSignIn, type MobileRoute } from '../contract';
-import { done, fail, type MobileCtx, type MobileModule } from '../respond';
+import { done, fail, received, type MobileCtx, type MobileModule } from '../respond';
 import { confirmStep, echo, typedCents } from './confirm';
 
 // Staff in the native app (REQ-094). Sign-in is the hub's, with its second step, never a password alone: the server
@@ -417,15 +419,34 @@ async function act(me: AppStaff, name: string, raw: unknown): Promise<Response> 
   return done({ message: words, ...(spec.returns === 'id' && typeof r?.id === 'string' ? { id: r.id } : {}) });
 }
 
+/** One evidence photo, sent by itself before the save: the same checks and the same store as the website's upload route. */
+async function evidencePhoto(me: AppStaff, req: Request, body: unknown): Promise<Response> {
+  const f = obj(body); const kind = str(f, 'kind'), id = v(f, 'id', 40);
+  if ((kind !== 'claim_id' && kind !== 'charge_id') || !UUID.test(id)) return fail('That fee was not found.', 'refused', 422);
+  // the door checks the role and the fee or claim and names its job before the photo is stored
+  const chk = await door<{ job_id?: unknown } | null>(me, 'staff_do', 'fee_evidence_attach', { [kind]: id, check_only: 'true' });
+  if (typeof chk?.job_id !== 'string' || !UUID.test(chk.job_id)) return fail('That job was not found.', 'refused', 422);
+  return received(await receive({ headers: req.headers, owner: ownerOf.staff(me.id), place: 'evidence', file: f.file, rule: 'photo', prefix: `evidence/${chk.job_id}`, about: id, perHour: 200 }));
+}
+
 /** Evidence for a fee or a damage claim: the door checks the role and the fee or claim and names its job before any photo
  *  is stored; the photos go under that job, then the same door call as the site's action records them. */
-async function evidence(me: AppStaff, raw: unknown): Promise<Response> {
+async function evidence(me: AppStaff, req: Request, raw: unknown): Promise<Response> {
   const p = obj(raw); const spec = ACTS.attachEvidence!;
   const target = str(p, 'claim_id') ? { claim_id: str(p, 'claim_id') } : { charge_id: str(p, 'charge_id') };
+  const save = (keys: string[]) => door(me, spec.call, spec.name as DoorNames[typeof spec.call], spec.params({ ...p, keys }));
+  // the photos went ahead by themselves; this names them. Sent twice it is one save
+  if (Array.isArray(p.uploads)) {
+    await once(uploadKey(req.headers), ownerOf.staff(me.id), 'evidence-save', async () => {
+      await save(await uploadedKeys(ownerOf.staff(me.id), 'evidence', Object.values(target)[0]!, p.uploads, 8));
+      return { ok: true };
+    });
+    return done({ message: 'Evidence saved.' });
+  }
   const chk = await door<{ job_id?: unknown } | null>(me, 'staff_do', 'fee_evidence_attach', { ...target, check_only: 'true' });
   const up = await evidenceKeys(p.photos, typeof chk?.job_id === 'string' ? chk.job_id : '');
   if (!up.ok) return fail(up.message, 'refused', 422);
-  await door(me, spec.call, spec.name as DoorNames[typeof spec.call], spec.params({ ...p, keys: up.keys }));
+  await save(up.keys);
   return done({ message: 'Evidence saved.' });
 }
 
@@ -462,6 +483,7 @@ const R = {
   read: r('POST', '/staff/read', 120, 'Staff: one of the staff pages\' door reads, by name'),
   act: r('POST', '/staff/act', 60, 'Staff: one of the staff pages\' actions, by name'),
   evidence: r('POST', '/staff/evidence', 20, 'Staff: photos and a note as evidence for a fee or a damage claim'),
+  evidencePhoto: { ...r('POST', '/staff/evidence-photo', 60, 'Staff: one evidence photo, sent in the background before the save'), form: true as const },
   call: r('POST', '/staff/call', 10, 'Staff: call a lead on the shared line'),
   file: r('POST', '/staff/file', 60, 'Staff: a private file (photo, evidence, document)')
 };
@@ -498,7 +520,8 @@ export const mobileModule: MobileModule = {
       return done(d);
     });
     if (route === R.act) return staffDoor(ctx, (me) => act(me, v(obj(body), 'name', 40), obj(body).params));
-    if (route === R.evidence) return staffDoor(ctx, (me) => evidence(me, obj(body).params));
+    if (route === R.evidence) return staffDoor(ctx, (me) => evidence(me, req, obj(body).params));
+    if (route === R.evidencePhoto) return staffDoor(ctx, (me) => evidencePhoto(me, req, body));
     if (route === R.call) return staffDoor(ctx, (me) => callLead(me, body));
     if (route === R.file) return staffDoor(ctx, () => file(body));
     return fail('Not found.', 'not_found', 404);

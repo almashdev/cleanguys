@@ -193,9 +193,10 @@ export function ConfirmSheet({ ask, busy, onConfirm, onCancel }: { ask: Confirm 
 
 /** A site action as a native form: the hidden values, the fields, the button and the answer. A form that went through
  *  is cleared and `onDone` reloads the page; a refusal keeps what was typed. */
-export function ActForm({ name, label, hidden = {}, fields = [], kind = 'primary', onDone, extra, guide, freeTimes }: {
+export function ActForm({ name, label, hidden = {}, fields = [], kind = 'primary', onDone, extra, guide, freeTimes, act = staff.act }: {
   name: string; label: string; guide?: string; hidden?: Record<string, string>; fields?: F[]; kind?: 'primary' | 'quiet'; onDone?: (d: Done) => void; extra?: () => Params;
   /** a schedule form: what names the job when a refusal asks for the nearest free times */ freeTimes?: Record<string, string>;
+  /** a form that waits for its photos sends them its own way */ act?: typeof staff.act;
 }) {
   const [values, setValues] = useState<Record<string, string | boolean>>(() => initOf(fields));
   useSavedFields(initOf(fields), setValues);
@@ -207,7 +208,7 @@ export function ActForm({ name, label, hidden = {}, fields = [], kind = 'primary
   async function send(params: Params) {
     if (busy) return;
     setBusy(true); setMsg(null); setFree([]);
-    const r = await staff.act(name, params);
+    const r = await act(name, params);
     setBusy(false);
     if (!r.ok) { setAsk(null); setMsg({ ok: false, text: r.error });
       if (freeTimes) { const f = await staff.read<typeof free>('job_free_times', { ...freeTimes, ...Object.fromEntries(['fleet_id', 'date', 'start', 'end'].map((k) => [k, String(params[k] ?? '')])) }); if (f.ok) setFree(f.data); }

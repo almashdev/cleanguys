@@ -23,3 +23,24 @@ select test.eq('no person was asked: no escalation', (select escalated_at from a
 insert into app.rate_limit_hits (key, window_start, window_length, hits) values ('heal-old', now() - interval '2 hours', interval '1 hour', 3), ('heal-live', now() - interval '2 hours', interval '1 day', 3);
 select app.heal_run_action('purge_expired', '{}', null::app.heal_incident, now());
 select test.eq('self-healing removes only limits whose window is over', (select string_agg(key, ',') from app.rate_limit_hits where key in ('heal-old', 'heal-live')), 'heal-live');
+-- REQ-158: a repair the circuit breaker switched off is on again after seven days, one an Admin switched off stays off,
+-- and a job's failures are counted for 24 hours (kit sql/tests/66_heal_back_on.sql).
+reset role;
+select id as hb_pb from app.heal_playbook where key = 'tick.rerun' \gset
+update app.heal_playbook set enabled = true, consecutive_failures = 4, disabled_at = null, disabled_reason = null where id = :'hb_pb';
+select app.heal_breaker(:'hb_pb', now() - interval '6 days');
+select app.job_heal();
+select test.eq('within seven days it stays off, with its To do', (select enabled::text from app.heal_playbook where id = :'hb_pb') || '/' || (select count(*) from app.todo where source = 'heal_breaker:' || :'hb_pb' and done_at is null), 'false/1');
+update app.heal_playbook set disabled_at = now() - interval '8 days' where id = :'hb_pb';
+select app.job_heal();
+select test.eq('after seven days it is on again and the To do is done', (select enabled::text from app.heal_playbook where id = :'hb_pb') || '/' || (select count(*) from app.todo where source = 'heal_breaker:' || :'hb_pb' and done_at is null), 'true/0');
+update app.heal_playbook set enabled = false, disabled_at = now() - interval '30 days', disabled_reason = 'Switched off by an Admin' where id = :'hb_pb';
+select app.job_heal();
+select test.eq('what an Admin switched off stays off', (select enabled from app.heal_playbook where id = :'hb_pb'), false);
+update app.heal_playbook set enabled = true, consecutive_failures = 0, disabled_at = null, disabled_reason = null where id = :'hb_pb';
+select app.heal_tick_report('[{"name": "job_hb_day", "ok": false}]', now() - interval '30 hours');
+select app.heal_tick_report('[{"name": "job_hb_day", "ok": false}]', now() - interval '1 hour');
+select app.heal_tick_report('[{"name": "job_hb_day", "ok": true}]', now());
+select test.eq('only the failures of the last 24 hours are counted', (select fails_24h from app.heal_tick_run where job = 'job_hb_day'), 1);
+delete from app.heal_tick_run where job = 'job_hb_day';
+delete from app.heal_tick_fail where job = 'job_hb_day';

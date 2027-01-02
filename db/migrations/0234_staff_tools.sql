@@ -1,4 +1,4 @@
--- 0233 The database part of the staff tools (almash REQ-046, REQ-141). One rule for how hot a lead is, read by the leads page, the app and
+-- 0234 The database part of the staff tools (almash REQ-046, REQ-141). One rule for how hot a lead is, read by the leads page, the app and
 -- the hub; the hub reads what the person wrote; a waiting chat says the last three messages; live chat is for Admin, Sales and Dispatch.
 -- Test: db/tests/72_staff_tools.sql.
 create or replace function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) returns void language plpgsql as $patch$
@@ -85,4 +85,4 @@ end $$;
 select pg_temp.patch_fn('app.chat_staff_ok(uuid)'::regprocedure, $o$s.suspended_at is null)$o$, $n$s.suspended_at is null and (s.owner or s.role in ('admin', 'sales', 'dispatch')))$n$);
 select pg_temp.patch_fn('app.chat_alert(uuid,bigint)'::regprocedure, $o$where s.active and s.suspended_at is null and not$o$, $n$where app.chat_staff_ok(s.id) and not$n$);
 
-update app.schema_marker set version = 233, applied_at = now();
+update app.schema_marker set version = 234, applied_at = now();
