@@ -97,6 +97,16 @@ An active subcontractor can turn on its own booking site, in its name, logo and 
 
 **Reply channels** lists each way customers write to us (now the live chat). For each one it shows when the last message came in, when the last reply went out, who answered this week (code, the assistant or a person) and how many messages waited past the window. A message with no reply in 10 minutes also opens a To do for Admins. After an hour the visitor gets one short message and every Admin an alert; change the time in **Settings**, under leads. Answer the visitor, and the row is good again. Emails and forms wait in **Inbox**.
 
+## Files kept {#files-kept}
+> blurb: How long photos and documents stay, and what would be deleted.
+
+1. Open **Files kept**. **Keep times** has one line per kind: job photos, photos of problems and claims, photos of quote requests, old insurance and WSIB proof, and files of supplier prices. Write the months and press **Save**. 0 keeps them for ever.
+2. **Would be deleted** lists the files past their time. **Past their time, but kept** lists the ones that stay and why: a legal hold, a job that is not finished, a dispute, a claim, an open problem, a refund or money still to be paid.
+3. Deleting is off. Nothing goes until you look at the list and press **Delete these files, and later ones on time**. Deleted files cannot be brought back.
+4. A new keep time turns deleting off again, so you see the new list first.
+5. **Legal holds** lists the jobs staff put on hold. Write why and press **End the hold** when it is over.
+6. Signed agreements, invoices, receipts, company documents and the books are never deleted here.
+
 ## Agents {#agents}
 > blurb: Switch the agent of each role on or off, and read every step it took.
 

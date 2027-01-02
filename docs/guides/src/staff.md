@@ -164,17 +164,35 @@ A client can ask for a closed quote again with one tap. You get a To-do: reopen 
 10. A client can report a problem while the crew is at work. The alert and the To do start with **Right now** and **Call the client now**. The crew is told that something is wrong, not the client's words: you call both.
 
 ## The schedule (Dispatch) {#schedule}
-> blurb: The week board, who is free, clashes, repeat visits.
+> blurb: The week board, who is available, clashes, repeat visits.
 
 1. Open **Schedule**. The week shows days across and companies down, with hours, time off and jobs; on a phone it lists each day. **Week before** and **Week after** move the board. **To schedule** lists the booked jobs with no company or date.
-2. On a job, **Who is free** lists the companies that do the service in the area: free, or why not (time off, outside hours, a full day, busy with another job plus travel time) with the next free slot.
-3. **Schedule the job** refuses a company that is not free and offers the nearest free times and other free companies under **Free instead**. A tap fills the form; press the button to save it. Tick **Book anyway** only when the company agreed; the clash shows in red on the job and the board, and Dispatch get an urgent alert. A company's own time off on a booked day alerts you the same way.
-4. First-come offers go only to companies free that day, and a company cannot accept a job its calendar has no room for.
-5. **Repeat this job** every few weeks, with a last date if there is one. Each visit is made two weeks ahead with the same company when it is free, else a To-do for you. **Pause**, **Resume** or **End the repeat** on the job or the board.
+2. On a job, **Who is available** lists the companies that do the service in the area: available, or why not (time off, outside hours, a full day, busy with another job plus travel time) with the next available slot.
+3. **Schedule the job** refuses a company that is not available, names what is in the way, and offers the nearest available times and other available companies under **Available instead**. A tap fills the form; press the button to save it. Tick **Book anyway** and write why only when the company agreed: the reason stays on the job and in the log. The clash shows in red on the job and the board, and Dispatch get an urgent alert. A company's own time off on a booked day alerts you the same way.
+4. First-come offers go only to companies available that day, and a company cannot accept a job its calendar has no room for.
+5. **Repeat this job** every few weeks, with a last date if there is one. Each visit is made two weeks ahead with the same company when it is available, else a To-do for you. **Pause**, **Resume** or **End the repeat** on the job or the board.
 6. **Crew notes and hours** on a job shows the company's clock in and out and its notes; **Add the note** sends one to the company.
 7. A client moves a job online up to two times and not in the last 24 hours; after that they call. A moved or cancelled job tells its company at once.
 8. A job in amber has weather it cannot take. Dispatch get a To-do the day before. On the job, **Offer another day** fills in the next fine day: agree it with the client, then press **Save the new schedule**. Nothing moves by itself.
 9. A done job with no before or after photo makes a To-do and one reminder to the company. It closes itself when the photo arrives.
+
+## Put a job step right (Dispatch) {#steps}
+> blurb: A step the crew forgot, pressed by mistake or pressed late.
+
+1. On a job, **Steps of the day** shows when the crew was on the way, started and was done.
+2. Open **Put a step right**. Under **What to change** set the job to another step, take it back, or change only a time.
+3. Write **When it happened**. Leave it empty for now. Dispatch can go 30 days back; an Admin can go back to the day the job was made.
+4. Write **Why**. It stays in the log with your name.
+5. Nobody is told. Tick **Tell the crew, and the client when it is news** if they should know. A step you take back is told to the crew only.
+6. Taking back done also takes back a crew payout that nobody approved yet. An approved payout stops it: the job stays done. An invoiced or paid job keeps its steps.
+7. The day is over and a job is still on the way or started? From 8 in the evening you get one To do. Ask the crew, then put the step right.
+
+## Keep the files of a job (Dispatch, Finance) {#file-hold}
+> blurb: A hold for a lawyer, an insurer or a case you expect.
+
+1. On the job, open **Put a hold on the files** under **Keep the files**, write why and press **Put the hold on**.
+2. Photos and documents of that job then stay past their keep time. An Admin ends the hold.
+3. You need no hold for an open dispute, claim, problem, refund or unpaid bill: those files stay by themselves.
 
 ## Before a job starts (Dispatch) {#job-start}
 > blurb: Good to go or Not yet, and what alerts you near the start.
@@ -207,7 +225,7 @@ CleanGuys does no work in house: every job is done by a subcontractor company. *
 ## The first choice, and comparing prices {#supplier-prices}
 > blurb: One company gets new jobs first; what companies ask for a job, side by side.
 
-**Make it the first choice** (Admin, on an active company) offers each new job with a day to that company first, at the standard payout, when it does the service in the area and is free that day. If it declines or does not answer, offer the job as always. It is asked again when the job moves to another day. A company that already has the job keeps it, also when the job moves, and jobs with an open offer are left alone. Only one company is the first choice; **No first choice** turns it off.
+**Make it the first choice** (Admin, on an active company) offers each new job with a day to that company first, at the standard payout, when it does the service in the area and is available that day. If it declines or does not answer, offer the job as always. It is asked again when the job moves to another day. A company that already has the job keeps it, also when the job moves, and jobs with an open offer are left alone. Only one company is the first choice; **No first choice** turns it off.
 
 **Supplier prices** (Dispatch, Finance and Admin) puts what companies ask for the same job side by side, and prices of supplies.
 
@@ -373,7 +391,7 @@ Each staff role has one agent. It answers people who wait too long, prepares wor
 | Agent | What it does by itself | What stays with you |
 | --- | --- | --- |
 | Sales | Answers late chats, messages and quote requests, opens draft quotes from our price list, follows up quiet leads | Every price and discount, sending a quote, calls |
-| Dispatch | Answers a new date a client asks for, answers a crew's question, offers jobs to free companies at the standard payout | Problems a client reports, damage, safety, added hours, companies and their documents |
+| Dispatch | Answers a new date a client asks for, answers a crew's question, offers jobs to available companies at the standard payout | Problems a client reports, damage, safety, added hours, companies and their documents |
 | Finance | Writes the notes for a dispute, makes the invoice of a completed job with a signed quote and nothing open on it | Every payment, refund, payout and approval |
 
 > Note: A lead you took is yours. The Sales agent does not see it. An agent's answer in a chat shows as CleanGuys, and you can answer in the same chat at any time. An agent does not know who writes in a chat, so it opens no job there and asks the client to sign in. It works on one person at a time, never states an amount in a message, and never follows up with somebody who opted out of our email.

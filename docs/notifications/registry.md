@@ -116,6 +116,7 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `staff_calendar_conflict` | staff | staff | A calendar clash | yes |
 | `staff_recurring_changed` | staff | staff | A client changed repeat visits | yes |
 | `subcontractor_job_moved` | subcontractor | transactional | A job moved | yes |
+| `subcontractor_step_changed` | subcontractor | transactional | A job step was changed | yes |
 | `subcontractor_photos_missing` | subcontractor | transactional | Photos missing | yes |
 | `subcontractor_job_cancelled` | subcontractor | transactional | A job was cancelled | yes |
 | `client_recurring_set` | client | transactional | Your repeat visits are set | yes |

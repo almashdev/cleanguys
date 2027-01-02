@@ -87,6 +87,7 @@
   "staff_calendar_conflict": {"roles": ["dispatch"], "channels": ["email", "inbox"], "surfaces": [], "opens": "/staff/jobs/:id", "why": "read in Alerts and by email: staff phones get no push yet"},
   "staff_recurring_changed": {"roles": ["dispatch"], "channels": ["email", "inbox"], "surfaces": [], "opens": "/staff/schedule", "why": "read in Alerts and by email: staff phones get no push yet"},
   "subcontractor_job_moved": {"roles": ["crew"], "channels": ["email", "push", "inbox"], "surfaces": ["alert", "widget"], "opens": "/subcontractor/jobs/:id"},
+  "subcontractor_step_changed": {"roles": ["crew"], "channels": ["email", "push", "inbox"], "surfaces": ["alert"], "opens": "/subcontractor/jobs/:id"},
   "subcontractor_job_cancelled": {"roles": ["crew"], "channels": ["email", "text", "push", "inbox"], "surfaces": ["alert", "widget"], "opens": "/subcontractor"},
   "client_recurring_set": {"roles": ["client"], "channels": ["email", "push"], "surfaces": ["alert"], "opens": "/account"},
   "subcontractor_site_paused": {"roles": ["crew"], "channels": ["email", "push", "inbox"], "surfaces": ["alert"], "opens": "/subcontractor/site"},

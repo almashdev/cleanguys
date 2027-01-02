@@ -88,7 +88,7 @@ export const COPY = {
   },
   calendar: {
     title: 'Calendar',
-    sub: 'Your hours, your time off and your next two weeks. Offers come only for times you are free, with travel time between jobs.',
+    sub: 'Your hours, your time off and your next two weeks. Offers come only for times you are available, with travel time between jobs.',
     nextTitle: 'Next two weeks',
     hoursTitle: 'Working hours',
     hoursCustom: 'Your own hours.',
