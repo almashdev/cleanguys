@@ -1,5 +1,15 @@
 [
   {
+    "id": "r4-10",
+    "title": "January 2, 2027: a visit is confirmed once we know where it is",
+    "date": "2027-01-02",
+    "summary": "none, this is upkeep.",
+    "points": [
+      "Dispatch: a job with no street address asks for it, in a To do and in a box on the job. The booked email and the reminders wait for it, then go out by themselves.",
+      "Sales: the To do about late follow-ups also comes when the agents are off."
+    ]
+  },
+  {
     "id": "r4-9",
     "title": "January 1, 2027: nobody pays twice without us seeing it",
     "date": "2027-01-01",

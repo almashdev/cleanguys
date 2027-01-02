@@ -2,6 +2,11 @@ import type { ReleaseNote } from '@almash/kit/whatsnew';
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the release name is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
+  { release: 'p2027-01-02-address-first', date: '2027-01-02', summary: 'A visit is confirmed once we know the street address.',
+    items: [
+      'Dispatch: a job with no street address shows a box for it, and a To do asks for it. The client gets the booked email once it is saved.',
+      'Sales: the To do about late follow-ups also comes when the agents are off.'
+    ] },
   { release: 'p2027-01-02-app-evidence', date: '2027-01-02', summary: 'You can add evidence photos from the app.',
     items: [
       'Dispatch and Finance: on a job in the app, add up to 8 photos to a fee or a damage claim from your camera roll or camera. They send while you go on, and save by themselves when they arrive. This comes with the next app update.'

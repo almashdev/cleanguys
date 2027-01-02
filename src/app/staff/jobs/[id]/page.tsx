@@ -9,7 +9,7 @@ import { hhmm } from '@/lib/clock';
 import { dollars, longDay } from '@/lib/money';
 import { Anyway, PaidHow, WhichInvoice } from '@/features/staff/pay-fields';
 import { PutRight } from '@/features/staff/PutRight';
-import { declineETransfer, addFee, decideClaim, openClaim, openDispute, overrideEvidence, removeFee, addCharge, addJobNote, gaveBack, keepCredit, endCredit, tellJob, recordTip, answerChange, proposeDate, withdrawDate, askRefund, cancelJobStaff, makeInvoice, recordPayment, repeatJob, scheduleJob, setSeries } from '@/server/actions/staff';
+import { declineETransfer, addFee, decideClaim, openClaim, openDispute, overrideEvidence, removeFee, addCharge, addJobNote, gaveBack, keepCredit, endCredit, tellJob, recordTip, answerChange, proposeDate, withdrawDate, askRefund, cancelJobStaff, makeInvoice, recordPayment, repeatJob, saveJobAddress, scheduleJob, setSeries } from '@/server/actions/staff';
 import { requireStaff } from '@/server/session';
 import { staffTierLine, type RewardStatus } from '@/features/client/rewards';
 import { TellClient } from '@/features/staff/TellClient';
@@ -73,6 +73,14 @@ export default async function JobPage({ params, searchParams }: { params: Promis
               <div><dt className="text-slate-700">Quote</dt><dd className="font-semibold">{j.quote ? (can('sales') ? <Link className="underline" href={`/staff/quotes/${j.quote.id}`}>{j.quote.number}</Link> : j.quote.number) : 'None'}</dd></div>
               <div><dt className="text-slate-700">Agreement</dt><dd className="font-semibold">{j.quote?.signed_at ? `Signed ${when(j.quote.signed_at)}` : j.quote?.booked_by ? `Booked by ${j.quote.booked_by}: ${j.quote.book_reason}` : 'Not signed'}</dd></div>
             </dl>
+            {!j.address?.line1?.trim() && !['completed', 'invoiced', 'paid', 'cancelled'].includes(j.status) && can('dispatch') ? (
+              <div className="mt-4 rounded-md border border-amber-300 bg-amber-50 p-3" data-testid="job-address"><p className="mb-3 text-sm text-amber-950">No street address yet. The client is told that the visit is booked once it is saved.</p>
+                <ActionForm action={saveJobAddress} label="Save the address" hidden={{ job_id: j.id }}>
+                  <label className="text-sm font-semibold">Street address<input name="line1" required maxLength={160} autoComplete="off" className={input} /></label>
+                  <label className="text-sm font-semibold">City<input name="city" maxLength={80} defaultValue={j.address?.city ?? ''} className={input} /></label>
+                  <label className="text-sm font-semibold">Postal code<input name="postal" maxLength={10} defaultValue={j.address?.postal ?? ''} className={input} /></label>
+                </ActionForm></div>
+            ) : null}
             {['requested', 'quote_accepted', 'scheduled', 'assigned'].includes(j.status) && can('dispatch') ? (
               <div className="mt-4 scroll-mt-24" id="schedule">{draftDay ? <p role="status" className="mb-3 rounded-md bg-teal-50 p-3 text-sm text-teal-950">{longDay(draftDay)} is filled in, not saved. Agree it with the client, then press Save the new schedule: the client and the crew get the new day by email.</p> : null}<ActionForm action={scheduleJob} guide="job-schedule" label={j.date ? 'Save the new schedule' : 'Schedule the job'} hidden={{ job_id: j.id }}>
                 <label className="text-sm font-semibold">Crew<select name="fleet_id" defaultValue={j.fleet_id ?? ''} className={input}><option value="">Choose a crew</option>{j.crews.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>

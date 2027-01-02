@@ -2,7 +2,7 @@ select test.suite('03 internal API');
 select public.server('submit_quote_request', '{"service":"window-cleaning","email":"api-lead@example.test","phone":"+15550100101","name":"Api Lead","city":"Markham"}');
 insert into public.cleanguys_customers (id, email, name, phone) values (test.id('cust:api'), 'api-client@example.test', 'Api Client', '(555) 010-0102');
 insert into public.cleanguys_jobs (id, job_number, customer_id, customer_email, service_address, service_type, status, quoted_amount_cad) values
-  (test.id('job:api'), 'CG-T-0001', test.id('cust:api'), 'api-client@example.test', '{"city":"Markham"}', 'Window Cleaning', 'scheduled', 249.50);
+  (test.id('job:api'), 'CG-T-0001', test.id('cust:api'), 'api-client@example.test', '{"line1":"1 Test St","city":"Markham"}', 'Window Cleaning', 'scheduled', 249.50);
 insert into public.cleanguys_invoices (job_id, customer_email, amount_cad, status, paid_at) values (test.id('job:api'), 'api-client@example.test', 100.25, 'paid', now());
 
 create function pg_temp.keys(j jsonb) returns text language sql as $$ select string_agg(k, ',' order by k) from jsonb_object_keys(j) k $$;
