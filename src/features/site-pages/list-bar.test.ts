@@ -7,7 +7,7 @@ import { QUOTE_SERVICES } from '@/lib/quote-options';
 import { parse, parseVersus } from '@/lib/seo/grid';
 import { ownLabel, placeIndex } from '@/lib/seo/world';
 import { SITE } from '@/lib/site';
-import { FALLBACK_FACTS, withSetPrice } from '@/server/facts';
+import { FALLBACK_FACTS, priceFor, withSetPrice } from '@/server/facts';
 import type { PageDoc } from './doc';
 import { answerDoc, answersDoc, blogDoc, blogPostDoc, commercialDoc, ctxOf, faqDoc, guideDoc, locationDoc, notePostDoc, notesDoc, serviceDoc, servicesDoc } from './pages';
 import { compareLinks, gridContent, hubContent, hubDescription, serviceFamilySections, versusContent } from './seo';
@@ -20,7 +20,7 @@ const missing = (x: unknown, not: string[] = []) => { const h = new Set(hrefs(x)
 const c = ctxOf(FALLBACK_FACTS, 'https://cleanguys.ca');
 const toronto = placeIndex().bySlug.get('canada-ontario-toronto')!;
 const area = { slug: 'toronto', name: 'Toronto', region: 'GTA' };
-const sv = { slug: 'window-cleaning', name: 'Window Cleaning', summary: 'Clear windows.', seasonal: false, from_price_cents: 14900, price_covers: 'outside only' };
+const sv = { slug: 'window-cleaning', name: 'Window Cleaning', summary: 'Clear windows.', seasonal: false, from_price_cents: 15000, price_covers: 'outside only' };
 const gutter = { ...sv, slug: 'gutter-cleaning', name: 'Gutter Cleaning', price_covers: null };
 const post = { slug: 'x', title: 'X', excerpt: 'e', cover_url: null, author: 'A', published_at: '2026-01-02T12:00:00Z', body_html: '<p>Text</p>' };
 const note = { slug: 'n', title: 'N', description: 'd', bodyMd: 'Text', publishedAt: null, byline: 'The crew' };
@@ -65,10 +65,14 @@ describe('the families link to one another', () => {
 
 describe('what the pages say', () => {
   it('a set price is the price of its service, with what it covers', () => {
-    const s = withSetPrice({ slug: 'window-cleaning', name: 'Window Cleaning', from_price_cents: null }, [{ code: 'window-cleaning', label: '', open: true, line: '', href: '', from_cents: 14900, covers: 'outside only' }]);
-    expect(costSection(s, s.from_price_cents)[0]!.paras[0]).toContain('$149 (outside only)');
+    const s = withSetPrice({ slug: 'window-cleaning', name: 'Window Cleaning', from_price_cents: null }, [{ code: 'window-cleaning', label: '', open: true, line: '', href: '', from_cents: 15000, covers: 'outside only' }]);
+    expect(costSection(s, s.from_price_cents)[0]!.paras[0]).toContain('$150 (outside only)');
     expect(withSetPrice({ slug: 'landscaping', from_price_cents: null }, []).from_price_cents).toBeNull();
-    expect(JSON.stringify(versusContent(gutter, sv, null, true).sections)).toContain('From $149 (outside only)');
+    expect(JSON.stringify(versusContent(gutter, sv, null, true).sections)).toContain('From $150 (outside only)');
+  });
+  it('a business or a whole building is shown no set price', () => {
+    expect(['office', 'retail-store', 'commercial', 'apartment-building'].map((p) => priceFor(sv, p).from_price_cents)).toEqual([null, null, null, null]);
+    expect([null, 'house', 'condo'].map((p) => priceFor(sv, p).from_price_cents)).toEqual([15000, 15000, 15000]);
   });
   it('every place hub has a description of 70 to 160 characters', () => {
     expect(placeIndex().all.flatMap((p) => [true, false].map((served) => hubDescription(ownLabel(p), served))).filter((d) => d.length < 70 || d.length > 160)).toEqual([]);

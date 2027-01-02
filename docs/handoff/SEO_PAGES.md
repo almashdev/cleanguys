@@ -30,7 +30,7 @@ What is built, as of Jan 2 2027. Keywords and gaps: `docs/seo/keywords.md`. Shar
 | Guides and news | `/guide`, `/faq`, `/blog/<slug>`, `/notes/<slug>` | 2 plus posts | text, all services | guides |
 | Commercial | `/commercial` | 1 | services, clients, why, form | none |
 
-Price pages: none of their own. The cost section of the service, area and grid pages answers the cost search. A set price shows as "From", with what it covers. Review pages wait for real reviews. French waits for an owner decision.
+Price pages: none of their own. The cost section of the service, area and grid pages answers the cost search. A set price shows as "From", with what it covers, as charged (rounded up to the estimate step, before HST); grid pages for a business or a whole building name none. Review pages wait for real reviews. French waits for an owner decision.
 
 ## 3. Real counts
 

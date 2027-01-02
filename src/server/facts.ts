@@ -35,6 +35,9 @@ export const withSetPrice = <T extends { slug: string; from_price_cents: number 
   const k = kinds.find((x) => x.code === s.slug);
   return k && k.from_cents !== null ? { ...s, from_price_cents: k.from_cents, price_covers: k.covers ?? null } : s;
 };
+/** A set price is for a home: the quote form never books one for a business or a whole building, so their pages name none. */
+export const priceFor = <T extends { from_price_cents: number | null; price_covers?: string | null }>(s: T, property: string | null): T =>
+  property && !['residential', 'house', 'townhouse', 'condo'].includes(property) ? { ...s, from_price_cents: null, price_covers: null } : s;
 export const catalogue = cache(async (): Promise<Catalogue> => {
   const c = await sharedRead('catalogue', () => server<Catalogue>('catalogue'));
   return { ...c, services: c.services.map((s) => withSetPrice(s, c.kinds)) };
