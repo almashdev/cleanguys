@@ -53,11 +53,16 @@ describe('texts to a lead who left only a phone number (0242)', () => {
   const since = '2027-01-04T15:00:00.000Z', ev = (o: object) => ({ channel: 'text', direction: 'out', at: '2027-01-04T17:00:00.000Z', duration: null, ...o });
   it('reads from the shared line who spoke, and whether our text stands there', () => {
     expect(lineSays([], { since, first_at: null })).toEqual({ heard: '', seen: false });
-    expect(lineSays([ev({})], { since, first_at: '2027-01-04T16:30:00.000Z' })).toEqual({ heard: '', seen: true });
+    const ours = [{ body: 'Hi Ana, thank you for asking.', at: '2027-01-04T16:58:00.000Z' }], sent = ev({ body: 'Hi Ana, thank you for asking.\n- CleanGuys\nReply STOP to stop marketing texts.' });
+    expect(lineSays([sent], { since, first_at: '2027-01-04T16:30:00.000Z', ours })).toEqual({ heard: '', seen: true });
+    expect(lineSays([ev({ body: null })], { since, first_at: null, ours }).heard).toBe('');   // the line gives no words: the time says it is ours
     expect(lineSays([ev({ direction: 'in' })], { since, first_at: null }).heard).toBe('them');
     expect(lineSays([ev({ direction: 'in', at: '2027-01-01T10:00:00.000Z' })], { since, first_at: null }).heard).toBe('');   // from before they asked
     expect(lineSays([ev({ channel: 'call', duration: 40 })], { since, first_at: null }).heard).toBe('us');
     expect(lineSays([ev({ channel: 'call', duration: 0 })], { since, first_at: null }).heard).toBe('');
+    // a colleague texted from the line itself: the texts by themselves stop
+    expect(lineSays([sent, ev({ body: 'Hi Ana, it is Dana. Shall I come by on Friday?' })], { since, first_at: null, ours }).heard).toBe('us');
+    expect(lineSays([ev({ body: 'Hi, it is Dana.', at: '2027-01-01T10:00:00.000Z' })], { since, first_at: null, ours: [] }).heard).toBe('');
   });
   it('the line does not answer: no text, and the run says so', async () => {
     answers = { lead_texts_due: [{ lead_id: 'l1', phone: '+15550100171', step: 1, since, first_at: null }] };

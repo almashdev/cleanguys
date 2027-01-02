@@ -108,7 +108,9 @@ begin
   perform app.lead_text_watch(p_now);
   if extract(hour from p_now at time zone 'America/Toronto') not between app.setting_int('lead_text_from_hour', 9) and app.setting_int('lead_text_until_hour', 20) - 1
      or not app.setting_bool('texts_urgent_on', true) or not app.text_stops_known() or (select s.paused_at is not null from app.text_line_state s where s.id) then return '[]'; end if;
-  select coalesce(jsonb_agg(jsonb_build_object('lead_id', n.lead_id, 'phone', n.phone, 'step', n.step, 'since', n.created_at, 'first_at', n.first_at) order by n.due_at), '[]') into v
+  select coalesce(jsonb_agg(jsonb_build_object('lead_id', n.lead_id, 'phone', n.phone, 'step', n.step, 'since', n.created_at, 'first_at', n.first_at,
+      -- what this site texted by itself: any other text from us on the line was written by a colleague
+      'ours', (select coalesce(jsonb_agg(jsonb_build_object('body', o.body, 'at', coalesce(o.sent_at, o.created_at)) order by o.created_at), '[]') from app.text_outbox o where o.to_phone = n.phone and o.sent_by is null)) order by n.due_at), '[]') into v
     from (select x.* from app.lead_text_next(p_now) x join app.lead y on y.id = x.lead_id where x.due_at <= p_now and x.try <= 3 and app.lead_text_no(y) is null order by x.due_at limit 20) n;
   return v;
 end $$;

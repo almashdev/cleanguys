@@ -111,6 +111,30 @@ select test.ok('Sales cannot send it the link', pg_temp.say('js', 'staff_do', 'm
 select pg_temp.d('jd', 'staff_do', 'sub_decide', jsonb_build_object('id', (select id from public.cleanguys_fleets where owner_email = 'mt-crew@example.test'), 'approve', false, 'reason', 'Outside our area for now.'));
 select test.eq('declined: the call is cancelled and they know', (pg_temp.call('mt-crew@example.test')).status || pg_temp.cal('mt-crew@example.test'), 'cancelledREQUEST0 CANCEL1');
 
+-- ---- a company that is suspended: it is no application any more, and it can book nothing
+select public.server('sub_apply', '{"company":"Crew Sus","contact":"Sid Sus","email":"mt-sus@example.test","phone":"416 555 0151","services":["gutter-cleaning"],"areas":["ajax"]}');
+select pg_temp.book('mt-sus@example.test', pg_temp.at('mt-sus@example.test', 0), '');
+update public.cleanguys_fleets set status = 'suspended' where owner_email = 'mt-sus@example.test';
+select test.eq('suspended: cancelled by us, no word of an application, no link', (select (v ->> 'by_us') || coalesce(v ->> 'reason', ' none') || (v ? 'call_url')::text from (select pg_temp.vars('mt-sus@example.test', 'subcontractor_call_cancelled') as v) x), 'true nonefalse');
+select test.eq('declined: the reason, and no link either', (select (v ->> 'reason') || (v ? 'call_url')::text from (select pg_temp.vars('mt-crew@example.test', 'subcontractor_call_cancelled') as v) x), 'Your application is closed.false');
+
+-- ---- a claim (0250) waits for the booked call
+select pg_temp.d('ja', 'admin_do', 'setting_set', '{"key":"lead_claim_minutes","value":60}');
+select pg_temp.ask('mt-claim@example.test'), pg_temp.ask('mt-claim2@example.test');
+select pg_temp.d('js', 'staff_do', 'lead_claim', jsonb_build_object('id', pg_temp.lead(x))) from unnest(array['mt-claim@example.test', 'mt-claim2@example.test']) x;
+select pg_temp.book('mt-claim@example.test', pg_temp.at('mt-claim@example.test', 3));
+create function pg_temp.own(p_email text) returns uuid language sql as $$ select owner_id from app.lead where id = pg_temp.lead(p_email) $$;
+select app.lead_waves_tick((pg_temp.call('mt-claim@example.test')).starts_at - interval '1 minute');
+select test.ok('a call lies ahead: it stays, the one without a call is open again', pg_temp.own('mt-claim@example.test') = test.id('staff:js') and pg_temp.own('mt-claim2@example.test') is null);
+select test.eq('its time starts after the call', (select claim_until from app.lead where id = pg_temp.lead('mt-claim@example.test')), app.lead_claim_end((pg_temp.call('mt-claim@example.test')).ends_at, 60));
+select app.lead_waves_tick(app.lead_claim_end((pg_temp.call('mt-claim@example.test')).ends_at, 60));
+select test.ok('after it, with nothing done, it is open again', pg_temp.own('mt-claim@example.test') is null);
+select pg_temp.d('js', 'staff_do', 'lead_claim', jsonb_build_object('id', pg_temp.lead('mt-claim@example.test')));
+select test.ok('taken while a call lies ahead: the same', (select claim_until > (pg_temp.call('mt-claim@example.test')).ends_at from app.lead where id = pg_temp.lead('mt-claim@example.test')));
+select pg_temp.d('js', 'staff_do', 'meeting', jsonb_build_object('do', 'cancel', 'id', (pg_temp.call('mt-claim@example.test')).id, 'reason', 'I am away'));
+select test.ok('the call is off: the time runs from now', (select claim_until <= app.lead_claim_end(clock_timestamp(), 60) from app.lead where id = pg_temp.lead('mt-claim@example.test')));
+select pg_temp.d('ja', 'admin_do', 'setting_set', '{"key":"lead_claim_minutes","value":0}');
+
 -- ---- two leads of one person become one
 create temp table m1 as select (public.server('submit_contact', '{"email":"mt-two@example.test","name":"Two Heron","message":"Do you do gutters","path":"/contact"}') ->> 'lead_id')::uuid as id;
 create temp table m2 as select (pg_temp.ask('mt-two@example.test') ->> 'lead_id')::uuid as id;

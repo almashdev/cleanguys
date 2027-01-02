@@ -15,6 +15,7 @@ begin
   execute replace(d, p_old, p_new);
 end $$;
 
+update app.settings set label = 'Buffer between jobs (minutes)', hint = 'Travel time, added before and after every job when checking whether a company is available. 0: none.' where key = 'sched_travel_minutes';
 alter table public.cleanguys_jobs add column clash_reason text check (length(clash_reason) <= 300), add column clash_by uuid references app.staff (id) on delete set null;
 create index cleanguys_jobs_clash_by on public.cleanguys_jobs (clash_by) where clash_by is not null;
 comment on column public.cleanguys_jobs.clash_reason is 'Why staff booked this crew over something in its calendar. Empty: nothing was in the way.';
@@ -73,7 +74,6 @@ select pg_temp.patch_fn('app.desk_job_save(jsonb)'::regprocedure, $o$  if v_to i
 select pg_temp.patch_fn('app.job_get(jsonb)'::regprocedure, $o$    || jsonb_build_object('over_cents',$o$, $n$    || jsonb_build_object('booked_anyway', case when j.clash_reason is not null then jsonb_build_object('reason', j.clash_reason, 'by', (select name from app.staff where id = j.clash_by)) end,
       'over_cents',$n$);
 
-update app.settings set label = 'Buffer between jobs (minutes)', hint = 'Travel time, added before and after every job when checking whether a company is available. 0: none.' where key = 'sched_travel_minutes';
 
 revoke all on function app.crew_lock(uuid), app.crew_booking_check(uuid, uuid, date, time, time, jsonb, text) from public, anon, authenticated, service_role;
 update app.schema_marker set version = 271, applied_at = now();

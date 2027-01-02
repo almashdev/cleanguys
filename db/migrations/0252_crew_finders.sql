@@ -11,6 +11,9 @@ begin
   execute replace(d, p_old, p_new);
 end $$;
 
+-- for 0251: the last call saved on each lead. First, so it holds no table that the rest of the file changes
+update app.lead l set called_at = n.at from (select lead_id, max(at) as at from app.lead_note where staff_id is not null and body like 'Called: %' group by lead_id) n where n.lead_id = l.id;
+
 insert into app.settings (key, value, section, label, hint) values
   ('crew_finders_on', 'false', 'referrals', 'Crew company finders', 'On: a referral partner of the kind "Crew company finder" can hand over crew companies on their own page. It needs the fee below. Off: nobody hands over a new company, and what was earned stays owed.'),
   ('crew_finder_fee_cents', '0', 'referrals', 'Fee for a crew company (cents)', 'What a finder earns once, when a company they handed over becomes active. 10000 is $100. The fee of a company is the one on the day it was handed over.');
@@ -20,8 +23,6 @@ insert into app.notification_catalogue (code, audience, category, label, trigger
   ('staff_crew_lead_new', 'staff', 'staff', 'A finder handed over a crew company', 'A crew company finder sends a company from their page.', false);
 insert into app.todo_rule (src, role, admin_only) values ('crew_finder_payout', 'admin', 'Finance prepared this fee, and a second person lets it go: an Admin.');
 
-alter table app.referral_partner drop constraint referral_partner_kind_check;
-alter table app.referral_partner add constraint referral_partner_kind_check check (kind in ('realtor', 'property_manager', 'cleaner', 'other', 'crew_finder'));
 create table app.crew_lead (
   id         uuid primary key default gen_random_uuid(),
   created_at timestamptz not null default now(),
@@ -48,13 +49,6 @@ create index crew_lead_email on app.crew_lead (email);
 create index crew_lead_phone on app.crew_lead (phone);
 alter table app.crew_lead enable row level security;
 revoke all on app.crew_lead from public, anon, authenticated, service_role;
--- what a partner earns is for a job or for a company
-alter table app.referral_earning alter column job_id drop not null, add column crew_lead_id uuid references app.crew_lead (id), add constraint referral_earning_for check (num_nonnulls(job_id, crew_lead_id) = 1);
-create unique index referral_earning_crew_once on app.referral_earning (crew_lead_id) where crew_lead_id is not null;
--- the application we send a company opens with what the finder told us
-alter table app.role_referral alter column lead_id drop not null, add column crew_lead_id uuid references app.crew_lead (id) on delete cascade, add constraint role_referral_for check (num_nonnulls(lead_id, crew_lead_id) = 1);
-create index role_referral_crew on app.role_referral (crew_lead_id) where crew_lead_id is not null;
-
 create function app.crew_finders_open() returns boolean language sql stable security definer set search_path = pg_catalog, pg_temp as $$
   select app.setting_bool('crew_finders_on') and app.setting_int('crew_finder_fee_cents', 0) > 0 $$;
 create function app.crew_lead_tell(r app.referral_partner) returns void language sql security definer set search_path = pg_catalog, pg_temp as $$
@@ -210,9 +204,6 @@ exception when others then
   end if;
   return null;
 end $$;
-create trigger crew_lead_fleet_new after insert on public.cleanguys_fleets for each row execute function app.crew_lead_fleet_moved();
-create trigger crew_lead_fleet_moved after update of status, owner_email, phone on public.cleanguys_fleets for each row
-  when (new.status is distinct from old.status or new.owner_email is distinct from old.owner_email or new.phone is distinct from old.phone) execute function app.crew_lead_fleet_moved();
 
 -- ---------------------------------------------------------------- the partner list, the page, the payout and the books
 do $$ begin
@@ -223,15 +214,6 @@ do $$ begin
   perform pg_temp.patch_fn('app.referral_change(jsonb)'::regprocedure, 'perform app.referral_invite(r);', $n$if r.kind = 'crew_finder' then perform app.crew_lead_tell(r); else perform app.referral_invite(r); end if;$n$);
   -- a finder's code brings no clients
   perform pg_temp.patch_fn('app.referral_tag(uuid,text)'::regprocedure, $o$and active;$o$, $n$and active and kind <> 'crew_finder';$n$);
-  perform pg_temp.patch_fn('app.referral_row(app.referral_partner)'::regprocedure, $o$    'jobs', (select count(distinct job_id)$o$, $n$    'companies', (select count(*) from app.crew_lead where partner_id = r.id), 'companies_active', (select count(*) from app.crew_lead where partner_id = r.id and status = 'active'),
-    'jobs', (select count(distinct job_id)$n$);
-  perform pg_temp.patch_fn('app.referral_list(jsonb)'::regprocedure, $o$select jsonb_build_object('rate_bp', app.referral_rate(),$o$, $n$select jsonb_build_object('rate_bp', app.referral_rate(), 'finders_on', app.crew_finders_open(), 'finder_fee_cents', app.setting_int('crew_finder_fee_cents', 0),$n$);
-  perform pg_temp.patch_fn('app.referral_list(jsonb)'::regprocedure, $o$from app.referral_earning e join public.cleanguys_jobs j on j.id = e.job_id where$o$, $n$from app.referral_earning e left join public.cleanguys_jobs j on j.id = e.job_id left join app.crew_lead c on c.id = e.crew_lead_id where$n$);
-  perform pg_temp.patch_fn('app.referral_list(jsonb)'::regprocedure, $o$'job_number', j.job_number,$o$, $n$'job_number', coalesce(j.job_number, c.company), 'crew_lead_id', e.crew_lead_id,$n$);
-  perform pg_temp.patch_fn('app.referral_view(jsonb)'::regprocedure, $o$ e join public.cleanguys_jobs j on j.id = e.job_id),$o$, $n$ e left join public.cleanguys_jobs j on j.id = e.job_id left join app.crew_lead c on c.id = e.crew_lead_id),
-    'finder', case when r.kind = 'crew_finder' then jsonb_build_object('open', app.crew_finders_open() and r.active, 'fee_cents', app.setting_int('crew_finder_fee_cents', 0),
-      'rows', (select coalesce(jsonb_agg(jsonb_build_object('company', x.company, 'on', (x.created_at at time zone 'America/Toronto')::date, 'status', x.status, 'fee_cents', x.fee_cents) order by x.created_at desc, x.id), '[]'::jsonb) from (select * from app.crew_lead where partner_id = r.id order by created_at desc limit 200) x)) end,$n$);
-  perform pg_temp.patch_fn('app.referral_view(jsonb)'::regprocedure, $o$'service', app.services_of(j.quote_id, j.service_type),$o$, $n$'service', case when e.job_id is null then c.company else app.services_of(j.quote_id, j.service_type) end,$n$);
   perform pg_temp.patch_fn('app.referral_payout(jsonb)'::regprocedure, $o$  insert into app.audit_log (actor, action, subject, detail) values (app.actor()::text, 'referral.payout'$o$, $n$  if r.kind = 'crew_finder' then
     update app.payout set status = 'held', held_by = app.actor(), hold_reason = 'Waits for an Admin to approve it.', updated_at = now() where id = v_id;
     insert into app.todo (title, detail, priority, source, kind, role, due_at, due, url) values ('Approve the finder''s fee of ' || app.money(v_owed) || ' for ' || r.name, 'Finance prepared it. Look at the companies it is for, then approve it or cancel it. Nothing is paid before that.', 1,
@@ -247,9 +229,6 @@ $n$);
     and not exists (select 1 from app.crew_lead x where x.fleet_id = f.id);
   if found then perform app.crew_lead_sync(f.id); end if;
   insert into app.todo (title, detail, priority, source, kind, role, due_at, due, fleet_id, url)$n$);
-  perform pg_temp.patch_fn('app.sub_referral_prefill(jsonb)'::regprocedure, $o$  select jsonb_build_object('contact', l.name, 'email', l.email, 'phone', l.phone, 'city', l.city, 'service', l.service_slug, 'area', l.area_slug)
-    from app.role_referral r join app.lead l on l.id = r.lead_id$o$, $n$  select jsonb_build_object('contact', coalesce(l.name, c.contact), 'email', coalesce(l.email, c.email), 'phone', coalesce(l.phone, c.phone), 'city', coalesce(l.city, c.city), 'service', l.service_slug, 'area', l.area_slug, 'company', c.company)
-    from app.role_referral r left join app.lead l on l.id = r.lead_id left join app.crew_lead c on c.id = r.crew_lead_id$n$);
   perform pg_temp.patch_fn('app.ledger_sweep(jsonb)'::regprocedure, $o$j.job_number, case when g.cents > 0 then 'Referral commission on job ' else$o$, $n$coalesce(j.job_number, c.company), case when g.job_id is null then 'Finder''s fee for the crew company ' when g.cents > 0 then 'Referral commission on job ' else$n$);
   perform pg_temp.patch_fn('app.ledger_sweep(jsonb)'::regprocedure, $o$'Referral commission taken back on job ' end || j.job_number,$o$, $n$'Referral commission taken back on job ' end || coalesce(j.job_number, c.company),$n$);
   perform pg_temp.patch_fn('app.ledger_sweep(jsonb)'::regprocedure, $o$from app.referral_earning g join public.cleanguys_jobs j on j.id = g.job_id where$o$, $n$from app.referral_earning g left join public.cleanguys_jobs j on j.id = g.job_id left join app.crew_lead c on c.id = g.crew_lead_id where$n$);
@@ -258,6 +237,33 @@ $n$);
   perform pg_temp.patch_fn('app.door(uuid, text, text, text, jsonb)'::regprocedure, $o$    when 'staff_read:referrals' then$o$, $new$    when 'staff_read:crew_leads' then perform app.require_role('sales', 'dispatch'); return app.crew_leads_list(p);
     when 'staff_do:crew_lead_do' then perform app.require_role('sales', 'dispatch'); return app.crew_lead_do(p);
     when 'staff_read:referrals' then$new$);
+end $$;
+
+-- ---------------------------------------------------------------- what locks a table that is in use comes last
+alter table app.referral_partner drop constraint referral_partner_kind_check;
+alter table app.referral_partner add constraint referral_partner_kind_check check (kind in ('realtor', 'property_manager', 'cleaner', 'other', 'crew_finder'));
+-- what a partner earns is for a job or for a company
+alter table app.referral_earning alter column job_id drop not null, add column crew_lead_id uuid references app.crew_lead (id), add constraint referral_earning_for check (num_nonnulls(job_id, crew_lead_id) = 1);
+create unique index referral_earning_crew_once on app.referral_earning (crew_lead_id) where crew_lead_id is not null;
+-- the application we send a company opens with what the finder told us
+alter table app.role_referral alter column lead_id drop not null, add column crew_lead_id uuid references app.crew_lead (id) on delete cascade, add constraint role_referral_for check (num_nonnulls(lead_id, crew_lead_id) = 1);
+create index role_referral_crew on app.role_referral (crew_lead_id) where crew_lead_id is not null;
+create trigger crew_lead_fleet_new after insert on public.cleanguys_fleets for each row execute function app.crew_lead_fleet_moved();
+create trigger crew_lead_fleet_moved after update of status, owner_email, phone on public.cleanguys_fleets for each row
+  when (new.status is distinct from old.status or new.owner_email is distinct from old.owner_email or new.phone is distinct from old.phone) execute function app.crew_lead_fleet_moved();
+do $$ begin
+  perform pg_temp.patch_fn('app.referral_row(app.referral_partner)'::regprocedure, $o$    'jobs', (select count(distinct job_id)$o$, $n$    'companies', (select count(*) from app.crew_lead where partner_id = r.id), 'companies_active', (select count(*) from app.crew_lead where partner_id = r.id and status = 'active'),
+    'jobs', (select count(distinct job_id)$n$);
+  perform pg_temp.patch_fn('app.referral_list(jsonb)'::regprocedure, $o$select jsonb_build_object('rate_bp', app.referral_rate(),$o$, $n$select jsonb_build_object('rate_bp', app.referral_rate(), 'finders_on', app.crew_finders_open(), 'finder_fee_cents', app.setting_int('crew_finder_fee_cents', 0),$n$);
+  perform pg_temp.patch_fn('app.referral_list(jsonb)'::regprocedure, $o$from app.referral_earning e join public.cleanguys_jobs j on j.id = e.job_id where$o$, $n$from app.referral_earning e left join public.cleanguys_jobs j on j.id = e.job_id left join app.crew_lead c on c.id = e.crew_lead_id where$n$);
+  perform pg_temp.patch_fn('app.referral_list(jsonb)'::regprocedure, $o$'job_number', j.job_number,$o$, $n$'job_number', coalesce(j.job_number, c.company), 'crew_lead_id', e.crew_lead_id,$n$);
+  perform pg_temp.patch_fn('app.referral_view(jsonb)'::regprocedure, $o$ e join public.cleanguys_jobs j on j.id = e.job_id),$o$, $n$ e left join public.cleanguys_jobs j on j.id = e.job_id left join app.crew_lead c on c.id = e.crew_lead_id),
+    'finder', case when r.kind = 'crew_finder' then jsonb_build_object('open', app.crew_finders_open() and r.active, 'fee_cents', app.setting_int('crew_finder_fee_cents', 0),
+      'rows', (select coalesce(jsonb_agg(jsonb_build_object('company', x.company, 'on', (x.created_at at time zone 'America/Toronto')::date, 'status', x.status, 'fee_cents', x.fee_cents) order by x.created_at desc, x.id), '[]'::jsonb) from (select * from app.crew_lead where partner_id = r.id order by created_at desc limit 200) x)) end,$n$);
+  perform pg_temp.patch_fn('app.referral_view(jsonb)'::regprocedure, $o$'service', app.services_of(j.quote_id, j.service_type),$o$, $n$'service', case when e.job_id is null then c.company else app.services_of(j.quote_id, j.service_type) end,$n$);
+  perform pg_temp.patch_fn('app.sub_referral_prefill(jsonb)'::regprocedure, $o$  select jsonb_build_object('contact', l.name, 'email', l.email, 'phone', l.phone, 'city', l.city, 'service', l.service_slug, 'area', l.area_slug)
+    from app.role_referral r join app.lead l on l.id = r.lead_id$o$, $n$  select jsonb_build_object('contact', coalesce(l.name, c.contact), 'email', coalesce(l.email, c.email), 'phone', coalesce(l.phone, c.phone), 'city', coalesce(l.city, c.city), 'service', l.service_slug, 'area', l.area_slug, 'company', c.company)
+    from app.role_referral r left join app.lead l on l.id = r.lead_id left join app.crew_lead c on c.id = r.crew_lead_id$n$);
 end $$;
 do $$ declare f regprocedure; begin
   for f in select p.oid::regprocedure from pg_proc p where p.pronamespace = 'app'::regnamespace and (p.proname like 'crew\_lead%' or p.proname = 'crew_finders_open') loop

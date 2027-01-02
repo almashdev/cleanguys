@@ -77,7 +77,7 @@ export function StaffLead({ params }: ScreenProps) {
       <Section title="Contact" i={1}>
         <Facts rows={[
           ['Phone', <PhoneNumber key="p" value={l.phone} kind="lead" id={l.id} />],
-          ['Email', l.email ? <Button kind="quiet" title={l.email} onPress={() => Linking.openURL(`mailto:${l.email}`)} /> : 'Not given'],
+          ['Email', l.email ? <Button kind="quiet" title={l.email} onPress={() => go('StaffInbox', { id: `lead:${l.id}` })} /> : 'Not given'],
           ['City', [l.city, l.postal].filter(Boolean).join(', ') || 'Not given'],
           ['Service area', l.in_service_area === true ? 'Inside' : l.in_service_area === false ? 'Outside the service area' : 'Not known yet'], ...(l.rewards ? [['Rewards', staffTierLine(l.rewards)] as [string, string]] : [])]} />
         {!l.email && (me?.role === 'sales' || me?.role === 'admin') ? <ActForm name="addLeadEmail" label="Save email address" kind="quiet" hidden={{ id: l.id }} onDone={done} fields={[{ k: 'email', label: 'Their email address', type: 'email', max: 254, need: 'their email address' }]} /> : null}

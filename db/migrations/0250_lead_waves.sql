@@ -41,8 +41,6 @@ create index answer_hold_staff on app.answer_hold (staff_id);
 alter table app.lead_wave enable row level security;
 alter table app.answer_hold enable row level security;
 revoke all on app.lead_wave, app.answer_hold from public, anon, authenticated, service_role;
-alter table app.lead add column claim_until timestamptz;
-create index lead_claim_until on app.lead (claim_until) where claim_until is not null;
 
 -- ---------------------------------------------------------------- the waves
 -- a lead that came out of a website chat has somebody talking to it already: no waves
@@ -102,14 +100,12 @@ begin
   if e > date_trunc('day', t) + interval '20 hours' then e := e + interval '12 hours'; end if;
   return e at time zone 'America/Toronto';
 end $$;
--- nothing was done since it was taken: no contact, call, note, quote or date to call again, and no chat that runs
-create function app.lead_claim_idle(l app.lead) returns boolean language sql stable security definer set search_path = app, pg_temp as $$
-  select l.owner_id is not null and l.claim_until is not null and l.status = 'new' and l.merged_into is null and l.follow_up_at is null and coalesce(l.last_contact_at, '-infinity') < coalesce(l.claimed_at, l.created_at)
-    and not app._inbox_lead_done(l.id)
-    and not exists (select 1 from app.lead_note n where n.lead_id = l.id and n.staff_id = l.owner_id and n.at >= l.claimed_at)
-    and not exists (select 1 from app.quote_request r join public.cleanguys_quotes q on q.quote_request_id = r.id where r.lead_id = l.id)
-    and not exists (select 1 from app.phone_thread t join app.phone_call c on c.thread_id = t.id where t.phone = l.phone and c.started_at >= l.claimed_at and (c.direction = 'out' or not c.missed))
-    and not exists (select 1 from app.chat_conversation c where c.lead_ref = l.id::text and c.status = 'human') $$;
+-- nobody of us has worked on it: it is new, or only an agent answered. So it stays open to the next wave
+create function app.lead_untouched(l app.lead) returns boolean language sql stable security definer set search_path = app, pg_temp as $$
+  select l.merged_into is null and not app._inbox_lead_done(l.id) and (l.status = 'new' or l.status in ('contacted', 'qualified')
+    and exists (select 1 from app.status_history h where h.kind = 'lead' and h.subject_id = l.id and app.is_agent(h.staff_id))
+    and not exists (select 1 from app.status_history h where h.kind = 'lead' and h.subject_id = l.id and h.staff_id is not null and not app.is_agent(h.staff_id))
+    and not exists (select 1 from app.lead_email_sent e where e.lead_id = l.id::text and e.staff_id is not null and not app.is_agent(e.staff_id))) $$;
 -- every way a lead gets an owner comes by here: Take it on Leads and in the inbox, an answer, a call result, an Admin
 create function app.lead_owner_set() returns trigger language plpgsql security definer set search_path = app, pg_temp as $$
 declare v_opens timestamptz; v_mins integer := app.setting_int('lead_claim_minutes', 0);
@@ -122,10 +118,9 @@ begin
   -- an email held for a colleague (0222) gives an owner and is no claim: nobody pressed anything
   if app.actor() is null then new.claim_until := null; return new; end if;
   if new.claimed_at is null or new.claimed_at is not distinct from old.claimed_at then new.claimed_at := now(); end if;
-  new.claim_until := case when v_mins > 0 and new.status = 'new' then app.lead_claim_end(now(), least(greatest(v_mins, 10), 600)) end;
+  new.claim_until := case when v_mins > 0 and app.lead_untouched(new) then app.lead_claim_end(now(), least(greatest(v_mins, 10), 600)) end;
   return new;
 end $$;
-create trigger lead_owner_set before update of owner_id on app.lead for each row when (new.owner_id is distinct from old.owner_id) execute function app.lead_owner_set();
 -- Leads and the inbox say the same: who has the lead has its conversation. A new lead that is free again is told to the others
 create function app.lead_owner_moved() returns trigger language plpgsql security definer set search_path = app, pg_temp as $$
 declare v_conv text := 'lead:' || new.id; r record;
@@ -135,7 +130,7 @@ begin
     return null;
   end if;
   update app.inbox_state set assigned_to = null where assigned_to = old.owner_id and conv in (select a.conv from app._inbox_thread(v_conv) a union select v_conv);
-  if new.status = 'new' and new.merged_into is null and (app.setting_bool('lead_waves_on') or app.setting_int('lead_claim_minutes', 0) > 0) then
+  if app.lead_untouched(new) and (app.setting_bool('lead_waves_on') or app.setting_int('lead_claim_minutes', 0) > 0) then
     update app.lead_wave set opens_at = least(opens_at, now()), told_at = coalesce(told_at, now()) where lead_id = new.id;
     for r in select s.id from app.staff s where s.role = 'sales' and s.active and s.suspended_at is null and not app.is_agent(s.id) and s.id <> old.owner_id loop
       perform app.lead_tell(new.id, r.id, 'Open again: ' || app.lead_called(new), 'It was with a colleague and is open again.', new.id || ':' || extract(epoch from now())::bigint);
@@ -143,7 +138,6 @@ begin
   end if;
   return null;
 end $$;
-create trigger lead_owner_moved after update of owner_id on app.lead for each row when (new.owner_id is distinct from old.owner_id) execute function app.lead_owner_moved();
 -- the minute job: the next wave, then claims that ran out
 create function app.lead_waves_tick(p_now timestamptz default now()) returns integer language plpgsql security definer set search_path = app, pg_temp as $$
 declare r record; l app.lead; v_who uuid; n integer := 0;
@@ -151,7 +145,7 @@ begin
   for r in select w.lead_id, w.staff_id, x as lead, w.wave from app.lead_wave w join app.lead x on x.id = w.lead_id where w.told_at is null and w.opens_at <= p_now order by w.opens_at limit 200 for update of w skip locked loop
     update app.lead_wave set told_at = p_now where lead_id = r.lead_id and staff_id = r.staff_id;
     l := r.lead;
-    if app.setting_bool('lead_waves_on') and l.status = 'new' and l.owner_id is null and l.merged_into is null and not app._inbox_lead_done(l.id) and not app.lead_wave_chat(l.id)
+    if app.setting_bool('lead_waves_on') and l.owner_id is null and app.lead_untouched(l) and not app.lead_wave_chat(l.id)
        and exists (select 1 from app.staff s where s.id = r.staff_id and s.active and s.suspended_at is null) then
       perform app.lead_tell(l.id, r.staff_id, 'Your turn: ' || app.lead_called(l), 'Nobody has taken it yet, so it is open to you now.', l.id || ':wave'); n := n + 1;
     end if;
@@ -180,10 +174,8 @@ create function app.answer_busy(p_staff uuid, p_convs text[]) returns text langu
   select split_part(s.name, ' ', 1) from app.answer_hold h join app.staff s on s.id = h.staff_id
    where h.conv = any (p_convs) and h.staff_id is distinct from p_staff and h.until > now() and app.setting_int('lead_answer_minutes', 3) > 0 order by h.until desc limit 1 $$;
 create function app.answer_check(p_staff uuid, p_convs text[]) returns void language plpgsql stable security definer set search_path = app, pg_temp as $$
-declare v text;
+declare v text := app.answer_busy(p_staff, p_convs);
 begin
-  if app.is_agent(p_staff) then return; end if;
-  v := app.answer_busy(p_staff, p_convs);
   if v is not null then raise exception '% is answering this person now. Look at the conversation again in a few minutes.', v using errcode = 'P0001'; end if;
 end $$;
 -- p: c the conversation, do: hold (somebody types), drop (they stopped) or look. Gives who answers, when it is somebody else
@@ -223,10 +215,8 @@ do $$ begin
   -- the answer went out: the hold ends
   perform pg_temp.patch_fn('app._inbox_after(uuid,text,text)'::regprocedure, $o$  delete from app.inbox_wait where key = v_key;$o$, $n$  delete from app.answer_hold where staff_id = p_staff and conv = any (v_convs);
   delete from app.inbox_wait where key = v_key;$n$);
-  -- what the lists and the lead page say
-  perform pg_temp.patch_fn('app.lead_row(app.lead)'::regprocedure, $o$'follow_up_at', l.follow_up_at,$o$, $n$'follow_up_at', l.follow_up_at, 'claim_until', case when l.claim_until is not null and app.lead_claim_idle(l) then l.claim_until end,
-    'opens_at', case when l.owner_id is null then app.lead_wave_opens(l.id, app.actor()) end,$n$);
-  perform pg_temp.patch_fn('app.lead_get(jsonb)'::regprocedure, $o$    'hot',$o$, $n$    'waves', (select jsonb_agg(jsonb_build_object('name', s.name, 'wave', w.wave, 'opens_at', w.opens_at) order by w.wave, s.name) from app.lead_wave w join app.staff s on s.id = w.staff_id where w.lead_id = l.id and l.owner_id is null and l.status = 'new' and app.setting_bool('lead_waves_on')),
+  -- what the lead page says
+  perform pg_temp.patch_fn('app.lead_get(jsonb)'::regprocedure, $o$    'hot',$o$, $n$    'waves', (select jsonb_agg(jsonb_build_object('name', s.name, 'wave', w.wave, 'opens_at', w.opens_at) order by w.wave, s.name) from app.lead_wave w join app.staff s on s.id = w.staff_id where w.lead_id = l.id and l.owner_id is null and app.lead_untouched(l) and app.setting_bool('lead_waves_on')),
     'answering', app.answer_busy(app.actor(), array['lead:' || l.id]),
     'hot',$n$);
   perform pg_temp.patch_fn('app.door(uuid, text, text, text, jsonb)'::regprocedure, $o$    when 'staff_do:lead_status' then$o$, $new$    when 'staff_do:answering' then perform app.require_role('sales', 'dispatch'); return app.answering(p_staff, p);
@@ -235,8 +225,52 @@ do $$ begin
   perform pg_temp.patch_fn('app.door(uuid, text, text, text, jsonb)'::regprocedure, $o$not in ('inbox_do', 'mail_customer', $o$, $new$not in ('inbox_do', 'mail_customer', 'answering', $new$);
 end $$;
 
+-- ---------------------------------------------------------------- what goes out by itself waits for the person who writes
+do $$ begin
+  -- the text to a lead who left only a phone number (0242)
+  perform pg_temp.patch_fn('app.lead_text_go(jsonb,timestamptz)'::regprocedure, $o$  select * into n from app.lead_text_next(p_now) x where x.lead_id = l.id;$o$, $n$  if app.answer_busy(null, array['lead:' || l.id]) is not null then return jsonb_build_object('sent', false, 'why', 'held'); end if;
+  select * into n from app.lead_text_next(p_now) x where x.lead_id = l.id;$n$);
+  -- an agent: it does not begin, and an answer it was writing is refused
+  perform pg_temp.patch_fn('app.agent_op(text,text,jsonb)'::regprocedure, $o$where role = r.role and status = 'queued'
+$o$, $n$where role = r.role and status = 'queued' and app.answer_busy(null, array[split_part(source_ref, '@', 1)]) is null
+$n$);
+  perform pg_temp.patch_fn('app._agent_own(uuid,text,jsonb)'::regprocedure, $o$  elsif p_name = 'lead_reply' then
+$o$, $n$  elsif p_name = 'lead_reply' then
+    perform app.answer_check(p_staff, array['lead:' || v_id]);
+$n$);
+  -- its fixed first answer goes when the hold is over and nobody answered: the sweep of every minute tries it again
+  perform pg_temp.patch_fn('app._agent_hold(app.agent_item)'::regprocedure, $o$  select * into h from app._agent_hold_call(p_item);$o$, $n$  if app.answer_busy(null, array[v_conv]) is not null then
+    insert into app.agent_call (item_id, tool, hash, state, answer) values (p_item.id, 'holding', md5('holding'), 'refused', 'A person is writing to them.');
+    return false;
+  end if;
+  select * into h from app._agent_hold_call(p_item);$n$);
+  perform pg_temp.patch_fn('app._agent_sweep(timestamptz)'::regprocedure, $o$  perform app._agent_follow_watch(p_now);$o$, $n$  for w in select c.id, i as item from app.agent_call c join app.agent_item i on i.id = c.item_id where c.tool = 'holding' and c.state = 'refused' and c.answer = 'A person is writing to them.' and c.at > p_now - interval '1 day'
+              and i.status in ('handed_back', 'failed') and app.answer_busy(null, array[split_part(i.source_ref, '@', 1)]) is null order by c.id limit 50 loop
+    update app.agent_call set answer = 'A person was writing to them.' where id = w.id;
+    if app._agent_hold(w.item) then
+      update app.agent_item set outcome = left(coalesce(outcome, ''), 3800) || ' They were told that we have the message and that a person replies.' where id = (w.item).id;
+    end if;
+  end loop;
+  perform app._agent_follow_watch(p_now);$n$);
+end $$;
+
+-- ---------------------------------------------------------------- what locks the leads comes last
+alter table app.lead add column claim_until timestamptz;
+create index lead_claim_until on app.lead (claim_until) where claim_until is not null;
+-- nothing was done since it was taken: no contact, call, note, quote or date to call again, and no chat that runs
+create function app.lead_claim_idle(l app.lead) returns boolean language sql stable security definer set search_path = app, pg_temp as $$
+  select l.owner_id is not null and l.claim_until is not null and app.lead_untouched(l) and l.follow_up_at is null and coalesce(l.last_contact_at, '-infinity') < coalesce(l.claimed_at, l.created_at)
+    and not exists (select 1 from app.lead_note n where n.lead_id = l.id and n.staff_id = l.owner_id and n.at >= l.claimed_at)
+    and not exists (select 1 from app.quote_request r join public.cleanguys_quotes q on q.quote_request_id = r.id where r.lead_id = l.id)
+    and not exists (select 1 from app.phone_thread t join app.phone_call c on c.thread_id = t.id where t.phone = l.phone and c.started_at >= l.claimed_at and (c.direction = 'out' or not c.missed))
+    and not exists (select 1 from app.chat_conversation c where c.lead_ref = l.id::text and c.status = 'human') $$;
+create trigger lead_owner_set before update of owner_id on app.lead for each row when (new.owner_id is distinct from old.owner_id) execute function app.lead_owner_set();
+create trigger lead_owner_moved after update of owner_id on app.lead for each row when (new.owner_id is distinct from old.owner_id) execute function app.lead_owner_moved();
+-- what the lists say
+select pg_temp.patch_fn('app.lead_row(app.lead)'::regprocedure, $o$'follow_up_at', l.follow_up_at,$o$, $n$'follow_up_at', l.follow_up_at, 'claim_until', case when l.claim_until is not null and app.lead_claim_idle(l) then l.claim_until end,
+    'opens_at', case when l.owner_id is null then app.lead_wave_opens(l.id, app.actor()) end,$n$);
 do $$ declare f regprocedure; begin
-  for f in select p.oid::regprocedure from pg_proc p where p.pronamespace = 'app'::regnamespace and p.proname in ('lead_wave_chat', 'lead_wave_opens', 'lead_wave_start', 'lead_tell', 'lead_called', 'lead_claim_end', 'lead_claim_idle', 'lead_owner_set', 'lead_owner_moved', 'lead_waves_tick', 'answer_busy', 'answer_check', 'answering') loop
+  for f in select p.oid::regprocedure from pg_proc p where p.pronamespace = 'app'::regnamespace and p.proname in ('lead_wave_chat', 'lead_wave_opens', 'lead_wave_start', 'lead_tell', 'lead_called', 'lead_claim_end', 'lead_claim_idle', 'lead_untouched', 'lead_owner_set', 'lead_owner_moved', 'lead_waves_tick', 'answer_busy', 'answer_check', 'answering') loop
     execute format('revoke all on function %s from public, anon, authenticated, service_role', f);
   end loop;
 end $$;

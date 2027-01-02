@@ -222,7 +222,9 @@ select pg_temp.patch_fn('app.sub_apply(jsonb)'::regprocedure, $o$  insert into a
 
 -- ---------------------------------------------------------------- the email: marketing with its own switch
 insert into app.notification_catalogue (code, audience, category, label, trigger) values
-  ('subcontractor_invite', 'client', 'marketing', 'Jobs for your crew', 'An Admin approves a message to a company that does not work with us yet');
+  ('subcontractor_invite', 'crew', 'marketing', 'Jobs for your crew', 'An Admin approves a message to a company that does not work with us yet');
+select pg_temp.patch_fn('app.push_title(text)'::regprocedure, $o$    when 'subcontractor_week' then$o$, $n$    when 'subcontractor_invite' then 'Jobs for your crew'
+    when 'subcontractor_week' then$n$);
 select pg_temp.patch_fn('app.notify(text, text, jsonb, text, timestamptz)'::regprocedure, $o$or not app.setting_bool('marketing_on', false) then return null$o$,
   $n$or not app.setting_bool(case when p_code = 'subcontractor_invite' then 'outreach_on' else 'marketing_on' end, false) then return null$n$);
 select pg_temp.patch_fn('app.outbox_claim(integer)'::regprocedure, $o$or template = 'holiday_greeting' or app.setting_bool('marketing_on', false))$o$,

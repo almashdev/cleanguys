@@ -271,7 +271,7 @@ select pg_temp.patch_fn('app.accounting(jsonb)'::regprocedure, $o$in ('2000', '2
 
 -- ---------------------------------------------------------------- notice, settings, doors
 insert into app.notification_catalogue (code, audience, category, label, trigger) values
-  ('subcontractor_pay_terms', 'client', 'transactional', 'Your pay terms', 'An Admin sets the pay terms of a company and ticks the email');
+  ('subcontractor_pay_terms', 'crew', 'transactional', 'Your pay terms', 'An Admin sets the pay terms of a company and ticks the email');
 select pg_temp.patch_fn('app.push_title(text)'::regprocedure, $o$    when 'subcontractor_week' then$o$, $n$    when 'subcontractor_pay_terms' then 'Your pay terms'
     when 'subcontractor_week' then$n$);
 select pg_temp.patch_fn('app.setting_fit(text, jsonb, jsonb)'::regprocedure, $o$  if p_key in ('wl_domain_price_cents',$o$, $n$  if p_key = 'sub_tier_days' and (coalesce(t, '') !~ '^[0-9]{1,3}$' or t::integer < 1) then raise exception 'Write a whole number of days from 1 to 999.' using errcode = 'P0001'; end if;

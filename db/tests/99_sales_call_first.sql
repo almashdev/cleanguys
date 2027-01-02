@@ -35,4 +35,13 @@ select test.ok('a call on the shared line counts by itself', pg_temp.left('js', 
 select test.ok('who was written to before is no first email', pg_temp.left('js', e) is null and pg_temp.mail('js', e::text) like '%"%') from t;
 select test.ok('an agent is not stopped', app.lead_call_left((select staff_id from app.agent_role where role = 'sales'), l) is null and app.lead_call_left(null, l) is null and app.lead_call_left(test.id('staff:js'), l) = 'take') from t join app.lead l on l.id = f;
 select test.ok('an address may be saved before the call', pg_temp.say('js', 'staff_do', 'lead_email_add', jsonb_build_object('id', f, 'email', 'cf-f@example.test')) !~ 'call them first') from t;
+-- a booked call (0257) that took place is a call
+create temp table g as select pg_temp.ask('g', '+14165550156') as g;
+select pg_temp.d('js', 'staff_do', 'lead_claim', jsonb_build_object('id', g)) from g;
+insert into app.meeting_link (lead_id) select g from g on conflict do nothing;
+insert into app.meeting (link_id, staff_id, starts_at, ends_at, phone) select k.id, test.id('staff:js'), now() - interval '30 minutes', now() - interval '15 minutes', '+14165550156' from app.meeting_link k, g where k.lead_id = g;
+select test.eq('booked and not done yet: call', pg_temp.left('js', g), 'call') from g;
+select pg_temp.d('js', 'staff_do', 'meeting', jsonb_build_object('do', 'done', 'id', m.id)) from app.meeting m join app.meeting_link k on k.id = m.link_id, g where k.lead_id = g;
+select test.ok('We talked counts as the call', pg_temp.left('js', g) is null and pg_temp.mail('js', g::text) like '%"ok": true%') from g;
+delete from app.meeting_link where lead_id in (select g from g);
 select pg_temp.d('ja', 'admin_do', 'setting_set', '{"key":"lead_call_first","value":false}');

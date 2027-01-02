@@ -15,7 +15,7 @@ insert into app.settings (key, value, section, label, hint) values
 alter table app.lead add column called_at timestamptz, add column call_skip_at timestamptz, add column call_skip_by uuid references app.staff (id) on delete set null,
   add column call_skip_why text check (length(call_skip_why) between 3 and 300);
 create index lead_call_skip_by on app.lead (call_skip_by) where call_skip_by is not null;
-update app.lead l set called_at = n.at from (select lead_id, max(at) as at from app.lead_note where staff_id is not null and body like 'Called: %' group by lead_id) n where n.lead_id = l.id;
+-- the calls saved before this are read in 0252: here they would hold every page that reads the leads
 
 -- what is left to do before this person may write to this lead: take, call, or null
 create function app.lead_call_left(p_staff uuid, l app.lead) returns text language sql stable security definer set search_path = app, pg_temp as $$
