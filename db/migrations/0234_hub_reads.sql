@@ -1,4 +1,4 @@
--- 0233_hub_reads: pages the hub could not show yet are on its list (platform REQ-038). See docs/changes/.
+-- 0234_hub_reads: pages the hub could not show yet are on its list (platform REQ-038). See docs/changes/.
 -- every read still runs through the door as the person who asks: their role decides, as on the page itself
 insert into app.hub_door_allow (call, name, area, label, path) values
   ('staff_read', 'photo_checks', 'work', 'Job photo checks', '/staff/check-ins'),
@@ -10,4 +10,4 @@ insert into app.hub_door_allow (call, name, area, label, path) values
   ('staff_read', 'seo', 'content', 'SEO', '/staff/seo')
 on conflict do nothing;
 
-update app.schema_marker set version = 233, applied_at = now();
+update app.schema_marker set version = 234, applied_at = now();
