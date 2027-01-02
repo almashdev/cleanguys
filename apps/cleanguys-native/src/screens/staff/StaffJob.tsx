@@ -7,6 +7,7 @@ import { space } from '@almash/kit/native-app/theme';
 import { can, dollars, longDay } from '../../api/staff';
 import { MultiPhoto } from '@almash/kit/native-app/upload-parts';
 import { LATER, uploads, useArrived } from '../../uploads';
+import { saveOnItsWay } from '../../save-gate';
 import { staffTierLine, type RewardStatus } from '../../api/rewards';
 import type { ScreenProps } from '../../slice';
 import { useGo } from '../../nav';
@@ -115,6 +116,8 @@ function AttachEvidence({ target, jobId, number, label, fields, quiet, onDone }:
   useArrived(group, onDone);
   const act: typeof staff.act = async (name, p) => {
     const jobs = uploads.group(group);
+    // a second press while the first save is on its way would attach the same photos again
+    if (saveOnItsWay(uploads.finishes, group)) return { ok: false, code: 'refused', error: 'These photos save by themselves. You can carry on.' };
     if (jobs.some((x) => x.state === 'refused')) return { ok: false, code: 'refused', error: 'One photo was not sent. Press Retry or Remove on it first.' };
     if (uploads.unsent(group)) {
       return uploads.finishWhenSent({ group, kind: 'evidence', args: { role: 'staff', ...p }, label: `Evidence for ${number}`, href: `/staff/jobs/${jobId}` })
