@@ -196,7 +196,7 @@
 - Done when: live, an Admin sets a fee and a finder hands over a company.
 
 ### Address suggestions (platform REQ-150)
-- Status: in progress (the screens are live Jan 2 2027; the address file is being loaded)
+- Status: done (Jan 2 2027: 1,906,583 addresses loaded; the live quote form suggests, seen on a phone and a computer width)
 - Proof: db/migrations/0255_address_suggest.sql, src/features/forms/AddressInput.tsx
 - Test: db/tests/99_zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_addresses.sql
 - Asked: Jan 2 2027 (through the coordinator)
