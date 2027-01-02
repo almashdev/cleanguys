@@ -36,10 +36,16 @@ select public.server('staff_revoke', jsonb_build_object('sid', 'sid-1'));
 select test.eq('a revoked session reads as revoked', public.server('session_state', jsonb_build_object('sid', 'sid-1', 'staff_id', test.id('staff:hub'))) ->> 'revoked', 'true');
 select public.server('staff_sync', jsonb_build_object('staff_id', test.id('staff:hub'), 'email', 'hub-person@example.test', 'role', 'sales', 'status', 'ended'));
 select test.eq('an ended person is not active at once', public.server('session_state', jsonb_build_object('sid', 'sid-2', 'staff_id', test.id('staff:hub'))) ->> 'active', 'false');
+select public.server('staff_sync', jsonb_build_object('staff_id', test.id('staff:hub'), 'email', 'hub-person@example.test', 'name', 'Hub Person', 'role', 'sales', 'status', 'active'));
+select public.server('staff_revoke', jsonb_build_object('staff_id', test.id('staff:hub')));
+select test.eq('a revoke by person ends every session from before, and leaves them staff', (select (x ->> 'revoked') || (x ->> 'active') from public.server('session_state', jsonb_build_object('sid', 'sid-3', 'staff_id', test.id('staff:hub'), 'since', extract(epoch from now())::bigint - 60)) x), 'truetrue');
 -- actions: once per idempotency key
 select public.server('staff_sync', jsonb_build_object('staff_id', test.id('staff:act'), 'email', 'act@example.test', 'name', 'Act Or', 'role', 'sales'));
 select test.eq('todo.close closes the To-do', public.server('api_action', jsonb_build_object('idempotency_key', 'k-1', 'staff_id', test.id('staff:act'), 'action', 'todo.close',
   'target', jsonb_build_object('kind', 'todo', 'id', (select id from app.todo where done_at is null order by created_at limit 1)))) ->> 'status', 'done');
 select test.eq('the same key answers the same and does nothing more', public.server('api_action', jsonb_build_object('idempotency_key', 'k-1', 'staff_id', test.id('staff:act'), 'action', 'todo.close',
   'target', jsonb_build_object('kind', 'todo', 'id', (select id from app.todo order by created_at limit 1)))) ->> 'status', 'done');
+update app.staff set suspended_at = now() where id = test.id('staff:act');
+select test.throws('a person whose access is paused does nothing from the hub, as at the door', format($$select public.server('api_action', '{"idempotency_key":"k-3","staff_id":"%s","action":"todo.close","target":{"id":"%s"}}')$$, test.id('staff:act'), test.id('job:api')), 'do not have access');
+update app.staff set suspended_at = null where id = test.id('staff:act');
 select test.throws('an unknown action is refused', format($$select public.server('api_action', '{"idempotency_key":"k-2","staff_id":"%s","action":"order.delete","target":{"id":"%s"}}')$$, test.id('staff:act'), test.id('job:api')), 'not available');
