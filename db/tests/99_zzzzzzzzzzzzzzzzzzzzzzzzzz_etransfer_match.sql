@@ -43,7 +43,7 @@ select test.eq('it ships off', (select by_itself from app.bank_receipt_setting),
 select test.eq('off: it waits', pg_temp.take('em-1', 84750, 'Tara Vance', pg_temp.num(a), 'EMREF0001'), 'new') from s;
 update app.bank_receipt set received_at = now() - interval '30 minutes' where ref = 'em-1';
 select pg_temp.sv('job_bank_receipts'); select pg_temp.sv('job_bank_receipts');
-select test.eq('it waits as one To do of Finance that opens Payments', (select string_agg(role || ' ' || url, ',') from app.todo where kind = 'bank_receipt' and done_at is null), 'finance /staff/payments');
+select test.eq('it waits as one To do of Finance that opens Payments', (select string_agg(role || ' ' || replace(url, split_part(source, ':', 2), 'the payment'), ',') from app.todo where kind = 'bank_receipt' and done_at is null), 'finance /staff/payments?on=the payment');
 select test.eq('Finance sees the job it is for', pg_temp.d('jf', 'staff_read', 'bank_receipts') #>> '{waiting,0,number}', pg_temp.num(a)) from s;
 select test.throws('Sales does not read the bank emails', $$select pg_temp.d('js', 'staff_read', 'bank_receipts')$$, 'Your role does not include this');
 select test.throws('Finance does not turn it on', $$select pg_temp.d('jf', 'staff_do', 'bank_receipt_switch', '{"on":true}')$$, 'Only an owner changes this.');
@@ -75,7 +75,7 @@ select test.ok('Finance sees the deposit that is still open', exists (select 1 f
 create temp table tok as select view_token::text as t, number as n from public.cleanguys_quotes, s where id = s.q2;
 select pg_temp.sv('deposit_begin', jsonb_build_object('token', t, 'token_sha256', pg_temp.sha('em6'))) from tok;
 select pg_temp.sv('etransfer_sent', jsonb_build_object('token_sha256', pg_temp.sha('em6')));
-select test.eq('"I sent it" opens Payments for a deposit', (select url from app.todo, tok where source = 'etransfer:' || n and done_at is null), '/staff/payments');
+select test.eq('"I sent it" opens Payments for a deposit', (select url from app.todo, tok where source = 'etransfer:' || n and done_at is null), (select '/staff/payments?on=' || n from tok));
 select test.ok('no reminder and no expiry while Finance looks', (select app.deposit_started(n) from tok));
 select pg_temp.d('jf', 'staff_do', 'payment_manual', jsonb_build_object('quote_id', q2, 'amount', '100', 'method', 'etransfer')) from s;
 select test.ok('a part payment closes "I sent it" and the rest stays open', (select not app.etransfer_told(array[n]) and app.payreq_due(n) = 18250 and (pg_temp.sv('quote_view', jsonb_build_object('token', t)) ->> 'deposit_left_cents') = '18250' from tok));
@@ -113,7 +113,7 @@ select test.eq('the books are turned round', (select coalesce(sum(l.debit_cents 
 select test.eq('both entries are there', (select count(*)::integer from app.journal, pb where source_key in ('pay:' || pb.id, 'payback:' || pb.id)), 2);
 select test.ok('the crew''s pay is the same', (select to_jsonb(x) = before.p from app.sub_payout x, s, before where x.job_id = s.b));
 select test.ok('the crew''s month is the same', (select j.updated_at = before.u from public.cleanguys_jobs j, s, before where j.id = s.b));
-select test.eq('Finance is asked to look at it once', (select count(*)::integer from app.todo, s where source = 'crew_pay_look:' || s.b and role = 'finance' and url = '/staff/payouts' and done_at is null), 1);
+select test.eq('Finance is asked to look at it once', (select count(*)::integer from app.todo, s where source = 'crew_pay_look:' || s.b and role = 'finance' and url like '/staff/payouts?on=%' and done_at is null), 1);
 select test.throws('it is taken back once', format($$select pg_temp.d('jf', 'staff_do', 'payment_fix', '{"payment_id":"%s","reason":"wrong again"}')$$, (select id from pb)), 'This payment was taken back already.');
 select pg_temp.sv('job_balance_chase');
 select test.eq('no reminder goes today', pg_temp.sent('client_balance_overdue', 'em2@example.test'), 0);
@@ -261,7 +261,7 @@ select pg_temp.sv('job_quote_followups'); select pg_temp.sv('job_quote_followups
 select test.eq('and once more', pg_temp.sent('client_deposit_waiting', 'de4@example.test'), 2);
 update app.payment set updated_at = now() - interval '8 days' where reference = (pg_temp.dq(4)).number;
 select pg_temp.sv('job_quote_followups'); select pg_temp.sv('job_quote_followups');
-select test.eq('then Finance, once, and no third email', (select count(*) || ' ' || max(role) || ' ' || max(url) || ' ' || pg_temp.sent('client_deposit_waiting', 'de4@example.test') from app.todo where source like 'deposit_part:' || (pg_temp.dq(4)).id || ':%' and done_at is null), '1 finance /staff/payments 2');
+select test.eq('then Finance, once, and no third email', (select count(*) || ' ' || max(role) || ' ' || max(url) || ' ' || pg_temp.sent('client_deposit_waiting', 'de4@example.test') from app.todo where source like 'deposit_part:' || (pg_temp.dq(4)).id || ':%' and done_at is null), '1 finance /staff/payments?on=' || (pg_temp.dq(4)).number || ' 2');
 select pg_temp.hand(4, '182.50');
 select test.ok('the rest books it and closes the To do', (pg_temp.dq(4)).job_id is not null and not exists (select 1 from app.todo where kind = 'deposit_part' and done_at is null and source like 'deposit_part:' || (pg_temp.dq(4)).id || ':%'));
 
