@@ -3,6 +3,7 @@ set timezone to 'America/Toronto';
 select test.suite('notice choices');
 \ir _jobs.psql
 create temp table c as select pg_temp.company('nc1') one, pg_temp.company('nc2') two;
+select test.eq('an email to a company is not one to a client', (select string_agg(code, ' ') from app.notification_catalogue where code like 'subcontractor\_%' and audience <> 'crew'), null);
 update app.settings set value = '0' where key in ('push_quiet_from', 'push_quiet_until');   -- phone alerts at any hour of the run
 select pg_temp.booked('ncc@example.test', 9);
 create function pg_temp.row(p_list jsonb, p_kind text) returns jsonb language sql as $$ select x from jsonb_array_elements(p_list) x where x ->> 'kind' = p_kind $$;

@@ -57,6 +57,14 @@ select test.eq('STOP ends it', app.lead_text_says(gus), '1 text sent by itself. 
 select test.eq('and even asked for, none goes', pg_temp.go(gus, 2, pg_temp.at(1, 13)), 'false stop') from l;
 
 -- late and not delivered are seen
+-- a person writes to them: the text waits, and goes when nobody answered
+create temp table h as select pg_temp.lead('Hol', '4165550140') hol;
+insert into app.answer_hold (conv, staff_id, until) select 'lead:' || hol, test.id('staff:js'), clock_timestamp() + interval '3 minutes' from h;
+select test.eq('while a person writes no text goes', pg_temp.go(hol, 1, pg_temp.at(0, 12)) || (select count(*) from app.lead_text where lead_id = hol), 'false held0') from h;
+update app.answer_hold set until = clock_timestamp() - interval '1 second' where conv like 'lead:%';
+select test.ok('after it the text goes', pg_temp.due(pg_temp.at(0, 12)) like '%Hol:1%' and pg_temp.go(hol, 1, pg_temp.at(0, 12)) = 'true') from h; select pg_temp.left(hol) from h;
+select test.eq('what this site texted is told to the tick', (select count(*) from jsonb_array_elements(app.lead_texts_due(pg_temp.at(1, 12.1))) x, h where x ->> 'lead_id' = hol::text and x #>> '{ours,0,body}' like 'Hi Hol,%'), 1::bigint);
+select pg_temp.go(hol, 2, pg_temp.at(1, 12.1), 'us') from h;
 create temp table m as select pg_temp.lead('Hal', '4165550138') hal, pg_temp.lead('Ivy', '4165550135') ivy;
 select pg_temp.go(hal, 1, pg_temp.at(0, 12)), pg_temp.left(hal), pg_temp.go(ivy, 1, pg_temp.at(0, 12)) from m;
 select pg_temp.due(pg_temp.at(2, 13));

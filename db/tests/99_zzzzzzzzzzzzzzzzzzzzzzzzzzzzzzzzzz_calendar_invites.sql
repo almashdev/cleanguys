@@ -26,6 +26,21 @@ select test.eq('and for Dispatch, once', pg_temp.cal('jd@example.test') like '%R
 select test.eq('the download says it is cancelled', (select public.server('job_ics', jsonb_build_object('token', ics_token)) ->> 'cancelled' from public.cleanguys_jobs where id = (select id from c)), 'true');
 select app.notify('client_job_cancelled', 'cal-else@example.test', jsonb_build_object('job_number', (select job_number from public.cleanguys_jobs where id = (select id from c))));
 select test.eq('an address that never had it gets the email and no cancellation', pg_temp.cal('cal-else@example.test'), '');
+-- each real change tells them once, also when the job goes back to the day it had
+create temp table b as select pg_temp.booked('cal-back@example.test', 12) as id, pg_temp.company('cal3') as co;
+create function pg_temp.put(p_day integer, p_start text, p_end text, p_co text default null) returns void language sql as $$ select pg_temp.d('jd', 'staff_do', 'job_schedule', jsonb_build_object('id', (select id from b), 'date', pg_temp.day(p_day), 'fleet_id', coalesce((select id from public.cleanguys_fleets where owner_email = p_co), (select co from b)), 'start', p_start, 'end', p_end)) $$;
+create function pg_temp.got(p_to text) returns text language sql as $$ select count(*) || ' ' || (array_agg((calendar ->> 'start') || ' to ' || right(calendar ->> 'end', 5) || ' ' || coalesce(calendar ->> 'place', '') order by (calendar ->> 'seq')::int desc))[1] from app.notification_outbox where to_address = p_to and template in ('client_job_scheduled', 'subcontractor_job_confirmed', 'subcontractor_job_moved') $$;
+select pg_temp.put(12, '09:00', '11:00'), pg_temp.put(14, '09:00', '11:00'), pg_temp.put(12, '09:00', '11:00');
+select test.ok('moved and moved back: the client has the day of the crew', pg_temp.got('cal-back@example.test') like '3 ' || pg_temp.day(12) || 'T09:00 to 11:00%');
+select test.ok('and so has the crew', pg_temp.got('cal3@example.test') like '3 ' || pg_temp.day(12) || 'T09:00 to 11:00%');
+select pg_temp.put(12, '09:00', '12:00');
+select test.ok('only the end of the window', pg_temp.got('cal-back@example.test') like '4 ' || pg_temp.day(12) || 'T09:00 to 12:00%' and pg_temp.got('cal3@example.test') like '4 % to 12:00%');
+update public.cleanguys_jobs set service_address = service_address || '{"line1": "9 New Street"}' where id = (select id from b);
+select test.ok('only the address', pg_temp.got('cal-back@example.test') like '5 %9 New Street%');
+select pg_temp.put(12, '09:00', '12:00'); update public.cleanguys_jobs set service_address = service_address || '{"gate": "Side gate"}', internal_notes = 'x' where id = (select id from b);
+select test.ok('no change in it sends nothing', pg_temp.got('cal-back@example.test') like '5 %' and pg_temp.got('cal3@example.test') like '4 %');
+select pg_temp.put(12, '09:00', '12:00', 'cal1@example.test'), pg_temp.put(12, '09:00', '12:00');
+select test.ok('taken from the crew and given back: it has the job again', pg_temp.got('cal3@example.test') like '5 %' and app.calendar_has('job-' || (select id from b), 'cal3@example.test'));
 update app.settings set value = 'false' where key = 'calendar_invites_on';
 create temp table c2 as select pg_temp.booked('cal-off@example.test', 12) as id;
 select test.eq('the switch off: the emails go without an invite', (select count(*) filter (where calendar is not null) || ' of ' || (count(*) > 0)::text from app.notification_outbox where to_address = 'cal-off@example.test'), '0 of true');

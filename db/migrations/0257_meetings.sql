@@ -169,7 +169,9 @@ begin
     else case p_what when 'booked' then 'subcontractor_call_booked' when 'moved' then 'subcontractor_call_moved' when 'cancelled' then 'subcontractor_call_cancelled' else 'subcontractor_call_reminder' end end;
   w := app.meeting_party(k);
   v := jsonb_build_object('meeting_id', m.id, 'first_name', w ->> 'first_name', 'when', app.meeting_when(m.starts_at), 'minutes', (extract(epoch from m.ends_at - m.starts_at) / 60)::integer::text, 'phone_end', right(m.phone, 4),
-    'with', (select split_part(name, ' ', 1) from app.staff where id = m.staff_id), 'call_url', app.setting_text('site_origin') || '/call/' || k.token, 'by_us', m.cancelled_by = 'staff', 'reason', m.cancel_reason);
+    'with', (select split_part(name, ' ', 1) from app.staff where id = m.staff_id), 'by_us', m.cancelled_by = 'staff', 'reason', m.cancel_reason)
+    -- no link to a page where nothing can be booked any more
+    || case when p_what <> 'cancelled' or app.meeting_allowed(k) then jsonb_build_object('call_url', app.setting_text('site_origin') || '/call/' || k.token) else '{}'::jsonb end;
   if k.fleet_id is null then perform app.notify(v_code, w ->> 'email', v, v_code || ':' || v_key);
   else perform app.sub_tell(k.fleet_id, v_code, case p_what when 'booked' then 'Your call is booked: ' when 'moved' then 'Your call moved to ' when 'cancelled' then 'Cancelled: your call of ' else 'Soon: your call of ' end || app.meeting_when(m.starts_at), '/onboarding', v, v_key); end if;
 end $$;
@@ -391,7 +393,7 @@ begin
       perform app.meeting_todo(m);
       if k.lead_id is not null then
         perform app.lead_say(k.lead_id, case p ->> 'do' when 'done' then 'We talked in the booked call.' else 'They did not answer the booked call.' end);
-        update app.lead set last_contact_at = now(), status = case when status = 'new' then 'contacted' else status end, updated_at = now() where id = k.lead_id;
+        update app.lead set called_at = now(), last_contact_at = now(), status = case when status = 'new' then 'contacted' else status end, updated_at = now() where id = k.lead_id;
       end if;
     else raise exception 'That action is not available.' using errcode = 'P0001';
   end case;
@@ -467,7 +469,7 @@ language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
 declare v uuid; v_lead boolean := tg_table_name = 'lead';
 begin
   select m.id into v from app.meeting m join app.meeting_link k on k.id = m.link_id where (v_lead and k.lead_id = new.id or not v_lead and k.fleet_id = new.id) and m.status = 'booked' and m.starts_at > now();
-  if v is not null then perform app.meeting_stop(v, 'staff', case when v_lead then null else 'Your application is closed.' end, not v_lead); end if;
+  if v is not null then perform app.meeting_stop(v, 'staff', case when new.status = 'declined' then 'Your application is closed.' end, not v_lead); end if;
   return null;
 end $$;
 create trigger lead_meeting_closed after update of status on app.lead for each row when (new.status = 'spam' and old.status is distinct from 'spam') execute function app.meeting_party_closed();
@@ -484,6 +486,19 @@ begin
 end $$;
 create trigger lead_meeting_owner after update of owner_id on app.lead for each row when (new.owner_id is not null and new.owner_id is distinct from old.owner_id) execute function app.meeting_owner_moved();
 create trigger fleet_meeting_closed after update of status on public.cleanguys_fleets for each row when (new.status in ('declined', 'suspended') and old.status is distinct from new.status) execute function app.meeting_party_closed();
+-- a claim (0250) does not run out while a booked call with them lies ahead: its time starts again after the call, or when the call is off
+create function app.meeting_ends(p_lead uuid) returns timestamptz
+language sql stable security definer set search_path = pg_catalog, pg_temp as $$
+  select max(m.ends_at) from app.meeting m join app.meeting_link k on k.id = m.link_id where k.lead_id = p_lead and m.status = 'booked' and m.ends_at > now() $$;
+create function app.meeting_claim() returns trigger
+language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
+begin
+  update app.lead l set claim_until = app.lead_claim_end(greatest(now(), app.meeting_ends(l.id)), least(greatest(app.setting_int('lead_claim_minutes', 0), 10), 600))
+    from app.meeting_link k where k.id = new.link_id and l.id = k.lead_id and l.claim_until is not null;
+  return null;
+end $$;
+create trigger meeting_claim after insert or update of status, ends_at on app.meeting for each row execute function app.meeting_claim();
+select pg_temp.patch_fn('app.lead_owner_set()'::regprocedure, 'app.lead_claim_end(now(),', 'app.lead_claim_end(greatest(now(), app.meeting_ends(new.id)),');
 select pg_temp.patch_fn('app.lead_merge(jsonb)'::regprocedure, $old$  update app.lead_note set lead_id = k.id where lead_id = d.id;$old$, $new$  update app.lead_note set lead_id = k.id where lead_id = d.id;
   update app.meeting_link set lead_id = k.id where lead_id = d.id and not exists (select 1 from app.meeting_link x where x.lead_id = k.id);
   -- both had a link: the calls go along, and a second booked call stays where it is

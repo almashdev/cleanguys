@@ -177,7 +177,7 @@ select pg_temp.patch_fn('app.agreements_read(jsonb)'::regprocedure, $o$  select 
     'list',$n$);
 
 insert into app.notification_catalogue (code, audience, category, label, trigger) values
-  ('subcontractor_sign_again', 'client', 'transactional', 'A new agreement to sign', 'An Admin asks the companies to sign a new version, and the reminders before the date');
+  ('subcontractor_sign_again', 'crew', 'transactional', 'A new agreement to sign', 'An Admin asks the companies to sign a new version, and the reminders before the date');
 select pg_temp.patch_fn('app.push_title(text)'::regprocedure, $o$    when 'subcontractor_week' then$o$, $n$    when 'subcontractor_sign_again' then 'A new agreement to sign'
     when 'subcontractor_week' then$n$);
 select pg_temp.patch_fn('app.door(uuid, text, text, text, jsonb)'::regprocedure, $old$    when 'admin_do:crew_first' then$old$, $new$    when 'admin_do:agreement_again' then return app.sub_resign_ask(p);

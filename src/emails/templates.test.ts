@@ -53,6 +53,16 @@ describe('email templates', () => {
       }
     });
   }
+  it('a cancelled call offers another time only when one can be booked', () => {
+    const t = (more: Record<string, unknown>) => renderEmail('subcontractor_call_cancelled', { ...SAMPLE, reason: null, by_us: true, when: 'Monday, January 4 at 9:15 a.m.', ...more }, brand)!;
+    expect(t({ call_url: 'https://cleanguys.ca/call/x' }).text).toContain('Choose another time: https://cleanguys.ca/call/x');
+    const off = t({});
+    expect(off.text).toContain('we had to cancel your call'); expect(off.text + off.html).not.toMatch(/another time|\/contact"|\/call\/|application/i);
+  });
+  it('an email to a crew company is not one to a client', () => {
+    const made = [...MIGRATIONS.matchAll(/^\s+\('(subcontractor_[a-z_]+)', '([a-z]+)',/gm)], put = /set audience = 'crew' where code in \(([^)]*)\)/.exec(MIGRATIONS)![1]!;
+    expect(made.filter((m) => m[2] !== 'crew' && !put.includes(`'${m[1]}'`)).map((m) => m[1])).toEqual([]);
+  });
   it('ends a sentence after a time with one full stop', () => {
     for (const code of ['subcontractor_job_moved', 'client_job_reminder', 'client_job_today', 'client_date_proposed']) {
       const m = renderEmail(code, { ...SAMPLE, window: '9:00 a.m. to 11:00 a.m.', until: '11:00 a.m.' }, brand)!;

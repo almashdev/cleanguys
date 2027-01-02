@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { can, confirmed, createStaffApi, dollars, longDay, menuFor, missing, shift } from './staff.ts';
 
 type Seen = { who: string; method: string; path: string; body?: unknown };
@@ -36,4 +37,9 @@ test('money, days and missing fields read as on the site', () => {
   assert.equal(longDay('2026-11-20'), 'Friday, November\u00a020'); assert.equal(longDay('soon'), '');
   assert.equal(shift('2026-12-30', 7), '2027-01-06');
   assert.deepEqual(missing([['amount', 'the amount'], ['reason', 'the reason']], { amount: '5', reason: ' ' }), ['the reason']);
+});
+
+test('an email to a lead is written in the inbox, where Call first and "is answering" hold, never in the mail app of the phone', () => {
+  const s = readFileSync(new URL('../screens/staff/StaffLead.tsx', import.meta.url).pathname, 'utf8');
+  assert.ok(!s.includes('mailto:')); assert.match(s, /title=\{l\.email\} onPress=\{\(\) => go\('StaffInbox', \{ id: `lead:\$\{l\.id\}` \}\)\}/);
 });

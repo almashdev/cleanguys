@@ -271,7 +271,7 @@ select pg_temp.patch_fn('app.accounting(jsonb)'::regprocedure, $o$in ('2000', '2
 
 -- ---------------------------------------------------------------- notice, settings, doors
 insert into app.notification_catalogue (code, audience, category, label, trigger) values
-  ('subcontractor_pay_terms', 'client', 'transactional', 'Your pay terms', 'An Admin sets the pay terms of a company and ticks the email');
+  ('subcontractor_pay_terms', 'crew', 'transactional', 'Your pay terms', 'An Admin sets the pay terms of a company and ticks the email');
 select pg_temp.patch_fn('app.push_title(text)'::regprocedure, $o$    when 'subcontractor_week' then$o$, $n$    when 'subcontractor_pay_terms' then 'Your pay terms'
     when 'subcontractor_week' then$n$);
 select pg_temp.patch_fn('app.door(uuid, text, text, text, jsonb)'::regprocedure, $old$    when 'admin_do:crew_first' then$old$, $new$    when 'admin_do:sub_pay_terms_set' then return app.sub_terms_set(p);

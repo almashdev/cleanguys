@@ -19,8 +19,9 @@ insert into app.settings (key, value, section, label, hint, is_public) values
   ('job_unfinished_hour', '20', 'scheduling', 'Ask about a job that is still open in the evening (hour)', 'From this hour on the day of the job, 0 to 23, Dispatch get one To do when the crew is on the way or has started and the job is not done.', false);
 
 -- the history keeps what was pressed and what was put right: at is when it happened, recorded_at when it was written down
-alter table app.status_history add column recorded_at timestamptz not null default now(), add column fix text check (fix in ('set', 'time', 'undo')), add column reason text check (length(reason) <= 300), add column undone_at timestamptz;
-update app.status_history set recorded_at = at where recorded_at <> at;
+alter table app.status_history add column recorded_at timestamptz, add column fix text check (fix in ('set', 'time', 'undo')), add column reason text check (length(reason) <= 300), add column undone_at timestamptz;
+alter table app.status_history alter column recorded_at set default now();
+comment on column app.status_history.recorded_at is 'When it was written down. Null on a step from before this: that was written down when it happened.';
 comment on column app.status_history.fix is 'Null: pressed at the moment. set: staff set the step. time: staff changed its time. undo: staff took steps back.';
 alter table public.cleanguys_jobs add column done_quietly boolean not null default false;
 comment on column public.cleanguys_jobs.done_quietly is 'Staff marked it done and told nobody: no review request and no photo reminder go out by themselves.';

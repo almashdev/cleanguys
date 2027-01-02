@@ -201,7 +201,7 @@ export async function sendTexts(): Promise<{ sent: number }> {
 /** Leads who left only a phone number (0242): whether one answered stands only on the shared line, so it is asked before
  *  each text. No answer from the line, no text: the run fails and the Admins hear it after three in a row. */
 export async function leadTexts(): Promise<{ sent: number; ended: number }> {
-  const due = await server<Array<{ lead_id: string; phone: string; step: number; since: string; first_at: string | null }>>('lead_texts_due');
+  const due = await server<Array<{ lead_id: string; phone: string; step: number; since: string; first_at: string | null; ours: OurText[] }>>('lead_texts_due');
   const n = { sent: 0, ended: 0 }; let down = '';
   for (const d of due) {
     const h = await hubCommsHistory({ base: env.hubInternalUrl(), keyId: env.toHub.keyId ?? '', secret: env.toHub.secret ?? '' }, { phone: d.phone });
@@ -212,11 +212,16 @@ export async function leadTexts(): Promise<{ sent: number; ended: number }> {
   if (down) throw new Error(`Texts to leads wait: ${down}`);
   return n;
 }
-/** What the shared line says about a lead: who spoke since they asked, and whether our first text stands there. */
-export function lineSays(events: ReadonlyArray<{ channel: string; direction: string; at: string; duration: number | null }>, d: { since: string; first_at: string | null }): { heard: 'them' | 'us' | ''; seen: boolean } {
+/** A text this site sent by itself: its words (null for a fixed notice) and when. */
+type OurText = { body: string | null; at: string };
+/** What the shared line says about a lead: who spoke since they asked, and whether our first text stands there. A text from us that this
+ *  site did not send was written by a colleague, so it counts as us speaking. The hub adds our name to ours, so its words stand inside. */
+export function lineSays(events: ReadonlyArray<{ channel: string; direction: string; at: string; duration: number | null; body?: string | null }>, d: { since: string; first_at: string | null; ours?: ReadonlyArray<OurText> }): { heard: 'them' | 'us' | ''; seen: boolean } {
   const since = Date.parse(d.since), first = d.first_at ? Date.parse(d.first_at) : NaN;
   const now = events.filter((e) => Date.parse(e.at) >= since);
-  return { heard: now.some((e) => e.direction === 'in') ? 'them' : now.some((e) => e.channel === 'call' && (e.duration ?? 0) > 0) ? 'us' : '',
+  const plain = (x: string) => x.replace(/\s+/g, ' ').trim();
+  const byHand = (e: { at: string; body?: string | null }) => !(d.ours ?? []).some((o) => (o.body && e.body ? plain(e.body).includes(plain(o.body)) : Math.abs(Date.parse(e.at) - Date.parse(o.at)) < 15 * 60_000));
+  return { heard: now.some((e) => e.direction === 'in') ? 'them' : now.some((e) => (e.channel === 'call' ? (e.duration ?? 0) > 0 : e.channel === 'text' && byHand(e))) ? 'us' : '',
     seen: events.some((e) => e.channel === 'text' && e.direction === 'out' && Date.parse(e.at) >= first) };
 }
 

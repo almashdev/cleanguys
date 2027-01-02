@@ -73,6 +73,25 @@ create temp table u4 as select pg_temp.ask('chat4') as d;
 insert into app.chat_conversation (lead_ref) select d::text from u4;
 select test.ok('a lead from a chat is for whoever answers', (select pg_temp.d('w' || n, 'staff_read', 'lead', jsonb_build_object('id', d)) ->> 'opens_at' is null from u4, generate_series(1, 3) n order by 1 limit 1));
 
+-- an agent answered: for the people it is still open
+create temp table ua as select pg_temp.ask('agents6') as g;
+select app._agent_setup_make((select jsonb_object_agg(role, md5(role) || md5(role)) from app.agent_role)) where not exists (select 1 from app.agent_role where role = 'sales' and staff_id is not null);
+create temp table bot as select staff_id as id from app.agent_role where role = 'sales';
+create temp table bot_was as select s.* from app.staff s, bot where s.id = bot.id;
+update app.staff set active = true, suspended_at = null where id in (select id from bot);
+select test.ok('there is an agent for Sales', id is not null) from bot;
+select public.door(bot.id, 'aal2', 'staff_do', 'lead_status', jsonb_build_object('id', g, 'status', 'contacted')) from ua, bot;
+select test.ok('the agent answered and has not taken it', (pg_temp.l(g)).status = 'contacted' and (pg_temp.l(g)).owner_id is null) from ua;
+create temp table ub as select pg_temp.told(g) as t from ua;
+select pg_temp.turn(g) from ua; select app.lead_waves_tick();
+select test.ok('the next wave still hears', length(pg_temp.told(g)) > length(t) and pg_temp.told(g, 'staff_lead_open') <> '') from ua, ub;
+select pg_temp.say('ja', 'admin_do', 'lead_assign', jsonb_build_object('id', g, 'staff_id', test.id('staff:w1'))) from ua;
+select pg_temp.say('ja', 'staff_do', 'inbox_do', jsonb_build_object('do', 'release', 'c', 'lead:' || g)) from ua;
+select test.ok('and a claim on it has an end', pg_temp.say('w3', 'staff_do', 'lead_claim', jsonb_build_object('id', g)) like '%Cy Three%' and (pg_temp.l(g)).claim_until is not null) from ua;
+insert into app.status_history (kind, subject_id, from_status, to_status, staff_id) select 'lead', g, 'contacted', 'contacted', test.id('staff:w3') from ua;
+update app.staff s set active = w.active, suspended_at = w.suspended_at from bot_was w where w.id = s.id;
+select test.ok('a person moved it: then it is worked on', not app.lead_untouched(pg_temp.l(g))) from ua;
+
 -- being answered
 create temp table u5 as select pg_temp.ask('answer') as e;
 select pg_temp.set('lead_waves_on', 'false'), pg_temp.set('lead_claim_minutes', '0');

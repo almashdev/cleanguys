@@ -730,7 +730,7 @@ const callMail = (what: 'invite' | 'booked' | 'moved' | 'cancelled' | 'reminder'
     cancelled: { subject: 'Your call with CleanGuys is cancelled', preheader: `The call of ${when} is off.`, heading: 'Your call is cancelled', lines: [v.by_us === true ? `We are sorry: we had to cancel your call of ${when}${stop(when)}` : `Your call of ${when} is cancelled, as you asked.`, ...(v.by_us === true && s(v.reason) ? [sentence(v.reason)] : [])], cta: 'Choose another time', after: ['Is writing easier? Reply to this email.'] },
     reminder: { subject: `We call you ${when}`, preheader: 'Keep your phone near you.', heading: 'We call you soon', lines: [`We call you on ${when}${stop(when)}`], cta: 'Move or cancel the call', after: ['Is it a bad moment after all? Move the call on the page before it starts.'] }
   }[what];
-  return simple({ kind: 'client', v, b, ...o, rows: what === 'invite' || what === 'cancelled' ? undefined : callRows(v), cta: [o.cta, v.call_url ?? '/contact'] });
+  return simple({ kind: 'client', v, b, ...o, rows: what === 'invite' || what === 'cancelled' ? undefined : callRows(v), ...(what === 'cancelled' && !s(v.call_url) ? { cta: undefined, after: ['Questions? Reply to this email.'] } : { cta: [o.cta, v.call_url ?? '/contact'] as [string, unknown] }) });
 };
 const staffCall = (subject: string, line: string): Template => (v, b) => simple({ kind: 'staff', v, b, greet: false, subject: s(v.title, subject), preheader: s(v.when), heading: subject,
     lines: [line], rows: rowsOf([['With', v.who], ['When', v.when], ['About', v.topic], ['Why', v.reason]]), cta: [s(v.kind) === 'crew' ? 'Open the company' : 'Open the lead', v.url ?? '/staff/schedule'] });
