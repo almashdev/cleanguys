@@ -27,6 +27,7 @@ import { Lens } from "@/features/track/Lens"
 import { UnsentForms } from "@/features/forms/UnsentForms"
 import { GameGate } from "@/features/games/GameGate"
 import { StaleGuard } from "@almash/kit/client-error/StaleGuard"
+import { ReportErrors } from '@/lib/client-error/ReportErrors';
 import { pageMeta } from "@/lib/meta"
 import { PAGES } from "@/lib/pages"
 import { SITE, SITE_ORIGIN } from "@/lib/site"
@@ -86,7 +87,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
     return (
       <html lang="en-CA" className={`${dmSans.variable} ${barlowCondensed.variable}`}>
         <head><DomGuard /></head>
-        <body className="font-sans antialiased"><StaleGuard /><RouteProgress /><PartnerChrome site={p}>{children}</PartnerChrome><RequestTray /><MotionRuntime hooks={MOTION_HOOKS} /><ButtonMotion /><SelectSearch /><Amounts /></body>
+        <body className="font-sans antialiased"><StaleGuard /><ReportErrors /><RouteProgress /><PartnerChrome site={p}>{children}</PartnerChrome><RequestTray /><MotionRuntime hooks={MOTION_HOOKS} /><ButtonMotion /><SelectSearch /><Amounts /></body>
       </html>
     )
   }
@@ -95,7 +96,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
     <html lang="en-CA" className={`${dmSans.variable} ${barlowCondensed.variable}`}>
       <head><DomGuard /></head>
       <body className="font-sans antialiased">
-        <StaleGuard />
+        <StaleGuard /><ReportErrors />
         {/* release 48 port: the teal bar and the page's skeleton the moment a link is tapped */}
         <RouteProgress />
         <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-[100] focus:rounded focus:bg-background focus:px-3 focus:py-2">Skip to the content</a>
