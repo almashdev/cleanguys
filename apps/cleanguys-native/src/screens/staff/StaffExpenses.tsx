@@ -17,7 +17,7 @@ interface Row { id: string; spent_on: string; vendor: string; memo: string | nul
   has_receipt: boolean; reimbursed_at: string | null; reimbursed_from: string | null; can_decide: boolean; can_reimburse: boolean; can_undo: boolean; can_add_receipt: boolean }
 interface Data { finance: boolean; accounts: Array<{ code: string; name: string }>; staff: Array<{ id: string; name: string }>; due: Array<{ vendor: string; repeats: string; last_on: string; amount_cents: number }>; owed: Array<{ name: string; cents: number }>; expenses: Row[] }
 const FROM: Record<string, string> = { '1010': 'the bank', '1020': 'cash', '1000': 'the card processor balance' };
-const state = (e: Row) => (e.status === 'waiting' ? 'waits for Finance' : e.status !== 'booked' ? e.status : e.paid_from !== '2220' ? 'booked' : e.reimbursed_at ? 'paid back' : 'to pay back');
+const state = (e: Row) => (e.status === 'waiting' ? 'waits for Finance' : e.status !== 'booked' ? e.status : e.paid_from !== '2230' ? 'booked' : e.reimbursed_at ? 'paid back' : 'to pay back');
 
 /** A form with the picture or PDF of a receipt. The same press twice is one expense: the key changes only after it went through. */
 function ReceiptForm({ name, label, fields = [], hidden, needed, kind, onDone }: { name: string; label: string; fields?: F[]; hidden?: Record<string, string>; needed?: boolean; kind?: 'quiet'; onDone: () => void }) {
@@ -59,7 +59,7 @@ export function StaffExpenses({ params }: Partial<ScreenProps>) {
       render={(e) => (
         <View style={{ gap: space.s }}>
           <P>{`${dollars(e.amount_cents)} · ${e.vendor}`}</P><Pill value={state(e)} />
-          <P quiet>{[longDay(e.spent_on), e.account, e.memo, e.tax_cents ? `HST ${dollars(e.tax_cents)}` : null, e.repeats ? `every ${e.repeats}` : null, `paid ${e.paid_from === '2220' ? `by ${e.paid_by ?? 'a former colleague'}` : `from ${FROM[e.paid_from] ?? 'CleanGuys'}`}`, e.sent_by && e.sent_by !== e.paid_by ? `sent by ${e.sent_by}` : null].filter(Boolean).join(' · ')}</P>
+          <P quiet>{[longDay(e.spent_on), e.account, e.memo, e.tax_cents ? `HST ${dollars(e.tax_cents)}` : null, e.repeats ? `every ${e.repeats}` : null, `paid ${e.paid_from === '2230' ? `by ${e.paid_by ?? 'a former colleague'}` : `from ${FROM[e.paid_from] ?? 'CleanGuys'}`}`, e.sent_by && e.sent_by !== e.paid_by ? `sent by ${e.sent_by}` : null].filter(Boolean).join(' · ')}</P>
           {e.answer ? <P>{`Finance: ${e.answer}`}</P> : null}
           {e.has_receipt ? <OpenFile label="Open the receipt" alt={`Receipt of ${e.vendor}`} get={() => staff.paper('receipt', e.id)} /> : <P>No receipt yet.</P>}
           {e.can_add_receipt ? <ReceiptForm name="addReceipt" label="Add the receipt" needed hidden={{ id: e.id }} onDone={r.reload} /> : null}

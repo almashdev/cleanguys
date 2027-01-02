@@ -232,7 +232,7 @@ do $$ begin
   perform pg_temp.patch_fn('app.door(uuid, text, text, text, jsonb)'::regprocedure, $o$    when 'staff_do:lead_status' then$o$, $new$    when 'staff_do:answering' then perform app.require_role('sales', 'dispatch'); return app.answering(p_staff, p);
     when 'staff_do:lead_status' then$new$);
   -- a look every few seconds is no line in the log
-  perform pg_temp.patch_fn('app.door(uuid, text, text, text, jsonb)'::regprocedure, $o$not in ('inbox_do', 'mail_customer')$o$, $new$not in ('inbox_do', 'mail_customer', 'answering')$new$);
+  perform pg_temp.patch_fn('app.door(uuid, text, text, text, jsonb)'::regprocedure, $o$not in ('inbox_do', 'mail_customer', $o$, $new$not in ('inbox_do', 'mail_customer', 'answering', $new$);
 end $$;
 
 do $$ declare f regprocedure; begin

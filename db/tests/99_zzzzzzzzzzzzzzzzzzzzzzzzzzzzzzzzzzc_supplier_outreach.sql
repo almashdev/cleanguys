@@ -49,7 +49,7 @@ select pg_temp.send(:'n') is not null;
 select test.eq('one email, with the words, the unsubscribe link and the link to apply', (select concat_ws('|', category, vars ->> 'text', unsubscribe_url like 'https://%/api/unsubscribe?t=%', vars ->> 'url' like 'https://%/become-a-subcontractor?from=%', vars ->> 'by') from app.notification_outbox where template = 'subcontractor_invite'), 'marketing|We look for a crew like yours. Would you like to talk?|t|t|Oda Admin');
 select test.throws('sent once', pg_temp.q('send', :'n'), 'went out already');
 -- pressed at night it waits for the morning, so the test moves it to now
-update app.notification_outbox set send_after = now() where template = 'subcontractor_invite' and status = 'queued';
+update app.notification_outbox set send_after = now() - interval '2 hours' where template = 'subcontractor_invite' and status = 'queued';
 select test.eq('it waits for the next run, other marketing stays off', (select bool_or(r ->> 'template' = 'subcontractor_invite') from jsonb_array_elements(app.outbox_claim(200) -> 'rows') r)::text || app.setting_bool('marketing_on', false), 'truefalse') where (select (value #>> '{}')::boolean from app.settings where key = 'marketing_on') is false;
 select test.throws('no second message within the gap', pg_temp.q('write', :'n'), 'Write again from');
 -- taken back while it waits

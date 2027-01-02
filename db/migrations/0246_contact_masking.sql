@@ -166,7 +166,7 @@ select pg_temp.patch_fn('app.search_all(jsonb)'::regprocedure, 'length(dg) >= 4'
 select pg_temp.patch_fn('app.jobs_list(jsonb)'::regprocedure, 'length(q.d) >= 4', 'length(q.d) >= app.phone_digits_min()');
 select pg_temp.patch_fn('app._inbox_find(text)'::regprocedure, 'length(q.n) >= 4', 'length(q.n) >= app.phone_digits_min()');
 
--- the inbox had its own rule for Finance (0233): it is this one now
+-- the inbox had its own rule for Finance (0234): it is this one now
 create or replace function app._inbox_shown(p_staff uuid, j jsonb) returns jsonb
 language sql stable set search_path = app, pg_temp as $$ select j $$;
 

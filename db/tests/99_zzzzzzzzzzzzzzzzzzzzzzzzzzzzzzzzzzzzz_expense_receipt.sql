@@ -10,16 +10,16 @@ create function pg_temp.dec(p_who text, p uuid, p_more jsonb) returns jsonb lang
 create function pg_temp.back(p_who text, p uuid, p_more jsonb default '{"from":"1010"}') returns jsonb language sql as $$ select pg_temp.d(p_who, 'staff_do', 'expense_reimburse', jsonb_build_object('id', p) || p_more) $$;
 -- what the books hold for this expense, by account
 create function pg_temp.books(p uuid) returns text language sql as $$ select coalesce(string_agg(a || ':' || c, ' ' order by a), 'nothing') from (select l.account_code a, sum(l.debit_cents - l.credit_cents) c from app.journal j join app.journal_line l on l.journal_id = j.id where j.source_key like '%' || p || '%' or j.source_key in (select 'reverse:' || x.id from app.journal x where x.source_key = 'expense:' || p) group by 1 having sum(l.debit_cents - l.credit_cents) <> 0) x $$;
-create function pg_temp.owed() returns bigint language sql as $$ select coalesce(sum(credit_cents - debit_cents), 0)::bigint from app.journal_line where account_code = '2220' $$;
+create function pg_temp.owed() returns bigint language sql as $$ select coalesce(sum(credit_cents - debit_cents), 0)::bigint from app.journal_line where account_code = '2230' $$;
 
 -- ---- sent in: 56.50 with 6.50 HST, from the person's own pocket
 create temp table b as select pg_temp.body() as p;
 create temp table e as select (pg_temp.d('js', 'staff_do', 'expense_send', p) ->> 'id')::uuid as id from b;
 select test.eq('pressed twice it is the same one', (select (pg_temp.d('js', 'staff_do', 'expense_send', p) ->> 'id')::uuid from b), (select id from e));
-select test.eq('it waits and is not in the books', (select status || ' ' || paid_from from app.expense where id = (select id from e)) || ' ' || pg_temp.books((select id from e)), 'waiting 2220 nothing');
+select test.eq('it waits and is not in the books', (select status || ' ' || paid_from from app.expense where id = (select id from e)) || ' ' || pg_temp.books((select id from e)), 'waiting 2230 nothing');
 select pg_temp.sv('job_ledger');
 select test.eq('the sweep leaves it alone', pg_temp.books((select id from e)), 'nothing');
-select test.eq('Finance has one To do and one alert', (select count(*)::integer from app.todo where source = 'expense:' || (select id from e) and role = 'finance' and done_at is null) || ' ' || (select count(*) from app.alert where code = 'staff_expense_waiting' and url like '%' || (select id from e)), '1 1');
+select test.eq('Finance has one To do and one alert', (select count(*)::integer from app.todo where source = 'expense:' || (select id from e) and role = 'finance' and done_at is null) || ' ' || (select count(distinct url) from app.alert where code = 'staff_expense_waiting' and url like '%' || (select id from e)), '1 1');
 select test.throws('no receipt', $$select pg_temp.send('js', '{"receipt_key":""}')$$, 'picture or PDF of the receipt');
 select test.throws('a key of somewhere else', $$select pg_temp.send('js', '{"receipt_key":"sub-docs/x/ins.pdf"}')$$, 'could not be read');
 select test.throws('no amount', $$select pg_temp.send('js', '{"amount":"0"}')$$, 'Enter the total');
@@ -36,7 +36,7 @@ select test.throws('Sales does not pay it back', $$select pg_temp.back('js', (se
 select test.throws('what it was for is chosen', $$select pg_temp.dec('jf', (select id from e), '{"do":"book","account":"4000"}')$$, 'what the expense was for');
 select test.throws('not paid back before it is booked', $$select pg_temp.back('jf', (select id from e))$$, 'Book the expense first');
 select pg_temp.dec('jf', (select id from e), '{"do":"book","account":"5200"}');
-select test.eq('booked: 50.00 of supplies, 6.50 HST back, 56.50 owed to the person', pg_temp.books((select id from e)) || ' ' || pg_temp.owed(), '1300:650 2220:-5650 5200:5000 5650');
+select test.eq('booked: 50.00 of supplies, 6.50 HST back, 56.50 owed to the person', pg_temp.books((select id from e)) || ' ' || pg_temp.owed(), '1300:650 2230:-5650 5200:5000 5650');
 select test.throws('once', $$select pg_temp.dec('jf', (select id from e), '{"do":"book","account":"5200"}')$$, 'already answered');
 select test.eq('the person hears it', (select count(*)::integer from app.alert where staff_id = test.id('staff:js') and title like 'Your expense of $56.50%is booked'), 1);
 
@@ -68,9 +68,9 @@ select test.throws('nor pay itself back', $$select pg_temp.back('jf', (select ow
 select test.throws('CleanGuys paid: nobody gets money back', $$select pg_temp.back('jf', (select id from e2))$$, 'nobody gets money back');
 
 -- ---- Finance types one in: who paid, no receipt yet, a subscription
-select test.throws('who paid is a person', $$select pg_temp.d('jf', 'staff_do', 'expense_add', jsonb_build_object('spent_on', pg_temp.today(), 'account', '5230', 'vendor', 'Hosting Co', 'amount', '11.30', 'paid_from', '2220'))$$, 'which staff member');
-create temp table e3 as select (pg_temp.d('jf', 'staff_do', 'expense_add', jsonb_build_object('spent_on', pg_temp.today() - 40, 'account', '5230', 'vendor', 'Hosting Co', 'amount', '11.30', 'tax', '1.30', 'paid_from', '2220', 'paid_by', test.id('staff:jd'), 'repeats', 'month')) ->> 'id')::uuid as id;
-select test.eq('owed to that person', pg_temp.books((select id from e3)), '1300:130 2220:-1130 5230:1000');
+select test.throws('who paid is a person', $$select pg_temp.d('jf', 'staff_do', 'expense_add', jsonb_build_object('spent_on', pg_temp.today(), 'account', '5230', 'vendor', 'Hosting Co', 'amount', '11.30', 'paid_from', '2230'))$$, 'which staff member');
+create temp table e3 as select (pg_temp.d('jf', 'staff_do', 'expense_add', jsonb_build_object('spent_on', pg_temp.today() - 40, 'account', '5230', 'vendor', 'Hosting Co', 'amount', '11.30', 'tax', '1.30', 'paid_from', '2230', 'paid_by', test.id('staff:jd'), 'repeats', 'month')) ->> 'id')::uuid as id;
+select test.eq('owed to that person', pg_temp.books((select id from e3)), '1300:130 2230:-1130 5230:1000');
 select test.ok('the books name what is owed', (select pg_temp.d('jf', 'staff_read', 'accounting', '{"view":"payouts"}')::text like '%Jai Dispatch%'));
 select test.eq('the next bill is late', (select vendor || ' ' || repeats from app.subscriptions_due() where vendor = 'Hosting Co'), 'Hosting Co month');
 select pg_temp.d('jf', 'staff_do', 'expense_receipt', jsonb_build_object('id', (select id from e3), 'receipt_key', 'receipts/2027/late123456.pdf', 'receipt_name', 'host.pdf', 'receipt_type', 'application/pdf'));

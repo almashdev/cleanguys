@@ -156,8 +156,8 @@ select pg_temp.patch_fn('app.push_title(text)'::regprocedure, $old$    when 'sub
     when 'subcontractor_week' then$new$);
 
 -- a tap on the phone alert opens the call page
-select pg_temp.patch_fn('app.push_on_email()'::regprocedure, $old$  else v_url := coalesce(substring(coalesce(new.vars ->> 'quote_url'$old$, $new$  elsif new.template like 'client\_call\_%' then v_url := coalesce(substring(new.vars ->> 'call_url' from '^https?://[^/]+(/call/[0-9a-f-]+)'), v_url);
-  else v_url := coalesce(substring(coalesce(new.vars ->> 'quote_url'$new$);
+select pg_temp.patch_fn('app.notice_page(text, text, text, jsonb)'::regprocedure, $old$    else coalesce(substring(coalesce(p_vars ->> 'quote_url'$old$, $new$    when p_template like 'client\_call\_%' then coalesce(substring(p_vars ->> 'call_url' from '^https?://[^/]+(/call/[0-9a-f-]+)'), '/account')
+    else coalesce(substring(coalesce(p_vars ->> 'quote_url'$new$);
 
 -- p_what: booked, moved, cancelled or reminder
 create function app.meeting_tell_them(m app.meeting, p_what text) returns void

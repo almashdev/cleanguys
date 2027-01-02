@@ -21,13 +21,13 @@ insert into app.settings (key, value, section, label, hint) values
 insert into app.notification_catalogue (code, audience, category, label, trigger) values
   ('staff_expense_waiting', 'staff', 'staff', 'An expense waits for Finance', 'A staff member sends an expense with its receipt'),
   ('staff_receipts_due', 'staff', 'staff', 'Send your receipts', 'The monthly receipt reminder');
-insert into app.ledger_account (code, name, type, note) values ('2220', 'Owed to staff for expenses', 'liability', 'What staff paid from their own pocket for CleanGuys and did not get back yet');
+insert into app.ledger_account (code, name, type, note) values ('2230', 'Owed to staff for expenses', 'liability', 'What staff paid from their own pocket for CleanGuys and did not get back yet');
 
 -- ------------------------------------------------------------------ 1. the expense
--- paid_by: who paid from their own pocket (then paid_from is 2220, owed to them). repeats: a subscription
+-- paid_by: who paid from their own pocket (then paid_from is 2230, owed to them). repeats: a subscription
 alter table app.expense drop constraint expense_paid_from_check;
 alter table app.expense alter column account_code drop not null, alter column paid_from set not null,
-  add constraint expense_paid_from_check check (paid_from in ('1010', '1020', '1000', '2220')),
+  add constraint expense_paid_from_check check (paid_from in ('1010', '1020', '1000', '2230')),
   add column status text not null default 'booked' check (status in ('waiting', 'booked', 'declined', 'reversed')),
   add column sent_by uuid references app.staff(id) on delete set null,
   add column paid_by uuid references app.staff(id) on delete set null,
@@ -40,15 +40,15 @@ alter table app.expense alter column account_code drop not null, alter column pa
   add column request_key uuid,
   add constraint expense_booked_has_account check (status not in ('booked', 'reversed') or account_code is not null),
   add constraint expense_receipt_whole check ((receipt_key is null) = (receipt_type is null)),
-  add constraint expense_paid_back check (reimbursed_at is null or paid_from = '2220' and status = 'booked' and reimbursed_from is not null);
+  add constraint expense_paid_back check (reimbursed_at is null or paid_from = '2230' and status = 'booked' and reimbursed_from is not null);
 create unique index expense_request_key on app.expense (request_key) where request_key is not null;
 create index expense_sent_by on app.expense (sent_by);
 create index expense_paid_by on app.expense (paid_by);
 create index expense_decided_by on app.expense (decided_by);
 create index expense_reimbursed_by on app.expense (reimbursed_by);
-create index expense_open on app.expense (created_at) where status = 'waiting' or status = 'booked' and paid_from = '2220' and reimbursed_at is null;
+create index expense_open on app.expense (created_at) where status = 'waiting' or status = 'booked' and paid_from = '2230' and reimbursed_at is null;
 alter table app.journal drop constraint journal_kind_check;
-alter table app.journal add constraint journal_kind_check check (kind in ('payment', 'refund', 'sub_cost', 'payout', 'payout_reversal', 'tip_paid', 'dispute', 'expense', 'manual', 'reversal', 'gift_card', 'referral', 'reimburse'));
+alter table app.journal add constraint journal_kind_check check (kind in ('payment', 'refund', 'sub_cost', 'payout', 'payout_reversal', 'tip_paid', 'dispute', 'expense', 'manual', 'reversal', 'gift_card', 'referral', 'commission', 'commission_paid', 'reimburse'));
 
 /* One way into the books for every expense. A day in a closed month goes in on today's day, with its own day in the words. */
 create function app.expense_post(e app.expense) returns bigint
@@ -56,7 +56,7 @@ language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
 declare v_closed boolean := exists (select 1 from app.ledger_period where month = date_trunc('month', e.spent_on)::date and closed_at is not null);
 begin
   return app.ledger_post('expense:' || e.id, 'expense', case when v_closed and e.sent_by is not null then (now() at time zone 'America/Toronto')::date else e.spent_on end, left(e.vendor, 80), 'Expense: ' || e.vendor || coalesce(', ' || e.memo, '') || case when v_closed and e.sent_by is not null then ' (paid on ' || e.spent_on || ')' else '' end,
-    jsonb_build_array(jsonb_build_object('a', e.account_code, 'cents', e.amount_cents - e.tax_cents), jsonb_build_object('a', '1300', 'cents', e.tax_cents), jsonb_build_object('a', e.paid_from, 'party', case when e.paid_from = '2220' then e.paid_by end, 'cents', -e.amount_cents)), coalesce(e.decided_by, e.recorded_by));
+    jsonb_build_array(jsonb_build_object('a', e.account_code, 'cents', e.amount_cents - e.tax_cents), jsonb_build_object('a', '1300', 'cents', e.tax_cents), jsonb_build_object('a', e.paid_from, 'party', case when e.paid_from = '2230' then e.paid_by end, 'cents', -e.amount_cents)), coalesce(e.decided_by, e.recorded_by));
 end $$;
 /* The receipt that came with a form: our server stored the file first and made its key. */
 create function app.expense_receipt_ok(p jsonb) returns void language plpgsql immutable set search_path = pg_catalog, pg_temp as $$
@@ -74,10 +74,10 @@ begin
     if e.id is not null then return jsonb_build_object('ok', true, 'id', e.id, 'again', true); end if;
   end if;
   perform app.expense_receipt_ok(p);
-  if v_from = '2220' and not exists (select 1 from app.staff where id = v_by and active and not app.is_agent(id)) then raise exception 'Choose which staff member paid.' using errcode = 'P0001'; end if;
-  if v_from <> '2220' then v_by := null; end if;
+  if v_from = '2230' and not exists (select 1 from app.staff where id = v_by and active and not app.is_agent(id)) then raise exception 'Choose which staff member paid.' using errcode = 'P0001'; end if;
+  if v_from <> '2230' then v_by := null; end if;
   if coalesce(p ->> 'repeats', '') not in ('', 'month', 'year') then raise exception 'Choose how often it comes back.' using errcode = 'P0001'; end if;$n$,
-  $o$not in ('1010', '1020', '1000') then$o$, $n$not in ('1010', '1020', '1000', '2220') then$n$,
+  $o$not in ('1010', '1020', '1000') then$o$, $n$not in ('1010', '1020', '1000', '2230') then$n$,
   $o$paid_from, recorded_by)$o$, $n$paid_from, recorded_by, paid_by, receipt_key, receipt_name, receipt_type, repeats, request_key)$n$,
   $o$p ->> 'paid_from', app.actor()) returning * into e;$o$, $n$v_from, app.actor(), v_by, nullif(p ->> 'receipt_key', ''), case when coalesce(p ->> 'receipt_key', '') <> '' then left(coalesce(nullif(btrim(p ->> 'receipt_name'), ''), 'receipt'), 200) end, case when coalesce(p ->> 'receipt_key', '') <> '' then p ->> 'receipt_type' end, nullif(p ->> 'repeats', ''), case when coalesce(p ->> 'request_key', '') ~ '^[0-9a-f-]{36}$' then (p ->> 'request_key')::uuid end) returning * into e;$n$,
   $o$  perform app.ledger_post('expense:' || e.id, 'expense', e.spent_on, left(e.vendor, 80), 'Expense: ' || e.vendor || coalesce(', ' || e.memo, ''),
@@ -88,8 +88,8 @@ select pg_temp.patch_fn('app.ledger_sweep(jsonb)'::regprocedure, $o$from app.exp
             jsonb_build_array(jsonb_build_object('a', e.account_code, 'cents', e.amount_cents - e.tax_cents), jsonb_build_object('a', '1300', 'cents', e.tax_cents), jsonb_build_object('a', e.paid_from, 'cents', -e.amount_cents)), e.recorded_by)
           from$o$, $n$        else perform app.expense_post(e)
           from$n$,
-  $o$where account_code in ('2000', '2200', '2210')$o$, $n$where account_code in ('2000', '2200', '2210', '2220')$n$);
-select pg_temp.patch_fn('app.accounting(jsonb)'::regprocedure, $o$in ('2000', '2200', '2210')$o$, $n$in ('2000', '2200', '2210', '2220')$n$);
+  $o$where account_code in ('2000', '2200', '2210', '2220')$o$, $n$where account_code in ('2000', '2200', '2210', '2220', '2230')$n$);
+select pg_temp.patch_fn('app.accounting(jsonb)'::regprocedure, $o$in ('2000', '2200', '2210', '2220')$o$, $n$in ('2000', '2200', '2210', '2220', '2230')$n$);
 -- reversing an expense marks it, and never one that was paid back: that is undone first
 select pg_temp.patch_fn('app.ledger_entry(jsonb)'::regprocedure, $o$    v_id := app.ledger_post('reverse:' || jr.id,$o$, $n$    if jr.source_key like 'expense:%' then
       if exists (select 1 from app.expense where id = substr(jr.source_key, 9)::uuid and reimbursed_at is not null) then raise exception 'This expense was paid back to the staff member. Undo that on Expenses first.' using errcode = 'P0001'; end if;
@@ -119,7 +119,7 @@ begin
   if coalesce(p ->> 'receipt_key', '') = '' then raise exception 'Add a picture or PDF of the receipt.' using errcode = 'P0001'; end if;
   perform app.expense_receipt_ok(p);
   insert into app.expense (spent_on, vendor, memo, amount_cents, tax_cents, paid_from, recorded_by, sent_by, paid_by, status, receipt_key, receipt_name, receipt_type, request_key)
-  values (v_on, btrim(left(p ->> 'vendor', 120)), btrim(left(p ->> 'memo', 300)), v_amt, v_tax, case when v_own then '2220' else p ->> 'paid_from' end, app.actor(), app.actor(), case when v_own then app.actor() end, 'waiting', p ->> 'receipt_key', left(coalesce(nullif(btrim(p ->> 'receipt_name'), ''), 'receipt'), 200), p ->> 'receipt_type', (p ->> 'request_key')::uuid) returning * into e;
+  values (v_on, btrim(left(p ->> 'vendor', 120)), btrim(left(p ->> 'memo', 300)), v_amt, v_tax, case when v_own then '2230' else p ->> 'paid_from' end, app.actor(), app.actor(), case when v_own then app.actor() end, 'waiting', p ->> 'receipt_key', left(coalesce(nullif(btrim(p ->> 'receipt_name'), ''), 'receipt'), 200), p ->> 'receipt_type', (p ->> 'request_key')::uuid) returning * into e;
   insert into app.todo (title, detail, priority, source, kind, role, due_at, due, url)
   values ('Book the expense of ' || v_who || ': ' || app.money(v_amt) || ', ' || e.vendor, e.memo, 2, 'expense:' || e.id, 'expense', 'finance', now() + interval '3 days', v_today + 3, '/staff/expenses?on=' || e.id);
   perform app.notify_staff('staff_expense_waiting', array['finance'], v_who || ' sent an expense of ' || app.money(v_amt), '/staff/expenses?on=' || e.id, jsonb_build_object('name', v_who, 'amount', app.money(v_amt), 'vendor', e.vendor, 'memo', e.memo, 'own', v_own), 'normal', 'staff_expense_waiting:' || e.id);
@@ -149,7 +149,7 @@ begin
   else raise exception 'Choose book or decline.' using errcode = 'P0001'; end if;
   update app.todo set done_at = now(), closed_by = app.actor()::text where source = 'expense:' || e.id and done_at is null;
   if e.sent_by is distinct from app.actor() then perform app.todo_tell(array[e.sent_by], 'staff_request_decided', 'Your expense of ' || app.money(e.amount_cents) || ' at ' || e.vendor || case when v_do = 'book' then ' is booked' else ' was declined' end,
-    coalesce(e.answer, case when v_do = 'book' and e.paid_from = '2220' then 'Finance pays it back to you. You hear it here when it is sent.' end), '/staff/expenses?on=' || e.id); end if;
+    coalesce(e.answer, case when v_do = 'book' and e.paid_from = '2230' then 'Finance pays it back to you. You hear it here when it is sent.' end), '/staff/expenses?on=' || e.id); end if;
   insert into app.audit_log (actor, action, subject, detail) values (app.actor()::text, 'expense.' || v_do, e.id::text, jsonb_build_object('cents', e.amount_cents, 'account', e.account_code));
   perform app.live_bump(array['expenses', 'todos', 'accounting']);
   return jsonb_build_object('ok', true, 'status', e.status);
@@ -162,12 +162,12 @@ declare e app.expense; v_undo boolean := p ->> 'do' = 'undo'; v_on date; v_today
 begin
   select * into e from app.expense where id = nullif(p ->> 'id', '')::uuid for update;
   if e.id is null then raise exception 'That expense was not found.' using errcode = 'P0001'; end if;
-  if e.paid_from <> '2220' then raise exception 'CleanGuys paid this one, so nobody gets money back.' using errcode = 'P0001'; end if;
+  if e.paid_from <> '2230' then raise exception 'CleanGuys paid this one, so nobody gets money back.' using errcode = 'P0001'; end if;
   if e.status <> 'booked' then raise exception 'Book the expense first.' using errcode = 'P0001'; end if;
   if e.paid_by = app.actor() and not exists (select 1 from app.staff where id = app.actor() and owner) then raise exception 'This money is yours, so another person records it.' using errcode = '42501'; end if;
   if v_undo then
     if e.reimbursed_at is null then raise exception 'This was not paid back yet.' using errcode = 'P0001'; end if;
-    perform app.ledger_post('unreimburse:' || e.id || ':' || e.reimburse_no, 'reversal', v_today, left(e.vendor, 80), 'Not paid back after all: ' || e.vendor, jsonb_build_array(jsonb_build_object('a', e.reimbursed_from, 'cents', e.amount_cents), jsonb_build_object('a', '2220', 'party', e.paid_by, 'cents', -e.amount_cents)), app.actor());
+    perform app.ledger_post('unreimburse:' || e.id || ':' || e.reimburse_no, 'reversal', v_today, left(e.vendor, 80), 'Not paid back after all: ' || e.vendor, jsonb_build_array(jsonb_build_object('a', e.reimbursed_from, 'cents', e.amount_cents), jsonb_build_object('a', '2230', 'party', e.paid_by, 'cents', -e.amount_cents)), app.actor());
     update app.expense set reimbursed_at = null, reimbursed_from = null, reimbursed_by = null where id = e.id;
   else
     if e.reimbursed_at is not null then raise exception 'This was paid back already.' using errcode = 'P0001'; end if;
@@ -176,7 +176,7 @@ begin
     if v_on is null or v_on > v_today or v_on < e.spent_on then raise exception 'Choose the day the money went back: not before it was spent, and not after today.' using errcode = 'P0001'; end if;
     update app.expense set reimbursed_at = v_on, reimbursed_from = p ->> 'from', reimbursed_by = app.actor(), reimburse_no = reimburse_no + 1 where id = e.id returning * into e;
     v_id := app.ledger_post('reimburse:' || e.id || ':' || e.reimburse_no, 'reimburse', v_on, left(e.vendor, 80), 'Paid back to ' || coalesce((select name from app.staff where id = e.paid_by), 'staff') || ': ' || e.vendor,
-      jsonb_build_array(jsonb_build_object('a', '2220', 'party', e.paid_by, 'cents', e.amount_cents), jsonb_build_object('a', e.reimbursed_from, 'cents', -e.amount_cents)), app.actor());
+      jsonb_build_array(jsonb_build_object('a', '2230', 'party', e.paid_by, 'cents', e.amount_cents), jsonb_build_object('a', e.reimbursed_from, 'cents', -e.amount_cents)), app.actor());
     if e.paid_by is distinct from app.actor() then perform app.todo_tell(array[e.paid_by], 'staff_request_decided', 'Your expense of ' || app.money(e.amount_cents) || ' is paid back', e.vendor || case e.reimbursed_from when '1010' then ', by e-Transfer or bank' else ', in cash' end, '/staff/expenses?on=' || e.id); end if;
   end if;
   insert into app.audit_log (actor, action, subject, detail) values (app.actor()::text, case when v_undo then 'expense.unreimburse' else 'expense.reimburse' end, e.id::text, jsonb_build_object('cents', e.amount_cents, 'on', v_on, 'from', p ->> 'from'));
@@ -213,11 +213,11 @@ create function app.expenses_list(p jsonb) returns jsonb language sql stable sec
   select jsonb_build_object('finance', me.fin, 'accounts', case when me.fin then (select coalesce(jsonb_agg(jsonb_build_object('code', code, 'name', name) order by code), '[]'::jsonb) from app.ledger_account where expense and active) else '[]'::jsonb end,
     'staff', case when me.fin then (select coalesce(jsonb_agg(jsonb_build_object('id', id, 'name', name) order by name), '[]'::jsonb) from app.staff where active and suspended_at is null and not app.is_agent(id)) else '[]'::jsonb end,
     'due', case when me.fin then (select coalesce(jsonb_agg(to_jsonb(d) order by d.vendor), '[]'::jsonb) from app.subscriptions_due() d) else '[]'::jsonb end,
-    'owed', case when me.fin then (select coalesce(jsonb_agg(jsonb_build_object('name', o.name, 'cents', o.cents) order by o.name), '[]'::jsonb) from (select coalesce(s.name, 'Staff') as name, sum(x.amount_cents) as cents from app.expense x left join app.staff s on s.id = x.paid_by where x.paid_from = '2220' and x.status = 'booked' and x.reimbursed_at is null group by 1) o) else '[]'::jsonb end,
+    'owed', case when me.fin then (select coalesce(jsonb_agg(jsonb_build_object('name', o.name, 'cents', o.cents) order by o.name), '[]'::jsonb) from (select coalesce(s.name, 'Staff') as name, sum(x.amount_cents) as cents from app.expense x left join app.staff s on s.id = x.paid_by where x.paid_from = '2230' and x.status = 'booked' and x.reimbursed_at is null group by 1) o) else '[]'::jsonb end,
     'expenses', (select coalesce(jsonb_agg(jsonb_build_object('id', e.id, 'spent_on', e.spent_on, 'vendor', e.vendor, 'memo', e.memo, 'account', (select a.name from app.ledger_account a where a.code = e.account_code), 'amount_cents', e.amount_cents, 'tax_cents', e.tax_cents, 'paid_from', e.paid_from,
         'paid_by', (select s.name from app.staff s where s.id = e.paid_by), 'sent_by', (select s.name from app.staff s where s.id = e.sent_by), 'status', e.status, 'answer', e.answer, 'repeats', e.repeats, 'has_receipt', e.receipt_key is not null, 'receipt_name', e.receipt_name, 'receipt_type', e.receipt_type,
         'reimbursed_at', e.reimbursed_at, 'reimbursed_from', e.reimbursed_from, 'created_at', e.created_at,
-        'can_decide', me.fin and e.status = 'waiting' and (e.sent_by is distinct from app.actor() or me.own), 'can_reimburse', me.fin and e.status = 'booked' and e.paid_from = '2220' and e.reimbursed_at is null and (e.paid_by is distinct from app.actor() or me.own),
+        'can_decide', me.fin and e.status = 'waiting' and (e.sent_by is distinct from app.actor() or me.own), 'can_reimburse', me.fin and e.status = 'booked' and e.paid_from = '2230' and e.reimbursed_at is null and (e.paid_by is distinct from app.actor() or me.own),
         'can_undo', me.fin and e.reimbursed_at is not null and (e.paid_by is distinct from app.actor() or me.own), 'can_add_receipt', e.receipt_key is null and (me.fin or e.sent_by = app.actor())) order by (e.status = 'waiting') desc, e.spent_on desc, e.created_at desc), '[]'::jsonb)
       from (select * from app.expense x where me.fin or x.sent_by = app.actor() order by (x.status = 'waiting') desc, x.spent_on desc, x.created_at desc limit 300) e))
   from me $$;

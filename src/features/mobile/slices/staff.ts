@@ -267,7 +267,7 @@ export const ACTS: Record<string, Act> = {
     ...(str(p, 'company') && Number(str(p, 'company')) > 0 ? [{ kind: 'company', amount: str(p, 'company') }] : [])] }), 'Split saved. Payouts follow the new split.'),
   // one's own receipt and a receipt added later always carry a file: they come through /staff/expense-file, which adds it
   sendExpense: a('staff_do', 'expense_send', (p) => ({ ...bill(p), paid_from: str(p, 'paid_from', 10) }), (_, r) => (obj(r).again ? 'This expense was sent already.' : 'Sent. Finance books it, and you hear it here.'), { money: 'grace' }),
-  addExpense: a('staff_do', 'expense_add', (p) => { const by = str(p, 'paid_from', 50); return { ...bill(p), account: str(p, 'account', 10), repeats: str(p, 'repeats', 10), ...(by.startsWith('staff:') ? { paid_from: '2220', paid_by: by.slice(6) } : { paid_from: by }) }; },
+  addExpense: a('staff_do', 'expense_add', (p) => { const by = str(p, 'paid_from', 50); return { ...bill(p), account: str(p, 'account', 10), repeats: str(p, 'repeats', 10), ...(by.startsWith('staff:') ? { paid_from: '2230', paid_by: by.slice(6) } : { paid_from: by }) }; },
     (_, r) => (obj(r).again ? 'This expense is in the books already.' : 'Expense recorded in the books.'), { money: 'grace' }),
   addReceipt: a('staff_do', 'expense_receipt', (p) => ({ id: v(p, 'id', 40) }), 'Receipt saved.', { money: 'grace' }),
   decideExpense: a('staff_do', 'expense_decide', (p) => ({ id: v(p, 'id', 40), do: v(p, 'do', 10), account: str(p, 'account', 10), tax: str(p, 'tax', 20), answer: v(p, 'answer') }), (p) => (v(p, 'do') === 'book' ? 'Booked. The person who sent it is told.' : 'Declined. The person who sent it is told.'), { money: 'grace' }),

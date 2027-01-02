@@ -6,7 +6,7 @@
 - **Call** works for all: our server hands the number to the shared line and the browser gets only the page of the call (`call.started`). Texts and emails go through the inbox, which never needed the number.
 - **Search.** With covered numbers a search by digits finds a whole number only, so nobody finds one out digit by digit.
 - **A covered number cannot be saved** over the real one: the form is refused in plain words.
-- The inbox took the number away from Finance by a rule of its own (0233). That is this rule now: Finance sees it covered.
+- The inbox took the number away from Finance by a rule of its own (0234). That is this rule now: Finance sees it covered.
 - A dispute pack that Finance opens has the number covered. An Admin's has it in full.
 
 Test: `db/tests/99_zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_contact_masking.sql`. `db/tests/23_r2_rest.sql` searches by four digits as Dispatch now, no longer as Finance.
